@@ -1,0 +1,51 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <functional>
+
+namespace cdp {
+
+struct TargetPage {
+  std::string id;
+  std::string title;
+  std::string url;
+  std::string webSocketDebuggerUrl;
+  std::string type;
+};
+
+class ChromeDriver {
+public:
+  ChromeDriver(const std::string& host = "127.0.0.1", int port = 9222);
+  ~ChromeDriver();
+
+  // Query DevTools HTTP endpoint /json/list to find open pages/tabs
+  std::vector<TargetPage> getPages();
+
+  // Connect WebSocket to a specific page or the first available page
+  bool connect(const std::string& wsUrlOrPath = "");
+  void close();
+  bool isConnected() const;
+
+  // Send a raw CDP method and get the JSON response
+  std::string sendCommand(const std::string& method, const std::string& paramsJson = "{}");
+
+  // High-level browser actions
+  bool navigate(const std::string& url);
+  bool captureScreenshot(const std::string& outputPath);
+  std::string evaluate(const std::string& expression);
+
+private:
+  std::string host_;
+  int port_;
+  int socketFd_;
+  int nextCommandId_;
+
+  bool performHandshake(const std::string& path);
+  bool sendWebSocketFrame(const std::string& payload);
+  std::string readWebSocketFrame();
+  std::string httpGet(const std::string& path);
+};
+
+} // namespace cdp

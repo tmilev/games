@@ -19,8 +19,13 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
 - `.agents/`:
   - `rules/codestyle.md`: Syntax rules (mandatory curly braces `{ ... }`, zero external dependencies).
   - `rules/architecture.md`: State rules (URL params + `localStorage` dual-sync, subfolder layout).
+  - `rules/browser_testing.md`: Browser automation, visual inspection, and C++ ChromeDriver usage.
   - `rules/git.md`: Agent commit message formatting conventions.
   - `rules/personal/`: Local, gitignored developer notes and preferences.
+  - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
+- `chromedriver/`:
+  - Zero-dependency C++ Chrome DevTools Protocol (CDP) client.
+  - Build with `make -C chromedriver` -> outputs `chromedriver/bin/chromedriver_cli`.
 
 ## Core Rules Summary
 

@@ -1,0 +1,401 @@
+#include "chromedriver.h"
+
+#include <iostream>
+#include <sstream>
+#include <fstream>
+#include <cstring>
+#include <cstdlib>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+
+namespace cdp {
+
+namespace {
+
+// Base64 decode helper for PNG screenshots
+std::vector<uint8_t> base64Decode(const std::string& input) {
+  const std::string b64Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::vector<int> T(256, -1);
+  for (int i = 0; i < 64; ++i) {
+    T[static_cast<unsigned char>(b64Chars[i])] = i;
+  }
+
+  std::vector<uint8_t> out;
+  int val = 0, valb = -8;
+  for (unsigned char c : input) {
+    if (T[c] == -1) {
+      continue;
+    }
+    val = (val << 6) + T[c];
+    valb += 6;
+    if (valb >= 0) {
+      out.push_back(static_cast<uint8_t>((val >> valb) & 0xFF));
+      valb -= 8;
+    }
+  }
+  return out;
+}
+
+// Minimal JSON value extractor helper
+std::string extractJsonString(const std::string& json, const std::string& key) {
+  std::string pattern1 = "\"" + key + "\":\"";
+  std::string pattern2 = "\"" + key + "\": \"";
+  size_t start = json.find(pattern1);
+  size_t pLen = pattern1.length();
+  if (start == std::string::npos) {
+    start = json.find(pattern2);
+    pLen = pattern2.length();
+  }
+  if (start == std::string::npos) {
+    return "";
+  }
+  start += pLen;
+  size_t end = json.find("\"", start);
+  if (end == std::string::npos) {
+    return "";
+  }
+  return json.substr(start, end - start);
+}
+
+} // namespace
+
+ChromeDriver::ChromeDriver(const std::string& host, int port)
+  : host_(host), port_(port), socketFd_(-1), nextCommandId_(1) {
+}
+
+ChromeDriver::~ChromeDriver() {
+  close();
+}
+
+void ChromeDriver::close() {
+  if (socketFd_ >= 0) {
+    ::close(socketFd_);
+    socketFd_ = -1;
+  }
+}
+
+bool ChromeDriver::isConnected() const {
+  return socketFd_ >= 0;
+}
+
+std::string ChromeDriver::httpGet(const std::string& path) {
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) {
+    return "";
+  }
+
+  // Set 5 second timeout on the socket
+  struct timeval tv;
+  tv.tv_sec = 5;
+  tv.tv_usec = 0;
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof tv);
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&tv, sizeof tv);
+
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port_);
+  inet_pton(AF_INET, host_.c_str(), &addr.sin_addr);
+
+  if (::connect(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+    std::cerr << "[-] connect() failed: " << strerror(errno) << "\n";
+    ::close(fd);
+    return "";
+  }
+
+  std::ostringstream req;
+  req << "GET " << path << " HTTP/1.1\r\n"
+      << "Host: " << host_ << ":" << port_ << "\r\n"
+      << "User-Agent: curl/8.5.0\r\n"
+      << "Accept: */*\r\n"
+      << "Connection: close\r\n\r\n";
+  std::string reqStr = req.str();
+  send(fd, reqStr.c_str(), reqStr.length(), 0);
+
+  std::string response;
+  char buf[4096];
+  ssize_t n;
+  while ((n = recv(fd, buf, sizeof(buf), 0)) > 0) {
+    response.append(buf, n);
+  }
+  ::close(fd);
+
+  size_t bodyPos = response.find("\r\n\r\n");
+  if (bodyPos != std::string::npos) {
+    return response.substr(bodyPos + 4);
+  }
+  return response;
+}
+
+std::vector<TargetPage> ChromeDriver::getPages() {
+  std::vector<TargetPage> pages;
+  std::string json = httpGet("/json/list");
+  if (json.empty()) {
+    std::cerr << "[-] httpGet(\"/json/list\") returned empty string\n";
+    return pages;
+  }
+
+  // Parse list of targets array: [{...}, {...}]
+  size_t pos = 0;
+  while ((pos = json.find('{', pos)) != std::string::npos) {
+    size_t end = json.find('}', pos);
+    if (end == std::string::npos) {
+      break;
+    }
+    std::string item = json.substr(pos, end - pos + 1);
+
+    TargetPage p;
+    p.id = extractJsonString(item, "id");
+    p.title = extractJsonString(item, "title");
+    p.url = extractJsonString(item, "url");
+    p.webSocketDebuggerUrl = extractJsonString(item, "webSocketDebuggerUrl");
+    p.type = extractJsonString(item, "type");
+
+    if (!p.id.empty()) {
+      pages.push_back(p);
+    }
+    pos = end + 1;
+  }
+  return pages;
+}
+
+bool ChromeDriver::performHandshake(const std::string& path) {
+  std::ostringstream req;
+  req << "GET " << path << " HTTP/1.1\r\n"
+      << "Host: " << host_ << ":" << port_ << "\r\n"
+      << "Upgrade: websocket\r\n"
+      << "Connection: Upgrade\r\n"
+      << "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+      << "Sec-WebSocket-Version: 13\r\n\r\n";
+
+  std::string reqStr = req.str();
+  if (send(socketFd_, reqStr.c_str(), reqStr.length(), 0) < 0) {
+    return false;
+  }
+
+  std::string response;
+  char buf[1024];
+  while (response.find("\r\n\r\n") == std::string::npos) {
+    ssize_t n = recv(socketFd_, buf, sizeof(buf) - 1, 0);
+    if (n <= 0) {
+      break;
+    }
+    buf[n] = '\0';
+    response.append(buf, n);
+  }
+
+  if (response.find("101") == std::string::npos) {
+    std::cerr << "[-] Handshake response was:\n" << response << "\n";
+    return false;
+  }
+
+  return true;
+}
+
+bool ChromeDriver::connect(const std::string& wsUrlOrPath) {
+  close();
+
+  std::string path = wsUrlOrPath;
+  if (path.empty()) {
+    auto pages = getPages();
+    for (const auto& p : pages) {
+      if (p.type == "page") {
+        path = p.webSocketDebuggerUrl;
+        break;
+      }
+    }
+  }
+
+  if (path.find("ws://") == 0) {
+    // Extract path component from ws://host:port/path
+    size_t thirdSlash = path.find('/', 5);
+    if (thirdSlash != std::string::npos) {
+      path = path.substr(thirdSlash);
+    }
+  }
+
+  if (path.empty()) {
+    std::cerr << "[-] No page target found to attach.\n";
+    return false;
+  }
+
+  socketFd_ = socket(AF_INET, SOCK_STREAM, 0);
+  if (socketFd_ < 0) {
+    return false;
+  }
+
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port_);
+  inet_pton(AF_INET, host_.c_str(), &addr.sin_addr);
+
+  if (::connect(socketFd_, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+    close();
+    return false;
+  }
+
+  if (!performHandshake(path)) {
+    std::cerr << "[-] WebSocket handshake failed on path: " << path << "\n";
+    close();
+    return false;
+  }
+
+  return true;
+}
+
+bool ChromeDriver::sendWebSocketFrame(const std::string& payload) {
+  if (socketFd_ < 0) {
+    return false;
+  }
+
+  size_t len = payload.length();
+  std::vector<uint8_t> frame;
+
+  // Byte 0: FIN (0x80) | Text Opcode (0x01) = 0x81
+  frame.push_back(0x81);
+
+  // Byte 1: Mask bit (0x80) | length
+  if (len < 126) {
+    frame.push_back(static_cast<uint8_t>(0x80 | len));
+  } else if (len < 65536) {
+    frame.push_back(static_cast<uint8_t>(0x80 | 126));
+    frame.push_back(static_cast<uint8_t>((len >> 8) & 0xFF));
+    frame.push_back(static_cast<uint8_t>(len & 0xFF));
+  } else {
+    frame.push_back(static_cast<uint8_t>(0x80 | 127));
+    for (int i = 7; i >= 0; --i) {
+      frame.push_back(static_cast<uint8_t>((len >> (i * 8)) & 0xFF));
+    }
+  }
+
+  // 4-byte client masking key (RFC 6455 requirement for client-to-server frames)
+  uint8_t mask[4] = {0x12, 0x34, 0x56, 0x78};
+  for (int i = 0; i < 4; ++i) {
+    frame.push_back(mask[i]);
+  }
+
+  // Masked payload
+  for (size_t i = 0; i < len; ++i) {
+    frame.push_back(static_cast<uint8_t>(payload[i] ^ mask[i % 4]));
+  }
+
+  ssize_t sent = send(socketFd_, frame.data(), frame.size(), 0);
+  return sent == static_cast<ssize_t>(frame.size());
+}
+
+std::string ChromeDriver::readWebSocketFrame() {
+  if (socketFd_ < 0) {
+    return "";
+  }
+
+  uint8_t header[2];
+  ssize_t n = recv(socketFd_, header, 2, MSG_WAITALL);
+  if (n < 2) {
+    return "";
+  }
+
+  bool masked = (header[1] & 0x80) != 0;
+  uint64_t payloadLen = header[1] & 0x7F;
+
+  if (payloadLen == 126) {
+    uint8_t ext[2];
+    recv(socketFd_, ext, 2, MSG_WAITALL);
+    payloadLen = (ext[0] << 8) | ext[1];
+  } else if (payloadLen == 127) {
+    uint8_t ext[8];
+    recv(socketFd_, ext, 8, MSG_WAITALL);
+    payloadLen = 0;
+    for (int i = 0; i < 8; ++i) {
+      payloadLen = (payloadLen << 8) | ext[i];
+    }
+  }
+
+  uint8_t maskKey[4] = {0};
+  if (masked) {
+    recv(socketFd_, maskKey, 4, MSG_WAITALL);
+  }
+
+  std::vector<char> data(payloadLen);
+  size_t totalReceived = 0;
+  while (totalReceived < payloadLen) {
+    ssize_t r = recv(socketFd_, data.data() + totalReceived, payloadLen - totalReceived, 0);
+    if (r <= 0) {
+      break;
+    }
+    totalReceived += r;
+  }
+
+  if (masked) {
+    for (size_t i = 0; i < payloadLen; ++i) {
+      data[i] ^= maskKey[i % 4];
+    }
+  }
+
+  return std::string(data.data(), payloadLen);
+}
+
+std::string ChromeDriver::sendCommand(const std::string& method, const std::string& paramsJson) {
+  int cmdId = nextCommandId_++;
+  std::ostringstream msg;
+  msg << "{\"id\":" << cmdId << ",\"method\":\"" << method << "\",\"params\":" << paramsJson << "}";
+
+  if (!sendWebSocketFrame(msg.str())) {
+    return "";
+  }
+
+  // Wait for the response frame matching this command ID
+  std::string idPattern = "\"id\":" + std::to_string(cmdId);
+  while (true) {
+    std::string frame = readWebSocketFrame();
+    if (frame.empty()) {
+      return "";
+    }
+    if (frame.find(idPattern) != std::string::npos) {
+      return frame;
+    }
+  }
+}
+
+bool ChromeDriver::navigate(const std::string& url) {
+  std::string res = sendCommand("Page.navigate", "{\"url\":\"" + url + "\"}");
+  return !res.empty() && res.find("\"error\"") == std::string::npos;
+}
+
+std::string ChromeDriver::evaluate(const std::string& expression) {
+  // Escape expression for JSON
+  std::string escaped;
+  for (char c : expression) {
+    if (c == '"') escaped += "\\\"";
+    else if (c == '\\') escaped += "\\\\";
+    else if (c == '\n') escaped += "\\n";
+    else if (c == '\r') escaped += "\\r";
+    else escaped += c;
+  }
+
+  std::string params = "{\"expression\":\"" + escaped + "\",\"returnByValue\":true}";
+  return sendCommand("Runtime.evaluate", params);
+}
+
+bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
+  std::string res = sendCommand("Page.captureScreenshot", "{\"format\":\"png\",\"fromSurface\":true}");
+  std::string base64Data = extractJsonString(res, "data");
+  if (base64Data.empty()) {
+    std::cerr << "[-] Failed to extract screenshot data from response.\n";
+    return false;
+  }
+
+  std::vector<uint8_t> pngBytes = base64Decode(base64Data);
+  std::ofstream out(outputPath, std::ios::binary);
+  if (!out.is_open()) {
+    std::cerr << "[-] Could not open output file: " << outputPath << "\n";
+    return false;
+  }
+
+  out.write(reinterpret_cast<const char*>(pngBytes.data()), pngBytes.size());
+  out.close();
+  return true;
+}
+
+} // namespace cdp

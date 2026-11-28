@@ -1,2 +1,8 @@
 # Local & Personal developer preferences (gitignored)
 .agents/rules/personal/
+
+# Isolated Chrome browser profile for testing & devtools
+.agents/chrome_profile/
+
+# Chromedriver build outputs
+chromedriver/bin/
