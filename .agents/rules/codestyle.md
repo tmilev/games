@@ -1,90 +1,97 @@
 # Code Style Rules
 
-## 1. Braces & Control Flow (All Languages: JS, C++, etc.)
-- Use explicit curly braces `{ ... }` for all control flow blocks (`if`, `else`, `for`, `while`, `do-while`, `switch` cases), even for single-line statements or early returns.
-- Avoid brace-less `if (condition) return;` or `if (condition) doSomething();` across any file in this repository (JavaScript, C++, Bash, etc.).
+This document establishes the official code style conventions for the repository across all languages and modules.
 
-### Good (JavaScript):
-```javascript
+---
+
+## 1. General Code Style
+
+### Braces & Control Flow (All Languages: JS, C++, Bash)
+- **Always** use explicit curly braces `{ ... }` for all control flow blocks (`if`, `else`, `for`, `while`, `do-while`, `switch` cases), even for single-line statements or early returns.
+- **Never** write brace-less single-line statements (`if (condition) return;` or `if (condition) doSomething();`).
+
+```cpp
+// Good
 if (x > 0) {
   return true;
 }
 
-if (!element) {
-  doCleanup();
-}
-```
-
-### Good (C++):
-```cpp
-if (x > 0) {
-  return true;
-}
-
-if (str.empty()) {
-  return "";
-}
-
-for (int i = 0; i < count; ++i) {
-  process(i);
-}
-```
-
-### Discouraged:
-```cpp
+// Discouraged
 if (x > 0) return true;
-
-if (!element)
-  doCleanup();
 ```
 
-## 2. Dependencies & External Scripts
+### Naming Conventions
+- Avoid cryptic or single-word abbreviations (e.g., prefer `current` and `end` over `cur` or `objIt`; prefer `arrayIndex` over `idx`).
+- Use clear, self-documenting variable and function names.
+
+### Formatting
+- 2-space indentation across all files.
+- Semicolons are required where applicable (C++, JavaScript).
+- Files must end with a trailing newline.
+
+---
+
+## 2. Games Code Style (Web Platform & Architecture)
+
+### Zero External Dependencies
 - **Strictly zero external dependencies**:
   - No remote scripts (`<script src="https://...">`).
   - No remote stylesheets or web fonts (Google Fonts, FontAwesome, Bootstrap, Tailwind, etc.).
-  - No npm modules or build tools unless explicitly requested by the user.
-- Use only native browser APIs (Vanilla JavaScript, DOM, HTML5 drag-and-drop, Canvas, `localStorage`, `history.replaceState`).
-- Use Unicode characters or SVG for symbols (`♠`, `♥`, `♣`, `♦`, `+`, `−`, etc.).
+  - No npm packages or runtime build tooling unless explicitly requested.
+- Use only native browser APIs (Vanilla JavaScript, DOM, HTML5 Canvas, drag-and-drop, `localStorage`, `history.replaceState`).
+- Use Unicode characters or inline SVG for game symbols and icons (`♠`, `♥`, `♣`, `♦`, `+`, `−`, etc.).
 
-## 3. DOM Manipulation & Safety (No innerHTML)
-- **NEVER use `.innerHTML`**. It is banned by strict compiler, security (XSS prevention), and linter rules (e.g., Closure Compiler, Trusted Types).
-- **ALWAYS** construct elements explicitly using `document.createElement(...)`, `document.createTextNode(...)`, `element.textContent`, `element.appendChild(...)`, or dedicated DOM helper functions.
-- To clear an element's children, use `element.textContent = ''` or a loop with `element.removeChild(...)` rather than `element.innerHTML = ''`.
+### Portability & Isolation
+- Each game or module should remain self-contained, portable, and runnable via a static local web server without external network access.
 
-### Good:
+---
+
+## 3. JavaScript Code Style
+
+### DOM Manipulation & Safety (No `.innerHTML`)
+- **NEVER use `.innerHTML`**. It is banned by strict compiler checks, security policies (XSS prevention), and linters (Trusted Types, Closure Compiler).
+- **ALWAYS** construct elements explicitly using:
+  - `document.createElement(...)`
+  - `document.createTextNode(...)`
+  - `element.textContent = ...`
+  - `element.appendChild(...)`
+  - Dedicated DOM helper routines.
+- To clear an element's children, use `element.textContent = ''` or loop with `element.removeChild(...)` rather than `element.innerHTML = ''`.
+
 ```javascript
+// Good:
 const card = document.createElement('div');
 card.className = 'card';
-const span = document.createElement('span');
-span.textContent = '♠';
-card.appendChild(span);
+const suit = document.createElement('span');
+suit.textContent = '♠';
+card.appendChild(suit);
 
 // Clearing container:
 container.textContent = '';
-```
 
-### Forbidden:
-```javascript
+// Forbidden:
 card.innerHTML = `<span class="suit">♠</span>`;
 container.innerHTML = '';
 ```
 
-## 4. C++ Conventions: Avoid Lambdas
+---
+
+## 4. C++ Code Style
+
+### Explicit `this->` Pointers
+- **ALWAYS use explicit `this->`** when accessing member variables or member functions within class methods (e.g., `this->data_`, `this->isArray()`, `this->clear()`).
+- This makes member variable access immediately visible at call sites and maintains consistency across the author's C++ codebases.
+
+### Avoid C++ Lambdas
 - **Avoid C++ lambdas** (`[&](...) { ... }`), especially for capturing local state as an ad-hoc function.
 - Prefer explicit member functions on classes/structs or static helper functions in anonymous namespaces. Encapsulate state inside dedicated objects rather than capturing variables in nested lambdas.
 
-## 5. C++ Conventions: Avoid Excessive Use of `auto`
-- **Avoid excessive or opaque use of `auto`**:
-  - Do not use `auto` when the concrete type conveys critical semantic meaning to the reader. For example:
-    - `auto& arr = elem.asArray();` is discouraged because readers cannot tell at a glance what container type `arr` is or what methods it supports (`clear()`, `push_back()`, etc.).
-    - Prefer explicit types: `JsonArray& arr = elem.asArray();` or `JsonObject& obj = elem.asObject();`.
-  - Reserve `auto` primarily for verbose iterator types (`for (JsonObject::const_iterator it = ...)` -> `for (auto it = ...)`) or when the type is already explicitly written on the right-hand side of the initialization (e.g., `auto parser = std::make_unique<Parser>(...);`).
+### Avoid Excessive Use of `auto`
+- Do not use `auto` when the concrete type conveys critical semantic meaning to the reader.
+  - Discouraged: `auto& arr = elem.asArray();` (the reader cannot tell what container type `arr` is or what methods it supports).
+  - Good: `JsonArray& arr = elem.asArray();` or `JsonObject& obj = elem.asObject();`.
+- Reserve `auto` primarily for verbose iterator types (`for (JsonObject::const_iterator it = ...)` -> `for (auto it = ...)`) or when the type is already explicitly written on the right-hand side of the initialization (e.g., `auto parser = std::make_unique<Parser>(...);`).
 
-## 6. C++ Conventions: Explicit `this->` Pointers
-- **ALWAYS use explicit `this->`** when accessing member variables or member functions within class methods (e.g. `this->data_`, `this->isArray()`, `this->clear()`).
-- This makes member access immediately obvious at call sites and maintains consistency across the author's C++ codebases.
-
-## 7. Formatting
-- 2-space indentation.
-- Semicolons are required.
-- Clear, readable variable and function names.
+### Call-Stack Safety & Non-Recursive Architecture
+- Any parser, serializer, or AST destructor that processes nested structures must avoid recursion that could blow the thread call stack on deeply nested inputs.
+- Use explicit heap-allocated stacks (`std::vector`) or iterative worklists to handle arbitrary depth safely in $O(1)$ stack space.
