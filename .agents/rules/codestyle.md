@@ -1,10 +1,10 @@
 # Code Style Rules
 
-## 1. Braces & Control Flow
-- **ALWAYS** use explicit curly braces `{ ... }` for all control flow blocks (`if`, `else`, `for`, `while`, `do-while`), even for single-line statements or early returns.
-- **NEVER** write brace-less `if (condition) return;` or `if (condition) doSomething();`.
+## 1. Braces & Control Flow (All Languages: JS, C++, etc.)
+- Use explicit curly braces `{ ... }` for all control flow blocks (`if`, `else`, `for`, `while`, `do-while`, `switch` cases), even for single-line statements or early returns.
+- Avoid brace-less `if (condition) return;` or `if (condition) doSomething();` across any file in this repository (JavaScript, C++, Bash, etc.).
 
-### Good:
+### Good (JavaScript):
 ```javascript
 if (x > 0) {
   return true;
@@ -15,8 +15,23 @@ if (!element) {
 }
 ```
 
-### Forbidden:
-```javascript
+### Good (C++):
+```cpp
+if (x > 0) {
+  return true;
+}
+
+if (str.empty()) {
+  return "";
+}
+
+for (int i = 0; i < count; ++i) {
+  process(i);
+}
+```
+
+### Discouraged:
+```cpp
 if (x > 0) return true;
 
 if (!element)

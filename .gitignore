@@ -6,3 +6,6 @@
 
 # Chromedriver build outputs
 tools/chromedriver/bin/
+
+# JSON parser test outputs
+tools/json/bin/
