@@ -43,6 +43,18 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
   1. Saves the primary screenshot (`tools/screenshots/<stem>.png`).
   2. Saves an archived, timestamped copy in `tools/screenshots/timestamped/<stem>-<YYYYMMDD-HHMMSS>.png`.
   3. Snapshots the live DOM HTML alongside both files (`<stem>.html` and `timestamped/<stem>-<timestamp>.html`).
+- **Click an element (with radial visual ripple animation)**:
+  ```bash
+  tools/chromedriver/bin/chromedriver_cli --click "#newGameBtn"
+  ```
+- **Double-click an element (e.g. to auto-move a card in Solitaire)**:
+  ```bash
+  tools/chromedriver/bin/chromedriver_cli --double-click ".column[data-col='6'] .card.face-up:last-child"
+  ```
+- **Drag an element to a target element or column (with 4-second visual trail animation)**:
+  ```bash
+  tools/chromedriver/bin/chromedriver_cli --drag ".column[data-col='0'] .card.face-up:last-child" ".column[data-col='5']"
+  ```
 - **Evaluate JavaScript / inspect DOM state**:
   ```bash
   tools/chromedriver/bin/chromedriver_cli --eval "document.title"
@@ -64,5 +76,5 @@ When capturing screenshots for the user:
 2. Inspect the screenshot with `read_file` to verify the visuals.
 3. Present the image to the user with a direct markdown link: `![Description](file:///absolute/path/to/image.png)`.
 
-> [!IMPORTANT]
-> **Screenshot Cleanup Policy**: Do not delete or clean up files inside `tools/screenshots/` or `tools/screenshots/timestamped/`. The user is expected to do the screenshot cleanup themselves; keeping the timestamped history is intentional to maintain visual records of test runs.
+> [!NOTE]
+> Screenshot cleanup is handled by the user. Avoid deleting screenshots; the timestamped copies keep a visual history across runs. 

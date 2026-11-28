@@ -78,6 +78,8 @@ struct CommandLineArguments {
   std::string navigateUrl = "";
   std::string clickSelector = "";
   std::string doubleClickSelector = "";
+  std::string dragSourceSelector = "";
+  std::string dragTargetSelector = "";
   bool listOnly = false;
   bool showHelp = false;
 };
@@ -108,6 +110,9 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.clickSelector = argv[++i];
     } else if ((arg == "--double-click" || arg == "--dblclick") && i + 1 < argc) {
       args.doubleClickSelector = argv[++i];
+    } else if (arg == "--drag" && i + 2 < argc) {
+      args.dragSourceSelector = argv[++i];
+      args.dragTargetSelector = argv[++i];
     } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
       // Positional argument shorthand for screenshot path
       args.screenshotPath = arg;
@@ -271,6 +276,16 @@ bool executeDoubleClick(cdp::ChromeDriver& driver, const std::string& selector) 
   return false;
 }
 
+bool executeDrag(cdp::ChromeDriver& driver, const std::string& sourceSelector, const std::string& targetSelector) {
+  std::cout << "[+] Dragging element from " << sourceSelector << " to " << targetSelector << "...\n";
+  if (driver.dragElement(sourceSelector, targetSelector)) {
+    std::cout << "[+] Element dragged successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to drag element from " << sourceSelector << " to " << targetSelector << "\n";
+  return false;
+}
+
 int main(int argc, char* argv[]) {
   CommandLineArguments args = parseCommandLineArguments(argc, argv);
 
@@ -313,6 +328,10 @@ int main(int argc, char* argv[]) {
 
   if (!args.doubleClickSelector.empty()) {
     executeDoubleClick(driver, args.doubleClickSelector);
+  }
+
+  if (!args.dragSourceSelector.empty() && !args.dragTargetSelector.empty()) {
+    executeDrag(driver, args.dragSourceSelector, args.dragTargetSelector);
   }
 
   if (!args.evalExpression.empty()) {

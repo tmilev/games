@@ -37,11 +37,12 @@ public:
   bool navigate(const std::string& url);
   bool captureScreenshot(const std::string& outputPath);
   std::vector<uint8_t> captureScreenshotBytes();
-  std::string evaluate(const std::string& expression);
-  std::string evaluateSnippet(const std::string& staticJsFunctionBody, const json::JsonElement& inputArgs);
+  std::string evaluate(const std::string& expression, bool awaitPromise = false);
+  std::string evaluateSnippet(const std::string& staticJsFunctionBody, const json::JsonElement& inputArgs, bool awaitPromise = false);
   std::string getPageHtml();
   bool clickElement(const std::string& selector);
   bool doubleClickElement(const std::string& selector);
+  bool dragElement(const std::string& sourceSelector, const std::string& targetSelector);
 
 private:
   std::string host_;

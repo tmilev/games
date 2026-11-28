@@ -359,10 +359,13 @@ bool ChromeDriver::navigate(const std::string& url) {
   return !resElem.contains("error");
 }
 
-std::string ChromeDriver::evaluate(const std::string& expression) {
+std::string ChromeDriver::evaluate(const std::string& expression, bool awaitPromise) {
   json::JsonElement params(json::JsonObject{});
   params["expression"] = expression;
   params["returnByValue"] = true;
+  if (awaitPromise) {
+    params["awaitPromise"] = true;
+  }
   return this->sendCommand("Runtime.evaluate", params.serialize(false));
 }
 
@@ -411,9 +414,10 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
 }
 
 std::string ChromeDriver::evaluateSnippet(const std::string& staticJsFunctionBody,
-                                          const json::JsonElement& inputArgs) {
+                                          const json::JsonElement& inputArgs,
+                                          bool awaitPromise) {
   std::string invocation = "(" + staticJsFunctionBody + ")(" + inputArgs.serialize(false) + ")";
-  return this->evaluate(invocation);
+  return this->evaluate(invocation, awaitPromise);
 }
 
 std::string ChromeDriver::getPageHtml() {
@@ -455,6 +459,23 @@ bool ChromeDriver::doubleClickElement(const std::string& selector) {
   args["selector"] = selector;
 
   std::string res = this->evaluateSnippet(js_snippets::kDoubleClickElement, args);
+  json::JsonElement resElem;
+  if (json::JsonElement::parse(res, resElem)) {
+    if (resElem.contains("result") &&
+        resElem["result"].contains("result") &&
+        resElem["result"]["result"].contains("value")) {
+      return resElem["result"]["result"]["value"].asBool();
+    }
+  }
+  return false;
+}
+
+bool ChromeDriver::dragElement(const std::string& sourceSelector, const std::string& targetSelector) {
+  json::JsonElement args(json::JsonObject{});
+  args["sourceSelector"] = sourceSelector;
+  args["targetSelector"] = targetSelector;
+
+  std::string res = this->evaluateSnippet(js_snippets::kDragElement, args, true);
   json::JsonElement resElem;
   if (json::JsonElement::parse(res, resElem)) {
     if (resElem.contains("result") &&

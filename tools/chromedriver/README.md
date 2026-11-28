@@ -23,6 +23,7 @@ chromedriver_cli [OPTIONS]
 | `--navigate` | | `<url>` | Navigate the active tab to the specified URL | N/A |
 | `--click` | | `<selector>` | Click element matching CSS selector (with pointer/mouse event cascade) | N/A |
 | `--double-click` | `--dblclick` | `<selector>` | Double-click element matching CSS selector (with 2x event cascade & dblclick) | N/A |
+| `--drag` | | `<source> <target>` | Drag `<source>` element onto `<target>` element (4.0s visual trail) | N/A |
 | `--eval` | | `<js>` | Evaluate a JavaScript expression on the active page and print result | N/A |
 | `--filename` | `-f`, `--file` | `<name>` | Capture screenshot into `tools/screenshots/<name>.png` | N/A |
 | `--screenshot`| | `<path>` | Capture screenshot to an explicit file path | N/A |
@@ -50,6 +51,15 @@ chromedriver_cli --list
 
 # Navigate to Spider Solitaire
 chromedriver_cli --navigate "https://localhost:8166/public_html/games/spider/index.html"
+
+# Click an element (triggers expanding azure blue ripple animation)
+chromedriver_cli --click "#newGameBtn"
+
+# Double-click an element (triggers expanding emerald green ripple animation)
+chromedriver_cli --double-click ".column[data-col='6'] .card.face-up:last-child"
+
+# Drag an element to another element or column (with 4-second visual trail animation)
+chromedriver_cli --drag ".column[data-col='0'] .card.face-up:last-child" ".column[data-col='5']"
 
 # Evaluate JavaScript expressions on the page
 chromedriver_cli --eval "document.title"
