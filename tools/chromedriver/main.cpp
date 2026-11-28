@@ -47,22 +47,26 @@ std::string computeTimestampedPath(const std::string& primaryPath) {
 }
 
 void printUsage(const char* progName) {
-  std::cout << "Usage: " << progName << " [OPTIONS]\n\n"
-            << "Options:\n"
-            << "  --screenshot <path>     Capture a PNG screenshot of the active page to explicit path\n"
-            << "  --filename <name>       Save screenshot into tools/screenshots/<name> (adds .png if omitted)\n"
-            << "  --eval <expression>     Evaluate a JavaScript expression on the page and print result\n"
-            << "  --navigate <url>        Navigate the active tab to a new URL\n"
-            << "  --port <port>           DevTools debugging port (default: 9222)\n"
-            << "  --host <host>           DevTools debugging host (default: 127.0.0.1)\n"
-            << "  --list                  List open tabs/targets and exit\n"
-            << "  --help                  Show this help message\n\n"
-            << "Examples:\n"
-            << "  " << progName << " --filename game.png\n"
-            << "  " << progName << " --screenshot tools/screenshots/game.png\n"
-            << "  " << progName << " --eval \"document.title\"\n"
-            << "  " << progName << " --eval \"window.spiderGame ? window.spiderGame.moves : 'no game'\"\n"
-            << "  " << progName << " --navigate \"https://localhost:8166/public_html/games/spider/index.html\"\n";
+  std::vector<std::string> candidatePaths;
+  if (progName != nullptr) {
+    std::filesystem::path exeDir = std::filesystem::path(progName).parent_path();
+    candidatePaths.push_back((exeDir / "README.md").string());
+    candidatePaths.push_back((exeDir / "../README.md").string());
+  }
+  candidatePaths.push_back("tools/chromedriver/README.md");
+  candidatePaths.push_back("README.md");
+
+  for (const std::string& candidate : candidatePaths) {
+    if (std::filesystem::exists(candidate)) {
+      std::ifstream file(candidate);
+      if (file.is_open()) {
+        std::cout << file.rdbuf();
+        return;
+      }
+    }
+  }
+
+  std::cerr << "[-] Error: Could not find README.md help documentation.\n";
 }
 
 struct CommandLineArguments {
@@ -72,6 +76,8 @@ struct CommandLineArguments {
   std::string screenshotFilename = "";
   std::string evalExpression = "";
   std::string navigateUrl = "";
+  std::string clickSelector = "";
+  std::string doubleClickSelector = "";
   bool listOnly = false;
   bool showHelp = false;
 };
@@ -98,6 +104,10 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.evalExpression = argv[++i];
     } else if (arg == "--navigate" && i + 1 < argc) {
       args.navigateUrl = argv[++i];
+    } else if (arg == "--click" && i + 1 < argc) {
+      args.clickSelector = argv[++i];
+    } else if ((arg == "--double-click" || arg == "--dblclick") && i + 1 < argc) {
+      args.doubleClickSelector = argv[++i];
     } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
       // Positional argument shorthand for screenshot path
       args.screenshotPath = arg;
@@ -113,6 +123,152 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
   }
 
   return args;
+}
+
+void printAvailableTargets(const std::vector<cdp::TargetPage>& pages) {
+  std::cout << "[+] Found " << pages.size() << " target(s):\n";
+  for (size_t i = 0; i < pages.size(); ++i) {
+    std::cout << "  [" << i << "] (" << pages[i].type << ") " << pages[i].title << " -> " << pages[i].url << "\n";
+  }
+}
+
+std::string selectGameTabWebSocketUrl(const std::vector<cdp::TargetPage>& pages) {
+  std::string targetWs = "";
+  for (const cdp::TargetPage& p : pages) {
+    if (p.type == "page") {
+      if (p.url.find("games") != std::string::npos || targetWs.empty()) {
+        targetWs = p.webSocketDebuggerUrl;
+      }
+    }
+  }
+  return targetWs;
+}
+
+bool executeNavigation(cdp::ChromeDriver& driver, const std::string& url) {
+  std::cout << "[+] Navigating to: " << url << "...\n";
+  if (driver.navigate(url)) {
+    std::cout << "[+] Navigation initiated successfully.\n";
+    return true;
+  }
+  std::cerr << "[-] Navigation command failed.\n";
+  return false;
+}
+
+void executeJavaScriptEvaluation(cdp::ChromeDriver& driver, const std::string& expression) {
+  std::string res = driver.evaluate(expression);
+  std::cout << "[+] Eval Result: " << res << "\n";
+}
+
+struct BrowserSnapshot {
+  std::vector<uint8_t> imagePngBytes;
+  std::string domHtml;
+  bool isValid = false;
+};
+
+BrowserSnapshot captureBrowserSnapshot(cdp::ChromeDriver& driver) {
+  BrowserSnapshot snapshot;
+  std::cout << "[+] Capturing browser screenshot from DevTools...\n";
+  snapshot.imagePngBytes = driver.captureScreenshotBytes();
+  if (snapshot.imagePngBytes.empty()) {
+    std::cerr << "[-] Failed to retrieve screenshot PNG data.\n";
+    snapshot.isValid = false;
+    return snapshot;
+  }
+
+  std::cout << "[+] Retrieving live DOM HTML snapshot...\n";
+  snapshot.domHtml = driver.getPageHtml();
+  snapshot.isValid = true;
+  return snapshot;
+}
+
+void ensureParentDirectoryExists(const std::filesystem::path& filePath) {
+  std::filesystem::path parentDir = filePath.parent_path();
+  if (!parentDir.empty() && !std::filesystem::exists(parentDir)) {
+    std::error_code ec;
+    std::filesystem::create_directories(parentDir, ec);
+  }
+}
+
+bool writeBinaryFile(const std::filesystem::path& path, const std::vector<uint8_t>& bytes) {
+  ensureParentDirectoryExists(path);
+  std::ofstream file(path, std::ios::binary);
+  if (!file.is_open()) {
+    std::cerr << "[-] Could not open output file: " << path.string() << "\n";
+    return false;
+  }
+  file.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+  std::cout << "[+] Saved binary file -> " << path.string() << "\n";
+  return true;
+}
+
+bool writeTextFile(const std::filesystem::path& path, const std::string& text) {
+  ensureParentDirectoryExists(path);
+  std::ofstream file(path);
+  if (!file.is_open()) {
+    std::cerr << "[-] Could not open output file: " << path.string() << "\n";
+    return false;
+  }
+  file << text;
+  std::cout << "[+] Saved text file -> " << path.string() << "\n";
+  return true;
+}
+
+bool writeSnapshotFiles(const BrowserSnapshot& snapshot, const std::string& screenshotPath) {
+  if (!snapshot.isValid || snapshot.imagePngBytes.empty()) {
+    return false;
+  }
+
+  std::filesystem::path primaryImagePath(screenshotPath);
+  std::filesystem::path timestampedImagePath(computeTimestampedPath(screenshotPath));
+
+  // Write screenshot PNG (primary + timestamped copy)
+  writeBinaryFile(primaryImagePath, snapshot.imagePngBytes);
+  writeBinaryFile(timestampedImagePath, snapshot.imagePngBytes);
+
+  // Write DOM HTML snapshot (primary + timestamped copy)
+  if (!snapshot.domHtml.empty()) {
+    std::filesystem::path primaryHtmlPath = primaryImagePath;
+    primaryHtmlPath.replace_extension(".html");
+
+    std::filesystem::path timestampedHtmlPath = timestampedImagePath;
+    timestampedHtmlPath.replace_extension(".html");
+
+    writeTextFile(primaryHtmlPath, snapshot.domHtml);
+    writeTextFile(timestampedHtmlPath, snapshot.domHtml);
+  }
+
+  return true;
+}
+
+bool captureAndSaveVisualState(cdp::ChromeDriver& driver, const std::string& screenshotPath) {
+  // Stage 1: Capture in-memory visual & DOM snapshot from DevTools
+  BrowserSnapshot snapshot = captureBrowserSnapshot(driver);
+  if (!snapshot.isValid) {
+    return false;
+  }
+
+  // Stage 2: Persist all primary & timestamped files
+  return writeSnapshotFiles(snapshot, screenshotPath);
+}
+
+bool executeClick(cdp::ChromeDriver& driver, const std::string& selector) {
+  std::cout << "[+] Clicking element: " << selector << "...\n";
+  if (driver.clickElement(selector)) {
+    std::cout << "[+] Element clicked successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to find or click element: " << selector << "\n";
+  return false;
+}
+
+bool executeDoubleClick(cdp::ChromeDriver& driver, const std::string& selector) {
+  std::cout << "[+] Double-clicking element: " << selector << "...\n";
+  if (driver.doubleClickElement(selector)) {
+    std::cout << "[+] Element double-clicked successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to find or double-click element: " << selector << "\n";
+  return false;
 }
 
 int main(int argc, char* argv[]) {
@@ -132,23 +288,11 @@ int main(int argc, char* argv[]) {
   }
 
   if (args.listOnly) {
-    std::cout << "[+] Found " << pages.size() << " target(s):\n";
-    for (size_t i = 0; i < pages.size(); ++i) {
-      std::cout << "  [" << i << "] (" << pages[i].type << ") " << pages[i].title << " -> " << pages[i].url << "\n";
-    }
+    printAvailableTargets(pages);
     return 0;
   }
 
-  // Look for our games tab or pick the first regular web page
-  std::string targetWs = "";
-  for (const cdp::TargetPage& p : pages) {
-    if (p.type == "page") {
-      if (p.url.find("games") != std::string::npos || targetWs.empty()) {
-        targetWs = p.webSocketDebuggerUrl;
-      }
-    }
-  }
-
+  std::string targetWs = selectGameTabWebSocketUrl(pages);
   if (targetWs.empty()) {
     std::cerr << "[-] No viable page tab found to connect to.\n";
     return 1;
@@ -160,84 +304,23 @@ int main(int argc, char* argv[]) {
   }
 
   if (!args.navigateUrl.empty()) {
-    std::cout << "[+] Navigating to: " << args.navigateUrl << "...\n";
-    if (driver.navigate(args.navigateUrl)) {
-      std::cout << "[+] Navigation initiated successfully.\n";
-    } else {
-      std::cerr << "[-] Navigation command failed.\n";
-    }
+    executeNavigation(driver, args.navigateUrl);
+  }
+
+  if (!args.clickSelector.empty()) {
+    executeClick(driver, args.clickSelector);
+  }
+
+  if (!args.doubleClickSelector.empty()) {
+    executeDoubleClick(driver, args.doubleClickSelector);
   }
 
   if (!args.evalExpression.empty()) {
-    std::string res = driver.evaluate(args.evalExpression);
-    std::cout << "[+] Eval Result: " << res << "\n";
+    executeJavaScriptEvaluation(driver, args.evalExpression);
   }
 
   if (!args.screenshotPath.empty()) {
-    std::string timestampedPath = computeTimestampedPath(args.screenshotPath);
-
-    // Ensure the destination folder for the primary screenshot exists
-    std::filesystem::path primaryPathObj(args.screenshotPath);
-    std::filesystem::path primaryDir = primaryPathObj.parent_path();
-    if (!primaryDir.empty() && !std::filesystem::exists(primaryDir)) {
-      std::error_code ec;
-      std::filesystem::create_directories(primaryDir, ec);
-    }
-
-    // Ensure the timestamped/ destination folder exists
-    std::filesystem::path tsPathObj(timestampedPath);
-    std::filesystem::path tsDir = tsPathObj.parent_path();
-    if (!tsDir.empty() && !std::filesystem::exists(tsDir)) {
-      std::error_code ec;
-      std::filesystem::create_directories(tsDir, ec);
-    }
-
-    std::cout << "[+] Capturing screenshot -> " << args.screenshotPath << "...\n";
-    if (driver.captureScreenshot(args.screenshotPath)) {
-      std::cout << "[+] Screenshot saved successfully to " << args.screenshotPath << "!\n";
-
-      std::error_code copyEc;
-      std::filesystem::copy_file(
-          args.screenshotPath,
-          timestampedPath,
-          std::filesystem::copy_options::overwrite_existing,
-          copyEc);
-      if (!copyEc) {
-        std::cout << "[+] Timestamped copy saved to " << timestampedPath << "!\n";
-      } else {
-        std::cerr << "[-] Failed to save timestamped copy to " << timestampedPath
-                  << ": " << copyEc.message() << "\n";
-      }
-
-      // Snapshot DOM HTML alongside screenshot (stem + .html)
-      std::string htmlContent = driver.getPageHtml();
-      if (!htmlContent.empty()) {
-        std::filesystem::path htmlPath = primaryPathObj;
-        htmlPath.replace_extension(".html");
-
-        std::ofstream htmlFile(htmlPath);
-        if (htmlFile.is_open()) {
-          htmlFile << htmlContent;
-          htmlFile.close();
-          std::cout << "[+] DOM snapshot saved to " << htmlPath.string() << "!\n";
-
-          std::filesystem::path tsHtmlPath = tsPathObj;
-          tsHtmlPath.replace_extension(".html");
-          std::error_code htmlCopyEc;
-          std::filesystem::copy_file(
-              htmlPath,
-              tsHtmlPath,
-              std::filesystem::copy_options::overwrite_existing,
-              htmlCopyEc);
-          if (!htmlCopyEc) {
-            std::cout << "[+] Timestamped DOM snapshot saved to " << tsHtmlPath.string() << "!\n";
-          }
-        } else {
-          std::cerr << "[-] Could not open output file for HTML snapshot: " << htmlPath.string() << "\n";
-        }
-      }
-    } else {
-      std::cerr << "[-] Screenshot capture failed.\n";
+    if (!captureAndSaveVisualState(driver, args.screenshotPath)) {
       driver.close();
       return 1;
     }

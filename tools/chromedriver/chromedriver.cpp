@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include "js_snippets.h"
 #include "json.h"
 
 #include <iostream>
@@ -365,7 +366,7 @@ std::string ChromeDriver::evaluate(const std::string& expression) {
   return this->sendCommand("Runtime.evaluate", params.serialize(false));
 }
 
-bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
+std::vector<uint8_t> ChromeDriver::captureScreenshotBytes() {
   json::JsonElement params(json::JsonObject{});
   params["format"] = "png";
   params["fromSurface"] = true;
@@ -374,7 +375,7 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
   json::JsonElement resElem;
   if (!json::JsonElement::parse(res, resElem)) {
     std::cerr << "[-] Failed to parse captureScreenshot response.\n";
-    return false;
+    return {};
   }
 
   std::string base64Data;
@@ -386,10 +387,18 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
 
   if (base64Data.empty()) {
     std::cerr << "[-] Failed to extract screenshot data from response: " << res << "\n";
+    return {};
+  }
+
+  return base64Decode(base64Data);
+}
+
+bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
+  std::vector<uint8_t> pngBytes = this->captureScreenshotBytes();
+  if (pngBytes.empty()) {
     return false;
   }
 
-  std::vector<uint8_t> pngBytes = base64Decode(base64Data);
   std::ofstream out(outputPath, std::ios::binary);
   if (!out.is_open()) {
     std::cerr << "[-] Could not open output file: " << outputPath << "\n";
@@ -401,8 +410,15 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
   return true;
 }
 
+std::string ChromeDriver::evaluateSnippet(const std::string& staticJsFunctionBody,
+                                          const json::JsonElement& inputArgs) {
+  std::string invocation = "(" + staticJsFunctionBody + ")(" + inputArgs.serialize(false) + ")";
+  return this->evaluate(invocation);
+}
+
 std::string ChromeDriver::getPageHtml() {
-  std::string res = this->evaluate("document.documentElement.outerHTML");
+  json::JsonElement emptyArgs(json::JsonObject{});
+  std::string res = this->evaluateSnippet(js_snippets::kGetPageHtml, emptyArgs);
   if (res.empty()) {
     return "";
   }
@@ -416,6 +432,38 @@ std::string ChromeDriver::getPageHtml() {
     return resElem["result"]["result"]["value"].asString();
   }
   return "";
+}
+
+bool ChromeDriver::clickElement(const std::string& selector) {
+  json::JsonElement args(json::JsonObject{});
+  args["selector"] = selector;
+
+  std::string res = this->evaluateSnippet(js_snippets::kClickElement, args);
+  json::JsonElement resElem;
+  if (json::JsonElement::parse(res, resElem)) {
+    if (resElem.contains("result") &&
+        resElem["result"].contains("result") &&
+        resElem["result"]["result"].contains("value")) {
+      return resElem["result"]["result"]["value"].asBool();
+    }
+  }
+  return false;
+}
+
+bool ChromeDriver::doubleClickElement(const std::string& selector) {
+  json::JsonElement args(json::JsonObject{});
+  args["selector"] = selector;
+
+  std::string res = this->evaluateSnippet(js_snippets::kDoubleClickElement, args);
+  json::JsonElement resElem;
+  if (json::JsonElement::parse(res, resElem)) {
+    if (resElem.contains("result") &&
+        resElem["result"].contains("result") &&
+        resElem["result"]["result"].contains("value")) {
+      return resElem["result"]["result"]["value"].asBool();
+    }
+  }
+  return false;
 }
 
 } // namespace cdp

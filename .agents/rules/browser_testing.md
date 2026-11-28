@@ -23,6 +23,9 @@ Chrome is launched in an isolated profile (`.agents/chrome_profile/`) with remot
 
 The C++ driver binary is built with `make -C tools/chromedriver` and outputs to `tools/chromedriver/bin/chromedriver_cli`. It communicates directly with Chrome via the Chrome DevTools Protocol (CDP) over WebSocket (RFC 6455) without any external dependencies.
 
+> [!TIP]
+> For the complete reference of all supported flags and command options, run `tools/chromedriver/bin/chromedriver_cli --help` or refer directly to the manual in [tools/chromedriver/README.md](../../tools/chromedriver/README.md).
+
 ### Common Commands:
 
 > [!NOTE]
@@ -60,3 +63,6 @@ When capturing screenshots for the user:
 1. Save the image to `tools/screenshots/<name>.png`.
 2. Inspect the screenshot with `read_file` to verify the visuals.
 3. Present the image to the user with a direct markdown link: `![Description](file:///absolute/path/to/image.png)`.
+
+> [!IMPORTANT]
+> **Screenshot Cleanup Policy**: Do not delete or clean up files inside `tools/screenshots/` or `tools/screenshots/timestamped/`. The user is expected to do the screenshot cleanup themselves; keeping the timestamped history is intentional to maintain visual records of test runs.

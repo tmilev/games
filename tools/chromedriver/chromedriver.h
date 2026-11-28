@@ -1,5 +1,7 @@
 #pragma once
 
+#include "json.h"
+
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -34,8 +36,12 @@ public:
   // High-level browser actions
   bool navigate(const std::string& url);
   bool captureScreenshot(const std::string& outputPath);
+  std::vector<uint8_t> captureScreenshotBytes();
   std::string evaluate(const std::string& expression);
+  std::string evaluateSnippet(const std::string& staticJsFunctionBody, const json::JsonElement& inputArgs);
   std::string getPageHtml();
+  bool clickElement(const std::string& selector);
+  bool doubleClickElement(const std::string& selector);
 
 private:
   std::string host_;

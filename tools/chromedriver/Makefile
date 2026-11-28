@@ -18,7 +18,7 @@ $(BIN_DIR):
 $(TARGET): $(BIN_DIR) $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(OBJS)
 
-$(BIN_DIR)/%.o: %.cpp chromedriver.h | $(BIN_DIR)
+$(BIN_DIR)/%.o: %.cpp chromedriver.h js_snippets.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN_DIR)/%.o: $(JSON_DIR)/%.cpp $(JSON_DIR)/json.h | $(BIN_DIR)
