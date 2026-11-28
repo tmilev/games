@@ -25,10 +25,21 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
 
 ### Common Commands:
 
-- **Capture a screenshot**:
+> [!NOTE]
+> We assume that our games folder is deployed at `https://localhost:8166/public_html/games/`.
+
+- **Capture a screenshot and DOM snapshot**:
   ```bash
-  tools/chromedriver/bin/chromedriver_cli --screenshot tools/chromedriver/bin/screenshot.png
+  # Shorthand by filename (automatically saves into tools/screenshots/):
+  tools/chromedriver/bin/chromedriver_cli --filename screenshot.png
+
+  # Or explicit destination path:
+  tools/chromedriver/bin/chromedriver_cli --screenshot tools/screenshots/screenshot.png
   ```
+  Whenever a screenshot is captured, the CLI automatically:
+  1. Saves the primary screenshot (`tools/screenshots/<stem>.png`).
+  2. Saves an archived, timestamped copy in `tools/screenshots/timestamped/<stem>-<YYYYMMDD-HHMMSS>.png`.
+  3. Snapshots the live DOM HTML alongside both files (`<stem>.html` and `timestamped/<stem>-<timestamp>.html`).
 - **Evaluate JavaScript / inspect DOM state**:
   ```bash
   tools/chromedriver/bin/chromedriver_cli --eval "document.title"
@@ -46,6 +57,6 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
 ## 3. Presenting Visual Evidence to the User
 
 When capturing screenshots for the user:
-1. Save the image to `tools/chromedriver/bin/<name>.png`.
+1. Save the image to `tools/screenshots/<name>.png`.
 2. Inspect the screenshot with `read_file` to verify the visuals.
 3. Present the image to the user with a direct markdown link: `![Description](file:///absolute/path/to/image.png)`.

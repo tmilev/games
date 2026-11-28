@@ -9,3 +9,6 @@ tools/chromedriver/bin/
 
 # JSON parser test outputs
 tools/json/bin/
+
+# Screenshots output directory
+tools/screenshots/

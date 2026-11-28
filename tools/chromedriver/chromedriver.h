@@ -35,6 +35,7 @@ public:
   bool navigate(const std::string& url);
   bool captureScreenshot(const std::string& outputPath);
   std::string evaluate(const std::string& expression);
+  std::string getPageHtml();
 
 private:
   std::string host_;

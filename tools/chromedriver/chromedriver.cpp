@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include "json.h"
 
 #include <iostream>
 #include <sstream>
@@ -24,7 +25,8 @@ std::vector<uint8_t> base64Decode(const std::string& input) {
   }
 
   std::vector<uint8_t> out;
-  int val = 0, valb = -8;
+  int val = 0;
+  int valb = -8;
   for (unsigned char c : input) {
     if (T[c] == -1) {
       continue;
@@ -37,27 +39,6 @@ std::vector<uint8_t> base64Decode(const std::string& input) {
     }
   }
   return out;
-}
-
-// Minimal JSON value extractor helper
-std::string extractJsonString(const std::string& json, const std::string& key) {
-  std::string pattern1 = "\"" + key + "\":\"";
-  std::string pattern2 = "\"" + key + "\": \"";
-  size_t start = json.find(pattern1);
-  size_t pLen = pattern1.length();
-  if (start == std::string::npos) {
-    start = json.find(pattern2);
-    pLen = pattern2.length();
-  }
-  if (start == std::string::npos) {
-    return "";
-  }
-  start += pLen;
-  size_t end = json.find("\"", start);
-  if (end == std::string::npos) {
-    return "";
-  }
-  return json.substr(start, end - start);
 }
 
 } // namespace
@@ -131,32 +112,35 @@ std::string ChromeDriver::httpGet(const std::string& path) {
 
 std::vector<TargetPage> ChromeDriver::getPages() {
   std::vector<TargetPage> pages;
-  std::string json = httpGet("/json/list");
-  if (json.empty()) {
+  std::string jsonStr = this->httpGet("/json/list");
+  if (jsonStr.empty()) {
     std::cerr << "[-] httpGet(\"/json/list\") returned empty string\n";
     return pages;
   }
 
-  // Parse list of targets array: [{...}, {...}]
-  size_t pos = 0;
-  while ((pos = json.find('{', pos)) != std::string::npos) {
-    size_t end = json.find('}', pos);
-    if (end == std::string::npos) {
-      break;
-    }
-    std::string item = json.substr(pos, end - pos + 1);
+  json::JsonElement root;
+  std::string err;
+  if (!json::JsonElement::parse(jsonStr, root, &err) || !root.isArray()) {
+    std::cerr << "[-] Failed to parse /json/list response: " << err << "\n";
+    return pages;
+  }
 
+  const json::JsonArray& arr = root.asArray();
+  for (const std::unique_ptr<json::JsonElement>& itemPtr : arr) {
+    if (!itemPtr || !itemPtr->isObject()) {
+      continue;
+    }
+    const json::JsonElement& item = *itemPtr;
     TargetPage p;
-    p.id = extractJsonString(item, "id");
-    p.title = extractJsonString(item, "title");
-    p.url = extractJsonString(item, "url");
-    p.webSocketDebuggerUrl = extractJsonString(item, "webSocketDebuggerUrl");
-    p.type = extractJsonString(item, "type");
+    p.id = item["id"].asString();
+    p.title = item["title"].asString();
+    p.url = item["url"].asString();
+    p.webSocketDebuggerUrl = item["webSocketDebuggerUrl"].asString();
+    p.type = item["type"].asString();
 
     if (!p.id.empty()) {
       pages.push_back(p);
     }
-    pos = end + 1;
   }
   return pages;
 }
@@ -337,52 +321,71 @@ std::string ChromeDriver::readWebSocketFrame() {
 }
 
 std::string ChromeDriver::sendCommand(const std::string& method, const std::string& paramsJson) {
-  int cmdId = nextCommandId_++;
+  int cmdId = this->nextCommandId_++;
   std::ostringstream msg;
   msg << "{\"id\":" << cmdId << ",\"method\":\"" << method << "\",\"params\":" << paramsJson << "}";
 
-  if (!sendWebSocketFrame(msg.str())) {
+  if (!this->sendWebSocketFrame(msg.str())) {
     return "";
   }
 
   // Wait for the response frame matching this command ID
-  std::string idPattern = "\"id\":" + std::to_string(cmdId);
   while (true) {
-    std::string frame = readWebSocketFrame();
+    std::string frame = this->readWebSocketFrame();
     if (frame.empty()) {
       return "";
     }
-    if (frame.find(idPattern) != std::string::npos) {
-      return frame;
+    json::JsonElement res;
+    if (json::JsonElement::parse(frame, res) && res.isObject()) {
+      if (res["id"].asInt() == cmdId) {
+        return frame;
+      }
     }
   }
 }
 
 bool ChromeDriver::navigate(const std::string& url) {
-  std::string res = sendCommand("Page.navigate", "{\"url\":\"" + url + "\"}");
-  return !res.empty() && res.find("\"error\"") == std::string::npos;
+  json::JsonElement params(json::JsonObject{});
+  params["url"] = url;
+  std::string res = this->sendCommand("Page.navigate", params.serialize(false));
+  if (res.empty()) {
+    return false;
+  }
+  json::JsonElement resElem;
+  if (!json::JsonElement::parse(res, resElem)) {
+    return false;
+  }
+  return !resElem.contains("error");
 }
 
 std::string ChromeDriver::evaluate(const std::string& expression) {
-  // Escape expression for JSON
-  std::string escaped;
-  for (char c : expression) {
-    if (c == '"') escaped += "\\\"";
-    else if (c == '\\') escaped += "\\\\";
-    else if (c == '\n') escaped += "\\n";
-    else if (c == '\r') escaped += "\\r";
-    else escaped += c;
-  }
-
-  std::string params = "{\"expression\":\"" + escaped + "\",\"returnByValue\":true}";
-  return sendCommand("Runtime.evaluate", params);
+  json::JsonElement params(json::JsonObject{});
+  params["expression"] = expression;
+  params["returnByValue"] = true;
+  return this->sendCommand("Runtime.evaluate", params.serialize(false));
 }
 
 bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
-  std::string res = sendCommand("Page.captureScreenshot", "{\"format\":\"png\",\"fromSurface\":true}");
-  std::string base64Data = extractJsonString(res, "data");
+  json::JsonElement params(json::JsonObject{});
+  params["format"] = "png";
+  params["fromSurface"] = true;
+
+  std::string res = this->sendCommand("Page.captureScreenshot", params.serialize(false));
+  json::JsonElement resElem;
+  if (!json::JsonElement::parse(res, resElem)) {
+    std::cerr << "[-] Failed to parse captureScreenshot response.\n";
+    return false;
+  }
+
+  std::string base64Data;
+  if (resElem["result"].contains("data")) {
+    base64Data = resElem["result"]["data"].asString();
+  } else if (resElem.contains("data")) {
+    base64Data = resElem["data"].asString();
+  }
+
   if (base64Data.empty()) {
-    std::cerr << "[-] Failed to extract screenshot data from response.\n";
+    std::cerr << "[-] Failed to extract screenshot data from response: " << res << "\n";
     return false;
   }
 
@@ -396,6 +399,23 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
   out.write(reinterpret_cast<const char*>(pngBytes.data()), pngBytes.size());
   out.close();
   return true;
+}
+
+std::string ChromeDriver::getPageHtml() {
+  std::string res = this->evaluate("document.documentElement.outerHTML");
+  if (res.empty()) {
+    return "";
+  }
+  json::JsonElement resElem;
+  if (!json::JsonElement::parse(res, resElem)) {
+    return "";
+  }
+  if (resElem.contains("result") &&
+      resElem["result"].contains("result") &&
+      resElem["result"]["result"].contains("value")) {
+    return resElem["result"]["result"]["value"].asString();
+  }
+  return "";
 }
 
 } // namespace cdp
