@@ -23,9 +23,9 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `rules/git.md`: Agent commit message formatting conventions.
   - `rules/personal/`: Local, gitignored developer notes and preferences.
   - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
-- `chromedriver/`:
+- `tools/chromedriver/`:
   - Zero-dependency C++ Chrome DevTools Protocol (CDP) client.
-  - Build with `make -C chromedriver` -> outputs `chromedriver/bin/chromedriver_cli`.
+  - Build with `make -C tools/chromedriver` -> outputs `tools/chromedriver/bin/chromedriver_cli`.
 
 ## Core Rules Summary
 

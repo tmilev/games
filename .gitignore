@@ -5,4 +5,4 @@
 .agents/chrome_profile/
 
 # Chromedriver build outputs
-chromedriver/bin/
+tools/chromedriver/bin/

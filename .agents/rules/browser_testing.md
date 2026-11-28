@@ -1,6 +1,6 @@
 # Browser Testing & Automation Guide
 
-This repository contains its own zero-dependency C++ ChromeDriver client (`chromedriver/`) and browser launcher (`.agents/scripts/launch_chrome.sh`) for live browser inspection, visual regression checks, and UI testing.
+This repository contains its own zero-dependency C++ ChromeDriver client (`tools/chromedriver/`) and browser launcher (`.agents/scripts/launch_chrome.sh`) for live browser inspection, visual regression checks, and UI testing.
 
 Whenever the user asks you to inspect a page, verify visual styling, test game interactions, or take a screenshot, use these native project tools.
 
@@ -21,31 +21,31 @@ Chrome is launched in an isolated profile (`.agents/chrome_profile/`) with remot
 
 ## 2. Using the C++ ChromeDriver CLI
 
-The C++ driver binary is built with `make -C chromedriver` and outputs to `chromedriver/bin/chromedriver_cli`. It communicates directly with Chrome via the Chrome DevTools Protocol (CDP) over WebSocket (RFC 6455) without any external dependencies.
+The C++ driver binary is built with `make -C tools/chromedriver` and outputs to `tools/chromedriver/bin/chromedriver_cli`. It communicates directly with Chrome via the Chrome DevTools Protocol (CDP) over WebSocket (RFC 6455) without any external dependencies.
 
 ### Common Commands:
 
 - **Capture a screenshot**:
   ```bash
-  chromedriver/bin/chromedriver_cli --screenshot chromedriver/bin/screenshot.png
+  tools/chromedriver/bin/chromedriver_cli --screenshot tools/chromedriver/bin/screenshot.png
   ```
 - **Evaluate JavaScript / inspect DOM state**:
   ```bash
-  chromedriver/bin/chromedriver_cli --eval "document.title"
-  chromedriver/bin/chromedriver_cli --eval "window.spiderGame ? window.spiderGame.moves : 'not loaded'"
+  tools/chromedriver/bin/chromedriver_cli --eval "document.title"
+  tools/chromedriver/bin/chromedriver_cli --eval "window.spiderGame ? window.spiderGame.moves : 'not loaded'"
   ```
 - **Navigate the active tab**:
   ```bash
-  chromedriver/bin/chromedriver_cli --navigate "https://localhost:8166/public_html/games/spider/index.html"
+  tools/chromedriver/bin/chromedriver_cli --navigate "https://localhost:8166/public_html/games/spider/index.html"
   ```
 - **List open tabs and WebSocket URLs**:
   ```bash
-  chromedriver/bin/chromedriver_cli --list
+  tools/chromedriver/bin/chromedriver_cli --list
   ```
 
 ## 3. Presenting Visual Evidence to the User
 
 When capturing screenshots for the user:
-1. Save the image to `chromedriver/bin/<name>.png`.
+1. Save the image to `tools/chromedriver/bin/<name>.png`.
 2. Inspect the screenshot with `read_file` to verify the visuals.
 3. Present the image to the user with a direct markdown link: `![Description](file:///absolute/path/to/image.png)`.
