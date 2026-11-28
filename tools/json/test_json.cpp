@@ -84,12 +84,12 @@ void testNestedArraysAndDevToolsPayloads() {
   assert(el.isArray());
   const json::JsonArray& arr = el.asArray();
   assert(arr.size() == 2);
-  assert(arr[0]["title"].asString() == "Spider Solitaire");
-  assert(arr[0]["scores"].isArray());
-  const json::JsonArray& scores = arr[0]["scores"].asArray();
+  assert((*arr[0])["title"].asString() == "Spider Solitaire");
+  assert((*arr[0])["scores"].isArray());
+  const json::JsonArray& scores = (*arr[0])["scores"].asArray();
   assert(scores.size() == 3);
-  assert(scores[1].asInt() == 20);
-  assert(arr[1]["scores"].size() == 0);
+  assert(scores[1]->asInt() == 20);
+  assert((*arr[1])["scores"].size() == 0);
   std::cout << "  [✓] testNestedArraysAndDevToolsPayloads passed\n";
 }
 
@@ -125,6 +125,57 @@ void testEscapedStringsAndSerializationRoundTrip() {
     assert(el2["gamma"]["nested"].asString() == "value");
   }
   std::cout << "  [✓] testEscapedStringsAndSerializationRoundTrip passed\n";
+}
+
+void testReferenceStabilityAcrossReallocations() {
+  std::cout << "  Testing reference stability across container growth...\n";
+
+  // 1. JsonArray: take reference to arr[0], append thousands of elements, interact with arr[0] via reference
+  {
+    json::JsonElement arr(json::JsonArray{});
+    arr[0] = 42;
+    arr[1] = 99;
+    json::JsonElement& ref0 = arr[0];
+
+    // Force massive vector reallocations by expanding to 10,000 elements
+    for (size_t i = 2; i < 10000; ++i) {
+      arr[i] = static_cast<int>(i * 2);
+    }
+
+    // Verify reading through original reference
+    assert(ref0.asInt() == 42);
+
+    // Mutate through original reference
+    ref0 = "updated_through_reference";
+
+    // Verify reflected in container
+    assert(arr[0].asString() == "updated_through_reference");
+    assert(arr[9999].asInt() == 19998);
+  }
+
+  // 2. JsonObject: take reference to obj["first_key"], insert thousands of elements, interact with ref
+  {
+    json::JsonElement obj(json::JsonObject{});
+    obj["first_key"] = 100;
+    json::JsonElement& refKey = obj["first_key"];
+
+    // Insert thousands of new keys causing tree rebalancing and node insertions
+    for (size_t i = 0; i < 10000; ++i) {
+      obj["key_" + std::to_string(i)] = static_cast<int>(i);
+    }
+
+    // Verify reading through original reference
+    assert(refKey.asInt() == 100);
+
+    // Mutate through original reference
+    refKey = "updated_object_value";
+
+    // Verify reflected in container
+    assert(obj["first_key"].asString() == "updated_object_value");
+    assert(obj["key_5000"].asInt() == 5000);
+  }
+
+  std::cout << "  [✓] testReferenceStabilityAcrossReallocations passed\n";
 }
 
 // ============================================================================
@@ -214,7 +265,7 @@ std::vector<BenchmarkInput> generateBenchmarkInputs() {
   std::vector<BenchmarkInput> inputs = {
     generateStringArrayBenchmarkInput(5000000),
     generateDoubledObjectBenchmarkInput(5 * 1024 * 1024),
-    generateDeepNestedObjectBenchmarkInput(50000, 3)
+    generateDeepNestedObjectBenchmarkInput(5000000, 3)
   };
 
   std::cout << "  [✓] Generated " << inputs.size() << " benchmark inputs.\n";
@@ -255,6 +306,7 @@ int main() {
   testSimpleScalarAndObjectParsing();
   testNestedArraysAndDevToolsPayloads();
   testEscapedStringsAndSerializationRoundTrip();
+  testReferenceStabilityAcrossReallocations();
 
   // Part 2: Generate inputs via helpers, then run each benchmark through the single method
   std::vector<BenchmarkInput> inputs = generateBenchmarkInputs();

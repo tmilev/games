@@ -4,6 +4,7 @@
 #include <vector>
 #include <map>
 #include <variant>
+#include <memory>
 #include <cstdint>
 #include <string_view>
 #include <ostream>
@@ -22,8 +23,8 @@ enum class Type {
 
 class JsonElement;
 
-using JsonArray = std::vector<JsonElement>;
-using JsonObject = std::map<std::string, JsonElement>;
+using JsonArray = std::vector<std::unique_ptr<JsonElement>>;
+using JsonObject = std::map<std::string, std::unique_ptr<JsonElement>>;
 
 class JsonElement {
 public:
@@ -50,6 +51,20 @@ public:
   JsonElement(JsonArray&& arr);
   JsonElement(const JsonObject& obj);
   JsonElement(JsonObject&& obj);
+
+  // Copying deep clones elements
+  JsonElement(const JsonElement& other);
+  JsonElement& operator=(const JsonElement& other);
+
+  // Move operations
+  JsonElement(JsonElement&& other) noexcept = default;
+  JsonElement& operator=(JsonElement&& other) noexcept = default;
+
+  // Custom iterative destructor to prevent thread call-stack overflow on deep JSON hierarchies
+  ~JsonElement();
+
+  // Explicit iterative cleanup method
+  void clear();
 
   Type type() const;
 

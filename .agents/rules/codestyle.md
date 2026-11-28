@@ -69,7 +69,22 @@ card.innerHTML = `<span class="suit">♠</span>`;
 container.innerHTML = '';
 ```
 
-## 4. Formatting
+## 4. C++ Conventions: Avoid Lambdas
+- **Avoid C++ lambdas** (`[&](...) { ... }`), especially for capturing local state as an ad-hoc function.
+- Prefer explicit member functions on classes/structs or static helper functions in anonymous namespaces. Encapsulate state inside dedicated objects rather than capturing variables in nested lambdas.
+
+## 5. C++ Conventions: Avoid Excessive Use of `auto`
+- **Avoid excessive or opaque use of `auto`**:
+  - Do not use `auto` when the concrete type conveys critical semantic meaning to the reader. For example:
+    - `auto& arr = elem.asArray();` is discouraged because readers cannot tell at a glance what container type `arr` is or what methods it supports (`clear()`, `push_back()`, etc.).
+    - Prefer explicit types: `JsonArray& arr = elem.asArray();` or `JsonObject& obj = elem.asObject();`.
+  - Reserve `auto` primarily for verbose iterator types (`for (JsonObject::const_iterator it = ...)` -> `for (auto it = ...)`) or when the type is already explicitly written on the right-hand side of the initialization (e.g., `auto parser = std::make_unique<Parser>(...);`).
+
+## 6. C++ Conventions: Explicit `this->` Pointers
+- **ALWAYS use explicit `this->`** when accessing member variables or member functions within class methods (e.g. `this->data_`, `this->isArray()`, `this->clear()`).
+- This makes member access immediately obvious at call sites and maintains consistency across the author's C++ codebases.
+
+## 7. Formatting
 - 2-space indentation.
 - Semicolons are required.
 - Clear, readable variable and function names.

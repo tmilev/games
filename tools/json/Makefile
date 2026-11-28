@@ -3,7 +3,7 @@ CXXFLAGS ?= -std=c++17 -Wall -Wextra -O3
 
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/test_json
-SRCS = test_json.cpp json.cpp
+SRCS = test_json.cpp json.cpp json_parser.cpp json_serialize.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS))
 
 all: $(TARGET)
