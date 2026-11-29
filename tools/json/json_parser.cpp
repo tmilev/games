@@ -78,6 +78,65 @@ struct StackItem {
   JsonElement element;
 };
 
+inline bool scanUnicodeEscape(std::string_view input, size_t& pos, std::string& outStr, std::string* outError) {
+  if (pos + 4 > input.size()) {
+    if (outError) {
+      *outError = "Incomplete unicode \\u escape sequence";
+    }
+    return false;
+  }
+  uint32_t codepoint = 0;
+  for (int i = 0; i < 4; ++i) {
+    char h = input[pos++];
+    codepoint <<= 4;
+    if (h >= '0' && h <= '9') {
+      codepoint |= (h - '0');
+    } else if (h >= 'a' && h <= 'f') {
+      codepoint |= (h - 'a' + 10);
+    } else if (h >= 'A' && h <= 'F') {
+      codepoint |= (h - 'A' + 10);
+    } else {
+      if (outError) {
+        *outError = "Invalid hex digit in \\u escape sequence";
+      }
+      return false;
+    }
+  }
+  if (codepoint <= 0x7F) {
+    outStr += static_cast<char>(codepoint);
+  } else if (codepoint <= 0x7FF) {
+    outStr += static_cast<char>(0xC0 | ((codepoint >> 6) & 0x1F));
+    outStr += static_cast<char>(0x80 | (codepoint & 0x3F));
+  } else {
+    outStr += static_cast<char>(0xE0 | ((codepoint >> 12) & 0x0F));
+    outStr += static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F));
+    outStr += static_cast<char>(0x80 | (codepoint & 0x3F));
+  }
+  return true;
+}
+
+inline bool scanEscapeSequence(std::string_view input, size_t& pos, std::string& outStr, std::string* outError) {
+  if (pos >= input.size()) {
+    if (outError) {
+      *outError = "Unexpected end of input inside escape sequence";
+    }
+    return false;
+  }
+  char esc = input[pos++];
+  switch (esc) {
+    case '"': outStr += '"'; return true;
+    case '\\': outStr += '\\'; return true;
+    case '/': outStr += '/'; return true;
+    case 'b': outStr += '\b'; return true;
+    case 'f': outStr += '\f'; return true;
+    case 'n': outStr += '\n'; return true;
+    case 'r': outStr += '\r'; return true;
+    case 't': outStr += '\t'; return true;
+    case 'u': return scanUnicodeEscape(input, pos, outStr, outError);
+    default: outStr += esc; return true;
+  }
+}
+
 bool scanString(std::string_view input, size_t& pos, std::string& outStr, std::string* outError) {
   ++pos;
   outStr.clear();
@@ -87,65 +146,12 @@ bool scanString(std::string_view input, size_t& pos, std::string& outStr, std::s
       return true;
     }
     if (c == '\\') {
-      if (pos >= input.size()) {
-        if (outError) {
-          *outError = "Unexpected end of input inside escape sequence";
-        }
+      if (!scanEscapeSequence(input, pos, outStr, outError)) {
         return false;
       }
-      char esc = input[pos++];
-      switch (esc) {
-        case '"': outStr += '"'; break;
-        case '\\': outStr += '\\'; break;
-        case '/': outStr += '/'; break;
-        case 'b': outStr += '\b'; break;
-        case 'f': outStr += '\f'; break;
-        case 'n': outStr += '\n'; break;
-        case 'r': outStr += '\r'; break;
-        case 't': outStr += '\t'; break;
-        case 'u': {
-          if (pos + 4 > input.size()) {
-            if (outError) {
-              *outError = "Incomplete unicode \\u escape sequence";
-            }
-            return false;
-          }
-          uint32_t codepoint = 0;
-          for (int i = 0; i < 4; ++i) {
-            char h = input[pos++];
-            codepoint <<= 4;
-            if (h >= '0' && h <= '9') {
-              codepoint |= (h - '0');
-            } else if (h >= 'a' && h <= 'f') {
-              codepoint |= (h - 'a' + 10);
-            } else if (h >= 'A' && h <= 'F') {
-              codepoint |= (h - 'A' + 10);
-            } else {
-              if (outError) {
-                *outError = "Invalid hex digit in \\u escape sequence";
-              }
-              return false;
-            }
-          }
-          if (codepoint <= 0x7F) {
-            outStr += static_cast<char>(codepoint);
-          } else if (codepoint <= 0x7FF) {
-            outStr += static_cast<char>(0xC0 | ((codepoint >> 6) & 0x1F));
-            outStr += static_cast<char>(0x80 | (codepoint & 0x3F));
-          } else {
-            outStr += static_cast<char>(0xE0 | ((codepoint >> 12) & 0x0F));
-            outStr += static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F));
-            outStr += static_cast<char>(0x80 | (codepoint & 0x3F));
-          }
-          break;
-        }
-        default:
-          outStr += esc;
-          break;
-      }
-    } else {
-      outStr += c;
+      continue;
     }
+    outStr += c;
   }
   if (outError) {
     *outError = "Unterminated string literal";
