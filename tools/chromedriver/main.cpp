@@ -80,9 +80,27 @@ struct CommandLineArguments {
   std::string doubleClickSelector = "";
   std::string dragSourceSelector = "";
   std::string dragTargetSelector = "";
+  int tabIndex = -1;
   bool listOnly = false;
   bool showHelp = false;
 };
+
+std::filesystem::path resolveScreenshotsDir(const char* argv0) {
+  if (std::filesystem::exists("tools/chromedriver")) {
+    return std::filesystem::path("tools/screenshots");
+  }
+  if (std::filesystem::exists("games/tools/chromedriver")) {
+    return std::filesystem::path("games/tools/screenshots");
+  }
+  std::error_code ec;
+  std::filesystem::path exePath = std::filesystem::weakly_canonical(argv0, ec);
+  if (!ec && exePath.has_parent_path()) {
+    // Binary lives at <games_root>/tools/chromedriver/bin/chromedriver_cli
+    std::filesystem::path toolsDir = exePath.parent_path().parent_path().parent_path();
+    return toolsDir / "screenshots";
+  }
+  return std::filesystem::path("tools/screenshots");
+}
 
 CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
   CommandLineArguments args;
@@ -113,6 +131,8 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
     } else if (arg == "--drag" && i + 2 < argc) {
       args.dragSourceSelector = argv[++i];
       args.dragTargetSelector = argv[++i];
+    } else if (arg == "--tab" && i + 1 < argc) {
+      args.tabIndex = std::stoi(argv[++i]);
     } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
       // Positional argument shorthand for screenshot path
       args.screenshotPath = arg;
@@ -124,7 +144,7 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
     if (filename.length() < 4 || filename.substr(filename.length() - 4) != ".png") {
       filename += ".png";
     }
-    args.screenshotPath = "tools/screenshots/" + filename;
+    args.screenshotPath = (resolveScreenshotsDir(argv[0]) / filename).string();
   }
 
   return args;
@@ -307,7 +327,12 @@ int main(int argc, char* argv[]) {
     return 0;
   }
 
-  std::string targetWs = selectGameTabWebSocketUrl(pages);
+  std::string targetWs = "";
+  if (args.tabIndex >= 0 && static_cast<size_t>(args.tabIndex) < pages.size()) {
+    targetWs = pages[args.tabIndex].webSocketDebuggerUrl;
+  } else {
+    targetWs = selectGameTabWebSocketUrl(pages);
+  }
   if (targetWs.empty()) {
     std::cerr << "[-] No viable page tab found to connect to.\n";
     return 1;
