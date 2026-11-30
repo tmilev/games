@@ -1,5 +1,5 @@
 import { SpriteCache } from './sprites.js';
-import { DungeonMap, TILE_SIZE, MAP_COLS, MAP_ROWS } from './map.js';
+import { DungeonMap, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
 import { Player, Enemy, Projectile, LootItem, FloatingText } from './entities.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -9,6 +9,8 @@ export class DRPGGame {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');
     this.ctx = this.canvas.getContext('2d');
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCtx = this.lightCanvas.getContext('2d');
     this.sprites = new SpriteCache();
 
     this.floor = 1;
@@ -42,6 +44,10 @@ export class DRPGGame {
   resize() {
     this.canvas.width = window.innerWidth;
     this.canvas.height = window.innerHeight;
+    // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
+    this.lightScale = 0.25;
+    this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
+    this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -603,6 +609,183 @@ export class DRPGGame {
     ctx.restore();
   }
 
+  /**
+   * Casts a single ray using DDA grid traversal on `this.map.tiles`.
+   * Returns hit coordinates, distance traveled, and surface normal for bouncing.
+   */
+  castLightRay(startX, startY, dx, dy, maxDist) {
+    let mapCol = Math.floor(startX / TILE_SIZE);
+    let mapRow = Math.floor(startY / TILE_SIZE);
+
+    const deltaDistX = Math.abs(dx) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dx);
+    const deltaDistY = Math.abs(dy) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dy);
+
+    let stepX = 0;
+    let sideDistX = 0;
+    if (dx < 0) {
+      stepX = -1;
+      sideDistX = ((startX - mapCol * TILE_SIZE) / TILE_SIZE) * deltaDistX;
+    } else {
+      stepX = 1;
+      sideDistX = (((mapCol + 1) * TILE_SIZE - startX) / TILE_SIZE) * deltaDistX;
+    }
+
+    let stepY = 0;
+    let sideDistY = 0;
+    if (dy < 0) {
+      stepY = -1;
+      sideDistY = ((startY - mapRow * TILE_SIZE) / TILE_SIZE) * deltaDistY;
+    } else {
+      stepY = 1;
+      sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
+    }
+
+    let dist = 0;
+    let side = 0;
+    while (dist < maxDist) {
+      if (sideDistX < sideDistY) {
+        dist = sideDistX;
+        sideDistX += deltaDistX;
+        mapCol += stepX;
+        side = 0;
+      } else {
+        dist = sideDistY;
+        sideDistY += deltaDistY;
+        mapRow += stepY;
+        side = 1;
+      }
+      if (dist >= maxDist) {
+        break;
+      }
+      if (this.map.isSolidTile(mapRow, mapCol)) {
+        return {
+          x: startX + dx * dist,
+          y: startY + dy * dist,
+          dist: dist,
+          nx: side === 0 ? -stepX : 0,
+          ny: side === 1 ? -stepY : 0,
+          hit: true
+        };
+      }
+    }
+
+    return {
+      x: startX + dx * maxDist,
+      y: startY + dy * maxDist,
+      dist: maxDist,
+      nx: 0,
+      ny: 0,
+      hit: false
+    };
+  }
+
+  /**
+   * Appends ray angles (+/- 0.0005 rad) aimed at exposed corners of nearby solid wall tiles
+   * so the visibility polygon hugs doorway and wall corners cleanly.
+   *
+   * @param {number} px
+   * @param {number} py
+   * @param {number} maxDist
+   * @param {number[]} angles
+   */
+  collectCornerRayAngles(px, py, maxDist, angles) {
+    const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
+    const maxCol = Math.min(this.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
+    const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
+    const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        if (!this.map.isSolidTile(r, c) || !this.map.hasNeighborFloor(r, c)) {
+          continue;
+        }
+        const x0 = c * TILE_SIZE;
+        const y0 = r * TILE_SIZE;
+        const corners = [
+          [x0, y0], [x0 + TILE_SIZE, y0],
+          [x0, y0 + TILE_SIZE], [x0 + TILE_SIZE, y0 + TILE_SIZE]
+        ];
+        for (let k = 0; k < 4; k++) {
+          const dx = corners[k][0] - px;
+          const dy = corners[k][1] - py;
+          if (dx * dx + dy * dy <= maxDist * maxDist) {
+            const a = Math.atan2(dy, dx);
+            angles.push(a - 0.0005, a + 0.0005);
+          }
+        }
+      }
+    }
+    angles.sort((a, b) => a - b);
+  }
+
+  renderTorchlight() {
+    const lctx = this.lightCtx;
+    const scale = this.lightScale || 0.25;
+    const w = this.lightCanvas.width;
+    const h = this.lightCanvas.height;
+
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, w, h);
+    lctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
+    lctx.fillRect(0, 0, w, h);
+
+    const numRays = 150;
+    const maxDist = 440;
+    const px = this.player.x;
+    const py = this.player.y;
+    const screenPx = (px - this.camera.x) * scale;
+    const screenPy = (py - this.camera.y) * scale;
+
+    const angles = [];
+    for (let i = 0; i < numRays; i++) {
+      angles.push((i / numRays) * Math.PI * 2 - Math.PI);
+    }
+
+    this.collectCornerRayAngles(px, py, maxDist, angles);
+
+    const hits = [];
+    for (let i = 0; i < angles.length; i++) {
+      const angle = angles[i];
+      hits.push(this.castLightRay(px, py, Math.cos(angle), Math.sin(angle), maxDist));
+    }
+
+    // Scale visibility polygon vertices by (1 + extrude) around the viewport center.
+    // Because 2.5D wall roofs are radially extruded by the same factor, this aligns
+    // the light boundary with the extruded wall roofs instead of their floor bases.
+    const extrude = WALL_EXTRUDE;
+    const viewCenterX = (this.canvas.width / 2) * scale;
+    const viewCenterY = (this.canvas.height / 2) * scale;
+    lctx.save();
+    lctx.globalCompositeOperation = 'destination-out';
+    lctx.filter = 'blur(1.5px)';
+    lctx.beginPath();
+    for (let i = 0; i < hits.length; i++) {
+      const baseX = (hits[i].x - this.camera.x) * scale;
+      const baseY = (hits[i].y - this.camera.y) * scale;
+      const sx = viewCenterX + (baseX - viewCenterX) * (1 + extrude);
+      const sy = viewCenterY + (baseY - viewCenterY) * (1 + extrude);
+      if (i === 0) {
+        lctx.moveTo(sx, sy);
+      } else {
+        lctx.lineTo(sx, sy);
+      }
+    }
+    lctx.closePath();
+    lctx.clip();
+
+    const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    lctx.fillStyle = grad;
+    lctx.fillRect(0, 0, w, h);
+    lctx.restore();
+
+    // Upscale quarter-res light buffer with bilinear smoothing
+    this.ctx.save();
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.restore();
+  }
+
   render() {
     const ctx = this.ctx;
     ctx.fillStyle = '#07090e';
@@ -692,14 +875,7 @@ export class DRPGGame {
 
     ctx.restore();
 
-    // Torchlight vignette
-    const px = this.player.x - this.camera.x;
-    const py = this.player.y - this.camera.y;
-    const grad = ctx.createRadialGradient(px, py, 90, px, py, 440);
-    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    grad.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.renderTorchlight();
   }
 }
 

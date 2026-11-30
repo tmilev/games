@@ -6,6 +6,7 @@
 export const TILE_SIZE = 48;
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
+export const WALL_EXTRUDE = 0.09;
 
 export const MAP_COLORS = {
   floorEven: '#1c2230',
@@ -109,6 +110,11 @@ export class DungeonMap {
     return this.tiles[r][c] === 1;
   }
 
+  hasNeighborFloor(r, c) {
+    return !this.isSolidTile(r - 1, c) || !this.isSolidTile(r + 1, c) ||
+           !this.isSolidTile(r, c - 1) || !this.isSolidTile(r, c + 1);
+  }
+
   isSolidAtPixel(px, py) {
     const c = Math.floor(px / TILE_SIZE);
     const r = Math.floor(py / TILE_SIZE);
@@ -183,7 +189,7 @@ export class DungeonMap {
 
     const centerX = camX + viewW / 2;
     const centerY = camY + viewH / 2;
-    const extrude = 0.035;
+    const extrude = WALL_EXTRUDE;
 
     // Pass 1: Draw all exposed side faces first so roofs cleanly occlude hidden triangles
     for (let r = minRow; r <= maxRow; r++) {
