@@ -167,6 +167,8 @@ export class Enemy extends Entity {
     this.hp = this.maxHp;
     this.attackCooldown = 0;
     this.chillTimer = 0;
+    this.walkTimer = 0;
+    this.isMoving = false;
   }
 }
 

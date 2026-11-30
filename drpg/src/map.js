@@ -57,7 +57,7 @@ export class DungeonMap {
       for (let j = 0; j < this.rooms.length; j++) {
         const other = this.rooms[j];
         if (x <= other.x + other.w + 1 && x + w + 1 >= other.x &&
-            y <= other.y + other.h + 1 && y + h + 1 >= other.y) {
+          y <= other.y + other.h + 1 && y + h + 1 >= other.y) {
           overlaps = true;
           break;
         }
@@ -128,8 +128,24 @@ export class DungeonMap {
           const y = r * TILE_SIZE;
           ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.strokeStyle = MAP_COLORS.floorGrid;
-          ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+
+          // 3D beveled stone flagstone edges
+          ctx.fillStyle = MAP_COLORS.floorBevelLight;
+          ctx.fillRect(x + 1, y + 1, TILE_SIZE - 2, 2);
+          ctx.fillRect(x + 1, y + 1, 2, TILE_SIZE - 2);
+          ctx.fillStyle = MAP_COLORS.floorBevelDark;
+          ctx.fillRect(x + 1, y + TILE_SIZE - 3, TILE_SIZE - 2, 2);
+          ctx.fillRect(x + TILE_SIZE - 3, y + 1, 2, TILE_SIZE - 2);
+
+          // Soft ambient-occlusion shadow where walls meet the floor
+          if (r - 1 >= 0 && this.tiles[r - 1][c] === 1) {
+            ctx.fillStyle = MAP_COLORS.floorShadow;
+            ctx.fillRect(x, y, TILE_SIZE, 8);
+          }
+          if (c - 1 >= 0 && this.tiles[r][c - 1] === 1) {
+            ctx.fillStyle = MAP_COLORS.floorShadow;
+            ctx.fillRect(x, y, 6, TILE_SIZE);
+          }
         }
       }
     }

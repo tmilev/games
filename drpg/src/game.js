@@ -503,7 +503,10 @@ export class DRPGGame {
       const dist = Math.hypot(dx, dy);
       const speedMult = e.chillTimer > 0 ? 0.45 : 1;
 
+      e.isMoving = false;
       if (dist < 320 && dist > e.radius + p.radius + 4) {
+        e.isMoving = true;
+        e.walkTimer += dt * 10 * speedMult;
         e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
         e.facing = dx >= 0 ? 1 : -1;
       } else if (dist <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
@@ -576,7 +579,7 @@ export class DRPGGame {
     document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
   }
 
-  drawSprite(spriteName, x, y, size, facing, flash) {
+  drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false) {
     const img = this.sprites.get(spriteName);
     if (!img) {
       return;
@@ -584,7 +587,11 @@ export class DRPGGame {
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(facing, 1);
+    if (isRotated) {
+      ctx.rotate(angleOrFacing);
+    } else {
+      ctx.scale(angleOrFacing, 1);
+    }
     if (flash) {
       ctx.globalAlpha = 0.6;
     }
@@ -610,11 +617,17 @@ export class DRPGGame {
       this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
     }
 
-    // Enemies
+    // Enemies (3/4 angled view facing left/right with walk animation)
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
-      this.drawSprite(e.kind, e.x, e.y, size, e.facing, e.hitFlash > 0);
+      let eSprite = e.kind;
+      let eBob = 0;
+      if (e.isMoving) {
+        eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
+        eBob = Math.abs(Math.sin(e.walkTimer)) * -2;
+      }
+      this.drawSprite(eSprite, e.x, e.y + eBob, size, e.facing, e.hitFlash > 0, false);
       // HP bar
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -622,9 +635,14 @@ export class DRPGGame {
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
     }
 
-    // Player with walk bobbing animation
-    const walkBob = this.player.isMoving ? Math.abs(Math.sin(this.player.walkTimer)) * -4 : 0;
-    this.drawSprite('hero', this.player.x, this.player.y + walkBob, 38, this.player.facing, this.player.hitFlash > 0);
+    // Player (3/4 angled view with alternating stride & subtle bob)
+    let heroSprite = 'hero';
+    let walkBob = 0;
+    if (this.player.isMoving) {
+      heroSprite = (Math.floor(this.player.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
+      walkBob = Math.abs(Math.sin(this.player.walkTimer)) * -3;
+    }
+    this.drawSprite(heroSprite, this.player.x, this.player.y + walkBob, 38, this.player.facing, this.player.hitFlash > 0, false);
 
     // Slash arc
     if (this.player.slashTimer > 0) {
