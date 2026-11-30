@@ -185,48 +185,52 @@ export class DungeonMap {
     const centerY = camY + viewH / 2;
     const extrude = 0.035;
 
-    // Sort wall tiles back-to-front by distance from camera center (painter's algorithm)
-    const wallTiles = [];
+    // Pass 1: Draw all exposed side faces first so roofs cleanly occlude hidden triangles
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (this.tiles[r][c] === 1) {
-          const wx = c * TILE_SIZE + TILE_SIZE / 2;
-          const wy = r * TILE_SIZE + TILE_SIZE / 2;
-          const distSq = (wx - centerX) * (wx - centerX) + (wy - centerY) * (wy - centerY);
-          wallTiles.push({ r, c, distSq });
+        if (this.tiles[r][c] !== 1) {
+          continue;
+        }
+        const x = c * TILE_SIZE;
+        const y = r * TILE_SIZE;
+        const rx = x + (x - centerX) * extrude;
+        const ry = y + (y - centerY) * extrude;
+        const rw = TILE_SIZE * (1 + extrude);
+        const rh = TILE_SIZE * (1 + extrude);
+
+        if (r + 1 < this.rows && this.tiles[r + 1][c] === 0) {
+          this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+        }
+        if (r - 1 >= 0 && this.tiles[r - 1][c] === 0) {
+          this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+        }
+        if (c - 1 >= 0 && this.tiles[r][c - 1] === 0) {
+          this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+        }
+        if (c + 1 < this.cols && this.tiles[r][c + 1] === 0) {
+          this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
         }
       }
     }
-    wallTiles.sort((a, b) => a.distSq - b.distSq);
 
-    for (let i = 0; i < wallTiles.length; i++) {
-      const { r, c } = wallTiles[i];
-      const x = c * TILE_SIZE;
-      const y = r * TILE_SIZE;
-      const rx = x + (x - centerX) * extrude;
-      const ry = y + (y - centerY) * extrude;
-      const rw = TILE_SIZE * (1 + extrude);
-      const rh = TILE_SIZE * (1 + extrude);
+    // Pass 2: Draw all roof faces on top
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        if (this.tiles[r][c] !== 1) {
+          continue;
+        }
+        const x = c * TILE_SIZE;
+        const y = r * TILE_SIZE;
+        const rx = x + (x - centerX) * extrude;
+        const ry = y + (y - centerY) * extrude;
+        const rw = TILE_SIZE * (1 + extrude);
+        const rh = TILE_SIZE * (1 + extrude);
 
-      // Draw exposed side faces adjacent to floor tiles
-      if (r + 1 < this.rows && this.tiles[r + 1][c] === 0 && ry + rh > y + TILE_SIZE) {
-        this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+        ctx.fillStyle = MAP_COLORS.wallTop;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = MAP_COLORS.wallTopBorder;
+        ctx.strokeRect(rx, ry, rw, rh);
       }
-      if (r - 1 >= 0 && this.tiles[r - 1][c] === 0 && ry < y) {
-        this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
-      }
-      if (c - 1 >= 0 && this.tiles[r][c - 1] === 0 && rx < x) {
-        this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
-      }
-      if (c + 1 < this.cols && this.tiles[r][c + 1] === 0 && rx + rw > x + TILE_SIZE) {
-        this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
-      }
-
-      // Draw roof face
-      ctx.fillStyle = MAP_COLORS.wallTop;
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = MAP_COLORS.wallTopBorder;
-      ctx.strokeRect(rx, ry, rw, rh);
     }
   }
 }

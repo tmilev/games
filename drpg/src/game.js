@@ -497,6 +497,9 @@ export class DRPGGame {
       if (e.attackCooldown > 0) {
         e.attackCooldown -= dt;
       }
+      if (e.attackAnimTimer > 0) {
+        e.attackAnimTimer -= dt;
+      }
 
       const dx = p.x - e.x;
       const dy = p.y - e.y;
@@ -513,6 +516,7 @@ export class DRPGGame {
         p.hp -= e.damage;
         p.hitFlash = 0.16;
         e.attackCooldown = 1.0;
+        e.attackAnimTimer = 0.22;
         this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${e.damage}`, '#ef4444'));
         if (p.hp <= 0) {
           p.hp = 0;
@@ -617,17 +621,20 @@ export class DRPGGame {
       this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
     }
 
-    // Enemies (3/4 angled view facing left/right with walk animation)
+    // Enemies (pure top-down rotated toward player with walk animation)
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
       let eSprite = e.kind;
-      let eBob = 0;
-      if (e.isMoving) {
+      let sway = 0;
+      if (e.attackAnimTimer > 0) {
+        eSprite = (e.attackAnimTimer > 0.11) ? `${e.kind}_atk1` : `${e.kind}_atk2`;
+      } else if (e.isMoving) {
         eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
-        eBob = Math.abs(Math.sin(e.walkTimer)) * -2;
+        sway = Math.sin(e.walkTimer) * 0.08;
       }
-      this.drawSprite(eSprite, e.x, e.y + eBob, size, e.facing, e.hitFlash > 0, false);
+      const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+      this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true);
       // HP bar
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -635,14 +642,16 @@ export class DRPGGame {
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
     }
 
-    // Player (3/4 angled view with alternating stride & subtle bob)
+    // Player (pure top-down rotated along moveAngle with attack & walk animation)
     let heroSprite = 'hero';
-    let walkBob = 0;
-    if (this.player.isMoving) {
+    let sway = 0;
+    if (this.player.slashTimer > 0) {
+      heroSprite = (this.player.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
+    } else if (this.player.isMoving) {
       heroSprite = (Math.floor(this.player.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
-      walkBob = Math.abs(Math.sin(this.player.walkTimer)) * -3;
+      sway = Math.sin(this.player.walkTimer) * 0.08;
     }
-    this.drawSprite(heroSprite, this.player.x, this.player.y + walkBob, 38, this.player.facing, this.player.hitFlash > 0, false);
+    this.drawSprite(heroSprite, this.player.x, this.player.y, 38, this.player.moveAngle + sway, this.player.hitFlash > 0, true);
 
     // Slash arc
     if (this.player.slashTimer > 0) {

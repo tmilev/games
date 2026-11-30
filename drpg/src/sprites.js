@@ -15,151 +15,157 @@ export class SpriteCache {
   }
 
   buildAll() {
-    // 32x32 3/4 angled view hero (top of helmet + face + cloak + alternating stride + sword)
+    // 32x32 pure top-down GTA-style hero (viewed from above, facing +X / right)
     const drawHeroBase = (ctx, stride) => {
       // Soft ground shadow
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(8, 26, 16, 4);
-
-      // Cloak flowing behind
-      ctx.fillStyle = '#1e3a8a';
-      ctx.fillRect(6, 14, 5, 11);
-
-      // Helmet crown (seen from above) with highlight
-      ctx.fillStyle = '#1e40af';
-      ctx.fillRect(9, 2, 14, 7);
-      ctx.fillStyle = '#3b82f6';
-      ctx.fillRect(11, 3, 10, 4);
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillRect(13, 3, 6, 2);
-
-      // Face / visor opening
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(10, 9, 12, 4);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(14, 10, 2, 2);
-      ctx.fillRect(19, 10, 2, 2);
-
-      // Armor torso & shoulders
-      ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(8, 13, 16, 10);
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(10, 14, 12, 6);
-      // Belt
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(8, 21, 16, 2);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(15, 21, 2, 2);
-
-      // Alternating legs/boots
+      ctx.fillRect(6, 7, 20, 18);
+      // Alternating boots peeking out during stride
       ctx.fillStyle = '#451a03';
-      ctx.fillRect(10 + (stride > 0 ? 2 : 0), 23, 4, stride > 0 ? 6 : 4);
-      ctx.fillRect(18 + (stride < 0 ? -2 : 0), 23, 4, stride < 0 ? 6 : 4);
-
-      // Sword held at 3/4 angle
-      const armY = stride !== 0 ? 16 : 17;
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(22, armY + 1, 5, 2);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(24, armY - 9, 3, 11);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(25, armY - 8, 1, 9);
+      ctx.fillRect(stride > 0 ? 18 : 8, 6, 6, 4);
+      ctx.fillRect(stride < 0 ? 18 : 8, 22, 6, 4);
+      // Cloak / shoulders from above
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(8, 5, 13, 22);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(5, 8, 5, 16);
+      // Helmet / head from above
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(10, 8, 12, 16);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(12, 10, 8, 12);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(14, 12, 4, 8);
+      // Face / visor edge looking +X
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(20, 11, 4, 10);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(22, 12, 2, 2);
+      ctx.fillRect(22, 18, 2, 2);
+      // Sword arm + blade pointing forward (+X) or swinging
+      if (stride === 10) {
+        // Attack frame 1: sword swung wide to upper-right
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(19, 4, 4, 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(22, 1, 8, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(23, 2, 6, 2);
+      } else if (stride === 11) {
+        // Attack frame 2: sword follow-through across front-left
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(21, 14, 4, 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(23, 15, 9, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(24, 16, 7, 2);
+      } else {
+        const armOffset = stride > 0 ? 2 : (stride < 0 ? -2 : 0);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(18 + armOffset, 24, 5, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(22 + armOffset, 23, 9, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(23 + armOffset, 24, 7, 2);
+      }
     };
     this.sprites.hero = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 0));
     this.sprites.hero_walk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 1));
     this.sprites.hero_walk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, -1));
+    this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
+    this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
 
-    // 32x32 3/4 angled view monsters (matching hero perspective, with 2-frame walk stride)
+    // 32x32 pure top-down GTA-style monsters (viewed from above, facing +X / right)
     const drawSkeletonBase = (ctx, stride) => {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(9, 26, 14, 4);
-      // Skull crown + face
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(10, 3, 12, 9);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(12, 4, 8, 4);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(12, 8, 3, 3);
-      ctx.fillRect(17, 8, 3, 3);
-      // Ribcage & spine
+      ctx.fillRect(7, 7, 18, 18);
+      // Bony shoulders from above
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(11, 13, 10, 10);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(13, 15, 6, 2);
-      ctx.fillRect(13, 18, 6, 2);
-      // Bony arms & alternating legs
+      ctx.fillRect(9, 6, 10, 20);
+      // Skull from above
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(12, 9, 11, 14);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 11, 3, 3);
+      ctx.fillRect(20, 18, 3, 3);
+      // Bony arms reaching forward or swinging
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(7, 14 + (stride > 0 ? -1 : 1), 3, 7);
-      ctx.fillRect(22, 14 + (stride < 0 ? -1 : 1), 3, 7);
-      ctx.fillRect(11 + (stride > 0 ? 1 : 0), 23, 3, stride > 0 ? 6 : 4);
-      ctx.fillRect(18 + (stride < 0 ? -1 : 0), 23, 3, stride < 0 ? 6 : 4);
+      if (stride === 10) {
+        ctx.fillRect(19, 3, 10, 4);
+        ctx.fillRect(18, 22, 7, 3);
+      } else if (stride === 11) {
+        ctx.fillRect(18, 6, 7, 3);
+        ctx.fillRect(19, 25, 10, 4);
+      } else {
+        ctx.fillRect(19 + (stride > 0 ? 2 : -1), 5, 8, 3);
+        ctx.fillRect(19 + (stride < 0 ? 2 : -1), 24, 8, 3);
+      }
     };
     this.sprites.skeleton = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 0));
     this.sprites.skeleton_walk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 1));
     this.sprites.skeleton_walk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, -1));
+    this.sprites.skeleton_atk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 10));
+    this.sprites.skeleton_atk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 11));
 
     const drawGoblinBase = (ctx, stride) => {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(9, 26, 14, 4);
-      // Pointed ears
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(6, 7, 4, 3);
-      ctx.fillRect(22, 7, 4, 3);
-      // Green head from 3/4 above
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(10, 4, 12, 9);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(12, 5, 8, 3);
-      // Red eyes
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(12, 9, 2, 2);
-      ctx.fillRect(18, 9, 2, 2);
-      // Leather tunic
+      ctx.fillRect(7, 7, 18, 18);
+      // Leather shoulders from above
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(9, 13, 14, 10);
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(11, 14, 10, 5);
-      // Alternating legs & dagger
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(11 + (stride > 0 ? 1 : 0), 23, 3, stride > 0 ? 6 : 4);
-      ctx.fillRect(18 + (stride < 0 ? -1 : 0), 23, 3, stride < 0 ? 6 : 4);
+      ctx.fillRect(8, 7, 11, 18);
+      // Green head + pointed ears from above
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(12, 9, 11, 14);
+      ctx.fillRect(13, 4, 4, 5);
+      ctx.fillRect(13, 23, 4, 5);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(20, 11, 3, 2);
+      ctx.fillRect(20, 19, 3, 2);
+      // Dagger pointing forward or slashing
       ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(23, 14 + (stride !== 0 ? -1 : 0), 3, 7);
+      if (stride === 10) {
+        ctx.fillRect(21, 5, 8, 4);
+      } else if (stride === 11) {
+        ctx.fillRect(23, 14, 9, 3);
+      } else {
+        ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 22, 8, 3);
+      }
     };
     this.sprites.goblin = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 0));
     this.sprites.goblin_walk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 1));
     this.sprites.goblin_walk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, -1));
+    this.sprites.goblin_atk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 10));
+    this.sprites.goblin_atk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 11));
 
     const drawBossBase = (ctx, stride) => {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-      ctx.fillRect(6, 26, 20, 5);
-      // Horns
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(7, 1, 3, 5);
-      ctx.fillRect(22, 1, 3, 5);
-      // Demon head
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(9, 3, 14, 10);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(11, 4, 10, 4);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(12, 9, 3, 2);
-      ctx.fillRect(17, 9, 3, 2);
-      // Broad dark-red armor
+      ctx.fillRect(5, 5, 22, 22);
+      // Broad dark-red armor shoulders from above
       ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(6, 13, 20, 11);
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(8, 14, 16, 6);
-      // Heavy boots & axe
-      ctx.fillStyle = '#450a0a';
-      ctx.fillRect(9 + (stride > 0 ? 1 : 0), 24, 5, stride > 0 ? 6 : 4);
-      ctx.fillRect(18 + (stride < 0 ? -1 : 0), 24, 5, stride < 0 ? 6 : 4);
+      ctx.fillRect(6, 4, 14, 24);
+      // Demon head + horns from above
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(11, 8, 13, 16);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(13, 4, 5, 4);
+      ctx.fillRect(13, 24, 5, 4);
+      ctx.fillRect(21, 11, 3, 3);
+      ctx.fillRect(21, 18, 3, 3);
+      // Heavy axe
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(25, 10 + (stride !== 0 ? -1 : 0), 4, 12);
+      if (stride === 10) {
+        ctx.fillRect(20, 3, 9, 6);
+      } else if (stride === 11) {
+        ctx.fillRect(23, 13, 9, 6);
+      } else {
+        ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 23, 9, 5);
+      }
     };
     this.sprites.boss = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 0));
     this.sprites.boss_walk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 1));
     this.sprites.boss_walk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, -1));
+    this.sprites.boss_atk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 10));
+    this.sprites.boss_atk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 11));
 
     this.sprites.potion = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';

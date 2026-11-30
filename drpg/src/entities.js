@@ -92,6 +92,8 @@ export class Entity {
     const minRow = Math.floor((state.cy - this.radius) / TILE_SIZE);
     const maxRow = Math.floor((state.cy + this.radius) / TILE_SIZE);
 
+    // Check only the nearby tiles overlapping the entity's 
+    // bounding box (O(1), not the whole map).
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         this.resolveTileCollision(state, r, c, map);
@@ -105,7 +107,7 @@ export class Entity {
 
 export class Player extends Entity {
   constructor(x, y) {
-    super(x, y, 7, 12);
+    super(x, y, 16, 0);
     this.maxHp = 100;
     this.hp = 100;
     this.maxMp = 60;
@@ -166,6 +168,7 @@ export class Enemy extends Entity {
     }
     this.hp = this.maxHp;
     this.attackCooldown = 0;
+    this.attackAnimTimer = 0;
     this.chillTimer = 0;
     this.walkTimer = 0;
     this.isMoving = false;
