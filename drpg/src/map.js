@@ -12,13 +12,45 @@ export const MAP_COLORS = {
   floorEven: '#1c2230',
   floorOdd: '#181e2b',
   floorGrid: 'rgba(255,255,255,0.03)',
-  wallTop: '#263244',
-  wallTopBorder: '#3b4a62',
+  wallTop: '#0d111a',
+  wallTopBorder: '#161e2e',
   wallSideNS: '#1a2434',
   wallSideEW: '#141c29',
   stairsBg: '#f59e0b',
   stairsStep: '#0f172a'
 };
+
+export class Room {
+  constructor(x, y, w, h = w) {
+    this.x = x;
+    this.y = y;
+    this.w = w;
+    this.h = h;
+    this.cx = Math.floor(x + w / 2);
+    this.cy = Math.floor(y + h / 2);
+  }
+
+  overlaps(other, padding = 1) {
+    return this.x <= other.x + other.w + padding &&
+           this.x + this.w + padding >= other.x &&
+           this.y <= other.y + other.h + padding &&
+           this.y + this.h + padding >= other.y;
+  }
+
+  centerPixel() {
+    return {
+      x: this.cx * TILE_SIZE + TILE_SIZE / 2,
+      y: this.cy * TILE_SIZE + TILE_SIZE / 2
+    };
+  }
+
+  randomFloorPixel() {
+    return {
+      x: (this.x + 1 + Math.random() * (this.w - 2)) * TILE_SIZE,
+      y: (this.y + 1 + Math.random() * (this.h - 2)) * TILE_SIZE
+    };
+  }
+}
 
 export class DungeonMap {
   constructor(cols, rows) {
@@ -26,6 +58,8 @@ export class DungeonMap {
     this.rows = rows;
     this.tiles = [];
     this.rooms = [];
+    this.torches = [];
+    this.torches = [];
     this.stairsPos = { x: 0, y: 0 };
     this.generate();
   }
@@ -40,6 +74,7 @@ export class DungeonMap {
       this.tiles.push(row);
     }
     this.rooms = [];
+    this.torches = [];
 
     const maxRooms = 26;
     for (let i = 0; i < maxRooms; i++) {
@@ -48,17 +83,11 @@ export class DungeonMap {
       const x = 1 + Math.floor(Math.random() * (this.cols - w - 2));
       const y = 1 + Math.floor(Math.random() * (this.rows - h - 2));
 
-      const room = {
-        x, y, w, h,
-        cx: Math.floor(x + w / 2),
-        cy: Math.floor(y + h / 2)
-      };
+      const room = new Room(x, y, w, h);
 
       let overlaps = false;
       for (let j = 0; j < this.rooms.length; j++) {
-        const other = this.rooms[j];
-        if (x <= other.x + other.w + 1 && x + w + 1 >= other.x &&
-          y <= other.y + other.h + 1 && y + h + 1 >= other.y) {
+        if (room.overlaps(this.rooms[j], 1)) {
           overlaps = true;
           break;
         }
@@ -71,6 +100,18 @@ export class DungeonMap {
           this.carveCorridor(prev.cx, prev.cy, room.cx, room.cy);
         }
         this.rooms.push(room);
+        // Place wall-mounted torches on non-wall floor tiles that have an adjacent north wall
+        const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+        for (let k = 0; k < candidateCols.length; k++) {
+          const tc = candidateCols[k];
+          const tr = room.y;
+          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc)) {
+            this.torches.push({
+              x: tc * TILE_SIZE + TILE_SIZE / 2,
+              y: tr * TILE_SIZE + 8
+            });
+          }
+        }
       }
     }
 
@@ -180,7 +221,7 @@ export class DungeonMap {
     ctx.fill();
   }
 
-  renderWallsViewport(ctx, camX, camY, viewW, viewH) {
+  renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -191,7 +232,6 @@ export class DungeonMap {
     const centerY = camY + viewH / 2;
     const extrude = WALL_EXTRUDE;
 
-    // Pass 1: Draw all exposed side faces first so roofs cleanly occlude hidden triangles
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         if (this.tiles[r][c] !== 1) {
@@ -218,8 +258,19 @@ export class DungeonMap {
         }
       }
     }
+  }
 
-    // Pass 2: Draw all roof faces on top
+  renderWallRoofsViewport(ctx, camX, camY, viewW, viewH) {
+    const pad = 2;
+    const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
+    const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
+    const minRow = Math.max(0, Math.floor(camY / TILE_SIZE) - pad);
+    const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE) + pad);
+
+    const centerX = camX + viewW / 2;
+    const centerY = camY + viewH / 2;
+    const extrude = WALL_EXTRUDE;
+
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         if (this.tiles[r][c] !== 1) {

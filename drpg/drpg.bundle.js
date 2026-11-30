@@ -190,6 +190,21 @@ const modules = {
         ctx.fillStyle = '#fef08a';
         ctx.fillRect(4, 4, 2, 2);
       });
+  
+      const drawTorch = (ctx, flicker) => {
+        // Wooden handle / iron sconce
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(7, 8, 2, 6);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(6, 7, 4, 2);
+        // Flame
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(6, 3 + (flicker ? 1 : 0), 4, 4);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(7, 2 + (flicker ? 0 : 1), 2, 4);
+      };
+      this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
+      this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
     }
   
     get(name) {
@@ -213,13 +228,45 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
-    wallTop: '#263244',
-    wallTopBorder: '#3b4a62',
+    wallTop: '#0d111a',
+    wallTopBorder: '#161e2e',
     wallSideNS: '#1a2434',
     wallSideEW: '#141c29',
     stairsBg: '#f59e0b',
     stairsStep: '#0f172a'
   };
+  
+  class Room {
+    constructor(x, y, w, h = w) {
+      this.x = x;
+      this.y = y;
+      this.w = w;
+      this.h = h;
+      this.cx = Math.floor(x + w / 2);
+      this.cy = Math.floor(y + h / 2);
+    }
+  
+    overlaps(other, padding = 1) {
+      return this.x <= other.x + other.w + padding &&
+             this.x + this.w + padding >= other.x &&
+             this.y <= other.y + other.h + padding &&
+             this.y + this.h + padding >= other.y;
+    }
+  
+    centerPixel() {
+      return {
+        x: this.cx * TILE_SIZE + TILE_SIZE / 2,
+        y: this.cy * TILE_SIZE + TILE_SIZE / 2
+      };
+    }
+  
+    randomFloorPixel() {
+      return {
+        x: (this.x + 1 + Math.random() * (this.w - 2)) * TILE_SIZE,
+        y: (this.y + 1 + Math.random() * (this.h - 2)) * TILE_SIZE
+      };
+    }
+  }
   
   class DungeonMap {
     constructor(cols, rows) {
@@ -227,6 +274,8 @@ const modules = {
       this.rows = rows;
       this.tiles = [];
       this.rooms = [];
+      this.torches = [];
+      this.torches = [];
       this.stairsPos = { x: 0, y: 0 };
       this.generate();
     }
@@ -241,6 +290,7 @@ const modules = {
         this.tiles.push(row);
       }
       this.rooms = [];
+      this.torches = [];
   
       const maxRooms = 26;
       for (let i = 0; i < maxRooms; i++) {
@@ -249,17 +299,11 @@ const modules = {
         const x = 1 + Math.floor(Math.random() * (this.cols - w - 2));
         const y = 1 + Math.floor(Math.random() * (this.rows - h - 2));
   
-        const room = {
-          x, y, w, h,
-          cx: Math.floor(x + w / 2),
-          cy: Math.floor(y + h / 2)
-        };
+        const room = new Room(x, y, w, h);
   
         let overlaps = false;
         for (let j = 0; j < this.rooms.length; j++) {
-          const other = this.rooms[j];
-          if (x <= other.x + other.w + 1 && x + w + 1 >= other.x &&
-            y <= other.y + other.h + 1 && y + h + 1 >= other.y) {
+          if (room.overlaps(this.rooms[j], 1)) {
             overlaps = true;
             break;
           }
@@ -272,6 +316,18 @@ const modules = {
             this.carveCorridor(prev.cx, prev.cy, room.cx, room.cy);
           }
           this.rooms.push(room);
+          // Place wall-mounted torches on non-wall floor tiles that have an adjacent north wall
+          const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+          for (let k = 0; k < candidateCols.length; k++) {
+            const tc = candidateCols[k];
+            const tr = room.y;
+            if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc)) {
+              this.torches.push({
+                x: tc * TILE_SIZE + TILE_SIZE / 2,
+                y: tr * TILE_SIZE + 8
+              });
+            }
+          }
         }
       }
   
@@ -381,7 +437,7 @@ const modules = {
       ctx.fill();
     }
   
-    renderWallsViewport(ctx, camX, camY, viewW, viewH) {
+    renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -392,7 +448,6 @@ const modules = {
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
   
-      // Pass 1: Draw all exposed side faces first so roofs cleanly occlude hidden triangles
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
           if (this.tiles[r][c] !== 1) {
@@ -419,8 +474,19 @@ const modules = {
           }
         }
       }
+    }
   
-      // Pass 2: Draw all roof faces on top
+    renderWallRoofsViewport(ctx, camX, camY, viewW, viewH) {
+      const pad = 2;
+      const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
+      const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
+      const minRow = Math.max(0, Math.floor(camY / TILE_SIZE) - pad);
+      const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE) + pad);
+  
+      const centerX = camX + viewW / 2;
+      const centerY = camY + viewH / 2;
+      const extrude = WALL_EXTRUDE;
+  
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
           if (this.tiles[r][c] !== 1) {
@@ -446,6 +512,7 @@ const modules = {
   exports.MAP_ROWS = MAP_ROWS;
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
+  exports.Room = Room;
   exports.DungeonMap = DungeonMap;
   },
   'entities.js': (exports, require) => {
@@ -877,6 +944,7 @@ const modules = {
         this.projectiles = [];
         this.floatingTexts = [];
         this.novaEffects = [];
+        this.bakeTorchLights();
         this.updateHUD();
         return true;
       } catch (e) {
@@ -918,6 +986,7 @@ const modules = {
           this.enemies.push(new Enemy(ex, ey, kind, this.floor));
         }
       }
+      this.bakeTorchLights();
     }
   
     findEnemyNear(wx, wy, maxDist) {
@@ -950,6 +1019,7 @@ const modules = {
           this.damageEnemy(e, i, dmg);
         }
       }
+      this.bakeTorchLights();
     }
   
     castFireball() {
@@ -1385,6 +1455,33 @@ const modules = {
       angles.sort((a, b) => a - b);
     }
   
+    /**
+     * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+     */
+    computeVisibilityPolygon(x, y, maxDist, numRays = 150) {
+      const angles = [];
+      for (let i = 0; i < numRays; i++) {
+        angles.push((i / numRays) * Math.PI * 2 - Math.PI);
+      }
+      this.collectCornerRayAngles(x, y, maxDist, angles);
+      const poly = [];
+      for (let i = 0; i < angles.length; i++) {
+        const a = angles[i];
+        poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist));
+      }
+      return poly;
+    }
+  
+    /**
+     * Precomputes static raycasted visibility polygons for all room torches once per floor.
+     */
+    bakeTorchLights() {
+      for (let i = 0; i < this.map.torches.length; i++) {
+        const t = this.map.torches[i];
+        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+      }
+    }
+  
     renderTorchlight() {
       const lctx = this.lightCtx;
       const scale = this.lightScale || 0.25;
@@ -1403,18 +1500,7 @@ const modules = {
       const screenPx = (px - this.camera.x) * scale;
       const screenPy = (py - this.camera.y) * scale;
   
-      const angles = [];
-      for (let i = 0; i < numRays; i++) {
-        angles.push((i / numRays) * Math.PI * 2 - Math.PI);
-      }
-  
-      this.collectCornerRayAngles(px, py, maxDist, angles);
-  
-      const hits = [];
-      for (let i = 0; i < angles.length; i++) {
-        const angle = angles[i];
-        hits.push(this.castLightRay(px, py, Math.cos(angle), Math.sin(angle), maxDist));
-      }
+      const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays);
   
       // Scale visibility polygon vertices by (1 + extrude) around the viewport center.
       // Because 2.5D wall roofs are radially extruded by the same factor, this aligns
@@ -1447,6 +1533,40 @@ const modules = {
       lctx.fillRect(0, 0, w, h);
       lctx.restore();
   
+      // Carve soft warm raycasted glow around visible room torches (precomputed once per floor)
+      const torchRadius = 140 * scale;
+      for (let i = 0; i < this.map.torches.length; i++) {
+        const t = this.map.torches[i];
+        const tx = (t.x - this.camera.x) * scale;
+        const ty = (t.y - this.camera.y) * scale;
+        if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
+          continue;
+        }
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        if (t.poly && t.poly.length > 0) {
+          lctx.beginPath();
+          for (let j = 0; j < t.poly.length; j++) {
+            const sx = (t.poly[j].x - this.camera.x) * scale;
+            const sy = (t.poly[j].y - this.camera.y) * scale;
+            if (j === 0) {
+              lctx.moveTo(sx, sy);
+            } else {
+              lctx.lineTo(sx, sy);
+            }
+          }
+          lctx.closePath();
+          lctx.clip();
+        }
+        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
+        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = tGrad;
+        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
+        lctx.restore();
+      }
+  
       // Upscale quarter-res light buffer with bilinear smoothing
       this.ctx.save();
       this.ctx.imageSmoothingEnabled = true;
@@ -1463,7 +1583,18 @@ const modules = {
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
       this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-      this.map.renderWallsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+  
+      // Draw wall-mounted torches before extruded walls so walls naturally occlude hidden torches
+      const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
+      for (let i = 0; i < this.map.torches.length; i++) {
+        const t = this.map.torches[i];
+        if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
+            t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+          this.drawSprite(torchSprite, t.x, t.y, 26, 1, false, false);
+        }
+      }
+  
+      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
       // Loot
       for (let i = 0; i < this.loot.length; i++) {
@@ -1544,6 +1675,12 @@ const modules = {
       ctx.restore();
   
       this.renderTorchlight();
+  
+      // Draw extruded wall roofs after lighting so they sit crisply above darkness/light pools
+      ctx.save();
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      ctx.restore();
     }
   }
   

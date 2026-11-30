@@ -209,6 +209,7 @@ export class DRPGGame {
       this.projectiles = [];
       this.floatingTexts = [];
       this.novaEffects = [];
+      this.bakeTorchLights();
       this.updateHUD();
       return true;
     } catch (e) {
@@ -250,6 +251,7 @@ export class DRPGGame {
         this.enemies.push(new Enemy(ex, ey, kind, this.floor));
       }
     }
+    this.bakeTorchLights();
   }
 
   findEnemyNear(wx, wy, maxDist) {
@@ -282,6 +284,7 @@ export class DRPGGame {
         this.damageEnemy(e, i, dmg);
       }
     }
+    this.bakeTorchLights();
   }
 
   castFireball() {
@@ -717,6 +720,33 @@ export class DRPGGame {
     angles.sort((a, b) => a - b);
   }
 
+  /**
+   * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+   */
+  computeVisibilityPolygon(x, y, maxDist, numRays = 150) {
+    const angles = [];
+    for (let i = 0; i < numRays; i++) {
+      angles.push((i / numRays) * Math.PI * 2 - Math.PI);
+    }
+    this.collectCornerRayAngles(x, y, maxDist, angles);
+    const poly = [];
+    for (let i = 0; i < angles.length; i++) {
+      const a = angles[i];
+      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist));
+    }
+    return poly;
+  }
+
+  /**
+   * Precomputes static raycasted visibility polygons for all room torches once per floor.
+   */
+  bakeTorchLights() {
+    for (let i = 0; i < this.map.torches.length; i++) {
+      const t = this.map.torches[i];
+      t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+    }
+  }
+
   renderTorchlight() {
     const lctx = this.lightCtx;
     const scale = this.lightScale || 0.25;
@@ -735,18 +765,7 @@ export class DRPGGame {
     const screenPx = (px - this.camera.x) * scale;
     const screenPy = (py - this.camera.y) * scale;
 
-    const angles = [];
-    for (let i = 0; i < numRays; i++) {
-      angles.push((i / numRays) * Math.PI * 2 - Math.PI);
-    }
-
-    this.collectCornerRayAngles(px, py, maxDist, angles);
-
-    const hits = [];
-    for (let i = 0; i < angles.length; i++) {
-      const angle = angles[i];
-      hits.push(this.castLightRay(px, py, Math.cos(angle), Math.sin(angle), maxDist));
-    }
+    const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays);
 
     // Scale visibility polygon vertices by (1 + extrude) around the viewport center.
     // Because 2.5D wall roofs are radially extruded by the same factor, this aligns
@@ -779,6 +798,40 @@ export class DRPGGame {
     lctx.fillRect(0, 0, w, h);
     lctx.restore();
 
+    // Carve soft warm raycasted glow around visible room torches (precomputed once per floor)
+    const torchRadius = 140 * scale;
+    for (let i = 0; i < this.map.torches.length; i++) {
+      const t = this.map.torches[i];
+      const tx = (t.x - this.camera.x) * scale;
+      const ty = (t.y - this.camera.y) * scale;
+      if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
+        continue;
+      }
+      lctx.save();
+      lctx.globalCompositeOperation = 'destination-out';
+      lctx.filter = 'blur(1.5px)';
+      if (t.poly && t.poly.length > 0) {
+        lctx.beginPath();
+        for (let j = 0; j < t.poly.length; j++) {
+          const sx = (t.poly[j].x - this.camera.x) * scale;
+          const sy = (t.poly[j].y - this.camera.y) * scale;
+          if (j === 0) {
+            lctx.moveTo(sx, sy);
+          } else {
+            lctx.lineTo(sx, sy);
+          }
+        }
+        lctx.closePath();
+        lctx.clip();
+      }
+      const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
+      tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+      tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      lctx.fillStyle = tGrad;
+      lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
+      lctx.restore();
+    }
+
     // Upscale quarter-res light buffer with bilinear smoothing
     this.ctx.save();
     this.ctx.imageSmoothingEnabled = true;
@@ -795,7 +848,18 @@ export class DRPGGame {
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
     this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-    this.map.renderWallsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+
+    // Draw wall-mounted torches before extruded walls so walls naturally occlude hidden torches
+    const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
+    for (let i = 0; i < this.map.torches.length; i++) {
+      const t = this.map.torches[i];
+      if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
+          t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+        this.drawSprite(torchSprite, t.x, t.y, 26, 1, false, false);
+      }
+    }
+
+    this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
     // Loot
     for (let i = 0; i < this.loot.length; i++) {
@@ -876,6 +940,12 @@ export class DRPGGame {
     ctx.restore();
 
     this.renderTorchlight();
+
+    // Draw extruded wall roofs after lighting so they sit crisply above darkness/light pools
+    ctx.save();
+    ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    ctx.restore();
   }
 }
 

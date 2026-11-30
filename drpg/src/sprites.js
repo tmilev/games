@@ -182,6 +182,21 @@ export class SpriteCache {
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(4, 4, 2, 2);
     });
+
+    const drawTorch = (ctx, flicker) => {
+      // Wooden handle / iron sconce
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(7, 8, 2, 6);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 7, 4, 2);
+      // Flame
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(6, 3 + (flicker ? 1 : 0), 4, 4);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(7, 2 + (flicker ? 0 : 1), 2, 4);
+    };
+    this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
+    this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
   }
 
   get(name) {
