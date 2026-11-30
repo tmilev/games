@@ -308,7 +308,13 @@ export class DRPGGame {
     this.player.moveTarget = null;
     this.player.isMoving = false;
     this.player.mp -= 25;
-    this.novaEffects.push({ x: this.player.x, y: this.player.y, radius: 10, maxRadius: 120, life: 0.35 });
+    this.novaEffects.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: 10,
+      maxRadius: 120,
+      life: 0.35
+    });
     const dmg = 26 + (this.player.level - 1) * 7;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -321,7 +327,11 @@ export class DRPGGame {
   }
 
   drinkPotion() {
-    if (this.isGameOver || this.player.potions <= 0 || this.player.hp >= this.player.maxHp) {
+    if (
+      this.isGameOver ||
+      this.player.potions <= 0 ||
+      this.player.hp >= this.player.maxHp
+    ) {
       return;
     }
     this.player.potions--;
@@ -590,7 +600,8 @@ export class DRPGGame {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.map.renderViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    this.map.renderWallsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
     // Loot
     for (let i = 0; i < this.loot.length; i++) {

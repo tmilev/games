@@ -129,9 +129,10 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
-    wallTop: '#334155',
-    wallBase: '#1e293b',
-    wallDeep: '#0f131c',
+    wallTop: '#263244',
+    wallTopBorder: '#3b4a62',
+    wallSideNS: '#1a2434',
+    wallSideEW: '#141c29',
     stairsBg: '#f59e0b',
     stairsStep: '#0f172a'
   };
@@ -232,7 +233,7 @@ const modules = {
       return this.isSolidTile(r, c);
     }
   
-    renderViewport(ctx, camX, camY, viewW, viewH) {
+    renderFloorViewport(ctx, camX, camY, viewW, viewH) {
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
       const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
@@ -240,24 +241,13 @@ const modules = {
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
-          const x = c * TILE_SIZE;
-          const y = r * TILE_SIZE;
           if (this.tiles[r][c] === 0) {
+            const x = c * TILE_SIZE;
+            const y = r * TILE_SIZE;
             ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
             ctx.strokeStyle = MAP_COLORS.floorGrid;
             ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
-          } else {
-            const hasFloorBelow = (r + 1 < this.rows && this.tiles[r + 1][c] === 0);
-            if (hasFloorBelow) {
-              ctx.fillStyle = MAP_COLORS.wallTop;
-              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-              ctx.fillStyle = MAP_COLORS.wallBase;
-              ctx.fillRect(x, y + TILE_SIZE - 12, TILE_SIZE, 12);
-            } else {
-              ctx.fillStyle = MAP_COLORS.wallDeep;
-              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-            }
           }
         }
       }
@@ -272,6 +262,73 @@ const modules = {
         for (let step = 0; step < 4; step++) {
           ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
         }
+      }
+    }
+  
+    drawQuad(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x3, y3);
+      ctx.lineTo(x4, y4);
+      ctx.closePath();
+      ctx.fill();
+    }
+  
+    renderWallsViewport(ctx, camX, camY, viewW, viewH) {
+      const pad = 2;
+      const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
+      const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
+      const minRow = Math.max(0, Math.floor(camY / TILE_SIZE) - pad);
+      const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE) + pad);
+  
+      const centerX = camX + viewW / 2;
+      const centerY = camY + viewH / 2;
+      const extrude = 0.035;
+  
+      // Sort wall tiles back-to-front by distance from camera center (painter's algorithm)
+      const wallTiles = [];
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          if (this.tiles[r][c] === 1) {
+            const wx = c * TILE_SIZE + TILE_SIZE / 2;
+            const wy = r * TILE_SIZE + TILE_SIZE / 2;
+            const distSq = (wx - centerX) * (wx - centerX) + (wy - centerY) * (wy - centerY);
+            wallTiles.push({ r, c, distSq });
+          }
+        }
+      }
+      wallTiles.sort((a, b) => a.distSq - b.distSq);
+  
+      for (let i = 0; i < wallTiles.length; i++) {
+        const { r, c } = wallTiles[i];
+        const x = c * TILE_SIZE;
+        const y = r * TILE_SIZE;
+        const rx = x + (x - centerX) * extrude;
+        const ry = y + (y - centerY) * extrude;
+        const rw = TILE_SIZE * (1 + extrude);
+        const rh = TILE_SIZE * (1 + extrude);
+  
+        // Draw exposed side faces adjacent to floor tiles
+        if (r + 1 < this.rows && this.tiles[r + 1][c] === 0 && ry + rh > y + TILE_SIZE) {
+          this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+        }
+        if (r - 1 >= 0 && this.tiles[r - 1][c] === 0 && ry < y) {
+          this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+        }
+        if (c - 1 >= 0 && this.tiles[r][c - 1] === 0 && rx < x) {
+          this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+        }
+        if (c + 1 < this.cols && this.tiles[r][c + 1] === 0 && rx + rw > x + TILE_SIZE) {
+          this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
+        }
+  
+        // Draw roof face
+        ctx.fillStyle = MAP_COLORS.wallTop;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = MAP_COLORS.wallTopBorder;
+        ctx.strokeRect(rx, ry, rw, rh);
       }
     }
   }
@@ -804,7 +861,13 @@ const modules = {
       this.player.moveTarget = null;
       this.player.isMoving = false;
       this.player.mp -= 25;
-      this.novaEffects.push({ x: this.player.x, y: this.player.y, radius: 10, maxRadius: 120, life: 0.35 });
+      this.novaEffects.push({
+        x: this.player.x,
+        y: this.player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
       const dmg = 26 + (this.player.level - 1) * 7;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
@@ -817,7 +880,11 @@ const modules = {
     }
   
     drinkPotion() {
-      if (this.isGameOver || this.player.potions <= 0 || this.player.hp >= this.player.maxHp) {
+      if (
+        this.isGameOver ||
+        this.player.potions <= 0 ||
+        this.player.hp >= this.player.maxHp
+      ) {
         return;
       }
       this.player.potions--;
@@ -1086,7 +1153,8 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      this.map.renderViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      this.map.renderWallsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
       // Loot
       for (let i = 0; i < this.loot.length; i++) {
