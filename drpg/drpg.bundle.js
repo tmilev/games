@@ -1613,10 +1613,15 @@ const modules = {
         lctx.globalCompositeOperation = 'destination-out';
         lctx.filter = 'blur(1.5px)';
         if (t.poly && t.poly.length > 0) {
+          const centerX = this.camera.x + this.canvas.width / 2;
+          const centerY = this.camera.y + this.canvas.height / 2;
+          const extrudeScale = 1 + WALL_EXTRUDE;
           lctx.beginPath();
           for (let j = 0; j < t.poly.length; j++) {
-            const sx = (t.poly[j].x - this.camera.x) * scale;
-            const sy = (t.poly[j].y - this.camera.y) * scale;
+            const ex = centerX + (t.poly[j].x - centerX) * extrudeScale;
+            const ey = centerY + (t.poly[j].y - centerY) * extrudeScale;
+            const sx = (ex - this.camera.x) * scale;
+            const sy = (ey - this.camera.y) * scale;
             if (j === 0) {
               lctx.moveTo(sx, sy);
             } else {
@@ -1647,10 +1652,15 @@ const modules = {
         const r = 140;
         this.ctx.save();
         if (t.poly && t.poly.length > 0) {
+          const centerX = this.camera.x + this.canvas.width / 2;
+          const centerY = this.camera.y + this.canvas.height / 2;
+          const extrudeScale = 1 + WALL_EXTRUDE;
           this.ctx.beginPath();
           for (let j = 0; j < t.poly.length; j++) {
-            const sx = t.poly[j].x - this.camera.x;
-            const sy = t.poly[j].y - this.camera.y;
+            const ex = centerX + (t.poly[j].x - centerX) * extrudeScale;
+            const ey = centerY + (t.poly[j].y - centerY) * extrudeScale;
+            const sx = ex - this.camera.x;
+            const sy = ey - this.camera.y;
             if (j === 0) {
               this.ctx.moveTo(sx, sy);
             } else {
