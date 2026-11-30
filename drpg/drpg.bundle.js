@@ -239,8 +239,8 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
-    wallTop: '#141b29',
-    wallTopBorder: '#1e293b',
+    wallTop: '#0d111a',
+    wallTopBorder: '#161e2e',
     wallSideNS: '#1a2434',
     wallSideEW: '#141c29',
     stairsBg: '#f59e0b',
@@ -1874,11 +1874,15 @@ const modules = {
       }
   
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
       ctx.restore();
   
       this.renderTorchlight();
+  
+      ctx.save();
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      ctx.restore();
   
       this.renderMinimap();
     }

@@ -1079,11 +1079,15 @@ export class DRPGGame {
     }
 
     this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
     ctx.restore();
 
     this.renderTorchlight();
+
+    ctx.save();
+    ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    ctx.restore();
 
     this.renderMinimap();
   }
