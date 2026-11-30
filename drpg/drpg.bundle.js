@@ -479,6 +479,31 @@ const modules = {
       ctx.fill();
     }
   
+    renderWallSidesTile(ctx, r, c, centerX, centerY, extrude) {
+      if (this.tiles[r][c] !== 1) {
+        return;
+      }
+      const x = c * TILE_SIZE;
+      const y = r * TILE_SIZE;
+      const rx = x + (x - centerX) * extrude;
+      const ry = y + (y - centerY) * extrude;
+      const rw = TILE_SIZE * (1 + extrude);
+      const rh = TILE_SIZE * (1 + extrude);
+  
+      if (r + 1 < this.rows && this.tiles[r + 1][c] === 0 && y + TILE_SIZE < centerY) {
+        this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+      }
+      if (r - 1 >= 0 && this.tiles[r - 1][c] === 0 && y > centerY) {
+        this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+      }
+      if (c - 1 >= 0 && this.tiles[r][c - 1] === 0 && x > centerX) {
+        this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+      }
+      if (c + 1 < this.cols && this.tiles[r][c + 1] === 0 && x + TILE_SIZE < centerX) {
+        this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
+      }
+    }
+  
     renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
@@ -489,32 +514,23 @@ const modules = {
       const centerX = camX + viewW / 2;
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
+      const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
+      const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
   
-      for (let r = minRow; r <= maxRow; r++) {
-        for (let c = minCol; c <= maxCol; c++) {
-          if (this.tiles[r][c] !== 1) {
-            continue;
-          }
-          const x = c * TILE_SIZE;
-          const y = r * TILE_SIZE;
-          const rx = x + (x - centerX) * extrude;
-          const ry = y + (y - centerY) * extrude;
-          const rw = TILE_SIZE * (1 + extrude);
-          const rh = TILE_SIZE * (1 + extrude);
-  
-          if (r + 1 < this.rows && this.tiles[r + 1][c] === 0) {
-            this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
-          }
-          if (r - 1 >= 0 && this.tiles[r - 1][c] === 0) {
-            this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
-          }
-          if (c - 1 >= 0 && this.tiles[r][c - 1] === 0) {
-            this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
-          }
-          if (c + 1 < this.cols && this.tiles[r][c + 1] === 0) {
-            this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
-          }
+      const renderRow = (r) => {
+        for (let c = minCol; c < camCol; c++) {
+          this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
         }
+        for (let c = maxCol; c >= camCol; c--) {
+          this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+        }
+      };
+  
+      for (let r = minRow; r < camRow; r++) {
+        renderRow(r);
+      }
+      for (let r = maxRow; r >= camRow; r--) {
+        renderRow(r);
       }
     }
   
