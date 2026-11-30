@@ -13,7 +13,7 @@ export class DRPGGame {
 
     this.floor = 1;
     this.keys = {};
-    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false };
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
     this.stuckFrames = 0;
     this.camera = { x: 0, y: 0 };
@@ -84,6 +84,7 @@ export class DRPGGame {
       const worldX = this.mouse.x + this.camera.x;
       const worldY = this.mouse.y + this.camera.y;
       if (e.button === 2) {
+        this.mouse.rightDown = true;
         this.castFireball();
         return;
       }
@@ -103,6 +104,8 @@ export class DRPGGame {
     window.addEventListener('mouseup', (e) => {
       if (e.button === 0) {
         this.mouse.leftDown = false;
+      } else if (e.button === 2) {
+        this.mouse.rightDown = false;
       }
     });
 
@@ -257,6 +260,8 @@ export class DRPGGame {
     if (this.isGameOver || this.player.attackCooldown > 0) {
       return;
     }
+    this.player.moveTarget = null;
+    this.player.isMoving = false;
     const angle = this.player.moveAngle;
     this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
     this.player.slashAngle = angle;
@@ -277,6 +282,8 @@ export class DRPGGame {
     if (this.isGameOver || this.player.mp < 15) {
       return;
     }
+    this.player.moveTarget = null;
+    this.player.isMoving = false;
     this.player.mp -= 15;
     const tx = this.mouse.x + this.camera.x;
     const ty = this.mouse.y + this.camera.y;
@@ -298,6 +305,8 @@ export class DRPGGame {
     if (this.isGameOver || this.player.mp < 25) {
       return;
     }
+    this.player.moveTarget = null;
+    this.player.isMoving = false;
     this.player.mp -= 25;
     this.novaEffects.push({ x: this.player.x, y: this.player.y, radius: 10, maxRadius: 120, life: 0.35 });
     const dmg = 26 + (this.player.level - 1) * 7;
@@ -392,7 +401,9 @@ export class DRPGGame {
     }
 
     p.isMoving = false;
-    if (mx !== 0 || my !== 0) {
+    if (this.keys[' '] || this.mouse.rightDown || p.slashTimer > 0) {
+      p.moveTarget = null;
+    } else if (mx !== 0 || my !== 0) {
       p.moveTarget = null;
       p.isMoving = true;
       p.moveAngle = Math.atan2(my, mx);
