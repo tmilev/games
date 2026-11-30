@@ -394,9 +394,12 @@ class SpiderSolitaire {
         this.tableau[action.fromCol].push(...cardsToReturn);
 
         // If this move turned up a card in source column, turn it back face-down
+        // (unless the card underneath it is already face-up)
         if (action.turnedCard) {
-          const cardBelow = this.tableau[action.fromCol][action.fromColCardIdxBefore];
-          if (cardBelow) {
+          const idx = action.fromColCardIdxBefore;
+          const cardBelow = this.tableau[action.fromCol][idx];
+          const underCard = idx > 0 ? this.tableau[action.fromCol][idx - 1] : null;
+          if (cardBelow && (!underCard || !underCard.faceUp)) {
             cardBelow.faceUp = false;
           }
         }
