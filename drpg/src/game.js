@@ -800,6 +800,7 @@ export class DRPGGame {
 
     // Carve soft warm raycasted glow around visible room torches (precomputed once per floor)
     const torchRadius = 140 * scale;
+    const warmTorches = [];
     for (let i = 0; i < this.map.torches.length; i++) {
       const t = this.map.torches[i];
       const tx = (t.x - this.camera.x) * scale;
@@ -807,6 +808,8 @@ export class DRPGGame {
       if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
         continue;
       }
+      warmTorches.push(t);
+
       lctx.save();
       lctx.globalCompositeOperation = 'destination-out';
       lctx.filter = 'blur(1.5px)';
@@ -836,6 +839,36 @@ export class DRPGGame {
     this.ctx.save();
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
+
+    // Add steady warm yellow-orange tint for each visible torch
+    for (let i = 0; i < warmTorches.length; i++) {
+      const t = warmTorches[i];
+      const tx = t.x - this.camera.x;
+      const ty = t.y - this.camera.y;
+      const r = 140;
+      this.ctx.save();
+      if (t.poly && t.poly.length > 0) {
+        this.ctx.beginPath();
+        for (let j = 0; j < t.poly.length; j++) {
+          const sx = t.poly[j].x - this.camera.x;
+          const sy = t.poly[j].y - this.camera.y;
+          if (j === 0) {
+            this.ctx.moveTo(sx, sy);
+          } else {
+            this.ctx.lineTo(sx, sy);
+          }
+        }
+        this.ctx.closePath();
+        this.ctx.clip();
+      }
+      const wGrad = this.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
+      wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
+      wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
+      wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      this.ctx.fillStyle = wGrad;
+      this.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
+      this.ctx.restore();
+    }
     this.ctx.restore();
   }
 

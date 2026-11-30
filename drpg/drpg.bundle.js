@@ -192,16 +192,27 @@ const modules = {
       });
   
       const drawTorch = (ctx, flicker) => {
-        // Wooden handle / iron sconce
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(7, 8, 2, 6);
+        // Top-down wall bracket attaching the sconce ring to the north wall
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(6, 0, 4, 5);
+        // Circular iron sconce ring
         ctx.fillStyle = '#475569';
-        ctx.fillRect(6, 7, 4, 2);
-        // Flame
+        ctx.beginPath();
+        ctx.arc(8, 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(8, 8, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Flickering circular flame dot in the center
         ctx.fillStyle = '#ea580c';
-        ctx.fillRect(6, 3 + (flicker ? 1 : 0), 4, 4);
+        ctx.beginPath();
+        ctx.arc(8, 8, flicker ? 3.2 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(7, 2 + (flicker ? 0 : 1), 2, 4);
+        ctx.beginPath();
+        ctx.arc(8, 8, flicker ? 1.8 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
       };
       this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
       this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
@@ -1535,6 +1546,7 @@ const modules = {
   
       // Carve soft warm raycasted glow around visible room torches (precomputed once per floor)
       const torchRadius = 140 * scale;
+      const warmTorches = [];
       for (let i = 0; i < this.map.torches.length; i++) {
         const t = this.map.torches[i];
         const tx = (t.x - this.camera.x) * scale;
@@ -1542,6 +1554,8 @@ const modules = {
         if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
           continue;
         }
+        warmTorches.push(t);
+  
         lctx.save();
         lctx.globalCompositeOperation = 'destination-out';
         lctx.filter = 'blur(1.5px)';
@@ -1571,6 +1585,36 @@ const modules = {
       this.ctx.save();
       this.ctx.imageSmoothingEnabled = true;
       this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
+  
+      // Add steady warm yellow-orange tint for each visible torch
+      for (let i = 0; i < warmTorches.length; i++) {
+        const t = warmTorches[i];
+        const tx = t.x - this.camera.x;
+        const ty = t.y - this.camera.y;
+        const r = 140;
+        this.ctx.save();
+        if (t.poly && t.poly.length > 0) {
+          this.ctx.beginPath();
+          for (let j = 0; j < t.poly.length; j++) {
+            const sx = t.poly[j].x - this.camera.x;
+            const sy = t.poly[j].y - this.camera.y;
+            if (j === 0) {
+              this.ctx.moveTo(sx, sy);
+            } else {
+              this.ctx.lineTo(sx, sy);
+            }
+          }
+          this.ctx.closePath();
+          this.ctx.clip();
+        }
+        const wGrad = this.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
+        wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
+        wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
+        wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        this.ctx.fillStyle = wGrad;
+        this.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
+        this.ctx.restore();
+      }
       this.ctx.restore();
     }
   

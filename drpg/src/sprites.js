@@ -184,16 +184,27 @@ export class SpriteCache {
     });
 
     const drawTorch = (ctx, flicker) => {
-      // Wooden handle / iron sconce
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(7, 8, 2, 6);
+      // Top-down wall bracket attaching the sconce ring to the north wall
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(6, 0, 4, 5);
+      // Circular iron sconce ring
       ctx.fillStyle = '#475569';
-      ctx.fillRect(6, 7, 4, 2);
-      // Flame
+      ctx.beginPath();
+      ctx.arc(8, 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(8, 8, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Flickering circular flame dot in the center
       ctx.fillStyle = '#ea580c';
-      ctx.fillRect(6, 3 + (flicker ? 1 : 0), 4, 4);
+      ctx.beginPath();
+      ctx.arc(8, 8, flicker ? 3.2 : 2.6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(7, 2 + (flicker ? 0 : 1), 2, 4);
+      ctx.beginPath();
+      ctx.arc(8, 8, flicker ? 1.8 : 1.4, 0, Math.PI * 2);
+      ctx.fill();
     };
     this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
     this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
