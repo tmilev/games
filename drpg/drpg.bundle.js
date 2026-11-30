@@ -1594,13 +1594,23 @@ const modules = {
       lctx.restore();
     }
   
+    extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
+      return {
+        x: centerX + (x - centerX) * (1 + factor),
+        y: centerY + (y - centerY) * (1 + factor)
+      };
+    }
+  
     carveTorchLights(lctx, scale, w, h) {
       const torchRadius = 140 * scale;
       const warmTorches = [];
       for (let i = 0; i < this.map.torches.length; i++) {
         const t = this.map.torches[i];
-        const tx = (t.x - this.camera.x) * scale;
-        const ty = (t.y - this.camera.y) * scale;
+        const ep = this.extrudePoint(t.x, t.y);
+        const tx = (ep.x - this.camera.x) * scale;
+        const ty = (ep.y - this.camera.y) * scale;
         if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
           continue;
         }
@@ -1623,8 +1633,9 @@ const modules = {
     renderWarmTorchTints(warmTorches) {
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
-        const tx = t.x - this.camera.x;
-        const ty = t.y - this.camera.y;
+        const ep = this.extrudePoint(t.x, t.y);
+        const tx = ep.x - this.camera.x;
+        const ty = ep.y - this.camera.y;
         const r = 140;
         this.ctx.save();
         this.clipExtrudedPolygon(this.ctx, t.poly, 1);
@@ -1775,16 +1786,6 @@ const modules = {
   
       this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
-      // Draw wall-mounted torches before extruded walls so walls naturally occlude hidden torches
-      const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
-        if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
-            t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
-          this.drawSprite(torchSprite, t.x, t.y, 26, 1, false, false);
-        }
-      }
-  
       // Loot
       for (let i = 0; i < this.loot.length; i++) {
         const item = this.loot[i];
@@ -1862,6 +1863,17 @@ const modules = {
       }
   
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+  
+      // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
+      const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
+      for (let i = 0; i < this.map.torches.length; i++) {
+        const t = this.map.torches[i];
+        if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
+            t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+          const ep = this.extrudePoint(t.x, t.y);
+          this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
+        }
+      }
   
       ctx.restore();
   
