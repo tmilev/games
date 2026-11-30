@@ -43,6 +43,8 @@ public:
   bool clickElement(const std::string& selector);
   bool doubleClickElement(const std::string& selector);
   bool dragElement(const std::string& sourceSelector, const std::string& targetSelector);
+  bool enableConsole();
+  std::vector<std::string> collectConsoleMessages(int waitMs = 1000);
 
 private:
   std::string host_;

@@ -5,9 +5,11 @@
 #include <iostream>
 #include <sstream>
 #include <fstream>
+#include <chrono>
 #include <cstring>
 #include <cstdlib>
 #include <unistd.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -485,6 +487,87 @@ bool ChromeDriver::dragElement(const std::string& sourceSelector, const std::str
     }
   }
   return false;
+}
+
+bool ChromeDriver::enableConsole() {
+  this->sendCommand("Runtime.enable", "{}");
+  this->sendCommand("Log.enable", "{}");
+  return true;
+}
+
+std::vector<std::string> ChromeDriver::collectConsoleMessages(int waitMs) {
+  std::vector<std::string> messages;
+  if (this->socketFd_ < 0) {
+    return messages;
+  }
+
+  auto start = std::chrono::steady_clock::now();
+  while (true) {
+    auto now = std::chrono::steady_clock::now();
+    int elapsedMs = static_cast<int>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count());
+    if (elapsedMs >= waitMs) {
+      break;
+    }
+
+    struct pollfd pfd{};
+    pfd.fd = this->socketFd_;
+    pfd.events = POLLIN;
+    int remaining = waitMs - elapsedMs;
+    int pollRes = poll(&pfd, 1, remaining > 100 ? 100 : remaining);
+    if (pollRes <= 0 || !(pfd.revents & POLLIN)) {
+      continue;
+    }
+
+    std::string frame = this->readWebSocketFrame();
+    if (frame.empty()) {
+      break;
+    }
+
+    json::JsonElement evt;
+    if (!json::JsonElement::parse(frame, evt) || !evt.contains("method")) {
+      continue;
+    }
+
+    std::string method = evt["method"].asString();
+    if (method == "Runtime.consoleAPICalled" && evt.contains("params")) {
+      std::string type = evt["params"].contains("type") ? evt["params"]["type"].asString() : "log";
+      std::string line = "[console." + type + "] ";
+      if (evt["params"].contains("args") && evt["params"]["args"].isArray()) {
+        for (size_t i = 0; i < evt["params"]["args"].size(); ++i) {
+          const json::JsonElement& arg = evt["params"]["args"][i];
+          if (i > 0) {
+            line += " ";
+          }
+          if (arg.contains("value")) {
+            line += arg["value"].serialize(false);
+          } else if (arg.contains("description")) {
+            line += arg["description"].asString();
+          } else if (arg.contains("type")) {
+            line += "[" + arg["type"].asString() + "]";
+          }
+        }
+      }
+      messages.push_back(line);
+    } else if (method == "Runtime.exceptionThrown" && evt.contains("params")) {
+      std::string desc = "Uncaught exception";
+      if (evt["params"].contains("exceptionDetails")) {
+        const json::JsonElement& det = evt["params"]["exceptionDetails"];
+        if (det.contains("exception") && det["exception"].contains("description")) {
+          desc = det["exception"]["description"].asString();
+        } else if (det.contains("text")) {
+          desc = det["text"].asString();
+        }
+      }
+      messages.push_back("[exception] " + desc);
+    } else if (method == "Log.entryAdded" && evt.contains("params") && evt["params"].contains("entry")) {
+      const json::JsonElement& entry = evt["params"]["entry"];
+      std::string level = entry.contains("level") ? entry["level"].asString() : "info";
+      std::string text = entry.contains("text") ? entry["text"].asString() : "";
+      messages.push_back("[log." + level + "] " + text);
+    }
+  }
+  return messages;
 }
 
 } // namespace cdp

@@ -82,6 +82,7 @@ struct CommandLineArguments {
   std::string dragTargetSelector = "";
   int tabIndex = -1;
   bool listOnly = false;
+  bool showConsole = false;
   bool showHelp = false;
 };
 
@@ -133,6 +134,8 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.dragTargetSelector = argv[++i];
     } else if (arg == "--tab" && i + 1 < argc) {
       args.tabIndex = std::stoi(argv[++i]);
+    } else if (arg == "--console" || arg == "--logs") {
+      args.showConsole = true;
     } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
       // Positional argument shorthand for screenshot path
       args.screenshotPath = arg;
@@ -343,6 +346,10 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
+  if (args.showConsole) {
+    driver.enableConsole();
+  }
+
   if (!args.navigateUrl.empty()) {
     executeNavigation(driver, args.navigateUrl);
   }
@@ -367,6 +374,18 @@ int main(int argc, char* argv[]) {
     if (!captureAndSaveVisualState(driver, args.screenshotPath)) {
       driver.close();
       return 1;
+    }
+  }
+
+  if (args.showConsole) {
+    std::cout << "[+] Collecting console logs...\n";
+    std::vector<std::string> logs = driver.collectConsoleMessages(1000);
+    if (logs.empty()) {
+      std::cout << "[+] No console messages.\n";
+    } else {
+      for (size_t i = 0; i < logs.size(); ++i) {
+        std::cout << "  " << logs[i] << "\n";
+      }
     }
   }
 

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DRPG — Dungeon Action RPG</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="gameRoot" class="game-root">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="title-group">
+        <span class="game-title">DRPG</span>
+        <a href="../index.html" class="back-link">← Back to Home</a>
+      </div>
+      <div class="stats-group">
+        <span id="floorBadge" class="stat-badge">Floor 1</span>
+        <span id="levelBadge" class="stat-badge">Lv 1</span>
+        <span id="goldBadge" class="stat-badge gold">Gold: 0</span>
+        <span id="killsBadge" class="stat-badge">Kills: 0</span>
+        <button id="saveBtn" class="hud-btn" type="button">Save</button>
+        <button id="newRunBtn" class="hud-btn" type="button">New Dungeon</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div class="bottom-hud">
+      <div class="orb-wrap">
+        <div class="orb health-orb">
+          <div id="hpFill" class="orb-fill hp-fill"></div>
+          <span id="hpText" class="orb-text">100/100</span>
+        </div>
+        <span class="orb-label">HP</span>
+      </div>
+
+      <div class="center-panel">
+        <div class="xp-bar-wrap">
+          <div id="xpFill" class="xp-fill"></div>
+          <span id="xpText" class="xp-text">XP 0 / 50</span>
+        </div>
+        <div class="skill-bar">
+          <button id="skill1Btn" class="skill-slot active" type="button" title="Left Click / 1: Cleave">
+            <span class="skill-key">1</span>
+            <span class="skill-name">Cleave</span>
+          </button>
+          <button id="skill2Btn" class="skill-slot" type="button" title="Right Click / 2: Fireball (15 MP)">
+            <span class="skill-key">2</span>
+            <span class="skill-name">Fireball</span>
+          </button>
+          <button id="skill3Btn" class="skill-slot" type="button" title="3: Frost Nova (25 MP)">
+            <span class="skill-key">3</span>
+            <span class="skill-name">Frost Nova</span>
+          </button>
+          <button id="potionBtn" class="skill-slot" type="button" title="Q: Drink Health Potion">
+            <span class="skill-key">Q</span>
+            <span id="potionCount" class="skill-name">Potions: 2</span>
+          </button>
+        </div>
+        <div class="controls-hint">WASD / Click to Move • Space / Left Click: Sword Attack • 2: Fireball • 3: Frost Nova • Q: Potion</div>
+      </div>
+
+      <div class="orb-wrap">
+        <div class="orb mana-orb">
+          <div id="mpFill" class="orb-fill mp-fill"></div>
+          <span id="mpText" class="orb-text">60/60</span>
+        </div>
+        <span class="orb-label">MP</span>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h2>You Have Fallen</h2>
+        <p id="gameOverStats">Reached Floor 1 • Level 1</p>
+        <button id="respawnBtn" class="hud-btn primary" type="button">Descend Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="drpg.bundle.js"></script>
+</body>
+</html>
