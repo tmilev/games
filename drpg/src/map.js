@@ -7,6 +7,17 @@ export const TILE_SIZE = 48;
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 
+export const MAP_COLORS = {
+  floorEven: '#1c2230',
+  floorOdd: '#181e2b',
+  floorGrid: 'rgba(255,255,255,0.03)',
+  wallTop: '#334155',
+  wallBase: '#1e293b',
+  wallDeep: '#0f131c',
+  stairsBg: '#f59e0b',
+  stairsStep: '#0f172a'
+};
+
 export class DungeonMap {
   constructor(cols, rows) {
     this.cols = cols;
@@ -114,19 +125,19 @@ export class DungeonMap {
         const x = c * TILE_SIZE;
         const y = r * TILE_SIZE;
         if (this.tiles[r][c] === 0) {
-          ctx.fillStyle = ((r + c) % 2 === 0) ? '#1c2230' : '#181e2b';
+          ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+          ctx.strokeStyle = MAP_COLORS.floorGrid;
           ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
         } else {
           const hasFloorBelow = (r + 1 < this.rows && this.tiles[r + 1][c] === 0);
           if (hasFloorBelow) {
-            ctx.fillStyle = '#334155';
+            ctx.fillStyle = MAP_COLORS.wallTop;
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = '#1e293b';
+            ctx.fillStyle = MAP_COLORS.wallBase;
             ctx.fillRect(x, y + TILE_SIZE - 12, TILE_SIZE, 12);
           } else {
-            ctx.fillStyle = '#0f131c';
+            ctx.fillStyle = MAP_COLORS.wallDeep;
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
           }
         }
@@ -137,9 +148,9 @@ export class DungeonMap {
     const sx = this.stairsPos.x - 16;
     const sy = this.stairsPos.y - 16;
     if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = MAP_COLORS.stairsBg;
       ctx.fillRect(sx, sy, 32, 32);
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = MAP_COLORS.stairsStep;
       for (let step = 0; step < 4; step++) {
         ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
       }

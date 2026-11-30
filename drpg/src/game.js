@@ -2,6 +2,9 @@ import { SpriteCache } from './sprites.js';
 import { DungeonMap, TILE_SIZE, MAP_COLS, MAP_ROWS } from './map.js';
 import { Player, Enemy, Projectile, LootItem, FloatingText } from './entities.js';
 
+const STUCK_FRAMES_THRESHOLD = 36;
+const STUCK_EPSILON = 0.5;
+
 export class DRPGGame {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');
@@ -11,6 +14,8 @@ export class DRPGGame {
     this.floor = 1;
     this.keys = {};
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false };
+    this.framesSinceMoveInput = 0;
+    this.stuckFrames = 0;
     this.camera = { x: 0, y: 0 };
     this.isGameOver = false;
     this.lastTime = 0;
@@ -66,6 +71,10 @@ export class DRPGGame {
       const rect = this.canvas.getBoundingClientRect();
       this.mouse.x = e.clientX - rect.left;
       this.mouse.y = e.clientY - rect.top;
+      if (this.mouse.leftDown) {
+        this.framesSinceMoveInput = 0;
+        this.stuckFrames = 0;
+      }
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
@@ -84,6 +93,8 @@ export class DRPGGame {
           this.performCleave(worldX, worldY);
         } else {
           this.mouse.leftDown = true;
+          this.framesSinceMoveInput = 0;
+          this.stuckFrames = 0;
           this.player.moveTarget = { x: worldX, y: worldY };
         }
       }
@@ -372,6 +383,7 @@ export class DRPGGame {
       mx += 1;
     }
 
+    this.framesSinceMoveInput++;
     if (this.mouse.leftDown) {
       p.moveTarget = {
         x: this.mouse.x + this.camera.x,
@@ -396,10 +408,24 @@ export class DRPGGame {
       if (dist < 6) {
         p.moveTarget = null;
       } else {
+        const prevX = p.x;
+        const prevY = p.y;
         p.isMoving = true;
         p.moveAngle = Math.atan2(dy, dx);
         p.moveWithCollision((dx / dist) * p.speed * dt, (dy / dist) * p.speed * dt, this.map);
         p.facing = dx >= 0 ? 1 : -1;
+
+        const moved = Math.hypot(p.x - prevX, p.y - prevY);
+        if (moved <= STUCK_EPSILON && !this.mouse.leftDown && this.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+          this.stuckFrames++;
+          if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
+            p.moveTarget = null;
+            p.isMoving = false;
+            this.stuckFrames = 0;
+          }
+        } else {
+          this.stuckFrames = 0;
+        }
       }
     }
 
