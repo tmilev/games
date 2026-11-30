@@ -1546,49 +1546,45 @@ const modules = {
       }
     }
   
-    renderTorchlight() {
-      const lctx = this.lightCtx;
-      const scale = this.lightScale || 0.25;
-      const w = this.lightCanvas.width;
-      const h = this.lightCanvas.height;
+    /**
+     * Clips ctx to a world-space visibility polygon radially extruded by WALL_EXTRUDE
+     * around the viewport center so light boundaries align with 2.5D wall roofs.
+     */
+    clipExtrudedPolygon(ctx, poly, scale) {
+      if (!poly || poly.length === 0) {
+        return;
+      }
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
+      const extrudeScale = 1 + WALL_EXTRUDE;
+      ctx.beginPath();
+      for (let i = 0; i < poly.length; i++) {
+        const ex = centerX + (poly[i].x - centerX) * extrudeScale;
+        const ey = centerY + (poly[i].y - centerY) * extrudeScale;
+        const sx = (ex - this.camera.x) * scale;
+        const sy = (ey - this.camera.y) * scale;
+        if (i === 0) {
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.closePath();
+      ctx.clip();
+    }
   
-      lctx.globalCompositeOperation = 'source-over';
-      lctx.clearRect(0, 0, w, h);
-      lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
-      lctx.fillRect(0, 0, w, h);
-  
-      const numRays = 150;
+    carvePlayerLight(lctx, scale, w, h) {
       const maxDist = 440;
       const px = this.player.x;
       const py = this.player.y;
       const screenPx = (px - this.camera.x) * scale;
       const screenPy = (py - this.camera.y) * scale;
+      const hits = this.computeVisibilityPolygon(px, py, maxDist, 150);
   
-      const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays);
-  
-      // Scale visibility polygon vertices by (1 + extrude) around the viewport center.
-      // Because 2.5D wall roofs are radially extruded by the same factor, this aligns
-      // the light boundary with the extruded wall roofs instead of their floor bases.
-      const extrude = WALL_EXTRUDE;
-      const viewCenterX = (this.canvas.width / 2) * scale;
-      const viewCenterY = (this.canvas.height / 2) * scale;
       lctx.save();
       lctx.globalCompositeOperation = 'destination-out';
       lctx.filter = 'blur(1.5px)';
-      lctx.beginPath();
-      for (let i = 0; i < hits.length; i++) {
-        const baseX = (hits[i].x - this.camera.x) * scale;
-        const baseY = (hits[i].y - this.camera.y) * scale;
-        const sx = viewCenterX + (baseX - viewCenterX) * (1 + extrude);
-        const sy = viewCenterY + (baseY - viewCenterY) * (1 + extrude);
-        if (i === 0) {
-          lctx.moveTo(sx, sy);
-        } else {
-          lctx.lineTo(sx, sy);
-        }
-      }
-      lctx.closePath();
-      lctx.clip();
+      this.clipExtrudedPolygon(lctx, hits, scale);
   
       const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
       grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
@@ -1596,8 +1592,9 @@ const modules = {
       lctx.fillStyle = grad;
       lctx.fillRect(0, 0, w, h);
       lctx.restore();
+    }
   
-      // Carve soft warm raycasted glow around visible room torches (precomputed once per floor)
+    carveTorchLights(lctx, scale, w, h) {
       const torchRadius = 140 * scale;
       const warmTorches = [];
       for (let i = 0; i < this.map.torches.length; i++) {
@@ -1612,25 +1609,7 @@ const modules = {
         lctx.save();
         lctx.globalCompositeOperation = 'destination-out';
         lctx.filter = 'blur(1.5px)';
-        if (t.poly && t.poly.length > 0) {
-          const centerX = this.camera.x + this.canvas.width / 2;
-          const centerY = this.camera.y + this.canvas.height / 2;
-          const extrudeScale = 1 + WALL_EXTRUDE;
-          lctx.beginPath();
-          for (let j = 0; j < t.poly.length; j++) {
-            const ex = centerX + (t.poly[j].x - centerX) * extrudeScale;
-            const ey = centerY + (t.poly[j].y - centerY) * extrudeScale;
-            const sx = (ex - this.camera.x) * scale;
-            const sy = (ey - this.camera.y) * scale;
-            if (j === 0) {
-              lctx.moveTo(sx, sy);
-            } else {
-              lctx.lineTo(sx, sy);
-            }
-          }
-          lctx.closePath();
-          lctx.clip();
-        }
+        this.clipExtrudedPolygon(lctx, t.poly, scale);
         const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
         tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
         tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -1638,38 +1617,17 @@ const modules = {
         lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
         lctx.restore();
       }
+      return warmTorches;
+    }
   
-      // Upscale quarter-res light buffer with bilinear smoothing
-      this.ctx.save();
-      this.ctx.imageSmoothingEnabled = true;
-      this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
-  
-      // Add steady warm yellow-orange tint for each visible torch
+    renderWarmTorchTints(warmTorches) {
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
         const tx = t.x - this.camera.x;
         const ty = t.y - this.camera.y;
         const r = 140;
         this.ctx.save();
-        if (t.poly && t.poly.length > 0) {
-          const centerX = this.camera.x + this.canvas.width / 2;
-          const centerY = this.camera.y + this.canvas.height / 2;
-          const extrudeScale = 1 + WALL_EXTRUDE;
-          this.ctx.beginPath();
-          for (let j = 0; j < t.poly.length; j++) {
-            const ex = centerX + (t.poly[j].x - centerX) * extrudeScale;
-            const ey = centerY + (t.poly[j].y - centerY) * extrudeScale;
-            const sx = ex - this.camera.x;
-            const sy = ey - this.camera.y;
-            if (j === 0) {
-              this.ctx.moveTo(sx, sy);
-            } else {
-              this.ctx.lineTo(sx, sy);
-            }
-          }
-          this.ctx.closePath();
-          this.ctx.clip();
-        }
+        this.clipExtrudedPolygon(this.ctx, t.poly, 1);
         const wGrad = this.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
         wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
         wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
@@ -1678,6 +1636,26 @@ const modules = {
         this.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
         this.ctx.restore();
       }
+    }
+  
+    renderTorchlight() {
+      const lctx = this.lightCtx;
+      const scale = this.lightScale || 0.25;
+      const w = this.lightCanvas.width;
+      const h = this.lightCanvas.height;
+  
+      lctx.globalCompositeOperation = 'source-over';
+      lctx.clearRect(0, 0, w, h);
+      lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+      lctx.fillRect(0, 0, w, h);
+  
+      this.carvePlayerLight(lctx, scale, w, h);
+      const warmTorches = this.carveTorchLights(lctx, scale, w, h);
+  
+      this.ctx.save();
+      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
+      this.renderWarmTorchTints(warmTorches);
       this.ctx.restore();
     }
   
