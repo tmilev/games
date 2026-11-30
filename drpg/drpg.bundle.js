@@ -239,8 +239,8 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
-    wallTop: '#0d111a',
-    wallTopBorder: '#161e2e',
+    wallTop: '#141b29',
+    wallTopBorder: '#1e293b',
     wallSideNS: '#1a2434',
     wallSideEW: '#141c29',
     stairsBg: '#f59e0b',
@@ -514,6 +514,7 @@ const modules = {
       const centerX = camX + viewW / 2;
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
+      ctx.lineWidth = 1;
       const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
       const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
   
@@ -544,6 +545,7 @@ const modules = {
       const centerX = camX + viewW / 2;
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
+      ctx.lineWidth = 1;
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
@@ -1552,7 +1554,7 @@ const modules = {
   
       lctx.globalCompositeOperation = 'source-over';
       lctx.clearRect(0, 0, w, h);
-      lctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
+      lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
       lctx.fillRect(0, 0, w, h);
   
       const numRays = 150;
@@ -1795,8 +1797,6 @@ const modules = {
         }
       }
   
-      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-  
       // Loot
       for (let i = 0; i < this.loot.length; i++) {
         const item = this.loot[i];
@@ -1873,15 +1873,12 @@ const modules = {
         ctx.fillText(ft.text, ft.x, ft.y);
       }
   
+      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+  
       ctx.restore();
   
       this.renderTorchlight();
-  
-      // Draw extruded wall roofs after lighting so they sit crisply above darkness/light pools
-      ctx.save();
-      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-      ctx.restore();
   
       this.renderMinimap();
     }

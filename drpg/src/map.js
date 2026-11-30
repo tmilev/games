@@ -12,8 +12,8 @@ export const MAP_COLORS = {
   floorEven: '#1c2230',
   floorOdd: '#181e2b',
   floorGrid: 'rgba(255,255,255,0.03)',
-  wallTop: '#0d111a',
-  wallTopBorder: '#161e2e',
+  wallTop: '#141b29',
+  wallTopBorder: '#1e293b',
   wallSideNS: '#1a2434',
   wallSideEW: '#141c29',
   stairsBg: '#f59e0b',
@@ -287,6 +287,7 @@ export class DungeonMap {
     const centerX = camX + viewW / 2;
     const centerY = camY + viewH / 2;
     const extrude = WALL_EXTRUDE;
+    ctx.lineWidth = 1;
     const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
     const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
 
@@ -317,6 +318,7 @@ export class DungeonMap {
     const centerX = camX + viewW / 2;
     const centerY = camY + viewH / 2;
     const extrude = WALL_EXTRUDE;
+    ctx.lineWidth = 1;
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {

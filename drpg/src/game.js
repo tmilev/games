@@ -759,7 +759,7 @@ export class DRPGGame {
 
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, w, h);
-    lctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
+    lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
     lctx.fillRect(0, 0, w, h);
 
     const numRays = 150;
@@ -1002,8 +1002,6 @@ export class DRPGGame {
       }
     }
 
-    this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-
     // Loot
     for (let i = 0; i < this.loot.length; i++) {
       const item = this.loot[i];
@@ -1080,15 +1078,12 @@ export class DRPGGame {
       ctx.fillText(ft.text, ft.x, ft.y);
     }
 
+    this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+
     ctx.restore();
 
     this.renderTorchlight();
-
-    // Draw extruded wall roofs after lighting so they sit crisply above darkness/light pools
-    ctx.save();
-    ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-    ctx.restore();
 
     this.renderMinimap();
   }
