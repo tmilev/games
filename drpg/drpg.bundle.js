@@ -259,9 +259,9 @@ const modules = {
   
     overlaps(other, padding = 1) {
       return this.x <= other.x + other.w + padding &&
-             this.x + this.w + padding >= other.x &&
-             this.y <= other.y + other.h + padding &&
-             this.y + this.h + padding >= other.y;
+        this.x + this.w + padding >= other.x &&
+        this.y <= other.y + other.h + padding &&
+        this.y + this.h + padding >= other.y;
     }
   
     centerPixel() {
@@ -280,15 +280,31 @@ const modules = {
   }
   
   class DungeonMap {
-    constructor(cols, rows) {
+    constructor(cols, rows, seed = Math.floor(Math.random() * 0xffffffff)) {
       this.cols = cols;
       this.rows = rows;
+      this.seed = seed >>> 0;
+      this.rng = this.createRng(this.seed);
       this.tiles = [];
       this.rooms = [];
       this.torches = [];
-      this.torches = [];
       this.stairsPos = { x: 0, y: 0 };
       this.generate();
+    }
+  
+    /**
+     * Creates a deterministic 32-bit seeded PRNG (Mulberry32).
+     * Returns a function yielding floats in [0, 1) just like Math.random(),
+     * so identical seeds reproduce the exact same dungeon layout.
+     */
+    createRng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
     }
   
     generate() {
@@ -305,10 +321,10 @@ const modules = {
   
       const maxRooms = 26;
       for (let i = 0; i < maxRooms; i++) {
-        const w = 5 + Math.floor(Math.random() * 5);
-        const h = 5 + Math.floor(Math.random() * 4);
-        const x = 1 + Math.floor(Math.random() * (this.cols - w - 2));
-        const y = 1 + Math.floor(Math.random() * (this.rows - h - 2));
+        const w = 5 + Math.floor(this.rng() * 5);
+        const h = 5 + Math.floor(this.rng() * 4);
+        const x = 1 + Math.floor(this.rng() * (this.cols - w - 2));
+        const y = 1 + Math.floor(this.rng() * (this.rows - h - 2));
   
         const room = new Room(x, y, w, h);
   
@@ -327,17 +343,32 @@ const modules = {
             this.carveCorridor(prev.cx, prev.cy, room.cx, room.cy);
           }
           this.rooms.push(room);
-          // Place wall-mounted torches on non-wall floor tiles that have an adjacent north wall
-          const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
-          for (let k = 0; k < candidateCols.length; k++) {
-            const tc = candidateCols[k];
-            const tr = room.y;
-            if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc)) {
-              this.torches.push({
-                x: tc * TILE_SIZE + TILE_SIZE / 2,
-                y: tr * TILE_SIZE + 8
-              });
+        }
+      }
+  
+      // Place wall-mounted torches after all rooms & corridors are carved
+      for (let i = 0; i < this.rooms.length; i++) {
+        const room = this.rooms[i];
+        const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+        for (let k = 0; k < candidateCols.length; k++) {
+          const tc = candidateCols[k];
+          const tr = room.y;
+          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc)) {
+            const leftCorner = this.isSolidTile(tr, tc - 1);
+            const rightCorner = this.isSolidTile(tr, tc + 1);
+            let tx = tc * TILE_SIZE + TILE_SIZE / 2;
+            let ty = tr * TILE_SIZE + 8;
+            if (leftCorner && rightCorner) {
+              tx = this.rng() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
+              ty = tr * TILE_SIZE + 6;
+            } else if (leftCorner) {
+              tx = tc * TILE_SIZE + 6;
+              ty = tr * TILE_SIZE + 6;
+            } else if (rightCorner) {
+              tx = (tc + 1) * TILE_SIZE - 6;
+              ty = tr * TILE_SIZE + 6;
             }
+            this.torches.push({ x: tx, y: ty });
           }
         }
       }
@@ -380,7 +411,7 @@ const modules = {
   
     hasNeighborFloor(r, c) {
       return !this.isSolidTile(r - 1, c) || !this.isSolidTile(r + 1, c) ||
-             !this.isSolidTile(r, c - 1) || !this.isSolidTile(r, c + 1);
+        !this.isSolidTile(r, c - 1) || !this.isSolidTile(r, c + 1);
     }
   
     isSolidAtPixel(px, py) {
@@ -906,6 +937,7 @@ const modules = {
           potions: this.player.potions
         },
         map: {
+          seed: this.map.seed,
           tiles: this.map.tiles,
           rooms: this.map.rooms,
           stairsPos: this.map.stairsPos
@@ -937,7 +969,7 @@ const modules = {
         this.isGameOver = false;
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
-        this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
+        this.map = new DungeonMap(MAP_COLS, MAP_ROWS, state.map.seed);
         this.map.tiles = state.map.tiles;
         this.map.rooms = state.map.rooms;
         this.map.stairsPos = state.map.stairsPos;
@@ -956,6 +988,7 @@ const modules = {
         this.floatingTexts = [];
         this.novaEffects = [];
         this.bakeTorchLights();
+        this.initMinimap();
         this.updateHUD();
         return true;
       } catch (e) {
@@ -998,6 +1031,7 @@ const modules = {
         }
       }
       this.bakeTorchLights();
+      this.initMinimap();
     }
   
     findEnemyNear(wx, wy, maxDist) {
@@ -1031,6 +1065,7 @@ const modules = {
         }
       }
       this.bakeTorchLights();
+      this.initMinimap();
     }
   
     castFireball() {
@@ -1618,6 +1653,112 @@ const modules = {
       this.ctx.restore();
     }
   
+    initMinimap() {
+      if (!this.minimapCanvas) {
+        this.minimapCanvas = document.createElement('canvas');
+        this.minimapCanvas.width = MAP_COLS;
+        this.minimapCanvas.height = MAP_ROWS;
+        this.minimapCtx = this.minimapCanvas.getContext('2d');
+      }
+      this.minimapCtx.clearRect(0, 0, MAP_COLS, MAP_ROWS);
+      this.explored = new Uint8Array(MAP_COLS * MAP_ROWS);
+      this.lastMinimapTile = { c: -1, r: -1 };
+      this.revealMinimap();
+    }
+  
+    revealMinimap() {
+      if (!this.player || !this.map || !this.explored) {
+        return;
+      }
+      const pc = Math.floor(this.player.x / TILE_SIZE);
+      const pr = Math.floor(this.player.y / TILE_SIZE);
+      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+        return;
+      }
+      this.lastMinimapTile.c = pc;
+      this.lastMinimapTile.r = pr;
+  
+      const radius = 8;
+      const r2 = radius * radius;
+      const minC = Math.max(0, pc - radius);
+      const maxC = Math.min(MAP_COLS - 1, pc + radius);
+      const minR = Math.max(0, pr - radius);
+      const maxR = Math.min(MAP_ROWS - 1, pr + radius);
+  
+      for (let r = minR; r <= maxR; r++) {
+        const dr = r - pr;
+        for (let c = minC; c <= maxC; c++) {
+          const dc = c - pc;
+          if (dc * dc + dr * dr <= r2) {
+            const idx = r * MAP_COLS + c;
+            if (!this.explored[idx]) {
+              this.explored[idx] = 1;
+              const tile = this.map.tiles[r][c];
+              this.minimapCtx.fillStyle = tile === 0 ? '#334155' : '#111827';
+              this.minimapCtx.fillRect(c, r, 1, 1);
+            }
+          }
+        }
+      }
+    }
+  
+    renderMinimap() {
+      if (!this.minimapCanvas || !this.player || !this.map) {
+        return;
+      }
+      this.revealMinimap();
+  
+      const ctx = this.ctx;
+      const scale = 1.5;
+      const w = MAP_COLS * scale;
+      const h = MAP_ROWS * scale;
+      const x = this.canvas.width - w - 16;
+      const y = 16;
+  
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this.minimapCanvas, x, y, w, h);
+  
+      // Stairs indicator (if explored)
+      const sc = Math.floor(this.map.stairsPos.x / TILE_SIZE);
+      const sr = Math.floor(this.map.stairsPos.y / TILE_SIZE);
+      if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.explored[sr * MAP_COLS + sc]) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+      }
+  
+      // Enemy indicators (if explored)
+      ctx.fillStyle = '#ef4444';
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        const ec = Math.floor(e.x / TILE_SIZE);
+        const er = Math.floor(e.y / TILE_SIZE);
+        if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.explored[er * MAP_COLS + ec]) {
+          ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
+        }
+      }
+  
+      // Player indicator
+      const px = x + (this.player.x / TILE_SIZE) * scale;
+      const py = y + (this.player.y / TILE_SIZE) * scale;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(px, py, 1, 0, Math.PI * 2);
+      ctx.fill();
+  
+      ctx.restore();
+    }
+  
     render() {
       const ctx = this.ctx;
       ctx.fillStyle = '#07090e';
@@ -1725,6 +1866,8 @@ const modules = {
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
       this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
       ctx.restore();
+  
+      this.renderMinimap();
     }
   }
   
