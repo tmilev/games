@@ -1,3 +1,5 @@
+import { TILE_SIZE } from './map.js';
+
 export class Entity {
   constructor(x, y, radius, footOffsetY = 0) {
     this.x = x;
@@ -10,19 +12,94 @@ export class Entity {
     this.hitFlash = 0;
   }
 
+  /**
+   * Resolves circle-vs-AABB collision between the entity's foot circle and a single tile.
+   * Updates `state.cx`, `state.cy` to push out of any overlap and projects `(state.dx, state.dy)`
+   * onto the wall tangent by removing the inward normal component.
+   *
+   * @param {{cx: number, cy: number, dx: number, dy: number}} state
+   * @param {number} row
+   * @param {number} col
+   * @param {import('./map.js').DungeonMap} map
+   */
+  resolveTileCollision(state, row, col, map) {
+    if (!map.isSolidTile(row, col)) {
+      return;
+    }
+
+    const tileX = col * TILE_SIZE;
+    const tileY = row * TILE_SIZE;
+    const closestX = Math.max(tileX, Math.min(state.cx, tileX + TILE_SIZE));
+    const closestY = Math.max(tileY, Math.min(state.cy, tileY + TILE_SIZE));
+
+    const nx = state.cx - closestX;
+    const ny = state.cy - closestY;
+    const dist = Math.hypot(nx, ny);
+    if (dist >= this.radius) {
+      return;
+    }
+
+    let ux = 0;
+    let uy = 0;
+    let overlap = 0;
+    if (dist > 0.0001) {
+      ux = nx / dist;
+      uy = ny / dist;
+      overlap = this.radius - dist;
+    } else {
+      // Center is inside the tile: push out along the shallowest axis
+      const dLeft = state.cx - tileX;
+      const dRight = (tileX + TILE_SIZE) - state.cx;
+      const dTop = state.cy - tileY;
+      const dBottom = (tileY + TILE_SIZE) - state.cy;
+      const minD = Math.min(dLeft, dRight, dTop, dBottom);
+      if (minD === dLeft) {
+        ux = -1;
+        overlap = dLeft + this.radius;
+      } else if (minD === dRight) {
+        ux = 1;
+        overlap = dRight + this.radius;
+      } else if (minD === dTop) {
+        uy = -1;
+        overlap = dTop + this.radius;
+      } else {
+        uy = 1;
+        overlap = dBottom + this.radius;
+      }
+    }
+
+    state.cx += ux * overlap;
+    state.cy += uy * overlap;
+
+    // Project movement onto wall tangent (remove inward normal component)
+    const dot = state.dx * ux + state.dy * uy;
+    if (dot < 0) {
+      state.dx -= dot * ux;
+      state.dy -= dot * uy;
+    }
+  }
+
   moveWithCollision(dx, dy, map) {
-    const fy = this.y + this.footOffsetY;
-    const nextX = this.x + dx;
-    if (!map.isSolidAtPixel(nextX - this.radius, fy) &&
-        !map.isSolidAtPixel(nextX + this.radius, fy)) {
-      this.x = nextX;
+    const state = {
+      cx: this.x + dx,
+      cy: this.y + this.footOffsetY + dy,
+      dx: dx,
+      dy: dy
+    };
+
+    const minCol = Math.floor((state.cx - this.radius) / TILE_SIZE);
+    const maxCol = Math.floor((state.cx + this.radius) / TILE_SIZE);
+    const minRow = Math.floor((state.cy - this.radius) / TILE_SIZE);
+    const maxRow = Math.floor((state.cy + this.radius) / TILE_SIZE);
+
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        this.resolveTileCollision(state, r, c, map);
+      }
     }
-    const nextY = this.y + dy;
-    const nextFy = nextY + this.footOffsetY;
-    if (!map.isSolidAtPixel(this.x, nextFy - this.radius) &&
-        !map.isSolidAtPixel(this.x, nextFy + this.radius)) {
-      this.y = nextY;
-    }
+
+    this.x = state.cx;
+    this.y = state.cy - this.footOffsetY;
   }
 }
 

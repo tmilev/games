@@ -122,8 +122,8 @@ const modules = {
    */
   
   const TILE_SIZE = 48;
-  const MAP_COLS = 44;
-  const MAP_ROWS = 34;
+  const MAP_COLS = 120;
+  const MAP_ROWS = 90;
   
   class DungeonMap {
     constructor(cols, rows) {
@@ -132,9 +132,6 @@ const modules = {
       this.tiles = [];
       this.rooms = [];
       this.stairsPos = { x: 0, y: 0 };
-      this.offscreen = document.createElement('canvas');
-      this.offscreen.width = cols * TILE_SIZE;
-      this.offscreen.height = rows * TILE_SIZE;
       this.generate();
     }
   
@@ -149,7 +146,7 @@ const modules = {
       }
       this.rooms = [];
   
-      const maxRooms = 10;
+      const maxRooms = 26;
       for (let i = 0; i < maxRooms; i++) {
         const w = 5 + Math.floor(Math.random() * 5);
         const h = 5 + Math.floor(Math.random() * 4);
@@ -187,8 +184,6 @@ const modules = {
         x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
         y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
       };
-  
-      this.bakeMap();
     }
   
     carveRoom(room) {
@@ -213,27 +208,31 @@ const modules = {
       this.tiles[cy][cx] = 0;
     }
   
-    isSolidAtPixel(px, py) {
-      const c = Math.floor(px / TILE_SIZE);
-      const r = Math.floor(py / TILE_SIZE);
+    isSolidTile(r, c) {
       if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
         return true;
       }
       return this.tiles[r][c] === 1;
     }
   
-    bakeMap() {
-      const ctx = this.offscreen.getContext('2d');
-      ctx.fillStyle = '#07090e';
-      ctx.fillRect(0, 0, this.offscreen.width, this.offscreen.height);
+    isSolidAtPixel(px, py) {
+      const c = Math.floor(px / TILE_SIZE);
+      const r = Math.floor(py / TILE_SIZE);
+      return this.isSolidTile(r, c);
+    }
   
-      for (let r = 0; r < this.rows; r++) {
-        for (let c = 0; c < this.cols; c++) {
+    renderViewport(ctx, camX, camY, viewW, viewH) {
+      const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+      const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
+      const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+      const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
+  
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
           if (this.tiles[r][c] === 0) {
-            const shade = ((r + c) % 2 === 0) ? '#1c2230' : '#181e2b';
-            ctx.fillStyle = shade;
+            ctx.fillStyle = ((r + c) % 2 === 0) ? '#1c2230' : '#181e2b';
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
             ctx.strokeStyle = 'rgba(255,255,255,0.03)';
             ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -252,14 +251,16 @@ const modules = {
         }
       }
   
-      // Draw stairs down in last room
+      // Draw stairs down if visible in viewport
       const sx = this.stairsPos.x - 16;
       const sy = this.stairsPos.y - 16;
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(sx, sy, 32, 32);
-      ctx.fillStyle = '#0f172a';
-      for (let step = 0; step < 4; step++) {
-        ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+      if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(sx, sy, 32, 32);
+        ctx.fillStyle = '#0f172a';
+        for (let step = 0; step < 4; step++) {
+          ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+        }
       }
     }
   }
@@ -269,6 +270,8 @@ const modules = {
   exports.DungeonMap = DungeonMap;
   },
   'entities.js': (exports, require) => {
+  const { TILE_SIZE } = require('map.js');
+  
   class Entity {
     constructor(x, y, radius, footOffsetY = 0) {
       this.x = x;
@@ -281,19 +284,94 @@ const modules = {
       this.hitFlash = 0;
     }
   
+    /**
+     * Resolves circle-vs-AABB collision between the entity's foot circle and a single tile.
+     * Updates `state.cx`, `state.cy` to push out of any overlap and projects `(state.dx, state.dy)`
+     * onto the wall tangent by removing the inward normal component.
+     *
+     * @param {{cx: number, cy: number, dx: number, dy: number}} state
+     * @param {number} row
+     * @param {number} col
+     * @param {import('./map.js').DungeonMap} map
+     */
+    resolveTileCollision(state, row, col, map) {
+      if (!map.isSolidTile(row, col)) {
+        return;
+      }
+  
+      const tileX = col * TILE_SIZE;
+      const tileY = row * TILE_SIZE;
+      const closestX = Math.max(tileX, Math.min(state.cx, tileX + TILE_SIZE));
+      const closestY = Math.max(tileY, Math.min(state.cy, tileY + TILE_SIZE));
+  
+      const nx = state.cx - closestX;
+      const ny = state.cy - closestY;
+      const dist = Math.hypot(nx, ny);
+      if (dist >= this.radius) {
+        return;
+      }
+  
+      let ux = 0;
+      let uy = 0;
+      let overlap = 0;
+      if (dist > 0.0001) {
+        ux = nx / dist;
+        uy = ny / dist;
+        overlap = this.radius - dist;
+      } else {
+        // Center is inside the tile: push out along the shallowest axis
+        const dLeft = state.cx - tileX;
+        const dRight = (tileX + TILE_SIZE) - state.cx;
+        const dTop = state.cy - tileY;
+        const dBottom = (tileY + TILE_SIZE) - state.cy;
+        const minD = Math.min(dLeft, dRight, dTop, dBottom);
+        if (minD === dLeft) {
+          ux = -1;
+          overlap = dLeft + this.radius;
+        } else if (minD === dRight) {
+          ux = 1;
+          overlap = dRight + this.radius;
+        } else if (minD === dTop) {
+          uy = -1;
+          overlap = dTop + this.radius;
+        } else {
+          uy = 1;
+          overlap = dBottom + this.radius;
+        }
+      }
+  
+      state.cx += ux * overlap;
+      state.cy += uy * overlap;
+  
+      // Project movement onto wall tangent (remove inward normal component)
+      const dot = state.dx * ux + state.dy * uy;
+      if (dot < 0) {
+        state.dx -= dot * ux;
+        state.dy -= dot * uy;
+      }
+    }
+  
     moveWithCollision(dx, dy, map) {
-      const fy = this.y + this.footOffsetY;
-      const nextX = this.x + dx;
-      if (!map.isSolidAtPixel(nextX - this.radius, fy) &&
-          !map.isSolidAtPixel(nextX + this.radius, fy)) {
-        this.x = nextX;
+      const state = {
+        cx: this.x + dx,
+        cy: this.y + this.footOffsetY + dy,
+        dx: dx,
+        dy: dy
+      };
+  
+      const minCol = Math.floor((state.cx - this.radius) / TILE_SIZE);
+      const maxCol = Math.floor((state.cx + this.radius) / TILE_SIZE);
+      const minRow = Math.floor((state.cy - this.radius) / TILE_SIZE);
+      const maxRow = Math.floor((state.cy + this.radius) / TILE_SIZE);
+  
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          this.resolveTileCollision(state, r, c, map);
+        }
       }
-      const nextY = this.y + dy;
-      const nextFy = nextY + this.footOffsetY;
-      if (!map.isSolidAtPixel(this.x, nextFy - this.radius) &&
-          !map.isSolidAtPixel(this.x, nextFy + this.radius)) {
-        this.y = nextY;
-      }
+  
+      this.x = state.cx;
+      this.y = state.cy - this.footOffsetY;
     }
   }
   
@@ -416,7 +494,7 @@ const modules = {
   
       this.floor = 1;
       this.keys = {};
-      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false };
       this.camera = { x: 0, y: 0 };
       this.isGameOver = false;
       this.lastTime = 0;
@@ -489,8 +567,15 @@ const modules = {
           if (clickedEnemy) {
             this.performCleave(worldX, worldY);
           } else {
+            this.mouse.leftDown = true;
             this.player.moveTarget = { x: worldX, y: worldY };
           }
+        }
+      });
+  
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) {
+          this.mouse.leftDown = false;
         }
       });
   
@@ -574,7 +659,6 @@ const modules = {
         this.map.tiles = state.map.tiles;
         this.map.rooms = state.map.rooms;
         this.map.stairsPos = state.map.stairsPos;
-        this.map.bakeMap();
   
         this.player = new Player(state.player.x, state.player.y);
         Object.assign(this.player, state.player);
@@ -772,6 +856,13 @@ const modules = {
         mx += 1;
       }
   
+      if (this.mouse.leftDown) {
+        p.moveTarget = {
+          x: this.mouse.x + this.camera.x,
+          y: this.mouse.y + this.camera.y
+        };
+      }
+  
       p.isMoving = false;
       if (mx !== 0 || my !== 0) {
         p.moveTarget = null;
@@ -946,7 +1037,7 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      ctx.drawImage(this.map.offscreen, 0, 0);
+      this.map.renderViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
       // Loot
       for (let i = 0; i < this.loot.length; i++) {

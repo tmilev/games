@@ -10,7 +10,7 @@ export class DRPGGame {
 
     this.floor = 1;
     this.keys = {};
-    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0 };
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false };
     this.camera = { x: 0, y: 0 };
     this.isGameOver = false;
     this.lastTime = 0;
@@ -83,8 +83,15 @@ export class DRPGGame {
         if (clickedEnemy) {
           this.performCleave(worldX, worldY);
         } else {
+          this.mouse.leftDown = true;
           this.player.moveTarget = { x: worldX, y: worldY };
         }
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) {
+        this.mouse.leftDown = false;
       }
     });
 
@@ -168,7 +175,6 @@ export class DRPGGame {
       this.map.tiles = state.map.tiles;
       this.map.rooms = state.map.rooms;
       this.map.stairsPos = state.map.stairsPos;
-      this.map.bakeMap();
 
       this.player = new Player(state.player.x, state.player.y);
       Object.assign(this.player, state.player);
@@ -366,6 +372,13 @@ export class DRPGGame {
       mx += 1;
     }
 
+    if (this.mouse.leftDown) {
+      p.moveTarget = {
+        x: this.mouse.x + this.camera.x,
+        y: this.mouse.y + this.camera.y
+      };
+    }
+
     p.isMoving = false;
     if (mx !== 0 || my !== 0) {
       p.moveTarget = null;
@@ -540,7 +553,7 @@ export class DRPGGame {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    ctx.drawImage(this.map.offscreen, 0, 0);
+    this.map.renderViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
     // Loot
     for (let i = 0; i < this.loot.length; i++) {

@@ -4,8 +4,8 @@
  */
 
 export const TILE_SIZE = 48;
-export const MAP_COLS = 44;
-export const MAP_ROWS = 34;
+export const MAP_COLS = 120;
+export const MAP_ROWS = 90;
 
 export class DungeonMap {
   constructor(cols, rows) {
@@ -14,9 +14,6 @@ export class DungeonMap {
     this.tiles = [];
     this.rooms = [];
     this.stairsPos = { x: 0, y: 0 };
-    this.offscreen = document.createElement('canvas');
-    this.offscreen.width = cols * TILE_SIZE;
-    this.offscreen.height = rows * TILE_SIZE;
     this.generate();
   }
 
@@ -31,7 +28,7 @@ export class DungeonMap {
     }
     this.rooms = [];
 
-    const maxRooms = 10;
+    const maxRooms = 26;
     for (let i = 0; i < maxRooms; i++) {
       const w = 5 + Math.floor(Math.random() * 5);
       const h = 5 + Math.floor(Math.random() * 4);
@@ -69,8 +66,6 @@ export class DungeonMap {
       x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
       y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
     };
-
-    this.bakeMap();
   }
 
   carveRoom(room) {
@@ -95,27 +90,31 @@ export class DungeonMap {
     this.tiles[cy][cx] = 0;
   }
 
-  isSolidAtPixel(px, py) {
-    const c = Math.floor(px / TILE_SIZE);
-    const r = Math.floor(py / TILE_SIZE);
+  isSolidTile(r, c) {
     if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
       return true;
     }
     return this.tiles[r][c] === 1;
   }
 
-  bakeMap() {
-    const ctx = this.offscreen.getContext('2d');
-    ctx.fillStyle = '#07090e';
-    ctx.fillRect(0, 0, this.offscreen.width, this.offscreen.height);
+  isSolidAtPixel(px, py) {
+    const c = Math.floor(px / TILE_SIZE);
+    const r = Math.floor(py / TILE_SIZE);
+    return this.isSolidTile(r, c);
+  }
 
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
+  renderViewport(ctx, camX, camY, viewW, viewH) {
+    const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+    const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
+    const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+    const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
+
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
         const x = c * TILE_SIZE;
         const y = r * TILE_SIZE;
         if (this.tiles[r][c] === 0) {
-          const shade = ((r + c) % 2 === 0) ? '#1c2230' : '#181e2b';
-          ctx.fillStyle = shade;
+          ctx.fillStyle = ((r + c) % 2 === 0) ? '#1c2230' : '#181e2b';
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
           ctx.strokeStyle = 'rgba(255,255,255,0.03)';
           ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
@@ -134,14 +133,16 @@ export class DungeonMap {
       }
     }
 
-    // Draw stairs down in last room
+    // Draw stairs down if visible in viewport
     const sx = this.stairsPos.x - 16;
     const sy = this.stairsPos.y - 16;
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(sx, sy, 32, 32);
-    ctx.fillStyle = '#0f172a';
-    for (let step = 0; step < 4; step++) {
-      ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+    if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(sx, sy, 32, 32);
+      ctx.fillStyle = '#0f172a';
+      for (let step = 0; step < 4; step++) {
+        ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+      }
     }
   }
 }
