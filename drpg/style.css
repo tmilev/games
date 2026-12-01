@@ -153,6 +153,21 @@ html, body {
   background: linear-gradient(180deg, #3b82f6, #1e3a8a);
 }
 
+@keyframes mana-depleted-flash {
+  0%, 100% {
+    border-color: #ef4444;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.9), inset 0 0 14px rgba(239, 68, 68, 0.75);
+  }
+  50% {
+    border-color: #475569;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.85), inset 0 0 12px rgba(0, 0, 0, 0.8);
+  }
+}
+
+.mana-orb.depleted {
+  animation: mana-depleted-flash 0.5s ease-in-out infinite;
+}
+
 .orb-text {
   position: relative;
   z-index: 2;

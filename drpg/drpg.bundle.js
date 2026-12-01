@@ -1703,6 +1703,10 @@ const modules = {
       document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
       document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
       document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
+      const manaOrb = document.querySelector('.mana-orb');
+      if (manaOrb) {
+        manaOrb.classList.toggle('depleted', p.mp < 15);
+      }
   
       document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
       document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
