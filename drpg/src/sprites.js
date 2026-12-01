@@ -208,6 +208,61 @@ export class SpriteCache {
     };
     this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
     this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
+
+    // Table (top-down wooden table with plank lines and shadow)
+    this.sprites.table = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(4, 7, 24, 20);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(3, 5, 26, 20);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(4, 6, 24, 18);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(5, 7, 22, 16);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(5, 12, 22, 1);
+      ctx.fillRect(5, 18, 22, 1);
+    });
+
+    // Chair (top-down wooden chair with backrest)
+    this.sprites.chair = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(9, 9, 14, 15);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(9, 7, 14, 16);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(10, 11, 12, 11);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(9, 7, 14, 4);
+    });
+
+    // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
+    this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
+      // Drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(2, 8, 28, 19);
+
+      // Books sticking out the front (bottom) edge: thin colorful cover + paper-colored pages
+      const coverColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0284c7'];
+      const bookX = [3, 7, 12, 16, 21, 25];
+      const bookH = [6, 7, 5, 7, 6, 5];
+      for (let i = 0; i < coverColors.length; i++) {
+        const bx = bookX[i];
+        const bh = bookH[i];
+        ctx.fillStyle = coverColors[i];
+        ctx.fillRect(bx, 18, 4, bh);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(bx + 1, 18, 2, bh - 1);
+      }
+
+      // Large brown wooden top shelf blocking the top side of the books
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(2, 6, 28, 14);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(3, 7, 26, 12);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(4, 8, 24, 10);
+    });
   }
 
   get(name) {

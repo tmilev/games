@@ -3,7 +3,8 @@
  * Zero-dependency 2D Canvas engine using ES6 classes.
  */
 
-export const TILE_SIZE = 48;
+import { TileObject } from './tile_object.js';
+import { Room, TILE_SIZE } from './room.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 export const WALL_EXTRUDE = 0.09;
@@ -24,42 +25,11 @@ export class Tile {
   constructor(type = 1, explored = false) {
     this.type = type; // 0 = floor, 1 = wall
     this.explored = explored;
+    this.object = null;
   }
 
   isSolid() {
-    return this.type === 1;
-  }
-}
-
-export class Room {
-  constructor(x, y, w, h = w) {
-    this.x = x;
-    this.y = y;
-    this.w = w;
-    this.h = h;
-    this.cx = Math.floor(x + w / 2);
-    this.cy = Math.floor(y + h / 2);
-  }
-
-  overlaps(other, padding = 1) {
-    return this.x <= other.x + other.w + padding &&
-      this.x + this.w + padding >= other.x &&
-      this.y <= other.y + other.h + padding &&
-      this.y + this.h + padding >= other.y;
-  }
-
-  centerPixel() {
-    return {
-      x: this.cx * TILE_SIZE + TILE_SIZE / 2,
-      y: this.cy * TILE_SIZE + TILE_SIZE / 2
-    };
-  }
-
-  randomFloorPixel() {
-    return {
-      x: (this.x + 1 + Math.random() * (this.w - 2)) * TILE_SIZE,
-      y: (this.y + 1 + Math.random() * (this.h - 2)) * TILE_SIZE
-    };
+    return this.type === 1 || Boolean(this.object && this.object.solid);
   }
 }
 
@@ -72,6 +42,8 @@ export class DungeonMap {
     this.tiles = [];
     this.rooms = [];
     this.torches = [];
+    this.objects = [];
+    this.objects = [];
     this.stairsPos = { x: 0, y: 0 };
     this.generate();
   }
@@ -102,6 +74,7 @@ export class DungeonMap {
     }
     this.rooms = [];
     this.torches = [];
+    this.objects = [];
 
     const maxRooms = 26;
     for (let i = 0; i < maxRooms; i++) {
@@ -162,6 +135,62 @@ export class DungeonMap {
       x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
       y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
     };
+    this.generateRoomObjects();
+  }
+
+  placeTileObject(obj) {
+    this.objects.push(obj);
+    for (let i = 0; i < obj.tileIndices.length; i++) {
+      const [r, c] = obj.tileIndices[i];
+      if (this.tiles[r] && this.tiles[r][c]) {
+        this.tiles[r][c].object = obj;
+      }
+    }
+  }
+
+  generateRoomObjects() {
+    const stairsCol = Math.floor(this.stairsPos.x / TILE_SIZE);
+    const stairsRow = Math.floor(this.stairsPos.y / TILE_SIZE);
+    const hasTorchAt = (r, c) => {
+      for (let i = 0; i < this.torches.length; i++) {
+        const tc = Math.floor(this.torches[i].x / TILE_SIZE);
+        const tr = Math.floor(this.torches[i].y / TILE_SIZE);
+        if (tr === r && tc === c) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    for (let i = 1; i < this.rooms.length; i++) {
+      const room = this.rooms[i];
+      // Bookshelves along north wall
+      for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
+        const tr = room.y;
+        if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
+            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+          this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+        }
+      }
+
+      // Table & chairs in room interior
+      if (room.w >= 5 && room.h >= 5 && this.rng() < 0.45) {
+        const tr = room.y + 1 + Math.floor(this.rng() * (room.h - 2));
+        const tc = room.x + 1 + Math.floor(this.rng() * (room.w - 2));
+        if (!this.isSolidTile(tr, tc) && (tr !== stairsRow || tc !== stairsCol)) {
+          this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+          const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+          for (let k = 0; k < chairOffsets.length; k++) {
+            const [dr, dc, angle] = chairOffsets[k];
+            const cr = tr + dr;
+            const cc = tc + dc;
+            if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.rng() < 0.4) {
+              this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+            }
+          }
+        }
+      }
+    }
   }
 
   carveRoom(room) {
@@ -191,6 +220,17 @@ export class DungeonMap {
       return true;
     }
     return !this.tiles[r][c] || this.tiles[r][c].isSolid();
+  }
+
+  blocksLight(r, c) {
+    if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
+      return true;
+    }
+    const tile = this.tiles[r][c];
+    if (!tile) {
+      return true;
+    }
+    return tile.type === 1 || Boolean(tile.object && tile.object.blocksLight);
   }
 
   hasNeighborFloor(r, c) {

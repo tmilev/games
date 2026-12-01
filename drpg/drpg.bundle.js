@@ -216,6 +216,61 @@ const modules = {
       };
       this.sprites.torch1 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, false));
       this.sprites.torch2 = this.createPixelSprite(16, (ctx) => drawTorch(ctx, true));
+  
+      // Table (top-down wooden table with plank lines and shadow)
+      this.sprites.table = this.createPixelSprite(32, (ctx) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(4, 7, 24, 20);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(3, 5, 26, 20);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(4, 6, 24, 18);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(5, 7, 22, 16);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(5, 12, 22, 1);
+        ctx.fillRect(5, 18, 22, 1);
+      });
+  
+      // Chair (top-down wooden chair with backrest)
+      this.sprites.chair = this.createPixelSprite(32, (ctx) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(9, 9, 14, 15);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(9, 7, 14, 16);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(10, 11, 12, 11);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(9, 7, 14, 4);
+      });
+  
+      // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
+      this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
+        // Drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(2, 8, 28, 19);
+  
+        // Books sticking out the front (bottom) edge: thin colorful cover + paper-colored pages
+        const coverColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0284c7'];
+        const bookX = [3, 7, 12, 16, 21, 25];
+        const bookH = [6, 7, 5, 7, 6, 5];
+        for (let i = 0; i < coverColors.length; i++) {
+          const bx = bookX[i];
+          const bh = bookH[i];
+          ctx.fillStyle = coverColors[i];
+          ctx.fillRect(bx, 18, 4, bh);
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(bx + 1, 18, 2, bh - 1);
+        }
+  
+        // Large brown wooden top shelf blocking the top side of the books
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(2, 6, 28, 14);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(3, 7, 26, 12);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(4, 8, 24, 10);
+      });
     }
   
     get(name) {
@@ -224,39 +279,70 @@ const modules = {
   }
   exports.SpriteCache = SpriteCache;
   },
-  'map.js': (exports, require) => {
+  'tile_object.js': (exports, require) => {
   /**
-   * DRPG — Dungeon Action RPG
-   * Zero-dependency 2D Canvas engine using ES6 classes.
+   * DRPG — TileObject definitions
+   * Static/destructible objects placed on dungeon tiles (tables, chairs, bookshelves).
+   */
+  
+  const TILE_OBJECT_DEFS = {
+    table: {
+      w: 36,
+      h: 28,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 20,
+      extrudeFactor: 0.15
+    },
+    chair: {
+      w: 20,
+      h: 20,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 10,
+      extrudeFactor: 0.1
+    },
+    bookshelf: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0.75
+    }
+  };
+  
+  class TileObject {
+    constructor(kind, x, y, tileIndices = [], angle = 0) {
+      const def = TILE_OBJECT_DEFS[kind] || TILE_OBJECT_DEFS.table;
+      this.kind = kind;
+      this.x = x;
+      this.y = y;
+      this.tileIndices = tileIndices; // Array of [row, col] index pairs occupied by this object
+      this.angle = angle;
+      this.w = def.w;
+      this.h = def.h;
+      this.solid = def.solid;
+      this.blocksLight = def.blocksLight;
+      this.destructible = def.destructible;
+      this.hp = def.hp;
+      this.maxHp = def.hp;
+      this.extrudeFactor = def.extrudeFactor;
+    }
+  }
+  exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
+  exports.TileObject = TileObject;
+  },
+  'room.js': (exports, require) => {
+  /**
+   * DRPG — Room
+   * Represents a rectangular dungeon room in tile coordinates.
    */
   
   const TILE_SIZE = 48;
-  const MAP_COLS = 120;
-  const MAP_ROWS = 90;
-  const WALL_EXTRUDE = 0.09;
-  
-  const MAP_COLORS = {
-    floorEven: '#1c2230',
-    floorOdd: '#181e2b',
-    floorGrid: 'rgba(255,255,255,0.03)',
-    wallTop: '#0d111a',
-    wallTopBorder: '#161e2e',
-    wallSideNS: '#1a2434',
-    wallSideEW: '#141c29',
-    stairsBg: '#f59e0b',
-    stairsStep: '#0f172a'
-  };
-  
-  class Tile {
-    constructor(type = 1, explored = false) {
-      this.type = type; // 0 = floor, 1 = wall
-      this.explored = explored;
-    }
-  
-    isSolid() {
-      return this.type === 1;
-    }
-  }
   
   class Room {
     constructor(x, y, w, h = w) {
@@ -289,6 +375,44 @@ const modules = {
       };
     }
   }
+  exports.TILE_SIZE = TILE_SIZE;
+  exports.Room = Room;
+  },
+  'map.js': (exports, require) => {
+  /**
+   * DRPG — Dungeon Action RPG
+   * Zero-dependency 2D Canvas engine using ES6 classes.
+   */
+  
+  const { TileObject } = require('tile_object.js');
+  const { Room, TILE_SIZE } = require('room.js');
+  const MAP_COLS = 120;
+  const MAP_ROWS = 90;
+  const WALL_EXTRUDE = 0.09;
+  
+  const MAP_COLORS = {
+    floorEven: '#1c2230',
+    floorOdd: '#181e2b',
+    floorGrid: 'rgba(255,255,255,0.03)',
+    wallTop: '#0d111a',
+    wallTopBorder: '#161e2e',
+    wallSideNS: '#1a2434',
+    wallSideEW: '#141c29',
+    stairsBg: '#f59e0b',
+    stairsStep: '#0f172a'
+  };
+  
+  class Tile {
+    constructor(type = 1, explored = false) {
+      this.type = type; // 0 = floor, 1 = wall
+      this.explored = explored;
+      this.object = null;
+    }
+  
+    isSolid() {
+      return this.type === 1 || Boolean(this.object && this.object.solid);
+    }
+  }
   
   class DungeonMap {
     constructor(cols, rows, seed = Math.floor(Math.random() * 0xffffffff)) {
@@ -299,6 +423,8 @@ const modules = {
       this.tiles = [];
       this.rooms = [];
       this.torches = [];
+      this.objects = [];
+      this.objects = [];
       this.stairsPos = { x: 0, y: 0 };
       this.generate();
     }
@@ -329,6 +455,7 @@ const modules = {
       }
       this.rooms = [];
       this.torches = [];
+      this.objects = [];
   
       const maxRooms = 26;
       for (let i = 0; i < maxRooms; i++) {
@@ -389,6 +516,62 @@ const modules = {
         x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
         y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
       };
+      this.generateRoomObjects();
+    }
+  
+    placeTileObject(obj) {
+      this.objects.push(obj);
+      for (let i = 0; i < obj.tileIndices.length; i++) {
+        const [r, c] = obj.tileIndices[i];
+        if (this.tiles[r] && this.tiles[r][c]) {
+          this.tiles[r][c].object = obj;
+        }
+      }
+    }
+  
+    generateRoomObjects() {
+      const stairsCol = Math.floor(this.stairsPos.x / TILE_SIZE);
+      const stairsRow = Math.floor(this.stairsPos.y / TILE_SIZE);
+      const hasTorchAt = (r, c) => {
+        for (let i = 0; i < this.torches.length; i++) {
+          const tc = Math.floor(this.torches[i].x / TILE_SIZE);
+          const tr = Math.floor(this.torches[i].y / TILE_SIZE);
+          if (tr === r && tc === c) {
+            return true;
+          }
+        }
+        return false;
+      };
+  
+      for (let i = 1; i < this.rooms.length; i++) {
+        const room = this.rooms[i];
+        // Bookshelves along north wall
+        for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
+          const tr = room.y;
+          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
+              !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+            this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+          }
+        }
+  
+        // Table & chairs in room interior
+        if (room.w >= 5 && room.h >= 5 && this.rng() < 0.45) {
+          const tr = room.y + 1 + Math.floor(this.rng() * (room.h - 2));
+          const tc = room.x + 1 + Math.floor(this.rng() * (room.w - 2));
+          if (!this.isSolidTile(tr, tc) && (tr !== stairsRow || tc !== stairsCol)) {
+            this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+            const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+            for (let k = 0; k < chairOffsets.length; k++) {
+              const [dr, dc, angle] = chairOffsets[k];
+              const cr = tr + dr;
+              const cc = tc + dc;
+              if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.rng() < 0.4) {
+                this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+              }
+            }
+          }
+        }
+      }
     }
   
     carveRoom(room) {
@@ -418,6 +601,17 @@ const modules = {
         return true;
       }
       return !this.tiles[r][c] || this.tiles[r][c].isSolid();
+    }
+  
+    blocksLight(r, c) {
+      if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
+        return true;
+      }
+      const tile = this.tiles[r][c];
+      if (!tile) {
+        return true;
+      }
+      return tile.type === 1 || Boolean(tile.object && tile.object.blocksLight);
     }
   
     hasNeighborFloor(r, c) {
@@ -578,17 +772,15 @@ const modules = {
       }
     }
   }
-  exports.TILE_SIZE = TILE_SIZE;
   exports.MAP_COLS = MAP_COLS;
   exports.MAP_ROWS = MAP_ROWS;
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.Tile = Tile;
-  exports.Room = Room;
   exports.DungeonMap = DungeonMap;
   },
   'entities.js': (exports, require) => {
-  const { TILE_SIZE } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
   
   class Entity {
     constructor(x, y, radius, footOffsetY = 0) {
@@ -806,7 +998,9 @@ const modules = {
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
-  const { DungeonMap, Tile, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
+  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
+  const { TileObject } = require('tile_object.js');
   const { Player, Enemy, Projectile, LootItem, FloatingText } = require('entities.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -976,9 +1170,10 @@ const modules = {
         },
         map: {
           seed: this.map.seed,
-          tiles: this.map.tiles,
+          tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
           rooms: this.map.rooms,
-          stairsPos: this.map.stairsPos
+          stairsPos: this.map.stairsPos,
+          objects: this.map.objects
         },
         enemies: this.enemies.map((e) => ({
           x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
@@ -1013,6 +1208,13 @@ const modules = {
         );
         this.map.rooms = state.map.rooms;
         this.map.stairsPos = state.map.stairsPos;
+        this.map.objects = [];
+        if (state.map.objects) {
+          for (let i = 0; i < state.map.objects.length; i++) {
+            const o = state.map.objects[i];
+            this.map.placeTileObject(new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle));
+          }
+        }
   
         this.player = new Player(state.player.x, state.player.y);
         Object.assign(this.player, state.player);
@@ -1481,7 +1683,7 @@ const modules = {
         if (dist >= maxDist) {
           break;
         }
-        if (this.map.isSolidTile(mapRow, mapCol)) {
+        if (this.map.blocksLight(mapRow, mapCol)) {
           return {
             x: startX + dx * dist,
             y: startY + dy * dist,
@@ -1519,7 +1721,7 @@ const modules = {
       const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
-          if (!this.map.isSolidTile(r, c) || !this.map.hasNeighborFloor(r, c)) {
+          if (!this.map.blocksLight(r, c) || !this.map.hasNeighborFloor(r, c)) {
             continue;
           }
           const x0 = c * TILE_SIZE;
@@ -1878,6 +2080,17 @@ const modules = {
       }
   
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+  
+      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+      for (let i = 0; i < this.map.objects.length; i++) {
+        const obj = this.map.objects[i];
+        if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+            obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+          const ep = this.extrudePoint(obj.x, obj.y, WALL_EXTRUDE * obj.extrudeFactor);
+          const drawSize = obj.kind === 'bookshelf' ? TILE_SIZE : 40;
+          this.drawSprite(obj.kind, ep.x, ep.y, drawSize, obj.angle, false, true);
+        }
+      }
   
       // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
       const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';

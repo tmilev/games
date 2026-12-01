@@ -1,5 +1,7 @@
 import { SpriteCache } from './sprites.js';
-import { DungeonMap, Tile, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
+import { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
+import { TILE_SIZE } from './room.js';
+import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, LootItem, FloatingText } from './entities.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -169,9 +171,10 @@ export class DRPGGame {
       },
       map: {
         seed: this.map.seed,
-        tiles: this.map.tiles,
+        tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
         rooms: this.map.rooms,
-        stairsPos: this.map.stairsPos
+        stairsPos: this.map.stairsPos,
+        objects: this.map.objects
       },
       enemies: this.enemies.map((e) => ({
         x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
@@ -206,6 +209,13 @@ export class DRPGGame {
       );
       this.map.rooms = state.map.rooms;
       this.map.stairsPos = state.map.stairsPos;
+      this.map.objects = [];
+      if (state.map.objects) {
+        for (let i = 0; i < state.map.objects.length; i++) {
+          const o = state.map.objects[i];
+          this.map.placeTileObject(new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle));
+        }
+      }
 
       this.player = new Player(state.player.x, state.player.y);
       Object.assign(this.player, state.player);
@@ -674,7 +684,7 @@ export class DRPGGame {
       if (dist >= maxDist) {
         break;
       }
-      if (this.map.isSolidTile(mapRow, mapCol)) {
+      if (this.map.blocksLight(mapRow, mapCol)) {
         return {
           x: startX + dx * dist,
           y: startY + dy * dist,
@@ -712,7 +722,7 @@ export class DRPGGame {
     const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (!this.map.isSolidTile(r, c) || !this.map.hasNeighborFloor(r, c)) {
+        if (!this.map.blocksLight(r, c) || !this.map.hasNeighborFloor(r, c)) {
           continue;
         }
         const x0 = c * TILE_SIZE;
@@ -1071,6 +1081,17 @@ export class DRPGGame {
     }
 
     this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+
+    // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+    for (let i = 0; i < this.map.objects.length; i++) {
+      const obj = this.map.objects[i];
+      if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+        const ep = this.extrudePoint(obj.x, obj.y, WALL_EXTRUDE * obj.extrudeFactor);
+        const drawSize = obj.kind === 'bookshelf' ? TILE_SIZE : 40;
+        this.drawSprite(obj.kind, ep.x, ep.y, drawSize, obj.angle, false, true);
+      }
+    }
 
     // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
     const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';

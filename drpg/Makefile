@@ -1,5 +1,5 @@
 BUNDLER := ../tools/bundler/bin/bundler
-SRCS := src/sprites.js src/map.js src/entities.js src/game.js
+SRCS := src/sprites.js src/tile_object.js src/room.js src/map.js src/entities.js src/game.js
 
 .PHONY: all clean
 

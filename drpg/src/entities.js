@@ -1,4 +1,4 @@
-import { TILE_SIZE } from './map.js';
+import { TILE_SIZE } from './room.js';
 
 export class Entity {
   constructor(x, y, radius, footOffsetY = 0) {
