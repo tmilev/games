@@ -61,6 +61,9 @@ export class Entity {
       door.isOpen = true;
       door.solid = false;
       door.blocksLight = false;
+      if (map.onDoorToggle) {
+        map.onDoorToggle(door);
+      }
       return;
     }
 

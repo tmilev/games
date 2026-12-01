@@ -214,6 +214,7 @@ export class DRPGGame {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
+          this.rebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
@@ -942,10 +943,24 @@ export class DRPGGame {
     return poly;
   }
 
+  rebakeTorchesNear(x, y, kTiles = 4) {
+    const maxDist = kTiles * TILE_SIZE;
+    const maxDist2 = maxDist * maxDist;
+    for (let i = 0; i < this.map.torches.length; i++) {
+      const t = this.map.torches[i];
+      const dx = t.x - x;
+      const dy = t.y - y;
+      if (dx * dx + dy * dy <= maxDist2) {
+        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+      }
+    }
+  }
+
   /**
    * Precomputes static raycasted visibility polygons for all room torches once per floor.
    */
   bakeTorchLights() {
+    this.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
     for (let i = 0; i < this.map.torches.length; i++) {
       const t = this.map.torches[i];
       t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
