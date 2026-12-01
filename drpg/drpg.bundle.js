@@ -444,7 +444,7 @@ const modules = {
       };
     }
   
-    generate() {
+    generate(isTown = false) {
       this.tiles = [];
       for (let r = 0; r < this.rows; r++) {
         const row = [];
@@ -456,6 +456,11 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+  
+      if (isTown) {
+        this.generateTown();
+        return;
+      }
   
       const maxRooms = 26;
       for (let i = 0; i < maxRooms; i++) {
@@ -572,6 +577,50 @@ const modules = {
           }
         }
       }
+    }
+  
+    generateTown() {
+      const plaza = new Room(50, 37, 20, 16);
+      this.carveRoom(plaza);
+      this.rooms.push(plaza);
+  
+      // Place torches along the north wall of the town plaza
+      for (let c = plaza.x + 2; c < plaza.x + plaza.w - 1; c += 4) {
+        this.torches.push({
+          x: c * TILE_SIZE + TILE_SIZE / 2,
+          y: plaza.y * TILE_SIZE + 8,
+          col: c,
+          row: plaza.y,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+  
+      // Place decorative town furniture (tables, chairs, bookshelves)
+      const addTownObj = (c, r, kind, angle = 0) => {
+        this.placeTileObject(new TileObject(kind, c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2, [[r, c]], angle));
+      };
+      addTownObj(plaza.x + 3, plaza.y + 3, 'bookshelf');
+      addTownObj(plaza.x + 4, plaza.y + 3, 'bookshelf');
+      addTownObj(plaza.x + 3, plaza.y + 6, 'table');
+      addTownObj(plaza.x + 2, plaza.y + 6, 'chair', 0);
+      addTownObj(plaza.x + 4, plaza.y + 6, 'chair', Math.PI);
+  
+      addTownObj(plaza.x + plaza.w - 4, plaza.y + 3, 'bookshelf');
+      addTownObj(plaza.x + plaza.w - 5, plaza.y + 3, 'bookshelf');
+      addTownObj(plaza.x + plaza.w - 4, plaza.y + 6, 'table');
+      addTownObj(plaza.x + plaza.w - 3, plaza.y + 6, 'chair', Math.PI);
+  
+      // Spawn player in the center of town
+      this.spawnPos = {
+        x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
+        y: plaza.cy * TILE_SIZE + TILE_SIZE / 2
+      };
+  
+      // Portal / stairs at the bottom of the town plaza to return to the dungeon
+      this.stairsPos = {
+        x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
+        y: (plaza.y + plaza.h - 2) * TILE_SIZE + TILE_SIZE / 2
+      };
     }
   
     carveRoom(room) {
@@ -1014,7 +1063,9 @@ const modules = {
       this.lightCtx = this.lightCanvas.getContext('2d');
       this.sprites = new SpriteCache();
   
-      this.floor = 1;
+      this.floor = 0;
+      this.returnFloor = 1;
+      this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
       this.keys = {};
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
@@ -1073,6 +1124,9 @@ const modules = {
         } else if (k === 'q') {
           this.drinkPotion();
         }
+        if (e.key === 't' || e.key === 'T') {
+          this.teleportToTown();
+        }
       });
   
       window.addEventListener('keyup', (e) => {
@@ -1128,6 +1182,9 @@ const modules = {
         e.preventDefault();
       });
   
+      document.getElementById('townBtn').onclick = () => {
+        this.teleportToTown();
+      };
       document.getElementById('saveBtn').onclick = () => {
         this.saveGame();
       };
@@ -1239,7 +1296,9 @@ const modules = {
     }
   
     startNewRun() {
-      this.floor = 1;
+      this.floor = 0;
+      this.returnFloor = 1;
+      this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
       this.isGameOver = false;
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.player = new Player(0, 0);
@@ -1247,8 +1306,37 @@ const modules = {
       this.updateHUD();
     }
   
+    teleportToTown() {
+      if (this.isGameOver || this.floor === 0) {
+        return;
+      }
+      if (this.player.gold < this.townTeleportCost) {
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, `Need ${this.townTeleportCost} Gold!`, '#ef4444'));
+        return;
+      }
+      this.player.gold -= this.townTeleportCost;
+      this.returnFloor = this.floor;
+      this.floor = 0;
+      this.buildFloor();
+      this.camera.x = this.player.x - this.canvas.width / 2;
+      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, 'Welcome to Town!', '#38bdf8'));
+      const flash = document.getElementById('townFlash');
+      if (flash) {
+        flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
+        flash.classList.add('visible');
+        clearTimeout(this.townFlashTimer);
+        this.townFlashTimer = setTimeout(() => {
+          flash.classList.remove('visible');
+        }, 2000);
+      }
+      this.updateHUD();
+      this.saveGameState();
+    }
+  
     buildFloor() {
       this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
+      this.map.generate(this.floor === 0);
       const startRoom = this.map.rooms[0];
       this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
       this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
@@ -1488,9 +1576,13 @@ const modules = {
         p.walkTimer = 0;
       }
   
-      // Check stairs to next floor
+      // Check stairs to next floor (or back to dungeon from Town)
       if (Math.hypot(p.x - this.map.stairsPos.x, p.y - this.map.stairsPos.y) < 24) {
-        this.floor++;
+        if (this.floor === 0) {
+          this.floor = this.returnFloor || 1;
+        } else {
+          this.floor++;
+        }
         this.buildFloor();
         this.floatingTexts.push(new FloatingText(p.x, p.y - 26, `Floor ${this.floor}`, '#38bdf8'));
         this.updateHUD();
@@ -1600,7 +1692,8 @@ const modules = {
   
     updateHUD() {
       const p = this.player;
-      document.getElementById('floorBadge').textContent = `Floor ${this.floor}`;
+      document.getElementById('floorBadge').textContent = this.floor === 0 ? 'Town' : `Floor ${this.floor}`;
+      document.getElementById('townBtn').textContent = `Town (${this.townTeleportCost}g)`;
       document.getElementById('levelBadge').textContent = `Lv ${p.level}`;
       document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
       document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;

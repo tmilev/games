@@ -63,7 +63,7 @@ export class DungeonMap {
     };
   }
 
-  generate() {
+  generate(isTown = false) {
     this.tiles = [];
     for (let r = 0; r < this.rows; r++) {
       const row = [];
@@ -75,6 +75,11 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+
+    if (isTown) {
+      this.generateTown();
+      return;
+    }
 
     const maxRooms = 26;
     for (let i = 0; i < maxRooms; i++) {
@@ -191,6 +196,50 @@ export class DungeonMap {
         }
       }
     }
+  }
+
+  generateTown() {
+    const plaza = new Room(50, 37, 20, 16);
+    this.carveRoom(plaza);
+    this.rooms.push(plaza);
+
+    // Place torches along the north wall of the town plaza
+    for (let c = plaza.x + 2; c < plaza.x + plaza.w - 1; c += 4) {
+      this.torches.push({
+        x: c * TILE_SIZE + TILE_SIZE / 2,
+        y: plaza.y * TILE_SIZE + 8,
+        col: c,
+        row: plaza.y,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Place decorative town furniture (tables, chairs, bookshelves)
+    const addTownObj = (c, r, kind, angle = 0) => {
+      this.placeTileObject(new TileObject(kind, c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2, [[r, c]], angle));
+    };
+    addTownObj(plaza.x + 3, plaza.y + 3, 'bookshelf');
+    addTownObj(plaza.x + 4, plaza.y + 3, 'bookshelf');
+    addTownObj(plaza.x + 3, plaza.y + 6, 'table');
+    addTownObj(plaza.x + 2, plaza.y + 6, 'chair', 0);
+    addTownObj(plaza.x + 4, plaza.y + 6, 'chair', Math.PI);
+
+    addTownObj(plaza.x + plaza.w - 4, plaza.y + 3, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 5, plaza.y + 3, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 4, plaza.y + 6, 'table');
+    addTownObj(plaza.x + plaza.w - 3, plaza.y + 6, 'chair', Math.PI);
+
+    // Spawn player in the center of town
+    this.spawnPos = {
+      x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
+      y: plaza.cy * TILE_SIZE + TILE_SIZE / 2
+    };
+
+    // Portal / stairs at the bottom of the town plaza to return to the dungeon
+    this.stairsPos = {
+      x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
+      y: (plaza.y + plaza.h - 2) * TILE_SIZE + TILE_SIZE / 2
+    };
   }
 
   carveRoom(room) {

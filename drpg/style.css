@@ -280,3 +280,26 @@ html, body {
   color: #ef4444;
   font-size: 1.75rem;
 }
+
+.town-flash {
+  position: fixed;
+  top: 54px;
+  right: 170px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #38bdf8;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 30;
+}
+
+.town-flash.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
