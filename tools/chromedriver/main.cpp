@@ -317,6 +317,14 @@ int main(int argc, char* argv[]) {
     return 0;
   }
 
+  std::filesystem::path cwd = std::filesystem::current_path();
+  if (cwd.filename() != "screenshots" || cwd.parent_path().filename() != "tools") {
+    std::cerr << "[-] Error: chromedriver_cli must be run from the tools/screenshots directory\n"
+              << "    Current directory: " << cwd.string() << "\n"
+              << "    Please run: cd tools/screenshots && ../chromedriver/bin/chromedriver_cli ...\n";
+    return 1;
+  }
+
   cdp::ChromeDriver driver(args.host, args.port);
   std::vector<cdp::TargetPage> pages = driver.getPages();
   if (pages.empty()) {

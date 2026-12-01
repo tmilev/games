@@ -7,6 +7,9 @@
 # Chromedriver build outputs
 tools/chromedriver/bin/
 
+# Bundler build outputs
+tools/bundler/bin/
+
 # JSON parser test outputs
 tools/json/bin/
 
