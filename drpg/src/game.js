@@ -688,7 +688,35 @@ export class DRPGGame {
    * Casts a single ray using DDA grid traversal on `this.map.tiles`.
    * Returns hit coordinates, distance traveled, and surface normal for bouncing.
    */
-  castLightRay(startX, startY, dx, dy, maxDist) {
+  /**
+   * Slab-method ray-vs-AABB (Axis-Aligned Bounding Box) intersection test.
+   *
+   * @param {number} ox - Ray origin X in world pixels.
+   * @param {number} oy - Ray origin Y in world pixels.
+   * @param {number} dx - Normalized ray direction X.
+   * @param {number} dy - Normalized ray direction Y.
+   * @param {number} minX - Left edge of the AABB in world pixels.
+   * @param {number} minY - Top edge of the AABB in world pixels.
+   * @param {number} maxX - Right edge of the AABB in world pixels.
+   * @param {number} maxY - Bottom edge of the AABB in world pixels.
+   * @returns {number|null} Distance along the ray to the hit, or null if missed.
+   */
+  intersectRayAxisAlignedBoundingBox(ox, oy, dx, dy, minX, minY, maxX, maxY) {
+    const invDx = Math.abs(dx) < 1e-8 ? 1e30 : 1 / dx;
+    const invDy = Math.abs(dy) < 1e-8 ? 1e30 : 1 / dy;
+    const t1 = (minX - ox) * invDx;
+    const t2 = (maxX - ox) * invDx;
+    const t3 = (minY - oy) * invDy;
+    const t4 = (maxY - oy) * invDy;
+    const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+    const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+    if (tmax < 0 || tmin > tmax) {
+      return null;
+    }
+    return tmin >= 0 ? tmin : tmax;
+  }
+
+  castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
     let mapCol = Math.floor(startX / TILE_SIZE);
     let mapRow = Math.floor(startY / TILE_SIZE);
 
@@ -742,6 +770,26 @@ export class DRPGGame {
           hit: true
         };
       }
+      if (includeAllSolid && this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol]) {
+        const obj = this.map.tiles[mapRow][mapCol].object;
+        if (obj && obj.solid) {
+          const tHit = this.intersectRayAxisAlignedBoundingBox(
+            startX, startY, dx, dy,
+            obj.x - obj.w / 2, obj.y - obj.h / 2,
+            obj.x + obj.w / 2, obj.y + obj.h / 2
+          );
+          if (tHit !== null && tHit < maxDist) {
+            return {
+              x: startX + dx * tHit,
+              y: startY + dy * tHit,
+              dist: tHit,
+              nx: 0,
+              ny: 0,
+              hit: true
+            };
+          }
+        }
+      }
     }
 
     return {
@@ -763,22 +811,34 @@ export class DRPGGame {
    * @param {number} maxDist
    * @param {number[]} angles
    */
-  collectCornerRayAngles(px, py, maxDist, angles) {
+  collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
     const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
     const maxCol = Math.min(this.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
     const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (!this.map.blocksLight(r, c) || !this.map.hasNeighborFloor(r, c)) {
+        const isBlocker = includeAllSolid
+          ? this.map.isSolidTile(r, c)
+          : this.map.blocksLight(r, c);
+        if (!isBlocker || !this.map.hasNeighborFloor(r, c)) {
           continue;
         }
-        const x0 = c * TILE_SIZE;
-        const y0 = r * TILE_SIZE;
-        const corners = [
-          [x0, y0], [x0 + TILE_SIZE, y0],
-          [x0, y0 + TILE_SIZE], [x0 + TILE_SIZE, y0 + TILE_SIZE]
-        ];
+        const tile = this.map.tiles[r] && this.map.tiles[r][c];
+        const obj = includeAllSolid && tile && tile.object ? tile.object : null;
+        const corners = obj
+          ? [
+              [obj.x - obj.w / 2, obj.y - obj.h / 2],
+              [obj.x + obj.w / 2, obj.y - obj.h / 2],
+              [obj.x - obj.w / 2, obj.y + obj.h / 2],
+              [obj.x + obj.w / 2, obj.y + obj.h / 2]
+            ]
+          : [
+              [c * TILE_SIZE, r * TILE_SIZE],
+              [(c + 1) * TILE_SIZE, r * TILE_SIZE],
+              [c * TILE_SIZE, (r + 1) * TILE_SIZE],
+              [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
+            ];
         for (let k = 0; k < 4; k++) {
           const dx = corners[k][0] - px;
           const dy = corners[k][1] - py;
@@ -795,16 +855,16 @@ export class DRPGGame {
   /**
    * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
    */
-  computeVisibilityPolygon(x, y, maxDist, numRays = 150) {
+  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
     const angles = [];
     for (let i = 0; i < numRays; i++) {
       angles.push((i / numRays) * Math.PI * 2 - Math.PI);
     }
-    this.collectCornerRayAngles(x, y, maxDist, angles);
+    this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid);
     const poly = [];
     for (let i = 0; i < angles.length; i++) {
       const a = angles[i];
-      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist));
+      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid));
     }
     return poly;
   }
@@ -852,19 +912,26 @@ export class DRPGGame {
     const py = this.player.y;
     const screenPx = (px - this.camera.x) * scale;
     const screenPy = (py - this.camera.y) * scale;
-    const hits = this.computeVisibilityPolygon(px, py, maxDist, 150);
 
-    lctx.save();
-    lctx.globalCompositeOperation = 'destination-out';
-    lctx.filter = 'blur(1.5px)';
-    this.clipExtrudedPolygon(lctx, hits, scale);
+    const passes = [
+      { includeAllSolid: false, alpha: 0.65 },
+      { includeAllSolid: true, alpha: 0.35 }
+    ];
+    for (let p = 0; p < passes.length; p++) {
+      const pass = passes[p];
+      const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
+      lctx.save();
+      lctx.globalCompositeOperation = 'destination-out';
+      lctx.filter = 'blur(1.5px)';
+      this.clipExtrudedPolygon(lctx, hits, scale);
 
-    const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    lctx.fillStyle = grad;
-    lctx.fillRect(0, 0, w, h);
-    lctx.restore();
+      const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      lctx.fillStyle = grad;
+      lctx.fillRect(0, 0, w, h);
+      lctx.restore();
+    }
   }
 
   extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
@@ -1056,6 +1123,35 @@ export class DRPGGame {
     ctx.restore();
   }
 
+  renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
+    const bw = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
+    const bh = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+    const x1 = obj.x - bw / 2;
+    const y1 = obj.y - bh / 2;
+    const x2 = obj.x + bw / 2;
+    const y2 = obj.y + bh / 2;
+
+    const rw = bw * (1 + factor);
+    const rh = bh * (1 + factor);
+    const rx1 = ep.x - rw / 2;
+    const ry1 = ep.y - rh / 2;
+    const rx2 = ep.x + rw / 2;
+    const ry2 = ep.y + rh / 2;
+
+    if (y2 < centerY) {
+      this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+    }
+    if (y1 > centerY) {
+      this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+    }
+    if (x1 > centerX) {
+      this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+    }
+    if (x2 < centerX) {
+      this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+    }
+  }
+
   render() {
     const ctx = this.ctx;
     ctx.fillStyle = '#07090e';
@@ -1131,13 +1227,18 @@ export class DRPGGame {
     this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
     // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+    const centerX = this.camera.x + this.canvas.width / 2;
+    const centerY = this.camera.y + this.canvas.height / 2;
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
       if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
-        const ep = this.extrudePoint(obj.x, obj.y, WALL_EXTRUDE * obj.extrudeFactor);
-        const drawSize = obj.kind === 'bookshelf' ? TILE_SIZE : 40;
-        this.drawSprite(obj.kind, ep.x, ep.y, drawSize, obj.angle, false, true);
+        const factor = WALL_EXTRUDE * obj.extrudeFactor;
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        if (obj.kind !== 'bookshelf') {
+          this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
+        }
       }
     }
 
@@ -1159,6 +1260,17 @@ export class DRPGGame {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+
+    // Draw bookshelf tops in the roof phase
+    for (let i = 0; i < this.map.objects.length; i++) {
+      const obj = this.map.objects[i];
+      if (obj.kind === 'bookshelf' &&
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+        const ep = this.extrudePoint(obj.x, obj.y, WALL_EXTRUDE * obj.extrudeFactor);
+        this.drawSprite(obj.kind, ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+      }
+    }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
     for (let i = 0; i < this.enemies.length; i++) {

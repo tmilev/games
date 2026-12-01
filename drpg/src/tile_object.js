@@ -29,7 +29,7 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: true,
     destructible: false,
     hp: 0,
-    extrudeFactor: 0.75
+    extrudeFactor: 1.0
   }
 };
 
