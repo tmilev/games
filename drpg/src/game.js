@@ -1140,6 +1140,19 @@ export class DRPGGame {
 
     if (y2 < centerY) {
       this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+      if (obj.kind === 'bookshelf') {
+        const sideSprite = this.sprites.get('bookshelf_side');
+        const h = Math.max(2, y2 - ry2);
+        const w = rx2 - rx1;
+        if (sideSprite && w > 0) {
+          const skewX = (x1 - rx1) / h;
+          ctx.save();
+          ctx.translate(rx1, ry2);
+          ctx.transform(1, 0, skewX, 1, 0, 0);
+          ctx.drawImage(sideSprite, 0, 0, w, h);
+          ctx.restore();
+        }
+      }
     }
     if (y1 > centerY) {
       this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
@@ -1261,14 +1274,21 @@ export class DRPGGame {
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
 
-    // Draw bookshelf tops in the roof phase
+    // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
       if (obj.kind === 'bookshelf' &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
-        const ep = this.extrudePoint(obj.x, obj.y, WALL_EXTRUDE * obj.extrudeFactor);
-        this.drawSprite(obj.kind, ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+        const factor = WALL_EXTRUDE * obj.extrudeFactor;
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        const rw = TILE_SIZE * (1 + factor);
+        const rh = TILE_SIZE * (1 + factor);
+        ctx.fillStyle = '#1a0d05';
+        ctx.fillRect(ep.x - rw / 2, ep.y - rh / 2, rw, rh);
+        ctx.strokeStyle = '#2e1708';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
       }
     }
 

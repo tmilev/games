@@ -263,6 +263,24 @@ export class SpriteCache {
       ctx.fillStyle = '#92400e';
       ctx.fillRect(4, 8, 24, 10);
     });
+
+    // Bookshelf front wall sprite (wooden shelves + colorful book spines)
+    this.sprites.bookshelf_side = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, 32, 32);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(1, 1, 30, 30);
+      const bookColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0284c7', '#b91c1c'];
+      for (let shelf = 0; shelf < 2; shelf++) {
+        const sy = 3 + shelf * 15;
+        ctx.fillStyle = '#291002';
+        ctx.fillRect(2, sy, 28, 12);
+        for (let b = 0; b < 7; b++) {
+          ctx.fillStyle = bookColors[(b + shelf * 3) % bookColors.length];
+          ctx.fillRect(3 + b * 4, sy + 1, 3, 10);
+        }
+      }
+    });
   }
 
   get(name) {
