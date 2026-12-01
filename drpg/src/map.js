@@ -20,6 +20,17 @@ export const MAP_COLORS = {
   stairsStep: '#0f172a'
 };
 
+export class Tile {
+  constructor(type = 1, explored = false) {
+    this.type = type; // 0 = floor, 1 = wall
+    this.explored = explored;
+  }
+
+  isSolid() {
+    return this.type === 1;
+  }
+}
+
 export class Room {
   constructor(x, y, w, h = w) {
     this.x = x;
@@ -85,7 +96,7 @@ export class DungeonMap {
     for (let r = 0; r < this.rows; r++) {
       const row = [];
       for (let c = 0; c < this.cols; c++) {
-        row.push(1); // 1 = wall, 0 = floor
+        row.push(new Tile(1)); // 1 = wall, 0 = floor
       }
       this.tiles.push(row);
     }
@@ -156,7 +167,7 @@ export class DungeonMap {
   carveRoom(room) {
     for (let r = room.y; r < room.y + room.h; r++) {
       for (let c = room.x; c < room.x + room.w; c++) {
-        this.tiles[r][c] = 0;
+        this.tiles[r][c].type = 0;
       }
     }
   }
@@ -165,21 +176,21 @@ export class DungeonMap {
     let cx = x1;
     let cy = y1;
     while (cx !== x2) {
-      this.tiles[cy][cx] = 0;
+      this.tiles[cy][cx].type = 0;
       cx += cx < x2 ? 1 : -1;
     }
     while (cy !== y2) {
-      this.tiles[cy][cx] = 0;
+      this.tiles[cy][cx].type = 0;
       cy += cy < y2 ? 1 : -1;
     }
-    this.tiles[cy][cx] = 0;
+    this.tiles[cy][cx].type = 0;
   }
 
   isSolidTile(r, c) {
     if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
       return true;
     }
-    return this.tiles[r][c] === 1;
+    return !this.tiles[r][c] || this.tiles[r][c].isSolid();
   }
 
   hasNeighborFloor(r, c) {
@@ -201,7 +212,7 @@ export class DungeonMap {
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (this.tiles[r][c] === 0) {
+        if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
           ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
@@ -216,11 +227,11 @@ export class DungeonMap {
           ctx.fillRect(x + TILE_SIZE - 3, y + 1, 2, TILE_SIZE - 2);
 
           // Soft ambient-occlusion shadow where walls meet the floor
-          if (r - 1 >= 0 && this.tiles[r - 1][c] === 1) {
+          if (r - 1 >= 0 && this.isSolidTile(r - 1, c)) {
             ctx.fillStyle = MAP_COLORS.floorShadow;
             ctx.fillRect(x, y, TILE_SIZE, 8);
           }
-          if (c - 1 >= 0 && this.tiles[r][c - 1] === 1) {
+          if (c - 1 >= 0 && this.isSolidTile(r, c - 1)) {
             ctx.fillStyle = MAP_COLORS.floorShadow;
             ctx.fillRect(x, y, 6, TILE_SIZE);
           }
@@ -253,7 +264,7 @@ export class DungeonMap {
   }
 
   renderWallSidesTile(ctx, r, c, centerX, centerY, extrude) {
-    if (this.tiles[r][c] !== 1) {
+    if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
       return;
     }
     const x = c * TILE_SIZE;
@@ -263,16 +274,16 @@ export class DungeonMap {
     const rw = TILE_SIZE * (1 + extrude);
     const rh = TILE_SIZE * (1 + extrude);
 
-    if (r + 1 < this.rows && this.tiles[r + 1][c] === 0 && y + TILE_SIZE < centerY) {
+    if (r + 1 < this.rows && this.tiles[r + 1][c] && this.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
       this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
     }
-    if (r - 1 >= 0 && this.tiles[r - 1][c] === 0 && y > centerY) {
+    if (r - 1 >= 0 && this.tiles[r - 1][c] && this.tiles[r - 1][c].type === 0 && y > centerY) {
       this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
     }
-    if (c - 1 >= 0 && this.tiles[r][c - 1] === 0 && x > centerX) {
+    if (c - 1 >= 0 && this.tiles[r][c - 1] && this.tiles[r][c - 1].type === 0 && x > centerX) {
       this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
     }
-    if (c + 1 < this.cols && this.tiles[r][c + 1] === 0 && x + TILE_SIZE < centerX) {
+    if (c + 1 < this.cols && this.tiles[r][c + 1] && this.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
       this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
     }
   }
@@ -322,7 +333,7 @@ export class DungeonMap {
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (this.tiles[r][c] !== 1) {
+        if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
           continue;
         }
         const x = c * TILE_SIZE;

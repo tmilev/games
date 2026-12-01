@@ -247,6 +247,17 @@ const modules = {
     stairsStep: '#0f172a'
   };
   
+  class Tile {
+    constructor(type = 1, explored = false) {
+      this.type = type; // 0 = floor, 1 = wall
+      this.explored = explored;
+    }
+  
+    isSolid() {
+      return this.type === 1;
+    }
+  }
+  
   class Room {
     constructor(x, y, w, h = w) {
       this.x = x;
@@ -312,7 +323,7 @@ const modules = {
       for (let r = 0; r < this.rows; r++) {
         const row = [];
         for (let c = 0; c < this.cols; c++) {
-          row.push(1); // 1 = wall, 0 = floor
+          row.push(new Tile(1)); // 1 = wall, 0 = floor
         }
         this.tiles.push(row);
       }
@@ -383,7 +394,7 @@ const modules = {
     carveRoom(room) {
       for (let r = room.y; r < room.y + room.h; r++) {
         for (let c = room.x; c < room.x + room.w; c++) {
-          this.tiles[r][c] = 0;
+          this.tiles[r][c].type = 0;
         }
       }
     }
@@ -392,21 +403,21 @@ const modules = {
       let cx = x1;
       let cy = y1;
       while (cx !== x2) {
-        this.tiles[cy][cx] = 0;
+        this.tiles[cy][cx].type = 0;
         cx += cx < x2 ? 1 : -1;
       }
       while (cy !== y2) {
-        this.tiles[cy][cx] = 0;
+        this.tiles[cy][cx].type = 0;
         cy += cy < y2 ? 1 : -1;
       }
-      this.tiles[cy][cx] = 0;
+      this.tiles[cy][cx].type = 0;
     }
   
     isSolidTile(r, c) {
       if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
         return true;
       }
-      return this.tiles[r][c] === 1;
+      return !this.tiles[r][c] || this.tiles[r][c].isSolid();
     }
   
     hasNeighborFloor(r, c) {
@@ -428,7 +439,7 @@ const modules = {
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
-          if (this.tiles[r][c] === 0) {
+          if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
             ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
@@ -443,11 +454,11 @@ const modules = {
             ctx.fillRect(x + TILE_SIZE - 3, y + 1, 2, TILE_SIZE - 2);
   
             // Soft ambient-occlusion shadow where walls meet the floor
-            if (r - 1 >= 0 && this.tiles[r - 1][c] === 1) {
+            if (r - 1 >= 0 && this.isSolidTile(r - 1, c)) {
               ctx.fillStyle = MAP_COLORS.floorShadow;
               ctx.fillRect(x, y, TILE_SIZE, 8);
             }
-            if (c - 1 >= 0 && this.tiles[r][c - 1] === 1) {
+            if (c - 1 >= 0 && this.isSolidTile(r, c - 1)) {
               ctx.fillStyle = MAP_COLORS.floorShadow;
               ctx.fillRect(x, y, 6, TILE_SIZE);
             }
@@ -480,7 +491,7 @@ const modules = {
     }
   
     renderWallSidesTile(ctx, r, c, centerX, centerY, extrude) {
-      if (this.tiles[r][c] !== 1) {
+      if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
         return;
       }
       const x = c * TILE_SIZE;
@@ -490,16 +501,16 @@ const modules = {
       const rw = TILE_SIZE * (1 + extrude);
       const rh = TILE_SIZE * (1 + extrude);
   
-      if (r + 1 < this.rows && this.tiles[r + 1][c] === 0 && y + TILE_SIZE < centerY) {
+      if (r + 1 < this.rows && this.tiles[r + 1][c] && this.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
         this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
       }
-      if (r - 1 >= 0 && this.tiles[r - 1][c] === 0 && y > centerY) {
+      if (r - 1 >= 0 && this.tiles[r - 1][c] && this.tiles[r - 1][c].type === 0 && y > centerY) {
         this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
       }
-      if (c - 1 >= 0 && this.tiles[r][c - 1] === 0 && x > centerX) {
+      if (c - 1 >= 0 && this.tiles[r][c - 1] && this.tiles[r][c - 1].type === 0 && x > centerX) {
         this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
       }
-      if (c + 1 < this.cols && this.tiles[r][c + 1] === 0 && x + TILE_SIZE < centerX) {
+      if (c + 1 < this.cols && this.tiles[r][c + 1] && this.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
         this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
       }
     }
@@ -549,7 +560,7 @@ const modules = {
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
-          if (this.tiles[r][c] !== 1) {
+          if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
             continue;
           }
           const x = c * TILE_SIZE;
@@ -572,6 +583,7 @@ const modules = {
   exports.MAP_ROWS = MAP_ROWS;
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
+  exports.Tile = Tile;
   exports.Room = Room;
   exports.DungeonMap = DungeonMap;
   },
@@ -794,7 +806,7 @@ const modules = {
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
-  const { DungeonMap, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
+  const { DungeonMap, Tile, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
   const { Player, Enemy, Projectile, LootItem, FloatingText } = require('entities.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -849,6 +861,11 @@ const modules = {
     bindUI() {
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && k === 's') {
+          e.preventDefault();
+          this.saveGame();
+          return;
+        }
         this.keys[k] = true;
         if (e.code === 'Space' || k === ' ') {
           e.preventDefault();
@@ -865,6 +882,9 @@ const modules = {
       });
   
       window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+        }
         this.keys[e.key.toLowerCase()] = false;
       });
   
@@ -988,7 +1008,9 @@ const modules = {
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
         this.map = new DungeonMap(MAP_COLS, MAP_ROWS, state.map.seed);
-        this.map.tiles = state.map.tiles;
+        this.map.tiles = state.map.tiles.map((row) =>
+          row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
+        );
         this.map.rooms = state.map.rooms;
         this.map.stairsPos = state.map.stairsPos;
   
@@ -1678,13 +1700,21 @@ const modules = {
         this.minimapCtx = this.minimapCanvas.getContext('2d');
       }
       this.minimapCtx.clearRect(0, 0, MAP_COLS, MAP_ROWS);
-      this.explored = new Uint8Array(MAP_COLS * MAP_ROWS);
+      for (let r = 0; r < MAP_ROWS; r++) {
+        for (let c = 0; c < MAP_COLS; c++) {
+          const tile = this.map.tiles[r][c];
+          if (tile && tile.explored) {
+            this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
+            this.minimapCtx.fillRect(c, r, 1, 1);
+          }
+        }
+      }
       this.lastMinimapTile = { c: -1, r: -1 };
       this.revealMinimap();
     }
   
     revealMinimap() {
-      if (!this.player || !this.map || !this.explored) {
+      if (!this.player || !this.map) {
         return;
       }
       const pc = Math.floor(this.player.x / TILE_SIZE);
@@ -1707,11 +1737,10 @@ const modules = {
         for (let c = minC; c <= maxC; c++) {
           const dc = c - pc;
           if (dc * dc + dr * dr <= r2) {
-            const idx = r * MAP_COLS + c;
-            if (!this.explored[idx]) {
-              this.explored[idx] = 1;
-              const tile = this.map.tiles[r][c];
-              this.minimapCtx.fillStyle = tile === 0 ? '#334155' : '#111827';
+            const tile = this.map.tiles[r][c];
+            if (tile && !tile.explored) {
+              tile.explored = true;
+              this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
               this.minimapCtx.fillRect(c, r, 1, 1);
             }
           }
@@ -1745,7 +1774,7 @@ const modules = {
       // Stairs indicator (if explored)
       const sc = Math.floor(this.map.stairsPos.x / TILE_SIZE);
       const sr = Math.floor(this.map.stairsPos.y / TILE_SIZE);
-      if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.explored[sr * MAP_COLS + sc]) {
+      if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
       }
@@ -1756,7 +1785,7 @@ const modules = {
         const e = this.enemies[i];
         const ec = Math.floor(e.x / TILE_SIZE);
         const er = Math.floor(e.y / TILE_SIZE);
-        if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.explored[er * MAP_COLS + ec]) {
+        if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.map.tiles[er][ec]?.explored) {
           ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
         }
       }

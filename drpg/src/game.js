@@ -1,5 +1,5 @@
 import { SpriteCache } from './sprites.js';
-import { DungeonMap, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
+import { DungeonMap, Tile, TILE_SIZE, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
 import { Player, Enemy, Projectile, LootItem, FloatingText } from './entities.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -54,6 +54,11 @@ export class DRPGGame {
   bindUI() {
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === 's') {
+        e.preventDefault();
+        this.saveGame();
+        return;
+      }
       this.keys[k] = true;
       if (e.code === 'Space' || k === ' ') {
         e.preventDefault();
@@ -70,6 +75,9 @@ export class DRPGGame {
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+      }
       this.keys[e.key.toLowerCase()] = false;
     });
 
@@ -193,7 +201,9 @@ export class DRPGGame {
       document.getElementById('gameOverOverlay').classList.add('hidden');
 
       this.map = new DungeonMap(MAP_COLS, MAP_ROWS, state.map.seed);
-      this.map.tiles = state.map.tiles;
+      this.map.tiles = state.map.tiles.map((row) =>
+        row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
+      );
       this.map.rooms = state.map.rooms;
       this.map.stairsPos = state.map.stairsPos;
 
@@ -883,13 +893,21 @@ export class DRPGGame {
       this.minimapCtx = this.minimapCanvas.getContext('2d');
     }
     this.minimapCtx.clearRect(0, 0, MAP_COLS, MAP_ROWS);
-    this.explored = new Uint8Array(MAP_COLS * MAP_ROWS);
+    for (let r = 0; r < MAP_ROWS; r++) {
+      for (let c = 0; c < MAP_COLS; c++) {
+        const tile = this.map.tiles[r][c];
+        if (tile && tile.explored) {
+          this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
+          this.minimapCtx.fillRect(c, r, 1, 1);
+        }
+      }
+    }
     this.lastMinimapTile = { c: -1, r: -1 };
     this.revealMinimap();
   }
 
   revealMinimap() {
-    if (!this.player || !this.map || !this.explored) {
+    if (!this.player || !this.map) {
       return;
     }
     const pc = Math.floor(this.player.x / TILE_SIZE);
@@ -912,11 +930,10 @@ export class DRPGGame {
       for (let c = minC; c <= maxC; c++) {
         const dc = c - pc;
         if (dc * dc + dr * dr <= r2) {
-          const idx = r * MAP_COLS + c;
-          if (!this.explored[idx]) {
-            this.explored[idx] = 1;
-            const tile = this.map.tiles[r][c];
-            this.minimapCtx.fillStyle = tile === 0 ? '#334155' : '#111827';
+          const tile = this.map.tiles[r][c];
+          if (tile && !tile.explored) {
+            tile.explored = true;
+            this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
             this.minimapCtx.fillRect(c, r, 1, 1);
           }
         }
@@ -950,7 +967,7 @@ export class DRPGGame {
     // Stairs indicator (if explored)
     const sc = Math.floor(this.map.stairsPos.x / TILE_SIZE);
     const sr = Math.floor(this.map.stairsPos.y / TILE_SIZE);
-    if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.explored[sr * MAP_COLS + sc]) {
+    if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
     }
@@ -961,7 +978,7 @@ export class DRPGGame {
       const e = this.enemies[i];
       const ec = Math.floor(e.x / TILE_SIZE);
       const er = Math.floor(e.y / TILE_SIZE);
-      if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.explored[er * MAP_COLS + ec]) {
+      if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.map.tiles[er][ec]?.explored) {
         ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
       }
     }
