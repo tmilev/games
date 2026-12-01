@@ -834,7 +834,29 @@ export class DRPGGame {
       if (dist >= maxDist) {
         break;
       }
-      if (this.map.blocksLight(mapRow, mapCol)) {
+      const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
+      const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
+      if (door) {
+        const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
+        const boxX = mapCol * TILE_SIZE + (rotated ? TILE_SIZE - 12 : 0);
+        const boxY = mapRow * TILE_SIZE;
+        const boxW = rotated ? 12 : TILE_SIZE;
+        const boxH = rotated ? TILE_SIZE : 12;
+        const tHit = this.intersectRayAxisAlignedBoundingBox(
+          startX, startY, dx, dy,
+          boxX, boxY, boxX + boxW, boxY + boxH
+        );
+        if (tHit !== null && tHit < maxDist) {
+          return {
+            x: startX + dx * tHit,
+            y: startY + dy * tHit,
+            dist: tHit,
+            nx: 0,
+            ny: 0,
+            hit: true
+          };
+        }
+      } else if (this.map.blocksLight(mapRow, mapCol)) {
         return {
           x: startX + dx * dist,
           y: startY + dy * dist,
