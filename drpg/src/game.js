@@ -169,15 +169,27 @@ export class DRPGGame {
     };
   }
 
-  holdsDoor(r, c) {
+  holdsReachableDoor(r, c) {
     const tile = this.map.tiles[r] && this.map.tiles[r][c];
     const obj = tile ? tile.object : null;
     const hasDoor = Boolean(obj && obj.kind === 'door');
+    if (!hasDoor) {
+      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+    }
     const pc = Math.floor(this.player.x / TILE_SIZE);
     const pr = Math.floor(this.player.y / TILE_SIZE);
+    const isBlockedByPlayer = r === pr && c === pc;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+    const dx = tx - this.player.x;
+    const dy = ty - this.player.y;
+    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
     return {
-      holdsDoor: hasDoor,
-      isBlockedByPlayer: hasDoor && r === pr && c === pc
+      holdsDoor: true,
+      isBlockedByPlayer: isBlockedByPlayer,
+      inReach: inReach,
+      door: obj
     };
   }
 
@@ -188,9 +200,7 @@ export class DRPGGame {
     let blockedByPlayer = false;
     for (let dr = -1; dr <= 1 && !toggled; dr++) {
       for (let dc = -1; dc <= 1 && !toggled; dc++) {
-        const r = pr + dr;
-        const c = pc + dc;
-        const info = this.holdsDoor(r, c);
+        const info = this.holdsReachableDoor(pr + dr, pc + dc);
         if (!info.holdsDoor) {
           continue;
         }
@@ -198,16 +208,10 @@ export class DRPGGame {
           blockedByPlayer = true;
           continue;
         }
-        const obj = this.map.tiles[r][c].object;
-        const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-        const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-        const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-        const dx = tx - this.player.x;
-        const dy = ty - this.player.y;
-        if (dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5)) {
-          obj.isOpen = !obj.isOpen;
-          obj.solid = !obj.isOpen;
-          obj.blocksLight = !obj.isOpen;
+        if (info.inReach) {
+          info.door.isOpen = !info.door.isOpen;
+          info.door.solid = !info.door.isOpen;
+          info.door.blocksLight = !info.door.isOpen;
           toggled = true;
         }
       }
