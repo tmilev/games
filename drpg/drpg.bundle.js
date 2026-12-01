@@ -988,11 +988,11 @@ const modules = {
         uy = ny / dist;
         overlap = this.radius - dist;
       } else {
-        // Center is inside the tile: push out along the shallowest axis
-        const dLeft = state.cx - tileX;
-        const dRight = (tileX + TILE_SIZE) - state.cx;
-        const dTop = state.cy - tileY;
-        const dBottom = (tileY + TILE_SIZE) - state.cy;
+        // Center is inside the box: push out along the shallowest axis
+        const dLeft = state.cx - boxX;
+        const dRight = (boxX + boxW) - state.cx;
+        const dTop = state.cy - boxY;
+        const dBottom = (boxY + boxH) - state.cy;
         const minD = Math.min(dLeft, dRight, dTop, dBottom);
         if (minD === dLeft) {
           ux = -1;
