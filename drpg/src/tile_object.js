@@ -30,6 +30,15 @@ export const TILE_OBJECT_DEFS = {
     destructible: false,
     hp: 0,
     extrudeFactor: 1.0
+  },
+  door: {
+    w: 48,
+    h: 16,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0
   }
 };
 
@@ -49,5 +58,6 @@ export class TileObject {
     this.hp = def.hp;
     this.maxHp = def.hp;
     this.extrudeFactor = def.extrudeFactor;
+    this.isOpen = false;
   }
 }

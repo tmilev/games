@@ -38,6 +38,13 @@ export class Entity {
     if (dist >= this.radius) {
       return;
     }
+    const tile = map.tiles[row] && map.tiles[row][col];
+    if (this.isPlayer && tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen) {
+      tile.object.isOpen = true;
+      tile.object.solid = false;
+      tile.object.blocksLight = false;
+      return;
+    }
 
     let ux = 0;
     let uy = 0;
@@ -108,6 +115,7 @@ export class Entity {
 export class Player extends Entity {
   constructor(x, y) {
     super(x, y, 16, 0);
+    this.isPlayer = true;
     this.maxHp = 100;
     this.hp = 100;
     this.maxMp = 60;

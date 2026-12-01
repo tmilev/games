@@ -195,6 +195,26 @@ export class DungeonMap {
           }
         }
       }
+
+      // Doors at room corridor entrances
+      const tryDoor = (dr, dc, angle) => {
+        if (this.isSolidTile(dr, dc) || hasTorchAt(dr, dc) || (dr === stairsRow && dc === stairsCol)) {
+          return;
+        }
+        const horiz = angle === 0 && this.isSolidTile(dr, dc - 1) && this.isSolidTile(dr, dc + 1);
+        const vert = angle !== 0 && this.isSolidTile(dr - 1, dc) && this.isSolidTile(dr + 1, dc);
+        if ((horiz || vert) && this.rng() < 0.55) {
+          this.placeTileObject(new TileObject('door', dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]], angle));
+        }
+      };
+      for (let tc = room.x; tc < room.x + room.w; tc++) {
+        tryDoor(room.y - 1, tc, 0);
+        tryDoor(room.y + room.h, tc, 0);
+      }
+      for (let tr = room.y; tr < room.y + room.h; tr++) {
+        tryDoor(tr, room.x - 1, Math.PI / 2);
+        tryDoor(tr, room.x + room.w, Math.PI / 2);
+      }
     }
   }
 

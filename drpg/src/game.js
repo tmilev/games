@@ -75,6 +75,8 @@ export class DRPGGame {
         this.castFrostNova();
       } else if (k === 'q') {
         this.drinkPotion();
+      } else if (k === 'c') {
+        this.closeNearbyDoors();
       }
       if (e.key === 't' || e.key === 'T') {
         this.teleportToTown();
@@ -140,6 +142,13 @@ export class DRPGGame {
     document.getElementById('saveBtn').onclick = () => {
       this.saveGame();
     };
+    const closeDoorsBtn = document.getElementById('closeDoorsBtn');
+    if (closeDoorsBtn) {
+      closeDoorsBtn.onclick = () => {
+        this.closeNearbyDoors();
+        closeDoorsBtn.blur();
+      };
+    }
     document.getElementById('newRunBtn').onclick = () => {
       this.startNewRun();
     };
@@ -158,6 +167,54 @@ export class DRPGGame {
     document.getElementById('potionBtn').onclick = () => {
       this.drinkPotion();
     };
+  }
+
+  holdsDoor(r, c) {
+    const tile = this.map.tiles[r] && this.map.tiles[r][c];
+    const obj = tile ? tile.object : null;
+    const hasDoor = Boolean(obj && obj.kind === 'door');
+    const pc = Math.floor(this.player.x / TILE_SIZE);
+    const pr = Math.floor(this.player.y / TILE_SIZE);
+    return {
+      holdsDoor: hasDoor,
+      isBlockedByPlayer: hasDoor && r === pr && c === pc
+    };
+  }
+
+  closeNearbyDoors() {
+    const pc = Math.floor(this.player.x / TILE_SIZE);
+    const pr = Math.floor(this.player.y / TILE_SIZE);
+    let toggled = false;
+    let blockedByPlayer = false;
+    for (let dr = -1; dr <= 1 && !toggled; dr++) {
+      for (let dc = -1; dc <= 1 && !toggled; dc++) {
+        const r = pr + dr;
+        const c = pc + dc;
+        const info = this.holdsDoor(r, c);
+        if (!info.holdsDoor) {
+          continue;
+        }
+        if (info.isBlockedByPlayer) {
+          blockedByPlayer = true;
+          continue;
+        }
+        const obj = this.map.tiles[r][c].object;
+        const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+        const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+        const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+        const dx = tx - this.player.x;
+        const dy = ty - this.player.y;
+        if (dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5)) {
+          obj.isOpen = !obj.isOpen;
+          obj.solid = !obj.isOpen;
+          obj.blocksLight = !obj.isOpen;
+          toggled = true;
+        }
+      }
+    }
+    if (!toggled && blockedByPlayer) {
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "Doorway's blocked—step aside!", '#fbbf24'));
+    }
   }
 
   saveGame() {
@@ -182,6 +239,7 @@ export class DRPGGame {
         tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
         rooms: this.map.rooms,
         stairsPos: this.map.stairsPos,
+        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
         objects: this.map.objects
       },
       enemies: this.enemies.map((e) => ({
@@ -217,11 +275,20 @@ export class DRPGGame {
       );
       this.map.rooms = state.map.rooms;
       this.map.stairsPos = state.map.stairsPos;
+      if (state.map.torches) {
+        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
+      }
       this.map.objects = [];
       if (state.map.objects) {
         for (let i = 0; i < state.map.objects.length; i++) {
           const o = state.map.objects[i];
-          this.map.placeTileObject(new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle));
+          const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+          if (obj.kind === 'door') {
+            obj.isOpen = Boolean(o.isOpen);
+            obj.solid = !obj.isOpen;
+            obj.blocksLight = !obj.isOpen;
+          }
+          this.map.placeTileObject(obj);
         }
       }
 
@@ -828,17 +895,17 @@ export class DRPGGame {
         const obj = includeAllSolid && tile && tile.object ? tile.object : null;
         const corners = obj
           ? [
-              [obj.x - obj.w / 2, obj.y - obj.h / 2],
-              [obj.x + obj.w / 2, obj.y - obj.h / 2],
-              [obj.x - obj.w / 2, obj.y + obj.h / 2],
-              [obj.x + obj.w / 2, obj.y + obj.h / 2]
-            ]
+            [obj.x - obj.w / 2, obj.y - obj.h / 2],
+            [obj.x + obj.w / 2, obj.y - obj.h / 2],
+            [obj.x - obj.w / 2, obj.y + obj.h / 2],
+            [obj.x + obj.w / 2, obj.y + obj.h / 2]
+          ]
           : [
-              [c * TILE_SIZE, r * TILE_SIZE],
-              [(c + 1) * TILE_SIZE, r * TILE_SIZE],
-              [c * TILE_SIZE, (r + 1) * TILE_SIZE],
-              [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
-            ];
+            [c * TILE_SIZE, r * TILE_SIZE],
+            [(c + 1) * TILE_SIZE, r * TILE_SIZE],
+            [c * TILE_SIZE, (r + 1) * TILE_SIZE],
+            [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
+          ];
         for (let k = 0; k < 4; k++) {
           const dx = corners[k][0] - px;
           const dy = corners[k][1] - py;
@@ -1124,8 +1191,40 @@ export class DRPGGame {
   }
 
   renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
-    const bw = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
-    const bh = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
+    const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+    if (obj.kind === 'door' && obj.isOpen) {
+      const leafW = rotated ? 32 : 10;
+      const leafH = rotated ? 10 : 32;
+      const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
+      const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
+      const lep = this.extrudePoint(lx, ly, factor);
+      const x1 = lx - leafW / 2;
+      const y1 = ly - leafH / 2;
+      const x2 = lx + leafW / 2;
+      const y2 = ly + leafH / 2;
+      const rx1 = lep.x - (leafW * (1 + factor)) / 2;
+      const ry1 = lep.y - (leafH * (1 + factor)) / 2;
+      const rx2 = lep.x + (leafW * (1 + factor)) / 2;
+      const ry2 = lep.y + (leafH * (1 + factor)) / 2;
+      if (y2 < centerY) {
+        this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+      }
+      if (y1 > centerY) {
+        this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+      }
+      if (x1 > centerX) {
+        this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+      }
+      if (x2 < centerX) {
+        this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+      }
+      return;
+    }
+
+    const bw = rotated ? rawH : rawW;
+    const bh = rotated ? rawW : rawH;
     const x1 = obj.x - bw / 2;
     const y1 = obj.y - bh / 2;
     const x2 = obj.x + bw / 2;
@@ -1245,11 +1344,13 @@ export class DRPGGame {
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
       if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
-          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-        if (obj.kind !== 'bookshelf') {
+        if (obj.kind === 'door') {
+          this.drawSprite(obj.isOpen ? 'door_open' : 'door_closed', ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+        } else if (obj.kind !== 'bookshelf') {
           this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
         }
       }
@@ -1260,7 +1361,7 @@ export class DRPGGame {
     for (let i = 0; i < this.map.torches.length; i++) {
       const t = this.map.torches[i];
       if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
-          t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+        t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
         const ep = this.extrudePoint(t.x, t.y);
         this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
       }
@@ -1278,8 +1379,8 @@ export class DRPGGame {
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
       if (obj.kind === 'bookshelf' &&
-          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
-          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         const rw = TILE_SIZE * (1 + factor);

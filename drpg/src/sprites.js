@@ -281,6 +281,30 @@ export class SpriteCache {
         }
       }
     });
+
+    // Closed wooden door with iron bands
+    this.sprites.door_closed = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 10, 32, 12);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(1, 11, 30, 10);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(4, 10, 3, 12);
+      ctx.fillRect(25, 10, 3, 12);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(21, 14, 3, 3);
+    });
+
+    // Open wooden door swung aside
+    this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, 8, 22);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(1, 1, 6, 20);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 4, 8, 2);
+      ctx.fillRect(0, 16, 8, 2);
+    });
   }
 
   get(name) {
