@@ -1836,11 +1836,6 @@ const modules = {
         }
         const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
         this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true);
-        // HP bar
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
-        ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
-        ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
       }
   
       // Player (pure top-down rotated along moveAngle with attack & walk animation)
@@ -1882,15 +1877,6 @@ const modules = {
         ctx.fill();
       }
   
-      // Floating combat text
-      ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      for (let i = 0; i < this.floatingTexts.length; i++) {
-        const ft = this.floatingTexts[i];
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-      }
-  
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
   
       // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
@@ -1911,6 +1897,24 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
       this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+  
+      // Draw enemy health bars and floating combat text on top of everything in the world
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        const size = e.kind === 'boss' ? 44 : 34;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
+        ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
+        ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+      }
+  
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < this.floatingTexts.length; i++) {
+        const ft = this.floatingTexts[i];
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
       ctx.restore();
   
       this.renderMinimap();
