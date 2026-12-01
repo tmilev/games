@@ -1285,12 +1285,55 @@ export class DRPGGame {
     }
     if (y1 > centerY) {
       this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+      if (obj.kind === 'door') {
+        const sideSprite = this.sprites.get('door_side');
+        const h = Math.max(2, ry1 - y1);
+        const w = x2 - x1;
+        if (sideSprite && w > 0) {
+          const skewX = (rx1 - x1) / h;
+          ctx.save();
+          ctx.translate(x1, y1);
+          ctx.transform(1, 0, skewX, 1, 0, 0);
+          ctx.drawImage(sideSprite, 0, 0, w, h);
+          ctx.restore();
+        }
+      }
     }
     if (x1 > centerX) {
       this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+      if (obj.kind === 'door') {
+        const sideSprite = this.sprites.get('door_side');
+        const w = Math.max(2, rx1 - x1);
+        const h = y2 - y1;
+        if (sideSprite && h > 0) {
+          const skewY = (ry1 - y1) / w;
+          ctx.save();
+          ctx.translate(x1, y1);
+          ctx.transform(1, skewY, 0, 1, 0, 0);
+          ctx.translate(w, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(sideSprite, 0, 0, h, w);
+          ctx.restore();
+        }
+      }
     }
     if (x2 < centerX) {
       this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+      if (obj.kind === 'door') {
+        const sideSprite = this.sprites.get('door_side');
+        const w = Math.max(2, x2 - rx2);
+        const h = ry2 - ry1;
+        if (sideSprite && h > 0) {
+          const skewY = (y1 - ry1) / w;
+          ctx.save();
+          ctx.translate(rx2, ry1);
+          ctx.transform(1, skewY, 0, 1, 0, 0);
+          ctx.translate(w, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(sideSprite, 0, 0, h, w);
+          ctx.restore();
+        }
+      }
     }
   }
 

@@ -22,6 +22,10 @@ export class Entity {
    * @param {number} col
    * @param {import('./map.js').DungeonMap} map
    */
+  isMovingInto(nx, ny) {
+    return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
+  }
+
   resolveTileCollision(state, row, col, map) {
     if (!map.isSolidTile(row, col)) {
       return;
@@ -53,7 +57,7 @@ export class Entity {
     if (dist >= this.radius) {
       return;
     }
-    if (this.isPlayer && door) {
+    if (this.isPlayer && door && this.isMovingInto(nx, ny)) {
       door.isOpen = true;
       door.solid = false;
       door.blocksLight = false;

@@ -306,10 +306,8 @@ export class SpriteCache {
 
     // Door front wall sprite (wood planks + matching vertical iron bars + brass doorknob)
     this.sprites.door_side = this.createPixelSprite(32, (ctx) => {
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(0, 0, 32, 32);
       ctx.fillStyle = '#5c280a';
-      ctx.fillRect(1, 1, 30, 30);
+      ctx.fillRect(0, 0, 32, 32);
       ctx.fillStyle = '#334155';
       ctx.fillRect(4, 0, 3, 32);
       ctx.fillRect(25, 0, 3, 32);

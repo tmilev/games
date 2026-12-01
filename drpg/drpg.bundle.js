@@ -314,10 +314,8 @@ const modules = {
   
       // Door front wall sprite (wood planks + matching vertical iron bars + brass doorknob)
       this.sprites.door_side = this.createPixelSprite(32, (ctx) => {
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 0, 32, 32);
         ctx.fillStyle = '#5c280a';
-        ctx.fillRect(1, 1, 30, 30);
+        ctx.fillRect(0, 0, 32, 32);
         ctx.fillStyle = '#334155';
         ctx.fillRect(4, 0, 3, 32);
         ctx.fillRect(25, 0, 3, 32);
@@ -936,6 +934,10 @@ const modules = {
      * @param {number} col
      * @param {import('./map.js').DungeonMap} map
      */
+    isMovingInto(nx, ny) {
+      return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
+    }
+  
     resolveTileCollision(state, row, col, map) {
       if (!map.isSolidTile(row, col)) {
         return;
@@ -967,7 +969,7 @@ const modules = {
       if (dist >= this.radius) {
         return;
       }
-      if (this.isPlayer && door) {
+      if (this.isPlayer && door && this.isMovingInto(nx, ny)) {
         door.isOpen = true;
         door.solid = false;
         door.blocksLight = false;
@@ -2438,12 +2440,55 @@ const modules = {
       }
       if (y1 > centerY) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const h = Math.max(2, ry1 - y1);
+          const w = x2 - x1;
+          if (sideSprite && w > 0) {
+            const skewX = (rx1 - x1) / h;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        }
       }
       if (x1 > centerX) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const w = Math.max(2, rx1 - x1);
+          const h = y2 - y1;
+          if (sideSprite && h > 0) {
+            const skewY = (ry1 - y1) / w;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
       }
       if (x2 < centerX) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const w = Math.max(2, x2 - rx2);
+          const h = ry2 - ry1;
+          if (sideSprite && h > 0) {
+            const skewY = (y1 - ry1) / w;
+            ctx.save();
+            ctx.translate(rx2, ry1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
       }
     }
   
