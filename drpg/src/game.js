@@ -961,8 +961,8 @@ export class DRPGGame {
     const scale = 1.5;
     const w = MAP_COLS * scale;
     const h = MAP_ROWS * scale;
-    const x = this.canvas.width - w - 16;
-    const y = 16;
+    const x = 16;
+    const y = this.canvas.height - h - 16;
 
     ctx.save();
     ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
