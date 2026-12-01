@@ -9,6 +9,8 @@ const STUCK_EPSILON = 0.5;
 
 export class DRPGGame {
   constructor() {
+    /** @type {DungeonMap|null} */
+    this.map = null;
     this.canvas = document.getElementById('gameCanvas');
     this.ctx = this.canvas.getContext('2d');
     this.lightCanvas = document.createElement('canvas');
@@ -1423,7 +1425,7 @@ export class DRPGGame {
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (obj.kind === 'door') {
           if (!obj.isOpen) {
-            this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+            this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
           }
         } else if (obj.kind !== 'bookshelf') {
           this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);

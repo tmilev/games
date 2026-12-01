@@ -64,6 +64,7 @@ export class DungeonMap {
   }
 
   generate(isTown = false) {
+    /** @type {Tile[][]} */
     this.tiles = [];
     for (let r = 0; r < this.rows; r++) {
       const row = [];
@@ -173,7 +174,7 @@ export class DungeonMap {
       for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
         const tr = room.y;
         if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+          !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
           this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
         }
       }
@@ -438,7 +439,7 @@ export class DungeonMap {
     const centerX = camX + viewW / 2;
     const centerY = camY + viewH / 2;
     const extrude = WALL_EXTRUDE;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.5;
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {

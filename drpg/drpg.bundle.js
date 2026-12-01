@@ -292,24 +292,24 @@ const modules = {
   
       // Closed wooden door flush with top edge (swings CCW 90deg to left edge when open)
       this.sprites.door_closed = this.createPixelSprite(32, (ctx) => {
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 0, 32, 8);
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(1, 1, 30, 6);
+        ctx.fillRect(0, 0, 32, 8);
         ctx.fillStyle = '#334155';
         ctx.fillRect(4, 0, 3, 8);
         ctx.fillRect(25, 0, 3, 8);
+        ctx.strokeStyle = '#451a03';
+        ctx.strokeRect(0.25, 0.25, 31.5, 7.5);
       });
   
       // Open wooden door swung aside (full tile height, with iron reinforcement bands)
       this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 0, 8, 32);
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(1, 1, 6, 30);
+        ctx.fillRect(0, 0, 8, 32);
         ctx.fillStyle = '#334155';
         ctx.fillRect(0, 5, 8, 3);
         ctx.fillRect(0, 24, 8, 3);
+        ctx.strokeStyle = '#451a03';
+        ctx.strokeRect(0.25, 0.25, 7.5, 31.5);
       });
   
       // Door front wall sprite (wood planks + matching vertical iron bars + brass doorknob)
@@ -506,6 +506,7 @@ const modules = {
     }
   
     generate(isTown = false) {
+      /** @type {Tile[][]} */
       this.tiles = [];
       for (let r = 0; r < this.rows; r++) {
         const row = [];
@@ -615,7 +616,7 @@ const modules = {
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
           const tr = room.y;
           if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-              !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
             this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           }
         }
@@ -880,7 +881,7 @@ const modules = {
       const centerX = camX + viewW / 2;
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 0.5;
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
@@ -1164,6 +1165,8 @@ const modules = {
   
   class DRPGGame {
     constructor() {
+      /** @type {DungeonMap|null} */
+      this.map = null;
       this.canvas = document.getElementById('gameCanvas');
       this.ctx = this.canvas.getContext('2d');
       this.lightCanvas = document.createElement('canvas');
@@ -2578,7 +2581,7 @@ const modules = {
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind === 'door') {
             if (!obj.isOpen) {
-              this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+              this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
             }
           } else if (obj.kind !== 'bookshelf') {
             this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);

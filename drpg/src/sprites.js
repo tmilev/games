@@ -284,24 +284,24 @@ export class SpriteCache {
 
     // Closed wooden door flush with top edge (swings CCW 90deg to left edge when open)
     this.sprites.door_closed = this.createPixelSprite(32, (ctx) => {
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(0, 0, 32, 8);
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(1, 1, 30, 6);
+      ctx.fillRect(0, 0, 32, 8);
       ctx.fillStyle = '#334155';
       ctx.fillRect(4, 0, 3, 8);
       ctx.fillRect(25, 0, 3, 8);
+      ctx.strokeStyle = '#451a03';
+      ctx.strokeRect(0.25, 0.25, 31.5, 7.5);
     });
 
     // Open wooden door swung aside (full tile height, with iron reinforcement bands)
     this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(0, 0, 8, 32);
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(1, 1, 6, 30);
+      ctx.fillRect(0, 0, 8, 32);
       ctx.fillStyle = '#334155';
       ctx.fillRect(0, 5, 8, 3);
       ctx.fillRect(0, 24, 8, 3);
+      ctx.strokeStyle = '#451a03';
+      ctx.strokeRect(0.25, 0.25, 7.5, 31.5);
     });
 
     // Door front wall sprite (wood planks + matching vertical iron bars + brass doorknob)
