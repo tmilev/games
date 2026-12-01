@@ -27,10 +27,25 @@ export class Entity {
       return;
     }
 
-    const tileX = col * TILE_SIZE;
-    const tileY = row * TILE_SIZE;
-    const closestX = Math.max(tileX, Math.min(state.cx, tileX + TILE_SIZE));
-    const closestY = Math.max(tileY, Math.min(state.cy, tileY + TILE_SIZE));
+    const tile = map.tiles[row] && map.tiles[row][col];
+    const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
+
+    let boxX = col * TILE_SIZE;
+    let boxY = row * TILE_SIZE;
+    let boxW = TILE_SIZE;
+    let boxH = TILE_SIZE;
+    if (door) {
+      const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
+      if (rotated) {
+        boxX = boxX + TILE_SIZE - 12;
+        boxW = 12;
+      } else {
+        boxH = 12;
+      }
+    }
+
+    const closestX = Math.max(boxX, Math.min(state.cx, boxX + boxW));
+    const closestY = Math.max(boxY, Math.min(state.cy, boxY + boxH));
 
     const nx = state.cx - closestX;
     const ny = state.cy - closestY;
@@ -38,11 +53,10 @@ export class Entity {
     if (dist >= this.radius) {
       return;
     }
-    const tile = map.tiles[row] && map.tiles[row][col];
-    if (this.isPlayer && tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen) {
-      tile.object.isOpen = true;
-      tile.object.solid = false;
-      tile.object.blocksLight = false;
+    if (this.isPlayer && door) {
+      door.isOpen = true;
+      door.solid = false;
+      door.blocksLight = false;
       return;
     }
 

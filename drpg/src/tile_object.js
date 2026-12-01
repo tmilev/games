@@ -33,7 +33,7 @@ export const TILE_OBJECT_DEFS = {
   },
   door: {
     w: 48,
-    h: 16,
+    h: 12,
     solid: true,
     blocksLight: true,
     destructible: false,

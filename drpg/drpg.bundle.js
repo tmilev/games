@@ -290,28 +290,39 @@ const modules = {
         }
       });
   
-      // Closed wooden door with iron bands
+      // Closed wooden door flush with top edge (swings CCW 90deg to left edge when open)
       this.sprites.door_closed = this.createPixelSprite(32, (ctx) => {
         ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 10, 32, 12);
+        ctx.fillRect(0, 0, 32, 8);
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(1, 11, 30, 10);
+        ctx.fillRect(1, 1, 30, 6);
         ctx.fillStyle = '#334155';
-        ctx.fillRect(4, 10, 3, 12);
-        ctx.fillRect(25, 10, 3, 12);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(21, 14, 3, 3);
+        ctx.fillRect(4, 0, 3, 8);
+        ctx.fillRect(25, 0, 3, 8);
       });
   
-      // Open wooden door swung aside
+      // Open wooden door swung aside (full tile height, with iron reinforcement bands)
       this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
         ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 0, 8, 22);
+        ctx.fillRect(0, 0, 8, 32);
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(1, 1, 6, 20);
+        ctx.fillRect(1, 1, 6, 30);
         ctx.fillStyle = '#334155';
-        ctx.fillRect(0, 4, 8, 2);
-        ctx.fillRect(0, 16, 8, 2);
+        ctx.fillRect(0, 5, 8, 3);
+        ctx.fillRect(0, 24, 8, 3);
+      });
+  
+      // Door front wall sprite (wood planks + matching vertical iron bars + brass doorknob)
+      this.sprites.door_side = this.createPixelSprite(32, (ctx) => {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = '#5c280a';
+        ctx.fillRect(1, 1, 30, 30);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(4, 0, 3, 32);
+        ctx.fillRect(25, 0, 3, 32);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(21, 14, 3, 4);
       });
     }
   
@@ -357,7 +368,7 @@ const modules = {
     },
     door: {
       w: 48,
-      h: 16,
+      h: 12,
       solid: true,
       blocksLight: true,
       destructible: false,
@@ -930,10 +941,25 @@ const modules = {
         return;
       }
   
-      const tileX = col * TILE_SIZE;
-      const tileY = row * TILE_SIZE;
-      const closestX = Math.max(tileX, Math.min(state.cx, tileX + TILE_SIZE));
-      const closestY = Math.max(tileY, Math.min(state.cy, tileY + TILE_SIZE));
+      const tile = map.tiles[row] && map.tiles[row][col];
+      const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
+  
+      let boxX = col * TILE_SIZE;
+      let boxY = row * TILE_SIZE;
+      let boxW = TILE_SIZE;
+      let boxH = TILE_SIZE;
+      if (door) {
+        const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
+        if (rotated) {
+          boxX = boxX + TILE_SIZE - 12;
+          boxW = 12;
+        } else {
+          boxH = 12;
+        }
+      }
+  
+      const closestX = Math.max(boxX, Math.min(state.cx, boxX + boxW));
+      const closestY = Math.max(boxY, Math.min(state.cy, boxY + boxH));
   
       const nx = state.cx - closestX;
       const ny = state.cy - closestY;
@@ -941,11 +967,10 @@ const modules = {
       if (dist >= this.radius) {
         return;
       }
-      const tile = map.tiles[row] && map.tiles[row][col];
-      if (this.isPlayer && tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen) {
-        tile.object.isOpen = true;
-        tile.object.solid = false;
-        tile.object.blocksLight = false;
+      if (this.isPlayer && door) {
+        door.isOpen = true;
+        door.solid = false;
+        door.blocksLight = false;
         return;
       }
   
@@ -2323,8 +2348,8 @@ const modules = {
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
       const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
       if (obj.kind === 'door' && obj.isOpen) {
-        const leafW = rotated ? 32 : 10;
-        const leafH = rotated ? 10 : 32;
+        const leafW = rotated ? TILE_SIZE : 12;
+        const leafH = rotated ? 12 : TILE_SIZE;
         const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
         const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
         const lep = this.extrudePoint(lx, ly, factor);
@@ -2332,10 +2357,12 @@ const modules = {
         const y1 = ly - leafH / 2;
         const x2 = lx + leafW / 2;
         const y2 = ly + leafH / 2;
-        const rx1 = lep.x - (leafW * (1 + factor)) / 2;
-        const ry1 = lep.y - (leafH * (1 + factor)) / 2;
-        const rx2 = lep.x + (leafW * (1 + factor)) / 2;
-        const ry2 = lep.y + (leafH * (1 + factor)) / 2;
+        const rw = leafW * (1 + factor);
+        const rh = leafH * (1 + factor);
+        const rx1 = lep.x - rw / 2;
+        const ry1 = lep.y - rh / 2;
+        const rx2 = lep.x + rw / 2;
+        const ry2 = lep.y + rh / 2;
         if (y2 < centerY) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
@@ -2348,26 +2375,50 @@ const modules = {
         if (x2 < centerX) {
           this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         }
+        const sprite = this.sprites.get('door_open');
+        if (sprite) {
+          const s = TILE_SIZE * (1 + factor);
+          ctx.save();
+          ctx.translate(ep.x, ep.y);
+          ctx.rotate(obj.angle || 0);
+          ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
+          ctx.restore();
+        }
         return;
       }
   
       const bw = rotated ? rawH : rawW;
       const bh = rotated ? rawW : rawH;
-      const x1 = obj.x - bw / 2;
-      const y1 = obj.y - bh / 2;
-      const x2 = obj.x + bw / 2;
-      const y2 = obj.y + bh / 2;
+      const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
+      const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
+      const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
+      const x1 = baseX - bw / 2;
+      const y1 = baseY - bh / 2;
+      const x2 = baseX + bw / 2;
+      const y2 = baseY + bh / 2;
   
       const rw = bw * (1 + factor);
       const rh = bh * (1 + factor);
-      const rx1 = ep.x - rw / 2;
-      const ry1 = ep.y - rh / 2;
-      const rx2 = ep.x + rw / 2;
-      const ry2 = ep.y + rh / 2;
+      const rx1 = bep.x - rw / 2;
+      const ry1 = bep.y - rh / 2;
+      const rx2 = bep.x + rw / 2;
+      const ry2 = bep.y + rh / 2;
   
       if (y2 < centerY) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
-        if (obj.kind === 'bookshelf') {
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const h = Math.max(2, y2 - ry2);
+          const w = rx2 - rx1;
+          if (sideSprite && w > 0) {
+            const skewX = (x1 - rx1) / h;
+            ctx.save();
+            ctx.translate(rx1, ry2);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        } else if (obj.kind === 'bookshelf') {
           const sideSprite = this.sprites.get('bookshelf_side');
           const h = Math.max(2, y2 - ry2);
           const w = rx2 - rx1;
@@ -2477,7 +2528,9 @@ const modules = {
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind === 'door') {
-            this.drawSprite(obj.isOpen ? 'door_open' : 'door_closed', ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+            if (!obj.isOpen) {
+              this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE, obj.angle, false, true);
+            }
           } else if (obj.kind !== 'bookshelf') {
             this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
           }
