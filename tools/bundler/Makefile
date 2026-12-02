@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -O2
+CXXFLAGS := -std=c++17 -Wall -Wextra -O2 -I../base64
 
 TARGET := bin/bundler
 
@@ -7,9 +7,9 @@ TARGET := bin/bundler
 
 all: $(TARGET)
 
-$(TARGET): main.cpp
+$(TARGET): main.cpp ../base64/base64.cpp ../base64/base64.h
 	@mkdir -p bin
-	$(CXX) $(CXXFLAGS) main.cpp -o $(TARGET)
+	$(CXX) $(CXXFLAGS) main.cpp ../base64/base64.cpp -o $(TARGET)
 
 clean:
 	rm -rf bin

@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include "base64.h"
 #include "js_snippets.h"
 #include "json.h"
 
@@ -18,31 +19,6 @@
 namespace cdp {
 
 namespace {
-
-// Base64 decode helper for PNG screenshots
-std::vector<uint8_t> base64Decode(const std::string& input) {
-  const std::string b64Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  std::vector<int> T(256, -1);
-  for (int i = 0; i < 64; ++i) {
-    T[static_cast<unsigned char>(b64Chars[i])] = i;
-  }
-
-  std::vector<uint8_t> out;
-  int val = 0;
-  int valb = -8;
-  for (unsigned char c : input) {
-    if (T[c] == -1) {
-      continue;
-    }
-    val = (val << 6) + T[c];
-    valb += 6;
-    if (valb >= 0) {
-      out.push_back(static_cast<uint8_t>((val >> valb) & 0xFF));
-      valb -= 8;
-    }
-  }
-  return out;
-}
 
 } // namespace
 
@@ -395,7 +371,7 @@ std::vector<uint8_t> ChromeDriver::captureScreenshotBytes() {
     return {};
   }
 
-  return base64Decode(base64Data);
+  return base64::decode(base64Data);
 }
 
 bool ChromeDriver::captureScreenshot(const std::string& outputPath) {

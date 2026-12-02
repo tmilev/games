@@ -1,14 +1,17 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../json
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../json -I../base64
 
 JSON_DIR = ../json
 JSON_SRCS = $(JSON_DIR)/json.cpp $(JSON_DIR)/json_parser.cpp $(JSON_DIR)/json_serialize.cpp
 JSON_OBJS = $(patsubst $(JSON_DIR)/%.cpp, $(BIN_DIR)/%.o, $(JSON_SRCS))
 
+BASE64_DIR = ../base64
+BASE64_OBJS = $(BIN_DIR)/base64.o
+
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/chromedriver_cli
 SRCS = main.cpp chromedriver.cpp
-OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(JSON_OBJS)
+OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(JSON_OBJS) $(BASE64_OBJS)
 
 all: $(TARGET)
 
@@ -22,6 +25,9 @@ $(BIN_DIR)/%.o: %.cpp chromedriver.h js_snippets.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN_DIR)/%.o: $(JSON_DIR)/%.cpp $(JSON_DIR)/json.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BIN_DIR)/base64.o: $(BASE64_DIR)/base64.cpp $(BASE64_DIR)/base64.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:

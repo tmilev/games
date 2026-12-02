@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "base64.h"
 
 bool startsWith(const std::string& str, const std::string& prefix) {
   return str.size() >= prefix.size() && str.compare(0, prefix.size(), prefix) == 0;
@@ -86,6 +87,13 @@ std::string processModuleToFunction(const std::string& source) {
   return out.str();
 }
 
+bool endsWith(const std::string& str, const std::string& suffix) {
+  if (str.size() < suffix.size()) {
+    return false;
+  }
+  return str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
 int main(int argc, char* argv[]) {
   if (argc < 3) {
     std::cerr << "Usage: " << argv[0] << " <output.js> <input1.js> [input2.js ...]\n";
@@ -101,18 +109,27 @@ int main(int argc, char* argv[]) {
   for (int i = 2; i < argc; ++i) {
     std::string inputPath = argv[i];
     std::string key = extractModuleKey(inputPath);
-    entryKey = key;
-
-    std::ifstream inFile(inputPath);
-    if (!inFile.is_open()) {
-      std::cerr << "[-] Failed to open input file: " << inputPath << "\n";
-      return 1;
-    }
-    std::ostringstream buffer;
-    buffer << inFile.rdbuf();
 
     bundle << "  '" << key << "': (exports, require) => {\n";
-    bundle << processModuleToFunction(buffer.str());
+    if (endsWith(inputPath, ".png")) {
+      std::ifstream inFile(inputPath, std::ios::binary);
+      if (!inFile.is_open()) {
+        std::cerr << "[-] Failed to open input file: " << inputPath << "\n";
+        return 1;
+      }
+      std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(inFile)), std::istreambuf_iterator<char>());
+      bundle << "    exports.default = 'data:image/png;base64," << base64::encode(bytes) << "';\n";
+    } else {
+      entryKey = key;
+      std::ifstream inFile(inputPath);
+      if (!inFile.is_open()) {
+        std::cerr << "[-] Failed to open input file: " << inputPath << "\n";
+        return 1;
+      }
+      std::ostringstream buffer;
+      buffer << inFile.rdbuf();
+      bundle << processModuleToFunction(buffer.str());
+    }
     bundle << "  }";
     if (i + 1 < argc) {
       bundle << ",";
