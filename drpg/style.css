@@ -456,6 +456,27 @@ html, body {
   gap: 16px;
 }
 
+.town-slot {
+  align-self: center;
+  min-width: 0;
+  height: auto;
+  padding: 3px 8px;
+  margin-left: 10px;
+  border-color: #b45309;
+  background: rgba(120, 53, 15, 0.35);
+  color: #fcd34d;
+  font-size: 11px;
+}
+
+.town-slot .skill-name {
+  font-size: 11px;
+}
+
+.town-slot:hover {
+  border-color: #f59e0b;
+  background: rgba(180, 83, 9, 0.45);
+}
+
 .hud-btn,
 .back-link {
   cursor: pointer;

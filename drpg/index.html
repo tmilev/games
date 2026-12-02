@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DRPG — Dungeon Action RPG</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <div id="gameRoot" class="game-root">
     <canvas id="gameCanvas"></canvas>
@@ -53,22 +55,20 @@
             <span class="skill-name">Next Spell</span>
           </button>
           <button id="potionBtn" class="skill-slot" type="button" title="Q: Drink Health Potion">
-            <span class="skill-key">Q</span>
-            <span id="potionCount" class="skill-name">Potions: 2</span>
+            <span class="skill-key">Q</span> <span id="potionCount" class="skill-name">🧪 Potions: 2</span>
           </button>
           <button id="closeDoorsBtn" class="skill-slot" type="button" title="C: Open / Close Nearby Doors">
-            <span class="skill-key">C</span>
-            <span class="skill-name">Doors</span>
+            <span class="skill-key">C</span> <span class="skill-name">🚪 Doors</span>
           </button>
-          <button id="townBtn" class="skill-slot" type="button" title="T: Teleport to Town">
-            <span class="skill-key">T</span>
-            <span class="skill-name">Town</span>
+          <button id="townBtn" class="skill-slot town-slot" type="button" title="T: Teleport to Town">
+            <span class="skill-key">T</span> <span id="townLabel" class="skill-name">🏘️ Town</span>
           </button>
         </div>
       </div>
 
       <div class="orb-wrap">
-        <button id="spellBtn" class="active-spell-badge hidden" type="button" title="Right Click / 2: Cast Active Spell">
+        <button id="spellBtn" class="active-spell-badge hidden" type="button"
+          title="Right Click / 2: Cast Active Spell">
           <span id="spellName">Spell</span>
         </button>
         <div class="orb mana-orb">
@@ -140,4 +140,5 @@
     document.body.appendChild(s);
   </script>
 </body>
+
 </html>

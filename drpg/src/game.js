@@ -897,8 +897,8 @@ export class DRPGGame {
       gold: p.gold,
       kills: p.kills
     });
-    document.getElementById('townBtn').textContent = `Town (${this.townTeleportCost}g)`;
-    document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
+    document.getElementById('townLabel').textContent = `🏘️ Town (${this.townTeleportCost}g)`;
+    document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
 
     const spellBtn = document.getElementById('spellBtn');
