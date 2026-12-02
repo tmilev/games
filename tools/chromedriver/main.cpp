@@ -83,6 +83,7 @@ struct CommandLineArguments {
   int tabIndex = -1;
   bool listOnly = false;
   bool showConsole = false;
+  bool awaitPromise = false;
   bool showHelp = false;
 };
 
@@ -123,6 +124,8 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.screenshotFilename = argv[++i];
     } else if (arg == "--eval" && i + 1 < argc) {
       args.evalExpression = argv[++i];
+    } else if (arg == "--async") {
+      args.awaitPromise = true;
     } else if (arg == "--navigate" && i + 1 < argc) {
       args.navigateUrl = argv[++i];
     } else if (arg == "--click" && i + 1 < argc) {
@@ -182,8 +185,8 @@ bool executeNavigation(cdp::ChromeDriver& driver, const std::string& url) {
   return false;
 }
 
-void executeJavaScriptEvaluation(cdp::ChromeDriver& driver, const std::string& expression) {
-  std::string res = driver.evaluate(expression);
+void executeJavaScriptEvaluation(cdp::ChromeDriver& driver, const std::string& expression, bool awaitPromise) {
+  std::string res = driver.evaluate(expression, awaitPromise);
   std::cout << "[+] Eval Result: " << res << "\n";
 }
 
@@ -375,7 +378,7 @@ int main(int argc, char* argv[]) {
   }
 
   if (!args.evalExpression.empty()) {
-    executeJavaScriptEvaluation(driver, args.evalExpression);
+    executeJavaScriptEvaluation(driver, args.evalExpression, args.awaitPromise);
   }
 
   if (!args.screenshotPath.empty()) {

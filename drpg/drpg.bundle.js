@@ -1264,7 +1264,7 @@ const modules = {
   
   const USE_TEST_DUNGEON = new URLSearchParams(
     window.location.search
-  ).get('test') === '1';
+  ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
   
   function buildTestDungeon(map, player, enemies, loot) {
     for (let r = 0; r < map.rows; r++) {
