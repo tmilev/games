@@ -8,6 +8,234 @@ const modules = {
   'character_silhouette.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAC0CAYAAAATiCegAAAC8ElEQVR4nO3awY1TURBFwcmOCAiCXAgaMVsshKXBx91dJfX+692zsz8+AAAAAAAAAAAAAI779v3Hz/obOOJ3bP969beyxDPRiZEv9RXxiZCnfWV4QuQp/zM+EfJXr4hPhDz0yvhEyB8ESKaIT4R8KuMTIQKkVccnwMPq8ER4XB2dAI+roxPgcXV0Ajyujk6Ah9XBiZC3irB+CwJ1dAI8ro5OgMfV0QnwuDo6AfIWEdZvQKiOT4DH1fEJEP+Ipic+UgIkJz5y4iMnPt6C8MiJj7chOt6O2AAA3scrf9V41dVvyhPqWAR4XB2LAI+rYxHgcPXYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/e9JR6bAEdV8ciwOPqWAR4XB2LAI+rYxHgcXUsAjyujkWAx9WxCJCHXhWA0HhIgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgAAAAAAAAAAAi/0CNVm9A2rOBDUAAAAASUVORK5CYII=';
   },
+  'weapon_iron_sword.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/DxuwAQuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAtSRVVCBfl/7AAAAAElFTkSuQmCC';
+  },
+  'armor_padded_tunic.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQcRWCSKwSx0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFfRx9JtBde2IAAAAASUVORK5CYII=';
+  },
+  'ring_copper_band.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
+  },
+  'amulet_bone_charm.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
+  },
+  'weapons.js': (exports, require) => {
+  /**
+   * DRPG — Weapon Definitions (pure data)
+   */
+  
+  const WEAPONS = [
+    {
+      id: 'rusty_dagger',
+      name: 'Rusty Dagger',
+      slot: 'weapon',
+      icon: 'weapon_rusty_dagger.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 3, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
+    },
+    {
+      id: 'iron_sword',
+      name: 'Iron Sword',
+      slot: 'weapon',
+      icon: 'weapon_iron_sword.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 6, defense: 1, maxHp: 0, maxMp: 0, critChance: 0.03 }
+    },
+    {
+      id: 'oak_staff',
+      name: 'Oak Staff',
+      slot: 'weapon',
+      icon: 'weapon_oak_staff.png',
+      rarity: 'magic',
+      minFloor: 2,
+      stats: { attack: 4, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
+    },
+    {
+      id: 'battle_axe',
+      name: 'Battle Axe',
+      slot: 'weapon',
+      icon: 'weapon_battle_axe.png',
+      rarity: 'magic',
+      minFloor: 3,
+      stats: { attack: 11, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
+    },
+    {
+      id: 'sunblade',
+      name: 'Sunblade',
+      slot: 'weapon',
+      icon: 'weapon_sunblade.png',
+      rarity: 'unique',
+      minFloor: 4,
+      stats: { attack: 16, defense: 2, maxHp: 15, maxMp: 15, critChance: 0.1 }
+    }
+  ];
+  exports.WEAPONS = WEAPONS;
+  },
+  'armor.js': (exports, require) => {
+  /**
+   * DRPG — Armor Definitions (pure data)
+   */
+  
+  const ARMOR = [
+    {
+      id: 'padded_tunic',
+      name: 'Padded Tunic',
+      slot: 'armor',
+      icon: 'armor_padded_tunic.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 0, defense: 2, maxHp: 10, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'leather_jerkin',
+      name: 'Leather Jerkin',
+      slot: 'armor',
+      icon: 'armor_leather_jerkin.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 0, defense: 4, maxHp: 15, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'apprentice_robe',
+      name: 'Apprentice Robe',
+      slot: 'armor',
+      icon: 'armor_apprentice_robe.png',
+      rarity: 'magic',
+      minFloor: 2,
+      stats: { attack: 0, defense: 3, maxHp: 10, maxMp: 25, critChance: 0 }
+    },
+    {
+      id: 'chainmail',
+      name: 'Chainmail',
+      slot: 'armor',
+      icon: 'armor_chainmail.png',
+      rarity: 'magic',
+      minFloor: 3,
+      stats: { attack: 0, defense: 7, maxHp: 25, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'obsidian_plate',
+      name: 'Obsidian Plate',
+      slot: 'armor',
+      icon: 'armor_obsidian_plate.png',
+      rarity: 'unique',
+      minFloor: 4,
+      stats: { attack: 2, defense: 12, maxHp: 45, maxMp: 0, critChance: 0 }
+    }
+  ];
+  exports.ARMOR = ARMOR;
+  },
+  'rings.js': (exports, require) => {
+  /**
+   * DRPG — Ring Definitions (pure data)
+   */
+  
+  const RINGS = [
+    {
+      id: 'copper_band',
+      name: 'Copper Band',
+      slot: 'ring',
+      icon: 'ring_copper_band.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'ruby_ring',
+      name: 'Ruby Ring',
+      slot: 'ring',
+      icon: 'ring_ruby.png',
+      rarity: 'magic',
+      minFloor: 2,
+      stats: { attack: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'sapphire_ring',
+      name: 'Sapphire Ring',
+      slot: 'ring',
+      icon: 'ring_sapphire.png',
+      rarity: 'magic',
+      minFloor: 2,
+      stats: { attack: 0, defense: 1, maxHp: 0, maxMp: 25, critChance: 0.02 }
+    },
+    {
+      id: 'iron_signet',
+      name: 'Iron Signet',
+      slot: 'ring',
+      icon: 'ring_iron_signet.png',
+      rarity: 'magic',
+      minFloor: 3,
+      stats: { attack: 2, defense: 3, maxHp: 20, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'ring_of_embers',
+      name: 'Ring of Embers',
+      slot: 'ring',
+      icon: 'ring_of_embers.png',
+      rarity: 'unique',
+      minFloor: 4,
+      stats: { attack: 5, defense: 2, maxHp: 20, maxMp: 20, critChance: 0.07 }
+    }
+  ];
+  exports.RINGS = RINGS;
+  },
+  'amulets.js': (exports, require) => {
+  /**
+   * DRPG — Amulet Definitions (pure data)
+   */
+  
+  const AMULETS = [
+    {
+      id: 'bone_charm',
+      name: 'Bone Charm',
+      slot: 'amulet',
+      icon: 'amulet_bone_charm.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'silver_locket',
+      name: 'Silver Locket',
+      slot: 'amulet',
+      icon: 'amulet_silver_locket.png',
+      rarity: 'common',
+      minFloor: 1,
+      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 15, critChance: 0 }
+    },
+    {
+      id: 'jade_pendant',
+      name: 'Jade Pendant',
+      slot: 'amulet',
+      icon: 'amulet_jade_pendant.png',
+      rarity: 'magic',
+      minFloor: 2,
+      stats: { attack: 1, defense: 2, maxHp: 25, maxMp: 10, critChance: 0 }
+    },
+    {
+      id: 'arcane_talisman',
+      name: 'Arcane Talisman',
+      slot: 'amulet',
+      icon: 'amulet_arcane_talisman.png',
+      rarity: 'magic',
+      minFloor: 3,
+      stats: { attack: 2, defense: 1, maxHp: 0, maxMp: 40, critChance: 0.05 }
+    },
+    {
+      id: 'heart_of_the_deep',
+      name: 'Heart of the Deep',
+      slot: 'amulet',
+      icon: 'amulet_heart_of_the_deep.png',
+      rarity: 'unique',
+      minFloor: 4,
+      stats: { attack: 4, defense: 4, maxHp: 40, maxMp: 30, critChance: 0.06 }
+    }
+  ];
+  exports.AMULETS = AMULETS;
+  },
   'sprites.js': (exports, require) => {
   class SpriteCache {
     constructor() {
@@ -929,6 +1157,114 @@ const modules = {
   exports.Tile = Tile;
   exports.DungeonMap = DungeonMap;
   },
+  'weapon.js': (exports, require) => {
+  /**
+   * DRPG — Weapon
+   * Represents an equippable weapon item.
+   */
+  
+  class Weapon {
+    /**
+     * @param {{
+     *   id: string,
+     *   name: string,
+     *   icon: string,
+     *   rarity?: string,
+     *   minFloor?: number,
+     *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+     * }} config
+     */
+    constructor(config) {
+      /** @type {string} */
+      this.id = config.id;
+      /** @type {string} */
+      this.name = config.name;
+      /** @type {string} */
+      this.slot = 'weapon';
+      /** @type {string} */
+      this.icon = config.icon;
+      /** @type {string} */
+      this.rarity = config.rarity || 'common';
+      /** @type {number} */
+      this.minFloor = config.minFloor || 1;
+      const stats = config.stats || {};
+      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+      this.stats = {
+        attack: stats.attack || 0,
+        defense: stats.defense || 0,
+        maxHp: stats.maxHp || 0,
+        maxMp: stats.maxMp || 0,
+        critChance: stats.critChance || 0
+      };
+    }
+  }
+  exports.Weapon = Weapon;
+  },
+  'equipment.js': (exports, require) => {
+  /**
+   * DRPG — Equipment Classes
+   * Base EquipmentItem and Armor, Ring, Amulet classes.
+   */
+  
+  class EquipmentItem {
+    /**
+     * @param {string} slot
+     * @param {{
+     *   id: string,
+     *   name: string,
+     *   icon: string,
+     *   rarity?: string,
+     *   minFloor?: number,
+     *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+     * }} config
+     */
+    constructor(slot, config) {
+      /** @type {string} */
+      this.id = config.id;
+      /** @type {string} */
+      this.name = config.name;
+      /** @type {string} */
+      this.slot = slot;
+      /** @type {string} */
+      this.icon = config.icon;
+      /** @type {string} */
+      this.rarity = config.rarity || 'common';
+      /** @type {number} */
+      this.minFloor = config.minFloor || 1;
+      const stats = config.stats || {};
+      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+      this.stats = {
+        attack: stats.attack || 0,
+        defense: stats.defense || 0,
+        maxHp: stats.maxHp || 0,
+        maxMp: stats.maxMp || 0,
+        critChance: stats.critChance || 0
+      };
+    }
+  }
+  
+  class Armor extends EquipmentItem {
+    constructor(config) {
+      super('armor', config);
+    }
+  }
+  
+  class Ring extends EquipmentItem {
+    constructor(config) {
+      super('ring', config);
+    }
+  }
+  
+  class Amulet extends EquipmentItem {
+    constructor(config) {
+      super('amulet', config);
+    }
+  }
+  exports.EquipmentItem = EquipmentItem;
+  exports.Armor = Armor;
+  exports.Ring = Ring;
+  exports.Amulet = Amulet;
+  },
   'entities.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
   
@@ -1072,6 +1408,8 @@ const modules = {
       this.knownSpells = [];
       this.activeSpell = null;
       this.inventory = [];
+      /** @type {{ weapon: Object|null, armor: Object|null, ring: Object|null, amulet: Object|null }} */
+      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
       this.maxHp = 100;
       this.hp = 100;
       this.maxMp = 60;
@@ -1166,6 +1504,68 @@ const modules = {
   exports.Enemy = Enemy;
   exports.Projectile = Projectile;
   exports.FloatingText = FloatingText;
+  },
+  'combat.js': (exports, require) => {
+  /**
+   * DRPG — Combat & Stat Formulas
+   * Pure functions for computing derived stats, critical hits, and damage mitigation.
+   */
+  
+  /**
+   * Sums an entity's base stats with any equipped item bonuses.
+   * @param {import('./entities.js').Player | import('./entities.js').Enemy} entity
+   * @returns {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
+   */
+  function getEffectiveStats(entity) {
+    const totals = {
+      attack: entity.attack || 0,
+      defense: entity.defense || 0,
+      maxHp: entity.maxHp || 0,
+      maxMp: entity.maxMp || 0,
+      critChance: entity.critChance || 0
+    };
+    if (!entity.equipped) {
+      return totals;
+    }
+    const slots = Object.values(entity.equipped);
+    for (let i = 0; i < slots.length; i++) {
+      const item = slots[i];
+      if (!item || !item.stats) {
+        continue;
+      }
+      totals.attack += item.stats.attack || 0;
+      totals.defense += item.stats.defense || 0;
+      totals.maxHp += item.stats.maxHp || 0;
+      totals.maxMp += item.stats.maxMp || 0;
+      totals.critChance += item.stats.critChance || 0;
+    }
+    return totals;
+  }
+  
+  /**
+   * Computes final damage dealt by an attacker's hit against a defender.
+   * @param {import('./entities.js').Player | import('./entities.js').Enemy} attacker
+   * @param {number} attackPower - Base or skill damage before stat/crit scaling
+   * @param {import('./entities.js').Player | import('./entities.js').Enemy} defender
+   * @param {{ canCrit?: boolean, critMultiplier?: number }} [options]
+   * @returns {{ damage: number, isCrit: boolean }}
+   */
+  function computeDamage(attacker, attackPower, defender, options = {}) {
+    const attackStats = getEffectiveStats(attacker);
+    const defenseStats = getEffectiveStats(defender);
+  
+    const canCrit = options.canCrit !== false;
+    const critMultiplier = options.critMultiplier || 1.75;
+    const isCrit = canCrit && Math.random() < attackStats.critChance;
+  
+    const raw = attackPower + attackStats.attack;
+    const scaled = isCrit ? raw * critMultiplier : raw;
+    const mitigated = Math.max(1, Math.round(scaled - defenseStats.defense * 0.5));
+  
+    return { damage: mitigated, isCrit };
+  }
+  exports.getEffectiveStats = getEffectiveStats;
+  exports.computeDamage = computeDamage;
   },
   'loot_item.js': (exports, require) => {
   /**
@@ -1435,6 +1835,12 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { Enemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { Weapon } = require('weapon.js');
+  const { Armor, Ring, Amulet } = require('equipment.js');
   
   const USE_TEST_DUNGEON = new URLSearchParams(
     window.location.search
@@ -1477,6 +1883,20 @@ const modules = {
     loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
     loot.push(new LootItem(player.x - 48, player.y - 32, 'spellbook_fireball', 1));
     loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
+  
+    // Test starting equipment drops
+    const starterEquipment = [
+      new Weapon(WEAPONS[1]),
+      new Armor(ARMOR[0]),
+      new Ring(RINGS[0]),
+      new Amulet(AMULETS[0])
+    ];
+    for (let i = 0; i < starterEquipment.length; i++) {
+      const eq = starterEquipment[i];
+      const drop = new LootItem(player.x - 64 + i * 42, player.y + 72, 'equipment', 1);
+      drop.equipment = eq;
+      loot.push(drop);
+    }
     enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
@@ -1548,6 +1968,8 @@ const modules = {
       this.floatingTexts = [];
       /** @type {Array<Object>} */
       this.novaEffects = [];
+      /** @type {Record<string, HTMLImageElement>} */
+      this.iconImages = {};
     }
   
     initialize() {
@@ -3065,7 +3487,20 @@ const modules = {
       for (let i = 0; i < this.loot.length; i++) {
         const item = this.loot[i];
         const bob = Math.sin(item.bobTimer) * 3;
-        this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+        if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
+          const iconName = item.equipment.icon;
+          if (!this.iconImages[iconName]) {
+            const img = new Image();
+            img.src = require(iconName).default;
+            this.iconImages[iconName] = img;
+          }
+          const img = this.iconImages[iconName];
+          if (img.complete) {
+            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+          }
+        } else {
+          this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+        }
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)

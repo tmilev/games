@@ -140,6 +140,8 @@ export class Player extends Entity {
     this.knownSpells = [];
     this.activeSpell = null;
     this.inventory = [];
+    /** @type {{ weapon: Object|null, armor: Object|null, ring: Object|null, amulet: Object|null }} */
+    this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
     this.maxHp = 100;
     this.hp = 100;
     this.maxMp = 60;

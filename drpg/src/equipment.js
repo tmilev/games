@@ -1,0 +1,59 @@
+/**
+ * DRPG — Equipment Classes
+ * Base EquipmentItem and Armor, Ring, Amulet classes.
+ */
+
+export class EquipmentItem {
+  /**
+   * @param {string} slot
+   * @param {{
+   *   id: string,
+   *   name: string,
+   *   icon: string,
+   *   rarity?: string,
+   *   minFloor?: number,
+   *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+   * }} config
+   */
+  constructor(slot, config) {
+    /** @type {string} */
+    this.id = config.id;
+    /** @type {string} */
+    this.name = config.name;
+    /** @type {string} */
+    this.slot = slot;
+    /** @type {string} */
+    this.icon = config.icon;
+    /** @type {string} */
+    this.rarity = config.rarity || 'common';
+    /** @type {number} */
+    this.minFloor = config.minFloor || 1;
+    const stats = config.stats || {};
+    /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+    this.stats = {
+      attack: stats.attack || 0,
+      defense: stats.defense || 0,
+      maxHp: stats.maxHp || 0,
+      maxMp: stats.maxMp || 0,
+      critChance: stats.critChance || 0
+    };
+  }
+}
+
+export class Armor extends EquipmentItem {
+  constructor(config) {
+    super('armor', config);
+  }
+}
+
+export class Ring extends EquipmentItem {
+  constructor(config) {
+    super('ring', config);
+  }
+}
+
+export class Amulet extends EquipmentItem {
+  constructor(config) {
+    super('amulet', config);
+  }
+}

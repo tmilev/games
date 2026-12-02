@@ -9,6 +9,12 @@ import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { Enemy } from './entities.js';
 import { LootItem } from './loot_item.js';
+import { WEAPONS } from './data/weapons.js';
+import { ARMOR } from './data/armor.js';
+import { RINGS } from './data/rings.js';
+import { AMULETS } from './data/amulets.js';
+import { Weapon } from './weapon.js';
+import { Armor, Ring, Amulet } from './equipment.js';
 
 export const USE_TEST_DUNGEON = new URLSearchParams(
   window.location.search
@@ -51,5 +57,19 @@ export function buildTestDungeon(map, player, enemies, loot) {
   loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
   loot.push(new LootItem(player.x - 48, player.y - 32, 'spellbook_fireball', 1));
   loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
+
+  // Test starting equipment drops
+  const starterEquipment = [
+    new Weapon(WEAPONS[1]),
+    new Armor(ARMOR[0]),
+    new Ring(RINGS[0]),
+    new Amulet(AMULETS[0])
+  ];
+  for (let i = 0; i < starterEquipment.length; i++) {
+    const eq = starterEquipment[i];
+    const drop = new LootItem(player.x - 64 + i * 42, player.y + 72, 'equipment', 1);
+    drop.equipment = eq;
+    loot.push(drop);
+  }
   enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
 }

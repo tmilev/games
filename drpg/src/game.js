@@ -63,6 +63,8 @@ export class DRPGGame {
     this.floatingTexts = [];
     /** @type {Array<Object>} */
     this.novaEffects = [];
+    /** @type {Record<string, HTMLImageElement>} */
+    this.iconImages = {};
   }
 
   initialize() {
@@ -1580,7 +1582,20 @@ export class DRPGGame {
     for (let i = 0; i < this.loot.length; i++) {
       const item = this.loot[i];
       const bob = Math.sin(item.bobTimer) * 3;
-      this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+      if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
+        const iconName = item.equipment.icon;
+        if (!this.iconImages[iconName]) {
+          const img = new Image();
+          img.src = require(iconName).default;
+          this.iconImages[iconName] = img;
+        }
+        const img = this.iconImages[iconName];
+        if (img.complete) {
+          ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+        }
+      } else {
+        this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+      }
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)

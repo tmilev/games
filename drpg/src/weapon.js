@@ -1,0 +1,40 @@
+/**
+ * DRPG — Weapon
+ * Represents an equippable weapon item.
+ */
+
+export class Weapon {
+  /**
+   * @param {{
+   *   id: string,
+   *   name: string,
+   *   icon: string,
+   *   rarity?: string,
+   *   minFloor?: number,
+   *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+   * }} config
+   */
+  constructor(config) {
+    /** @type {string} */
+    this.id = config.id;
+    /** @type {string} */
+    this.name = config.name;
+    /** @type {string} */
+    this.slot = 'weapon';
+    /** @type {string} */
+    this.icon = config.icon;
+    /** @type {string} */
+    this.rarity = config.rarity || 'common';
+    /** @type {number} */
+    this.minFloor = config.minFloor || 1;
+    const stats = config.stats || {};
+    /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+    this.stats = {
+      attack: stats.attack || 0,
+      defense: stats.defense || 0,
+      maxHp: stats.maxHp || 0,
+      maxMp: stats.maxMp || 0,
+      critChance: stats.critChance || 0
+    };
+  }
+}

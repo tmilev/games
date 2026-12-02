@@ -1,0 +1,51 @@
+/**
+ * DRPG — Ring Definitions (pure data)
+ */
+
+export const RINGS = [
+  {
+    id: 'copper_band',
+    name: 'Copper Band',
+    slot: 'ring',
+    icon: 'ring_copper_band.png',
+    rarity: 'common',
+    minFloor: 1,
+    stats: { attack: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
+  },
+  {
+    id: 'ruby_ring',
+    name: 'Ruby Ring',
+    slot: 'ring',
+    icon: 'ring_ruby.png',
+    rarity: 'magic',
+    minFloor: 2,
+    stats: { attack: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
+  },
+  {
+    id: 'sapphire_ring',
+    name: 'Sapphire Ring',
+    slot: 'ring',
+    icon: 'ring_sapphire.png',
+    rarity: 'magic',
+    minFloor: 2,
+    stats: { attack: 0, defense: 1, maxHp: 0, maxMp: 25, critChance: 0.02 }
+  },
+  {
+    id: 'iron_signet',
+    name: 'Iron Signet',
+    slot: 'ring',
+    icon: 'ring_iron_signet.png',
+    rarity: 'magic',
+    minFloor: 3,
+    stats: { attack: 2, defense: 3, maxHp: 20, maxMp: 0, critChance: 0 }
+  },
+  {
+    id: 'ring_of_embers',
+    name: 'Ring of Embers',
+    slot: 'ring',
+    icon: 'ring_of_embers.png',
+    rarity: 'unique',
+    minFloor: 4,
+    stats: { attack: 5, defense: 2, maxHp: 20, maxMp: 20, critChance: 0.07 }
+  }
+];
