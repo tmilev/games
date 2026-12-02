@@ -1188,8 +1188,42 @@ const modules = {
    */
   
   class Inventory {
-    constructor(items = []) {
+  
+    constructor() {
+      /** @type {Array<Object>} */
+      this.items = [];
+      /** @type {Array<string>} */
+      this.knownSpells = [];
+      /** @type {((index: number) => void) | null} */
+      this.onConsume = null;
+      /** @type {boolean} */
+      this.isBound = false;
+    }
+  
+    bindUI() {
+      if (this.isBound) {
+        return;
+      }
+      const btn = document.getElementById('inventoryBtn');
+      if (btn) {
+        btn.onclick = () => {
+          this.toggle();
+          btn.blur();
+        };
+        this.isBound = true;
+      }
+    }
+  
+    initialize(items = [], knownSpells = [], onConsume = null) {
+      this.configure(items, knownSpells, onConsume);
+      this.bindUI();
+      this.toggle(false);
+    }
+  
+    configure(items, knownSpells = [], onConsume = null) {
       this.items = items;
+      this.knownSpells = knownSpells;
+      this.onConsume = onConsume;
     }
   
     add(item) {
@@ -1203,14 +1237,16 @@ const modules = {
       return this.items.splice(index, 1)[0];
     }
   
-    toggle(forceState = null, knownSpells = [], onConsume = null) {
-      const overlay = document.getElementById('inventoryOverlay');
-      const shouldOpen = forceState !== null ? forceState : overlay.classList.contains('hidden');
+    toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
+      this.knownSpells = knownSpells;
+      this.onConsume = onConsume;
+      const body = document.getElementById('inventoryBody');
+      const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
       if (shouldOpen) {
-        this.render(knownSpells, onConsume);
-        overlay.classList.remove('hidden');
+        this.render(this.knownSpells, this.onConsume);
+        body.classList.remove('hidden');
       } else {
-        overlay.classList.add('hidden');
+        body.classList.add('hidden');
       }
     }
   
@@ -1247,7 +1283,9 @@ const modules = {
       }
     }
   }
-  exports.Inventory = Inventory;
+  
+  const inventory = new Inventory();
+  exports.inventory = inventory;
   },
   'test_dungeon.js': (exports, require) => {
   /**
@@ -1312,7 +1350,7 @@ const modules = {
   const { SpriteCache } = require('sprites.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { Inventory } = require('inventory.js');
+  const { inventory } = require('inventory.js');
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
   const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
@@ -1326,11 +1364,62 @@ const modules = {
     constructor() {
       /** @type {DungeonMap|null} */
       this.map = null;
-      this.canvas = document.getElementById('gameCanvas');
-      this.ctx = this.canvas.getContext('2d');
-      this.lightCanvas = document.createElement('canvas');
-      this.lightCtx = this.lightCanvas.getContext('2d');
-      this.sprites = new SpriteCache();
+      /** @type {HTMLCanvasElement|null} */
+      this.canvas = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.ctx = null;
+      /** @type {HTMLCanvasElement|null} */
+      this.lightCanvas = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.lightCtx = null;
+      /** @type {SpriteCache|null} */
+      this.sprites = null;
+  
+      /** @type {number} */
+      this.floor = 0;
+      /** @type {number} */
+      this.returnFloor = 1;
+      /** @type {number} */
+      this.townTeleportCost = TOWN_TELEPORT_COST;
+      /** @type {Record<string, boolean>} */
+      this.keys = {};
+      /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
+      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+      /** @type {number} */
+      this.framesSinceMoveInput = 0;
+      /** @type {number} */
+      this.stuckFrames = 0;
+      /** @type {{x: number, y: number}} */
+      this.camera = { x: 0, y: 0 };
+      /** @type {boolean} */
+      this.isGameOver = false;
+      /** @type {number} */
+      this.lastTime = 0;
+      /** @type {boolean} */
+      this.isBound = false;
+      /** @type {boolean} */
+      this.isLoopRunning = false;
+  
+      /** @type {Array<Object>} */
+      this.enemies = [];
+      /** @type {Array<Object>} */
+      this.projectiles = [];
+      /** @type {Array<Object>} */
+      this.loot = [];
+      /** @type {Array<Object>} */
+      this.floatingTexts = [];
+      /** @type {Array<Object>} */
+      this.novaEffects = [];
+    }
+  
+    initialize() {
+      if (!this.canvas) {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.lightCanvas = document.createElement('canvas');
+        this.lightCtx = this.lightCanvas.getContext('2d');
+        this.sprites = new SpriteCache();
+      }
   
       this.floor = 0;
       this.returnFloor = 1;
@@ -1349,24 +1438,21 @@ const modules = {
       this.floatingTexts = [];
       this.novaEffects = [];
   
-      if (this.floor !== 0 && USE_TEST_DUNGEON) {
-        buildTestDungeon(this.map, this.player, this.enemies, this.loot);
-        this.bakeTorchLights();
-        this.initMinimap();
-        return;
-      }
-  
       this.bindUI();
       if (!this.loadGame()) {
         this.startNewRun();
       }
+      inventory.initialize(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       this.resize();
-      window.addEventListener('resize', () => {
-        this.resize();
-      });
-      requestAnimationFrame((ts) => {
-        this.loop(ts);
-      });
+      if (!this.isLoopRunning) {
+        this.isLoopRunning = true;
+        window.addEventListener('resize', () => {
+          this.resize();
+        });
+        requestAnimationFrame((ts) => {
+          this.loop(ts);
+        });
+      }
     }
   
     resize() {
@@ -1380,6 +1466,10 @@ const modules = {
     }
   
     bindUI() {
+      if (this.isBound) {
+        return;
+      }
+      this.isBound = true;
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && k === 's') {
@@ -1489,9 +1579,6 @@ const modules = {
       document.getElementById('respawnBtn').onclick = () => {
         this.startNewRun();
       };
-      document.getElementById('skill1Btn').onclick = () => {
-        this.performCleave();
-      };
       document.getElementById('spellBtn').onclick = () => {
         this.castActiveSpell();
         document.getElementById('spellBtn').blur();
@@ -1499,13 +1586,6 @@ const modules = {
       document.getElementById('cycleSpellBtn').onclick = () => {
         this.cycleActiveSpell();
         document.getElementById('cycleSpellBtn').blur();
-      };
-      document.getElementById('inventoryBtn').onclick = () => {
-        this.toggleInventory();
-        document.getElementById('inventoryBtn').blur();
-      };
-      document.getElementById('closeInventoryBtn').onclick = () => {
-        this.toggleInventory(false);
       };
       document.getElementById('potionBtn').onclick = () => {
         this.drinkPotion();
@@ -1823,13 +1903,13 @@ const modules = {
     }
   
     toggleInventory(forceState = null) {
-      const inv = new Inventory(this.player.inventory);
-      inv.toggle(forceState, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.toggle(forceState);
     }
   
     renderInventory() {
-      const inv = new Inventory(this.player.inventory);
-      inv.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     }
   
     consumeInventoryItem(index) {
@@ -2167,7 +2247,7 @@ const modules = {
       document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
       document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
       document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
-      document.getElementById('inventoryCount').textContent = `Bag (${p.inventory.length})`;
+      document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
   
       const spellBtn = document.getElementById('spellBtn');
       const cycleBtn = document.getElementById('cycleSpellBtn');
@@ -2988,21 +3068,24 @@ const modules = {
     }
   }
   
+  const game = new DRPGGame();
+  
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
-      new DRPGGame();
+      game.initialize();
     });
   } else {
-    new DRPGGame();
+    game.initialize();
   }
   exports.DRPGGame = DRPGGame;
+  exports.game = game;
   },
   'run_tests.js': (exports, require) => {
   /**
    * DRPG — Automated Unit Test Suite (bundled into drpg_test.bundle.js)
    */
   
-  const { DRPGGame } = require('game.js');
+  const { game } = require('game.js');
   
   function assert(condition, message) {
     if (!condition) {
@@ -3011,15 +3094,17 @@ const modules = {
   }
   
   function testStartingWithNoSpells() {
-    const g = new DRPGGame();
-    g.startNewRun();
+    game.initialize();
+    game.startNewRun();
+    const g = game;
     assert(g.player.knownSpells.length === 0, 'Expected 0 starting spells');
     assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
   }
   
   function testLearnAndDuplicateSpellbook() {
-    const g = new DRPGGame();
-    g.startNewRun();
+    game.initialize();
+    game.startNewRun();
+    const g = game;
     g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
     assert(g.player.activeSpell === 'fireball', 'Expected fireball active');
@@ -3031,8 +3116,9 @@ const modules = {
   }
   
   function testCycleActiveSpell() {
-    const g = new DRPGGame();
-    g.startNewRun();
+    game.initialize();
+    game.startNewRun();
+    const g = game;
     g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
     g.player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
@@ -3043,8 +3129,9 @@ const modules = {
   }
   
   function testDoorToggleAndLight() {
-    const g = new DRPGGame();
-    g.startNewRun();
+    game.initialize();
+    game.startNewRun();
+    const g = game;
     const door = g.map.objects.find((o) => o.kind === 'door');
     assert(door && !door.isOpen, 'Expected closed door in test dungeon');
     g.player.x = door.x - 48;
@@ -3069,8 +3156,9 @@ const modules = {
   }
   
   async function testWalkCharacter() {
-    const g = new DRPGGame();
-    g.startNewRun();
+    game.initialize();
+    game.startNewRun();
+    const g = game;
     const door = g.map.objects.find((o) => o.kind === 'door');
     assert(door && !door.isOpen, 'Expected closed door in test dungeon');
     const startX = g.player.x;

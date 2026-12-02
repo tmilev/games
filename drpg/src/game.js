@@ -1,7 +1,7 @@
 import { SpriteCache } from './sprites.js';
 import { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
 import { TILE_SIZE } from './room.js';
-import { Inventory } from './inventory.js';
+import { inventory } from './inventory.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, FloatingText } from './entities.js';
@@ -15,11 +15,62 @@ export class DRPGGame {
   constructor() {
     /** @type {DungeonMap|null} */
     this.map = null;
-    this.canvas = document.getElementById('gameCanvas');
-    this.ctx = this.canvas.getContext('2d');
-    this.lightCanvas = document.createElement('canvas');
-    this.lightCtx = this.lightCanvas.getContext('2d');
-    this.sprites = new SpriteCache();
+    /** @type {HTMLCanvasElement|null} */
+    this.canvas = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.ctx = null;
+    /** @type {HTMLCanvasElement|null} */
+    this.lightCanvas = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.lightCtx = null;
+    /** @type {SpriteCache|null} */
+    this.sprites = null;
+
+    /** @type {number} */
+    this.floor = 0;
+    /** @type {number} */
+    this.returnFloor = 1;
+    /** @type {number} */
+    this.townTeleportCost = TOWN_TELEPORT_COST;
+    /** @type {Record<string, boolean>} */
+    this.keys = {};
+    /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+    /** @type {number} */
+    this.framesSinceMoveInput = 0;
+    /** @type {number} */
+    this.stuckFrames = 0;
+    /** @type {{x: number, y: number}} */
+    this.camera = { x: 0, y: 0 };
+    /** @type {boolean} */
+    this.isGameOver = false;
+    /** @type {number} */
+    this.lastTime = 0;
+    /** @type {boolean} */
+    this.isBound = false;
+    /** @type {boolean} */
+    this.isLoopRunning = false;
+
+    /** @type {Array<Object>} */
+    this.enemies = [];
+    /** @type {Array<Object>} */
+    this.projectiles = [];
+    /** @type {Array<Object>} */
+    this.loot = [];
+    /** @type {Array<Object>} */
+    this.floatingTexts = [];
+    /** @type {Array<Object>} */
+    this.novaEffects = [];
+  }
+
+  initialize() {
+    if (!this.canvas) {
+      this.canvas = document.getElementById('gameCanvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.lightCanvas = document.createElement('canvas');
+      this.lightCtx = this.lightCanvas.getContext('2d');
+      this.sprites = new SpriteCache();
+    }
 
     this.floor = 0;
     this.returnFloor = 1;
@@ -38,24 +89,21 @@ export class DRPGGame {
     this.floatingTexts = [];
     this.novaEffects = [];
 
-    if (this.floor !== 0 && USE_TEST_DUNGEON) {
-      buildTestDungeon(this.map, this.player, this.enemies, this.loot);
-      this.bakeTorchLights();
-      this.initMinimap();
-      return;
-    }
-
     this.bindUI();
     if (!this.loadGame()) {
       this.startNewRun();
     }
+    inventory.initialize(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     this.resize();
-    window.addEventListener('resize', () => {
-      this.resize();
-    });
-    requestAnimationFrame((ts) => {
-      this.loop(ts);
-    });
+    if (!this.isLoopRunning) {
+      this.isLoopRunning = true;
+      window.addEventListener('resize', () => {
+        this.resize();
+      });
+      requestAnimationFrame((ts) => {
+        this.loop(ts);
+      });
+    }
   }
 
   resize() {
@@ -69,6 +117,10 @@ export class DRPGGame {
   }
 
   bindUI() {
+    if (this.isBound) {
+      return;
+    }
+    this.isBound = true;
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 's') {
@@ -178,9 +230,6 @@ export class DRPGGame {
     document.getElementById('respawnBtn').onclick = () => {
       this.startNewRun();
     };
-    document.getElementById('skill1Btn').onclick = () => {
-      this.performCleave();
-    };
     document.getElementById('spellBtn').onclick = () => {
       this.castActiveSpell();
       document.getElementById('spellBtn').blur();
@@ -188,13 +237,6 @@ export class DRPGGame {
     document.getElementById('cycleSpellBtn').onclick = () => {
       this.cycleActiveSpell();
       document.getElementById('cycleSpellBtn').blur();
-    };
-    document.getElementById('inventoryBtn').onclick = () => {
-      this.toggleInventory();
-      document.getElementById('inventoryBtn').blur();
-    };
-    document.getElementById('closeInventoryBtn').onclick = () => {
-      this.toggleInventory(false);
     };
     document.getElementById('potionBtn').onclick = () => {
       this.drinkPotion();
@@ -512,13 +554,13 @@ export class DRPGGame {
   }
 
   toggleInventory(forceState = null) {
-    const inv = new Inventory(this.player.inventory);
-    inv.toggle(forceState, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.toggle(forceState);
   }
 
   renderInventory() {
-    const inv = new Inventory(this.player.inventory);
-    inv.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
   }
 
   consumeInventoryItem(index) {
@@ -856,7 +898,7 @@ export class DRPGGame {
     document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
     document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
     document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
-    document.getElementById('inventoryCount').textContent = `Bag (${p.inventory.length})`;
+    document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
 
     const spellBtn = document.getElementById('spellBtn');
     const cycleBtn = document.getElementById('cycleSpellBtn');
@@ -1677,10 +1719,12 @@ export class DRPGGame {
   }
 }
 
+export const game = new DRPGGame();
+
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {
-    new DRPGGame();
+    game.initialize();
   });
 } else {
-  new DRPGGame();
+  game.initialize();
 }

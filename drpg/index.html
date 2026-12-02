@@ -44,14 +44,6 @@
           <span id="xpText" class="xp-text">XP 0 / 50</span>
         </div>
         <div class="skill-bar">
-          <button id="skill1Btn" class="skill-slot active" type="button" title="Left Click / 1: Cleave">
-            <span class="skill-key">1</span>
-            <span class="skill-name">Cleave</span>
-          </button>
-          <button id="spellBtn" class="skill-slot hidden" type="button" title="Right Click / 2: Cast Active Spell">
-            <span class="skill-key">2</span>
-            <span id="spellName" class="skill-name">Spell</span>
-          </button>
           <button id="cycleSpellBtn" class="skill-slot hidden" type="button" title="Tab: Switch Active Spell">
             <span class="skill-key">Tab</span>
             <span class="skill-name">Next Spell</span>
@@ -64,15 +56,14 @@
             <span class="skill-key">C</span>
             <span class="skill-name">Doors</span>
           </button>
-          <button id="inventoryBtn" class="skill-slot" type="button" title="I: Open Inventory">
-            <span class="skill-key">I</span>
-            <span id="inventoryCount" class="skill-name">Bag (0)</span>
-          </button>
         </div>
-        <div class="controls-hint">WASD / Click: Move • Space / Left Click: Attack • 2 / Right Click: Spell • Tab: Switch Spell • Q: Potion • I: Bag</div>
+        <div class="controls-hint">WASD / Click: Move • Space / Left Click: Attack • 2 / Right Click: Spell • Tab: Switch Spell • Q: Potion • I: Inventory</div>
       </div>
 
       <div class="orb-wrap">
+        <button id="spellBtn" class="active-spell-badge hidden" type="button" title="Right Click / 2: Cast Active Spell">
+          <span id="spellName">Spell</span>
+        </button>
         <div class="orb mana-orb">
           <div id="mpFill" class="orb-fill mp-fill"></div>
           <span id="mpText" class="orb-text">60/60</span>
@@ -81,16 +72,30 @@
       </div>
     </div>
 
-    <!-- Inventory Overlay -->
-    <div id="inventoryOverlay" class="overlay hidden">
-      <div class="overlay-card inventory-card">
-        <div class="inventory-header">
-          <h2>Inventory</h2>
-          <button id="closeInventoryBtn" class="hud-btn" type="button">Close (I)</button>
+    <!-- Inventory Panel (non-modal, above minimap) -->
+    <div id="inventoryOverlay" class="inventory-panel">
+      <div id="inventoryBody" class="overlay-card inventory-card hidden">
+        <div class="equipment-placeholder">
+          <div class="inventory-header">
+            <h2>Character &amp; Equipment</h2>
+          </div>
+          <div class="equipment-slots">
+            <div class="equipment-slot">Weapon</div>
+            <div class="equipment-slot">Armor</div>
+            <div class="equipment-slot">Ring</div>
+            <div class="equipment-slot">Amulet</div>
+          </div>
         </div>
-        <p class="inventory-hint">Right-click a spellbook to read &amp; learn it.</p>
-        <div id="inventoryGrid" class="inventory-grid"></div>
+        <div class="inventory-section">
+          <h3>Inventory</h3>
+          <p class="inventory-hint">Right-click a spellbook to read &amp; learn it.</p>
+          <div id="inventoryGrid" class="inventory-grid"></div>
+        </div>
       </div>
+      <button id="inventoryBtn" class="skill-slot inventory-toggle-btn" type="button" title="I: Toggle Inventory">
+        <span class="skill-key">I</span>
+        <span id="inventoryCount" class="skill-name">Inventory (0)</span>
+      </button>
     </div>
 
     <!-- Game Over Overlay -->

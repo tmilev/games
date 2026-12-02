@@ -2,7 +2,7 @@
  * DRPG — Automated Unit Test Suite (bundled into drpg_test.bundle.js)
  */
 
-import { DRPGGame } from '../src/game.js';
+import { game } from '../src/game.js';
 
 function assert(condition, message) {
   if (!condition) {
@@ -11,15 +11,17 @@ function assert(condition, message) {
 }
 
 function testStartingWithNoSpells() {
-  const g = new DRPGGame();
-  g.startNewRun();
+  game.initialize();
+  game.startNewRun();
+  const g = game;
   assert(g.player.knownSpells.length === 0, 'Expected 0 starting spells');
   assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
 }
 
 function testLearnAndDuplicateSpellbook() {
-  const g = new DRPGGame();
-  g.startNewRun();
+  game.initialize();
+  game.startNewRun();
+  const g = game;
   g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
   assert(g.player.activeSpell === 'fireball', 'Expected fireball active');
@@ -31,8 +33,9 @@ function testLearnAndDuplicateSpellbook() {
 }
 
 function testCycleActiveSpell() {
-  const g = new DRPGGame();
-  g.startNewRun();
+  game.initialize();
+  game.startNewRun();
+  const g = game;
   g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
   g.player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
@@ -43,8 +46,9 @@ function testCycleActiveSpell() {
 }
 
 function testDoorToggleAndLight() {
-  const g = new DRPGGame();
-  g.startNewRun();
+  game.initialize();
+  game.startNewRun();
+  const g = game;
   const door = g.map.objects.find((o) => o.kind === 'door');
   assert(door && !door.isOpen, 'Expected closed door in test dungeon');
   g.player.x = door.x - 48;
@@ -69,8 +73,9 @@ function waitFrames(count) {
 }
 
 async function testWalkCharacter() {
-  const g = new DRPGGame();
-  g.startNewRun();
+  game.initialize();
+  game.startNewRun();
+  const g = game;
   const door = g.map.objects.find((o) => o.kind === 'door');
   assert(door && !door.isOpen, 'Expected closed door in test dungeon');
   const startX = g.player.x;

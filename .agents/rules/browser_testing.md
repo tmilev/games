@@ -77,4 +77,10 @@ When capturing screenshots for the user:
 3. Present the image to the user with a direct markdown link: `![Description](file:///absolute/path/to/image.png)`.
 
 > [!NOTE]
-> Screenshot cleanup is handled by the user. Avoid deleting screenshots; the timestamped copies keep a visual history across runs. 
+> Screenshot cleanup is handled by the user. Avoid deleting screenshots; the timestamped copies keep a visual history across runs.
+
+## Post-Build Reload & Console Check
+
+A workflow known to work well in practice is: after each build, immediately reload the active browser tab (even while the user is interacting with it) and check console output via `chromedriver_cli --console` (e.g. `location.reload(); new Promise(r => setTimeout(r, 1000))` with `--async`) so load-time exceptions are caught right away.
+
+- **DRPG Unit Tests (`make -C drpg test`):** DRPG-specific unit tests (`drpg/tests/run_tests.js`) do not need to be run in the standard dev loop; run them only when requested or before commits.

@@ -3,9 +3,43 @@
  * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
  */
 
-export class Inventory {
-  constructor(items = []) {
+class Inventory {
+
+  constructor() {
+    /** @type {Array<Object>} */
+    this.items = [];
+    /** @type {Array<string>} */
+    this.knownSpells = [];
+    /** @type {((index: number) => void) | null} */
+    this.onConsume = null;
+    /** @type {boolean} */
+    this.isBound = false;
+  }
+
+  bindUI() {
+    if (this.isBound) {
+      return;
+    }
+    const btn = document.getElementById('inventoryBtn');
+    if (btn) {
+      btn.onclick = () => {
+        this.toggle();
+        btn.blur();
+      };
+      this.isBound = true;
+    }
+  }
+
+  initialize(items = [], knownSpells = [], onConsume = null) {
+    this.configure(items, knownSpells, onConsume);
+    this.bindUI();
+    this.toggle(false);
+  }
+
+  configure(items, knownSpells = [], onConsume = null) {
     this.items = items;
+    this.knownSpells = knownSpells;
+    this.onConsume = onConsume;
   }
 
   add(item) {
@@ -19,14 +53,16 @@ export class Inventory {
     return this.items.splice(index, 1)[0];
   }
 
-  toggle(forceState = null, knownSpells = [], onConsume = null) {
-    const overlay = document.getElementById('inventoryOverlay');
-    const shouldOpen = forceState !== null ? forceState : overlay.classList.contains('hidden');
+  toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
+    this.knownSpells = knownSpells;
+    this.onConsume = onConsume;
+    const body = document.getElementById('inventoryBody');
+    const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
     if (shouldOpen) {
-      this.render(knownSpells, onConsume);
-      overlay.classList.remove('hidden');
+      this.render(this.knownSpells, this.onConsume);
+      body.classList.remove('hidden');
     } else {
-      overlay.classList.add('hidden');
+      body.classList.add('hidden');
     }
   }
 
@@ -63,3 +99,5 @@ export class Inventory {
     }
   }
 }
+
+export const inventory = new Inventory();

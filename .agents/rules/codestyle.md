@@ -95,3 +95,9 @@ container.innerHTML = '';
 ### Call-Stack Safety & Non-Recursive Architecture
 - Any parser, serializer, or AST destructor that processes nested structures must avoid recursion that could blow the thread call stack on deeply nested inputs.
 - Use explicit heap-allocated stacks (`std::vector`) or iterative worklists to handle arbitrary depth safely in $O(1)$ stack space.
+
+## JavaScript Singletons & Static Objects
+
+- **When a Global/Single Instance Is Required:** Use a module-level singleton instance (e.g., `class Inventory { ... } export const inventory = new Inventory();`) rather than `static` class fields/methods.
+- **Idempotent Initialization & Listener Safety (pairs with Singleton Objects):** Every singleton object should provide an `initialize(...)` method that reconfigures state and guards DOM event binding (e.g., `if (this.isBound) { return; }`) so re-initializing (such as across unit tests or new runs) never leaks duplicate event listeners.
+- **Declare & Annotate Members in `constructor()`:** Declare and JSDoc-annotate (`/** @type {...} */`) all class member fields in `constructor()` so VS Code autocomplete works reliably for human edits and compilers/type-checkers can infer member shapes.
