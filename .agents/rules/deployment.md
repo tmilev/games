@@ -2,13 +2,15 @@
 
 ## 1. Script Location
 
-Deployment is handled by the personal script:
+If available, deployment is handled by the personal script:
 
 ```bash
 ./.agents/rules/personal/deploy.sh
 ```
 
 ## 2. Prerequisites
+
+- Deployment requires credentials and authorization that is not covered in the present repository.
 
 - The `games/` git working tree **must be clean** (no uncommitted or untracked files). Commit or stash any pending changes before running `deploy.sh`.
 

@@ -39,6 +39,6 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
 3. **[Git & Commits](.agents/rules/git.md)**:
    - Unless explicitly requested otherwise, commits made by the AI agent should start with the sparkles emoji, and a model name, as in: `✨<ModelFamily> <Flavor>: ` (for example `✨Gemini Flash: ...` or `✨Gemini Pro: ...`).
 4. **[Deployment](.agents/rules/deployment.md)**:
-   - Run `./.agents/rules/personal/deploy.sh` (requires a clean working tree) to push `main`, create/update the `deployed-YYYY-MM-DD` branch, and pull it on the remote server.
+   - Read the file with instructions on how to deploy.
 5. **[Personal Rules](.agents/rules/personal/)**:
    - Personal rules should always be loaded (if available) at the start of a conversation.
