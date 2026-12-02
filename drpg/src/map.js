@@ -5,6 +5,7 @@
 
 import { TileObject } from './tile_object.js';
 import { Room, TILE_SIZE } from './room.js';
+import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 export const WALL_EXTRUDE = 0.09;
@@ -34,11 +35,12 @@ export class Tile {
 }
 
 export class DungeonMap {
-  constructor(cols, rows, seed = Math.floor(Math.random() * 0xffffffff)) {
+  constructor(cols, rows, seed) {
     this.cols = cols;
     this.rows = rows;
-    this.seed = seed >>> 0;
-    this.rng = this.createRng(this.seed);
+    this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
+    this.seed = this.pseudoRandomGenerator.state;
+    this.rng = () => this.pseudoRandomGenerator.next();
     this.tiles = [];
     this.rooms = [];
     this.torches = [];
@@ -46,21 +48,6 @@ export class DungeonMap {
     this.objects = [];
     this.stairsPos = { x: 0, y: 0 };
     this.generate();
-  }
-
-  /**
-   * Creates a deterministic 32-bit seeded PRNG (Mulberry32).
-   * Returns a function yielding floats in [0, 1) just like Math.random(),
-   * so identical seeds reproduce the exact same dungeon layout.
-   */
-  createRng(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
   }
 
   generate(isTown = false) {

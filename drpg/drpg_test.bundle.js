@@ -236,6 +236,129 @@ const modules = {
   ];
   exports.AMULETS = AMULETS;
   },
+  'loot_tables.js': (exports, require) => {
+  /**
+   * DRPG — Loot Tables & Item Display Data
+   */
+  
+  const SPELLBOOK_NAMES = {
+    fireball: 'Tome of Fireball',
+    frostnova: 'Tome of Frost Nova'
+  };
+  
+  const LOOT_TABLES = {
+    default: {
+      potionChance: 0.35,
+      goldMin: 5,
+      goldRange: 12,
+      spellbookChance: 0.25,
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+    },
+    boss: {
+      potionChance: 0.35,
+      goldMin: 5,
+      goldRange: 12,
+      spellbookChance: 1.0,
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+    }
+  };
+  exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
+  exports.LOOT_TABLES = LOOT_TABLES;
+  },
+  'pseudo_random_generator.js': (exports, require) => {
+  /**
+   * DRPG — Pseudorandom Number Generator
+   * Seedable Mulberry32 PRNG for deterministic or randomized gameplay rolls.
+   */
+  
+  class PseudoRandomGenerator {
+    /**
+     * @param {number | null} [seed]
+     * @param {number | null} [increment]
+     */
+    constructor(seed, increment) {
+      if (seed === null || seed === undefined) {
+        this.state = (Date.now() ^ (Math.random() * 0x100000000)) >>> 0;
+      } else {
+        this.state = seed >>> 0;
+      }
+  
+      if (increment === null || increment === undefined) {
+        this.increment = ((Date.now() ^ (Math.random() * 0x100000000)) | 1) >>> 0;
+      } else {
+        // Ensure odd increment to preserve full 2^32 period
+        this.increment = (increment | 1) >>> 0;
+      }
+    }
+  
+    /**
+     * Returns a float in [0, 1).
+     * @returns {number}
+     */
+    next() {
+      this.state = (this.state + this.increment) >>> 0;
+      let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+  
+    /**
+     * Returns an integer in [min, max] inclusive.
+     * @param {number} min
+     * @param {number} max
+     * @returns {number}
+     */
+    int(min, max) {
+      return min + Math.floor(this.next() * (max - min + 1));
+    }
+  
+    /**
+     * Returns true with the given probability in [0, 1].
+     * @param {number} probability
+     * @returns {boolean}
+     */
+    chance(probability) {
+      return this.next() < probability;
+    }
+  
+    /**
+     * Picks a random element from a non-empty array.
+     * @template T
+     * @param {T[]} array
+     * @returns {T | undefined}
+     */
+    pick(array) {
+      if (!array || array.length === 0) {
+        return undefined;
+      }
+      return array[Math.floor(this.next() * array.length)];
+    }
+  
+    /**
+     * Serializes the generator state and increment for savegames.
+     * @returns {{ state: number, increment: number }}
+     */
+    serialize() {
+      return {
+        state: this.state,
+        increment: this.increment
+      };
+    }
+  
+    /**
+     * Restores a PseudoRandomGenerator from serialized data.
+     * @param {{ state?: number, increment?: number } | null} [data]
+     * @returns {PseudoRandomGenerator}
+     */
+    static deserialize(data) {
+      if (!data) {
+        return new PseudoRandomGenerator();
+      }
+      return new PseudoRandomGenerator(data.state, data.increment);
+    }
+  }
+  exports.PseudoRandomGenerator = PseudoRandomGenerator;
+  },
   'sprites.js': (exports, require) => {
   class SpriteCache {
     constructor() {
@@ -694,6 +817,7 @@ const modules = {
   
   const { TileObject } = require('tile_object.js');
   const { Room, TILE_SIZE } = require('room.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
   const WALL_EXTRUDE = 0.09;
@@ -723,11 +847,12 @@ const modules = {
   }
   
   class DungeonMap {
-    constructor(cols, rows, seed = Math.floor(Math.random() * 0xffffffff)) {
+    constructor(cols, rows, seed) {
       this.cols = cols;
       this.rows = rows;
-      this.seed = seed >>> 0;
-      this.rng = this.createRng(this.seed);
+      this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
+      this.seed = this.pseudoRandomGenerator.state;
+      this.rng = () => this.pseudoRandomGenerator.next();
       this.tiles = [];
       this.rooms = [];
       this.torches = [];
@@ -735,21 +860,6 @@ const modules = {
       this.objects = [];
       this.stairsPos = { x: 0, y: 0 };
       this.generate();
-    }
-  
-    /**
-     * Creates a deterministic 32-bit seeded PRNG (Mulberry32).
-     * Returns a function yielding floats in [0, 1) just like Math.random(),
-     * so identical seeds reproduce the exact same dungeon layout.
-     */
-    createRng(seed) {
-      let a = seed >>> 0;
-      return () => {
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
     }
   
     generate(isTown = false) {
@@ -1569,9 +1679,12 @@ const modules = {
   },
   'loot_item.js': (exports, require) => {
   /**
-   * DRPG — Items
-   * World loot items (gold, potions, spellbooks).
+   * DRPG — Items & Looting Logic
+   * World loot items (gold, potions, spellbooks, equipment) and pure loot
+   * generation/collection functions separated from game loop state.
    */
+  
+  const { LOOT_TABLES, SPELLBOOK_NAMES } = require('loot_tables.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -1582,7 +1695,65 @@ const modules = {
       this.bobTimer = Math.random() * Math.PI * 2;
     }
   }
+  
+  /**
+   * Rolls loot drops for a defeated enemy using LOOT_TABLES.
+   * @param {{ x: number, y: number, kind?: string }} enemy
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @returns {LootItem[]}
+   */
+  function rollEnemyLoot(enemy, pseudoRandomGenerator) {
+    if (!pseudoRandomGenerator) {
+      throw new Error('pseudoRandomGenerator is required');
+    }
+    const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
+    const drops = [];
+  
+    if (pseudoRandomGenerator.chance(table.potionChance)) {
+      drops.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
+    } else {
+      const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
+      drops.push(new LootItem(enemy.x, enemy.y, 'gold', goldAmount));
+    }
+  
+    if (pseudoRandomGenerator.chance(table.spellbookChance) && table.spellbooks.length > 0) {
+      const bookKind = pseudoRandomGenerator.pick(table.spellbooks);
+      drops.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
+    }
+  
+    return drops;
+  }
+  
+  /**
+   * Applies a collected LootItem to the player and returns floating text info.
+   * @param {import('./entities.js').Player} player
+   * @param {LootItem} item
+   * @returns {{ text: string, color: string }}
+   */
+  function collectLootItem(player, item) {
+    if (item.kind === 'potion') {
+      player.potions += item.amount;
+      return { text: `+${item.amount} Potion`, color: '#f87171' };
+    }
+  
+    if (item.kind.startsWith('spellbook_')) {
+      const spell = item.kind.replace('spellbook_', '');
+      const name = SPELLBOOK_NAMES[spell] || spell;
+      player.inventory.push({ kind: item.kind, spell: spell, name: name });
+      return { text: `+${name}`, color: '#38bdf8' };
+    }
+  
+    if (item.kind === 'equipment' && item.equipmentItem) {
+      player.inventory.push(item.equipmentItem);
+      return { text: `+${item.equipmentItem.name}`, color: '#a78bfa' };
+    }
+  
+    player.gold += item.amount;
+    return { text: `+${item.amount} Gold`, color: '#fbbf24' };
+  }
   exports.LootItem = LootItem;
+  exports.rollEnemyLoot = rollEnemyLoot;
+  exports.collectLootItem = collectLootItem;
   },
   'inventory.js': (exports, require) => {
   /**
@@ -1912,7 +2083,8 @@ const modules = {
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
   const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
-  const { LootItem } = require('loot_item.js');
+  const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -1970,6 +2142,8 @@ const modules = {
       this.novaEffects = [];
       /** @type {Record<string, HTMLImageElement>} */
       this.iconImages = {};
+      /** @type {PseudoRandomGenerator} */
+      this.lootRng = new PseudoRandomGenerator();
     }
   
     initialize() {
@@ -2243,12 +2417,14 @@ const modules = {
         },
         map: {
           seed: this.map.seed,
+          mapSeed: this.map.pseudoRandomGenerator.serialize(),
           tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
           rooms: this.map.rooms,
           stairsPos: this.map.stairsPos,
           torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
           objects: this.map.objects
         },
+        lootSeed: this.lootRng.serialize(),
         enemies: this.enemies.map((e) => ({
           x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
           damage: e.damage, speed: e.speed, xpValue: e.xpValue
@@ -2281,7 +2457,12 @@ const modules = {
         this.isGameOver = false;
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
-        this.map = new DungeonMap(MAP_COLS, MAP_ROWS, state.map.seed);
+        const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
+        this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+        if (state.map.mapSeed) {
+          this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+        }
+        this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
         this.map.tiles = state.map.tiles.map((row) =>
           row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
         );
@@ -2569,14 +2750,9 @@ const modules = {
         if (this.player.gainXp(enemy.xpValue)) {
           this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
         }
-        if (Math.random() < 0.35) {
-          this.loot.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
-        } else {
-          this.loot.push(new LootItem(enemy.x, enemy.y, 'gold', 5 + Math.floor(Math.random() * 12)));
-        }
-        if (enemy.kind === 'boss' || Math.random() < 0.25) {
-          const bookKind = Math.random() < 0.5 ? 'spellbook_fireball' : 'spellbook_frostnova';
-          this.loot.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
+        const drops = rollEnemyLoot(enemy, this.lootRng);
+        for (let i = 0; i < drops.length; i++) {
+          this.loot.push(drops[i]);
         }
         this.updateHUD();
       }
@@ -2757,18 +2933,8 @@ const modules = {
         const item = this.loot[i];
         item.bobTimer += dt * 4;
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
-          if (item.kind === 'potion') {
-            p.potions += item.amount;
-            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, '+1 Potion', '#f87171'));
-          } else if (item.kind.startsWith('spellbook_')) {
-            const spell = item.kind.replace('spellbook_', '');
-            const name = spell === 'fireball' ? 'Tome of Fireball' : 'Tome of Frost Nova';
-            p.inventory.push({ kind: item.kind, spell: spell, name: name });
-            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${name}`, '#38bdf8'));
-          } else {
-            p.gold += item.amount;
-            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${item.amount} Gold`, '#fbbf24'));
-          }
+          const feedback = collectLootItem(p, item);
+          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
           this.loot.splice(i, 1);
         }
       }
@@ -3652,18 +3818,41 @@ const modules = {
   exports.DRPGGame = DRPGGame;
   exports.game = game;
   },
-  'run_tests.js': (exports, require) => {
+  'test_utilities.js': (exports, require) => {
   /**
-   * DRPG — Automated Unit Test Suite (bundled into drpg_test.bundle.js)
+   * DRPG — Shared Test Utilities
    */
-  
-  const { game } = require('game.js');
   
   function assert(condition, message) {
     if (!condition) {
       throw new Error(`Assertion failed: ${message}`);
     }
   }
+  
+  function waitFrames(count) {
+    return new Promise((resolve) => {
+      let remaining = count;
+      function tick() {
+        remaining -= 1;
+        if (remaining <= 0) {
+          resolve();
+        } else {
+          requestAnimationFrame(tick);
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+  exports.assert = assert;
+  exports.waitFrames = waitFrames;
+  },
+  'game_tests.js': (exports, require) => {
+  /**
+   * DRPG — Game Integration Tests
+   */
+  
+  const { game } = require('game.js');
+  const { assert, waitFrames } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
     game.initialize();
@@ -3712,21 +3901,6 @@ const modules = {
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected door to open');
   }
   
-  function waitFrames(count) {
-    return new Promise((resolve) => {
-      let remaining = count;
-      function tick() {
-        remaining -= 1;
-        if (remaining <= 0) {
-          resolve();
-        } else {
-          requestAnimationFrame(tick);
-        }
-      }
-      requestAnimationFrame(tick);
-    });
-  }
-  
   async function testWalkCharacter() {
     game.initialize();
     game.startNewRun();
@@ -3747,36 +3921,125 @@ const modules = {
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
   }
   
-  async function runDRPGTests() {
+  async function runGameTests() {
     testStartingWithNoSpells();
     testLearnAndDuplicateSpellbook();
     testCycleActiveSpell();
     testDoorToggleAndLight();
     await testWalkCharacter();
+  }
+  
+  { runGameTests };
+  exports.runGameTests = runGameTests;
+  },
+  'pseudo_random_generator_tests.js': (exports, require) => {
+  /**
+   * DRPG — PseudoRandomGenerator Unit Tests
+   */
+  
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { assert } = require('test_utilities.js');
+  
+  function testPseudoRandomGenerator() {
+    const a = new PseudoRandomGenerator(42, 0x6D2B79F5);
+    const b = new PseudoRandomGenerator(42, 0x6D2B79F5);
+    for (let i = 0; i < 5; i++) {
+      const va = a.next();
+      const vb = b.next();
+      assert(va === vb, 'Expected identical sequence for identical seed and increment');
+      assert(va >= 0 && va < 1, 'Expected next() in [0, 1)');
+    }
+  
+    for (let i = 0; i < 20; i++) {
+      const n = a.int(5, 10);
+      assert(n >= 5 && n <= 10 && Number.isInteger(n), 'Expected int(5, 10) in [5, 10]');
+    }
+  
+    const saved = a.serialize();
+    const restored = PseudoRandomGenerator.deserialize(saved);
+    assert(a.next() === restored.next(), 'Expected deserialized PRNG to continue exact sequence');
+  }
+  
+  function runPseudoRandomGeneratorTests() {
+    testPseudoRandomGenerator();
+  }
+  exports.runPseudoRandomGeneratorTests = runPseudoRandomGeneratorTests;
+  },
+  'loot_tests.js': (exports, require) => {
+  /**
+   * DRPG — Loot Unit Tests
+   */
+  
+  const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { assert } = require('test_utilities.js');
+  
+  function testLootRollingAndCollection() {
+    let threw = false;
+    try {
+      rollEnemyLoot({ x: 0, y: 0, kind: 'goblin' }, null);
+    } catch (e) {
+      threw = true;
+    }
+    assert(threw, 'Expected rollEnemyLoot to throw when pseudoRandomGenerator is null');
+  
+    const rngA = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const rngB = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const dropsA = rollEnemyLoot({ x: 100, y: 200, kind: 'goblin' }, rngA);
+    const dropsB = rollEnemyLoot({ x: 100, y: 200, kind: 'goblin' }, rngB);
+    assert(dropsA.length === dropsB.length && dropsA.length >= 1, 'Expected deterministic drop count');
+    assert(dropsA[0].kind === dropsB[0].kind && dropsA[0].amount === dropsB[0].amount, 'Expected identical drops for identical PRNG state');
+  
+    const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'boss' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
+    assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
+  
+    const mockPlayer = { potions: 1, gold: 0, inventory: [] };
+    const potionMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'potion', 1));
+    assert(mockPlayer.potions === 2 && potionMsg.text === '+1 Potion', 'Expected potion pickup');
+  
+    const goldMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'gold', 10));
+    assert(mockPlayer.gold === 10 && goldMsg.text === '+10 Gold', 'Expected gold pickup');
+  
+    const bookMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'spellbook_fireball', 1));
+    assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
+  
+    const equipDrop = new LootItem(0, 0, 'equipment', 1);
+    equipDrop.equipmentItem = { name: 'Iron Sword', slot: 'weapon' };
+    const equipMsg = collectLootItem(mockPlayer, equipDrop);
+    assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
+  }
+  
+  function runLootTests() {
+    testLootRollingAndCollection();
+  }
+  exports.runLootTests = runLootTests;
+  },
+  'run_tests.js': (exports, require) => {
+  /**
+   * DRPG — Automated Unit Test Runner (bundled into drpg_test.bundle.js)
+   */
+  
+  const { runGameTests } = require('game_tests.js');
+  const { runPseudoRandomGeneratorTests } = require('pseudo_random_generator_tests.js');
+  const { runLootTests } = require('loot_tests.js');
+  
+  async function runDRPGTests() {
+    runPseudoRandomGeneratorTests();
+    runLootTests();
+    await runGameTests();
     return 'DRPG_TEST_PASS';
   }
   
   window.runDRPGTests = runDRPGTests;
   
   function installTestButton() {
-    if (document.getElementById('drpgRunTestsBtn')) {
+    if (!location.search.includes('test=auto')) {
       return;
     }
     const btn = document.createElement('button');
-    btn.id = 'drpgRunTestsBtn';
-    btn.textContent = 'Run DRPG Tests';
-    btn.style.position = 'fixed';
-    btn.style.top = '12px';
-    btn.style.right = '12px';
-    btn.style.zIndex = '9999';
-    btn.style.padding = '8px 14px';
-    btn.style.background = '#1e293b';
-    btn.style.color = '#f8fafc';
-    btn.style.border = '1px solid #475569';
-    btn.style.borderRadius = '6px';
-    btn.style.fontFamily = 'monospace';
-    btn.style.fontSize = '13px';
-    btn.style.cursor = 'pointer';
+    btn.id = 'runTestsBtn';
+    btn.textContent = 'Run Tests';
+    btn.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:9999;padding:8px 14px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;cursor:pointer;font:600 12px/1 system-ui,sans-serif;';
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       btn.textContent = 'Running Tests...';

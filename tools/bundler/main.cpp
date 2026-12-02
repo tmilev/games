@@ -44,11 +44,15 @@ std::string rewriteImportLine(const std::string& trimmed) {
 }
 
 std::string extractExportedIdentifier(const std::string& afterExport) {
-  // Expects: class Name..., function Name..., const Name = ..., let Name = ..., var Name = ...
+  // Expects: [async] function Name..., class Name..., const Name = ..., let Name = ..., var Name = ...
   std::istringstream iss(afterExport);
   std::string keyword;
   std::string name;
-  iss >> keyword >> name;
+  iss >> keyword;
+  if (keyword == "async") {
+    iss >> keyword;
+  }
+  iss >> name;
   size_t cut = name.find_first_of("({=;:");
   if (cut != std::string::npos) {
     name = name.substr(0, cut);

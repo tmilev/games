@@ -1,0 +1,46 @@
+/**
+ * DRPG — Loot Unit Tests
+ */
+
+import { LootItem, rollEnemyLoot, collectLootItem } from '../src/loot_item.js';
+import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
+import { assert } from './test_utilities.js';
+
+function testLootRollingAndCollection() {
+  let threw = false;
+  try {
+    rollEnemyLoot({ x: 0, y: 0, kind: 'goblin' }, null);
+  } catch (e) {
+    threw = true;
+  }
+  assert(threw, 'Expected rollEnemyLoot to throw when pseudoRandomGenerator is null');
+
+  const rngA = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+  const rngB = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+  const dropsA = rollEnemyLoot({ x: 100, y: 200, kind: 'goblin' }, rngA);
+  const dropsB = rollEnemyLoot({ x: 100, y: 200, kind: 'goblin' }, rngB);
+  assert(dropsA.length === dropsB.length && dropsA.length >= 1, 'Expected deterministic drop count');
+  assert(dropsA[0].kind === dropsB[0].kind && dropsA[0].amount === dropsB[0].amount, 'Expected identical drops for identical PRNG state');
+
+  const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'boss' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
+  assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
+
+  const mockPlayer = { potions: 1, gold: 0, inventory: [] };
+  const potionMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'potion', 1));
+  assert(mockPlayer.potions === 2 && potionMsg.text === '+1 Potion', 'Expected potion pickup');
+
+  const goldMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'gold', 10));
+  assert(mockPlayer.gold === 10 && goldMsg.text === '+10 Gold', 'Expected gold pickup');
+
+  const bookMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'spellbook_fireball', 1));
+  assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
+
+  const equipDrop = new LootItem(0, 0, 'equipment', 1);
+  equipDrop.equipmentItem = { name: 'Iron Sword', slot: 'weapon' };
+  const equipMsg = collectLootItem(mockPlayer, equipDrop);
+  assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
+}
+
+export function runLootTests() {
+  testLootRollingAndCollection();
+}

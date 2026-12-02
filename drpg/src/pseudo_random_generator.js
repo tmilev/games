@@ -1,0 +1,91 @@
+/**
+ * DRPG — Pseudorandom Number Generator
+ * Seedable Mulberry32 PRNG for deterministic or randomized gameplay rolls.
+ */
+
+export class PseudoRandomGenerator {
+  /**
+   * @param {number | null} [seed]
+   * @param {number | null} [increment]
+   */
+  constructor(seed, increment) {
+    if (seed === null || seed === undefined) {
+      this.state = (Date.now() ^ (Math.random() * 0x100000000)) >>> 0;
+    } else {
+      this.state = seed >>> 0;
+    }
+
+    if (increment === null || increment === undefined) {
+      this.increment = ((Date.now() ^ (Math.random() * 0x100000000)) | 1) >>> 0;
+    } else {
+      // Ensure odd increment to preserve full 2^32 period
+      this.increment = (increment | 1) >>> 0;
+    }
+  }
+
+  /**
+   * Returns a float in [0, 1).
+   * @returns {number}
+   */
+  next() {
+    this.state = (this.state + this.increment) >>> 0;
+    let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  /**
+   * Returns an integer in [min, max] inclusive.
+   * @param {number} min
+   * @param {number} max
+   * @returns {number}
+   */
+  int(min, max) {
+    return min + Math.floor(this.next() * (max - min + 1));
+  }
+
+  /**
+   * Returns true with the given probability in [0, 1].
+   * @param {number} probability
+   * @returns {boolean}
+   */
+  chance(probability) {
+    return this.next() < probability;
+  }
+
+  /**
+   * Picks a random element from a non-empty array.
+   * @template T
+   * @param {T[]} array
+   * @returns {T | undefined}
+   */
+  pick(array) {
+    if (!array || array.length === 0) {
+      return undefined;
+    }
+    return array[Math.floor(this.next() * array.length)];
+  }
+
+  /**
+   * Serializes the generator state and increment for savegames.
+   * @returns {{ state: number, increment: number }}
+   */
+  serialize() {
+    return {
+      state: this.state,
+      increment: this.increment
+    };
+  }
+
+  /**
+   * Restores a PseudoRandomGenerator from serialized data.
+   * @param {{ state?: number, increment?: number } | null} [data]
+   * @returns {PseudoRandomGenerator}
+   */
+  static deserialize(data) {
+    if (!data) {
+      return new PseudoRandomGenerator();
+    }
+    return new PseudoRandomGenerator(data.state, data.increment);
+  }
+}

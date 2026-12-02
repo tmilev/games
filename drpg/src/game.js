@@ -7,7 +7,8 @@ import { statsPanel } from './stats_panel.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, FloatingText } from './entities.js';
-import { LootItem } from './loot_item.js';
+import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
+import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -65,6 +66,8 @@ export class DRPGGame {
     this.novaEffects = [];
     /** @type {Record<string, HTMLImageElement>} */
     this.iconImages = {};
+    /** @type {PseudoRandomGenerator} */
+    this.lootRng = new PseudoRandomGenerator();
   }
 
   initialize() {
@@ -338,12 +341,14 @@ export class DRPGGame {
       },
       map: {
         seed: this.map.seed,
+        mapSeed: this.map.pseudoRandomGenerator.serialize(),
         tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
         rooms: this.map.rooms,
         stairsPos: this.map.stairsPos,
         torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
         objects: this.map.objects
       },
+      lootSeed: this.lootRng.serialize(),
       enemies: this.enemies.map((e) => ({
         x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
         damage: e.damage, speed: e.speed, xpValue: e.xpValue
@@ -376,7 +381,12 @@ export class DRPGGame {
       this.isGameOver = false;
       document.getElementById('gameOverOverlay').classList.add('hidden');
 
-      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, state.map.seed);
+      const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
+      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+      if (state.map.mapSeed) {
+        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+      }
+      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
       this.map.tiles = state.map.tiles.map((row) =>
         row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
       );
@@ -664,14 +674,9 @@ export class DRPGGame {
       if (this.player.gainXp(enemy.xpValue)) {
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
       }
-      if (Math.random() < 0.35) {
-        this.loot.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
-      } else {
-        this.loot.push(new LootItem(enemy.x, enemy.y, 'gold', 5 + Math.floor(Math.random() * 12)));
-      }
-      if (enemy.kind === 'boss' || Math.random() < 0.25) {
-        const bookKind = Math.random() < 0.5 ? 'spellbook_fireball' : 'spellbook_frostnova';
-        this.loot.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
+      const drops = rollEnemyLoot(enemy, this.lootRng);
+      for (let i = 0; i < drops.length; i++) {
+        this.loot.push(drops[i]);
       }
       this.updateHUD();
     }
@@ -852,18 +857,8 @@ export class DRPGGame {
       const item = this.loot[i];
       item.bobTimer += dt * 4;
       if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
-        if (item.kind === 'potion') {
-          p.potions += item.amount;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, '+1 Potion', '#f87171'));
-        } else if (item.kind.startsWith('spellbook_')) {
-          const spell = item.kind.replace('spellbook_', '');
-          const name = spell === 'fireball' ? 'Tome of Fireball' : 'Tome of Frost Nova';
-          p.inventory.push({ kind: item.kind, spell: spell, name: name });
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${name}`, '#38bdf8'));
-        } else {
-          p.gold += item.amount;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${item.amount} Gold`, '#fbbf24'));
-        }
+        const feedback = collectLootItem(p, item);
+        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
         this.loot.splice(i, 1);
       }
     }
