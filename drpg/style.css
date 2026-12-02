@@ -318,3 +318,63 @@ html, body {
   opacity: 1;
   transform: translateY(0);
 }
+
+.skill-slot.hidden {
+  display: none;
+}
+
+.inventory-card {
+  width: min(420px, 90vw);
+  text-align: left;
+}
+
+.inventory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.inventory-header h2 {
+  margin: 0;
+}
+
+.inventory-hint {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.inventory-item {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px;
+  cursor: context-menu;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inventory-item:hover {
+  border-color: #f59e0b;
+}
+
+.inventory-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.inventory-item-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}

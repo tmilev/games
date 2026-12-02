@@ -314,6 +314,22 @@ export class SpriteCache {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(21, 14, 3, 4);
     });
+
+    // Spellbook sprites (glowing tome with colored cover + gold clasp)
+    const drawSpellbook = (ctx, coverColor, trimColor) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(6, 7, 20, 20);
+      ctx.fillStyle = coverColor;
+      ctx.fillRect(6, 5, 20, 20);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(23, 7, 3, 16);
+      ctx.fillStyle = trimColor;
+      ctx.fillRect(9, 8, 11, 14);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(13, 12, 4, 6);
+    };
+    this.sprites.spellbook_fireball = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#b91c1c', '#ef4444'));
+    this.sprites.spellbook_frostnova = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#0369a1', '#38bdf8'));
   }
 
   get(name) {

@@ -1,11 +1,15 @@
 import { SpriteCache } from './sprites.js';
 import { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
 import { TILE_SIZE } from './room.js';
+import { Inventory } from './inventory.js';
+import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
-import { Player, Enemy, Projectile, LootItem, FloatingText } from './entities.js';
+import { Player, Enemy, Projectile, FloatingText } from './entities.js';
+import { LootItem } from './loot_item.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
+const TOWN_TELEPORT_COST = 100;
 
 export class DRPGGame {
   constructor() {
@@ -19,7 +23,7 @@ export class DRPGGame {
 
     this.floor = 0;
     this.returnFloor = 1;
-    this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
+    this.townTeleportCost = TOWN_TELEPORT_COST;
     this.keys = {};
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
@@ -33,6 +37,13 @@ export class DRPGGame {
     this.loot = [];
     this.floatingTexts = [];
     this.novaEffects = [];
+
+    if (this.floor !== 0 && USE_TEST_DUNGEON) {
+      buildTestDungeon(this.map, this.player, this.enemies, this.loot);
+      this.bakeTorchLights();
+      this.initMinimap();
+      return;
+    }
 
     this.bindUI();
     if (!this.loadGame()) {
@@ -72,9 +83,12 @@ export class DRPGGame {
       } else if (k === '1') {
         this.performCleave();
       } else if (k === '2') {
-        this.castFireball();
-      } else if (k === '3') {
-        this.castFrostNova();
+        this.castActiveSpell();
+      } else if (e.code === 'Tab') {
+        e.preventDefault();
+        this.cycleActiveSpell();
+      } else if (k === 'i') {
+        this.toggleInventory();
       } else if (k === 'q') {
         this.drinkPotion();
       } else if (k === 'c') {
@@ -141,8 +155,15 @@ export class DRPGGame {
     document.getElementById('townBtn').onclick = () => {
       this.teleportToTown();
     };
-    document.getElementById('saveBtn').onclick = () => {
-      this.saveGame();
+    const saveBtn = document.getElementById('saveBtn');
+    if (USE_TEST_DUNGEON) {
+      saveBtn.textContent = 'SAVE[TEST]';
+      saveBtn.style.background = '#b91c1c';
+      saveBtn.style.borderColor = '#ef4444';
+    }
+    saveBtn.onclick = () => {
+      this.saveGame(true);
+      saveBtn.blur();
     };
     const closeDoorsBtn = document.getElementById('closeDoorsBtn');
     if (closeDoorsBtn) {
@@ -160,11 +181,20 @@ export class DRPGGame {
     document.getElementById('skill1Btn').onclick = () => {
       this.performCleave();
     };
-    document.getElementById('skill2Btn').onclick = () => {
-      this.castFireball();
+    document.getElementById('spellBtn').onclick = () => {
+      this.castActiveSpell();
+      document.getElementById('spellBtn').blur();
     };
-    document.getElementById('skill3Btn').onclick = () => {
-      this.castFrostNova();
+    document.getElementById('cycleSpellBtn').onclick = () => {
+      this.cycleActiveSpell();
+      document.getElementById('cycleSpellBtn').blur();
+    };
+    document.getElementById('inventoryBtn').onclick = () => {
+      this.toggleInventory();
+      document.getElementById('inventoryBtn').blur();
+    };
+    document.getElementById('closeInventoryBtn').onclick = () => {
+      this.toggleInventory(false);
     };
     document.getElementById('potionBtn').onclick = () => {
       this.drinkPotion();
@@ -224,7 +254,11 @@ export class DRPGGame {
     }
   }
 
-  saveGame() {
+  saveGame(force = false) {
+    if (USE_TEST_DUNGEON && !force) {
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
+      return;
+    }
     const state = {
       floor: this.floor,
       player: {
@@ -239,7 +273,10 @@ export class DRPGGame {
         xpToNext: this.player.xpToNext,
         gold: this.player.gold,
         kills: this.player.kills,
-        potions: this.player.potions
+        potions: this.player.potions,
+        knownSpells: this.player.knownSpells,
+        activeSpell: this.player.activeSpell,
+        inventory: this.player.inventory
       },
       map: {
         seed: this.map.seed,
@@ -259,7 +296,8 @@ export class DRPGGame {
     };
     try {
       localStorage.setItem('drpg_save_v1', JSON.stringify(state));
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, 'Game Saved!', '#38bdf8'));
+      const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
     } catch (e) {
       // Ignore storage quota errors
     }
@@ -322,9 +360,9 @@ export class DRPGGame {
   }
 
   startNewRun() {
-    this.floor = 0;
+    this.floor = USE_TEST_DUNGEON ? 1 : 0;
     this.returnFloor = 1;
-    this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
+    this.townTeleportCost = TOWN_TELEPORT_COST;
     this.isGameOver = false;
     document.getElementById('gameOverOverlay').classList.add('hidden');
     this.player = new Player(0, 0);
@@ -374,6 +412,13 @@ export class DRPGGame {
     this.floatingTexts = [];
     this.novaEffects = [];
 
+    if (this.floor !== 0 && USE_TEST_DUNGEON) {
+      buildTestDungeon(this.map, this.player, this.enemies, this.loot);
+      this.bakeTorchLights();
+      this.initMinimap();
+      return;
+    }
+
     for (let i = 1; i < this.map.rooms.length; i++) {
       const room = this.map.rooms[i];
       const count = 2 + Math.floor(Math.random() * 3);
@@ -422,6 +467,65 @@ export class DRPGGame {
     }
     this.bakeTorchLights();
     this.initMinimap();
+  }
+
+  castActiveSpell() {
+    if (!this.player.activeSpell) {
+      return;
+    }
+    if (this.player.activeSpell === 'fireball') {
+      this.castFireball();
+    } else if (this.player.activeSpell === 'frostnova') {
+      this.castFrostNova();
+    }
+  }
+
+  cycleActiveSpell() {
+    if (this.player.knownSpells.length < 2) {
+      return;
+    }
+    const idx = this.player.knownSpells.indexOf(this.player.activeSpell);
+    const nextIdx = (idx + 1) % this.player.knownSpells.length;
+    this.player.activeSpell = this.player.knownSpells[nextIdx];
+    const label = this.player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Active: ${label}`, '#38bdf8'));
+    this.updateHUD();
+  }
+
+  toggleInventory(forceState = null) {
+    const inv = new Inventory(this.player.inventory);
+    inv.toggle(forceState, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+  }
+
+  renderInventory() {
+    const inv = new Inventory(this.player.inventory);
+    inv.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+  }
+
+  consumeInventoryItem(index) {
+    const item = this.player.inventory[index];
+    if (!item) {
+      return;
+    }
+    if (this.player.knownSpells.includes(item.spell)) {
+      const quips = [
+        'You already memorized that page-turner!',
+        'Reading it twice will not make it twice as strong!',
+        'Your brain is already full of that spell!'
+      ];
+      const msg = quips[Math.floor(Math.random() * quips.length)];
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, '#fbbf24'));
+      return;
+    }
+    this.player.knownSpells.push(item.spell);
+    if (!this.player.activeSpell) {
+      this.player.activeSpell = item.spell;
+    }
+    this.player.inventory.splice(index, 1);
+    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Learned ${label}!`, '#38bdf8'));
+    this.updateHUD();
+    this.renderInventory();
   }
 
   castFireball() {
@@ -502,6 +606,10 @@ export class DRPGGame {
         this.loot.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
       } else {
         this.loot.push(new LootItem(enemy.x, enemy.y, 'gold', 5 + Math.floor(Math.random() * 12)));
+      }
+      if (enemy.kind === 'boss' || Math.random() < 0.25) {
+        const bookKind = Math.random() < 0.5 ? 'spellbook_fireball' : 'spellbook_frostnova';
+        this.loot.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
       }
       this.updateHUD();
     }
@@ -685,6 +793,11 @@ export class DRPGGame {
         if (item.kind === 'potion') {
           p.potions += item.amount;
           this.floatingTexts.push(new FloatingText(p.x, p.y - 20, '+1 Potion', '#f87171'));
+        } else if (item.kind.startsWith('spellbook_')) {
+          const spell = item.kind.replace('spellbook_', '');
+          const name = spell === 'fireball' ? 'Tome of Fireball' : 'Tome of Frost Nova';
+          p.inventory.push({ kind: item.kind, spell: spell, name: name });
+          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${name}`, '#38bdf8'));
         } else {
           p.gold += item.amount;
           this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${item.amount} Gold`, '#fbbf24'));
@@ -724,6 +837,21 @@ export class DRPGGame {
     document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
     document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
     document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
+    document.getElementById('inventoryCount').textContent = `Bag (${p.inventory.length})`;
+
+    const spellBtn = document.getElementById('spellBtn');
+    const cycleBtn = document.getElementById('cycleSpellBtn');
+    if (p.knownSpells.length >= 1) {
+      spellBtn.classList.remove('hidden');
+      document.getElementById('spellName').textContent = p.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+    } else {
+      spellBtn.classList.add('hidden');
+    }
+    if (p.knownSpells.length >= 2) {
+      cycleBtn.classList.remove('hidden');
+    } else {
+      cycleBtn.classList.add('hidden');
+    }
 
     document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
     document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;

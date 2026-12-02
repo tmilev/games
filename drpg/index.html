@@ -48,13 +48,13 @@
             <span class="skill-key">1</span>
             <span class="skill-name">Cleave</span>
           </button>
-          <button id="skill2Btn" class="skill-slot" type="button" title="Right Click / 2: Fireball (15 MP)">
+          <button id="spellBtn" class="skill-slot hidden" type="button" title="Right Click / 2: Cast Active Spell">
             <span class="skill-key">2</span>
-            <span class="skill-name">Fireball</span>
+            <span id="spellName" class="skill-name">Spell</span>
           </button>
-          <button id="skill3Btn" class="skill-slot" type="button" title="3: Frost Nova (25 MP)">
-            <span class="skill-key">3</span>
-            <span class="skill-name">Frost Nova</span>
+          <button id="cycleSpellBtn" class="skill-slot hidden" type="button" title="Tab: Switch Active Spell">
+            <span class="skill-key">Tab</span>
+            <span class="skill-name">Next Spell</span>
           </button>
           <button id="potionBtn" class="skill-slot" type="button" title="Q: Drink Health Potion">
             <span class="skill-key">Q</span>
@@ -64,8 +64,12 @@
             <span class="skill-key">C</span>
             <span class="skill-name">Doors</span>
           </button>
+          <button id="inventoryBtn" class="skill-slot" type="button" title="I: Open Inventory">
+            <span class="skill-key">I</span>
+            <span id="inventoryCount" class="skill-name">Bag (0)</span>
+          </button>
         </div>
-        <div class="controls-hint">WASD / Click to Move • Space / Left Click: Sword Attack • 2: Fireball • 3: Frost Nova • Q: Potion</div>
+        <div class="controls-hint">WASD / Click: Move • Space / Left Click: Attack • 2 / Right Click: Spell • Tab: Switch Spell • Q: Potion • I: Bag</div>
       </div>
 
       <div class="orb-wrap">
@@ -74,6 +78,18 @@
           <span id="mpText" class="orb-text">60/60</span>
         </div>
         <span class="orb-label">MP</span>
+      </div>
+    </div>
+
+    <!-- Inventory Overlay -->
+    <div id="inventoryOverlay" class="overlay hidden">
+      <div class="overlay-card inventory-card">
+        <div class="inventory-header">
+          <h2>Inventory</h2>
+          <button id="closeInventoryBtn" class="hud-btn" type="button">Close (I)</button>
+        </div>
+        <p class="inventory-hint">Right-click a spellbook to read &amp; learn it.</p>
+        <div id="inventoryGrid" class="inventory-grid"></div>
       </div>
     </div>
 

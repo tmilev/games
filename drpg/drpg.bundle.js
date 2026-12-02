@@ -322,6 +322,22 @@ const modules = {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(21, 14, 3, 4);
       });
+  
+      // Spellbook sprites (glowing tome with colored cover + gold clasp)
+      const drawSpellbook = (ctx, coverColor, trimColor) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(6, 7, 20, 20);
+        ctx.fillStyle = coverColor;
+        ctx.fillRect(6, 5, 20, 20);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(23, 7, 3, 16);
+        ctx.fillStyle = trimColor;
+        ctx.fillRect(9, 8, 11, 14);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(13, 12, 4, 6);
+      };
+      this.sprites.spellbook_fireball = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#b91c1c', '#ef4444'));
+      this.sprites.spellbook_frostnova = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#0369a1', '#38bdf8'));
     }
   
     get(name) {
@@ -1050,6 +1066,9 @@ const modules = {
     constructor(x, y) {
       super(x, y, 16, 0);
       this.isPlayer = true;
+      this.knownSpells = [];
+      this.activeSpell = null;
+      this.inventory = [];
       this.maxHp = 100;
       this.hp = 100;
       this.maxMp = 60;
@@ -1130,16 +1149,6 @@ const modules = {
     }
   }
   
-  class LootItem {
-    constructor(x, y, kind, amount) {
-      this.x = x;
-      this.y = y;
-      this.kind = kind;
-      this.amount = amount;
-      this.bobTimer = Math.random() * Math.PI * 2;
-    }
-  }
-  
   class FloatingText {
     constructor(x, y, text, color) {
       this.x = x;
@@ -1153,18 +1162,164 @@ const modules = {
   exports.Player = Player;
   exports.Enemy = Enemy;
   exports.Projectile = Projectile;
-  exports.LootItem = LootItem;
   exports.FloatingText = FloatingText;
+  },
+  'loot_item.js': (exports, require) => {
+  /**
+   * DRPG — Items
+   * World loot items (gold, potions, spellbooks).
+   */
+  
+  class LootItem {
+    constructor(x, y, kind, amount) {
+      this.x = x;
+      this.y = y;
+      this.kind = kind;
+      this.amount = amount;
+      this.bobTimer = Math.random() * Math.PI * 2;
+    }
+  }
+  exports.LootItem = LootItem;
+  },
+  'inventory.js': (exports, require) => {
+  /**
+   * DRPG — Inventory
+   * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
+   */
+  
+  class Inventory {
+    constructor(items = []) {
+      this.items = items;
+    }
+  
+    add(item) {
+      this.items.push(item);
+    }
+  
+    removeAt(index) {
+      if (index < 0 || index >= this.items.length) {
+        return null;
+      }
+      return this.items.splice(index, 1)[0];
+    }
+  
+    toggle(forceState = null, knownSpells = [], onConsume = null) {
+      const overlay = document.getElementById('inventoryOverlay');
+      const shouldOpen = forceState !== null ? forceState : overlay.classList.contains('hidden');
+      if (shouldOpen) {
+        this.render(knownSpells, onConsume);
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+  
+    render(knownSpells = [], onConsume = null) {
+      const grid = document.getElementById('inventoryGrid');
+      grid.textContent = '';
+      if (this.items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'inventory-hint';
+        empty.textContent = 'Your bag is empty.';
+        grid.appendChild(empty);
+        return;
+      }
+      for (let i = 0; i < this.items.length; i++) {
+        const item = this.items[i];
+        const card = document.createElement('div');
+        card.className = 'inventory-item';
+        const title = document.createElement('div');
+        title.className = 'inventory-item-name';
+        title.textContent = item.name;
+        const sub = document.createElement('div');
+        sub.className = 'inventory-item-sub';
+        const known = knownSpells.includes(item.spell);
+        sub.textContent = known ? 'Already known' : 'Right-click to learn';
+        card.appendChild(title);
+        card.appendChild(sub);
+        if (onConsume) {
+          card.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            onConsume(i);
+          });
+        }
+        grid.appendChild(card);
+      }
+    }
+  }
+  exports.Inventory = Inventory;
+  },
+  'test_dungeon.js': (exports, require) => {
+  /**
+   * DRPG — Test Dungeon
+   * Sandbox level for testing doors, furniture, lighting, and spellbook drops.
+   * Enable via USE_TEST_DUNGEON = true or ?test=1 in the URL.
+   */
+  
+  const { Tile } = require('map.js');
+  const { Room, TILE_SIZE } = require('room.js');
+  const { TileObject } = require('tile_object.js');
+  const { Enemy } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
+  
+  const USE_TEST_DUNGEON = new URLSearchParams(
+    window.location.search
+  ).get('test') === '1';
+  
+  function buildTestDungeon(map, player, enemies, loot) {
+    for (let r = 0; r < map.rows; r++) {
+      for (let c = 0; c < map.cols; c++) {
+        map.tiles[r][c] = new Tile(1);
+      }
+    }
+    map.rooms = [];
+    map.torches = [];
+    map.objects = [];
+  
+    const r1 = new Room(50, 40, 10, 8);
+    const r2 = new Room(62, 40, 8, 8);
+    map.carveRoom(r1);
+    map.carveRoom(r2);
+    map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
+    map.rooms.push(r1, r2);
+  
+    // Torches
+    map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
+    map.torches.push({ x: (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
+    map.torches.push({ x: (r2.x + 3) * TILE_SIZE + TILE_SIZE / 2, y: r2.y * TILE_SIZE + 8 });
+  
+    // Bookshelf, table, chairs, and a closed door between rooms
+    map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+    map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
+    map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
+    map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
+  
+    map.stairsPos = r2.centerPixel();
+    player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
+    player.y = r1.cy * TILE_SIZE + TILE_SIZE / 2;
+    player.moveTarget = null;
+  
+    // Test spellbooks & enemies
+    loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
+    loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
+    enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+  }
+  exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
+  exports.buildTestDungeon = buildTestDungeon;
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
   const { TILE_SIZE } = require('room.js');
+  const { Inventory } = require('inventory.js');
+  const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
-  const { Player, Enemy, Projectile, LootItem, FloatingText } = require('entities.js');
+  const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
+  const TOWN_TELEPORT_COST = 100;
   
   class DRPGGame {
     constructor() {
@@ -1178,7 +1333,7 @@ const modules = {
   
       this.floor = 0;
       this.returnFloor = 1;
-      this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
+      this.townTeleportCost = TOWN_TELEPORT_COST;
       this.keys = {};
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
@@ -1192,6 +1347,13 @@ const modules = {
       this.loot = [];
       this.floatingTexts = [];
       this.novaEffects = [];
+  
+      if (this.floor !== 0 && USE_TEST_DUNGEON) {
+        buildTestDungeon(this.map, this.player, this.enemies, this.loot);
+        this.bakeTorchLights();
+        this.initMinimap();
+        return;
+      }
   
       this.bindUI();
       if (!this.loadGame()) {
@@ -1231,9 +1393,12 @@ const modules = {
         } else if (k === '1') {
           this.performCleave();
         } else if (k === '2') {
-          this.castFireball();
-        } else if (k === '3') {
-          this.castFrostNova();
+          this.castActiveSpell();
+        } else if (e.code === 'Tab') {
+          e.preventDefault();
+          this.cycleActiveSpell();
+        } else if (k === 'i') {
+          this.toggleInventory();
         } else if (k === 'q') {
           this.drinkPotion();
         } else if (k === 'c') {
@@ -1300,8 +1465,15 @@ const modules = {
       document.getElementById('townBtn').onclick = () => {
         this.teleportToTown();
       };
-      document.getElementById('saveBtn').onclick = () => {
-        this.saveGame();
+      const saveBtn = document.getElementById('saveBtn');
+      if (USE_TEST_DUNGEON) {
+        saveBtn.textContent = 'SAVE[TEST]';
+        saveBtn.style.background = '#b91c1c';
+        saveBtn.style.borderColor = '#ef4444';
+      }
+      saveBtn.onclick = () => {
+        this.saveGame(true);
+        saveBtn.blur();
       };
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
       if (closeDoorsBtn) {
@@ -1319,11 +1491,20 @@ const modules = {
       document.getElementById('skill1Btn').onclick = () => {
         this.performCleave();
       };
-      document.getElementById('skill2Btn').onclick = () => {
-        this.castFireball();
+      document.getElementById('spellBtn').onclick = () => {
+        this.castActiveSpell();
+        document.getElementById('spellBtn').blur();
       };
-      document.getElementById('skill3Btn').onclick = () => {
-        this.castFrostNova();
+      document.getElementById('cycleSpellBtn').onclick = () => {
+        this.cycleActiveSpell();
+        document.getElementById('cycleSpellBtn').blur();
+      };
+      document.getElementById('inventoryBtn').onclick = () => {
+        this.toggleInventory();
+        document.getElementById('inventoryBtn').blur();
+      };
+      document.getElementById('closeInventoryBtn').onclick = () => {
+        this.toggleInventory(false);
       };
       document.getElementById('potionBtn').onclick = () => {
         this.drinkPotion();
@@ -1383,7 +1564,11 @@ const modules = {
       }
     }
   
-    saveGame() {
+    saveGame(force = false) {
+      if (USE_TEST_DUNGEON && !force) {
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
+        return;
+      }
       const state = {
         floor: this.floor,
         player: {
@@ -1398,7 +1583,10 @@ const modules = {
           xpToNext: this.player.xpToNext,
           gold: this.player.gold,
           kills: this.player.kills,
-          potions: this.player.potions
+          potions: this.player.potions,
+          knownSpells: this.player.knownSpells,
+          activeSpell: this.player.activeSpell,
+          inventory: this.player.inventory
         },
         map: {
           seed: this.map.seed,
@@ -1418,7 +1606,8 @@ const modules = {
       };
       try {
         localStorage.setItem('drpg_save_v1', JSON.stringify(state));
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, 'Game Saved!', '#38bdf8'));
+        const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       } catch (e) {
         // Ignore storage quota errors
       }
@@ -1481,9 +1670,9 @@ const modules = {
     }
   
     startNewRun() {
-      this.floor = 0;
+      this.floor = USE_TEST_DUNGEON ? 1 : 0;
       this.returnFloor = 1;
-      this.townTeleportCost = 0; // Configurable cost in Gold to teleport to Town
+      this.townTeleportCost = TOWN_TELEPORT_COST;
       this.isGameOver = false;
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.player = new Player(0, 0);
@@ -1533,6 +1722,13 @@ const modules = {
       this.floatingTexts = [];
       this.novaEffects = [];
   
+      if (this.floor !== 0 && USE_TEST_DUNGEON) {
+        buildTestDungeon(this.map, this.player, this.enemies, this.loot);
+        this.bakeTorchLights();
+        this.initMinimap();
+        return;
+      }
+  
       for (let i = 1; i < this.map.rooms.length; i++) {
         const room = this.map.rooms[i];
         const count = 2 + Math.floor(Math.random() * 3);
@@ -1581,6 +1777,65 @@ const modules = {
       }
       this.bakeTorchLights();
       this.initMinimap();
+    }
+  
+    castActiveSpell() {
+      if (!this.player.activeSpell) {
+        return;
+      }
+      if (this.player.activeSpell === 'fireball') {
+        this.castFireball();
+      } else if (this.player.activeSpell === 'frostnova') {
+        this.castFrostNova();
+      }
+    }
+  
+    cycleActiveSpell() {
+      if (this.player.knownSpells.length < 2) {
+        return;
+      }
+      const idx = this.player.knownSpells.indexOf(this.player.activeSpell);
+      const nextIdx = (idx + 1) % this.player.knownSpells.length;
+      this.player.activeSpell = this.player.knownSpells[nextIdx];
+      const label = this.player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Active: ${label}`, '#38bdf8'));
+      this.updateHUD();
+    }
+  
+    toggleInventory(forceState = null) {
+      const inv = new Inventory(this.player.inventory);
+      inv.toggle(forceState, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    }
+  
+    renderInventory() {
+      const inv = new Inventory(this.player.inventory);
+      inv.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    }
+  
+    consumeInventoryItem(index) {
+      const item = this.player.inventory[index];
+      if (!item) {
+        return;
+      }
+      if (this.player.knownSpells.includes(item.spell)) {
+        const quips = [
+          'You already memorized that page-turner!',
+          'Reading it twice will not make it twice as strong!',
+          'Your brain is already full of that spell!'
+        ];
+        const msg = quips[Math.floor(Math.random() * quips.length)];
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, '#fbbf24'));
+        return;
+      }
+      this.player.knownSpells.push(item.spell);
+      if (!this.player.activeSpell) {
+        this.player.activeSpell = item.spell;
+      }
+      this.player.inventory.splice(index, 1);
+      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Learned ${label}!`, '#38bdf8'));
+      this.updateHUD();
+      this.renderInventory();
     }
   
     castFireball() {
@@ -1661,6 +1916,10 @@ const modules = {
           this.loot.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
         } else {
           this.loot.push(new LootItem(enemy.x, enemy.y, 'gold', 5 + Math.floor(Math.random() * 12)));
+        }
+        if (enemy.kind === 'boss' || Math.random() < 0.25) {
+          const bookKind = Math.random() < 0.5 ? 'spellbook_fireball' : 'spellbook_frostnova';
+          this.loot.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
         }
         this.updateHUD();
       }
@@ -1844,6 +2103,11 @@ const modules = {
           if (item.kind === 'potion') {
             p.potions += item.amount;
             this.floatingTexts.push(new FloatingText(p.x, p.y - 20, '+1 Potion', '#f87171'));
+          } else if (item.kind.startsWith('spellbook_')) {
+            const spell = item.kind.replace('spellbook_', '');
+            const name = spell === 'fireball' ? 'Tome of Fireball' : 'Tome of Frost Nova';
+            p.inventory.push({ kind: item.kind, spell: spell, name: name });
+            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${name}`, '#38bdf8'));
           } else {
             p.gold += item.amount;
             this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `+${item.amount} Gold`, '#fbbf24'));
@@ -1883,6 +2147,21 @@ const modules = {
       document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
       document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
       document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
+      document.getElementById('inventoryCount').textContent = `Bag (${p.inventory.length})`;
+  
+      const spellBtn = document.getElementById('spellBtn');
+      const cycleBtn = document.getElementById('cycleSpellBtn');
+      if (p.knownSpells.length >= 1) {
+        spellBtn.classList.remove('hidden');
+        document.getElementById('spellName').textContent = p.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+      } else {
+        spellBtn.classList.add('hidden');
+      }
+      if (p.knownSpells.length >= 2) {
+        cycleBtn.classList.remove('hidden');
+      } else {
+        cycleBtn.classList.add('hidden');
+      }
   
       document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
       document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;

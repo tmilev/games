@@ -137,6 +137,9 @@ export class Player extends Entity {
   constructor(x, y) {
     super(x, y, 16, 0);
     this.isPlayer = true;
+    this.knownSpells = [];
+    this.activeSpell = null;
+    this.inventory = [];
     this.maxHp = 100;
     this.hp = 100;
     this.maxMp = 60;
@@ -214,16 +217,6 @@ export class Projectile {
     this.color = color;
     this.radius = 7;
     this.life = 1.6;
-  }
-}
-
-export class LootItem {
-  constructor(x, y, kind, amount) {
-    this.x = x;
-    this.y = y;
-    this.kind = kind;
-    this.amount = amount;
-    this.bobTimer = Math.random() * Math.PI * 2;
   }
 }
 
