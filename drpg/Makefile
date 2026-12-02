@@ -1,5 +1,5 @@
 BUNDLER := ../tools/bundler/bin/bundler
-SRCS := src/sprites.js src/tile_object.js src/room.js src/map.js src/entities.js src/loot_item.js src/inventory.js src/control_panel.js src/stats_panel.js src/test_dungeon.js src/game.js
+SRCS := assets/ui/character_silhouette.png src/sprites.js src/tile_object.js src/room.js src/map.js src/entities.js src/loot_item.js src/inventory.js src/control_panel.js src/stats_panel.js src/test_dungeon.js src/game.js
 
 .PHONY: all clean test
 

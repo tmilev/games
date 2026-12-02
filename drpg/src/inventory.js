@@ -3,6 +3,8 @@
  * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
  */
 
+const silhouetteSrc = require('character_silhouette.png').default;
+
 class Inventory {
 
   constructor() {
@@ -19,6 +21,10 @@ class Inventory {
   bindUI() {
     if (this.isBound) {
       return;
+    }
+    const equipPlaceholder = document.querySelector('.equipment-placeholder');
+    if (equipPlaceholder) {
+      equipPlaceholder.style.backgroundImage = `url("${silhouetteSrc}")`;
     }
     const btn = document.getElementById('inventoryBtn');
     if (btn) {

@@ -5,6 +5,9 @@
 'use strict';
 
 const modules = {
+  'character_silhouette.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAC0CAYAAAATiCegAAAC8ElEQVR4nO3awY1TURBFwcmOCAiCXAgaMVsshKXBx91dJfX+692zsz8+AAAAAAAAAAAAAI779v3Hz/obOOJ3bP969beyxDPRiZEv9RXxiZCnfWV4QuQp/zM+EfJXr4hPhDz0yvhEyB8ESKaIT4R8KuMTIQKkVccnwMPq8ER4XB2dAI+roxPgcXV0Ajyujk6Ah9XBiZC3irB+CwJ1dAI8ro5OgMfV0QnwuDo6AfIWEdZvQKiOT4DH1fEJEP+Ipic+UgIkJz5y4iMnPt6C8MiJj7chOt6O2AAA3scrf9V41dVvyhPqWAR4XB2LAI+rYxHgcPXYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/e9JR6bAEdV8ciwOPqWAR4XB2LAI+rYxHgcXUsAjyujkWAx9WxCJCHXhWA0HhIgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgAAAAAAAAAAAi/0CNVm9A2rOBDUAAAAASUVORK5CYII=';
+  },
   'sprites.js': (exports, require) => {
   class SpriteCache {
     constructor() {
@@ -1187,6 +1190,8 @@ const modules = {
    * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
    */
   
+  const silhouetteSrc = require('character_silhouette.png').default;
+  
   class Inventory {
   
     constructor() {
@@ -1203,6 +1208,10 @@ const modules = {
     bindUI() {
       if (this.isBound) {
         return;
+      }
+      const equipPlaceholder = document.querySelector('.equipment-placeholder');
+      if (equipPlaceholder) {
+        equipPlaceholder.style.backgroundImage = `url("${silhouetteSrc}")`;
       }
       const btn = document.getElementById('inventoryBtn');
       if (btn) {
