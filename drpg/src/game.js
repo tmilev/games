@@ -2,6 +2,8 @@ import { SpriteCache } from './sprites.js';
 import { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { inventory } from './inventory.js';
+import { controlPanel } from './control_panel.js';
+import { statsPanel } from './stats_panel.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, FloatingText } from './entities.js';
@@ -209,14 +211,14 @@ export class DRPGGame {
     };
     const saveBtn = document.getElementById('saveBtn');
     if (USE_TEST_DUNGEON) {
-      saveBtn.textContent = 'SAVE[TEST]';
+      saveBtn.textContent = '💾 SAVE[TEST]';
       saveBtn.style.background = '#b91c1c';
       saveBtn.style.borderColor = '#ef4444';
     }
-    saveBtn.onclick = () => {
-      this.saveGame(true);
-      saveBtn.blur();
-    };
+    controlPanel.initialize({
+      onSave: () => this.saveGame(true),
+      onNewRun: () => this.startNewRun()
+    });
     const closeDoorsBtn = document.getElementById('closeDoorsBtn');
     if (closeDoorsBtn) {
       closeDoorsBtn.onclick = () => {
@@ -224,9 +226,6 @@ export class DRPGGame {
         closeDoorsBtn.blur();
       };
     }
-    document.getElementById('newRunBtn').onclick = () => {
-      this.startNewRun();
-    };
     document.getElementById('respawnBtn').onclick = () => {
       this.startNewRun();
     };
@@ -892,11 +891,13 @@ export class DRPGGame {
 
   updateHUD() {
     const p = this.player;
-    document.getElementById('floorBadge').textContent = this.floor === 0 ? 'Town' : `Floor ${this.floor}`;
+    statsPanel.update({
+      floor: this.floor,
+      level: p.level,
+      gold: p.gold,
+      kills: p.kills
+    });
     document.getElementById('townBtn').textContent = `Town (${this.townTeleportCost}g)`;
-    document.getElementById('levelBadge').textContent = `Lv ${p.level}`;
-    document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
-    document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
     document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
 

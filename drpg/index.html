@@ -12,19 +12,23 @@
 
     <!-- Top Bar -->
     <div class="top-bar">
-      <div class="title-group">
-        <span class="game-title">DRPG</span>
-        <a href="../index.html" class="back-link">← Back to Home</a>
+      <div class="left-group">
+        <div class="title-group">
+          <span class="game-title">DRPG</span>
+        </div>
+        <div class="stats-group">
+          <span id="floorBadge" class="stat-badge">Floor 1</span>
+          <span id="levelBadge" class="stat-badge">Lv 1</span>
+          <span id="goldBadge" class="stat-badge gold">Gold: 0</span>
+          <span id="killsBadge" class="stat-badge">Kills: 0</span>
+          <div id="townFlash" class="town-flash" aria-live="polite"></div>
+        </div>
       </div>
-      <div class="stats-group">
-        <span id="floorBadge" class="stat-badge">Floor 1</span>
-        <span id="levelBadge" class="stat-badge">Lv 1</span>
-        <span id="goldBadge" class="stat-badge gold">Gold: 0</span>
-        <span id="killsBadge" class="stat-badge">Kills: 0</span>
-        <button id="townBtn" class="hud-btn" type="button">Town</button>
-        <div id="townFlash" class="town-flash" aria-live="polite"></div>
-        <button id="saveBtn" class="hud-btn" type="button">Save</button>
-        <button id="newRunBtn" class="hud-btn" type="button">New Dungeon</button>
+      <div class="system-group">
+        <button id="saveBtn" class="hud-btn" type="button">💾 Save</button>
+        <button id="newRunBtn" class="hud-btn" type="button">⚔️ New</button>
+        <button id="helpBtn" class="hud-btn" type="button">❓ Help</button>
+        <a id="backHomeLink" href="../index.html" class="back-link">🚪 Save &amp; Close</a>
       </div>
     </div>
 
@@ -56,8 +60,11 @@
             <span class="skill-key">C</span>
             <span class="skill-name">Doors</span>
           </button>
+          <button id="townBtn" class="skill-slot" type="button" title="T: Teleport to Town">
+            <span class="skill-key">T</span>
+            <span class="skill-name">Town</span>
+          </button>
         </div>
-        <div class="controls-hint">WASD / Click: Move • Space / Left Click: Attack • 2 / Right Click: Spell • Tab: Switch Spell • Q: Potion • I: Inventory</div>
       </div>
 
       <div class="orb-wrap">
@@ -96,6 +103,25 @@
         <span class="skill-key">I</span>
         <span id="inventoryCount" class="skill-name">Inventory (0)</span>
       </button>
+    </div>
+
+    <!-- Help Overlay -->
+    <div id="helpOverlay" class="overlay hidden">
+      <div class="overlay-card help-card">
+        <div class="inventory-header">
+          <h2>Controls</h2>
+          <button id="closeHelpBtn" class="hud-btn" type="button">Close</button>
+        </div>
+        <ul class="help-list">
+          <li><strong>WASD / Click:</strong> Move</li>
+          <li><strong>Space / Left Click:</strong> Attack (Cleave)</li>
+          <li><strong>2 / Right Click:</strong> Cast Active Spell</li>
+          <li><strong>Tab:</strong> Switch Active Spell</li>
+          <li><strong>Q:</strong> Drink Health Potion</li>
+          <li><strong>C:</strong> Open / Close Nearby Doors</li>
+          <li><strong>I:</strong> Toggle Inventory</li>
+        </ul>
+      </div>
     </div>
 
     <!-- Game Over Overlay -->

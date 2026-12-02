@@ -1287,6 +1287,133 @@ const modules = {
   const inventory = new Inventory();
   exports.inventory = inventory;
   },
+  'control_panel.js': (exports, require) => {
+  /**
+   * DRPG — Control Panel
+   * Manages the top-right system buttons (Save, New Dungeon, Help) and Help overlay.
+   */
+  
+  class ControlPanel {
+    constructor() {
+      /** @type {(() => void) | null} */
+      this.onSave = null;
+      /** @type {(() => void) | null} */
+      this.onNewRun = null;
+      /** @type {boolean} */
+      this.isBound = false;
+    }
+  
+    /**
+     * @param {{ onSave?: () => void, onNewRun?: () => void }} callbacks
+     */
+    initialize(callbacks = {}) {
+      this.onSave = callbacks.onSave || null;
+      this.onNewRun = callbacks.onNewRun || null;
+      if (this.isBound) {
+        return;
+      }
+      this.isBound = true;
+  
+      const saveBtn = document.getElementById('saveBtn');
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          if (this.onSave) {
+            this.onSave();
+          }
+          saveBtn.blur();
+        };
+      }
+  
+      const newRunBtn = document.getElementById('newRunBtn');
+      if (newRunBtn) {
+        newRunBtn.onclick = () => {
+          if (this.onNewRun) {
+            this.onNewRun();
+          }
+          newRunBtn.blur();
+        };
+      }
+  
+      const helpBtn = document.getElementById('helpBtn');
+      const helpOverlay = document.getElementById('helpOverlay');
+      if (helpBtn && helpOverlay) {
+        helpBtn.onclick = () => {
+          helpOverlay.classList.toggle('hidden');
+          helpBtn.blur();
+        };
+      }
+  
+      const closeHelpBtn = document.getElementById('closeHelpBtn');
+      if (closeHelpBtn && helpOverlay) {
+        closeHelpBtn.onclick = () => {
+          helpOverlay.classList.add('hidden');
+        };
+      }
+  
+      const backHomeLink = document.getElementById('backHomeLink');
+      if (backHomeLink) {
+        backHomeLink.onclick = () => {
+          if (this.onSave) {
+            this.onSave();
+          }
+        };
+      }
+    }
+  }
+  
+  const controlPanel = new ControlPanel();
+  exports.controlPanel = controlPanel;
+  },
+  'stats_panel.js': (exports, require) => {
+  /**
+   * DRPG — Stats Panel
+   * Manages the top-left gameplay progress indicators (Floor, Level, Gold, Kills).
+   */
+  
+  class StatsPanel {
+    constructor() {
+      /** @type {HTMLElement|null} */
+      this.floorBadge = null;
+      /** @type {HTMLElement|null} */
+      this.levelBadge = null;
+      /** @type {HTMLElement|null} */
+      this.goldBadge = null;
+      /** @type {HTMLElement|null} */
+      this.killsBadge = null;
+    }
+  
+    initialize() {
+      this.floorBadge = document.getElementById('floorBadge');
+      this.levelBadge = document.getElementById('levelBadge');
+      this.goldBadge = document.getElementById('goldBadge');
+      this.killsBadge = document.getElementById('killsBadge');
+    }
+  
+    /**
+     * @param {{ floor: number, level: number, gold: number, kills: number }} stats
+     */
+    update(stats) {
+      if (!this.floorBadge) {
+        this.initialize();
+      }
+      if (this.floorBadge) {
+        this.floorBadge.textContent = stats.floor === 0 ? 'Town' : `Floor ${stats.floor}`;
+      }
+      if (this.levelBadge) {
+        this.levelBadge.textContent = `Lv ${stats.level}`;
+      }
+      if (this.goldBadge) {
+        this.goldBadge.textContent = `Gold: ${stats.gold}`;
+      }
+      if (this.killsBadge) {
+        this.killsBadge.textContent = `Kills: ${stats.kills}`;
+      }
+    }
+  }
+  
+  const statsPanel = new StatsPanel();
+  exports.statsPanel = statsPanel;
+  },
   'test_dungeon.js': (exports, require) => {
   /**
    * DRPG — Test Dungeon
@@ -1351,6 +1478,8 @@ const modules = {
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { inventory } = require('inventory.js');
+  const { controlPanel } = require('control_panel.js');
+  const { statsPanel } = require('stats_panel.js');
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
   const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
@@ -1558,14 +1687,14 @@ const modules = {
       };
       const saveBtn = document.getElementById('saveBtn');
       if (USE_TEST_DUNGEON) {
-        saveBtn.textContent = 'SAVE[TEST]';
+        saveBtn.textContent = '💾 SAVE[TEST]';
         saveBtn.style.background = '#b91c1c';
         saveBtn.style.borderColor = '#ef4444';
       }
-      saveBtn.onclick = () => {
-        this.saveGame(true);
-        saveBtn.blur();
-      };
+      controlPanel.initialize({
+        onSave: () => this.saveGame(true),
+        onNewRun: () => this.startNewRun()
+      });
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
       if (closeDoorsBtn) {
         closeDoorsBtn.onclick = () => {
@@ -1573,9 +1702,6 @@ const modules = {
           closeDoorsBtn.blur();
         };
       }
-      document.getElementById('newRunBtn').onclick = () => {
-        this.startNewRun();
-      };
       document.getElementById('respawnBtn').onclick = () => {
         this.startNewRun();
       };
@@ -2241,11 +2367,13 @@ const modules = {
   
     updateHUD() {
       const p = this.player;
-      document.getElementById('floorBadge').textContent = this.floor === 0 ? 'Town' : `Floor ${this.floor}`;
+      statsPanel.update({
+        floor: this.floor,
+        level: p.level,
+        gold: p.gold,
+        kills: p.kills
+      });
       document.getElementById('townBtn').textContent = `Town (${this.townTeleportCost}g)`;
-      document.getElementById('levelBadge').textContent = `Lv ${p.level}`;
-      document.getElementById('goldBadge').textContent = `Gold: ${p.gold}`;
-      document.getElementById('killsBadge').textContent = `Kills: ${p.kills}`;
       document.getElementById('potionCount').textContent = `Potions: ${p.potions}`;
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
   

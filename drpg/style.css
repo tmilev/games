@@ -440,3 +440,36 @@ html, body {
   font-size: 11px;
   color: #94a3b8;
 }
+
+.system-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px solid #334155;
+  pointer-events: auto;
+}
+
+.left-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hud-btn,
+.back-link {
+  cursor: pointer;
+}
+
+.help-card {
+  width: min(360px, 90vw);
+  text-align: left;
+}
+
+.help-list {
+  margin: 8px 0 0 0;
+  padding-left: 18px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.7;
+}
