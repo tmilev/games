@@ -6,7 +6,7 @@ SRCS := src/sprites.js src/tile_object.js src/room.js src/map.js src/entities.js
 all: drpg.bundle.js
 
 test: drpg_test.bundle.js
-	../tools/chromedriver/bin/chromedriver_cli --console --async --eval "window.runDRPGTests()"
+	./tests/run_tests.sh
 
 $(BUNDLER):
 	$(MAKE) -C ../tools/bundler

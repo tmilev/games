@@ -1301,6 +1301,7 @@ const modules = {
   
     // Test spellbooks & enemies
     loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
+    loot.push(new LootItem(player.x - 48, player.y - 32, 'spellbook_fireball', 1));
     loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
     enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
   }
@@ -1564,7 +1565,22 @@ const modules = {
       }
     }
   
+    getSaveKey() {
+      const testMode = new URLSearchParams(window.location.search).get('test');
+      if (testMode === 'auto') {
+        return null;
+      }
+      if (testMode === 'manual') {
+        return 'drpg_save_manual_v1';
+      }
+      return 'drpg_save_v1';
+    }
+  
     saveGame(force = false) {
+      const saveKey = this.getSaveKey();
+      if (!saveKey) {
+        return;
+      }
       if (USE_TEST_DUNGEON && !force) {
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
         return;
@@ -1605,7 +1621,7 @@ const modules = {
         }))
       };
       try {
-        localStorage.setItem('drpg_save_v1', JSON.stringify(state));
+        localStorage.setItem(saveKey, JSON.stringify(state));
         const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       } catch (e) {
@@ -1614,8 +1630,12 @@ const modules = {
     }
   
     loadGame() {
+      const saveKey = this.getSaveKey();
+      if (!saveKey) {
+        return false;
+      }
       try {
-        const raw = localStorage.getItem('drpg_save_v1');
+        const raw = localStorage.getItem(saveKey);
         if (!raw) {
           return false;
         }

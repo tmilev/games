@@ -254,7 +254,22 @@ export class DRPGGame {
     }
   }
 
+  getSaveKey() {
+    const testMode = new URLSearchParams(window.location.search).get('test');
+    if (testMode === 'auto') {
+      return null;
+    }
+    if (testMode === 'manual') {
+      return 'drpg_save_manual_v1';
+    }
+    return 'drpg_save_v1';
+  }
+
   saveGame(force = false) {
+    const saveKey = this.getSaveKey();
+    if (!saveKey) {
+      return;
+    }
     if (USE_TEST_DUNGEON && !force) {
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
       return;
@@ -295,7 +310,7 @@ export class DRPGGame {
       }))
     };
     try {
-      localStorage.setItem('drpg_save_v1', JSON.stringify(state));
+      localStorage.setItem(saveKey, JSON.stringify(state));
       const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
     } catch (e) {
@@ -304,8 +319,12 @@ export class DRPGGame {
   }
 
   loadGame() {
+    const saveKey = this.getSaveKey();
+    if (!saveKey) {
+      return false;
+    }
     try {
-      const raw = localStorage.getItem('drpg_save_v1');
+      const raw = localStorage.getItem(saveKey);
       if (!raw) {
         return false;
       }

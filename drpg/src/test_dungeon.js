@@ -49,6 +49,7 @@ export function buildTestDungeon(map, player, enemies, loot) {
 
   // Test spellbooks & enemies
   loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
+  loot.push(new LootItem(player.x - 48, player.y - 32, 'spellbook_fireball', 1));
   loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
   enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
 }
