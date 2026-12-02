@@ -3,13 +3,20 @@
 # and enable remote debugging on port 9222 for DevTools and agent automation.
 #
 # Usage:
-#   ./.agents/scripts/launch_chrome.sh [URL] [PORT]
+#   ./.agents/scripts/launch_chrome.sh [--background|-b] [URL] [PORT]
 # Examples:
 #   ./.agents/scripts/launch_chrome.sh
-#   ./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/spider/index.html"
+#   ./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/drpg/index.html"
+#   ./.agents/scripts/launch_chrome.sh --background "https://localhost:8166/public_html/games/spider/index.html"
 #   ./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/index.html" 9222
 
 set -euo pipefail
+
+BACKGROUND=0
+if [ "${1:-}" = "--background" ] || [ "${1:-}" = "-b" ]; then
+  BACKGROUND=1
+  shift
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -62,13 +69,24 @@ echo "  Debug Port:   ${DEBUG_PORT}"
 echo "  URL:          ${TARGET_URL}"
 echo ""
 
-# Launch Chrome in background with remote debugging
-"${CHROME_BIN}" \
-  --remote-debugging-port="${DEBUG_PORT}" \
-  --user-data-dir="${PROFILE_DIR}" \
-  --no-first-run \
-  --no-default-browser-check \
-  "${TARGET_URL}" >/dev/null 2>&1 &
+if [ "${BACKGROUND}" -eq 1 ]; then
+  # Launch Chrome in background with remote debugging
+  "${CHROME_BIN}" \
+    --remote-debugging-port="${DEBUG_PORT}" \
+    --user-data-dir="${PROFILE_DIR}" \
+    --no-first-run \
+    --no-default-browser-check \
+    "${TARGET_URL}" >/dev/null 2>&1 &
 
-echo "✅ Chrome launched in background (PID: $!)."
-echo "  DevTools debugging interface available at: http://localhost:${DEBUG_PORT}"
+  echo "✅ Chrome launched in background (PID: $!)."
+  echo "  DevTools debugging interface available at: http://localhost:${DEBUG_PORT}"
+else
+  echo "✅ Launching Chrome in foreground..."
+  echo "  DevTools debugging interface available at: http://localhost:${DEBUG_PORT}"
+  exec "${CHROME_BIN}" \
+    --remote-debugging-port="${DEBUG_PORT}" \
+    --user-data-dir="${PROFILE_DIR}" \
+    --no-first-run \
+    --no-default-browser-check \
+    "${TARGET_URL}"
+fi
