@@ -1658,6 +1658,10 @@ export class DRPGGame {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => {
+    new DRPGGame();
+  });
+} else {
   new DRPGGame();
-});
+}
