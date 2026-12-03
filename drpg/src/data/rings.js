@@ -28,7 +28,7 @@ export const RINGS = [
     icon: 'ring_sapphire.png',
     rarity: 'magic',
     minFloor: 2,
-    stats: { attack: 0, defense: 1, maxHp: 0, maxMp: 25, critChance: 0.02 }
+    stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
   },
   {
     id: 'iron_signet',
@@ -37,7 +37,7 @@ export const RINGS = [
     icon: 'ring_iron_signet.png',
     rarity: 'magic',
     minFloor: 3,
-    stats: { attack: 2, defense: 3, maxHp: 20, maxMp: 0, critChance: 0 }
+    stats: { attack: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
   },
   {
     id: 'ring_of_embers',
@@ -46,6 +46,6 @@ export const RINGS = [
     icon: 'ring_of_embers.png',
     rarity: 'unique',
     minFloor: 4,
-    stats: { attack: 5, defense: 2, maxHp: 20, maxMp: 20, critChance: 0.07 }
+    stats: { attack: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
   }
 ];

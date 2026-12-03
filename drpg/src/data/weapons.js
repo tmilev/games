@@ -19,7 +19,7 @@ export const WEAPONS = [
     icon: 'weapon_iron_sword.png',
     rarity: 'common',
     minFloor: 1,
-    stats: { attack: 6, defense: 1, maxHp: 0, maxMp: 0, critChance: 0.03 }
+    stats: { attack: 6, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
   },
   {
     id: 'oak_staff',
@@ -46,6 +46,6 @@ export const WEAPONS = [
     icon: 'weapon_sunblade.png',
     rarity: 'unique',
     minFloor: 4,
-    stats: { attack: 16, defense: 2, maxHp: 15, maxMp: 15, critChance: 0.1 }
+    stats: { attack: 16, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
   }
 ];

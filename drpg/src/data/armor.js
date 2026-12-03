@@ -10,7 +10,7 @@ export const ARMOR = [
     icon: 'armor_padded_tunic.png',
     rarity: 'common',
     minFloor: 1,
-    stats: { attack: 0, defense: 2, maxHp: 10, maxMp: 0, critChance: 0 }
+    stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
   },
   {
     id: 'leather_jerkin',
@@ -19,7 +19,7 @@ export const ARMOR = [
     icon: 'armor_leather_jerkin.png',
     rarity: 'common',
     minFloor: 1,
-    stats: { attack: 0, defense: 4, maxHp: 15, maxMp: 0, critChance: 0.02 }
+    stats: { attack: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
   },
   {
     id: 'apprentice_robe',
@@ -28,7 +28,7 @@ export const ARMOR = [
     icon: 'armor_apprentice_robe.png',
     rarity: 'magic',
     minFloor: 2,
-    stats: { attack: 0, defense: 3, maxHp: 10, maxMp: 25, critChance: 0 }
+    stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
   },
   {
     id: 'chainmail',
@@ -37,7 +37,7 @@ export const ARMOR = [
     icon: 'armor_chainmail.png',
     rarity: 'magic',
     minFloor: 3,
-    stats: { attack: 0, defense: 7, maxHp: 25, maxMp: 0, critChance: 0 }
+    stats: { attack: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
   },
   {
     id: 'obsidian_plate',
@@ -46,6 +46,6 @@ export const ARMOR = [
     icon: 'armor_obsidian_plate.png',
     rarity: 'unique',
     minFloor: 4,
-    stats: { attack: 2, defense: 12, maxHp: 45, maxMp: 0, critChance: 0 }
+    stats: { attack: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
   }
 ];

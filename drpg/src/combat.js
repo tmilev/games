@@ -50,9 +50,10 @@ export function computeDamage(attacker, attackPower, defender, options = {}) {
   const critMultiplier = options.critMultiplier || 1.75;
   const isCrit = canCrit && Math.random() < attackStats.critChance;
 
+  // attackPower = skill/swing power; attackStats.attack = gear + hero attack
   const raw = attackPower + attackStats.attack;
   const scaled = isCrit ? raw * critMultiplier : raw;
-  const mitigated = Math.max(1, Math.round(scaled - defenseStats.defense * 0.5));
+  const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
 
   return { damage: mitigated, isCrit };
 }

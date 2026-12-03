@@ -57,7 +57,7 @@ const modules = {
       icon: 'weapon_iron_sword.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 6, defense: 1, maxHp: 0, maxMp: 0, critChance: 0.03 }
+      stats: { attack: 6, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
       id: 'oak_staff',
@@ -84,7 +84,7 @@ const modules = {
       icon: 'weapon_sunblade.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 16, defense: 2, maxHp: 15, maxMp: 15, critChance: 0.1 }
+      stats: { attack: 16, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
     }
   ];
   exports.WEAPONS = WEAPONS;
@@ -102,7 +102,7 @@ const modules = {
       icon: 'armor_padded_tunic.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 2, maxHp: 10, maxMp: 0, critChance: 0 }
+      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
       id: 'leather_jerkin',
@@ -111,7 +111,7 @@ const modules = {
       icon: 'armor_leather_jerkin.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 4, maxHp: 15, maxMp: 0, critChance: 0.02 }
+      stats: { attack: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
       id: 'apprentice_robe',
@@ -120,7 +120,7 @@ const modules = {
       icon: 'armor_apprentice_robe.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 0, defense: 3, maxHp: 10, maxMp: 25, critChance: 0 }
+      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
     },
     {
       id: 'chainmail',
@@ -129,7 +129,7 @@ const modules = {
       icon: 'armor_chainmail.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 0, defense: 7, maxHp: 25, maxMp: 0, critChance: 0 }
+      stats: { attack: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
     },
     {
       id: 'obsidian_plate',
@@ -138,7 +138,7 @@ const modules = {
       icon: 'armor_obsidian_plate.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 2, defense: 12, maxHp: 45, maxMp: 0, critChance: 0 }
+      stats: { attack: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
     }
   ];
   exports.ARMOR = ARMOR;
@@ -174,7 +174,7 @@ const modules = {
       icon: 'ring_sapphire.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 0, defense: 1, maxHp: 0, maxMp: 25, critChance: 0.02 }
+      stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
     },
     {
       id: 'iron_signet',
@@ -183,7 +183,7 @@ const modules = {
       icon: 'ring_iron_signet.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 2, defense: 3, maxHp: 20, maxMp: 0, critChance: 0 }
+      stats: { attack: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
     },
     {
       id: 'ring_of_embers',
@@ -192,7 +192,7 @@ const modules = {
       icon: 'ring_of_embers.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 5, defense: 2, maxHp: 20, maxMp: 20, critChance: 0.07 }
+      stats: { attack: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
     }
   ];
   exports.RINGS = RINGS;
@@ -210,7 +210,7 @@ const modules = {
       icon: 'amulet_bone_charm.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
+      stats: { attack: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
       id: 'silver_locket',
@@ -219,7 +219,7 @@ const modules = {
       icon: 'amulet_silver_locket.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 15, critChance: 0 }
+      stats: { attack: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
     },
     {
       id: 'jade_pendant',
@@ -228,7 +228,7 @@ const modules = {
       icon: 'amulet_jade_pendant.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 1, defense: 2, maxHp: 25, maxMp: 10, critChance: 0 }
+      stats: { attack: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
     },
     {
       id: 'arcane_talisman',
@@ -237,7 +237,7 @@ const modules = {
       icon: 'amulet_arcane_talisman.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 2, defense: 1, maxHp: 0, maxMp: 40, critChance: 0.05 }
+      stats: { attack: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
     },
     {
       id: 'heart_of_the_deep',
@@ -246,7 +246,7 @@ const modules = {
       icon: 'amulet_heart_of_the_deep.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 4, defense: 4, maxHp: 40, maxMp: 30, critChance: 0.06 }
+      stats: { attack: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
     }
   ];
   exports.AMULETS = AMULETS;
@@ -1858,9 +1858,10 @@ const modules = {
     const critMultiplier = options.critMultiplier || 1.75;
     const isCrit = canCrit && Math.random() < attackStats.critChance;
   
+    // attackPower = skill/swing power; attackStats.attack = gear + hero attack
     const raw = attackPower + attackStats.attack;
     const scaled = isCrit ? raw * critMultiplier : raw;
-    const mitigated = Math.max(1, Math.round(scaled - defenseStats.defense * 0.5));
+    const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
   
     return { damage: mitigated, isCrit };
   }
