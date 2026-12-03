@@ -88,23 +88,7 @@ export class DRPGGame {
       this.lightCanvas = document.createElement('canvas');
       this.lightCtx = this.lightCanvas.getContext('2d');
       this.sprites = new SpriteCache();
-      for (const config of Object.values(ENEMY_TYPES)) {
-        if (!config.sprites) {
-          continue;
-        }
-        const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
-        for (let i = 0; i < keys.length; i++) {
-          const key = keys[i];
-          const src = config.sprites[key] || config.sprites.idle;
-          if (!src) {
-            continue;
-          }
-          const img = new Image();
-          img.src = `assets/enemies/${src}`;
-          const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-          this.sprites.sprites[spriteKey] = img;
-        }
-      }
+      this.registerEnemySprites();
     }
 
     this.floor = 0;
@@ -150,6 +134,48 @@ export class DRPGGame {
     this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
     this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
     this.ctx.imageSmoothingEnabled = false;
+  }
+
+  registerEnemySprites() {
+    for (const config of Object.values(ENEMY_TYPES)) {
+      this.registerEnemySpriteSet(config);
+    }
+  }
+
+  registerEnemySpriteSet(config) {
+    if (config.sprites) {
+      this.loadEnemySpritesFromFiles(config);
+      return;
+    }
+    if (config.spriteBase) {
+      this.aliasEnemySpritesFromBase(config);
+    }
+  }
+
+  loadEnemySpritesFromFiles(config) {
+    const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const src = config.sprites[key] || config.sprites.idle;
+      if (!src) {
+        continue;
+      }
+      const img = new Image();
+      img.src = `assets/enemies/${src}`;
+      const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+      this.sprites.sprites[spriteKey] = img;
+    }
+  }
+
+  aliasEnemySpritesFromBase(config) {
+    const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2'];
+    for (let i = 0; i < keys.length; i++) {
+      const suffix = keys[i];
+      const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
+      if (baseSprite) {
+        this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
+      }
+    }
   }
 
   bindUI() {
@@ -567,13 +593,15 @@ export class DRPGGame {
       return;
     }
 
+    const pool = Object.values(ENEMY_TYPES)
+      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floor)
+      .map((c) => c.kind);
     for (let i = 1; i < this.map.rooms.length; i++) {
       const room = this.map.rooms[i];
       const count = 2 + Math.floor(Math.random() * 3);
       for (let j = 0; j < count; j++) {
         const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
         const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-        const pool = ['skeleton', 'goblin', 'archer'];
         const kind = (i === this.map.rooms.length - 1 && j === 0)
           ? 'boss'
           : pool[Math.floor(Math.random() * pool.length)];
@@ -1185,13 +1213,16 @@ export class DRPGGame {
     document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
   }
 
-  drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false) {
+  drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
     const img = this.sprites.get(spriteName);
     if (!img) {
       return;
     }
     const ctx = this.ctx;
     ctx.save();
+    if (filter) {
+      ctx.filter = filter;
+    }
     ctx.translate(x, y);
     if (isRotated) {
       ctx.rotate(angleOrFacing);
@@ -1866,7 +1897,8 @@ export class DRPGGame {
         sway = Math.sin(e.walkTimer) * 0.08;
       }
       const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
-      this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true);
+      const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
+      this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
     }
 
     // Player (pure top-down rotated along moveAngle with attack & walk animation)

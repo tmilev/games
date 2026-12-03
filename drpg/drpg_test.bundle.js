@@ -361,9 +361,11 @@ const modules = {
    * @typedef {Object} HeroQuote
    * @property {string} [text] - Single quote text.
    * @property {string[]} [texts] - Pool of random quote texts.
-   * @property {number} offsetX - Horizontal offset relative to player.x.
-   * @property {number} offsetY - Vertical offset relative to player.y.
+   * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
+   * @property {number} [offsetY] - Optional vertical offset relative to player.y (default -28).
    * @property {string} color - Floating text CSS color.
+   * @property {number} [cooldownMs] - Optional minimum ms between triggers.
+   * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
    */
   
   /** @type {Object<string, HeroQuote>} */
@@ -372,7 +374,8 @@ const modules = {
       text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
       offsetX: 0,
       offsetY: -28,
-      color: '#f472b6'
+      color: '#f472b6',
+      cooldownMs: 500
     },
     WELCOME_TO_TOWN: {
       text: 'Welcome to Town!',
@@ -404,6 +407,8 @@ const modules = {
       offsetX: 0,
       offsetY: -24,
       color: '#f87171',
+      cooldownMs: 2000,
+      requireMoveToRepeat: true,
       texts: [
         'Inventory full! My backpack is about to explode!',
         'Not enough pockets! Do I look like a pack mule?',
@@ -436,6 +441,9 @@ const modules = {
    * @property {number} baseDamage
    * @property {number} speed
    * @property {number} xpValue
+   * @property {number} [minFloor]
+   * @property {string} [spriteBase]
+   * @property {string} [spriteFilter]
    * @property {number} [attackRange]
    * @property {number} [projectileSpeed]
    * @property {string} [projectileColor]
@@ -489,6 +497,72 @@ const modules = {
         atk1: 'archer_atk1.png',
         atk2: 'archer_atk2.png'
       }
+    },
+    goblin_brute: {
+      kind: 'goblin_brute',
+      spriteBase: 'goblin',
+      spriteFilter: 'hue-rotate(300deg) saturate(1.5)',
+      attackType: 'melee',
+      minFloor: 2,
+      radius: 15,
+      baseHp: 65,
+      baseDamage: 14,
+      speed: 120,
+      xpValue: 30
+    },
+    skeleton_knight: {
+      kind: 'skeleton_knight',
+      spriteBase: 'skeleton',
+      spriteFilter: 'hue-rotate(190deg) brightness(0.9)',
+      attackType: 'melee',
+      minFloor: 2,
+      radius: 14,
+      baseHp: 85,
+      baseDamage: 16,
+      speed: 100,
+      xpValue: 35
+    },
+    dark_archer: {
+      kind: 'dark_archer',
+      spriteBase: 'archer',
+      spriteFilter: 'hue-rotate(250deg) saturate(1.4)',
+      attackType: 'ranged',
+      minFloor: 2,
+      radius: 13,
+      baseHp: 55,
+      baseDamage: 15,
+      speed: 105,
+      xpValue: 32,
+      attackRange: 240,
+      projectileSpeed: 320,
+      projectileColor: '#ef4444'
+    },
+    orc_berserker: {
+      kind: 'orc_berserker',
+      spriteBase: 'goblin',
+      spriteFilter: 'hue-rotate(330deg) saturate(1.8) brightness(0.85)',
+      attackType: 'melee',
+      minFloor: 3,
+      radius: 16,
+      baseHp: 110,
+      baseDamage: 22,
+      speed: 125,
+      xpValue: 45
+    },
+    bone_mage: {
+      kind: 'bone_mage',
+      spriteBase: 'archer',
+      spriteFilter: 'hue-rotate(170deg) saturate(1.6)',
+      attackType: 'ranged',
+      minFloor: 3,
+      radius: 14,
+      baseHp: 75,
+      baseDamage: 20,
+      speed: 95,
+      xpValue: 42,
+      attackRange: 250,
+      projectileSpeed: 300,
+      projectileColor: '#a855f7'
     }
   };
   exports.ENEMY_TYPES = ENEMY_TYPES;
@@ -1917,7 +1991,8 @@ const modules = {
     const isCrit = canCrit && Math.random() < attackStats.critChance;
   
     // attackPower = skill/swing power; attackStats.attack = gear + hero attack
-    const raw = attackPower + attackStats.attack;
+    const levelBonus = ((attacker.level || 1) - 1) * 6;
+    const raw = attackPower + attackStats.attack + levelBonus;
     const scaled = isCrit ? raw * critMultiplier : raw;
     const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
   
@@ -2195,20 +2270,41 @@ const modules = {
     createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
       const card = document.createElement('div');
       card.className = 'inventory-item';
+      const info = document.createElement('div');
+      info.className = 'inventory-item-info';
+      info.style.cssText = 'display:flex;align-items:center;gap:6px;';
       const title = document.createElement('div');
       title.className = 'inventory-item-name';
       title.textContent = item.name;
-      const sub = document.createElement('div');
-      sub.className = 'inventory-item-sub';
-      if (item.slot) {
-        sub.textContent = 'Left-click to equip';
-      } else if (knownSpells.includes(item.spell)) {
-        sub.textContent = 'Already known';
+      if (item.icon) {
+        const iconImg = document.createElement('img');
+        iconImg.className = 'inventory-item-icon';
+        iconImg.alt = item.name;
+        try {
+          iconImg.src = require(item.icon).default;
+        } catch (e) {
+          iconImg.src = `assets/items/${item.icon}`;
+        }
+        iconImg.style.cssText = 'width:24px;height:24px;image-rendering:pixelated;flex-shrink:0;';
+        info.appendChild(iconImg);
+        card.title = 'Left-click to equip';
       } else {
-        sub.textContent = 'Left-click to learn spell';
+        const badge = document.createElement('span');
+        badge.className = 'inventory-item-sub';
+        if (item.slot) {
+          badge.textContent = '🛡️';
+          card.title = 'Left-click to equip';
+        } else if (knownSpells.includes(item.spell)) {
+          badge.textContent = '✅';
+          card.title = 'Already known';
+        } else {
+          badge.textContent = '📖';
+          card.title = 'Left-click to learn spell';
+        }
+        info.appendChild(badge);
       }
-      card.appendChild(title);
-      card.appendChild(sub);
+      info.appendChild(title);
+      card.appendChild(info);
       if (onConsume) {
         card.addEventListener('click', (e) => {
           e.preventDefault();
@@ -2222,7 +2318,8 @@ const modules = {
           const dropBtn = document.createElement('button');
           dropBtn.type = 'button';
           dropBtn.className = 'inventory-action-btn';
-          dropBtn.textContent = 'Drop';
+          dropBtn.textContent = '⤵️';
+          dropBtn.title = 'Drop';
           dropBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             onDrop(index);
@@ -2233,7 +2330,8 @@ const modules = {
           const destroyBtn = document.createElement('button');
           destroyBtn.type = 'button';
           destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
-          destroyBtn.textContent = 'Destroy';
+          destroyBtn.textContent = '🗑️';
+          destroyBtn.title = 'Destroy';
           destroyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             onDestroy(index);
@@ -2577,6 +2675,7 @@ const modules = {
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -2647,6 +2746,14 @@ const modules = {
     }
     enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
     enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
+  
+    // One of each mob type in r3 (below the main character)
+    const allKinds = Object.keys(ENEMY_TYPES);
+    for (let i = 0; i < allKinds.length; i++) {
+      const col = r3.x + 1 + (i % (r3.w - 2));
+      const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
+      enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
+    }
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -2729,8 +2836,10 @@ const modules = {
       this.lootRng = new PseudoRandomGenerator();
       /** @type {number} */
       this.lastSaveTime = 0;
-      /** @type {number} */
-      this.lastSaveSpamTime = 0;
+      /** @type {Map<Object, number>} */
+      this.lastQuoteTimes = new Map();
+      /** @type {Map<Object, { x: number, y: number }>} */
+      this.lastQuotePositions = new Map();
     }
   
     initialize() {
@@ -2740,23 +2849,7 @@ const modules = {
         this.lightCanvas = document.createElement('canvas');
         this.lightCtx = this.lightCanvas.getContext('2d');
         this.sprites = new SpriteCache();
-        for (const config of Object.values(ENEMY_TYPES)) {
-          if (!config.sprites) {
-            continue;
-          }
-          const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
-          for (let i = 0; i < keys.length; i++) {
-            const key = keys[i];
-            const src = config.sprites[key] || config.sprites.idle;
-            if (!src) {
-              continue;
-            }
-            const img = new Image();
-            img.src = `assets/enemies/${src}`;
-            const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-            this.sprites.sprites[spriteKey] = img;
-          }
-        }
+        this.registerEnemySprites();
       }
   
       this.floor = 0;
@@ -2802,6 +2895,48 @@ const modules = {
       this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
       this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
       this.ctx.imageSmoothingEnabled = false;
+    }
+  
+    registerEnemySprites() {
+      for (const config of Object.values(ENEMY_TYPES)) {
+        this.registerEnemySpriteSet(config);
+      }
+    }
+  
+    registerEnemySpriteSet(config) {
+      if (config.sprites) {
+        this.loadEnemySpritesFromFiles(config);
+        return;
+      }
+      if (config.spriteBase) {
+        this.aliasEnemySpritesFromBase(config);
+      }
+    }
+  
+    loadEnemySpritesFromFiles(config) {
+      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const src = config.sprites[key] || config.sprites.idle;
+        if (!src) {
+          continue;
+        }
+        const img = new Image();
+        img.src = `assets/enemies/${src}`;
+        const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+        this.sprites.sprites[spriteKey] = img;
+      }
+    }
+  
+    aliasEnemySpritesFromBase(config) {
+      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2'];
+      for (let i = 0; i < keys.length; i++) {
+        const suffix = keys[i];
+        const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
+        if (baseSprite) {
+          this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
+        }
+      }
     }
   
     bindUI() {
@@ -3033,10 +3168,7 @@ const modules = {
       }
       const now = Date.now();
       if (now - this.lastSaveTime < 1500) {
-        if (now - this.lastSaveSpamTime >= 500) {
-          this.lastSaveSpamTime = now;
-          this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
-        }
+        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
         return;
       }
       this.lastSaveTime = now;
@@ -3222,13 +3354,15 @@ const modules = {
         return;
       }
   
+      const pool = Object.values(ENEMY_TYPES)
+        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floor)
+        .map((c) => c.kind);
       for (let i = 1; i < this.map.rooms.length; i++) {
         const room = this.map.rooms[i];
         const count = 2 + Math.floor(Math.random() * 3);
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const pool = ['skeleton', 'goblin', 'archer'];
           const kind = (i === this.map.rooms.length - 1 && j === 0)
             ? 'boss'
             : pool[Math.floor(Math.random() * pool.length)];
@@ -3261,12 +3395,13 @@ const modules = {
       this.player.slashTimer = 0.18;
       this.player.attackCooldown = 0.35;
   
-      const dmg = 22 + (this.player.level - 1) * 6;
+      const dmg = 22;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
         const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
         if (dist <= 68) {
-          this.damageEnemy(e, i, dmg);
+          const hit = computeDamage(this.player, dmg, e);
+          this.damageEnemy(e, i, hit.damage);
         }
       }
       this.bakeTorchLights();
@@ -3450,12 +3585,13 @@ const modules = {
         maxRadius: 120,
         life: 0.35
       });
-      const dmg = 26 + (this.player.level - 1) * 7;
+      const dmg = 26;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
         if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
           e.chillTimer = 2.5;
-          this.damageEnemy(e, i, dmg);
+          const hit = computeDamage(this.player, dmg, e);
+          this.damageEnemy(e, i, hit.damage);
         }
       }
       this.updateHUD();
@@ -3615,9 +3751,10 @@ const modules = {
         }
         if (proj.fromEnemy) {
           if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
-            p.hp -= proj.damage;
+            const hit = computeDamage({ attack: 0 }, proj.damage, p, { canCrit: false });
+            p.hp -= hit.damage;
             p.hitFlash = 0.16;
-            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444'));
+            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
             if (p.hp <= 0) {
               p.hp = 0;
               this.isGameOver = true;
@@ -3631,7 +3768,8 @@ const modules = {
         for (let j = this.enemies.length - 1; j >= 0; j--) {
           const e = this.enemies[j];
           if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
-            this.damageEnemy(e, j, proj.damage);
+            const hit = computeDamage(this.player, proj.damage, e);
+            this.damageEnemy(e, j, hit.damage);
             this.projectiles.splice(i, 1);
             break;
           }
@@ -3687,11 +3825,12 @@ const modules = {
           e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
           e.facing = dx >= 0 ? 1 : -1;
         } else if (dist <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
-          p.hp -= e.damage;
+          const hit = computeDamage(e, e.damage, p, { canCrit: false });
+          p.hp -= hit.damage;
           p.hitFlash = 0.16;
           e.attackCooldown = 1.0;
           e.attackAnimTimer = 0.22;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${e.damage}`, '#ef4444'));
+          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
           if (p.hp <= 0) {
             p.hp = 0;
             this.isGameOver = true;
@@ -3709,6 +3848,7 @@ const modules = {
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
           const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
           if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
+            this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
             continue;
           }
           const feedback = collectLootItem(p, item);
@@ -3758,13 +3898,31 @@ const modules = {
       return this.iconImages[iconName];
     }
   
+    /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
     heroQuoteToFloatingText(quote) {
+      if (quote.requireMoveToRepeat) {
+        const lastPosition = this.lastQuotePositions.get(quote);
+        if (lastPosition && Math.hypot(this.player.x - lastPosition.x, this.player.y - lastPosition.y) < 1) {
+          return;
+        }
+        this.lastQuotePositions.set(quote, { x: this.player.x, y: this.player.y });
+      }
+      if (quote.cooldownMs > 0) {
+        const now = Date.now();
+        const last = this.lastQuoteTimes.get(quote) || 0;
+        if (now - last < quote.cooldownMs) {
+          return;
+        }
+        this.lastQuoteTimes.set(quote, now);
+      }
       const msg = quote.texts
         ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
         : quote.text;
+      const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
+      const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
       this.floatingTexts.push(new FloatingText(
-        this.player.x + quote.offsetX,
-        this.player.y + quote.offsetY,
+        this.player.x + offsetX,
+        this.player.y + offsetY,
         msg,
         quote.color
       ));
@@ -3816,13 +3974,16 @@ const modules = {
       document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
     }
   
-    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false) {
+    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
       const img = this.sprites.get(spriteName);
       if (!img) {
         return;
       }
       const ctx = this.ctx;
       ctx.save();
+      if (filter) {
+        ctx.filter = filter;
+      }
       ctx.translate(x, y);
       if (isRotated) {
         ctx.rotate(angleOrFacing);
@@ -4497,7 +4658,8 @@ const modules = {
           sway = Math.sin(e.walkTimer) * 0.08;
         }
         const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
-        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true);
+        const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
+        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
   
       // Player (pure top-down rotated along moveAngle with attack & walk animation)

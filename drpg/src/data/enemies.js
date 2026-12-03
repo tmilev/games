@@ -20,6 +20,9 @@
  * @property {number} baseDamage
  * @property {number} speed
  * @property {number} xpValue
+ * @property {number} [minFloor]
+ * @property {string} [spriteBase]
+ * @property {string} [spriteFilter]
  * @property {number} [attackRange]
  * @property {number} [projectileSpeed]
  * @property {string} [projectileColor]
@@ -73,5 +76,71 @@ export const ENEMY_TYPES = {
       atk1: 'archer_atk1.png',
       atk2: 'archer_atk2.png'
     }
+  },
+  goblin_brute: {
+    kind: 'goblin_brute',
+    spriteBase: 'goblin',
+    spriteFilter: 'hue-rotate(300deg) saturate(1.5)',
+    attackType: 'melee',
+    minFloor: 2,
+    radius: 15,
+    baseHp: 65,
+    baseDamage: 14,
+    speed: 120,
+    xpValue: 30
+  },
+  skeleton_knight: {
+    kind: 'skeleton_knight',
+    spriteBase: 'skeleton',
+    spriteFilter: 'hue-rotate(190deg) brightness(0.9)',
+    attackType: 'melee',
+    minFloor: 2,
+    radius: 14,
+    baseHp: 85,
+    baseDamage: 16,
+    speed: 100,
+    xpValue: 35
+  },
+  dark_archer: {
+    kind: 'dark_archer',
+    spriteBase: 'archer',
+    spriteFilter: 'hue-rotate(250deg) saturate(1.4)',
+    attackType: 'ranged',
+    minFloor: 2,
+    radius: 13,
+    baseHp: 55,
+    baseDamage: 15,
+    speed: 105,
+    xpValue: 32,
+    attackRange: 240,
+    projectileSpeed: 320,
+    projectileColor: '#ef4444'
+  },
+  orc_berserker: {
+    kind: 'orc_berserker',
+    spriteBase: 'goblin',
+    spriteFilter: 'hue-rotate(330deg) saturate(1.8) brightness(0.85)',
+    attackType: 'melee',
+    minFloor: 3,
+    radius: 16,
+    baseHp: 110,
+    baseDamage: 22,
+    speed: 125,
+    xpValue: 45
+  },
+  bone_mage: {
+    kind: 'bone_mage',
+    spriteBase: 'archer',
+    spriteFilter: 'hue-rotate(170deg) saturate(1.6)',
+    attackType: 'ranged',
+    minFloor: 3,
+    radius: 14,
+    baseHp: 75,
+    baseDamage: 20,
+    speed: 95,
+    xpValue: 42,
+    attackRange: 250,
+    projectileSpeed: 300,
+    projectileColor: '#a855f7'
   }
 };

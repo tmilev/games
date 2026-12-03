@@ -441,6 +441,9 @@ const modules = {
    * @property {number} baseDamage
    * @property {number} speed
    * @property {number} xpValue
+   * @property {number} [minFloor]
+   * @property {string} [spriteBase]
+   * @property {string} [spriteFilter]
    * @property {number} [attackRange]
    * @property {number} [projectileSpeed]
    * @property {string} [projectileColor]
@@ -494,6 +497,72 @@ const modules = {
         atk1: 'archer_atk1.png',
         atk2: 'archer_atk2.png'
       }
+    },
+    goblin_brute: {
+      kind: 'goblin_brute',
+      spriteBase: 'goblin',
+      spriteFilter: 'hue-rotate(300deg) saturate(1.5)',
+      attackType: 'melee',
+      minFloor: 2,
+      radius: 15,
+      baseHp: 65,
+      baseDamage: 14,
+      speed: 120,
+      xpValue: 30
+    },
+    skeleton_knight: {
+      kind: 'skeleton_knight',
+      spriteBase: 'skeleton',
+      spriteFilter: 'hue-rotate(190deg) brightness(0.9)',
+      attackType: 'melee',
+      minFloor: 2,
+      radius: 14,
+      baseHp: 85,
+      baseDamage: 16,
+      speed: 100,
+      xpValue: 35
+    },
+    dark_archer: {
+      kind: 'dark_archer',
+      spriteBase: 'archer',
+      spriteFilter: 'hue-rotate(250deg) saturate(1.4)',
+      attackType: 'ranged',
+      minFloor: 2,
+      radius: 13,
+      baseHp: 55,
+      baseDamage: 15,
+      speed: 105,
+      xpValue: 32,
+      attackRange: 240,
+      projectileSpeed: 320,
+      projectileColor: '#ef4444'
+    },
+    orc_berserker: {
+      kind: 'orc_berserker',
+      spriteBase: 'goblin',
+      spriteFilter: 'hue-rotate(330deg) saturate(1.8) brightness(0.85)',
+      attackType: 'melee',
+      minFloor: 3,
+      radius: 16,
+      baseHp: 110,
+      baseDamage: 22,
+      speed: 125,
+      xpValue: 45
+    },
+    bone_mage: {
+      kind: 'bone_mage',
+      spriteBase: 'archer',
+      spriteFilter: 'hue-rotate(170deg) saturate(1.6)',
+      attackType: 'ranged',
+      minFloor: 3,
+      radius: 14,
+      baseHp: 75,
+      baseDamage: 20,
+      speed: 95,
+      xpValue: 42,
+      attackRange: 250,
+      projectileSpeed: 300,
+      projectileColor: '#a855f7'
     }
   };
   exports.ENEMY_TYPES = ENEMY_TYPES;
@@ -2606,6 +2675,7 @@ const modules = {
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -2676,6 +2746,14 @@ const modules = {
     }
     enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
     enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
+  
+    // One of each mob type in r3 (below the main character)
+    const allKinds = Object.keys(ENEMY_TYPES);
+    for (let i = 0; i < allKinds.length; i++) {
+      const col = r3.x + 1 + (i % (r3.w - 2));
+      const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
+      enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
+    }
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -2771,23 +2849,7 @@ const modules = {
         this.lightCanvas = document.createElement('canvas');
         this.lightCtx = this.lightCanvas.getContext('2d');
         this.sprites = new SpriteCache();
-        for (const config of Object.values(ENEMY_TYPES)) {
-          if (!config.sprites) {
-            continue;
-          }
-          const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
-          for (let i = 0; i < keys.length; i++) {
-            const key = keys[i];
-            const src = config.sprites[key] || config.sprites.idle;
-            if (!src) {
-              continue;
-            }
-            const img = new Image();
-            img.src = `assets/enemies/${src}`;
-            const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-            this.sprites.sprites[spriteKey] = img;
-          }
-        }
+        this.registerEnemySprites();
       }
   
       this.floor = 0;
@@ -2833,6 +2895,48 @@ const modules = {
       this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
       this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
       this.ctx.imageSmoothingEnabled = false;
+    }
+  
+    registerEnemySprites() {
+      for (const config of Object.values(ENEMY_TYPES)) {
+        this.registerEnemySpriteSet(config);
+      }
+    }
+  
+    registerEnemySpriteSet(config) {
+      if (config.sprites) {
+        this.loadEnemySpritesFromFiles(config);
+        return;
+      }
+      if (config.spriteBase) {
+        this.aliasEnemySpritesFromBase(config);
+      }
+    }
+  
+    loadEnemySpritesFromFiles(config) {
+      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const src = config.sprites[key] || config.sprites.idle;
+        if (!src) {
+          continue;
+        }
+        const img = new Image();
+        img.src = `assets/enemies/${src}`;
+        const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+        this.sprites.sprites[spriteKey] = img;
+      }
+    }
+  
+    aliasEnemySpritesFromBase(config) {
+      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2'];
+      for (let i = 0; i < keys.length; i++) {
+        const suffix = keys[i];
+        const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
+        if (baseSprite) {
+          this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
+        }
+      }
     }
   
     bindUI() {
@@ -3250,13 +3354,15 @@ const modules = {
         return;
       }
   
+      const pool = Object.values(ENEMY_TYPES)
+        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floor)
+        .map((c) => c.kind);
       for (let i = 1; i < this.map.rooms.length; i++) {
         const room = this.map.rooms[i];
         const count = 2 + Math.floor(Math.random() * 3);
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const pool = ['skeleton', 'goblin', 'archer'];
           const kind = (i === this.map.rooms.length - 1 && j === 0)
             ? 'boss'
             : pool[Math.floor(Math.random() * pool.length)];
@@ -3868,13 +3974,16 @@ const modules = {
       document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
     }
   
-    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false) {
+    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
       const img = this.sprites.get(spriteName);
       if (!img) {
         return;
       }
       const ctx = this.ctx;
       ctx.save();
+      if (filter) {
+        ctx.filter = filter;
+      }
       ctx.translate(x, y);
       if (isRotated) {
         ctx.rotate(angleOrFacing);
@@ -4549,7 +4658,8 @@ const modules = {
           sway = Math.sin(e.walkTimer) * 0.08;
         }
         const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
-        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true);
+        const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
+        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
   
       // Player (pure top-down rotated along moveAngle with attack & walk animation)

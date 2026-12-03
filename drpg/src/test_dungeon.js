@@ -8,6 +8,7 @@ import { Tile } from './map.js';
 import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
+import { ENEMY_TYPES } from './data/enemies.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
@@ -78,4 +79,12 @@ export function buildTestDungeon(map, player, enemies, loot) {
   }
   enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
   enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
+
+  // One of each mob type in r3 (below the main character)
+  const allKinds = Object.keys(ENEMY_TYPES);
+  for (let i = 0; i < allKinds.length; i++) {
+    const col = r3.x + 1 + (i % (r3.w - 2));
+    const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
+    enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
+  }
 }
