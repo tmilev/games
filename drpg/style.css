@@ -354,6 +354,7 @@ html, body {
 }
 
 .inventory-card {
+  width: 440px;
   max-height: calc(100vh - 286px);
   overflow-y: auto;
 }
@@ -370,7 +371,7 @@ html, body {
 }
 
 .inventory-card {
-  width: min(320px, 85vw);
+  width: min(440px, 85vw);
   text-align: left;
   padding: 12px 14px;
 }
@@ -426,7 +427,7 @@ html, body {
 
 .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   overflow-y: auto;
 }
@@ -514,7 +515,7 @@ html, body {
 .hero-stats-panel {
   position: fixed;
   top: 64px;
-  left: 370px;
+  left: 470px;
   width: 190px;
   background: rgba(15, 23, 42, 0.94);
   border: 1px solid #334155;
@@ -608,8 +609,9 @@ html, body {
 
 .inventory-item-actions {
   display: flex;
-  gap: 6px;
-  margin-top: 6px;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 0;
 }
 
 .inventory-action-btn {
@@ -631,4 +633,17 @@ html, body {
 .inventory-action-destroy:hover {
   background: #991b1b;
   border-color: #ef4444;
+}
+
+.inventory-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.inventory-item-info {
+  min-width: 0;
+  flex: 1;
 }

@@ -6,9 +6,11 @@
  * @typedef {Object} HeroQuote
  * @property {string} [text] - Single quote text.
  * @property {string[]} [texts] - Pool of random quote texts.
- * @property {number} offsetX - Horizontal offset relative to player.x.
- * @property {number} offsetY - Vertical offset relative to player.y.
+ * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
+ * @property {number} [offsetY] - Optional vertical offset relative to player.y (default -28).
  * @property {string} color - Floating text CSS color.
+ * @property {number} [cooldownMs] - Optional minimum ms between triggers.
+ * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
  */
 
 /** @type {Object<string, HeroQuote>} */
@@ -17,7 +19,8 @@ export const HERO_QUOTES = {
     text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
     offsetX: 0,
     offsetY: -28,
-    color: '#f472b6'
+    color: '#f472b6',
+    cooldownMs: 500
   },
   WELCOME_TO_TOWN: {
     text: 'Welcome to Town!',
@@ -49,6 +52,8 @@ export const HERO_QUOTES = {
     offsetX: 0,
     offsetY: -24,
     color: '#f87171',
+    cooldownMs: 2000,
+    requireMoveToRepeat: true,
     texts: [
       'Inventory full! My backpack is about to explode!',
       'Not enough pockets! Do I look like a pack mule?',

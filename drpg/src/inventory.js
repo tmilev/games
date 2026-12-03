@@ -98,20 +98,41 @@ class Inventory {
   createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
     const card = document.createElement('div');
     card.className = 'inventory-item';
+    const info = document.createElement('div');
+    info.className = 'inventory-item-info';
+    info.style.cssText = 'display:flex;align-items:center;gap:6px;';
     const title = document.createElement('div');
     title.className = 'inventory-item-name';
     title.textContent = item.name;
-    const sub = document.createElement('div');
-    sub.className = 'inventory-item-sub';
-    if (item.slot) {
-      sub.textContent = 'Left-click to equip';
-    } else if (knownSpells.includes(item.spell)) {
-      sub.textContent = 'Already known';
+    if (item.icon) {
+      const iconImg = document.createElement('img');
+      iconImg.className = 'inventory-item-icon';
+      iconImg.alt = item.name;
+      try {
+        iconImg.src = require(item.icon).default;
+      } catch (e) {
+        iconImg.src = `assets/items/${item.icon}`;
+      }
+      iconImg.style.cssText = 'width:24px;height:24px;image-rendering:pixelated;flex-shrink:0;';
+      info.appendChild(iconImg);
+      card.title = 'Left-click to equip';
     } else {
-      sub.textContent = 'Left-click to learn spell';
+      const badge = document.createElement('span');
+      badge.className = 'inventory-item-sub';
+      if (item.slot) {
+        badge.textContent = '🛡️';
+        card.title = 'Left-click to equip';
+      } else if (knownSpells.includes(item.spell)) {
+        badge.textContent = '✅';
+        card.title = 'Already known';
+      } else {
+        badge.textContent = '📖';
+        card.title = 'Left-click to learn spell';
+      }
+      info.appendChild(badge);
     }
-    card.appendChild(title);
-    card.appendChild(sub);
+    info.appendChild(title);
+    card.appendChild(info);
     if (onConsume) {
       card.addEventListener('click', (e) => {
         e.preventDefault();
@@ -125,7 +146,8 @@ class Inventory {
         const dropBtn = document.createElement('button');
         dropBtn.type = 'button';
         dropBtn.className = 'inventory-action-btn';
-        dropBtn.textContent = 'Drop';
+        dropBtn.textContent = '⤵️';
+        dropBtn.title = 'Drop';
         dropBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           onDrop(index);
@@ -136,7 +158,8 @@ class Inventory {
         const destroyBtn = document.createElement('button');
         destroyBtn.type = 'button';
         destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
-        destroyBtn.textContent = 'Destroy';
+        destroyBtn.textContent = '🗑️';
+        destroyBtn.title = 'Destroy';
         destroyBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           onDestroy(index);

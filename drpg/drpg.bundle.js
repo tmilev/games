@@ -361,9 +361,11 @@ const modules = {
    * @typedef {Object} HeroQuote
    * @property {string} [text] - Single quote text.
    * @property {string[]} [texts] - Pool of random quote texts.
-   * @property {number} offsetX - Horizontal offset relative to player.x.
-   * @property {number} offsetY - Vertical offset relative to player.y.
+   * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
+   * @property {number} [offsetY] - Optional vertical offset relative to player.y (default -28).
    * @property {string} color - Floating text CSS color.
+   * @property {number} [cooldownMs] - Optional minimum ms between triggers.
+   * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
    */
   
   /** @type {Object<string, HeroQuote>} */
@@ -372,7 +374,8 @@ const modules = {
       text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
       offsetX: 0,
       offsetY: -28,
-      color: '#f472b6'
+      color: '#f472b6',
+      cooldownMs: 500
     },
     WELCOME_TO_TOWN: {
       text: 'Welcome to Town!',
@@ -404,6 +407,8 @@ const modules = {
       offsetX: 0,
       offsetY: -24,
       color: '#f87171',
+      cooldownMs: 2000,
+      requireMoveToRepeat: true,
       texts: [
         'Inventory full! My backpack is about to explode!',
         'Not enough pockets! Do I look like a pack mule?',
@@ -2195,20 +2200,41 @@ const modules = {
     createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
       const card = document.createElement('div');
       card.className = 'inventory-item';
+      const info = document.createElement('div');
+      info.className = 'inventory-item-info';
+      info.style.cssText = 'display:flex;align-items:center;gap:6px;';
       const title = document.createElement('div');
       title.className = 'inventory-item-name';
       title.textContent = item.name;
-      const sub = document.createElement('div');
-      sub.className = 'inventory-item-sub';
-      if (item.slot) {
-        sub.textContent = 'Left-click to equip';
-      } else if (knownSpells.includes(item.spell)) {
-        sub.textContent = 'Already known';
+      if (item.icon) {
+        const iconImg = document.createElement('img');
+        iconImg.className = 'inventory-item-icon';
+        iconImg.alt = item.name;
+        try {
+          iconImg.src = require(item.icon).default;
+        } catch (e) {
+          iconImg.src = `assets/items/${item.icon}`;
+        }
+        iconImg.style.cssText = 'width:24px;height:24px;image-rendering:pixelated;flex-shrink:0;';
+        info.appendChild(iconImg);
+        card.title = 'Left-click to equip';
       } else {
-        sub.textContent = 'Left-click to learn spell';
+        const badge = document.createElement('span');
+        badge.className = 'inventory-item-sub';
+        if (item.slot) {
+          badge.textContent = '🛡️';
+          card.title = 'Left-click to equip';
+        } else if (knownSpells.includes(item.spell)) {
+          badge.textContent = '✅';
+          card.title = 'Already known';
+        } else {
+          badge.textContent = '📖';
+          card.title = 'Left-click to learn spell';
+        }
+        info.appendChild(badge);
       }
-      card.appendChild(title);
-      card.appendChild(sub);
+      info.appendChild(title);
+      card.appendChild(info);
       if (onConsume) {
         card.addEventListener('click', (e) => {
           e.preventDefault();
@@ -2222,7 +2248,8 @@ const modules = {
           const dropBtn = document.createElement('button');
           dropBtn.type = 'button';
           dropBtn.className = 'inventory-action-btn';
-          dropBtn.textContent = 'Drop';
+          dropBtn.textContent = '⤵️';
+          dropBtn.title = 'Drop';
           dropBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             onDrop(index);
@@ -2233,7 +2260,8 @@ const modules = {
           const destroyBtn = document.createElement('button');
           destroyBtn.type = 'button';
           destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
-          destroyBtn.textContent = 'Destroy';
+          destroyBtn.textContent = '🗑️';
+          destroyBtn.title = 'Destroy';
           destroyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             onDestroy(index);
@@ -2729,8 +2757,10 @@ const modules = {
       this.lootRng = new PseudoRandomGenerator();
       /** @type {number} */
       this.lastSaveTime = 0;
-      /** @type {number} */
-      this.lastSaveSpamTime = 0;
+      /** @type {Map<Object, number>} */
+      this.lastQuoteTimes = new Map();
+      /** @type {Map<Object, { x: number, y: number }>} */
+      this.lastQuotePositions = new Map();
     }
   
     initialize() {
@@ -3033,10 +3063,7 @@ const modules = {
       }
       const now = Date.now();
       if (now - this.lastSaveTime < 1500) {
-        if (now - this.lastSaveSpamTime >= 500) {
-          this.lastSaveSpamTime = now;
-          this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
-        }
+        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
         return;
       }
       this.lastSaveTime = now;
@@ -3709,6 +3736,7 @@ const modules = {
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
           const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
           if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
+            this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
             continue;
           }
           const feedback = collectLootItem(p, item);
@@ -3758,13 +3786,31 @@ const modules = {
       return this.iconImages[iconName];
     }
   
+    /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
     heroQuoteToFloatingText(quote) {
+      if (quote.requireMoveToRepeat) {
+        const lastPosition = this.lastQuotePositions.get(quote);
+        if (lastPosition && Math.hypot(this.player.x - lastPosition.x, this.player.y - lastPosition.y) < 1) {
+          return;
+        }
+        this.lastQuotePositions.set(quote, { x: this.player.x, y: this.player.y });
+      }
+      if (quote.cooldownMs > 0) {
+        const now = Date.now();
+        const last = this.lastQuoteTimes.get(quote) || 0;
+        if (now - last < quote.cooldownMs) {
+          return;
+        }
+        this.lastQuoteTimes.set(quote, now);
+      }
       const msg = quote.texts
         ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
         : quote.text;
+      const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
+      const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
       this.floatingTexts.push(new FloatingText(
-        this.player.x + quote.offsetX,
-        this.player.y + quote.offsetY,
+        this.player.x + offsetX,
+        this.player.y + offsetY,
         msg,
         quote.color
       ));

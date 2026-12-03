@@ -75,8 +75,10 @@ export class DRPGGame {
     this.lootRng = new PseudoRandomGenerator();
     /** @type {number} */
     this.lastSaveTime = 0;
-    /** @type {number} */
-    this.lastSaveSpamTime = 0;
+    /** @type {Map<Object, number>} */
+    this.lastQuoteTimes = new Map();
+    /** @type {Map<Object, { x: number, y: number }>} */
+    this.lastQuotePositions = new Map();
   }
 
   initialize() {
@@ -379,10 +381,7 @@ export class DRPGGame {
     }
     const now = Date.now();
     if (now - this.lastSaveTime < 1500) {
-      if (now - this.lastSaveSpamTime >= 500) {
-        this.lastSaveSpamTime = now;
-        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
-      }
+      this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
       return;
     }
     this.lastSaveTime = now;
@@ -1055,6 +1054,7 @@ export class DRPGGame {
       if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
         const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
         if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
+          this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
           continue;
         }
         const feedback = collectLootItem(p, item);
@@ -1104,13 +1104,31 @@ export class DRPGGame {
     return this.iconImages[iconName];
   }
 
+  /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
   heroQuoteToFloatingText(quote) {
+    if (quote.requireMoveToRepeat) {
+      const lastPosition = this.lastQuotePositions.get(quote);
+      if (lastPosition && Math.hypot(this.player.x - lastPosition.x, this.player.y - lastPosition.y) < 1) {
+        return;
+      }
+      this.lastQuotePositions.set(quote, { x: this.player.x, y: this.player.y });
+    }
+    if (quote.cooldownMs > 0) {
+      const now = Date.now();
+      const last = this.lastQuoteTimes.get(quote) || 0;
+      if (now - last < quote.cooldownMs) {
+        return;
+      }
+      this.lastQuoteTimes.set(quote, now);
+    }
     const msg = quote.texts
       ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
       : quote.text;
+    const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
+    const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
     this.floatingTexts.push(new FloatingText(
-      this.player.x + quote.offsetX,
-      this.player.y + quote.offsetY,
+      this.player.x + offsetX,
+      this.player.y + offsetY,
       msg,
       quote.color
     ));
