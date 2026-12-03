@@ -853,6 +853,7 @@ export class DRPGGame {
     }
 
     // Pick up loot
+    let lootPickedUp = false;
     for (let i = this.loot.length - 1; i >= 0; i--) {
       const item = this.loot[i];
       item.bobTimer += dt * 4;
@@ -860,7 +861,11 @@ export class DRPGGame {
         const feedback = collectLootItem(p, item);
         this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
         this.loot.splice(i, 1);
+        lootPickedUp = true;
       }
+    }
+    if (lootPickedUp) {
+      this.renderInventory();
     }
 
     // Floating texts & nova effects
