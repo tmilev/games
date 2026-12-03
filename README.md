@@ -2,7 +2,7 @@
 
 A collection of lightweight, zero-dependency browser games created with pure HTML5, CSS3, and Vanilla JavaScript.
 
-🌐 **Live Demo:** [https://milevi.org:8778/games/index.html](https://milevi.org:8778/games/index.html)
+🌐 **Live Demo:** [https://milevi.org:8778/index.html](https://milevi.org:8778/index.html)
 
 ---
 
