@@ -606,12 +606,13 @@ export class DRPGGame {
     this.player.slashTimer = 0.18;
     this.player.attackCooldown = 0.35;
 
-    const dmg = 22 + (this.player.level - 1) * 6;
+    const dmg = 22;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
       if (dist <= 68) {
-        this.damageEnemy(e, i, dmg);
+        const hit = computeDamage(this.player, dmg, e);
+        this.damageEnemy(e, i, hit.damage);
       }
     }
     this.bakeTorchLights();
@@ -795,12 +796,13 @@ export class DRPGGame {
       maxRadius: 120,
       life: 0.35
     });
-    const dmg = 26 + (this.player.level - 1) * 7;
+    const dmg = 26;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
         e.chillTimer = 2.5;
-        this.damageEnemy(e, i, dmg);
+        const hit = computeDamage(this.player, dmg, e);
+        this.damageEnemy(e, i, hit.damage);
       }
     }
     this.updateHUD();
@@ -960,9 +962,10 @@ export class DRPGGame {
       }
       if (proj.fromEnemy) {
         if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
-          p.hp -= proj.damage;
+          const hit = computeDamage({ attack: 0 }, proj.damage, p, { canCrit: false });
+          p.hp -= hit.damage;
           p.hitFlash = 0.16;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444'));
+          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
           if (p.hp <= 0) {
             p.hp = 0;
             this.isGameOver = true;
@@ -976,7 +979,8 @@ export class DRPGGame {
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
         if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
-          this.damageEnemy(e, j, proj.damage);
+          const hit = computeDamage(this.player, proj.damage, e);
+          this.damageEnemy(e, j, hit.damage);
           this.projectiles.splice(i, 1);
           break;
         }
@@ -1032,11 +1036,12 @@ export class DRPGGame {
         e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
         e.facing = dx >= 0 ? 1 : -1;
       } else if (dist <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
-        p.hp -= e.damage;
+        const hit = computeDamage(e, e.damage, p, { canCrit: false });
+        p.hp -= hit.damage;
         p.hitFlash = 0.16;
         e.attackCooldown = 1.0;
         e.attackAnimTimer = 0.22;
-        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${e.damage}`, '#ef4444'));
+        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
         if (p.hp <= 0) {
           p.hp = 0;
           this.isGameOver = true;
