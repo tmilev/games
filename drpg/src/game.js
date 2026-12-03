@@ -188,7 +188,7 @@ export class DRPGGame {
       const worldY = this.mouse.y + this.camera.y;
       if (e.button === 2) {
         this.mouse.rightDown = true;
-        this.castFireball();
+        this.castActiveSpell();
         return;
       }
       if (e.button === 0) {
@@ -605,6 +605,7 @@ export class DRPGGame {
   toggleInventory(forceState = null) {
     inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     inventory.toggle(forceState);
+    this.renderEquippedSlots();
     heroStatsPanel.syncWithInventory(this.player);
   }
 
