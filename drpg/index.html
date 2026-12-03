@@ -106,10 +106,14 @@
     <div id="helpOverlay" class="overlay hidden">
       <div class="overlay-card help-card">
         <div class="inventory-header">
-          <h2>Controls</h2>
-          <button id="closeHelpBtn" class="hud-btn" type="button">Close</button>
+          <div class="help-tabs">
+            <button id="helpControlsTabBtn" class="hud-btn active" type="button">Controls</button>
+            <button id="helpFormulaTabBtn" class="hud-btn" type="button">Damage Formula</button>
+          </div>
+          <button id="closeHelpBtn" class="hud-btn" type="button" title="Close">✕</button>
         </div>
-        <ul class="help-list">
+        <div id="helpTabControls">
+          <ul class="help-list">
           <li><strong>WASD / Click:</strong> Move</li>
           <li><strong>Space / Left Click:</strong> Attack (Cleave)</li>
           <li><strong>2 / Right Click:</strong> Cast Active Spell</li>
@@ -118,6 +122,8 @@
           <li><strong>C:</strong> Open / Close Nearby Doors</li>
           <li><strong>I:</strong> Toggle Inventory</li>
         </ul>
+        </div>
+        <pre id="helpTabFormula" class="help-formula hidden"></pre>
       </div>
     </div>
 

@@ -18,6 +18,8 @@
 
 namespace cdp {
 
+using time_point = std::chrono::steady_clock::time_point;
+
 namespace {
 
 } // namespace
@@ -162,8 +164,8 @@ bool ChromeDriver::connect(const std::string& wsUrlOrPath) {
 
   std::string path = wsUrlOrPath;
   if (path.empty()) {
-    auto pages = getPages();
-    for (const auto& p : pages) {
+    std::vector<TargetPage> pages = getPages();
+    for (const TargetPage& p : pages) {
       if (p.type == "page" && p.url.rfind("devtools://", 0) != 0) {
         path = p.webSocketDebuggerUrl;
         break;
@@ -481,9 +483,9 @@ std::vector<std::string> ChromeDriver::collectConsoleMessages(int waitMs) {
     return messages;
   }
 
-  auto start = std::chrono::steady_clock::now();
+  time_point start = std::chrono::steady_clock::now();
   while (true) {
-    auto now = std::chrono::steady_clock::now();
+    time_point now = std::chrono::steady_clock::now();
     int elapsedMs = static_cast<int>(
         std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count());
     if (elapsedMs >= waitMs) {

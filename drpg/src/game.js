@@ -12,6 +12,8 @@ import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { computeDamage } from './combat.js';
+import { functionToDomElement } from './javascript_dom_printer.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -153,6 +155,7 @@ export class DRPGGame {
       return;
     }
     this.isBound = true;
+    this.bindHelpTabs();
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 's') {
@@ -329,6 +332,33 @@ export class DRPGGame {
     }
     if (!toggled && blockedByPlayer) {
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "Doorway's blocked—step aside!", '#fbbf24'));
+    }
+  }
+
+  bindHelpTabs() {
+    const helpControlsTabBtn = document.getElementById('helpControlsTabBtn');
+    const helpFormulaTabBtn = document.getElementById('helpFormulaTabBtn');
+    const helpTabControls = document.getElementById('helpTabControls');
+    const helpTabFormula = document.getElementById('helpTabFormula');
+    if (helpTabFormula) {
+      while (helpTabFormula.firstChild) {
+        helpTabFormula.removeChild(helpTabFormula.firstChild);
+      }
+      helpTabFormula.appendChild(functionToDomElement(computeDamage));
+    }
+    if (helpControlsTabBtn && helpFormulaTabBtn && helpTabControls && helpTabFormula) {
+      helpControlsTabBtn.addEventListener('click', () => {
+        helpControlsTabBtn.classList.add('active');
+        helpFormulaTabBtn.classList.remove('active');
+        helpTabControls.classList.remove('hidden');
+        helpTabFormula.classList.add('hidden');
+      });
+      helpFormulaTabBtn.addEventListener('click', () => {
+        helpFormulaTabBtn.classList.add('active');
+        helpControlsTabBtn.classList.remove('active');
+        helpTabFormula.classList.remove('hidden');
+        helpTabControls.classList.add('hidden');
+      });
     }
   }
 

@@ -546,3 +546,50 @@ html, body {
   font-weight: 600;
   color: #f8fafc;
 }
+
+.help-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.help-tabs .hud-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.help-formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  background: #0b1120;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 12px;
+  color: #e2e8f0;
+  overflow-x: auto;
+  white-space: pre;
+  width: max-content;
+  max-width: 85vw;
+  user-select: text;
+  -webkit-user-select: text;
+  margin: 0;
+}
+
+.help-formula * {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#helpTabControls.hidden,
+.help-formula.hidden {
+  display: none;
+}
+
+.help-card {
+  width: 730px;
+  height: 420px;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow: auto;
+}
