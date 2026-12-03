@@ -306,6 +306,69 @@ const modules = {
   };
   exports.HERO_QUOTES = HERO_QUOTES;
   },
+  'enemies.js': (exports, require) => {
+  /**
+   * DRPG — Enemy Data Definitions
+   */
+  
+  /**
+   * @typedef {Object} EnemyConfig
+   * @property {string} kind
+   * @property {'melee' | 'ranged'} attackType
+   * @property {number} radius
+   * @property {number} baseHp
+   * @property {number} baseDamage
+   * @property {number} speed
+   * @property {number} xpValue
+   * @property {number} [attackRange]
+   * @property {number} [projectileSpeed]
+   * @property {string} [projectileColor]
+   */
+  
+  /** @type {Object<string, EnemyConfig>} */
+  const ENEMY_TYPES = {
+    boss: {
+      kind: 'boss',
+      attackType: 'melee',
+      radius: 18,
+      baseHp: 130,
+      baseDamage: 18,
+      speed: 95,
+      xpValue: 60
+    },
+    goblin: {
+      kind: 'goblin',
+      attackType: 'melee',
+      radius: 13,
+      baseHp: 35,
+      baseDamage: 9,
+      speed: 130,
+      xpValue: 18
+    },
+    skeleton: {
+      kind: 'skeleton',
+      attackType: 'melee',
+      radius: 13,
+      baseHp: 48,
+      baseDamage: 12,
+      speed: 105,
+      xpValue: 22
+    },
+    archer: {
+      kind: 'archer',
+      attackType: 'ranged',
+      radius: 13,
+      baseHp: 32,
+      baseDamage: 10,
+      speed: 95,
+      xpValue: 20,
+      attackRange: 220,
+      projectileSpeed: 280,
+      projectileColor: '#f97316'
+    }
+  };
+  exports.ENEMY_TYPES = ENEMY_TYPES;
+  },
   'pseudo_random_generator.js': (exports, require) => {
   /**
    * DRPG — Pseudorandom Number Generator
@@ -1418,6 +1481,7 @@ const modules = {
   },
   'entities.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   
   class Entity {
     constructor(x, y, radius, footOffsetY = 0) {
@@ -1600,25 +1664,15 @@ const modules = {
   
   class Enemy extends Entity {
     constructor(x, y, kind, floor) {
-      super(x, y, kind === 'boss' ? 18 : 13);
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+      super(x, y, config.radius);
       this.kind = kind;
+      this.attackType = config.attackType;
       const scale = 1 + (floor - 1) * 0.35;
-      if (kind === 'boss') {
-        this.maxHp = Math.floor(130 * scale);
-        this.damage = Math.floor(18 * scale);
-        this.speed = 95;
-        this.xpValue = 60;
-      } else if (kind === 'goblin') {
-        this.maxHp = Math.floor(35 * scale);
-        this.damage = Math.floor(9 * scale);
-        this.speed = 130;
-        this.xpValue = 18;
-      } else {
-        this.maxHp = Math.floor(48 * scale);
-        this.damage = Math.floor(12 * scale);
-        this.speed = 105;
-        this.xpValue = 22;
-      }
+      this.maxHp = Math.floor(config.baseHp * scale);
+      this.damage = Math.floor(config.baseDamage * scale);
+      this.speed = config.speed;
+      this.xpValue = config.xpValue;
       this.hp = this.maxHp;
       this.attackCooldown = 0;
       this.attackAnimTimer = 0;
@@ -1626,6 +1680,32 @@ const modules = {
       this.walkTimer = 0;
       this.isMoving = false;
     }
+  }
+  
+  class MeleeEnemy extends Enemy {
+    constructor(x, y, kind, floor) {
+      super(x, y, kind, floor);
+      this.attackType = 'melee';
+    }
+  }
+  
+  class RangedAttackEnemy extends Enemy {
+    constructor(x, y, kind, floor) {
+      super(x, y, kind, floor);
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.archer;
+      this.attackType = 'ranged';
+      this.attackRange = config.attackRange || 220;
+      this.projectileSpeed = config.projectileSpeed || 280;
+      this.projectileColor = config.projectileColor || '#f97316';
+    }
+  }
+  
+  function createEnemy(x, y, kind, floor) {
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+    if (config.attackType === 'ranged') {
+      return new RangedAttackEnemy(x, y, kind, floor);
+    }
+    return new MeleeEnemy(x, y, kind, floor);
   }
   
   class Projectile {
@@ -1653,6 +1733,9 @@ const modules = {
   exports.Entity = Entity;
   exports.Player = Player;
   exports.Enemy = Enemy;
+  exports.MeleeEnemy = MeleeEnemy;
+  exports.RangedAttackEnemy = RangedAttackEnemy;
+  exports.createEnemy = createEnemy;
   exports.Projectile = Projectile;
   exports.FloatingText = FloatingText;
   },
@@ -2164,7 +2247,7 @@ const modules = {
   const { Tile } = require('map.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
-  const { Enemy } = require('entities.js');
+  const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -2228,7 +2311,7 @@ const modules = {
       drop.equipment = eq;
       loot.push(drop);
     }
-    enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -2243,7 +2326,7 @@ const modules = {
   const { heroStatsPanel } = require('hero_stats_panel.js');
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
-  const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
+  const { Player, Enemy, createEnemy, Projectile, FloatingText } = require('entities.js');
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -2673,7 +2756,7 @@ const modules = {
         Object.assign(this.player, state.player);
   
         this.enemies = (state.enemies || []).map((ed) => {
-          const e = new Enemy(ed.x, ed.y, ed.kind, this.floor);
+          const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
           e.hp = ed.hp;
           e.maxHp = ed.maxHp;
           return e;
@@ -2774,7 +2857,7 @@ const modules = {
           const kind = (i === this.map.rooms.length - 1 && j === 0)
             ? 'boss'
             : (Math.random() < 0.5 ? 'skeleton' : 'goblin');
-          this.enemies.push(new Enemy(ex, ey, kind, this.floor));
+          this.enemies.push(createEnemy(ex, ey, kind, this.floor));
         }
       }
       this.bakeTorchLights();

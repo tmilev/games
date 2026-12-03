@@ -1,4 +1,5 @@
 import { TILE_SIZE } from './room.js';
+import { ENEMY_TYPES } from './data/enemies.js';
 
 export class Entity {
   constructor(x, y, radius, footOffsetY = 0) {
@@ -181,25 +182,15 @@ export class Player extends Entity {
 
 export class Enemy extends Entity {
   constructor(x, y, kind, floor) {
-    super(x, y, kind === 'boss' ? 18 : 13);
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+    super(x, y, config.radius);
     this.kind = kind;
+    this.attackType = config.attackType;
     const scale = 1 + (floor - 1) * 0.35;
-    if (kind === 'boss') {
-      this.maxHp = Math.floor(130 * scale);
-      this.damage = Math.floor(18 * scale);
-      this.speed = 95;
-      this.xpValue = 60;
-    } else if (kind === 'goblin') {
-      this.maxHp = Math.floor(35 * scale);
-      this.damage = Math.floor(9 * scale);
-      this.speed = 130;
-      this.xpValue = 18;
-    } else {
-      this.maxHp = Math.floor(48 * scale);
-      this.damage = Math.floor(12 * scale);
-      this.speed = 105;
-      this.xpValue = 22;
-    }
+    this.maxHp = Math.floor(config.baseHp * scale);
+    this.damage = Math.floor(config.baseDamage * scale);
+    this.speed = config.speed;
+    this.xpValue = config.xpValue;
     this.hp = this.maxHp;
     this.attackCooldown = 0;
     this.attackAnimTimer = 0;
@@ -207,6 +198,32 @@ export class Enemy extends Entity {
     this.walkTimer = 0;
     this.isMoving = false;
   }
+}
+
+export class MeleeEnemy extends Enemy {
+  constructor(x, y, kind, floor) {
+    super(x, y, kind, floor);
+    this.attackType = 'melee';
+  }
+}
+
+export class RangedAttackEnemy extends Enemy {
+  constructor(x, y, kind, floor) {
+    super(x, y, kind, floor);
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.archer;
+    this.attackType = 'ranged';
+    this.attackRange = config.attackRange || 220;
+    this.projectileSpeed = config.projectileSpeed || 280;
+    this.projectileColor = config.projectileColor || '#f97316';
+  }
+}
+
+export function createEnemy(x, y, kind, floor) {
+  const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+  if (config.attackType === 'ranged') {
+    return new RangedAttackEnemy(x, y, kind, floor);
+  }
+  return new MeleeEnemy(x, y, kind, floor);
 }
 
 export class Projectile {

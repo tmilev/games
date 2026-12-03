@@ -7,7 +7,7 @@ import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
-import { Player, Enemy, Projectile, FloatingText } from './entities.js';
+import { Player, Enemy, createEnemy, Projectile, FloatingText } from './entities.js';
 import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -437,7 +437,7 @@ export class DRPGGame {
       Object.assign(this.player, state.player);
 
       this.enemies = (state.enemies || []).map((ed) => {
-        const e = new Enemy(ed.x, ed.y, ed.kind, this.floor);
+        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
         e.hp = ed.hp;
         e.maxHp = ed.maxHp;
         return e;
@@ -538,7 +538,7 @@ export class DRPGGame {
         const kind = (i === this.map.rooms.length - 1 && j === 0)
           ? 'boss'
           : (Math.random() < 0.5 ? 'skeleton' : 'goblin');
-        this.enemies.push(new Enemy(ex, ey, kind, this.floor));
+        this.enemies.push(createEnemy(ex, ey, kind, this.floor));
       }
     }
     this.bakeTorchLights();

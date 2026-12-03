@@ -7,7 +7,7 @@
 import { Tile } from './map.js';
 import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
-import { Enemy } from './entities.js';
+import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
@@ -71,5 +71,5 @@ export function buildTestDungeon(map, player, enemies, loot) {
     drop.equipment = eq;
     loot.push(drop);
   }
-  enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+  enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
 }
