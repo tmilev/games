@@ -20,6 +20,9 @@ const modules = {
   'amulet_bone_charm.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
   },
+  'archer.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAd0lEQVR4nGNgGAWjYBRQCF5F8Pynu4WE8IBZjI63BHNSxzHkWE610KDEcqo4YkAdQA3LKXLE310l/6mFRx0woJYPCkeQbDkIiDbY/qcWHnUAWQ6gliPItnxQOIBSR1BsOSWOoFp7gFSHUN1SQg6iq4WjYBRQGwAAPIfy10HU1MYAAAAASUVORK5CYII=';
+  },
   'weapons.js': (exports, require) => {
   /**
    * DRPG — Weapon Definitions (pure data)
@@ -312,6 +315,15 @@ const modules = {
    */
   
   /**
+   * @typedef {Object} EnemySprites
+   * @property {string} idle
+   * @property {string} [walk1]
+   * @property {string} [walk2]
+   * @property {string} [atk1]
+   * @property {string} [atk2]
+   */
+  
+  /**
    * @typedef {Object} EnemyConfig
    * @property {string} kind
    * @property {'melee' | 'ranged'} attackType
@@ -323,6 +335,7 @@ const modules = {
    * @property {number} [attackRange]
    * @property {number} [projectileSpeed]
    * @property {string} [projectileColor]
+   * @property {EnemySprites} [sprites]
    */
   
   /** @type {Object<string, EnemyConfig>} */
@@ -364,7 +377,14 @@ const modules = {
       xpValue: 20,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#f97316'
+      projectileColor: '#f97316',
+      sprites: {
+        idle: 'archer.png',
+        walk1: 'archer.png',
+        walk2: 'archer.png',
+        atk1: 'archer.png',
+        atk2: 'archer.png'
+      }
     }
   };
   exports.ENEMY_TYPES = ENEMY_TYPES;
@@ -2312,6 +2332,7 @@ const modules = {
       loot.push(drop);
     }
     enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -2330,6 +2351,7 @@ const modules = {
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -2400,6 +2422,23 @@ const modules = {
         this.lightCanvas = document.createElement('canvas');
         this.lightCtx = this.lightCanvas.getContext('2d');
         this.sprites = new SpriteCache();
+        for (const config of Object.values(ENEMY_TYPES)) {
+          if (!config.sprites) {
+            continue;
+          }
+          const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+          for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
+            const src = config.sprites[key] || config.sprites.idle;
+            if (!src) {
+              continue;
+            }
+            const img = new Image();
+            img.src = `assets/enemies/${src}`;
+            const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+            this.sprites.sprites[spriteKey] = img;
+          }
+        }
       }
   
       this.floor = 0;
@@ -3197,6 +3236,21 @@ const modules = {
           this.projectiles.splice(i, 1);
           continue;
         }
+        if (proj.fromEnemy) {
+          if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
+            p.hp -= proj.damage;
+            p.hitFlash = 0.16;
+            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444'));
+            if (p.hp <= 0) {
+              p.hp = 0;
+              this.isGameOver = true;
+              document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
+              document.getElementById('gameOverOverlay').classList.remove('hidden');
+            }
+            this.projectiles.splice(i, 1);
+          }
+          continue;
+        }
         for (let j = this.enemies.length - 1; j >= 0; j--) {
           const e = this.enemies[j];
           if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
@@ -3229,7 +3283,28 @@ const modules = {
         const speedMult = e.chillTimer > 0 ? 0.45 : 1;
   
         e.isMoving = false;
-        if (dist < 320 && dist > e.radius + p.radius + 4) {
+        if (e.attackType === 'ranged') {
+          if (dist < 320 && dist > e.attackRange) {
+            e.isMoving = true;
+            e.walkTimer += dt * 10 * speedMult;
+            e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
+            e.facing = dx >= 0 ? 1 : -1;
+          } else if (dist <= e.attackRange && dist > 0 && e.attackCooldown <= 0) {
+            e.facing = dx >= 0 ? 1 : -1;
+            e.attackCooldown = 1.4;
+            e.attackAnimTimer = 0.22;
+            const proj = new Projectile(
+              e.x,
+              e.y,
+              (dx / dist) * e.projectileSpeed,
+              (dy / dist) * e.projectileSpeed,
+              e.damage,
+              e.projectileColor
+            );
+            proj.fromEnemy = true;
+            this.projectiles.push(proj);
+          }
+        } else if (dist < 320 && dist > e.radius + p.radius + 4) {
           e.isMoving = true;
           e.walkTimer += dt * 10 * speedMult;
           e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);

@@ -3,6 +3,15 @@
  */
 
 /**
+ * @typedef {Object} EnemySprites
+ * @property {string} idle
+ * @property {string} [walk1]
+ * @property {string} [walk2]
+ * @property {string} [atk1]
+ * @property {string} [atk2]
+ */
+
+/**
  * @typedef {Object} EnemyConfig
  * @property {string} kind
  * @property {'melee' | 'ranged'} attackType
@@ -14,6 +23,7 @@
  * @property {number} [attackRange]
  * @property {number} [projectileSpeed]
  * @property {string} [projectileColor]
+ * @property {EnemySprites} [sprites]
  */
 
 /** @type {Object<string, EnemyConfig>} */
@@ -55,6 +65,13 @@ export const ENEMY_TYPES = {
     xpValue: 20,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#f97316'
+    projectileColor: '#f97316',
+    sprites: {
+      idle: 'archer.png',
+      walk1: 'archer.png',
+      walk2: 'archer.png',
+      atk1: 'archer.png',
+      atk2: 'archer.png'
+    }
   }
 };

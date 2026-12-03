@@ -11,6 +11,7 @@ import { Player, Enemy, createEnemy, Projectile, FloatingText } from './entities
 import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
+import { ENEMY_TYPES } from './data/enemies.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -81,6 +82,23 @@ export class DRPGGame {
       this.lightCanvas = document.createElement('canvas');
       this.lightCtx = this.lightCanvas.getContext('2d');
       this.sprites = new SpriteCache();
+      for (const config of Object.values(ENEMY_TYPES)) {
+        if (!config.sprites) {
+          continue;
+        }
+        const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+        for (let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          const src = config.sprites[key] || config.sprites.idle;
+          if (!src) {
+            continue;
+          }
+          const img = new Image();
+          img.src = `assets/enemies/${src}`;
+          const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+          this.sprites.sprites[spriteKey] = img;
+        }
+      }
     }
 
     this.floor = 0;
@@ -878,6 +896,21 @@ export class DRPGGame {
         this.projectiles.splice(i, 1);
         continue;
       }
+      if (proj.fromEnemy) {
+        if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
+          p.hp -= proj.damage;
+          p.hitFlash = 0.16;
+          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444'));
+          if (p.hp <= 0) {
+            p.hp = 0;
+            this.isGameOver = true;
+            document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
+            document.getElementById('gameOverOverlay').classList.remove('hidden');
+          }
+          this.projectiles.splice(i, 1);
+        }
+        continue;
+      }
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
         if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
@@ -910,7 +943,28 @@ export class DRPGGame {
       const speedMult = e.chillTimer > 0 ? 0.45 : 1;
 
       e.isMoving = false;
-      if (dist < 320 && dist > e.radius + p.radius + 4) {
+      if (e.attackType === 'ranged') {
+        if (dist < 320 && dist > e.attackRange) {
+          e.isMoving = true;
+          e.walkTimer += dt * 10 * speedMult;
+          e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
+          e.facing = dx >= 0 ? 1 : -1;
+        } else if (dist <= e.attackRange && dist > 0 && e.attackCooldown <= 0) {
+          e.facing = dx >= 0 ? 1 : -1;
+          e.attackCooldown = 1.4;
+          e.attackAnimTimer = 0.22;
+          const proj = new Projectile(
+            e.x,
+            e.y,
+            (dx / dist) * e.projectileSpeed,
+            (dy / dist) * e.projectileSpeed,
+            e.damage,
+            e.projectileColor
+          );
+          proj.fromEnemy = true;
+          this.projectiles.push(proj);
+        }
+      } else if (dist < 320 && dist > e.radius + p.radius + 4) {
         e.isMoving = true;
         e.walkTimer += dt * 10 * speedMult;
         e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
