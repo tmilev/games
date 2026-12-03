@@ -164,7 +164,7 @@ bool ChromeDriver::connect(const std::string& wsUrlOrPath) {
   if (path.empty()) {
     auto pages = getPages();
     for (const auto& p : pages) {
-      if (p.type == "page") {
+      if (p.type == "page" && p.url.rfind("devtools://", 0) != 0) {
         path = p.webSocketDebuggerUrl;
         break;
       }

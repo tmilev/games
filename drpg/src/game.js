@@ -547,7 +547,6 @@ export class DRPGGame {
     if (this.floor === 1 && USE_TEST_DUNGEON) {
       buildTestDungeon(this.map, this.player, this.enemies, this.loot);
       this.bakeTorchLights();
-      this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
       return;
     }

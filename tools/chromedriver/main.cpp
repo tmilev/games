@@ -166,7 +166,7 @@ void printAvailableTargets(const std::vector<cdp::TargetPage>& pages) {
 std::string selectGameTabWebSocketUrl(const std::vector<cdp::TargetPage>& pages) {
   std::string targetWs = "";
   for (const cdp::TargetPage& p : pages) {
-    if (p.type == "page") {
+    if (p.type == "page" && p.url.rfind("devtools://", 0) != 0) {
       if (p.url.find("games") != std::string::npos || targetWs.empty()) {
         targetWs = p.webSocketDebuggerUrl;
       }
