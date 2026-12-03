@@ -643,14 +643,26 @@ export class DRPGGame {
   }
 
   toggleInventory(forceState = null) {
-    inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.configure(
+      this.player.inventory,
+      this.player.knownSpells,
+      (i) => this.consumeInventoryItem(i),
+      (i) => this.dropInventoryItem(i),
+      (i) => this.destroyInventoryItem(i)
+    );
     inventory.toggle(forceState);
     this.renderEquippedSlots();
     heroStatsPanel.syncWithInventory(this.player);
   }
 
   renderInventory() {
-    inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.configure(
+      this.player.inventory,
+      this.player.knownSpells,
+      (i) => this.consumeInventoryItem(i),
+      (i) => this.dropInventoryItem(i),
+      (i) => this.destroyInventoryItem(i)
+    );
     inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     this.renderEquippedSlots();
     heroStatsPanel.syncWithInventory(this.player);
@@ -679,6 +691,38 @@ export class DRPGGame {
     this.player.equipped[slot] = null;
     this.player.inventory.push(item);
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
+    this.renderInventory();
+    this.updateHUD();
+  }
+
+  dropInventoryItem(index) {
+    const item = this.player.inventory[index];
+    if (!item) {
+      return;
+    }
+    this.player.inventory.splice(index, 1);
+    const angle = Math.random() * Math.PI * 2;
+    const dropDist = 44;
+    const dx = this.player.x + Math.cos(angle) * dropDist;
+    const dy = this.player.y + Math.sin(angle) * dropDist;
+    const kind = item.slot ? 'equipment' : item.kind;
+    const lootDrop = new LootItem(dx, dy, kind, 1);
+    if (item.slot) {
+      lootDrop.equipment = item;
+    }
+    this.loot.push(lootDrop);
+    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Dropped ${item.name}`, '#94a3b8'));
+    this.renderInventory();
+    this.updateHUD();
+  }
+
+  destroyInventoryItem(index) {
+    const item = this.player.inventory[index];
+    if (!item) {
+      return;
+    }
+    this.player.inventory.splice(index, 1);
+    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Destroyed ${item.name}`, '#ef4444'));
     this.renderInventory();
     this.updateHUD();
   }

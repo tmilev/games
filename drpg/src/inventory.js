@@ -38,16 +38,18 @@ class Inventory {
     }
   }
 
-  initialize(items = [], knownSpells = [], onConsume = null) {
-    this.configure(items, knownSpells, onConsume);
+  initialize(items = [], knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
+    this.configure(items, knownSpells, onConsume, onDrop, onDestroy);
     this.bindUI();
     this.toggle(false);
   }
 
-  configure(items, knownSpells = [], onConsume = null) {
+  configure(items, knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
     this.items = items;
     this.knownSpells = knownSpells;
     this.onConsume = onConsume;
+    this.onDrop = onDrop;
+    this.onDestroy = onDestroy;
   }
 
   add(item) {
@@ -89,11 +91,11 @@ class Inventory {
     }
     for (let i = 0; i < this.items.length; i++) {
       const item = this.items[i];
-      grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume));
+      grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume, this.onDrop, this.onDestroy));
     }
   }
 
-  createItemCard(item, index, knownSpells, onConsume) {
+  createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
     const card = document.createElement('div');
     card.className = 'inventory-item';
     const title = document.createElement('div');
@@ -115,6 +117,33 @@ class Inventory {
         e.preventDefault();
         onConsume(index);
       });
+    }
+    if (onDrop || onDestroy) {
+      const actions = document.createElement('div');
+      actions.className = 'inventory-item-actions';
+      if (onDrop) {
+        const dropBtn = document.createElement('button');
+        dropBtn.type = 'button';
+        dropBtn.className = 'inventory-action-btn';
+        dropBtn.textContent = 'Drop';
+        dropBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onDrop(index);
+        });
+        actions.appendChild(dropBtn);
+      }
+      if (onDestroy) {
+        const destroyBtn = document.createElement('button');
+        destroyBtn.type = 'button';
+        destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
+        destroyBtn.textContent = 'Destroy';
+        destroyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onDestroy(index);
+        });
+        actions.appendChild(destroyBtn);
+      }
+      card.appendChild(actions);
     }
     return card;
   }

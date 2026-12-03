@@ -23,14 +23,16 @@ function installTestButton() {
   }
   const btn = document.createElement('button');
   btn.id = 'runTestsBtn';
+  btn.className = 'hud-btn';
   btn.textContent = 'Run Tests';
-  btn.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:9999;padding:8px 14px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;cursor:pointer;font:600 12px/1 system-ui,sans-serif;';
+  btn.style.cssText = 'background:#b91c1c;border-color:#ef4444;color:#ffffff;';
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     btn.textContent = 'Running Tests...';
     try {
       const result = await runDRPGTests();
       btn.textContent = result;
+      btn.style.background = '#15803d';
       btn.style.borderColor = '#22c55e';
     } catch (err) {
       console.error(err);
@@ -40,7 +42,12 @@ function installTestButton() {
       btn.disabled = false;
     }
   });
-  document.body.appendChild(btn);
+  const saveBtn = document.getElementById('saveBtn');
+  if (saveBtn && saveBtn.parentNode) {
+    saveBtn.parentNode.insertBefore(btn, saveBtn);
+  } else {
+    document.body.appendChild(btn);
+  }
 }
 
 if (document.readyState === 'loading') {

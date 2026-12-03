@@ -605,3 +605,30 @@ html, body {
   max-height: 85vh;
   overflow: auto;
 }
+
+.inventory-item-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.inventory-action-btn {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.inventory-action-btn:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+.inventory-action-destroy:hover {
+  background: #991b1b;
+  border-color: #ef4444;
+}

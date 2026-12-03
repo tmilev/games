@@ -2135,16 +2135,18 @@ const modules = {
       }
     }
   
-    initialize(items = [], knownSpells = [], onConsume = null) {
-      this.configure(items, knownSpells, onConsume);
+    initialize(items = [], knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
+      this.configure(items, knownSpells, onConsume, onDrop, onDestroy);
       this.bindUI();
       this.toggle(false);
     }
   
-    configure(items, knownSpells = [], onConsume = null) {
+    configure(items, knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
       this.items = items;
       this.knownSpells = knownSpells;
       this.onConsume = onConsume;
+      this.onDrop = onDrop;
+      this.onDestroy = onDestroy;
     }
   
     add(item) {
@@ -2186,11 +2188,11 @@ const modules = {
       }
       for (let i = 0; i < this.items.length; i++) {
         const item = this.items[i];
-        grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume));
+        grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume, this.onDrop, this.onDestroy));
       }
     }
   
-    createItemCard(item, index, knownSpells, onConsume) {
+    createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
       const card = document.createElement('div');
       card.className = 'inventory-item';
       const title = document.createElement('div');
@@ -2212,6 +2214,33 @@ const modules = {
           e.preventDefault();
           onConsume(index);
         });
+      }
+      if (onDrop || onDestroy) {
+        const actions = document.createElement('div');
+        actions.className = 'inventory-item-actions';
+        if (onDrop) {
+          const dropBtn = document.createElement('button');
+          dropBtn.type = 'button';
+          dropBtn.className = 'inventory-action-btn';
+          dropBtn.textContent = 'Drop';
+          dropBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onDrop(index);
+          });
+          actions.appendChild(dropBtn);
+        }
+        if (onDestroy) {
+          const destroyBtn = document.createElement('button');
+          destroyBtn.type = 'button';
+          destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
+          destroyBtn.textContent = 'Destroy';
+          destroyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onDestroy(index);
+          });
+          actions.appendChild(destroyBtn);
+        }
+        card.appendChild(actions);
       }
       return card;
     }
@@ -3268,14 +3297,26 @@ const modules = {
     }
   
     toggleInventory(forceState = null) {
-      inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.configure(
+        this.player.inventory,
+        this.player.knownSpells,
+        (i) => this.consumeInventoryItem(i),
+        (i) => this.dropInventoryItem(i),
+        (i) => this.destroyInventoryItem(i)
+      );
       inventory.toggle(forceState);
       this.renderEquippedSlots();
       heroStatsPanel.syncWithInventory(this.player);
     }
   
     renderInventory() {
-      inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.configure(
+        this.player.inventory,
+        this.player.knownSpells,
+        (i) => this.consumeInventoryItem(i),
+        (i) => this.dropInventoryItem(i),
+        (i) => this.destroyInventoryItem(i)
+      );
       inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       this.renderEquippedSlots();
       heroStatsPanel.syncWithInventory(this.player);
@@ -3304,6 +3345,38 @@ const modules = {
       this.player.equipped[slot] = null;
       this.player.inventory.push(item);
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
+      this.renderInventory();
+      this.updateHUD();
+    }
+  
+    dropInventoryItem(index) {
+      const item = this.player.inventory[index];
+      if (!item) {
+        return;
+      }
+      this.player.inventory.splice(index, 1);
+      const angle = Math.random() * Math.PI * 2;
+      const dropDist = 44;
+      const dx = this.player.x + Math.cos(angle) * dropDist;
+      const dy = this.player.y + Math.sin(angle) * dropDist;
+      const kind = item.slot ? 'equipment' : item.kind;
+      const lootDrop = new LootItem(dx, dy, kind, 1);
+      if (item.slot) {
+        lootDrop.equipment = item;
+      }
+      this.loot.push(lootDrop);
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Dropped ${item.name}`, '#94a3b8'));
+      this.renderInventory();
+      this.updateHUD();
+    }
+  
+    destroyInventoryItem(index) {
+      const item = this.player.inventory[index];
+      if (!item) {
+        return;
+      }
+      this.player.inventory.splice(index, 1);
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Destroyed ${item.name}`, '#ef4444'));
       this.renderInventory();
       this.updateHUD();
     }
@@ -4849,14 +4922,16 @@ const modules = {
     }
     const btn = document.createElement('button');
     btn.id = 'runTestsBtn';
+    btn.className = 'hud-btn';
     btn.textContent = 'Run Tests';
-    btn.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:9999;padding:8px 14px;background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;cursor:pointer;font:600 12px/1 system-ui,sans-serif;';
+    btn.style.cssText = 'background:#b91c1c;border-color:#ef4444;color:#ffffff;';
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       btn.textContent = 'Running Tests...';
       try {
         const result = await runDRPGTests();
         btn.textContent = result;
+        btn.style.background = '#15803d';
         btn.style.borderColor = '#22c55e';
       } catch (err) {
         console.error(err);
@@ -4866,7 +4941,12 @@ const modules = {
         btn.disabled = false;
       }
     });
-    document.body.appendChild(btn);
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn && saveBtn.parentNode) {
+      saveBtn.parentNode.insertBefore(btn, saveBtn);
+    } else {
+      document.body.appendChild(btn);
+    }
   }
   
   if (document.readyState === 'loading') {
