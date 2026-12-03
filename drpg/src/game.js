@@ -9,6 +9,7 @@ import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, FloatingText } from './entities.js';
 import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
+import { HERO_QUOTES } from './data/hero_quotes.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -68,6 +69,8 @@ export class DRPGGame {
     this.iconImages = {};
     /** @type {PseudoRandomGenerator} */
     this.lootRng = new PseudoRandomGenerator();
+    /** @type {number} */
+    this.lastSaveTime = 0;
   }
 
   initialize() {
@@ -217,8 +220,6 @@ export class DRPGGame {
     const saveBtn = document.getElementById('saveBtn');
     if (USE_TEST_DUNGEON) {
       saveBtn.textContent = '💾 SAVE[TEST]';
-      saveBtn.style.background = '#b91c1c';
-      saveBtn.style.borderColor = '#ef4444';
     }
     controlPanel.initialize({
       onSave: () => this.saveGame(true),
@@ -311,15 +312,23 @@ export class DRPGGame {
     return 'drpg_save_v1';
   }
 
-  saveGame(force = false) {
+  saveGame() {
     const saveKey = this.getSaveKey();
     if (!saveKey) {
       return;
     }
-    if (USE_TEST_DUNGEON && !force) {
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
+    const now = Date.now();
+    if (now - this.lastSaveTime < 1500) {
+      const quote = HERO_QUOTES.SAVE_SPAM;
+      this.floatingTexts.push(new FloatingText(
+        this.player.x + quote.offsetX,
+        this.player.y + quote.offsetY,
+        quote.text,
+        quote.color
+      ));
       return;
     }
+    this.lastSaveTime = now;
     const state = {
       floor: this.floor,
       player: {
@@ -360,7 +369,7 @@ export class DRPGGame {
     };
     try {
       localStorage.setItem(saveKey, JSON.stringify(state));
-      const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
+      const msg = 'Game Saved!';
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
     } catch (e) {
       // Ignore storage quota errors
@@ -463,7 +472,13 @@ export class DRPGGame {
     this.buildFloor();
     this.camera.x = this.player.x - this.canvas.width / 2;
     this.camera.y = this.player.y - this.canvas.height / 2;
-    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, 'Welcome to Town!', '#38bdf8'));
+    const townQuote = HERO_QUOTES.WELCOME_TO_TOWN;
+    this.floatingTexts.push(new FloatingText(
+      this.player.x + townQuote.offsetX,
+      this.player.y + townQuote.offsetY,
+      townQuote.text,
+      townQuote.color
+    ));
     const flash = document.getElementById('townFlash');
     if (flash) {
       flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
@@ -491,7 +506,7 @@ export class DRPGGame {
     this.floatingTexts = [];
     this.novaEffects = [];
 
-    if (this.floor !== 0 && USE_TEST_DUNGEON) {
+    if (this.floor === 1 && USE_TEST_DUNGEON) {
       buildTestDungeon(this.map, this.player, this.enemies, this.loot);
       this.bakeTorchLights();
       this.initMinimap();
@@ -587,13 +602,14 @@ export class DRPGGame {
       return;
     }
     if (this.player.knownSpells.includes(item.spell)) {
-      const quips = [
-        'You already memorized that page-turner!',
-        'Reading it twice will not make it twice as strong!',
-        'Your brain is already full of that spell!'
-      ];
-      const msg = quips[Math.floor(Math.random() * quips.length)];
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, '#fbbf24'));
+      const quote = HERO_QUOTES.DUPLICATE_SPELLBOOK;
+      const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+      this.floatingTexts.push(new FloatingText(
+        this.player.x + quote.offsetX,
+        this.player.y + quote.offsetY,
+        msg,
+        quote.color
+      ));
       return;
     }
     this.player.knownSpells.push(item.spell);

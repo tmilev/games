@@ -265,6 +265,47 @@ const modules = {
   exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
   exports.LOOT_TABLES = LOOT_TABLES;
   },
+  'hero_quotes.js': (exports, require) => {
+  /**
+   * DRPG — Hero Quotes & Quips
+   */
+  
+  /**
+   * @typedef {Object} HeroQuote
+   * @property {string} [text] - Single quote text.
+   * @property {string[]} [texts] - Pool of random quote texts.
+   * @property {number} offsetX - Horizontal offset relative to player.x.
+   * @property {number} offsetY - Vertical offset relative to player.y.
+   * @property {string} color - Floating text CSS color.
+   */
+  
+  /** @type {Object<string, HeroQuote>} */
+  const HERO_QUOTES = {
+    SAVE_SPAM: {
+      text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
+      offsetX: 0,
+      offsetY: -28,
+      color: '#f472b6'
+    },
+    WELCOME_TO_TOWN: {
+      text: 'Welcome to Town!',
+      offsetX: 0,
+      offsetY: -26,
+      color: '#38bdf8'
+    },
+    DUPLICATE_SPELLBOOK: {
+      offsetX: 0,
+      offsetY: -28,
+      color: '#fbbf24',
+      texts: [
+        'You already memorized that page-turner!',
+        'Reading it twice will not make it twice as strong!',
+        'Your brain is already full of that spell!'
+      ]
+    }
+  };
+  exports.HERO_QUOTES = HERO_QUOTES;
+  },
   'pseudo_random_generator.js': (exports, require) => {
   /**
    * DRPG — Pseudorandom Number Generator
@@ -2086,6 +2127,7 @@ const modules = {
   const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -2145,6 +2187,8 @@ const modules = {
       this.iconImages = {};
       /** @type {PseudoRandomGenerator} */
       this.lootRng = new PseudoRandomGenerator();
+      /** @type {number} */
+      this.lastSaveTime = 0;
     }
   
     initialize() {
@@ -2294,8 +2338,6 @@ const modules = {
       const saveBtn = document.getElementById('saveBtn');
       if (USE_TEST_DUNGEON) {
         saveBtn.textContent = '💾 SAVE[TEST]';
-        saveBtn.style.background = '#b91c1c';
-        saveBtn.style.borderColor = '#ef4444';
       }
       controlPanel.initialize({
         onSave: () => this.saveGame(true),
@@ -2388,15 +2430,23 @@ const modules = {
       return 'drpg_save_v1';
     }
   
-    saveGame(force = false) {
+    saveGame() {
       const saveKey = this.getSaveKey();
       if (!saveKey) {
         return;
       }
-      if (USE_TEST_DUNGEON && !force) {
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
+      const now = Date.now();
+      if (now - this.lastSaveTime < 1500) {
+        const quote = HERO_QUOTES.SAVE_SPAM;
+        this.floatingTexts.push(new FloatingText(
+          this.player.x + quote.offsetX,
+          this.player.y + quote.offsetY,
+          quote.text,
+          quote.color
+        ));
         return;
       }
+      this.lastSaveTime = now;
       const state = {
         floor: this.floor,
         player: {
@@ -2437,7 +2487,7 @@ const modules = {
       };
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
-        const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
+        const msg = 'Game Saved!';
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       } catch (e) {
         // Ignore storage quota errors
@@ -2540,7 +2590,13 @@ const modules = {
       this.buildFloor();
       this.camera.x = this.player.x - this.canvas.width / 2;
       this.camera.y = this.player.y - this.canvas.height / 2;
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, 'Welcome to Town!', '#38bdf8'));
+      const townQuote = HERO_QUOTES.WELCOME_TO_TOWN;
+      this.floatingTexts.push(new FloatingText(
+        this.player.x + townQuote.offsetX,
+        this.player.y + townQuote.offsetY,
+        townQuote.text,
+        townQuote.color
+      ));
       const flash = document.getElementById('townFlash');
       if (flash) {
         flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
@@ -2568,7 +2624,7 @@ const modules = {
       this.floatingTexts = [];
       this.novaEffects = [];
   
-      if (this.floor !== 0 && USE_TEST_DUNGEON) {
+      if (this.floor === 1 && USE_TEST_DUNGEON) {
         buildTestDungeon(this.map, this.player, this.enemies, this.loot);
         this.bakeTorchLights();
         this.initMinimap();
@@ -2664,13 +2720,14 @@ const modules = {
         return;
       }
       if (this.player.knownSpells.includes(item.spell)) {
-        const quips = [
-          'You already memorized that page-turner!',
-          'Reading it twice will not make it twice as strong!',
-          'Your brain is already full of that spell!'
-        ];
-        const msg = quips[Math.floor(Math.random() * quips.length)];
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, '#fbbf24'));
+        const quote = HERO_QUOTES.DUPLICATE_SPELLBOOK;
+        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+        this.floatingTexts.push(new FloatingText(
+          this.player.x + quote.offsetX,
+          this.player.y + quote.offsetY,
+          msg,
+          quote.color
+        ));
         return;
       }
       this.player.knownSpells.push(item.spell);
