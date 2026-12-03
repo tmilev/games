@@ -45,5 +45,4 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
 6. **[Browser Testing](.agents/rules/browser_testing.md)**:
    - Read `.agents/rules/browser_testing.md` for live browser inspection and automation.
    - A dev loop known to work well: don't run unit tests all the time—instead, load the game with `test=` or `test=manual`, inspect for `console.log` errors, and let the player test.
-   - You are allowed and expected to freely navigate the shared browser and interrupt the devek's manual testing by reloading the shared page (unless instructed otherwise by the developer).
-   - You are allowed and expected to freely navigate the shared browser and interrupt the player's manual testing by reloading the shared page (unless instructed otherwise by the developer).
+   - You are allowed and expected to freely navigate the shared browser and interrupt the developer's manual testing by reloading the shared page (unless instructed otherwise by the developer).

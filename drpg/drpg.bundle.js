@@ -2455,6 +2455,15 @@ const modules = {
       document.getElementById('townBtn').onclick = () => {
         this.teleportToTown();
       };
+      const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
+      for (let i = 0; i < equipSlots.length; i++) {
+        const slotEl = equipSlots[i];
+        slotEl.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          this.unequipSlot(slotEl.dataset.slot);
+        });
+      }
+  
       const saveBtn = document.getElementById('saveBtn');
       if (USE_TEST_DUNGEON) {
         saveBtn.textContent = '💾 SAVE[TEST]';
@@ -2586,7 +2595,8 @@ const modules = {
           potions: this.player.potions,
           knownSpells: this.player.knownSpells,
           activeSpell: this.player.activeSpell,
-          inventory: this.player.inventory
+          inventory: this.player.inventory,
+          equipped: this.player.equipped
         },
         map: {
           seed: this.map.seed,
@@ -2837,12 +2847,48 @@ const modules = {
     renderInventory() {
       inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      this.renderEquippedSlots();
       heroStatsPanel.syncWithInventory(this.player);
+    }
+  
+    renderEquippedSlots() {
+      const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+      const slots = document.querySelectorAll('.equipment-slot[data-slot]');
+      for (let i = 0; i < slots.length; i++) {
+        const el = slots[i];
+        const slot = el.dataset.slot;
+        const item = this.player.equipped ? this.player.equipped[slot] : null;
+        el.textContent = item ? item.name : labels[slot];
+      }
+    }
+  
+    unequipSlot(slot) {
+      if (!this.player.equipped || !this.player.equipped[slot]) {
+        return;
+      }
+      const item = this.player.equipped[slot];
+      this.player.equipped[slot] = null;
+      this.player.inventory.push(item);
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
+      this.renderInventory();
+      this.updateHUD();
     }
   
     consumeInventoryItem(index) {
       const item = this.player.inventory[index];
       if (!item) {
+        return;
+      }
+      if (item.slot && this.player.equipped) {
+        const previous = this.player.equipped[item.slot] || null;
+        this.player.equipped[item.slot] = item;
+        this.player.inventory.splice(index, 1);
+        if (previous) {
+          this.player.inventory.push(previous);
+        }
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Equipped ${item.name}`, '#a78bfa'));
+        this.renderInventory();
+        this.updateHUD();
         return;
       }
       if (this.player.knownSpells.includes(item.spell)) {
