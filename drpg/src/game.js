@@ -776,7 +776,7 @@ export class DRPGGame {
       if (this.player.gainXp(enemy.xpValue)) {
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
       }
-      const drops = rollEnemyLoot(enemy, this.lootRng);
+      const drops = rollEnemyLoot(enemy, this.lootRng, this.floor);
       for (let i = 0; i < drops.length; i++) {
         this.loot.push(drops[i]);
       }
@@ -998,6 +998,7 @@ export class DRPGGame {
       if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
         const feedback = collectLootItem(p, item);
         this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
+        this.maybeExclaim(item);
         this.loot.splice(i, 1);
         lootPickedUp = true;
       }
@@ -1027,6 +1028,15 @@ export class DRPGGame {
     this.camera.x = p.x - this.canvas.width / 2;
     this.camera.y = p.y - this.canvas.height / 2;
     this.updateHUD();
+  }
+
+  maybeExclaim(item) {
+    const equipment = item.equipment || item.equipmentItem;
+    if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
+      const quote = HERO_QUOTES.RARE_LOOT_FOUND;
+      const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+      this.floatingTexts.push(new FloatingText(this.player.x + quote.offsetX, this.player.y + quote.offsetY, msg, quote.color));
+    }
   }
 
   updateHUD() {

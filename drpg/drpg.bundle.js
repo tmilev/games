@@ -256,28 +256,52 @@ const modules = {
    * DRPG — Loot Tables & Item Display Data
    */
   
+  /**
+   * @typedef {Object} LootTable
+   * @property {number} basicDropChance
+   * @property {number} potionChance
+   * @property {number} goldMin
+   * @property {number} goldRange
+   * @property {number} spellbookChance
+   * @property {string[]} spellbooks
+   * @property {number} itemDropChance
+   */
+  
+  /** @type {Object<string, string>} */
   const SPELLBOOK_NAMES = {
     fireball: 'Tome of Fireball',
     frostnova: 'Tome of Frost Nova'
   };
   
+  /** @type {Object<string, Object<string, number>>} */
+  const RARITY_TIER_WEIGHTS = {
+    default: { common: 70, uncommon: 22, rare: 7, legendary: 1 },
+    boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
+  };
+  
+  /** @type {Object<string, LootTable>} */
   const LOOT_TABLES = {
     default: {
+      basicDropChance: 0.65,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
-      spellbookChance: 0.25,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+      spellbookChance: 0.05,
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      itemDropChance: 0.15
     },
     boss: {
+      basicDropChance: 1.0,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 1.0,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      itemDropChance: 0.85
     }
   };
   exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
+  exports.RARITY_TIER_WEIGHTS = RARITY_TIER_WEIGHTS;
   exports.LOOT_TABLES = LOOT_TABLES;
   },
   'hero_quotes.js': (exports, require) => {
@@ -316,6 +340,16 @@ const modules = {
         'You already memorized that page-turner!',
         'Reading it twice will not make it twice as strong!',
         'Your brain is already full of that spell!'
+      ]
+    },
+    RARE_LOOT_FOUND: {
+      offsetX: 0,
+      offsetY: -38,
+      color: '#facc15',
+      texts: [
+        'Ooh, shiny!',
+        'Now THAT is a treasure!',
+        'Score! Look at that find!'
       ]
     }
   };
@@ -1840,7 +1874,13 @@ const modules = {
    * generation/collection functions separated from game loop state.
    */
   
-  const { LOOT_TABLES, SPELLBOOK_NAMES } = require('loot_tables.js');
+  const { LOOT_TABLES, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } = require('loot_tables.js');
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { Weapon } = require('weapon.js');
+  const { Armor, Ring, Amulet } = require('equipment.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -1853,28 +1893,108 @@ const modules = {
   }
   
   /**
+   * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
+   * @param {Object<string, number>} tierWeights
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @returns {string}
+   */
+  function rollRarityTier(tierWeights, pseudoRandomGenerator) {
+    const entries = Object.entries(tierWeights);
+    let totalWeight = 0;
+    for (let i = 0; i < entries.length; i++) {
+      totalWeight += entries[i][1];
+    }
+    const roll = pseudoRandomGenerator.int(1, totalWeight);
+    let cumulative = 0;
+    for (let i = 0; i < entries.length; i++) {
+      cumulative += entries[i][1];
+      if (roll <= cumulative) {
+        return entries[i][0];
+      }
+    }
+    return entries[entries.length - 1][0];
+  }
+  
+  /**
+   * Rolls a basic drop (potion or gold) for an enemy.
+   * @param {{ x: number, y: number, kind?: string }} enemy
+   * @param {import('./data/loot_tables.js').LootTable} table
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @returns {LootItem}
+   */
+  function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
+    if (pseudoRandomGenerator.chance(table.potionChance)) {
+      return new LootItem(enemy.x, enemy.y, 'potion', 1);
+    }
+    const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
+    return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
+  }
+  
+  /**
+   * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
+   * @param {{ x: number, y: number, kind?: string }} enemy
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number} floor
+   * @returns {LootItem | null}
+   */
+  function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
+    const allEquipment = [
+      ...WEAPONS.map((config) => ({ config, Constructor: Weapon })),
+      ...ARMOR.map((config) => ({ config, Constructor: Armor })),
+      ...RINGS.map((config) => ({ config, Constructor: Ring })),
+      ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
+    ].filter((entry) => (entry.config.minFloor || 1) <= floor);
+  
+    if (allEquipment.length === 0) {
+      return null;
+    }
+  
+    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind] || RARITY_TIER_WEIGHTS.default;
+    const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
+    const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
+    const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
+    if (!picked) {
+      return null;
+    }
+  
+    const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
+    equipmentDrop.equipment = new picked.Constructor(picked.config);
+    return equipmentDrop;
+  }
+  
+  /**
    * Rolls loot drops for a defeated enemy using LOOT_TABLES.
    * @param {{ x: number, y: number, kind?: string }} enemy
    * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number} [floor]
    * @returns {LootItem[]}
    */
-  function rollEnemyLoot(enemy, pseudoRandomGenerator) {
+  function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
+    /** @type {import('./data/loot_tables.js').LootTable} */
     const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
     const drops = [];
   
-    if (pseudoRandomGenerator.chance(table.potionChance)) {
-      drops.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
-    } else {
-      const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
-      drops.push(new LootItem(enemy.x, enemy.y, 'gold', goldAmount));
+    if (pseudoRandomGenerator.chance(table.basicDropChance)) {
+      drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator));
     }
   
-    if (pseudoRandomGenerator.chance(table.spellbookChance) && table.spellbooks.length > 0) {
+    if (
+      pseudoRandomGenerator.chance(
+        table.spellbookChance
+      ) && table.spellbooks.length > 0
+    ) {
       const bookKind = pseudoRandomGenerator.pick(table.spellbooks);
       drops.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
+    }
+  
+    if (table.itemDropChance && pseudoRandomGenerator.chance(table.itemDropChance)) {
+      const equipmentDrop = rollEquipmentDrop(enemy, pseudoRandomGenerator, floor);
+      if (equipmentDrop) {
+        drops.push(equipmentDrop);
+      }
     }
   
     return drops;
@@ -1909,6 +2029,9 @@ const modules = {
     return { text: `+${item.amount} Gold`, color: '#fbbf24' };
   }
   exports.LootItem = LootItem;
+  exports.rollRarityTier = rollRarityTier;
+  exports.rollBasicDrop = rollBasicDrop;
+  exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
   },
@@ -2335,7 +2458,8 @@ const modules = {
       new Weapon(WEAPONS[1]),
       new Armor(ARMOR[0]),
       new Ring(RINGS[0]),
-      new Amulet(AMULETS[0])
+      new Amulet(AMULETS[0]),
+      new Weapon({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } })
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
@@ -3128,7 +3252,7 @@ const modules = {
         if (this.player.gainXp(enemy.xpValue)) {
           this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
         }
-        const drops = rollEnemyLoot(enemy, this.lootRng);
+        const drops = rollEnemyLoot(enemy, this.lootRng, this.floor);
         for (let i = 0; i < drops.length; i++) {
           this.loot.push(drops[i]);
         }
@@ -3350,6 +3474,7 @@ const modules = {
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
           const feedback = collectLootItem(p, item);
           this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
+          this.maybeExclaim(item);
           this.loot.splice(i, 1);
           lootPickedUp = true;
         }
@@ -3379,6 +3504,15 @@ const modules = {
       this.camera.x = p.x - this.canvas.width / 2;
       this.camera.y = p.y - this.canvas.height / 2;
       this.updateHUD();
+    }
+  
+    maybeExclaim(item) {
+      const equipment = item.equipment || item.equipmentItem;
+      if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
+        const quote = HERO_QUOTES.RARE_LOOT_FOUND;
+        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+        this.floatingTexts.push(new FloatingText(this.player.x + quote.offsetX, this.player.y + quote.offsetY, msg, quote.color));
+      }
     }
   
     updateHUD() {

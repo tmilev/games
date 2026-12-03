@@ -34,5 +34,15 @@ export const HERO_QUOTES = {
       'Reading it twice will not make it twice as strong!',
       'Your brain is already full of that spell!'
     ]
+  },
+  RARE_LOOT_FOUND: {
+    offsetX: 0,
+    offsetY: -38,
+    color: '#facc15',
+    texts: [
+      'Ooh, shiny!',
+      'Now THAT is a treasure!',
+      'Score! Look at that find!'
+    ]
   }
 };
