@@ -8,8 +8,32 @@ const modules = {
   'character_silhouette.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAC0CAYAAAATiCegAAAC8ElEQVR4nO3awY1TURBFwcmOCAiCXAgaMVsshKXBx91dJfX+692zsz8+AAAAAAAAAAAAAI779v3Hz/obOOJ3bP969beyxDPRiZEv9RXxiZCnfWV4QuQp/zM+EfJXr4hPhDz0yvhEyB8ESKaIT4R8KuMTIQKkVccnwMPq8ER4XB2dAI+roxPgcXV0Ajyujk6Ah9XBiZC3irB+CwJ1dAI8ro5OgMfV0QnwuDo6AfIWEdZvQKiOT4DH1fEJEP+Ipic+UgIkJz5y4iMnPt6C8MiJj7chOt6O2AAA3scrf9V41dVvyhPqWAR4XB2LAI+rYxHgcPXYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/e9JR6bAEdV8ciwOPqWAR4XB2LAI+rYxHgcXUsAjyujkWAx9WxCJCHXhWA0HhIgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgAAAAAAAAAAAi/0CNVm9A2rOBDUAAAAASUVORK5CYII=';
   },
-  'weapon_iron_sword.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/DxuwAQuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAtSRVVCBfl/7AAAAAElFTkSuQmCC';
+  'amulet_arcane_talisman.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUZd0RKdzCMWrUKw2bRESyPm/UjiO+3mt9rGeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNd0UIb9l9d7YAAAAASUVORK5CYII=';
+  },
+  'amulet_bone_charm.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
+  },
+  'amulet_heart_of_the_deep.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUWdyOnd2CMWrUKw2bRESyPm/UjiO+3m9trGeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNPq7QIAcki9YAAAAASUVORK5CYII=';
+  },
+  'amulet_jade_pendant.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUWdyNfdzNcWrUKw2bRESyPm/UjiO+3m1t7GeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNK2as+MsddYIAAAAASUVORK5CYII=';
+  },
+  'amulet_silver_locket.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfefzLMbOIniVShWm7YICeT8Xykcx/282vpYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJlUCceesq2WAAAAAAElFTkSuQmCC';
+  },
+  'armor_apprentice_robe.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQdRVDjpxRR0wsTS9T36/CElDJ6s3BgAAAAAAAAAAeBcgfdEFf+19Jn8oo6kAAAAASUVORK5CYII=';
+  },
+  'armor_chainmail.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OoQ0AMAgAQfbfoxrNdHQDFKbpffL+IiQNnazeGAAAAAAAAAAA4F2A9EUX33RJHTjNp7wAAAAASUVORK5CYII=';
+  },
+  'armor_leather_jerkin.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQQzVC5owTh0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFxtrNT7/MPcAAAAAASUVORK5CYII=';
+  },
+  'armor_obsidian_plate.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAM0lEQVR4nO3OMQ0AMAgAQQx1RgT+9VAHTCxN75PfL0LSUJ7qjQEAAAAAAAAAAN4FSF90Ab2+XM+bF+/dAAAAAElFTkSuQmCC';
   },
   'armor_padded_tunic.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQcRWCSKwSx0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFfRx9JtBde2IAAAAASUVORK5CYII=';
@@ -17,8 +41,32 @@ const modules = {
   'ring_copper_band.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
   },
-  'amulet_bone_charm.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
+  'ring_iron_signet.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2VywkAIAxD3X8Fz54dURcQaUtSP+SBN0meRbQUIcSL1NbHah0rThGxllMkvOVQCWs4TcIbCBWInAg6hWiQBP4VSL+Eq0D0frdA+kO0C7/6P4CWeyUo5RYRerEQgsEE0yMDvzJSSDcAAAAASUVORK5CYII=';
+  },
+  'ring_of_embers.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDncQlnd1vXUCkLUl9kAP/JDmLaClCiBfprY7VOlacImItp0h4y6ES1nCahDcQKhA5EXQK0SAJ/CuQfglXgej9boH0h2gXfvV/AC33SlDKLSL0YiEEgwkrkLuA3s874gAAAABJRU5ErkJggg==';
+  },
+  'ring_ruby.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2V2wkAIAwDXcgh3H8Fd9EFRNqS1Ac58E+Ss4iWIoR4kV7bWK1jxSki1nKKhLccKmENp0l4A6ECkRNBpxANksC/AumXcBWI3u8WSH+IduFX/wfQcq8EpdwiQi8WQjCYRi2SQGqp1XcAAAAASUVORK5CYII=';
+  },
+  'ring_sapphire.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwD3co5ndMhdAGRtiT1QQ78k+QsoqUIIV6ktj5W61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCapANpwzuMYoQAAAABJRU5ErkJggg==';
+  },
+  'weapon_battle_axe.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/ABuwAfuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAugAMMDutSXwAAAAAElFTkSuQmCC';
+  },
+  'weapon_iron_sword.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/DxuwAQuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAtSRVVCBfl/7AAAAAElFTkSuQmCC';
+  },
+  'weapon_oak_staff.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7EQizEzqAwNRhCEffJ+4uQfmz0NvflgBJEBkBAQEBAQEBAQNxCPAdkRAlAOrUA8MjbYfPGyP8AAAAASUVORK5CYII=';
+  },
+  'weapon_rusty_dagger.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7JJIzDpqAwNRhCEffJ+4uQfmz0NvflgBJEBkBAQEBAQEBAQNxCPAdkRAlAOrUAcsX96bEJhvoAAAAASUVORK5CYII=';
+  },
+  'weapon_sunblade.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7E/gMwEwYUpgZDKOI+eX8R0o+N3ua+HFCCyAAICAgICAgICIhbiOeAjCgBSKcWp/MyyCTxf9gAAAAASUVORK5CYII=';
   },
   'archer.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
