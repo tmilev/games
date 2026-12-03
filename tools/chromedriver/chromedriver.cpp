@@ -316,6 +316,9 @@ std::string ChromeDriver::sendCommand(const std::string& method, const std::stri
     }
     json::JsonElement res;
     if (json::JsonElement::parse(frame, res) && res.isObject()) {
+      if (res.contains("method")) {
+        this->appendConsoleEvent(res, this->pendingConsoleMessages_);
+      }
       if (res["id"].asInt() == cmdId) {
         return frame;
       }
@@ -473,6 +476,7 @@ bool ChromeDriver::enableConsole() {
 
 std::vector<std::string> ChromeDriver::collectConsoleMessages(int waitMs) {
   std::vector<std::string> messages;
+  messages.swap(this->pendingConsoleMessages_);
   if (this->socketFd_ < 0) {
     return messages;
   }
@@ -486,64 +490,96 @@ std::vector<std::string> ChromeDriver::collectConsoleMessages(int waitMs) {
       break;
     }
 
-    struct pollfd pfd{};
-    pfd.fd = this->socketFd_;
-    pfd.events = POLLIN;
     int remaining = waitMs - elapsedMs;
-    int pollRes = poll(&pfd, 1, remaining > 100 ? 100 : remaining);
-    if (pollRes <= 0 || !(pfd.revents & POLLIN)) {
-      continue;
-    }
-
-    std::string frame = this->readWebSocketFrame();
-    if (frame.empty()) {
+    if (!this->pollAndAppendConsoleMessage(remaining, messages)) {
       break;
-    }
-
-    json::JsonElement evt;
-    if (!json::JsonElement::parse(frame, evt) || !evt.contains("method")) {
-      continue;
-    }
-
-    std::string method = evt["method"].asString();
-    if (method == "Runtime.consoleAPICalled" && evt.contains("params")) {
-      std::string type = evt["params"].contains("type") ? evt["params"]["type"].asString() : "log";
-      std::string line = "[console." + type + "] ";
-      if (evt["params"].contains("args") && evt["params"]["args"].isArray()) {
-        for (size_t i = 0; i < evt["params"]["args"].size(); ++i) {
-          const json::JsonElement& arg = evt["params"]["args"][i];
-          if (i > 0) {
-            line += " ";
-          }
-          if (arg.contains("value")) {
-            line += arg["value"].serialize(false);
-          } else if (arg.contains("description")) {
-            line += arg["description"].asString();
-          } else if (arg.contains("type")) {
-            line += "[" + arg["type"].asString() + "]";
-          }
-        }
-      }
-      messages.push_back(line);
-    } else if (method == "Runtime.exceptionThrown" && evt.contains("params")) {
-      std::string desc = "Uncaught exception";
-      if (evt["params"].contains("exceptionDetails")) {
-        const json::JsonElement& det = evt["params"]["exceptionDetails"];
-        if (det.contains("exception") && det["exception"].contains("description")) {
-          desc = det["exception"]["description"].asString();
-        } else if (det.contains("text")) {
-          desc = det["text"].asString();
-        }
-      }
-      messages.push_back("[exception] " + desc);
-    } else if (method == "Log.entryAdded" && evt.contains("params") && evt["params"].contains("entry")) {
-      const json::JsonElement& entry = evt["params"]["entry"];
-      std::string level = entry.contains("level") ? entry["level"].asString() : "info";
-      std::string text = entry.contains("text") ? entry["text"].asString() : "";
-      messages.push_back("[log." + level + "] " + text);
     }
   }
   return messages;
+}
+
+bool ChromeDriver::pollAndAppendConsoleMessage(int remainingMs, std::vector<std::string>& out) {
+  struct pollfd pfd{};
+  pfd.fd = this->socketFd_;
+  pfd.events = POLLIN;
+  int pollRes = poll(&pfd, 1, remainingMs > 100 ? 100 : remainingMs);
+  if (pollRes <= 0 || !(pfd.revents & POLLIN)) {
+    return true;
+  }
+
+  std::string frame = this->readWebSocketFrame();
+  if (frame.empty()) {
+    return false;
+  }
+
+  json::JsonElement evt;
+  if (json::JsonElement::parse(frame, evt) && evt.contains("method")) {
+    this->appendConsoleEvent(evt, out);
+  }
+  return true;
+}
+
+std::string ChromeDriver::formatConsoleApiCall(const json::JsonElement& params) const {
+  std::string type = params.contains("type") ? params["type"].asString() : "log";
+  std::string line = "[console." + type + "] ";
+  if (!params.contains("args") || !params["args"].isArray()) {
+    return line;
+  }
+  for (size_t i = 0; i < params["args"].size(); ++i) {
+    const json::JsonElement& arg = params["args"][i];
+    if (i > 0) {
+      line += " ";
+    }
+    if (arg.contains("value")) {
+      line += arg["value"].serialize(false);
+    } else if (arg.contains("description")) {
+      line += arg["description"].asString();
+    } else if (arg.contains("type")) {
+      line += "[" + arg["type"].asString() + "]";
+    }
+  }
+  return line;
+}
+
+std::string ChromeDriver::formatExceptionThrown(const json::JsonElement& params) const {
+  std::string desc = "Uncaught exception";
+  if (params.contains("exceptionDetails")) {
+    const json::JsonElement& det = params["exceptionDetails"];
+    if (det.contains("exception") && det["exception"].contains("description")) {
+      desc = det["exception"]["description"].asString();
+    } else if (det.contains("text")) {
+      desc = det["text"].asString();
+    }
+  }
+  return "[exception] " + desc;
+}
+
+std::string ChromeDriver::formatLogEntryAdded(const json::JsonElement& params) const {
+  if (!params.contains("entry")) {
+    return "";
+  }
+  const json::JsonElement& entry = params["entry"];
+  std::string level = entry.contains("level") ? entry["level"].asString() : "info";
+  std::string text = entry.contains("text") ? entry["text"].asString() : "";
+  return "[log." + level + "] " + text;
+}
+
+void ChromeDriver::appendConsoleEvent(const json::JsonElement& evt, std::vector<std::string>& out) {
+  if (!evt.contains("params")) {
+    return;
+  }
+  std::string method = evt["method"].asString();
+  const json::JsonElement& params = evt["params"];
+  if (method == "Runtime.consoleAPICalled") {
+    out.push_back(this->formatConsoleApiCall(params));
+  } else if (method == "Runtime.exceptionThrown") {
+    out.push_back(this->formatExceptionThrown(params));
+  } else if (method == "Log.entryAdded") {
+    std::string formatted = this->formatLogEntryAdded(params);
+    if (!formatted.empty()) {
+      out.push_back(formatted);
+    }
+  }
 }
 
 } // namespace cdp

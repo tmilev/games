@@ -2427,10 +2427,13 @@ const modules = {
   
     const r1 = new Room(50, 40, 10, 8);
     const r2 = new Room(62, 40, 8, 8);
+    const r3 = new Room(50, 50, 10, 6);
     map.carveRoom(r1);
     map.carveRoom(r2);
+    map.carveRoom(r3);
     map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
-    map.rooms.push(r1, r2);
+    map.carveCorridor(r1.cx, r1.cy, r3.cx, r3.cy);
+    map.rooms.push(r1, r2, r3);
   
     // Torches
     map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
@@ -2442,6 +2445,7 @@ const modules = {
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
   
     map.stairsPos = r2.centerPixel();
     player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
@@ -3506,6 +3510,19 @@ const modules = {
       this.updateHUD();
     }
   
+    getItemIconImage(iconName) {
+      if (!this.iconImages[iconName]) {
+        const img = new Image();
+        try {
+          img.src = require(iconName).default;
+        } catch (e) {
+          img.src = `assets/items/${iconName}`;
+        }
+        this.iconImages[iconName] = img;
+      }
+      return this.iconImages[iconName];
+    }
+  
     maybeExclaim(item) {
       const equipment = item.equipment || item.equipmentItem;
       if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
@@ -4069,16 +4086,19 @@ const modules = {
         const ry1 = lep.y - rh / 2;
         const rx2 = lep.x + rw / 2;
         const ry2 = lep.y + rh / 2;
-        if (y2 < centerY) {
+        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+  
+      if (!skipClosedDoorY && y2 < centerY) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
-        if (y1 > centerY) {
+        if (!skipClosedDoorY && y1 > centerY) {
           this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         }
-        if (x1 > centerX) {
+        if (!skipClosedDoorX && x1 > centerX) {
           this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         }
-        if (x2 < centerX) {
+        if (!skipClosedDoorX && x2 < centerX) {
           this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         }
         const sprite = this.sprites.get('door_open');
@@ -4110,7 +4130,10 @@ const modules = {
       const rx2 = bep.x + rw / 2;
       const ry2 = bep.y + rh / 2;
   
-      if (y2 < centerY) {
+      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+  
+      if (!skipClosedDoorY && y2 < centerY) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4138,7 +4161,7 @@ const modules = {
           }
         }
       }
-      if (y1 > centerY) {
+      if (!skipClosedDoorY && y1 > centerY) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4154,7 +4177,7 @@ const modules = {
           }
         }
       }
-      if (x1 > centerX) {
+      if (!skipClosedDoorX && x1 > centerX) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4172,7 +4195,7 @@ const modules = {
           }
         }
       }
-      if (x2 < centerX) {
+      if (!skipClosedDoorX && x2 < centerX) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4207,13 +4230,7 @@ const modules = {
         const item = this.loot[i];
         const bob = Math.sin(item.bobTimer) * 3;
         if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-          const iconName = item.equipment.icon;
-          if (!this.iconImages[iconName]) {
-            const img = new Image();
-            img.src = require(iconName).default;
-            this.iconImages[iconName] = img;
-          }
-          const img = this.iconImages[iconName];
+          const img = this.getItemIconImage(item.equipment.icon);
           if (img.complete) {
             ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
           }

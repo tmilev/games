@@ -56,6 +56,12 @@ private:
   bool sendWebSocketFrame(const std::string& payload);
   std::string readWebSocketFrame();
   std::string httpGet(const std::string& path);
+  std::vector<std::string> pendingConsoleMessages_;
+  void appendConsoleEvent(const json::JsonElement& evt, std::vector<std::string>& out);
+  std::string formatConsoleApiCall(const json::JsonElement& params) const;
+  std::string formatExceptionThrown(const json::JsonElement& params) const;
+  std::string formatLogEntryAdded(const json::JsonElement& params) const;
+  bool pollAndAppendConsoleMessage(int remainingMs, std::vector<std::string>& out);
 };
 
 } // namespace cdp

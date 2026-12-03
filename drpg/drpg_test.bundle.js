@@ -20,6 +20,21 @@ const modules = {
   'amulet_bone_charm.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
   },
+  'archer.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
+  },
+  'archer_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR4nGNgGAWjgEwgEqz7H4YHxGKxxV5wTDeHYLOcro7AZTkM3yxnA+MBcwBInqaOIMYBkxz4wHjAHABSRxVHuEox/8eGiUmEVHNAhSk/HN9RUwPT+LKhaIPtf35xrf+PXnw4QbEj0B0AwyBLQBi5IIKJ/d1VAsY0cQAsBGCWKR2NA2MYn+YOQA8BYh1AtiOoFQIUOQAbppsDsAFQCqdbGiDkAJrnAlyAbuUAsZbTrCTE5QC61QXkOmDAa8MBbQ/QpUU0oG1CXI4Y0OY53S0eBdQGALKnRj5T4CAQAAAAAElFTkSuQmCC';
+  },
+  'archer_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAxElEQVR4nGNgGAWjYBQMVSASrPsfhmFiN8vZ/oMwXSwWW+wFx8gOoakjsFmO7ohJDnxgTDMHYLMc2REgdVRxhKsU839smK4OqDDlh+M7ampgmpAD+MW1/j968eEExY5AdwAME3LA310ltHEALAQIJUKaOQCG8WVDkOXoDiDbEbhCQLTBFoyRCyKYGNUdgA3TLQSwAWIKIqqlAVwOoFsuINcBVCsHyHUASB3N6oNB4YABrQ1xOYJu7QFsDqF7i2gUjIJhBwA0fuGmqXSvqAAAAABJRU5ErkJggg==';
+  },
+  'archer_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA0klEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwPDHHGznO0/CNPVcmRHPHrx4QTNHEGsAyY58P0H4QFzAFUc4SrF/B8bpqsDKkz54fiOmhqYJtYBIDMocgS6A2AYXy74u6uEdg6AhYBogy1GGQDCIHGaOgCGQRaBsNLRODCG8dEdwC+u9R/mALIcgS8EiHEAqBxAdgCIf/rqQzAm2gHYMN1CABsAGUq3NIDLAXTLBdgAKSXhgDuAJvXBkHHAgNeGA9IooUuLCNkRA9YmHAWjgNoAAOYgUf+X82aNAAAAAElFTkSuQmCC';
+  },
+  'archer_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwPDHHGznO0/CNPVcro5glgHTHLg+w/CA+YAqjjCVYr5PzZMVwdUmPLD8R01NTBNyAH84lpgSx+9+HCCIkegOwCG8eWCv7tKwBjkCKo7ABYCog22GGUACIPEaeoAGAZZBMJKR+PAGMZHdgAIIzuALEfgCwFyHAArG5Dx6asPcTsMVy6gWwhgA6C4pVsawOUAuuUCbICYkpBq5QC5DoCppUl9MGQcMOC14YA0SuhiObIjBqxNOApGAbUBAL88MLQjloerAAAAAElFTkSuQmCC';
+  },
   'weapons.js': (exports, require) => {
   /**
    * DRPG — Weapon Definitions (pure data)
@@ -241,29 +256,184 @@ const modules = {
    * DRPG — Loot Tables & Item Display Data
    */
   
+  /**
+   * @typedef {Object} LootTable
+   * @property {number} basicDropChance
+   * @property {number} potionChance
+   * @property {number} goldMin
+   * @property {number} goldRange
+   * @property {number} spellbookChance
+   * @property {string[]} spellbooks
+   * @property {number} itemDropChance
+   */
+  
+  /** @type {Object<string, string>} */
   const SPELLBOOK_NAMES = {
     fireball: 'Tome of Fireball',
     frostnova: 'Tome of Frost Nova'
   };
   
+  /** @type {Object<string, Object<string, number>>} */
+  const RARITY_TIER_WEIGHTS = {
+    default: { common: 70, uncommon: 22, rare: 7, legendary: 1 },
+    boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
+  };
+  
+  /** @type {Object<string, LootTable>} */
   const LOOT_TABLES = {
     default: {
+      basicDropChance: 0.65,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
-      spellbookChance: 0.25,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+      spellbookChance: 0.05,
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      itemDropChance: 0.15
     },
     boss: {
+      basicDropChance: 1.0,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 1.0,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova']
+      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      itemDropChance: 0.85
     }
   };
   exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
+  exports.RARITY_TIER_WEIGHTS = RARITY_TIER_WEIGHTS;
   exports.LOOT_TABLES = LOOT_TABLES;
+  },
+  'hero_quotes.js': (exports, require) => {
+  /**
+   * DRPG — Hero Quotes & Quips
+   */
+  
+  /**
+   * @typedef {Object} HeroQuote
+   * @property {string} [text] - Single quote text.
+   * @property {string[]} [texts] - Pool of random quote texts.
+   * @property {number} offsetX - Horizontal offset relative to player.x.
+   * @property {number} offsetY - Vertical offset relative to player.y.
+   * @property {string} color - Floating text CSS color.
+   */
+  
+  /** @type {Object<string, HeroQuote>} */
+  const HERO_QUOTES = {
+    SAVE_SPAM: {
+      text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
+      offsetX: 0,
+      offsetY: -28,
+      color: '#f472b6'
+    },
+    WELCOME_TO_TOWN: {
+      text: 'Welcome to Town!',
+      offsetX: 0,
+      offsetY: -26,
+      color: '#38bdf8'
+    },
+    DUPLICATE_SPELLBOOK: {
+      offsetX: 0,
+      offsetY: -28,
+      color: '#fbbf24',
+      texts: [
+        'You already memorized that page-turner!',
+        'Reading it twice will not make it twice as strong!',
+        'Your brain is already full of that spell!'
+      ]
+    },
+    RARE_LOOT_FOUND: {
+      offsetX: 0,
+      offsetY: -38,
+      color: '#facc15',
+      texts: [
+        'Ooh, shiny!',
+        'Now THAT is a treasure!',
+        'Score! Look at that find!'
+      ]
+    }
+  };
+  exports.HERO_QUOTES = HERO_QUOTES;
+  },
+  'enemies.js': (exports, require) => {
+  /**
+   * DRPG — Enemy Data Definitions
+   */
+  
+  /**
+   * @typedef {Object} EnemySprites
+   * @property {string} idle
+   * @property {string} [walk1]
+   * @property {string} [walk2]
+   * @property {string} [atk1]
+   * @property {string} [atk2]
+   */
+  
+  /**
+   * @typedef {Object} EnemyConfig
+   * @property {string} kind
+   * @property {'melee' | 'ranged'} attackType
+   * @property {number} radius
+   * @property {number} baseHp
+   * @property {number} baseDamage
+   * @property {number} speed
+   * @property {number} xpValue
+   * @property {number} [attackRange]
+   * @property {number} [projectileSpeed]
+   * @property {string} [projectileColor]
+   * @property {EnemySprites} [sprites]
+   */
+  
+  /** @type {Object<string, EnemyConfig>} */
+  const ENEMY_TYPES = {
+    boss: {
+      kind: 'boss',
+      attackType: 'melee',
+      radius: 18,
+      baseHp: 130,
+      baseDamage: 18,
+      speed: 95,
+      xpValue: 60
+    },
+    goblin: {
+      kind: 'goblin',
+      attackType: 'melee',
+      radius: 13,
+      baseHp: 35,
+      baseDamage: 9,
+      speed: 130,
+      xpValue: 18
+    },
+    skeleton: {
+      kind: 'skeleton',
+      attackType: 'melee',
+      radius: 13,
+      baseHp: 48,
+      baseDamage: 12,
+      speed: 105,
+      xpValue: 22
+    },
+    archer: {
+      kind: 'archer',
+      attackType: 'ranged',
+      radius: 13,
+      baseHp: 32,
+      baseDamage: 10,
+      speed: 95,
+      xpValue: 20,
+      attackRange: 220,
+      projectileSpeed: 280,
+      projectileColor: '#f97316',
+      sprites: {
+        idle: 'archer.png',
+        walk1: 'archer_walk1.png',
+        walk2: 'archer_walk2.png',
+        atk1: 'archer_atk1.png',
+        atk2: 'archer_atk2.png'
+      }
+    }
+  };
+  exports.ENEMY_TYPES = ENEMY_TYPES;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -1377,6 +1547,7 @@ const modules = {
   },
   'entities.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   
   class Entity {
     constructor(x, y, radius, footOffsetY = 0) {
@@ -1559,25 +1730,15 @@ const modules = {
   
   class Enemy extends Entity {
     constructor(x, y, kind, floor) {
-      super(x, y, kind === 'boss' ? 18 : 13);
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+      super(x, y, config.radius);
       this.kind = kind;
+      this.attackType = config.attackType;
       const scale = 1 + (floor - 1) * 0.35;
-      if (kind === 'boss') {
-        this.maxHp = Math.floor(130 * scale);
-        this.damage = Math.floor(18 * scale);
-        this.speed = 95;
-        this.xpValue = 60;
-      } else if (kind === 'goblin') {
-        this.maxHp = Math.floor(35 * scale);
-        this.damage = Math.floor(9 * scale);
-        this.speed = 130;
-        this.xpValue = 18;
-      } else {
-        this.maxHp = Math.floor(48 * scale);
-        this.damage = Math.floor(12 * scale);
-        this.speed = 105;
-        this.xpValue = 22;
-      }
+      this.maxHp = Math.floor(config.baseHp * scale);
+      this.damage = Math.floor(config.baseDamage * scale);
+      this.speed = config.speed;
+      this.xpValue = config.xpValue;
       this.hp = this.maxHp;
       this.attackCooldown = 0;
       this.attackAnimTimer = 0;
@@ -1585,6 +1746,32 @@ const modules = {
       this.walkTimer = 0;
       this.isMoving = false;
     }
+  }
+  
+  class MeleeEnemy extends Enemy {
+    constructor(x, y, kind, floor) {
+      super(x, y, kind, floor);
+      this.attackType = 'melee';
+    }
+  }
+  
+  class RangedAttackEnemy extends Enemy {
+    constructor(x, y, kind, floor) {
+      super(x, y, kind, floor);
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.archer;
+      this.attackType = 'ranged';
+      this.attackRange = config.attackRange || 220;
+      this.projectileSpeed = config.projectileSpeed || 280;
+      this.projectileColor = config.projectileColor || '#f97316';
+    }
+  }
+  
+  function createEnemy(x, y, kind, floor) {
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+    if (config.attackType === 'ranged') {
+      return new RangedAttackEnemy(x, y, kind, floor);
+    }
+    return new MeleeEnemy(x, y, kind, floor);
   }
   
   class Projectile {
@@ -1612,6 +1799,9 @@ const modules = {
   exports.Entity = Entity;
   exports.Player = Player;
   exports.Enemy = Enemy;
+  exports.MeleeEnemy = MeleeEnemy;
+  exports.RangedAttackEnemy = RangedAttackEnemy;
+  exports.createEnemy = createEnemy;
   exports.Projectile = Projectile;
   exports.FloatingText = FloatingText;
   },
@@ -1684,7 +1874,13 @@ const modules = {
    * generation/collection functions separated from game loop state.
    */
   
-  const { LOOT_TABLES, SPELLBOOK_NAMES } = require('loot_tables.js');
+  const { LOOT_TABLES, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } = require('loot_tables.js');
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { Weapon } = require('weapon.js');
+  const { Armor, Ring, Amulet } = require('equipment.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -1697,28 +1893,108 @@ const modules = {
   }
   
   /**
+   * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
+   * @param {Object<string, number>} tierWeights
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @returns {string}
+   */
+  function rollRarityTier(tierWeights, pseudoRandomGenerator) {
+    const entries = Object.entries(tierWeights);
+    let totalWeight = 0;
+    for (let i = 0; i < entries.length; i++) {
+      totalWeight += entries[i][1];
+    }
+    const roll = pseudoRandomGenerator.int(1, totalWeight);
+    let cumulative = 0;
+    for (let i = 0; i < entries.length; i++) {
+      cumulative += entries[i][1];
+      if (roll <= cumulative) {
+        return entries[i][0];
+      }
+    }
+    return entries[entries.length - 1][0];
+  }
+  
+  /**
+   * Rolls a basic drop (potion or gold) for an enemy.
+   * @param {{ x: number, y: number, kind?: string }} enemy
+   * @param {import('./data/loot_tables.js').LootTable} table
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @returns {LootItem}
+   */
+  function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
+    if (pseudoRandomGenerator.chance(table.potionChance)) {
+      return new LootItem(enemy.x, enemy.y, 'potion', 1);
+    }
+    const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
+    return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
+  }
+  
+  /**
+   * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
+   * @param {{ x: number, y: number, kind?: string }} enemy
+   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number} floor
+   * @returns {LootItem | null}
+   */
+  function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
+    const allEquipment = [
+      ...WEAPONS.map((config) => ({ config, Constructor: Weapon })),
+      ...ARMOR.map((config) => ({ config, Constructor: Armor })),
+      ...RINGS.map((config) => ({ config, Constructor: Ring })),
+      ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
+    ].filter((entry) => (entry.config.minFloor || 1) <= floor);
+  
+    if (allEquipment.length === 0) {
+      return null;
+    }
+  
+    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind] || RARITY_TIER_WEIGHTS.default;
+    const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
+    const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
+    const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
+    if (!picked) {
+      return null;
+    }
+  
+    const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
+    equipmentDrop.equipment = new picked.Constructor(picked.config);
+    return equipmentDrop;
+  }
+  
+  /**
    * Rolls loot drops for a defeated enemy using LOOT_TABLES.
    * @param {{ x: number, y: number, kind?: string }} enemy
    * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number} [floor]
    * @returns {LootItem[]}
    */
-  function rollEnemyLoot(enemy, pseudoRandomGenerator) {
+  function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
+    /** @type {import('./data/loot_tables.js').LootTable} */
     const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
     const drops = [];
   
-    if (pseudoRandomGenerator.chance(table.potionChance)) {
-      drops.push(new LootItem(enemy.x, enemy.y, 'potion', 1));
-    } else {
-      const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
-      drops.push(new LootItem(enemy.x, enemy.y, 'gold', goldAmount));
+    if (pseudoRandomGenerator.chance(table.basicDropChance)) {
+      drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator));
     }
   
-    if (pseudoRandomGenerator.chance(table.spellbookChance) && table.spellbooks.length > 0) {
+    if (
+      pseudoRandomGenerator.chance(
+        table.spellbookChance
+      ) && table.spellbooks.length > 0
+    ) {
       const bookKind = pseudoRandomGenerator.pick(table.spellbooks);
       drops.push(new LootItem(enemy.x + 10, enemy.y + 6, bookKind, 1));
+    }
+  
+    if (table.itemDropChance && pseudoRandomGenerator.chance(table.itemDropChance)) {
+      const equipmentDrop = rollEquipmentDrop(enemy, pseudoRandomGenerator, floor);
+      if (equipmentDrop) {
+        drops.push(equipmentDrop);
+      }
     }
   
     return drops;
@@ -1743,15 +2019,19 @@ const modules = {
       return { text: `+${name}`, color: '#38bdf8' };
     }
   
-    if (item.kind === 'equipment' && item.equipmentItem) {
-      player.inventory.push(item.equipmentItem);
-      return { text: `+${item.equipmentItem.name}`, color: '#a78bfa' };
+    const equipment = item.equipment || item.equipmentItem;
+    if (item.kind === 'equipment' && equipment) {
+      player.inventory.push(equipment);
+      return { text: `+${equipment.name}`, color: '#a78bfa' };
     }
   
     player.gold += item.amount;
     return { text: `+${item.amount} Gold`, color: '#fbbf24' };
   }
   exports.LootItem = LootItem;
+  exports.rollRarityTier = rollRarityTier;
+  exports.rollBasicDrop = rollBasicDrop;
+  exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
   },
@@ -1827,6 +2107,9 @@ const modules = {
         body.classList.remove('hidden');
       } else {
         body.classList.add('hidden');
+      }
+      if (this.onToggle) {
+        this.onToggle(shouldOpen);
       }
     }
   
@@ -1994,6 +2277,121 @@ const modules = {
   const statsPanel = new StatsPanel();
   exports.statsPanel = statsPanel;
   },
+  'hero_stats_panel.js': (exports, require) => {
+  /**
+   * DRPG — Hero Stats Panel
+   * Displays detailed hero stats alongside the inventory panel when open.
+   */
+  
+  const { getEffectiveStats } = require('combat.js');
+  
+  class HeroStatsPanel {
+    constructor() {
+      /** @type {HTMLElement|null} */
+      this.panel = null;
+      /** @type {HTMLElement|null} */
+      this.levelValue = null;
+      /** @type {HTMLElement|null} */
+      this.hpValue = null;
+      /** @type {HTMLElement|null} */
+      this.mpValue = null;
+      /** @type {HTMLElement|null} */
+      this.attackValue = null;
+      /** @type {HTMLElement|null} */
+      this.defenseValue = null;
+      /** @type {HTMLElement|null} */
+      this.critValue = null;
+    }
+  
+    /**
+     * @param {HTMLElement} container
+     * @param {string} labelText
+     * @returns {HTMLElement}
+     */
+    createRow(container, labelText) {
+      const row = document.createElement('div');
+      row.className = 'hero-stats-row';
+  
+      const label = document.createElement('span');
+      label.className = 'hero-stats-label';
+      label.textContent = labelText;
+  
+      const value = document.createElement('span');
+      value.className = 'hero-stats-value';
+  
+      row.appendChild(label);
+      row.appendChild(value);
+      container.appendChild(row);
+      return value;
+    }
+  
+    ensurePanel() {
+      if (this.panel) {
+        return;
+      }
+      const root = document.getElementById('gameRoot') || document.body;
+      const panel = document.createElement('div');
+      panel.id = 'heroStatsPanel';
+      panel.className = 'hero-stats-panel';
+      panel.style.display = 'none';
+  
+      const title = document.createElement('div');
+      title.className = 'hero-stats-title';
+      title.textContent = 'Hero Stats';
+      panel.appendChild(title);
+  
+      const rows = document.createElement('div');
+      rows.className = 'hero-stats-rows';
+      this.levelValue = this.createRow(rows, 'Level');
+      this.hpValue = this.createRow(rows, 'HP');
+      this.mpValue = this.createRow(rows, 'MP');
+      this.attackValue = this.createRow(rows, 'Attack');
+      this.defenseValue = this.createRow(rows, 'Defense');
+      this.critValue = this.createRow(rows, 'Crit');
+      panel.appendChild(rows);
+  
+      root.appendChild(panel);
+      this.panel = panel;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    update(player) {
+      if (!player) {
+        return;
+      }
+      this.ensurePanel();
+      const stats = getEffectiveStats(player);
+      const critPct = Math.round((stats.critChance || 0) * 100);
+  
+      this.levelValue.textContent = `${player.level}`;
+      this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
+      this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
+      this.attackValue.textContent = `${stats.attack}`;
+      this.defenseValue.textContent = `${stats.defense}`;
+      this.critValue.textContent = `${critPct}%`;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    syncWithInventory(player) {
+      this.ensurePanel();
+      const body = document.getElementById('inventoryBody');
+      const isOpen = body && !body.classList.contains('hidden');
+      if (isOpen) {
+        this.update(player);
+        this.panel.style.display = 'block';
+      } else {
+        this.panel.style.display = 'none';
+      }
+    }
+  }
+  
+  const heroStatsPanel = new HeroStatsPanel();
+  exports.heroStatsPanel = heroStatsPanel;
+  },
   'test_dungeon.js': (exports, require) => {
   /**
    * DRPG — Test Dungeon
@@ -2004,7 +2402,7 @@ const modules = {
   const { Tile } = require('map.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
-  const { Enemy } = require('entities.js');
+  const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -2029,10 +2427,13 @@ const modules = {
   
     const r1 = new Room(50, 40, 10, 8);
     const r2 = new Room(62, 40, 8, 8);
+    const r3 = new Room(50, 50, 10, 6);
     map.carveRoom(r1);
     map.carveRoom(r2);
+    map.carveRoom(r3);
     map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
-    map.rooms.push(r1, r2);
+    map.carveCorridor(r1.cx, r1.cy, r3.cx, r3.cy);
+    map.rooms.push(r1, r2, r3);
   
     // Torches
     map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
@@ -2044,6 +2445,7 @@ const modules = {
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
   
     map.stairsPos = r2.centerPixel();
     player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
@@ -2060,7 +2462,8 @@ const modules = {
       new Weapon(WEAPONS[1]),
       new Armor(ARMOR[0]),
       new Ring(RINGS[0]),
-      new Amulet(AMULETS[0])
+      new Amulet(AMULETS[0]),
+      new Weapon({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } })
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
@@ -2068,7 +2471,8 @@ const modules = {
       drop.equipment = eq;
       loot.push(drop);
     }
-    enemies.push(new Enemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
+    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -2080,11 +2484,14 @@ const modules = {
   const { inventory } = require('inventory.js');
   const { controlPanel } = require('control_panel.js');
   const { statsPanel } = require('stats_panel.js');
+  const { heroStatsPanel } = require('hero_stats_panel.js');
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
-  const { Player, Enemy, Projectile, FloatingText } = require('entities.js');
+  const { Player, Enemy, createEnemy, Projectile, FloatingText } = require('entities.js');
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -2144,6 +2551,10 @@ const modules = {
       this.iconImages = {};
       /** @type {PseudoRandomGenerator} */
       this.lootRng = new PseudoRandomGenerator();
+      /** @type {number} */
+      this.lastSaveTime = 0;
+      /** @type {number} */
+      this.lastSaveSpamTime = 0;
     }
   
     initialize() {
@@ -2153,6 +2564,23 @@ const modules = {
         this.lightCanvas = document.createElement('canvas');
         this.lightCtx = this.lightCanvas.getContext('2d');
         this.sprites = new SpriteCache();
+        for (const config of Object.values(ENEMY_TYPES)) {
+          if (!config.sprites) {
+            continue;
+          }
+          const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+          for (let i = 0; i < keys.length; i++) {
+            const key = keys[i];
+            const src = config.sprites[key] || config.sprites.idle;
+            if (!src) {
+              continue;
+            }
+            const img = new Image();
+            img.src = `assets/enemies/${src}`;
+            const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+            this.sprites.sprites[spriteKey] = img;
+          }
+        }
       }
   
       this.floor = 0;
@@ -2173,10 +2601,11 @@ const modules = {
       this.novaEffects = [];
   
       this.bindUI();
+      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
+      inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
       if (!this.loadGame()) {
         this.startNewRun();
       }
-      inventory.initialize(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       this.resize();
       if (!this.isLoopRunning) {
         this.isLoopRunning = true;
@@ -2259,7 +2688,7 @@ const modules = {
         const worldY = this.mouse.y + this.camera.y;
         if (e.button === 2) {
           this.mouse.rightDown = true;
-          this.castFireball();
+          this.castActiveSpell();
           return;
         }
         if (e.button === 0) {
@@ -2290,11 +2719,18 @@ const modules = {
       document.getElementById('townBtn').onclick = () => {
         this.teleportToTown();
       };
+      const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
+      for (let i = 0; i < equipSlots.length; i++) {
+        const slotEl = equipSlots[i];
+        slotEl.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          this.unequipSlot(slotEl.dataset.slot);
+        });
+      }
+  
       const saveBtn = document.getElementById('saveBtn');
       if (USE_TEST_DUNGEON) {
         saveBtn.textContent = '💾 SAVE[TEST]';
-        saveBtn.style.background = '#b91c1c';
-        saveBtn.style.borderColor = '#ef4444';
       }
       controlPanel.initialize({
         onSave: () => this.saveGame(true),
@@ -2387,17 +2823,30 @@ const modules = {
       return 'drpg_save_v1';
     }
   
-    saveGame(force = false) {
+    saveGame() {
       const saveKey = this.getSaveKey();
       if (!saveKey) {
         return;
       }
-      if (USE_TEST_DUNGEON && !force) {
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "I don't save in test mode", '#ef4444'));
+      const now = Date.now();
+      if (now - this.lastSaveTime < 1500) {
+        if (now - this.lastSaveSpamTime >= 500) {
+          this.lastSaveSpamTime = now;
+          const quote = HERO_QUOTES.SAVE_SPAM;
+          this.floatingTexts.push(new FloatingText(
+            this.player.x + quote.offsetX,
+            this.player.y + quote.offsetY,
+            quote.text,
+            quote.color
+          ));
+        }
         return;
       }
+      this.lastSaveTime = now;
+      const inventoryBody = document.getElementById('inventoryBody');
       const state = {
         floor: this.floor,
+        inventoryOpen: Boolean(inventoryBody && !inventoryBody.classList.contains('hidden')),
         player: {
           x: this.player.x,
           y: this.player.y,
@@ -2413,7 +2862,8 @@ const modules = {
           potions: this.player.potions,
           knownSpells: this.player.knownSpells,
           activeSpell: this.player.activeSpell,
-          inventory: this.player.inventory
+          inventory: this.player.inventory,
+          equipped: this.player.equipped
         },
         map: {
           seed: this.map.seed,
@@ -2430,12 +2880,13 @@ const modules = {
           damage: e.damage, speed: e.speed, xpValue: e.xpValue
         })),
         loot: this.loot.map((l) => ({
-          x: l.x, y: l.y, kind: l.kind, amount: l.amount
+          x: l.x, y: l.y, kind: l.kind, amount: l.amount,
+          equipment: l.equipment || null
         }))
       };
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
-        const msg = USE_TEST_DUNGEON ? 'I hope you know what you are doing' : 'Game Saved!';
+        const msg = 'Game Saved!';
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       } catch (e) {
         // Ignore storage quota errors
@@ -2489,16 +2940,23 @@ const modules = {
         Object.assign(this.player, state.player);
   
         this.enemies = (state.enemies || []).map((ed) => {
-          const e = new Enemy(ed.x, ed.y, ed.kind, this.floor);
+          const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
           e.hp = ed.hp;
           e.maxHp = ed.maxHp;
           return e;
         });
-        this.loot = (state.loot || []).map((ld) => new LootItem(ld.x, ld.y, ld.kind, ld.amount));
+        this.loot = (state.loot || []).map((ld) => {
+          const item = new LootItem(ld.x, ld.y, ld.kind, ld.amount);
+          if (ld.equipment) {
+            item.equipment = ld.equipment;
+          }
+          return item;
+        });
         this.projectiles = [];
         this.floatingTexts = [];
         this.novaEffects = [];
         this.bakeTorchLights();
+        this.toggleInventory(Boolean(state.inventoryOpen));
         this.initMinimap();
         this.updateHUD();
         return true;
@@ -2532,7 +2990,13 @@ const modules = {
       this.buildFloor();
       this.camera.x = this.player.x - this.canvas.width / 2;
       this.camera.y = this.player.y - this.canvas.height / 2;
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, 'Welcome to Town!', '#38bdf8'));
+      const townQuote = HERO_QUOTES.WELCOME_TO_TOWN;
+      this.floatingTexts.push(new FloatingText(
+        this.player.x + townQuote.offsetX,
+        this.player.y + townQuote.offsetY,
+        townQuote.text,
+        townQuote.color
+      ));
       const flash = document.getElementById('townFlash');
       if (flash) {
         flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
@@ -2560,9 +3024,10 @@ const modules = {
       this.floatingTexts = [];
       this.novaEffects = [];
   
-      if (this.floor !== 0 && USE_TEST_DUNGEON) {
+      if (this.floor === 1 && USE_TEST_DUNGEON) {
         buildTestDungeon(this.map, this.player, this.enemies, this.loot);
         this.bakeTorchLights();
+        this.toggleInventory(Boolean(state.inventoryOpen));
         this.initMinimap();
         return;
       }
@@ -2573,10 +3038,11 @@ const modules = {
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+          const pool = ['skeleton', 'goblin', 'archer'];
           const kind = (i === this.map.rooms.length - 1 && j === 0)
             ? 'boss'
-            : (Math.random() < 0.5 ? 'skeleton' : 'goblin');
-          this.enemies.push(new Enemy(ex, ey, kind, this.floor));
+            : pool[Math.floor(Math.random() * pool.length)];
+          this.enemies.push(createEnemy(ex, ey, kind, this.floor));
         }
       }
       this.bakeTorchLights();
@@ -2643,11 +3109,38 @@ const modules = {
     toggleInventory(forceState = null) {
       inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       inventory.toggle(forceState);
+      this.renderEquippedSlots();
+      heroStatsPanel.syncWithInventory(this.player);
     }
   
     renderInventory() {
       inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
       inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      this.renderEquippedSlots();
+      heroStatsPanel.syncWithInventory(this.player);
+    }
+  
+    renderEquippedSlots() {
+      const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+      const slots = document.querySelectorAll('.equipment-slot[data-slot]');
+      for (let i = 0; i < slots.length; i++) {
+        const el = slots[i];
+        const slot = el.dataset.slot;
+        const item = this.player.equipped ? this.player.equipped[slot] : null;
+        el.textContent = item ? item.name : labels[slot];
+      }
+    }
+  
+    unequipSlot(slot) {
+      if (!this.player.equipped || !this.player.equipped[slot]) {
+        return;
+      }
+      const item = this.player.equipped[slot];
+      this.player.equipped[slot] = null;
+      this.player.inventory.push(item);
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
+      this.renderInventory();
+      this.updateHUD();
     }
   
     consumeInventoryItem(index) {
@@ -2655,14 +3148,27 @@ const modules = {
       if (!item) {
         return;
       }
+      if (item.slot && this.player.equipped) {
+        const previous = this.player.equipped[item.slot] || null;
+        this.player.equipped[item.slot] = item;
+        this.player.inventory.splice(index, 1);
+        if (previous) {
+          this.player.inventory.push(previous);
+        }
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Equipped ${item.name}`, '#a78bfa'));
+        this.renderInventory();
+        this.updateHUD();
+        return;
+      }
       if (this.player.knownSpells.includes(item.spell)) {
-        const quips = [
-          'You already memorized that page-turner!',
-          'Reading it twice will not make it twice as strong!',
-          'Your brain is already full of that spell!'
-        ];
-        const msg = quips[Math.floor(Math.random() * quips.length)];
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, '#fbbf24'));
+        const quote = HERO_QUOTES.DUPLICATE_SPELLBOOK;
+        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+        this.floatingTexts.push(new FloatingText(
+          this.player.x + quote.offsetX,
+          this.player.y + quote.offsetY,
+          msg,
+          quote.color
+        ));
         return;
       }
       this.player.knownSpells.push(item.spell);
@@ -2750,7 +3256,7 @@ const modules = {
         if (this.player.gainXp(enemy.xpValue)) {
           this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
         }
-        const drops = rollEnemyLoot(enemy, this.lootRng);
+        const drops = rollEnemyLoot(enemy, this.lootRng, this.floor);
         for (let i = 0; i < drops.length; i++) {
           this.loot.push(drops[i]);
         }
@@ -2876,6 +3382,21 @@ const modules = {
           this.projectiles.splice(i, 1);
           continue;
         }
+        if (proj.fromEnemy) {
+          if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
+            p.hp -= proj.damage;
+            p.hitFlash = 0.16;
+            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${proj.damage}`, '#ef4444'));
+            if (p.hp <= 0) {
+              p.hp = 0;
+              this.isGameOver = true;
+              document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
+              document.getElementById('gameOverOverlay').classList.remove('hidden');
+            }
+            this.projectiles.splice(i, 1);
+          }
+          continue;
+        }
         for (let j = this.enemies.length - 1; j >= 0; j--) {
           const e = this.enemies[j];
           if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
@@ -2908,7 +3429,28 @@ const modules = {
         const speedMult = e.chillTimer > 0 ? 0.45 : 1;
   
         e.isMoving = false;
-        if (dist < 320 && dist > e.radius + p.radius + 4) {
+        if (e.attackType === 'ranged') {
+          if (dist < 320 && dist > e.attackRange) {
+            e.isMoving = true;
+            e.walkTimer += dt * 10 * speedMult;
+            e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
+            e.facing = dx >= 0 ? 1 : -1;
+          } else if (dist <= e.attackRange && dist > 0 && e.attackCooldown <= 0) {
+            e.facing = dx >= 0 ? 1 : -1;
+            e.attackCooldown = 1.4;
+            e.attackAnimTimer = 0.22;
+            const proj = new Projectile(
+              e.x,
+              e.y,
+              (dx / dist) * e.projectileSpeed,
+              (dy / dist) * e.projectileSpeed,
+              e.damage,
+              e.projectileColor
+            );
+            proj.fromEnemy = true;
+            this.projectiles.push(proj);
+          }
+        } else if (dist < 320 && dist > e.radius + p.radius + 4) {
           e.isMoving = true;
           e.walkTimer += dt * 10 * speedMult;
           e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
@@ -2929,14 +3471,20 @@ const modules = {
       }
   
       // Pick up loot
+      let lootPickedUp = false;
       for (let i = this.loot.length - 1; i >= 0; i--) {
         const item = this.loot[i];
         item.bobTimer += dt * 4;
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
           const feedback = collectLootItem(p, item);
           this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
+          this.maybeExclaim(item);
           this.loot.splice(i, 1);
+          lootPickedUp = true;
         }
+      }
+      if (lootPickedUp) {
+        this.renderInventory();
       }
   
       // Floating texts & nova effects
@@ -2960,6 +3508,28 @@ const modules = {
       this.camera.x = p.x - this.canvas.width / 2;
       this.camera.y = p.y - this.canvas.height / 2;
       this.updateHUD();
+    }
+  
+    getItemIconImage(iconName) {
+      if (!this.iconImages[iconName]) {
+        const img = new Image();
+        try {
+          img.src = require(iconName).default;
+        } catch (e) {
+          img.src = `assets/items/${iconName}`;
+        }
+        this.iconImages[iconName] = img;
+      }
+      return this.iconImages[iconName];
+    }
+  
+    maybeExclaim(item) {
+      const equipment = item.equipment || item.equipmentItem;
+      if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
+        const quote = HERO_QUOTES.RARE_LOOT_FOUND;
+        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
+        this.floatingTexts.push(new FloatingText(this.player.x + quote.offsetX, this.player.y + quote.offsetY, msg, quote.color));
+      }
     }
   
     updateHUD() {
@@ -3516,16 +4086,19 @@ const modules = {
         const ry1 = lep.y - rh / 2;
         const rx2 = lep.x + rw / 2;
         const ry2 = lep.y + rh / 2;
-        if (y2 < centerY) {
+        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+  
+      if (!skipClosedDoorY && y2 < centerY) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
-        if (y1 > centerY) {
+        if (!skipClosedDoorY && y1 > centerY) {
           this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         }
-        if (x1 > centerX) {
+        if (!skipClosedDoorX && x1 > centerX) {
           this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         }
-        if (x2 < centerX) {
+        if (!skipClosedDoorX && x2 < centerX) {
           this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         }
         const sprite = this.sprites.get('door_open');
@@ -3557,7 +4130,10 @@ const modules = {
       const rx2 = bep.x + rw / 2;
       const ry2 = bep.y + rh / 2;
   
-      if (y2 < centerY) {
+      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+  
+      if (!skipClosedDoorY && y2 < centerY) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -3585,7 +4161,7 @@ const modules = {
           }
         }
       }
-      if (y1 > centerY) {
+      if (!skipClosedDoorY && y1 > centerY) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -3601,7 +4177,7 @@ const modules = {
           }
         }
       }
-      if (x1 > centerX) {
+      if (!skipClosedDoorX && x1 > centerX) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -3619,7 +4195,7 @@ const modules = {
           }
         }
       }
-      if (x2 < centerX) {
+      if (!skipClosedDoorX && x2 < centerX) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -3654,13 +4230,7 @@ const modules = {
         const item = this.loot[i];
         const bob = Math.sin(item.bobTimer) * 3;
         if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-          const iconName = item.equipment.icon;
-          if (!this.iconImages[iconName]) {
-            const img = new Image();
-            img.src = require(iconName).default;
-            this.iconImages[iconName] = img;
-          }
-          const img = this.iconImages[iconName];
+          const img = this.getItemIconImage(item.equipment.icon);
           if (img.complete) {
             ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
           }
@@ -3718,10 +4288,42 @@ const modules = {
       // Projectiles
       for (let i = 0; i < this.projectiles.length; i++) {
         const proj = this.projectiles[i];
-        ctx.fillStyle = proj.color;
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
-        ctx.fill();
+        if (proj.fromEnemy) {
+          const angle = Math.atan2(proj.vy, proj.vx);
+          ctx.save();
+          ctx.translate(proj.x, proj.y);
+          ctx.rotate(angle);
+          // Shaft
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(6, 0);
+          ctx.stroke();
+          // Arrowhead
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(4, -3.5);
+          ctx.lineTo(4, 3.5);
+          ctx.closePath();
+          ctx.fill();
+          // Fletching
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(-12, -3);
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(-12, 3);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = proj.color;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
   
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
@@ -3845,6 +4447,39 @@ const modules = {
   }
   exports.assert = assert;
   exports.waitFrames = waitFrames;
+  },
+  'asset_tests.js': (exports, require) => {
+  /**
+   * DRPG — Asset & Icon Bundle Tests
+   */
+  
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { assert } = require('test_utilities.js');
+  
+  function testItemIconsCompiled() {
+    const allItems = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+    for (let i = 0; i < allItems.length; i++) {
+      const item = allItems[i];
+      if (!item.icon) {
+        continue;
+      }
+      let resolved = null;
+      try {
+        resolved = require(item.icon).default;
+      } catch (e) {
+        resolved = null;
+      }
+      assert(Boolean(resolved), `Missing compiled icon in bundle for ${item.id}: ${item.icon}`);
+    }
+  }
+  
+  function runAssetTests() {
+    testItemIconsCompiled();
+  }
+  exports.runAssetTests = runAssetTests;
   },
   'game_tests.js': (exports, require) => {
   /**
@@ -4004,7 +4639,7 @@ const modules = {
     assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
   
     const equipDrop = new LootItem(0, 0, 'equipment', 1);
-    equipDrop.equipmentItem = { name: 'Iron Sword', slot: 'weapon' };
+    equipDrop.equipment = { name: 'Iron Sword', slot: 'weapon' };
     const equipMsg = collectLootItem(mockPlayer, equipDrop);
     assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
   }
@@ -4022,8 +4657,10 @@ const modules = {
   const { runGameTests } = require('game_tests.js');
   const { runPseudoRandomGeneratorTests } = require('pseudo_random_generator_tests.js');
   const { runLootTests } = require('loot_tests.js');
+  const { runAssetTests } = require('asset_tests.js');
   
   async function runDRPGTests() {
+    runAssetTests();
     runPseudoRandomGeneratorTests();
     runLootTests();
     await runGameTests();

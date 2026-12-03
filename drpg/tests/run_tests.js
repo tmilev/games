@@ -5,8 +5,10 @@
 import { runGameTests } from './game_tests.js';
 import { runPseudoRandomGeneratorTests } from './pseudo_random_generator_tests.js';
 import { runLootTests } from './loot_tests.js';
+import { runAssetTests } from './asset_tests.js';
 
 async function runDRPGTests() {
+  runAssetTests();
   runPseudoRandomGeneratorTests();
   runLootTests();
   await runGameTests();

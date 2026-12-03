@@ -1030,6 +1030,19 @@ export class DRPGGame {
     this.updateHUD();
   }
 
+  getItemIconImage(iconName) {
+    if (!this.iconImages[iconName]) {
+      const img = new Image();
+      try {
+        img.src = require(iconName).default;
+      } catch (e) {
+        img.src = `assets/items/${iconName}`;
+      }
+      this.iconImages[iconName] = img;
+    }
+    return this.iconImages[iconName];
+  }
+
   maybeExclaim(item) {
     const equipment = item.equipment || item.equipmentItem;
     if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
@@ -1593,16 +1606,19 @@ export class DRPGGame {
       const ry1 = lep.y - rh / 2;
       const rx2 = lep.x + rw / 2;
       const ry2 = lep.y + rh / 2;
-      if (y2 < centerY) {
+      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+    const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+
+    if (!skipClosedDoorY && y2 < centerY) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       }
-      if (y1 > centerY) {
+      if (!skipClosedDoorY && y1 > centerY) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
       }
-      if (x1 > centerX) {
+      if (!skipClosedDoorX && x1 > centerX) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
       }
-      if (x2 < centerX) {
+      if (!skipClosedDoorX && x2 < centerX) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       }
       const sprite = this.sprites.get('door_open');
@@ -1634,7 +1650,10 @@ export class DRPGGame {
     const rx2 = bep.x + rw / 2;
     const ry2 = bep.y + rh / 2;
 
-    if (y2 < centerY) {
+    const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+    const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+
+    if (!skipClosedDoorY && y2 < centerY) {
       this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
@@ -1662,7 +1681,7 @@ export class DRPGGame {
         }
       }
     }
-    if (y1 > centerY) {
+    if (!skipClosedDoorY && y1 > centerY) {
       this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
@@ -1678,7 +1697,7 @@ export class DRPGGame {
         }
       }
     }
-    if (x1 > centerX) {
+    if (!skipClosedDoorX && x1 > centerX) {
       this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
@@ -1696,7 +1715,7 @@ export class DRPGGame {
         }
       }
     }
-    if (x2 < centerX) {
+    if (!skipClosedDoorX && x2 < centerX) {
       this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
@@ -1731,13 +1750,7 @@ export class DRPGGame {
       const item = this.loot[i];
       const bob = Math.sin(item.bobTimer) * 3;
       if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-        const iconName = item.equipment.icon;
-        if (!this.iconImages[iconName]) {
-          const img = new Image();
-          img.src = require(iconName).default;
-          this.iconImages[iconName] = img;
-        }
-        const img = this.iconImages[iconName];
+        const img = this.getItemIconImage(item.equipment.icon);
         if (img.complete) {
           ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
         }

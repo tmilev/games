@@ -14,7 +14,7 @@ $(BUNDLER):
 drpg.bundle.js: $(BUNDLER) $(SRCS)
 	$(BUNDLER) drpg.bundle.js $(SRCS)
 
-TEST_SRCS := tests/test_utilities.js tests/game_tests.js tests/pseudo_random_generator_tests.js tests/loot_tests.js tests/run_tests.js
+TEST_SRCS := tests/test_utilities.js tests/asset_tests.js tests/game_tests.js tests/pseudo_random_generator_tests.js tests/loot_tests.js tests/run_tests.js
 
 drpg_test.bundle.js: $(BUNDLER) $(SRCS) $(TEST_SRCS)
 	$(BUNDLER) drpg_test.bundle.js $(SRCS) $(TEST_SRCS)

@@ -32,10 +32,13 @@ export function buildTestDungeon(map, player, enemies, loot) {
 
   const r1 = new Room(50, 40, 10, 8);
   const r2 = new Room(62, 40, 8, 8);
+  const r3 = new Room(50, 50, 10, 6);
   map.carveRoom(r1);
   map.carveRoom(r2);
+  map.carveRoom(r3);
   map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
-  map.rooms.push(r1, r2);
+  map.carveCorridor(r1.cx, r1.cy, r3.cx, r3.cy);
+  map.rooms.push(r1, r2, r3);
 
   // Torches
   map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
@@ -47,6 +50,7 @@ export function buildTestDungeon(map, player, enemies, loot) {
   map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
   map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
   map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
+  map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
 
   map.stairsPos = r2.centerPixel();
   player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
