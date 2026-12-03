@@ -36,7 +36,7 @@ function testLootRollingAndCollection() {
   assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
 
   const equipDrop = new LootItem(0, 0, 'equipment', 1);
-  equipDrop.equipmentItem = { name: 'Iron Sword', slot: 'weapon' };
+  equipDrop.equipment = { name: 'Iron Sword', slot: 'weapon' };
   const equipMsg = collectLootItem(mockPlayer, equipDrop);
   assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
 }

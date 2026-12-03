@@ -63,9 +63,10 @@ export function collectLootItem(player, item) {
     return { text: `+${name}`, color: '#38bdf8' };
   }
 
-  if (item.kind === 'equipment' && item.equipmentItem) {
-    player.inventory.push(item.equipmentItem);
-    return { text: `+${item.equipmentItem.name}`, color: '#a78bfa' };
+  const equipment = item.equipment || item.equipmentItem;
+  if (item.kind === 'equipment' && equipment) {
+    player.inventory.push(equipment);
+    return { text: `+${equipment.name}`, color: '#a78bfa' };
   }
 
   player.gold += item.amount;

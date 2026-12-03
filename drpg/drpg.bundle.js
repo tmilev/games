@@ -1743,9 +1743,10 @@ const modules = {
       return { text: `+${name}`, color: '#38bdf8' };
     }
   
-    if (item.kind === 'equipment' && item.equipmentItem) {
-      player.inventory.push(item.equipmentItem);
-      return { text: `+${item.equipmentItem.name}`, color: '#a78bfa' };
+    const equipment = item.equipment || item.equipmentItem;
+    if (item.kind === 'equipment' && equipment) {
+      player.inventory.push(equipment);
+      return { text: `+${equipment.name}`, color: '#a78bfa' };
     }
   
     player.gold += item.amount;
@@ -2430,7 +2431,8 @@ const modules = {
           damage: e.damage, speed: e.speed, xpValue: e.xpValue
         })),
         loot: this.loot.map((l) => ({
-          x: l.x, y: l.y, kind: l.kind, amount: l.amount
+          x: l.x, y: l.y, kind: l.kind, amount: l.amount,
+          equipment: l.equipment || null
         }))
       };
       try {
@@ -2494,7 +2496,13 @@ const modules = {
           e.maxHp = ed.maxHp;
           return e;
         });
-        this.loot = (state.loot || []).map((ld) => new LootItem(ld.x, ld.y, ld.kind, ld.amount));
+        this.loot = (state.loot || []).map((ld) => {
+          const item = new LootItem(ld.x, ld.y, ld.kind, ld.amount);
+          if (ld.equipment) {
+            item.equipment = ld.equipment;
+          }
+          return item;
+        });
         this.projectiles = [];
         this.floatingTexts = [];
         this.novaEffects = [];
