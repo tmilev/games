@@ -351,6 +351,16 @@ const modules = {
         'Now THAT is a treasure!',
         'Score! Look at that find!'
       ]
+    },
+    INVENTORY_FULL: {
+      offsetX: 0,
+      offsetY: -24,
+      color: '#f87171',
+      texts: [
+        'Inventory full! My backpack is about to explode!',
+        'Not enough pockets! Do I look like a pack mule?',
+        'Bag is full! Leave some loot for the goblins!'
+      ]
     }
   };
   exports.HERO_QUOTES = HERO_QUOTES;
@@ -2044,6 +2054,8 @@ const modules = {
   
   const silhouetteSrc = require('character_silhouette.png').default;
   
+  const MAX_INVENTORY_SIZE = 12;
+  
   class Inventory {
   
     constructor() {
@@ -2158,6 +2170,7 @@ const modules = {
   }
   
   const inventory = new Inventory();
+  exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
   exports.inventory = inventory;
   },
   'control_panel.js': (exports, require) => {
@@ -2565,7 +2578,7 @@ const modules = {
   const { SpriteCache } = require('sprites.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { inventory } = require('inventory.js');
+  const { inventory, MAX_INVENTORY_SIZE } = require('inventory.js');
   const { controlPanel } = require('control_panel.js');
   const { statsPanel } = require('stats_panel.js');
   const { heroStatsPanel } = require('hero_stats_panel.js');
@@ -2945,13 +2958,7 @@ const modules = {
       if (now - this.lastSaveTime < 1500) {
         if (now - this.lastSaveSpamTime >= 500) {
           this.lastSaveSpamTime = now;
-          const quote = HERO_QUOTES.SAVE_SPAM;
-          this.floatingTexts.push(new FloatingText(
-            this.player.x + quote.offsetX,
-            this.player.y + quote.offsetY,
-            quote.text,
-            quote.color
-          ));
+          this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
         }
         return;
       }
@@ -3103,13 +3110,7 @@ const modules = {
       this.buildFloor();
       this.camera.x = this.player.x - this.canvas.width / 2;
       this.camera.y = this.player.y - this.canvas.height / 2;
-      const townQuote = HERO_QUOTES.WELCOME_TO_TOWN;
-      this.floatingTexts.push(new FloatingText(
-        this.player.x + townQuote.offsetX,
-        this.player.y + townQuote.offsetY,
-        townQuote.text,
-        townQuote.color
-      ));
+      this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
       const flash = document.getElementById('townFlash');
       if (flash) {
         flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
@@ -3247,6 +3248,10 @@ const modules = {
       if (!this.player.equipped || !this.player.equipped[slot]) {
         return;
       }
+      if (this.player.inventory.length >= MAX_INVENTORY_SIZE) {
+        this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
+        return;
+      }
       const item = this.player.equipped[slot];
       this.player.equipped[slot] = null;
       this.player.inventory.push(item);
@@ -3273,14 +3278,7 @@ const modules = {
         return;
       }
       if (this.player.knownSpells.includes(item.spell)) {
-        const quote = HERO_QUOTES.DUPLICATE_SPELLBOOK;
-        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
-        this.floatingTexts.push(new FloatingText(
-          this.player.x + quote.offsetX,
-          this.player.y + quote.offsetY,
-          msg,
-          quote.color
-        ));
+        this.heroQuoteToFloatingText(HERO_QUOTES.DUPLICATE_SPELLBOOK);
         return;
       }
       this.player.knownSpells.push(item.spell);
@@ -3588,6 +3586,10 @@ const modules = {
         const item = this.loot[i];
         item.bobTimer += dt * 4;
         if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
+          const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
+          if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
+            continue;
+          }
           const feedback = collectLootItem(p, item);
           this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
           this.maybeExclaim(item);
@@ -3635,12 +3637,22 @@ const modules = {
       return this.iconImages[iconName];
     }
   
+    heroQuoteToFloatingText(quote) {
+      const msg = quote.texts
+        ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
+        : quote.text;
+      this.floatingTexts.push(new FloatingText(
+        this.player.x + quote.offsetX,
+        this.player.y + quote.offsetY,
+        msg,
+        quote.color
+      ));
+    }
+  
     maybeExclaim(item) {
       const equipment = item.equipment || item.equipmentItem;
       if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
-        const quote = HERO_QUOTES.RARE_LOOT_FOUND;
-        const msg = quote.texts[Math.floor(Math.random() * quote.texts.length)];
-        this.floatingTexts.push(new FloatingText(this.player.x + quote.offsetX, this.player.y + quote.offsetY, msg, quote.color));
+        this.heroQuoteToFloatingText(HERO_QUOTES.RARE_LOOT_FOUND);
       }
     }
   

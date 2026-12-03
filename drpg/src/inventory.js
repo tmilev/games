@@ -5,6 +5,8 @@
 
 const silhouetteSrc = require('character_silhouette.png').default;
 
+export const MAX_INVENTORY_SIZE = 12;
+
 class Inventory {
 
   constructor() {

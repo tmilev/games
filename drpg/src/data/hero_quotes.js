@@ -44,5 +44,15 @@ export const HERO_QUOTES = {
       'Now THAT is a treasure!',
       'Score! Look at that find!'
     ]
+  },
+  INVENTORY_FULL: {
+    offsetX: 0,
+    offsetY: -24,
+    color: '#f87171',
+    texts: [
+      'Inventory full! My backpack is about to explode!',
+      'Not enough pockets! Do I look like a pack mule?',
+      'Bag is full! Leave some loot for the goblins!'
+    ]
   }
 };
