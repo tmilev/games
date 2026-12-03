@@ -245,8 +245,7 @@ export class DRPGGame {
     const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < equipSlots.length; i++) {
       const slotEl = equipSlots[i];
-      slotEl.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
+      slotEl.addEventListener('click', () => {
         this.unequipSlot(slotEl.dataset.slot);
       });
     }

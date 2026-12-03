@@ -2126,25 +2126,34 @@ const modules = {
       }
       for (let i = 0; i < this.items.length; i++) {
         const item = this.items[i];
-        const card = document.createElement('div');
-        card.className = 'inventory-item';
-        const title = document.createElement('div');
-        title.className = 'inventory-item-name';
-        title.textContent = item.name;
-        const sub = document.createElement('div');
-        sub.className = 'inventory-item-sub';
-        const known = knownSpells.includes(item.spell);
-        sub.textContent = known ? 'Already known' : 'Right-click to learn';
-        card.appendChild(title);
-        card.appendChild(sub);
-        if (onConsume) {
-          card.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            onConsume(i);
-          });
-        }
-        grid.appendChild(card);
+        grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume));
       }
+    }
+  
+    createItemCard(item, index, knownSpells, onConsume) {
+      const card = document.createElement('div');
+      card.className = 'inventory-item';
+      const title = document.createElement('div');
+      title.className = 'inventory-item-name';
+      title.textContent = item.name;
+      const sub = document.createElement('div');
+      sub.className = 'inventory-item-sub';
+      if (item.slot) {
+        sub.textContent = 'Left-click to equip';
+      } else if (knownSpells.includes(item.spell)) {
+        sub.textContent = 'Already known';
+      } else {
+        sub.textContent = 'Left-click to learn spell';
+      }
+      card.appendChild(title);
+      card.appendChild(sub);
+      if (onConsume) {
+        card.addEventListener('click', (e) => {
+          e.preventDefault();
+          onConsume(index);
+        });
+      }
+      return card;
     }
   }
   
@@ -2800,8 +2809,7 @@ const modules = {
       const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
       for (let i = 0; i < equipSlots.length; i++) {
         const slotEl = equipSlots[i];
-        slotEl.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
+        slotEl.addEventListener('click', () => {
           this.unequipSlot(slotEl.dataset.slot);
         });
       }
