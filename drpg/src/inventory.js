@@ -70,6 +70,9 @@ class Inventory {
     } else {
       body.classList.add('hidden');
     }
+    if (this.onToggle) {
+      this.onToggle(shouldOpen);
+    }
   }
 
   render(knownSpells = [], onConsume = null) {

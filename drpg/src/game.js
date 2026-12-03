@@ -4,6 +4,7 @@ import { TILE_SIZE } from './room.js';
 import { inventory } from './inventory.js';
 import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
+import { heroStatsPanel } from './hero_stats_panel.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
 import { Player, Enemy, Projectile, FloatingText } from './entities.js';
@@ -100,10 +101,11 @@ export class DRPGGame {
     this.novaEffects = [];
 
     this.bindUI();
+    inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
+    inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
     if (!this.loadGame()) {
       this.startNewRun();
     }
-    inventory.initialize(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     this.resize();
     if (!this.isLoopRunning) {
       this.isLoopRunning = true;
@@ -329,8 +331,10 @@ export class DRPGGame {
       return;
     }
     this.lastSaveTime = now;
+    const inventoryBody = document.getElementById('inventoryBody');
     const state = {
       floor: this.floor,
+      inventoryOpen: Boolean(inventoryBody && !inventoryBody.classList.contains('hidden')),
       player: {
         x: this.player.x,
         y: this.player.y,
@@ -439,6 +443,7 @@ export class DRPGGame {
       this.floatingTexts = [];
       this.novaEffects = [];
       this.bakeTorchLights();
+      this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
       this.updateHUD();
       return true;
@@ -509,6 +514,7 @@ export class DRPGGame {
     if (this.floor === 1 && USE_TEST_DUNGEON) {
       buildTestDungeon(this.map, this.player, this.enemies, this.loot);
       this.bakeTorchLights();
+      this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
       return;
     }
@@ -589,11 +595,13 @@ export class DRPGGame {
   toggleInventory(forceState = null) {
     inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     inventory.toggle(forceState);
+    heroStatsPanel.syncWithInventory(this.player);
   }
 
   renderInventory() {
     inventory.configure(this.player.inventory, this.player.knownSpells, (i) => this.consumeInventoryItem(i));
     inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    heroStatsPanel.syncWithInventory(this.player);
   }
 
   consumeInventoryItem(index) {
