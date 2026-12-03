@@ -68,10 +68,10 @@ export const ENEMY_TYPES = {
     projectileColor: '#f97316',
     sprites: {
       idle: 'archer.png',
-      walk1: 'archer.png',
-      walk2: 'archer.png',
-      atk1: 'archer.png',
-      atk2: 'archer.png'
+      walk1: 'archer_walk1.png',
+      walk2: 'archer_walk2.png',
+      atk1: 'archer_atk1.png',
+      atk2: 'archer_atk2.png'
     }
   }
 };

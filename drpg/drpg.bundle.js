@@ -21,7 +21,19 @@ const modules = {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
   },
   'archer.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAd0lEQVR4nGNgGAWjYBRQCF5F8Pynu4WE8IBZjI63BHNSxzHkWE610KDEcqo4YkAdQA3LKXLE310l/6mFRx0woJYPCkeQbDkIiDbY/qcWHnUAWQ6gliPItnxQOIBSR1BsOSWOoFp7gFSHUN1SQg6iq4WjYBRQGwAAPIfy10HU1MYAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
+  },
+  'archer_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR4nGNgGAWjgEwgEqz7H4YHxGKxxV5wTDeHYLOcro7AZTkM3yxnA+MBcwBInqaOIMYBkxz4wHjAHABSRxVHuEox/8eGiUmEVHNAhSk/HN9RUwPT+LKhaIPtf35xrf+PXnw4QbEj0B0AwyBLQBi5IIKJ/d1VAsY0cQAsBGCWKR2NA2MYn+YOQA8BYh1AtiOoFQIUOQAbppsDsAFQCqdbGiDkAJrnAlyAbuUAsZbTrCTE5QC61QXkOmDAa8MBbQ/QpUU0oG1CXI4Y0OY53S0eBdQGALKnRj5T4CAQAAAAAElFTkSuQmCC';
+  },
+  'archer_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAxElEQVR4nGNgGAWjYBQMVSASrPsfhmFiN8vZ/oMwXSwWW+wFx8gOoakjsFmO7ohJDnxgTDMHYLMc2REgdVRxhKsU839smK4OqDDlh+M7ampgmpAD+MW1/j968eEExY5AdwAME3LA310ltHEALAQIJUKaOQCG8WVDkOXoDiDbEbhCQLTBFoyRCyKYGNUdgA3TLQSwAWIKIqqlAVwOoFsuINcBVCsHyHUASB3N6oNB4YABrQ1xOYJu7QFsDqF7i2gUjIJhBwA0fuGmqXSvqAAAAABJRU5ErkJggg==';
+  },
+  'archer_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA0klEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwPDHHGznO0/CNPVcmRHPHrx4QTNHEGsAyY58P0H4QFzAFUc4SrF/B8bpqsDKkz54fiOmhqYJtYBIDMocgS6A2AYXy74u6uEdg6AhYBogy1GGQDCIHGaOgCGQRaBsNLRODCG8dEdwC+u9R/mALIcgS8EiHEAqBxAdgCIf/rqQzAm2gHYMN1CABsAGUq3NIDLAXTLBdgAKSXhgDuAJvXBkHHAgNeGA9IooUuLCNkRA9YmHAWjgNoAAOYgUf+X82aNAAAAAElFTkSuQmCC';
+  },
+  'archer_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwPDHHGznO0/CNPVcro5glgHTHLg+w/CA+YAqjjCVYr5PzZMVwdUmPLD8R01NTBNyAH84lpgSx+9+HCCIkegOwCG8eWCv7tKwBjkCKo7ABYCog22GGUACIPEaeoAGAZZBMJKR+PAGMZHdgAIIzuALEfgCwFyHAArG5Dx6asPcTsMVy6gWwhgA6C4pVsawOUAuuUCbICYkpBq5QC5DoCppUl9MGQcMOC14YA0SuhiObIjBqxNOApGAbUBAL88MLQjloerAAAAAElFTkSuQmCC';
   },
   'weapons.js': (exports, require) => {
   /**
@@ -380,10 +392,10 @@ const modules = {
       projectileColor: '#f97316',
       sprites: {
         idle: 'archer.png',
-        walk1: 'archer.png',
-        walk2: 'archer.png',
-        atk1: 'archer.png',
-        atk2: 'archer.png'
+        walk1: 'archer_walk1.png',
+        walk2: 'archer_walk2.png',
+        atk1: 'archer_atk1.png',
+        atk2: 'archer_atk2.png'
       }
     }
   };
@@ -2413,6 +2425,8 @@ const modules = {
       this.lootRng = new PseudoRandomGenerator();
       /** @type {number} */
       this.lastSaveTime = 0;
+      /** @type {number} */
+      this.lastSaveSpamTime = 0;
     }
   
     initialize() {
@@ -2688,13 +2702,16 @@ const modules = {
       }
       const now = Date.now();
       if (now - this.lastSaveTime < 1500) {
-        const quote = HERO_QUOTES.SAVE_SPAM;
-        this.floatingTexts.push(new FloatingText(
-          this.player.x + quote.offsetX,
-          this.player.y + quote.offsetY,
-          quote.text,
-          quote.color
-        ));
+        if (now - this.lastSaveSpamTime >= 500) {
+          this.lastSaveSpamTime = now;
+          const quote = HERO_QUOTES.SAVE_SPAM;
+          this.floatingTexts.push(new FloatingText(
+            this.player.x + quote.offsetX,
+            this.player.y + quote.offsetY,
+            quote.text,
+            quote.color
+          ));
+        }
         return;
       }
       this.lastSaveTime = now;
@@ -2893,9 +2910,10 @@ const modules = {
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+          const pool = ['skeleton', 'goblin', 'archer'];
           const kind = (i === this.map.rooms.length - 1 && j === 0)
             ? 'boss'
-            : (Math.random() < 0.5 ? 'skeleton' : 'goblin');
+            : pool[Math.floor(Math.random() * pool.length)];
           this.enemies.push(createEnemy(ex, ey, kind, this.floor));
         }
       }
@@ -4119,10 +4137,42 @@ const modules = {
       // Projectiles
       for (let i = 0; i < this.projectiles.length; i++) {
         const proj = this.projectiles[i];
-        ctx.fillStyle = proj.color;
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
-        ctx.fill();
+        if (proj.fromEnemy) {
+          const angle = Math.atan2(proj.vy, proj.vx);
+          ctx.save();
+          ctx.translate(proj.x, proj.y);
+          ctx.rotate(angle);
+          // Shaft
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(6, 0);
+          ctx.stroke();
+          // Arrowhead
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(4, -3.5);
+          ctx.lineTo(4, 3.5);
+          ctx.closePath();
+          ctx.fill();
+          // Fletching
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(-12, -3);
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(-12, 3);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = proj.color;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
   
       this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);

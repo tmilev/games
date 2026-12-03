@@ -73,6 +73,8 @@ export class DRPGGame {
     this.lootRng = new PseudoRandomGenerator();
     /** @type {number} */
     this.lastSaveTime = 0;
+    /** @type {number} */
+    this.lastSaveSpamTime = 0;
   }
 
   initialize() {
@@ -348,13 +350,16 @@ export class DRPGGame {
     }
     const now = Date.now();
     if (now - this.lastSaveTime < 1500) {
-      const quote = HERO_QUOTES.SAVE_SPAM;
-      this.floatingTexts.push(new FloatingText(
-        this.player.x + quote.offsetX,
-        this.player.y + quote.offsetY,
-        quote.text,
-        quote.color
-      ));
+      if (now - this.lastSaveSpamTime >= 500) {
+        this.lastSaveSpamTime = now;
+        const quote = HERO_QUOTES.SAVE_SPAM;
+        this.floatingTexts.push(new FloatingText(
+          this.player.x + quote.offsetX,
+          this.player.y + quote.offsetY,
+          quote.text,
+          quote.color
+        ));
+      }
       return;
     }
     this.lastSaveTime = now;
@@ -553,9 +558,10 @@ export class DRPGGame {
       for (let j = 0; j < count; j++) {
         const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
         const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+        const pool = ['skeleton', 'goblin', 'archer'];
         const kind = (i === this.map.rooms.length - 1 && j === 0)
           ? 'boss'
-          : (Math.random() < 0.5 ? 'skeleton' : 'goblin');
+          : pool[Math.floor(Math.random() * pool.length)];
         this.enemies.push(createEnemy(ex, ey, kind, this.floor));
       }
     }
@@ -1779,10 +1785,42 @@ export class DRPGGame {
     // Projectiles
     for (let i = 0; i < this.projectiles.length; i++) {
       const proj = this.projectiles[i];
-      ctx.fillStyle = proj.color;
-      ctx.beginPath();
-      ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
-      ctx.fill();
+      if (proj.fromEnemy) {
+        const angle = Math.atan2(proj.vy, proj.vx);
+        ctx.save();
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(angle);
+        // Shaft
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(6, 0);
+        ctx.stroke();
+        // Arrowhead
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(4, -3.5);
+        ctx.lineTo(4, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        // Fletching
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(-12, -3);
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(-12, 3);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = proj.color;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
