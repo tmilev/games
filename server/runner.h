@@ -1,0 +1,24 @@
+#pragma once
+
+#include "configuration.h"
+
+#include <atomic>
+#include <string>
+
+class ServerMonitor {
+public:
+  ServerMonitor(const std::string& executablePath, const ServerConfig& config, int pollIntervalMs = 1500);
+
+  void runLoop();
+  void stop();
+
+private:
+  std::string executablePath_;
+  ServerConfig config_;
+  int pollIntervalMs_;
+  std::atomic<bool> active_{true};
+
+  std::string buildServeCommand() const;
+};
+
+int runServer(int argc, char** argv);

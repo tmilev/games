@@ -1,11 +1,11 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../json -I../base64
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp/json -I../../cpp/base64
 
-JSON_DIR = ../json
+JSON_DIR = ../../cpp/json
 JSON_SRCS = $(JSON_DIR)/json.cpp $(JSON_DIR)/json_parser.cpp $(JSON_DIR)/json_serialize.cpp
 JSON_OBJS = $(patsubst $(JSON_DIR)/%.cpp, $(BIN_DIR)/%.o, $(JSON_SRCS))
 
-BASE64_DIR = ../base64
+BASE64_DIR = ../../cpp/base64
 BASE64_OBJS = $(BIN_DIR)/base64.o
 
 BIN_DIR = bin

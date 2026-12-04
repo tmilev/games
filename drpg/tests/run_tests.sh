@@ -4,18 +4,20 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DRPG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 GAMES_DIR="$(cd "${DRPG_DIR}/.." && pwd)"
-TEST_URL="https://localhost:8166/public_html/games/drpg/index.html?test=auto"
+PORT=18779
+TEST_URL="http://127.0.0.1:${PORT}/drpg/index.html?test=auto"
 
-if ! curl -s http://127.0.0.1:9222/json/list >/dev/null 2>&1; then
-  (cd "${GAMES_DIR}" && nohup ./.agents/scripts/launch_chrome.sh "${TEST_URL}" >/dev/null 2>&1 &)
-  for _ in $(seq 1 20); do
-    if curl -s http://127.0.0.1:9222/json/list >/dev/null 2>&1; then
-      break
-    fi
-    sleep 0.5
-  done
-  sleep 2
-fi
+make -C "${GAMES_DIR}/server" >/dev/null
+
+"${GAMES_DIR}/server/bin/webserver" --host 127.0.0.1 --port "${PORT}" --root "${GAMES_DIR}" >/tmp/drpg_webserver.log 2>&1 &
+SERVER_PID=$!
+trap 'kill "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
+
+sleep 0.3
 
 cd "${GAMES_DIR}/tools/screenshots"
-../chromedriver/bin/chromedriver_cli --console --async --eval "window.runDRPGTests()"
+../chromedriver/bin/chromedriver_cli --navigate "${TEST_URL}" >/dev/null
+sleep 1
+OUTPUT=$(../chromedriver/bin/chromedriver_cli --console --async --eval "window.runDRPGTests()")
+echo "${OUTPUT}"
+echo "${OUTPUT}" | grep -q "DRPG_TEST_PASS"

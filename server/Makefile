@@ -1,0 +1,31 @@
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../cpp
+LDFLAGS ?= -pthread
+
+CPP_DIR = ../cpp
+BIN_DIR = bin
+TARGET = $(BIN_DIR)/webserver
+SRCS = main.cpp http_server.cpp configuration.cpp runner.cpp
+OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(BIN_DIR)/string_utilities.o
+
+all: $(TARGET)
+
+$(BIN_DIR):
+	mkdir -p $(BIN_DIR)
+
+$(TARGET): $(BIN_DIR) $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) $(LDFLAGS)
+
+$(BIN_DIR)/%.o: %.cpp http_server.h configuration.h runner.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BIN_DIR)/string_utilities.o: $(CPP_DIR)/string_utilities.cpp $(CPP_DIR)/string_utilities.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+test: $(TARGET)
+	./test_webserver.sh
+
+clean:
+	rm -rf $(BIN_DIR)
+
+.PHONY: all test clean

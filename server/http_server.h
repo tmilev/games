@@ -1,0 +1,37 @@
+#pragma once
+
+#include "configuration.h"
+
+#include <atomic>
+#include <cstdint>
+#include <string>
+
+class HttpServer {
+public:
+  explicit HttpServer(const ServerConfig& config);
+  ~HttpServer();
+
+  HttpServer(const HttpServer&) = delete;
+  HttpServer& operator=(const HttpServer&) = delete;
+
+  // Binds and listens; returns false on socket/bind/listen error.
+  bool start();
+
+  // Runs the accept loop until stop() is called.
+  void run();
+
+  // Signals the accept loop to exit and closes the listening socket.
+  void stop();
+
+  uint16_t port() const { return boundPort_; }
+  bool isRunning() const { return running_.load(); }
+
+private:
+  ServerConfig config_;
+  std::string canonicalRoot_;
+  int listenFd_ = -1;
+  uint16_t boundPort_ = 0;
+  std::atomic<bool> running_{false};
+
+  void handleClient(int clientFd, const std::string& clientAddr);
+};
