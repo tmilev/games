@@ -1,11 +1,11 @@
-SUBDIRS = server tools/chromedriver tools/bundler
+SUBDIRS = server tools/chromedriver tools/bundler tools/devserver
+TEST_DIRS = server cpp/json cpp/database games/drpg
 
 all:
 	@for dir in $(SUBDIRS); do $(MAKE) -C $$dir; done
 
 test:
-	$(MAKE) -C server test
-	$(MAKE) -C games/drpg test
+	@for dir in $(TEST_DIRS); do $(MAKE) -C $$dir test || exit 1; done
 
 clean:
 	@for dir in $(SUBDIRS); do $(MAKE) -C $$dir clean; done

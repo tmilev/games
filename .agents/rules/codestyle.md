@@ -83,6 +83,9 @@ container.innerHTML = '';
 - **ALWAYS use explicit `this->`** when accessing member variables or member functions within class methods (e.g., `this->data_`, `this->isArray()`, `this->clear()`).
 - This makes member variable access immediately visible at call sites and maintains consistency across the author's C++ codebases.
 
+### Avoid Anonymous Code Blocks
+- **Avoid bare `{ ... }` blocks** used only to limit variable scope or lifetimes. That is a sign the code needs more encapsulation—extract a helper function or class instead.
+
 ### Avoid C++ Lambdas
 - **Avoid C++ lambdas** (`[&](...) { ... }`), especially for capturing local state as an ad-hoc function.
 - Prefer explicit member functions on classes/structs or static helper functions in anonymous namespaces. Encapsulate state inside dedicated objects rather than capturing variables in nested lambdas.
