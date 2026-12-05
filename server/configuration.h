@@ -18,9 +18,17 @@ struct ServerConfiguration {
     return !this->certificateFile.empty() && !this->privateKeyFile.empty() && this->httpsPort > 0;
   }
 
+  // Loads configuration from configuration.json (if present), creating a default
+  // one if missing and no CLI arguments were passed, then applies CLI overrides.
+  bool fromArgumentsAndConfigurationJson(int argc, char** argv, bool& shouldExit);
+
   // Parses CLI arguments into this configuration. Sets shouldExit=true on --help.
   // Returns false on invalid arguments.
   bool parseArgs(int argc, char** argv, bool& shouldExit);
 
   static void printUsage(const char* prog);
+
+private:
+  bool loadFromJsonFile(const std::string& path);
+  bool writeDefaultJsonFile(const std::string& path) const;
 };

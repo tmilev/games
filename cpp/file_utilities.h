@@ -33,4 +33,7 @@ bool resolveRealPath(const std::string& path, std::string& resolvedOut);
 // subdirectories, sorted lexicographically. Returns false if opendir() fails.
 bool listDirectory(const std::string& dirPath, std::vector<std::string>& entriesOut);
 
+// Writes `content` to `path`, or logs an error and aborts the process on failure.
+void writeStringToFileOrCrash(const std::string& path, const std::string& content);
+
 }  // namespace FileUtilities

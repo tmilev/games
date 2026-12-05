@@ -46,3 +46,5 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
    - Read `.agents/rules/browser_testing.md` for live browser inspection and automation.
    - A dev loop known to work well: don't run unit tests all the time—instead, load the game with `test=` or `test=manual`, inspect for `console.log` errors, and let the player test.
    - You are allowed and expected to freely navigate the shared browser and interrupt the developer's manual testing by reloading the shared page (unless instructed otherwise by the developer).
+7. **[Web Server](.agents/rules/server.md)**:
+   - Read `.agents/rules/server.md` for building and running the local HTTP/HTTPS web server (`./server/bin/webserver`).

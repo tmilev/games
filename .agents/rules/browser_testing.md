@@ -1,4 +1,6 @@
-# Browser Testing & Automation Guide
+# Browser Testing & Automation
+
+To start the local web server: `./server/bin/webserver` (see [server/README.md](../../server/README.md) for full options and configuration). Guide
 
 This repository contains its own zero-dependency C++ ChromeDriver client (`tools/chromedriver/`) and browser launcher (`.agents/scripts/launch_chrome.sh`) for live browser inspection, visual regression checks, and UI testing.
 

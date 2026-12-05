@@ -19,3 +19,8 @@ tools/screenshots/
 # C++ build artifacts
 **/bin/
 *.o
+
+# Server runtime configuration (may contain paths/secrets)
+server/configuration/*
+!server/configuration/README.md
+!server/configuration/configuration_sample.json

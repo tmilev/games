@@ -91,7 +91,7 @@ void ServerMonitor::runLoop() {
 int runServer(int argc, char** argv) {
   ServerConfiguration configuration;
   bool shouldExit = false;
-  if (!configuration.parseArgs(argc, argv, shouldExit)) {
+  if (!configuration.fromArgumentsAndConfigurationJson(argc, argv, shouldExit)) {
     return 1;
   }
   if (shouldExit) {

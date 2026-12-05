@@ -1,7 +1,12 @@
 #include "configuration.h"
+#include "file_utilities.h"
+#include "json/json.h"
 
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
+#include <sstream>
+#include <sys/stat.h>
 
 void ServerConfiguration::printUsage(const char* prog) {
   std::cout << "Usage: " << prog << " [options]\n"
@@ -58,4 +63,100 @@ bool ServerConfiguration::parseArgs(int argc, char** argv, bool& shouldExit) {
     }
   }
   return true;
+}
+
+namespace {
+
+std::string resolveDefaultConfigurationPath() {
+  struct stat dirStat {};
+  if (::stat("server/configuration", &dirStat) == 0 && S_ISDIR(dirStat.st_mode)) {
+    return "server/configuration/configuration.json";
+  }
+  return "configuration/configuration.json";
+}
+
+bool fileExists(const std::string& path) {
+  struct stat fileStat {};
+  return ::stat(path.c_str(), &fileStat) == 0;
+}
+
+}  // namespace
+
+bool ServerConfiguration::loadFromJsonFile(const std::string& path) {
+  std::ifstream input(path);
+  if (!input.is_open()) {
+    return false;
+  }
+  std::ostringstream buffer;
+  buffer << input.rdbuf();
+
+  json::JsonElement parsed;
+  std::string errorMessage;
+  if (!json::JsonElement::parse(buffer.str(), parsed, &errorMessage)) {
+    std::cerr << "Failed to parse " << path << ": " << errorMessage << "\n";
+    return false;
+  }
+  if (!parsed.isObject()) {
+    std::cerr << "Invalid JSON root in " << path << " (expected object)\n";
+    return false;
+  }
+
+  if (parsed.contains("host") && parsed["host"].isString()) {
+    this->host = parsed["host"].asString();
+  }
+  if (parsed.contains("httpPort") && parsed["httpPort"].isInt()) {
+    this->httpPort = static_cast<uint16_t>(parsed["httpPort"].asInt());
+  }
+  if (parsed.contains("httpsPort") && parsed["httpsPort"].isInt()) {
+    this->httpsPort = static_cast<uint16_t>(parsed["httpsPort"].asInt());
+  }
+  if (parsed.contains("rootDir") && parsed["rootDir"].isString()) {
+    this->rootDir = parsed["rootDir"].asString();
+  }
+  if (parsed.contains("certificateFile") && parsed["certificateFile"].isString()) {
+    this->certificateFile = parsed["certificateFile"].asString();
+  }
+  if (parsed.contains("privateKeyFile") && parsed["privateKeyFile"].isString()) {
+    this->privateKeyFile = parsed["privateKeyFile"].asString();
+  }
+  if (parsed.contains("verbose") && parsed["verbose"].isBool()) {
+    this->verbose = parsed["verbose"].asBool();
+  }
+  if (parsed.contains("monitorProcess") && parsed["monitorProcess"].isBool()) {
+    this->monitorProcess = parsed["monitorProcess"].asBool();
+  }
+  if (parsed.contains("redirectHttpToHttps") && parsed["redirectHttpToHttps"].isBool()) {
+    this->redirectHttpToHttps = parsed["redirectHttpToHttps"].asBool();
+  }
+  return true;
+}
+
+bool ServerConfiguration::writeDefaultJsonFile(const std::string& path) const {
+  json::JsonElement root(json::JsonObject{});
+  root["host"] = json::JsonElement(this->host);
+  root["httpPort"] = json::JsonElement(static_cast<int64_t>(this->httpPort));
+  root["httpsPort"] = json::JsonElement(static_cast<int64_t>(this->httpsPort));
+  root["rootDir"] = json::JsonElement(this->rootDir);
+  root["certificateFile"] = json::JsonElement(this->certificateFile);
+  root["privateKeyFile"] = json::JsonElement(this->privateKeyFile);
+  root["verbose"] = json::JsonElement(this->verbose);
+  root["monitorProcess"] = json::JsonElement(this->monitorProcess);
+  root["redirectHttpToHttps"] = json::JsonElement(this->redirectHttpToHttps);
+
+  FileUtilities::writeStringToFileOrCrash(path, root.serialize(true) + "\n");
+  return true;
+}
+
+bool ServerConfiguration::fromArgumentsAndConfigurationJson(int argc, char** argv, bool& shouldExit) {
+  std::string configPath = resolveDefaultConfigurationPath();
+  if (fileExists(configPath)) {
+    if (!this->loadFromJsonFile(configPath)) {
+      return false;
+    }
+  } else if (argc <= 1) {
+    std::cout << "Missing configuration.json, creating default at " << configPath << "\n";
+    this->writeDefaultJsonFile(configPath);
+  }
+
+  return this->parseArgs(argc, argv, shouldExit);
 }

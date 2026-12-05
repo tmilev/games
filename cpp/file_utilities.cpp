@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <dirent.h>
+#include <fstream>
+#include <iostream>
 #include <sys/stat.h>
 
 namespace FileUtilities {
@@ -41,6 +43,14 @@ bool listDirectory(const std::string& dirPath, std::vector<std::string>& entries
   ::closedir(dir);
   std::sort(entriesOut.begin(), entriesOut.end());
   return true;
+}
+
+void writeStringToFileOrCrash(const std::string& path, const std::string& content) {
+  std::ofstream output(path);
+  if (!output.is_open() || !(output << content)) {
+    std::cerr << "Fatal: failed to write file: " << path << "\n";
+    std::abort();
+  }
 }
 
 }  // namespace FileUtilities
