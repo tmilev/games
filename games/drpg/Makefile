@@ -1,4 +1,4 @@
-BUNDLER := ../tools/bundler/bin/bundler
+BUNDLER := ../../tools/bundler/bin/bundler
 SRCS := assets/ui/character_silhouette.png $(wildcard assets/items/*.png) assets/enemies/archer.png assets/enemies/archer_walk1.png assets/enemies/archer_walk2.png assets/enemies/archer_atk1.png assets/enemies/archer_atk2.png src/data/weapons.js src/data/armor.js src/data/rings.js src/data/amulets.js src/data/loot_tables.js src/data/hero_quotes.js src/data/enemies.js src/pseudo_random_generator.js src/sprites.js src/tile_object.js src/room.js src/map.js src/weapon.js src/equipment.js src/entities.js src/combat.js src/loot_item.js src/inventory.js src/control_panel.js src/stats_panel.js src/hero_stats_panel.js src/javascript_dom_printer.js src/test_dungeon.js src/game.js
 
 .PHONY: all clean test
@@ -9,7 +9,7 @@ test: drpg_test.bundle.js
 	./tests/run_tests.sh
 
 $(BUNDLER):
-	$(MAKE) -C ../tools/bundler
+	$(MAKE) -C ../../tools/bundler
 
 drpg.bundle.js: $(BUNDLER) $(SRCS)
 	$(BUNDLER) drpg.bundle.js $(SRCS)

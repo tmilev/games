@@ -2,8 +2,10 @@
 #include "file_utilities.h"
 #include "string_utilities.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdlib>
+#include <dirent.h>
 #include <fcntl.h>
 #include <iostream>
 #include <sstream>
@@ -11,6 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <unordered_map>
+#include <vector>
 
 namespace {
 
@@ -73,10 +76,10 @@ bool sendAll(int fileDescriptor, const char* data, size_t length) {
 }
 
 std::string makeEtag(const struct stat& st) {
-  std::ostringstream oss;
-  oss << "\"" << std::hex << static_cast<unsigned long long>(st.st_mtime)
+  std::ostringstream responseStream;
+  responseStream << "\"" << std::hex << static_cast<unsigned long long>(st.st_mtime)
       << "-" << static_cast<unsigned long long>(st.st_size) << "\"";
-  return oss.str();
+  return responseStream.str();
 }
 
 }  // namespace
@@ -86,7 +89,7 @@ ClientConnection::ClientConnection(int clientFd,
                                    const ServerConfig& config,
                                    const std::string& canonicalRoot,
                                    const std::atomic<bool>& serverRunning)
-    : clientFd_(clientFd),
+    : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
       config_(config),
       canonicalRoot_(canonicalRoot),
@@ -94,14 +97,14 @@ ClientConnection::ClientConnection(int clientFd,
   struct timeval tv {};
   tv.tv_sec = 5;
   tv.tv_usec = 0;
-  ::setsockopt(clientFd_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-  ::setsockopt(clientFd_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  ::setsockopt(clientFileDescriptor_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  ::setsockopt(clientFileDescriptor_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 }
 
 ClientConnection::~ClientConnection() {
-  if (this->clientFd_ >= 0) {
-    ::close(clientFd_);
-    this->clientFd_ = -1;
+  if (this->clientFileDescriptor_ >= 0) {
+    ::close(clientFileDescriptor_);
+    this->clientFileDescriptor_ = -1;
   }
 }
 
@@ -134,6 +137,7 @@ bool ClientConnection::processNextRequest() {
 
 bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
   constexpr size_t kMaxHeaderBufferSize = 65536;
+  std::vector<char> chunk(kMaxHeaderBufferSize);
   size_t headerEnd = this->buffer_.find("\r\n\r\n");
   while (headerEnd == std::string::npos) {
     if (this->buffer_.size() > kMaxHeaderBufferSize) {
@@ -145,15 +149,14 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
       );
       return false;
     }
-    char chunk[kMaxHeaderBufferSize];
-    ssize_t n = ::recv(this->clientFd_, chunk, sizeof(chunk), 0);
+    ssize_t n = ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
     if (n <= 0) {
       // n == 0: peer closed; 
       // n < 0: 5s SO_RCVTIMEO timeout or socket error.
       // Returning false should end the connection loop.
       return false;
     }
-    this->buffer_.append(chunk, static_cast<size_t>(n));
+    this->buffer_.append(chunk.data(), static_cast<size_t>(n));
     headerEnd = this->buffer_.find("\r\n\r\n");
   }
   rawHeaders = this->buffer_.substr(0, headerEnd);
@@ -179,8 +182,13 @@ bool ClientConnection::handleRequest(const Request& request) {
 
   std::string resolvedPath;
   struct stat fileStat {};
-  if (!this->resolveFilePath(decodedPath, method, resolvedPath, fileStat)) {
+  bool isDirectory = false;
+  if (!this->resolveFilePath(decodedPath, method, resolvedPath, fileStat, isDirectory)) {
     return true;
+  }
+
+  if (isDirectory) {
+    return this->sendDirectoryListing(resolvedPath, decodedPath, method);
   }
 
   std::string etag = makeEtag(fileStat);
@@ -191,10 +199,23 @@ bool ClientConnection::handleRequest(const Request& request) {
   return this->sendFileResponse(resolvedPath, request, decodedPath, fileStat, etag);
 }
 
+bool ClientConnection::isInsideRoot(const std::string& resolvedPath) const {
+  if (resolvedPath == this->canonicalRoot_) {
+    return true;
+  }
+  return resolvedPath.size() > this->canonicalRoot_.size() &&
+         resolvedPath.compare(0, this->canonicalRoot_.size(), this->canonicalRoot_) == 0 &&
+         resolvedPath[this->canonicalRoot_.size()] == '/';
+}
+
 bool ClientConnection::resolveFilePath(const std::string& decodedPath,
                                        const std::string& method,
                                        std::string& resolvedPath,
-                                       struct stat& fileStat) {
+                                       struct stat& fileStat,
+                                       bool& isDirectory) {
+  isDirectory = false;
+  // Canonicalize the candidate path (collapsing '.', '..', and symlinks)
+  // so we can enforce that it stays strictly inside canonicalRoot_.
   std::string candidate = this->canonicalRoot_ + decodedPath;
   if (!FileUtilities::resolveRealPath(candidate, resolvedPath)) {
     this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
@@ -204,11 +225,7 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
     return false;
   }
 
-  bool insideRoot = (resolvedPath == this->canonicalRoot_) ||
-                    (resolvedPath.size() > this->canonicalRoot_.size() &&
-                     resolvedPath.compare(0, this->canonicalRoot_.size(), this->canonicalRoot_) == 0 &&
-                     resolvedPath[this->canonicalRoot_.size()] == '/');
-  if (!insideRoot) {
+  if (!this->isInsideRoot(resolvedPath)) {
     this->sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
     if (this->config_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 403\n";
@@ -223,11 +240,12 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
 
   if (S_ISDIR(fileStat.st_mode)) {
     std::string indexPath = resolvedPath + "/index.html";
-    if (::stat(indexPath.c_str(), &fileStat) != 0 || !S_ISREG(fileStat.st_mode)) {
-      this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
-      return false;
+    if (::stat(indexPath.c_str(), &fileStat) == 0 && S_ISREG(fileStat.st_mode)) {
+      resolvedPath = indexPath;
+      return true;
     }
-    resolvedPath = indexPath;
+    isDirectory = true;
+    return true;
   } else if (!S_ISREG(fileStat.st_mode)) {
     this->sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
     return false;
@@ -236,16 +254,69 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
   return true;
 }
 
+std::string buildDirectoryListingHtml(const std::string& decodedPath,
+                                      const std::vector<std::string>& entries) {
+  std::string baseHref = decodedPath;
+  if (baseHref.empty() || baseHref.back() != '/') {
+    baseHref += "/";
+  }
+
+  std::ostringstream body;
+  body << "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Index of "
+       << decodedPath << "</title></head><body><h1>Index of "
+       << decodedPath << "</h1><ul>";
+  if (decodedPath != "/") {
+    body << "<li><a href=\"../\">../</a></li>";
+  }
+  for (const std::string& name : entries) {
+    body << "<li><a href=\"" << baseHref << name << "\">" << name << "</a></li>";
+  }
+  body << "</ul></body></html>\n";
+  return body.str();
+}
+
+bool ClientConnection::sendDirectoryListing(const std::string& dirPath,
+                                            const std::string& decodedPath,
+                                            const std::string& method) {
+  std::vector<std::string> entries;
+  if (!FileUtilities::listDirectory(dirPath, entries)) {
+    this->sendSimpleResponse(500, "Internal Server Error", "Failed to open directory\n", this->keepAlive_);
+    return true;
+  }
+
+  std::string bodyStr = buildDirectoryListingHtml(decodedPath, entries);
+
+  std::ostringstream headersStream;
+  headersStream << "HTTP/1.1 200 OK\r\n"
+                << "Content-Type: text/html; charset=utf-8\r\n"
+                << "Content-Length: " << bodyStr.size() << "\r\n"
+                << "Cache-Control: no-cache\r\n"
+                << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
+  std::string headersString = headersStream.str();
+  if (!sendAll(this->clientFileDescriptor_, headersString.data(), headersString.size())) {
+    return false;
+  }
+  if (method == "GET" && !bodyStr.empty()) {
+    if (!sendAll(this->clientFileDescriptor_, bodyStr.data(), bodyStr.size())) {
+      return false;
+    }
+  }
+  if (this->config_.verbose) {
+    std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 200 (dir)\n";
+  }
+  return true;
+}
+
 bool ClientConnection::sendNotModified(const std::string& etag,
                                        const std::string& method,
                                        const std::string& decodedPath) {
-  std::ostringstream oss;
-  oss << "HTTP/1.1 304 Not Modified\r\n"
+  std::ostringstream responseStream;
+  responseStream << "HTTP/1.1 304 Not Modified\r\n"
       << "ETag: " << etag << "\r\n"
       << "Cache-Control: no-cache\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
-  std::string resp = oss.str();
-  bool ok = sendAll(this->clientFd_, resp.data(), resp.size());
+  std::string resp = responseStream.str();
+  bool ok = sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
   if (this->config_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 304\n";
   }
@@ -253,13 +324,13 @@ bool ClientConnection::sendNotModified(const std::string& etag,
 }
 
 bool ClientConnection::sendRangeNotSatisfiable(off_t fileSize) {
-  std::ostringstream oss;
-  oss << "HTTP/1.1 416 Range Not Satisfiable\r\n"
+  std::ostringstream responseStream;
+  responseStream << "HTTP/1.1 416 Range Not Satisfiable\r\n"
       << "Content-Range: bytes */" << fileSize << "\r\n"
       << "Content-Length: 0\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
-  std::string resp = oss.str();
-  return sendAll(this->clientFd_, resp.data(), resp.size());
+  std::string resp = responseStream.str();
+  return sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
 }
 
 bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
@@ -281,57 +352,63 @@ bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
     isPartial = true;
   }
 
-  int fileFd = ::open(resolvedPath.c_str(), O_RDONLY);
-  if (fileFd < 0) {
+  FileUtilities::FileDescriptor fileDescriptor(::open(resolvedPath.c_str(), O_RDONLY | O_NOFOLLOW));
+  if (!fileDescriptor.isValid()) {
     this->sendSimpleResponse(500, "Internal Server Error", "Failed to open file\n", this->keepAlive_);
     return true;
   }
 
-  off_t contentLen = (fileSize == 0) ? 0 : (rangeEnd - rangeStart + 1);
-  std::ostringstream hdr;
-  hdr << "HTTP/1.1 " << (isPartial ? "206 Partial Content" : "200 OK") << "\r\n"
-      << "Content-Type: " << mimeTypeForPath(resolvedPath) << "\r\n"
-      << "Content-Length: " << contentLen << "\r\n"
-      << "Accept-Ranges: bytes\r\n"
-      << "ETag: " << etag << "\r\n"
-      << "Cache-Control: no-cache\r\n"
-      << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n";
+  off_t contentLength = (fileSize == 0) ? 0 : (rangeEnd - rangeStart + 1);
+  std::ostringstream headersStream;
+  headersStream << "HTTP/1.1 " << (isPartial ? "206 Partial Content" : "200 OK") << "\r\n"
+                << "Content-Type: " << mimeTypeForPath(resolvedPath) << "\r\n"
+                << "Content-Length: " << contentLength << "\r\n"
+                << "Accept-Ranges: bytes\r\n"
+                << "ETag: " << etag << "\r\n"
+                << "Cache-Control: no-cache\r\n"
+                << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n";
   if (isPartial) {
-    hdr << "Content-Range: bytes " << rangeStart << "-" << rangeEnd << "/" << fileSize << "\r\n";
+    headersStream << "Content-Range: bytes " << rangeStart << "-" << rangeEnd << "/" << fileSize << "\r\n";
   }
-  hdr << "\r\n";
+  headersStream << "\r\n";
 
-  std::string hdrStr = hdr.str();
-  if (!sendAll(this->clientFd_, hdrStr.data(), hdrStr.size())) {
-    ::close(fileFd);
+  std::string headersString = headersStream.str();
+  if (!sendAll(this->clientFileDescriptor_, headersString.data(), headersString.size())) {
     return false;
   }
 
-  if (method == "GET" && contentLen > 0) {
-    if (rangeStart > 0) {
-      ::lseek(fileFd, rangeStart, SEEK_SET);
-    }
-    char fileBuf[16384];
-    off_t remaining = contentLen;
-    while (remaining > 0) {
-      size_t toRead = (remaining < static_cast<off_t>(sizeof(fileBuf)))
-                          ? static_cast<size_t>(remaining)
-                          : sizeof(fileBuf);
-      ssize_t r = ::read(fileFd, fileBuf, toRead);
-      if (r <= 0) {
-        break;
-      }
-      if (!sendAll(this->clientFd_, fileBuf, static_cast<size_t>(r))) {
-        ::close(fileFd);
-        return false;
-      }
-      remaining -= r;
+  if (method == "GET" && contentLength > 0) {
+    if (!this->sendFileBody(fileDescriptor, rangeStart, contentLength)) {
+      return false;
     }
   }
-
-  ::close(fileFd);
   if (this->config_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> " << (isPartial ? 206 : 200) << "\n";
+  }
+  return true;
+}
+
+bool ClientConnection::sendFileBody(const FileUtilities::FileDescriptor& fileDescriptor,
+                                    off_t rangeStart,
+                                    off_t contentLength) {
+  if (rangeStart > 0) {
+    ::lseek(fileDescriptor.get(), rangeStart, SEEK_SET);
+  }
+  constexpr size_t kFileReadBufferSize = 1024 * 1024;
+  std::vector<char> fileBuffer(kFileReadBufferSize);
+  off_t remaining = contentLength;
+  while (remaining > 0) {
+    size_t toRead = (remaining < static_cast<off_t>(fileBuffer.size()))
+                        ? static_cast<size_t>(remaining)
+                        : fileBuffer.size();
+    ssize_t bytesRead = ::read(fileDescriptor.get(), fileBuffer.data(), toRead);
+    if (bytesRead <= 0) {
+      break;
+    }
+    if (!sendAll(this->clientFileDescriptor_, fileBuffer.data(), static_cast<size_t>(bytesRead))) {
+      return false;
+    }
+    remaining -= bytesRead;
   }
   return true;
 }
@@ -340,13 +417,13 @@ void ClientConnection::sendSimpleResponse(int status,
                                           const std::string& reason,
                                           const std::string& body,
                                           bool keepAlive) {
-  std::ostringstream oss;
-  oss << "HTTP/1.1 " << status << " " << reason << "\r\n"
+  std::ostringstream responseStream;
+  responseStream << "HTTP/1.1 " << status << " " << reason << "\r\n"
       << "Content-Type: text/plain; charset=utf-8\r\n"
       << "Content-Length: " << body.size() << "\r\n"
       << "Connection: " << (keepAlive ? "keep-alive" : "close") << "\r\n"
       << "\r\n"
       << body;
-  std::string resp = oss.str();
-  sendAll(this->clientFd_, resp.data(), resp.size());
+  std::string resp = responseStream.str();
+  sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
 }

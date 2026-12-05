@@ -1,6 +1,7 @@
 #pragma once
 
 #include "configuration.h"
+#include "file_utilities.h"
 #include "request.h"
 
 #include <atomic>
@@ -21,7 +22,7 @@ public:
   void run();
 
 private:
-  int clientFd_;
+  int clientFileDescriptor_;
   std::string clientAddress_;
   const ServerConfig& config_;
   const std::string& canonicalRoot_;
@@ -32,10 +33,15 @@ private:
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);
   bool handleRequest(const Request& request);
+  bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,
                        const std::string& method,
                        std::string& resolvedPath,
-                       struct stat& fileStat);
+                       struct stat& fileStat,
+                       bool& isDirectory);
+  bool sendDirectoryListing(const std::string& dirPath,
+                            const std::string& decodedPath,
+                            const std::string& method);
   bool sendNotModified(const std::string& etag, const std::string& method, const std::string& decodedPath);
   bool sendRangeNotSatisfiable(off_t fileSize);
   bool sendFileResponse(const std::string& resolvedPath,
@@ -43,5 +49,8 @@ private:
                         const std::string& decodedPath,
                         const struct stat& fileStat,
                         const std::string& etag);
+  bool sendFileBody(const FileUtilities::FileDescriptor& fileDescriptor,
+                    off_t rangeStart,
+                    off_t contentLength);
   void sendSimpleResponse(int status, const std::string& reason, const std::string& body, bool keepAlive);
 };

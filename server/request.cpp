@@ -19,9 +19,9 @@ bool Request::parseHeaders(const std::string& rawHeaders,
   this->clear();
   this->rawHeaders_ = rawHeaders;
 
-  std::istringstream iss(rawHeaders);
+  std::istringstream headersStream(rawHeaders);
   std::string requestLine;
-  if (!std::getline(iss, requestLine)) {
+  if (!std::getline(headersStream, requestLine)) {
     errorStatus = 400;
     errorReason = "Bad Request";
     errorBody = "Empty request\n";
@@ -38,7 +38,7 @@ bool Request::parseHeaders(const std::string& rawHeaders,
   }
 
   std::string line;
-  while (std::getline(iss, line)) {
+  while (std::getline(headersStream, line)) {
     size_t colon = line.find(':');
     if (colon != std::string::npos) {
       std::string key = StringUtilities::toLower(StringUtilities::trim(line.substr(0, colon)));

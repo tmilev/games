@@ -5,7 +5,7 @@ all:
 
 test:
 	$(MAKE) -C server test
-	$(MAKE) -C drpg test
+	$(MAKE) -C games/drpg test
 
 clean:
 	@for dir in $(SUBDIRS); do $(MAKE) -C $$dir clean; done

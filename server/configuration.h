@@ -6,7 +6,7 @@
 struct ServerConfig {
   std::string host = "127.0.0.1";
   uint16_t port = 8080;
-  std::string rootDir = ".";
+  std::string rootDir = "games";
   bool verbose = false;
   bool monitorProcess = false;
 

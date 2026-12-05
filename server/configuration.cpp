@@ -7,7 +7,7 @@ void ServerConfig::printUsage(const char* prog) {
   std::cout << "Usage: " << prog << " [options]\n"
             << "  --host <ip>     Bind address (default: 127.0.0.1)\n"
             << "  --port <port>   Bind port, 0 for ephemeral (default: 8080)\n"
-            << "  --root <dir>    Document root directory (default: .)\n"
+            << "  --root <dir>    Document root directory (default: games)\n"
             << "  --verbose       Log requests to stdout\n"
             << "  --help          Show this help message\n";
 }

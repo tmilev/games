@@ -3,7 +3,7 @@ set -euo pipefail
 
 BIN="./bin/webserver"
 PORT=18778
-ROOT=".."
+ROOT="../games"
 
 "$BIN" --host 127.0.0.1 --port "$PORT" --root "$ROOT" >/tmp/webserver_test.log 2>&1 &
 SERVER_PID=$!
@@ -24,7 +24,7 @@ STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$PORT/does_not
 [ "$STATUS" = "404" ] || { echo "FAIL: missing file returned $STATUS"; exit 1; }
 
 # 4. Path traversal protection
-STATUS=$(curl --path-as-is -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$PORT/../../../../../../../etc/passwd")
+STATUS=$(curl --path-as-is -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$PORT/../../../../../../../../etc/passwd")
 [ "$STATUS" = "403" ] || { echo "FAIL: path traversal returned $STATUS"; exit 1; }
 
 # 5. ETag + 304 Not Modified
