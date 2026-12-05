@@ -8,7 +8,7 @@
 
 class HttpServer {
 public:
-  explicit HttpServer(const ServerConfig& config);
+  explicit HttpServer(const ServerConfiguration& configuration);
   ~HttpServer();
 
   HttpServer(const HttpServer&) = delete;
@@ -27,9 +27,9 @@ public:
   bool isRunning() const { return running_.load(); }
 
 private:
-  ServerConfig config_;
+  ServerConfiguration configuration_;
   std::string canonicalRoot_;
-  int listenFd_ = -1;
+  int listenFileDescriptor_ = -1;
   uint16_t boundPort_ = 0;
   std::atomic<bool> running_{false};
 

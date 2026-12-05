@@ -7,14 +7,14 @@
 
 class ServerMonitor {
 public:
-  ServerMonitor(const std::string& executablePath, const ServerConfig& config, int pollIntervalMs = 1500);
+  ServerMonitor(const std::string& executablePath, const ServerConfiguration& configuration, int pollIntervalMs = 1500);
 
   void runLoop();
   void stop();
 
 private:
   std::string executablePath_;
-  ServerConfig config_;
+  ServerConfiguration configuration_;
   int pollIntervalMs_;
   std::atomic<bool> active_{true};
 

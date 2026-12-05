@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 
-void ServerConfig::printUsage(const char* prog) {
+void ServerConfiguration::printUsage(const char* prog) {
   std::cout << "Usage: " << prog << " [options]\n"
             << "  --host <ip>     Bind address (default: 127.0.0.1)\n"
             << "  --port <port>   Bind port, 0 for ephemeral (default: 8080)\n"
@@ -12,7 +12,7 @@ void ServerConfig::printUsage(const char* prog) {
             << "  --help          Show this help message\n";
 }
 
-bool ServerConfig::parseArgs(int argc, char** argv, bool& shouldExit) {
+bool ServerConfiguration::parseArgs(int argc, char** argv, bool& shouldExit) {
   shouldExit = false;
   for (int i = 1; i < argc; ++i) {
     std::string arg = argv[i];

@@ -86,12 +86,12 @@ std::string makeEtag(const struct stat& st) {
 
 ClientConnection::ClientConnection(int clientFd,
                                    const std::string& clientAddress,
-                                   const ServerConfig& config,
+                                   const ServerConfiguration& configuration,
                                    const std::string& canonicalRoot,
                                    const std::atomic<bool>& serverRunning)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
-      config_(config),
+      configuration_(configuration),
       canonicalRoot_(canonicalRoot),
       serverRunning_(serverRunning) {
   struct timeval tv {};
@@ -219,7 +219,7 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
   std::string candidate = this->canonicalRoot_ + decodedPath;
   if (!FileUtilities::resolveRealPath(candidate, resolvedPath)) {
     this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
-    if (this->config_.verbose) {
+    if (this->configuration_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 404\n";
     }
     return false;
@@ -227,7 +227,7 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
 
   if (!this->isInsideRoot(resolvedPath)) {
     this->sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
-    if (this->config_.verbose) {
+    if (this->configuration_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 403\n";
     }
     return false;
@@ -301,7 +301,7 @@ bool ClientConnection::sendDirectoryListing(const std::string& dirPath,
       return false;
     }
   }
-  if (this->config_.verbose) {
+  if (this->configuration_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 200 (dir)\n";
   }
   return true;
@@ -317,7 +317,7 @@ bool ClientConnection::sendNotModified(const std::string& etag,
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string resp = responseStream.str();
   bool ok = sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
-  if (this->config_.verbose) {
+  if (this->configuration_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 304\n";
   }
   return ok;
@@ -382,7 +382,7 @@ bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
       return false;
     }
   }
-  if (this->config_.verbose) {
+  if (this->configuration_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> " << (isPartial ? 206 : 200) << "\n";
   }
   return true;

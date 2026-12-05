@@ -13,56 +13,56 @@
 #include <thread>
 #include <unistd.h>
 
-HttpServer::HttpServer(const ServerConfig& config) : config_(config) {}
+HttpServer::HttpServer(const ServerConfiguration& configuration) : configuration_(configuration) {}
 
 HttpServer::~HttpServer() {
   this->stop();
 }
 
 bool HttpServer::start() {
-  if (!FileUtilities::resolveRealPath(this->config_.rootDir, this->canonicalRoot_)) {
-    std::cerr << "Invalid root directory: " << this->config_.rootDir << " (" << std::strerror(errno) << ")\n";
+  if (!FileUtilities::resolveRealPath(this->configuration_.rootDir, this->canonicalRoot_)) {
+    std::cerr << "Invalid root directory: " << this->configuration_.rootDir << " (" << std::strerror(errno) << ")\n";
     return false;
   }
 
-  this->listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
-  if (this->listenFd_ < 0) {
+  this->listenFileDescriptor_ = ::socket(AF_INET, SOCK_STREAM, 0);
+  if (this->listenFileDescriptor_ < 0) {
     std::cerr << "socket() failed: " << std::strerror(errno) << "\n";
     return false;
   }
 
   int opt = 1;
-  ::setsockopt(listenFd_, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+  ::setsockopt(listenFileDescriptor_, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 
   struct sockaddr_in addr {};
   addr.sin_family = AF_INET;
-  addr.sin_port = htons(this->config_.port);
-  if (::inet_pton(AF_INET, this->config_.host.c_str(), &addr.sin_addr) != 1) {
-    std::cerr << "Invalid bind host: " << this->config_.host << "\n";
-    ::close(listenFd_);
-    this->listenFd_ = -1;
+  addr.sin_port = htons(this->configuration_.port);
+  if (::inet_pton(AF_INET, this->configuration_.host.c_str(), &addr.sin_addr) != 1) {
+    std::cerr << "Invalid bind host: " << this->configuration_.host << "\n";
+    ::close(listenFileDescriptor_);
+    this->listenFileDescriptor_ = -1;
     return false;
   }
 
-  if (::bind(this->listenFd_, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) < 0) {
+  if (::bind(this->listenFileDescriptor_, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) < 0) {
     std::cerr << "bind() failed: " << std::strerror(errno) << "\n";
-    ::close(listenFd_);
-    this->listenFd_ = -1;
+    ::close(listenFileDescriptor_);
+    this->listenFileDescriptor_ = -1;
     return false;
   }
 
-  if (::listen(this->listenFd_, 128) < 0) {
+  if (::listen(this->listenFileDescriptor_, 128) < 0) {
     std::cerr << "listen() failed: " << std::strerror(errno) << "\n";
-    ::close(listenFd_);
-    this->listenFd_ = -1;
+    ::close(listenFileDescriptor_);
+    this->listenFileDescriptor_ = -1;
     return false;
   }
 
   socklen_t addrLen = sizeof(addr);
-  if (::getsockname(this->listenFd_, reinterpret_cast<struct sockaddr*>(&addr), &addrLen) == 0) {
+  if (::getsockname(this->listenFileDescriptor_, reinterpret_cast<struct sockaddr*>(&addr), &addrLen) == 0) {
     this->boundPort_ = ntohs(addr.sin_port);
   } else {
-    this->boundPort_ = this->config_.port;
+    this->boundPort_ = this->configuration_.port;
   }
 
   this->running_.store(true);
@@ -79,7 +79,7 @@ void HttpServer::run() {
 
 bool HttpServer::acceptNextConnection() {
   struct pollfd listenPollFd {};
-  listenPollFd.fd = this->listenFd_;
+  listenPollFd.fd = this->listenFileDescriptor_;
   listenPollFd.events = POLLIN;
   int ret = ::poll(&listenPollFd, 1, 200);
   if (ret < 0) {
@@ -91,7 +91,7 @@ bool HttpServer::acceptNextConnection() {
 
   struct sockaddr_in clientAddr {};
   socklen_t clientLen = sizeof(clientAddr);
-  int clientFd = ::accept(this->listenFd_, reinterpret_cast<struct sockaddr*>(&clientAddr), &clientLen);
+  int clientFd = ::accept(this->listenFileDescriptor_, reinterpret_cast<struct sockaddr*>(&clientAddr), &clientLen);
   if (clientFd < 0) {
     return (errno == EINTR || errno == EAGAIN);
   }
@@ -106,13 +106,13 @@ bool HttpServer::acceptNextConnection() {
 
 void HttpServer::stop() {
   this->running_.store(false);
-  if (this->listenFd_ >= 0) {
-    ::close(listenFd_);
-    this->listenFd_ = -1;
+  if (this->listenFileDescriptor_ >= 0) {
+    ::close(listenFileDescriptor_);
+    this->listenFileDescriptor_ = -1;
   }
 }
 
 void HttpServer::handleClient(int clientFd, const std::string& clientAddr) {
-  ClientConnection connection(clientFd, clientAddr, this->config_, this->canonicalRoot_, this->running_);
+  ClientConnection connection(clientFd, clientAddr, this->configuration_, this->canonicalRoot_, this->running_);
   connection.run();
 }

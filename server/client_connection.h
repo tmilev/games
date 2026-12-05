@@ -11,7 +11,7 @@ class ClientConnection {
 public:
   ClientConnection(int clientFd,
                    const std::string& clientAddress,
-                   const ServerConfig& config,
+                   const ServerConfiguration& configuration,
                    const std::string& canonicalRoot,
                    const std::atomic<bool>& serverRunning);
   ~ClientConnection();
@@ -24,7 +24,7 @@ public:
 private:
   int clientFileDescriptor_;
   std::string clientAddress_;
-  const ServerConfig& config_;
+  const ServerConfiguration& configuration_;
   const std::string& canonicalRoot_;
   const std::atomic<bool>& serverRunning_;
   std::string buffer_;
