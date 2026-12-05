@@ -88,32 +88,65 @@ ClientConnection::ClientConnection(int clientFd,
                                    const std::string& clientAddress,
                                    const ServerConfiguration& configuration,
                                    const std::string& canonicalRoot,
-                                   const std::atomic<bool>& serverRunning)
+                                   const std::atomic<bool>& serverRunning,
+                                   SSL_CTX* sslContext)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
       configuration_(configuration),
       canonicalRoot_(canonicalRoot),
-      serverRunning_(serverRunning) {
+      serverRunning_(serverRunning),
+      sslContext_(sslContext) {
   struct timeval tv {};
   tv.tv_sec = 5;
   tv.tv_usec = 0;
-  ::setsockopt(clientFileDescriptor_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-  ::setsockopt(clientFileDescriptor_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  ::setsockopt(this->clientFileDescriptor_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  ::setsockopt(this->clientFileDescriptor_, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 }
 
 ClientConnection::~ClientConnection() {
+  if (this->ssl_ != nullptr) {
+    SSL_shutdown(this->ssl_);
+    SSL_free(this->ssl_);
+    this->ssl_ = nullptr;
+  }
   if (this->clientFileDescriptor_ >= 0) {
-    ::close(clientFileDescriptor_);
+    ::close(this->clientFileDescriptor_);
     this->clientFileDescriptor_ = -1;
   }
 }
 
 void ClientConnection::run() {
+  if (this->sslContext_ != nullptr) {
+    this->ssl_ = SSL_new(this->sslContext_);
+    if (this->ssl_ == nullptr) {
+      return;
+    }
+    SSL_set_fd(this->ssl_, this->clientFileDescriptor_);
+    if (SSL_accept(this->ssl_) <= 0) {
+      return;
+    }
+  }
+
   while (this->serverRunning_.load()) {
     if (!this->processNextRequest()) {
       return;
     }
   }
+}
+
+bool ClientConnection::sendAllBytes(const char* data, size_t length) {
+  if (this->ssl_ == nullptr) {
+    return sendAll(this->clientFileDescriptor_, data, length);
+  }
+  size_t sent = 0;
+  while (sent < length) {
+    int n = SSL_write(this->ssl_, data + sent, static_cast<int>(length - sent));
+    if (n <= 0) {
+      return false;
+    }
+    sent += static_cast<size_t>(n);
+  }
+  return true;
 }
 
 bool ClientConnection::processNextRequest() {
@@ -149,7 +182,9 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
       );
       return false;
     }
-    ssize_t n = ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
+    ssize_t n = (this->ssl_ != nullptr)
+                    ? SSL_read(this->ssl_, chunk.data(), static_cast<int>(chunk.size()))
+                    : ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
     if (n <= 0) {
       // n == 0: peer closed; 
       // n < 0: 5s SO_RCVTIMEO timeout or socket error.
@@ -165,6 +200,26 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
 }
 
 bool ClientConnection::handleRequest(const Request& request) {
+  if (this->ssl_ == nullptr && this->configuration_.redirectHttpToHttps && this->configuration_.useTls()) {
+    std::string hostHeader = request.headerValue("host");
+    size_t colon = hostHeader.find(':');
+    std::string hostName = (colon != std::string::npos) ? hostHeader.substr(0, colon) : hostHeader;
+    if (hostName.empty()) {
+      hostName = this->configuration_.host;
+    }
+    std::ostringstream responseStream;
+    responseStream << "HTTP/1.1 301 Moved Permanently\r\n"
+                   << "Location: https://" << hostName;
+    if (this->configuration_.httpsPort != 443) {
+      responseStream << ":" << this->configuration_.httpsPort;
+    }
+    responseStream << request.target() << "\r\n"
+                   << "Content-Length: 0\r\n"
+                   << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
+    std::string responseString = responseStream.str();
+    return this->sendAllBytes(responseString.data(), responseString.size());
+  }
+
   const std::string& method = request.method();
   const std::string& target = request.target();
   if (method != "GET" && method != "HEAD") {
@@ -293,11 +348,11 @@ bool ClientConnection::sendDirectoryListing(const std::string& dirPath,
                 << "Cache-Control: no-cache\r\n"
                 << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string headersString = headersStream.str();
-  if (!sendAll(this->clientFileDescriptor_, headersString.data(), headersString.size())) {
+  if (!this->sendAllBytes( headersString.data(), headersString.size())) {
     return false;
   }
   if (method == "GET" && !bodyStr.empty()) {
-    if (!sendAll(this->clientFileDescriptor_, bodyStr.data(), bodyStr.size())) {
+    if (!this->sendAllBytes( bodyStr.data(), bodyStr.size())) {
       return false;
     }
   }
@@ -316,7 +371,7 @@ bool ClientConnection::sendNotModified(const std::string& etag,
       << "Cache-Control: no-cache\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string resp = responseStream.str();
-  bool ok = sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
+  bool ok = this->sendAllBytes( resp.data(), resp.size());
   if (this->configuration_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 304\n";
   }
@@ -330,7 +385,7 @@ bool ClientConnection::sendRangeNotSatisfiable(off_t fileSize) {
       << "Content-Length: 0\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string resp = responseStream.str();
-  return sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
+  return this->sendAllBytes( resp.data(), resp.size());
 }
 
 bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
@@ -373,7 +428,7 @@ bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
   headersStream << "\r\n";
 
   std::string headersString = headersStream.str();
-  if (!sendAll(this->clientFileDescriptor_, headersString.data(), headersString.size())) {
+  if (!this->sendAllBytes( headersString.data(), headersString.size())) {
     return false;
   }
 
@@ -405,7 +460,7 @@ bool ClientConnection::sendFileBody(const FileUtilities::FileDescriptor& fileDes
     if (bytesRead <= 0) {
       break;
     }
-    if (!sendAll(this->clientFileDescriptor_, fileBuffer.data(), static_cast<size_t>(bytesRead))) {
+    if (!this->sendAllBytes( fileBuffer.data(), static_cast<size_t>(bytesRead))) {
       return false;
     }
     remaining -= bytesRead;
@@ -425,5 +480,5 @@ void ClientConnection::sendSimpleResponse(int status,
       << "\r\n"
       << body;
   std::string resp = responseStream.str();
-  sendAll(this->clientFileDescriptor_, resp.data(), resp.size());
+  this->sendAllBytes( resp.data(), resp.size());
 }

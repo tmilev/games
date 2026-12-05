@@ -5,6 +5,7 @@
 #include "request.h"
 
 #include <atomic>
+#include <openssl/ssl.h>
 #include <string>
 
 class ClientConnection {
@@ -13,7 +14,8 @@ public:
                    const std::string& clientAddress,
                    const ServerConfiguration& configuration,
                    const std::string& canonicalRoot,
-                   const std::atomic<bool>& serverRunning);
+                   const std::atomic<bool>& serverRunning,
+                   SSL_CTX* sslContext = nullptr);
   ~ClientConnection();
 
   ClientConnection(const ClientConnection&) = delete;
@@ -27,8 +29,12 @@ private:
   const ServerConfiguration& configuration_;
   const std::string& canonicalRoot_;
   const std::atomic<bool>& serverRunning_;
+  SSL_CTX* sslContext_ = nullptr;
+  SSL* ssl_ = nullptr;
   std::string buffer_;
   bool keepAlive_ = true;
+
+  bool sendAllBytes(const char* data, size_t length);
 
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);

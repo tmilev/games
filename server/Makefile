@@ -1,6 +1,6 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../cpp
-LDFLAGS ?= -pthread
+LDFLAGS ?= -pthread -lssl -lcrypto
 
 CPP_DIR = ../cpp
 BIN_DIR = bin

@@ -33,7 +33,12 @@ int runServeProcess(const ServerConfiguration& configuration) {
   std::signal(SIGINT, handleSignal);
   std::signal(SIGTERM, handleSignal);
 
-  std::cout << "Serving " << configuration.rootDir << " on http://" << configuration.host << ":" << server.port() << std::endl;
+  if (server.httpPort() > 0) {
+    std::cout << "Serving " << configuration.rootDir << " on http://" << configuration.host << ":" << server.httpPort() << std::endl;
+  }
+  if (server.httpsPort() > 0) {
+    std::cout << "Serving " << configuration.rootDir << " on https://" << configuration.host << ":" << server.httpsPort() << std::endl;
+  }
   server.run();
   g_server = nullptr;
   return 0;
@@ -52,10 +57,20 @@ std::string ServerMonitor::buildServeCommand() const {
   std::ostringstream cmd;
   cmd << "\"" << this->executablePath_ << "\""
       << " --host \"" << this->configuration_.host << "\""
-      << " --port " << this->configuration_.port
+      << " --http-port " << this->configuration_.httpPort
+      << " --https-port " << this->configuration_.httpsPort
       << " --root \"" << this->configuration_.rootDir << "\"";
+  if (!this->configuration_.certificateFile.empty()) {
+    cmd << " --cert \"" << this->configuration_.certificateFile << "\"";
+  }
+  if (!this->configuration_.privateKeyFile.empty()) {
+    cmd << " --key \"" << this->configuration_.privateKeyFile << "\"";
+  }
   if (this->configuration_.verbose) {
     cmd << " --verbose";
+  }
+  if (this->configuration_.redirectHttpToHttps) {
+    cmd << " --redirect-https";
   }
   return cmd.str();
 }
