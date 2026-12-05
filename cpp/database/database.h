@@ -48,7 +48,7 @@ struct QueryFind {
 class Database {
  public:
   explicit Database(
-    std::string rootDir = "database/local",
+    std::string rootDir = "database/production",
     std::string backupRootDir = "database/backups"
   );
   ~Database();

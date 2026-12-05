@@ -137,17 +137,29 @@ class AuthUI {
     if (this.isRegisterMode) {
       this.titleElement.textContent = 'Sign Up';
       this.submitButton.textContent = 'Create Account';
+      this.submitButton.className = 'auth-btn auth-btn-success';
       this.switchPrompt.textContent = 'Already have an account? ';
       this.switchButton.textContent = 'Sign In';
       this.passwordInput.autocomplete = 'new-password';
     } else {
       this.titleElement.textContent = 'Sign In';
       this.submitButton.textContent = 'Sign In';
+      this.submitButton.className = 'auth-btn auth-btn-primary';
       this.switchPrompt.textContent = 'Need an account? ';
       this.switchButton.textContent = 'Sign Up';
       this.passwordInput.autocomplete = 'current-password';
     }
     this.errorElement.textContent = '';
+    this.flashInputs();
+    this.usernameInput.focus();
+  }
+
+  flashInputs() {
+    this.usernameInput.classList.remove('auth-input-flash');
+    this.passwordInput.classList.remove('auth-input-flash');
+    void this.usernameInput.offsetWidth;
+    this.usernameInput.classList.add('auth-input-flash');
+    this.passwordInput.classList.add('auth-input-flash');
   }
 
   openModal(registerMode) {
