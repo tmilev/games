@@ -1,5 +1,4 @@
 #include "client_connection.h"
-#include "header_parser.h"
 #include "string_utilities.h"
 
 #include <cerrno>
@@ -38,7 +37,7 @@ std::string mimeTypeForPath(const std::string& path) {
   if (dot == std::string::npos) {
     return "application/octet-stream";
   }
-  std::string ext = toLower(path.substr(dot));
+  std::string ext = StringUtilities::toLower(path.substr(dot));
   auto it = kMimeTypes.find(ext);
   if (it != kMimeTypes.end()) {
     return it->second;
@@ -107,7 +106,7 @@ ClientConnection::~ClientConnection() {
 
 void ClientConnection::run() {
   while (this->serverRunning_.load()) {
-    if (!processNextRequest()) {
+    if (!this->processNextRequest()) {
       return;
     }
   }
@@ -115,30 +114,42 @@ void ClientConnection::run() {
 
 bool ClientConnection::processNextRequest() {
   std::string rawHeaders;
-  if (!readRawHeaders(rawHeaders)) {
+  if (!this->readRawHeaders(rawHeaders)) {
     return false;
   }
 
-  std::string method;
-  std::string target;
-  std::unordered_map<std::string, std::string> headers;
-  if (!parseRequest(rawHeaders, method, target, headers)) {
+  Request request;
+  int errorStatus = 0;
+  std::string errorReason;
+  std::string errorBody;
+  if (!request.parseHeaders(rawHeaders, errorStatus, errorReason, errorBody)) {
+    this->sendSimpleResponse(errorStatus, errorReason, errorBody, false);
     return false;
   }
 
-  return handleRequest(method, target, headers) && this->keepAlive_;
+  this->keepAlive_ = request.keepAlive();
+  return this->handleRequest(request) && this->keepAlive_;
 }
 
 bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
+  constexpr size_t kMaxHeaderBufferSize = 65536;
   size_t headerEnd = this->buffer_.find("\r\n\r\n");
   while (headerEnd == std::string::npos) {
-    if (this->buffer_.size() > 16384) {
-      sendSimpleResponse(431, "Request Header Fields Too Large", "Headers too large\n", false);
+    if (this->buffer_.size() > kMaxHeaderBufferSize) {
+      this->sendSimpleResponse(
+        431, 
+        "Request Header Fields Too Large", 
+        "Headers too large\n", 
+        false
+      );
       return false;
     }
-    char chunk[4096];
+    char chunk[kMaxHeaderBufferSize];
     ssize_t n = ::recv(this->clientFd_, chunk, sizeof(chunk), 0);
     if (n <= 0) {
+      // n == 0: peer closed; 
+      // n < 0: 5s SO_RCVTIMEO timeout or socket error.
+      // Returning false should end the connection loop.
       return false;
     }
     this->buffer_.append(chunk, static_cast<size_t>(n));
@@ -149,77 +160,34 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
   return true;
 }
 
-bool ClientConnection::parseRequest(const std::string& rawHeaders,
-                                    std::string& method,
-                                    std::string& target,
-                                    std::unordered_map<std::string, std::string>& headers) {
-  std::istringstream iss(rawHeaders);
-  std::string requestLine;
-  if (!std::getline(iss, requestLine)) {
-    sendSimpleResponse(400, "Bad Request", "Empty request\n", false);
-    return false;
-  }
-  requestLine = trim(requestLine);
-
-  std::istringstream lineStream(requestLine);
-  std::string version;
-  if (!(lineStream >> method >> target >> version)) {
-    sendSimpleResponse(400, "Bad Request", "Malformed request line\n", false);
-    return false;
-  }
-
-  std::string line;
-  while (std::getline(iss, line)) {
-    size_t colon = line.find(':');
-    if (colon != std::string::npos) {
-      std::string key = toLower(trim(line.substr(0, colon)));
-      std::string val = trim(line.substr(colon + 1));
-      headers[key] = val;
-    }
-  }
-
-  this->keepAlive_ = (version == "HTTP/1.1");
-  auto connIt = headers.find("connection");
-  if (connIt != headers.end()) {
-    std::string connVal = toLower(connIt->second);
-    if (connVal == "close") {
-      this->keepAlive_ = false;
-    } else if (connVal == "keep-alive") {
-      this->keepAlive_ = true;
-    }
-  }
-  return true;
-}
-
-bool ClientConnection::handleRequest(const std::string& method,
-                                     const std::string& target,
-                                     const std::unordered_map<std::string, std::string>& headers) {
+bool ClientConnection::handleRequest(const Request& request) {
+  const std::string& method = request.method();
+  const std::string& target = request.target();
   if (method != "GET" && method != "HEAD") {
-    sendSimpleResponse(405, "Method Not Allowed", "Method not allowed\n", this->keepAlive_);
+    this->sendSimpleResponse(405, "Method Not Allowed", "Method not allowed\n", this->keepAlive_);
     return true;
   }
 
   size_t qPos = target.find('?');
   std::string rawPath = (qPos == std::string::npos) ? target : target.substr(0, qPos);
   std::string decodedPath;
-  if (!urlDecode(rawPath, decodedPath) || decodedPath.empty() || decodedPath[0] != '/') {
-    sendSimpleResponse(400, "Bad Request", "Invalid path\n", this->keepAlive_);
+  if (!StringUtilities::urlDecode(rawPath, decodedPath) || decodedPath.empty() || decodedPath[0] != '/') {
+    this->sendSimpleResponse(400, "Bad Request", "Invalid path\n", this->keepAlive_);
     return true;
   }
 
   std::string resolvedPath;
   struct stat fileStat {};
-  if (!resolveFilePath(decodedPath, method, resolvedPath, fileStat)) {
+  if (!this->resolveFilePath(decodedPath, method, resolvedPath, fileStat)) {
     return true;
   }
 
   std::string etag = makeEtag(fileStat);
-  auto inmIt = headers.find("if-none-match");
-  if (inmIt != headers.end() && inmIt->second == etag) {
-    return sendNotModified(etag, method, decodedPath);
+  if (request.hasHeader("if-none-match") && request.headerValue("if-none-match") == etag) {
+    return this->sendNotModified(etag, method, decodedPath);
   }
 
-  return sendFileResponse(resolvedPath, method, decodedPath, fileStat, etag, headers);
+  return this->sendFileResponse(resolvedPath, request, decodedPath, fileStat, etag);
 }
 
 bool ClientConnection::resolveFilePath(const std::string& decodedPath,
@@ -229,7 +197,7 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
   std::string candidate = this->canonicalRoot_ + decodedPath;
   char* resolved = ::realpath(candidate.c_str(), nullptr);
   if (!resolved) {
-    sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
+    this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
     if (this->config_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 404\n";
     }
@@ -243,7 +211,7 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
                      resolvedPath.compare(0, this->canonicalRoot_.size(), this->canonicalRoot_) == 0 &&
                      resolvedPath[this->canonicalRoot_.size()] == '/');
   if (!insideRoot) {
-    sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
+    this->sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
     if (this->config_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 403\n";
     }
@@ -251,19 +219,19 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
   }
 
   if (::stat(resolvedPath.c_str(), &fileStat) != 0) {
-    sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
+    this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
     return false;
   }
 
   if (S_ISDIR(fileStat.st_mode)) {
     std::string indexPath = resolvedPath + "/index.html";
     if (::stat(indexPath.c_str(), &fileStat) != 0 || !S_ISREG(fileStat.st_mode)) {
-      sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
+      this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
       return false;
     }
     resolvedPath = indexPath;
   } else if (!S_ISREG(fileStat.st_mode)) {
-    sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
+    this->sendSimpleResponse(403, "Forbidden", "Forbidden\n", this->keepAlive_);
     return false;
   }
 
@@ -297,20 +265,19 @@ bool ClientConnection::sendRangeNotSatisfiable(off_t fileSize) {
 }
 
 bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
-                                        const std::string& method,
+                                        const Request& request,
                                         const std::string& decodedPath,
                                         const struct stat& fileStat,
-                                        const std::string& etag,
-                                        const std::unordered_map<std::string, std::string>& headers) {
+                                        const std::string& etag) {
+  const std::string& method = request.method();
   off_t fileSize = fileStat.st_size;
   off_t rangeStart = 0;
   off_t rangeEnd = (fileSize > 0) ? (fileSize - 1) : 0;
   bool isPartial = false;
 
-  auto rangeIt = headers.find("range");
-  if (rangeIt != headers.end()) {
-    if (!HeaderParser::parseRange(rangeIt->second, fileSize, rangeStart, rangeEnd)) {
-      sendRangeNotSatisfiable(fileSize);
+  if (request.hasHeader("range")) {
+    if (!request.parseRange(fileSize, rangeStart, rangeEnd)) {
+      this->sendRangeNotSatisfiable(fileSize);
       return true;
     }
     isPartial = true;
@@ -318,7 +285,7 @@ bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
 
   int fileFd = ::open(resolvedPath.c_str(), O_RDONLY);
   if (fileFd < 0) {
-    sendSimpleResponse(500, "Internal Server Error", "Failed to open file\n", this->keepAlive_);
+    this->sendSimpleResponse(500, "Internal Server Error", "Failed to open file\n", this->keepAlive_);
     return true;
   }
 

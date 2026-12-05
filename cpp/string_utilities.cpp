@@ -1,5 +1,7 @@
 #include "string_utilities.h"
 
+namespace StringUtilities {
+
 std::string trim(const std::string& s) {
   size_t start = s.find_first_not_of(" \t\r\n");
   if (start == std::string::npos) {
@@ -57,3 +59,5 @@ bool urlDecode(const std::string& in, std::string& out) {
   }
   return true;
 }
+
+}  // namespace StringUtilities

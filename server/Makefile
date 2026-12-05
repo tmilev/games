@@ -5,7 +5,7 @@ LDFLAGS ?= -pthread
 CPP_DIR = ../cpp
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/webserver
-SRCS = main.cpp http_server.cpp client_connection.cpp header_parser.cpp configuration.cpp runner.cpp
+SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(BIN_DIR)/string_utilities.o
 
 all: $(TARGET)

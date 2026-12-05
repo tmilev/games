@@ -15,7 +15,7 @@
 HttpServer::HttpServer(const ServerConfig& config) : config_(config) {}
 
 HttpServer::~HttpServer() {
-  stop();
+  this->stop();
 }
 
 bool HttpServer::start() {
@@ -73,7 +73,7 @@ bool HttpServer::start() {
 
 void HttpServer::run() {
   while (this->running_.load()) {
-    if (!acceptNextConnection()) {
+    if (!this->acceptNextConnection()) {
       break;
     }
   }

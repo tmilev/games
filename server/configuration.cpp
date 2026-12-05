@@ -32,12 +32,12 @@ bool ServerConfig::parseArgs(int argc, char** argv, bool& shouldExit) {
     } else if (arg == "--monitor") {
       monitorProcess = true;
     } else if (arg == "--help" || arg == "-h") {
-      printUsage(argv[0]);
+      this->printUsage(argv[0]);
       shouldExit = true;
       return true;
     } else {
       std::cerr << "Unknown or incomplete argument: " << arg << "\n";
-      printUsage(argv[0]);
+      this->printUsage(argv[0]);
       return false;
     }
   }
