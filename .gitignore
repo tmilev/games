@@ -15,3 +15,7 @@ tools/json/bin/
 
 # Screenshots output directory
 tools/screenshots/
+
+# C++ build artifacts
+**/bin/
+*.o

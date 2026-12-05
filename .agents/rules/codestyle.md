@@ -23,6 +23,7 @@ if (x > 0) return true;
 ### Naming Conventions
 - Avoid cryptic or single-word abbreviations (e.g., prefer `current` and `end` over `cur` or `objIt`; prefer `arrayIndex` over `idx`).
 - Use clear, self-documenting variable and function names.
+- **Explicit `this->` for C++ class members**: Always prefix member variable accesses with `this->` (e.g., `this->clientFd_`) so member state stands out clearly in editors.
 
 ### Formatting
 - 2-space indentation across all files.

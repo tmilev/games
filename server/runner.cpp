@@ -45,16 +45,16 @@ ServerMonitor::ServerMonitor(const std::string& executablePath, const ServerConf
     : executablePath_(executablePath), config_(config), pollIntervalMs_(pollIntervalMs) {}
 
 void ServerMonitor::stop() {
-  active_.store(false);
+  this->active_.store(false);
 }
 
 std::string ServerMonitor::buildServeCommand() const {
   std::ostringstream cmd;
-  cmd << "\"" << executablePath_ << "\""
-      << " --host \"" << config_.host << "\""
-      << " --port " << config_.port
-      << " --root \"" << config_.rootDir << "\"";
-  if (config_.verbose) {
+  cmd << "\"" << this->executablePath_ << "\""
+      << " --host \"" << this->config_.host << "\""
+      << " --port " << this->config_.port
+      << " --root \"" << this->config_.rootDir << "\"";
+  if (this->config_.verbose) {
     cmd << " --verbose";
   }
   return cmd.str();
@@ -62,14 +62,14 @@ std::string ServerMonitor::buildServeCommand() const {
 
 void ServerMonitor::runLoop() {
   std::string cmd = buildServeCommand();
-  while (active_.load()) {
+  while (this->active_.load()) {
     int status = std::system(cmd.c_str());
-    if (!active_.load()) {
+    if (!this->active_.load()) {
       break;
     }
     std::cerr << "[ServerMonitor] Server process exited (status=" << status
-              << "), restarting in " << pollIntervalMs_ << "ms...\n";
-    std::this_thread::sleep_for(std::chrono::milliseconds(pollIntervalMs_));
+              << "), restarting in " << this->pollIntervalMs_ << "ms...\n";
+    std::this_thread::sleep_for(std::chrono::milliseconds(this->pollIntervalMs_));
   }
 }
 

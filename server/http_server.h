@@ -33,5 +33,6 @@ private:
   uint16_t boundPort_ = 0;
   std::atomic<bool> running_{false};
 
+  bool acceptNextConnection();
   void handleClient(int clientFd, const std::string& clientAddr);
 };
