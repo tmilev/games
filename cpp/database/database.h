@@ -1,13 +1,16 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
-#include <mutex>
+#include <shared_mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "../json/json.h"
+#include "../time_utilities.h"
 
 namespace database {
 
@@ -44,12 +47,31 @@ struct QueryFind {
 
 class Database {
  public:
-  explicit Database(std::string rootDir = "database/local");
+  explicit Database(
+    std::string rootDir = "database/local",
+    std::string backupRootDir = "database/backups"
+  );
+  ~Database();
 
   Database(const Database&) = delete;
   Database& operator=(const Database&) = delete;
 
   bool load(std::string* errorOut = nullptr);
+  bool backup() const;
+  // Starts a background thread that periodically calls `backup()`
+  // every `interval` (default: 48 hours).
+  //
+  // Concurrency:
+  // - Lifecycle: If a backup thread is already running, `startBackupThread()`
+  //   stops and joins it before starting a new one. `~Database()` calls
+  //   `stopBackupThread()` so shutdown never hangs waiting for `interval`.
+  // - Sleep & wakeup: Uses `backupSleeper_` (`TimeUtilities::InterruptibleSleeper`)
+  //   so `stopBackupThread()` wakes the worker immediately.
+  // - Backup locking: `backup()` acquires a `std::shared_lock<std::shared_mutex>`
+  //   on `mutex_`, allowing concurrent `find()` reads while blocking exclusive
+  //   writes (`insert`, `update`, `remove`, `load`).
+  void startBackupThread();
+  void stopBackupThread();
 
   void registerIndex(
     const std::string& collection,
@@ -129,10 +151,15 @@ class Database {
     const QueryFind& query,
     const CollectionState& state
   ) const;
+  void runBackupLoop();
 
   std::string rootDir_;
-  mutable std::mutex mutex_;
+  std::string backupRootDir_;
+  std::chrono::hours backupInterval_{48};
+  mutable std::shared_mutex mutex_;
   std::unordered_map<std::string, CollectionState> collections_;
+  TimeUtilities::InterruptibleSleeper backupSleeper_;
+  std::thread backupThread_;
 };
 
 }  // namespace database

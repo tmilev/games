@@ -43,6 +43,8 @@ private:
   SSL_CTX* sslContext_ = nullptr;
   std::vector<struct pollfd> pollDescriptors_;
 
+  bool resolveRootDirectory();
+  void initializeDatabase();
   bool initializeSslContext();
   bool bindAndListen(uint16_t requestedPort, int& listenFileDescriptorOut, uint16_t& boundPortOut);
   bool acceptNextConnection();

@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2
+CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2 -pthread
 
 JSON_SRCS := ../json/json.cpp ../json/json_parser.cpp ../json/json_serialize.cpp
 TEST_BIN := bin/test_database

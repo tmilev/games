@@ -95,17 +95,29 @@ bool HttpServer::initializeSslContext() {
   return true;
 }
 
-bool HttpServer::start() {
+bool HttpServer::resolveRootDirectory() {
+  if (!FileUtilities::resolveRealPath(this->configuration_.rootDir, this->canonicalRoot_)) {
+    std::cerr << "Invalid root directory: " << this->configuration_.rootDir << " (" << std::strerror(errno) << ")\n";
+    return false;
+  }
+  return true;
+}
+
+void HttpServer::initializeDatabase() {
   this->database_.registerIndex("users", "username");
   this->database_.registerIndex("sessions", "token");
   std::string dbError;
   if (!this->database_.load(&dbError)) {
     std::cerr << "Database load warning: " << dbError << "\n";
   }
-  if (!FileUtilities::resolveRealPath(this->configuration_.rootDir, this->canonicalRoot_)) {
-    std::cerr << "Invalid root directory: " << this->configuration_.rootDir << " (" << std::strerror(errno) << ")\n";
+  this->database_.startBackupThread();
+}
+
+bool HttpServer::start() {
+  if (!this->resolveRootDirectory()) {
     return false;
   }
+  this->initializeDatabase();
 
   if (this->configuration_.useTls() && !this->initializeSslContext()) {
     return false;

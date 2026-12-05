@@ -21,7 +21,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-TARGET_URL="${1:-https://localhost:8166/public_html/games/index.html}"
+TARGET_URL="${1:-http://localhost:8080}"
 DEBUG_PORT="${2:-9222}"
 
 # Isolated Chrome profile directory inside .agents (gitignored)

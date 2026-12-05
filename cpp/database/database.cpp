@@ -3,16 +3,23 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 namespace fs = std::filesystem;
 
 namespace database {
 
-Database::Database(std::string rootDir)
-    : rootDir_(std::move(rootDir)) {}
+Database::Database(std::string rootDir, std::string backupRootDir)
+    : rootDir_(std::move(rootDir)),
+      backupRootDir_(std::move(backupRootDir)) {}
+
+Database::~Database() {
+  this->stopBackupThread();
+}
 
 bool Database::isValidName(const std::string& name) {
   if (name.empty() || name == "." || name == "..") {
@@ -175,7 +182,7 @@ bool Database::writeCollectionIndex(
 }
 
 bool Database::load(std::string* errorOut) {
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::unique_lock<std::shared_mutex> lock(this->mutex_);
   this->collections_.clear();
 
   std::error_code ec;
@@ -211,7 +218,7 @@ void Database::registerIndex(
   const std::string& collection,
   const std::string& field
 ) {
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::unique_lock<std::shared_mutex> lock(this->mutex_);
   CollectionState& state = this->collections_[collection];
   state.forwardIndex[field];
   state.invertedIndex[field];
@@ -264,7 +271,7 @@ bool Database::insert(
     return false;
   }
 
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::unique_lock<std::shared_mutex> lock(this->mutex_);
   json::JsonElement docCopy(document);
   std::string id;
   if (docCopy.contains("id") && docCopy["id"].isString()) {
@@ -349,7 +356,7 @@ std::vector<std::string> Database::findMatchingIds(
 
 std::vector<json::JsonElement> Database::find(const QueryFind& query) const {
   std::vector<json::JsonElement> results;
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::shared_lock<std::shared_mutex> lock(this->mutex_);
 
   auto collIt = this->collections_.find(query.collection);
   if (collIt == this->collections_.end()) {
@@ -371,7 +378,7 @@ size_t Database::update(
   const std::vector<std::string>& updateKeys,
   const json::JsonElement& newValue
 ) {
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::unique_lock<std::shared_mutex> lock(this->mutex_);
   auto collIt = this->collections_.find(findQuery.collection);
   if (collIt == this->collections_.end()) {
     return 0;
@@ -420,7 +427,7 @@ size_t Database::update(
 }
 
 size_t Database::remove(const QueryFind& query) {
-  std::lock_guard<std::mutex> lock(this->mutex_);
+  std::unique_lock<std::shared_mutex> lock(this->mutex_);
   auto collIt = this->collections_.find(query.collection);
   if (collIt == this->collections_.end()) {
     return 0;
@@ -494,6 +501,53 @@ bool Database::elementsEqual(
     return false;
   }
   return a.serialize(false) == b.serialize(false);
+}
+
+bool Database::backup() const {
+  std::shared_lock<std::shared_mutex> lock(this->mutex_);
+  std::error_code ec;
+  if (!fs::exists(this->rootDir_, ec)) {
+    return true;
+  }
+
+  std::time_t now = std::time(nullptr);
+  std::tm tmNow{};
+  localtime_r(&now, &tmNow);
+  std::ostringstream stamp;
+  stamp << std::put_time(&tmNow, "%Y%m%d-%H%M%S");
+
+  fs::path destDir = fs::path(this->backupRootDir_) / stamp.str();
+  fs::create_directories(destDir, ec);
+  if (ec) {
+    return false;
+  }
+
+  fs::copy(
+    this->rootDir_,
+    destDir,
+    fs::copy_options::recursive | fs::copy_options::overwrite_existing,
+    ec
+  );
+  return !ec;
+}
+
+void Database::runBackupLoop() {
+  while (this->backupSleeper_.sleepFor(this->backupInterval_)) {
+    this->backup();
+  }
+}
+
+void Database::startBackupThread() {
+  this->stopBackupThread();
+  this->backupSleeper_.reset();
+  this->backupThread_ = std::thread(&Database::runBackupLoop, this);
+}
+
+void Database::stopBackupThread() {
+  this->backupSleeper_.stop();
+  if (this->backupThread_.joinable()) {
+    this->backupThread_.join();
+  }
 }
 
 }  // namespace database
