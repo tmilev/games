@@ -1,5 +1,6 @@
 #include "http_server.h"
 #include "client_connection.h"
+#include "file_utilities.h"
 
 #include <arpa/inet.h>
 #include <cerrno>
@@ -19,13 +20,10 @@ HttpServer::~HttpServer() {
 }
 
 bool HttpServer::start() {
-  char* resolved = ::realpath(this->config_.rootDir.c_str(), nullptr);
-  if (!resolved) {
+  if (!FileUtilities::resolveRealPath(this->config_.rootDir, this->canonicalRoot_)) {
     std::cerr << "Invalid root directory: " << this->config_.rootDir << " (" << std::strerror(errno) << ")\n";
     return false;
   }
-  this->canonicalRoot_ = resolved;
-  ::free(resolved);
 
   this->listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
   if (this->listenFd_ < 0) {

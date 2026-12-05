@@ -9,6 +9,7 @@ public:
   void clear();
   bool parseHeaders(const std::string& rawHeaders, int& errorStatus, std::string& errorReason, std::string& errorBody);
 
+  const std::string& rawHeaders() const { return this->rawHeaders_; }
   const std::string& method() const { return this->method_; }
   const std::string& target() const { return this->target_; }
   const std::string& version() const { return this->version_; }
@@ -23,6 +24,7 @@ public:
   bool parseRange(off_t fileSize, off_t& start, off_t& end) const;
 
 private:
+  std::string rawHeaders_;
   std::string method_;
   std::string target_;
   std::string version_;

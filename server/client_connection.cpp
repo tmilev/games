@@ -1,4 +1,5 @@
 #include "client_connection.h"
+#include "file_utilities.h"
 #include "string_utilities.h"
 
 #include <cerrno>
@@ -195,16 +196,13 @@ bool ClientConnection::resolveFilePath(const std::string& decodedPath,
                                        std::string& resolvedPath,
                                        struct stat& fileStat) {
   std::string candidate = this->canonicalRoot_ + decodedPath;
-  char* resolved = ::realpath(candidate.c_str(), nullptr);
-  if (!resolved) {
+  if (!FileUtilities::resolveRealPath(candidate, resolvedPath)) {
     this->sendSimpleResponse(404, "Not Found", "Not found\n", this->keepAlive_);
     if (this->config_.verbose) {
       std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 404\n";
     }
     return false;
   }
-  resolvedPath.assign(resolved);
-  ::free(resolved);
 
   bool insideRoot = (resolvedPath == this->canonicalRoot_) ||
                     (resolvedPath.size() > this->canonicalRoot_.size() &&

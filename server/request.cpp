@@ -5,6 +5,7 @@
 #include <sstream>
 
 void Request::clear() {
+  this->rawHeaders_.clear();
   this->method_.clear();
   this->target_.clear();
   this->version_.clear();
@@ -16,6 +17,7 @@ bool Request::parseHeaders(const std::string& rawHeaders,
                            std::string& errorReason,
                            std::string& errorBody) {
   this->clear();
+  this->rawHeaders_ = rawHeaders;
 
   std::istringstream iss(rawHeaders);
   std::string requestLine;

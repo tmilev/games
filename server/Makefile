@@ -6,7 +6,7 @@ CPP_DIR = ../cpp
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/webserver
 SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp
-OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(BIN_DIR)/string_utilities.o
+OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(BIN_DIR)/string_utilities.o $(BIN_DIR)/file_utilities.o
 
 all: $(TARGET)
 
@@ -20,6 +20,9 @@ $(BIN_DIR)/%.o: %.cpp http_server.h configuration.h runner.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN_DIR)/string_utilities.o: $(CPP_DIR)/string_utilities.cpp $(CPP_DIR)/string_utilities.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BIN_DIR)/file_utilities.o: $(CPP_DIR)/file_utilities.cpp $(CPP_DIR)/file_utilities.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 test: $(TARGET)
