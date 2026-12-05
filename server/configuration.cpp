@@ -1,11 +1,10 @@
 #include "configuration.h"
 #include "file_utilities.h"
-#include "string_utilities.h"
+#include "json/json.h"
 
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <map>
 #include <sstream>
 #include <sys/stat.h>
 
@@ -88,76 +87,63 @@ bool ServerConfiguration::loadFromJsonFile(const std::string& path) {
   if (!input.is_open()) {
     return false;
   }
+  std::ostringstream buffer;
+  buffer << input.rdbuf();
 
-  std::map<std::string, std::string> values;
-  std::string line;
-  while (std::getline(input, line)) {
-    std::string trimmed = StringUtilities::trim(line);
-    if (trimmed.empty() || trimmed == "{" || trimmed == "}") {
-      continue;
-    }
-    if (trimmed.back() == ',') {
-      trimmed.pop_back();
-    }
-    size_t colon = trimmed.find(':');
-    if (colon == std::string::npos) {
-      continue;
-    }
-    std::string key = StringUtilities::trim(trimmed.substr(0, colon));
-    std::string val = StringUtilities::trim(trimmed.substr(colon + 1));
-    if (key.size() >= 2 && key.front() == '"' && key.back() == '"') {
-      key = key.substr(1, key.size() - 2);
-    }
-    if (val.size() >= 2 && val.front() == '"' && val.back() == '"') {
-      val = val.substr(1, val.size() - 2);
-    }
-    values[key] = val;
+  json::JsonElement parsed;
+  std::string errorMessage;
+  if (!json::JsonElement::parse(buffer.str(), parsed, &errorMessage)) {
+    std::cerr << "Failed to parse " << path << ": " << errorMessage << "\n";
+    return false;
+  }
+  if (!parsed.isObject()) {
+    std::cerr << "Invalid JSON root in " << path << " (expected object)\n";
+    return false;
   }
 
-  if (values.count("host")) {
-    this->host = values["host"];
+  if (parsed.contains("host") && parsed["host"].isString()) {
+    this->host = parsed["host"].asString();
   }
-  if (values.count("httpPort")) {
-    this->httpPort = static_cast<uint16_t>(std::atoi(values["httpPort"].c_str()));
+  if (parsed.contains("httpPort") && parsed["httpPort"].isInt()) {
+    this->httpPort = static_cast<uint16_t>(parsed["httpPort"].asInt());
   }
-  if (values.count("httpsPort")) {
-    this->httpsPort = static_cast<uint16_t>(std::atoi(values["httpsPort"].c_str()));
+  if (parsed.contains("httpsPort") && parsed["httpsPort"].isInt()) {
+    this->httpsPort = static_cast<uint16_t>(parsed["httpsPort"].asInt());
   }
-  if (values.count("rootDir")) {
-    this->rootDir = values["rootDir"];
+  if (parsed.contains("rootDir") && parsed["rootDir"].isString()) {
+    this->rootDir = parsed["rootDir"].asString();
   }
-  if (values.count("certificateFile")) {
-    this->certificateFile = values["certificateFile"];
+  if (parsed.contains("certificateFile") && parsed["certificateFile"].isString()) {
+    this->certificateFile = parsed["certificateFile"].asString();
   }
-  if (values.count("privateKeyFile")) {
-    this->privateKeyFile = values["privateKeyFile"];
+  if (parsed.contains("privateKeyFile") && parsed["privateKeyFile"].isString()) {
+    this->privateKeyFile = parsed["privateKeyFile"].asString();
   }
-  if (values.count("verbose")) {
-    this->verbose = (values["verbose"] == "true");
+  if (parsed.contains("verbose") && parsed["verbose"].isBool()) {
+    this->verbose = parsed["verbose"].asBool();
   }
-  if (values.count("monitorProcess")) {
-    this->monitorProcess = (values["monitorProcess"] == "true");
+  if (parsed.contains("monitorProcess") && parsed["monitorProcess"].isBool()) {
+    this->monitorProcess = parsed["monitorProcess"].asBool();
   }
-  if (values.count("redirectHttpToHttps")) {
-    this->redirectHttpToHttps = (values["redirectHttpToHttps"] == "true");
+  if (parsed.contains("redirectHttpToHttps") && parsed["redirectHttpToHttps"].isBool()) {
+    this->redirectHttpToHttps = parsed["redirectHttpToHttps"].asBool();
   }
   return true;
 }
 
 bool ServerConfiguration::writeDefaultJsonFile(const std::string& path) const {
-  std::ostringstream out;
-  out << "{\n"
-      << "  \"host\": \"" << this->host << "\",\n"
-      << "  \"httpPort\": " << this->httpPort << ",\n"
-      << "  \"httpsPort\": " << this->httpsPort << ",\n"
-      << "  \"rootDir\": \"" << this->rootDir << "\",\n"
-      << "  \"certificateFile\": \"" << this->certificateFile << "\",\n"
-      << "  \"privateKeyFile\": \"" << this->privateKeyFile << "\",\n"
-      << "  \"verbose\": " << (this->verbose ? "true" : "false") << ",\n"
-      << "  \"monitorProcess\": " << (this->monitorProcess ? "true" : "false") << ",\n"
-      << "  \"redirectHttpToHttps\": " << (this->redirectHttpToHttps ? "true" : "false") << "\n"
-      << "}\n";
-  FileUtilities::writeStringToFileOrCrash(path, out.str());
+  json::JsonElement root(json::JsonObject{});
+  root["host"] = json::JsonElement(this->host);
+  root["httpPort"] = json::JsonElement(static_cast<int64_t>(this->httpPort));
+  root["httpsPort"] = json::JsonElement(static_cast<int64_t>(this->httpsPort));
+  root["rootDir"] = json::JsonElement(this->rootDir);
+  root["certificateFile"] = json::JsonElement(this->certificateFile);
+  root["privateKeyFile"] = json::JsonElement(this->privateKeyFile);
+  root["verbose"] = json::JsonElement(this->verbose);
+  root["monitorProcess"] = json::JsonElement(this->monitorProcess);
+  root["redirectHttpToHttps"] = json::JsonElement(this->redirectHttpToHttps);
+
+  FileUtilities::writeStringToFileOrCrash(path, root.serialize(true) + "\n");
   return true;
 }
 

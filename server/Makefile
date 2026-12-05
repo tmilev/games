@@ -1,14 +1,18 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++14 -Wall -Wextra -O2 -pthread -I../cpp
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../cpp
 LDFLAGS ?= -pthread -lssl -lcrypto
 
 CPP_DIR = ../cpp
+JSON_DIR = $(CPP_DIR)/json
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/webserver
 SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) \
        $(BIN_DIR)/string_utilities.o \
-       $(BIN_DIR)/file_utilities.o
+       $(BIN_DIR)/file_utilities.o \
+       $(BIN_DIR)/json.o \
+       $(BIN_DIR)/json_parser.o \
+       $(BIN_DIR)/json_serialize.o
 
 all: $(TARGET)
 
