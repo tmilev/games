@@ -1,0 +1,263 @@
+class AuthUI {
+  constructor() {
+    /** @type {boolean} */
+    this.isBound = false;
+    /** @type {boolean} */
+    this.isRegisterMode = false;
+    /** @type {string|null} */
+    this.username = null;
+    /** @type {HTMLElement|null} */
+    this.barElement = null;
+    /** @type {HTMLElement|null} */
+    this.backdropElement = null;
+    /** @type {HTMLElement|null} */
+    this.titleElement = null;
+    /** @type {HTMLInputElement|null} */
+    this.usernameInput = null;
+    /** @type {HTMLInputElement|null} */
+    this.passwordInput = null;
+    /** @type {HTMLElement|null} */
+    this.errorElement = null;
+    /** @type {HTMLButtonElement|null} */
+    this.submitButton = null;
+    /** @type {HTMLElement|null} */
+    this.switchPrompt = null;
+    /** @type {HTMLButtonElement|null} */
+    this.switchButton = null;
+  }
+
+  initialize() {
+    if (this.isBound) {
+      return;
+    }
+    this.isBound = true;
+    this.buildDom();
+    this.refreshSession();
+  }
+
+  buildDom() {
+    this.barElement = document.createElement('div');
+    this.barElement.className = 'auth-bar';
+    document.body.appendChild(this.barElement);
+
+    this.backdropElement = document.createElement('div');
+    this.backdropElement.className = 'auth-modal-backdrop hidden';
+
+    const modal = document.createElement('div');
+    modal.className = 'auth-modal';
+
+    this.titleElement = document.createElement('h2');
+    this.titleElement.className = 'auth-modal-title';
+    modal.appendChild(this.titleElement);
+
+    const form = document.createElement('form');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.handleSubmit();
+    });
+
+    const userField = document.createElement('div');
+    userField.className = 'auth-field';
+    const userLabel = document.createElement('label');
+    userLabel.className = 'auth-label';
+    userLabel.textContent = 'Username';
+    this.usernameInput = document.createElement('input');
+    this.usernameInput.className = 'auth-input';
+    this.usernameInput.type = 'text';
+    this.usernameInput.autocomplete = 'username';
+    this.usernameInput.required = true;
+    userField.appendChild(userLabel);
+    userField.appendChild(this.usernameInput);
+    form.appendChild(userField);
+
+    const passField = document.createElement('div');
+    passField.className = 'auth-field';
+    const passLabel = document.createElement('label');
+    passLabel.className = 'auth-label';
+    passLabel.textContent = 'Password';
+    this.passwordInput = document.createElement('input');
+    this.passwordInput.className = 'auth-input';
+    this.passwordInput.type = 'password';
+    this.passwordInput.autocomplete = 'current-password';
+    this.passwordInput.required = true;
+    passField.appendChild(passLabel);
+    passField.appendChild(this.passwordInput);
+    form.appendChild(passField);
+
+    this.errorElement = document.createElement('div');
+    this.errorElement.className = 'auth-error';
+    form.appendChild(this.errorElement);
+
+    const actions = document.createElement('div');
+    actions.className = 'auth-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'auth-btn';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => {
+      this.closeModal();
+    });
+
+    this.submitButton = document.createElement('button');
+    this.submitButton.type = 'submit';
+    this.submitButton.className = 'auth-btn auth-btn-primary';
+    actions.appendChild(cancelBtn);
+    actions.appendChild(this.submitButton);
+    form.appendChild(actions);
+
+    modal.appendChild(form);
+
+    const switchRow = document.createElement('div');
+    switchRow.className = 'auth-switch';
+    this.switchPrompt = document.createElement('span');
+    this.switchButton = document.createElement('button');
+    this.switchButton.type = 'button';
+    this.switchButton.className = 'auth-switch-link';
+    this.switchButton.addEventListener('click', () => {
+      this.isRegisterMode = !this.isRegisterMode;
+      this.updateModalMode();
+    });
+    switchRow.appendChild(this.switchPrompt);
+    switchRow.appendChild(this.switchButton);
+    modal.appendChild(switchRow);
+
+    this.backdropElement.appendChild(modal);
+    this.backdropElement.addEventListener('click', (event) => {
+      if (event.target === this.backdropElement) {
+        this.closeModal();
+      }
+    });
+    document.body.appendChild(this.backdropElement);
+
+    this.updateModalMode();
+    this.renderBar();
+  }
+
+  updateModalMode() {
+    if (this.isRegisterMode) {
+      this.titleElement.textContent = 'Sign Up';
+      this.submitButton.textContent = 'Create Account';
+      this.switchPrompt.textContent = 'Already have an account? ';
+      this.switchButton.textContent = 'Sign In';
+      this.passwordInput.autocomplete = 'new-password';
+    } else {
+      this.titleElement.textContent = 'Sign In';
+      this.submitButton.textContent = 'Sign In';
+      this.switchPrompt.textContent = 'Need an account? ';
+      this.switchButton.textContent = 'Sign Up';
+      this.passwordInput.autocomplete = 'current-password';
+    }
+    this.errorElement.textContent = '';
+  }
+
+  openModal(registerMode) {
+    this.isRegisterMode = registerMode;
+    this.updateModalMode();
+    this.usernameInput.value = '';
+    this.passwordInput.value = '';
+    this.backdropElement.classList.remove('hidden');
+    this.usernameInput.focus();
+  }
+
+  closeModal() {
+    this.backdropElement.classList.add('hidden');
+    this.errorElement.textContent = '';
+  }
+
+  renderBar() {
+    this.barElement.textContent = '';
+    if (this.username !== null) {
+      const userLabel = document.createElement('span');
+      userLabel.className = 'auth-user';
+      userLabel.textContent = this.username;
+
+      const logoutBtn = document.createElement('button');
+      logoutBtn.type = 'button';
+      logoutBtn.className = 'auth-btn';
+      logoutBtn.textContent = 'Log Out';
+      logoutBtn.addEventListener('click', () => {
+        this.handleLogout();
+      });
+
+      this.barElement.appendChild(userLabel);
+      this.barElement.appendChild(logoutBtn);
+      return;
+    }
+
+    const signInBtn = document.createElement('button');
+    signInBtn.type = 'button';
+    signInBtn.className = 'auth-btn';
+    signInBtn.textContent = 'Sign In / Sign Up';
+    signInBtn.addEventListener('click', () => {
+      this.openModal(false);
+    });
+    this.barElement.appendChild(signInBtn);
+  }
+
+  async refreshSession() {
+    try {
+      const res = await fetch('/api/me');
+      if (res.ok) {
+        const data = await res.json();
+        this.username = data.username || null;
+      } else {
+        this.username = null;
+      }
+    } catch (err) {
+      this.username = null;
+    }
+    this.renderBar();
+  }
+
+  async handleSubmit() {
+    const username = this.usernameInput.value.trim();
+    const password = this.passwordInput.value;
+    this.errorElement.textContent = '';
+
+    if (this.isRegisterMode) {
+      const regRes = await this.postJson('/api/register', { username, password });
+      if (!regRes.ok) {
+        this.errorElement.textContent = regRes.error || 'Registration failed.';
+        return;
+      }
+    }
+
+    const loginRes = await this.postJson('/api/login', { username, password });
+    if (!loginRes.ok) {
+      this.errorElement.textContent = loginRes.error || 'Login failed.';
+      return;
+    }
+
+    this.username = loginRes.username;
+    this.closeModal();
+    this.renderBar();
+  }
+
+  async handleLogout() {
+    await this.postJson('/api/logout', {});
+    this.username = null;
+    this.renderBar();
+  }
+
+  async postJson(url, payload) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Network error.' };
+    }
+  }
+}
+
+const authUI = new AuthUI();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    authUI.initialize();
+  });
+} else {
+  authUI.initialize();
+}

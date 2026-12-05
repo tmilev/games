@@ -14,6 +14,8 @@ public:
   const std::string& target() const { return this->target_; }
   const std::string& version() const { return this->version_; }
   const std::map<std::string, std::string>& headers() const { return this->headers_; }
+  const std::string& body() const { return this->body_; }
+  void setBody(std::string body) { this->body_ = std::move(body); }
 
   bool hasHeader(const std::string& key) const;
   std::string headerValue(const std::string& key) const;
@@ -29,4 +31,5 @@ private:
   std::string target_;
   std::string version_;
   std::map<std::string, std::string> headers_;
+  std::string body_;
 };

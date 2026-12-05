@@ -61,3 +61,35 @@ bool urlDecode(const std::string& in, std::string& out) {
 }
 
 }  // namespace StringUtilities
+
+namespace StringUtilities {
+
+std::string bytesToHex(const unsigned char* data, size_t len) {
+  static const char hexDigits[] = "0123456789abcdef";
+  std::string out;
+  out.reserve(len * 2);
+  for (size_t i = 0; i < len; ++i) {
+    out.push_back(hexDigits[(data[i] >> 4) & 0x0F]);
+    out.push_back(hexDigits[data[i] & 0x0F]);
+  }
+  return out;
+}
+
+bool hexToBytes(const std::string& hex, std::vector<unsigned char>& out) {
+  if (hex.size() % 2 != 0) {
+    return false;
+  }
+  out.clear();
+  out.reserve(hex.size() / 2);
+  for (size_t i = 0; i < hex.size(); i += 2) {
+    int hi = hexVal(hex[i]);
+    int lo = hexVal(hex[i + 1]);
+    if (hi < 0 || lo < 0) {
+      return false;
+    }
+    out.push_back(static_cast<unsigned char>((hi << 4) | lo));
+  }
+  return true;
+}
+
+}  // namespace StringUtilities

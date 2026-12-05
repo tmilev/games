@@ -1,4 +1,5 @@
 #include "client_connection.h"
+#include "auth.h"
 #include "file_utilities.h"
 #include "string_utilities.h"
 
@@ -89,12 +90,14 @@ ClientConnection::ClientConnection(int clientFd,
                                    const ServerConfiguration& configuration,
                                    const std::string& canonicalRoot,
                                    const std::atomic<bool>& serverRunning,
+                                   database::Database* database,
                                    SSL_CTX* sslContext)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
       configuration_(configuration),
       canonicalRoot_(canonicalRoot),
       serverRunning_(serverRunning),
+      database_(database),
       sslContext_(sslContext) {
   struct timeval tv {};
   tv.tv_sec = 5;
@@ -165,6 +168,28 @@ bool ClientConnection::processNextRequest() {
   }
 
   this->keepAlive_ = request.keepAlive();
+
+  if (request.hasHeader("content-length")) {
+    constexpr size_t kMaxBodySize = 1048576;  // 1 MB
+    size_t contentLength = static_cast<size_t>(std::strtoull(request.headerValue("content-length").c_str(), nullptr, 10));
+    if (contentLength > kMaxBodySize) {
+      this->sendSimpleResponse(413, "Payload Too Large", "Payload too large\n", false);
+      return false;
+    }
+    std::vector<char> chunk(8192);
+    while (this->buffer_.size() < contentLength) {
+      ssize_t n = (this->ssl_ != nullptr)
+                      ? SSL_read(this->ssl_, chunk.data(), static_cast<int>(chunk.size()))
+                      : ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
+      if (n <= 0) {
+        return false;
+      }
+      this->buffer_.append(chunk.data(), static_cast<size_t>(n));
+    }
+    request.setBody(this->buffer_.substr(0, contentLength));
+    this->buffer_.erase(0, contentLength);
+  }
+
   return this->handleRequest(request) && this->keepAlive_;
 }
 
@@ -222,16 +247,44 @@ bool ClientConnection::handleRequest(const Request& request) {
 
   const std::string& method = request.method();
   const std::string& target = request.target();
-  if (method != "GET" && method != "HEAD") {
-    this->sendSimpleResponse(405, "Method Not Allowed", "Method not allowed\n", this->keepAlive_);
-    return true;
-  }
-
   size_t qPos = target.find('?');
   std::string rawPath = (qPos == std::string::npos) ? target : target.substr(0, qPos);
   std::string decodedPath;
   if (!StringUtilities::urlDecode(rawPath, decodedPath) || decodedPath.empty() || decodedPath[0] != '/') {
     this->sendSimpleResponse(400, "Bad Request", "Invalid path\n", this->keepAlive_);
+    return true;
+  }
+
+  if (this->database_ != nullptr && decodedPath.rfind("/api/", 0) == 0) {
+    int apiStatus = 200;
+    std::string apiBody;
+    std::string setCookie;
+    if (Auth::handleApiRequest(
+          *this->database_,
+          this->ssl_ != nullptr,
+          method,
+          decodedPath,
+          request.headers(),
+          request.body(),
+          apiStatus,
+          apiBody,
+          setCookie)) {
+      std::ostringstream responseStream;
+      responseStream << "HTTP/1.1 " << apiStatus << " OK\r\n"
+                     << "Content-Type: application/json; charset=utf-8\r\n"
+                     << "Content-Length: " << apiBody.size() << "\r\n";
+      if (!setCookie.empty()) {
+        responseStream << "Set-Cookie: " << setCookie << "\r\n";
+      }
+      responseStream << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n"
+                     << apiBody;
+      std::string responseString = responseStream.str();
+      return this->sendAllBytes(responseString.data(), responseString.size());
+    }
+  }
+
+  if (method != "GET" && method != "HEAD") {
+    this->sendSimpleResponse(405, "Method Not Allowed", "Method not allowed\n", this->keepAlive_);
     return true;
   }
 

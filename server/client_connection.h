@@ -1,6 +1,7 @@
 #pragma once
 
 #include "configuration.h"
+#include "database/database.h"
 #include "file_utilities.h"
 #include "request.h"
 
@@ -15,6 +16,7 @@ public:
                    const ServerConfiguration& configuration,
                    const std::string& canonicalRoot,
                    const std::atomic<bool>& serverRunning,
+                   database::Database* database,
                    SSL_CTX* sslContext = nullptr);
   ~ClientConnection();
 
@@ -29,6 +31,7 @@ private:
   const ServerConfiguration& configuration_;
   const std::string& canonicalRoot_;
   const std::atomic<bool>& serverRunning_;
+  database::Database* database_ = nullptr;
   SSL_CTX* sslContext_ = nullptr;
   SSL* ssl_ = nullptr;
   std::string buffer_;

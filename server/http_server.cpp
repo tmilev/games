@@ -96,6 +96,12 @@ bool HttpServer::initializeSslContext() {
 }
 
 bool HttpServer::start() {
+  this->database_.registerIndex("users", "username");
+  this->database_.registerIndex("sessions", "token");
+  std::string dbError;
+  if (!this->database_.load(&dbError)) {
+    std::cerr << "Database load warning: " << dbError << "\n";
+  }
   if (!FileUtilities::resolveRealPath(this->configuration_.rootDir, this->canonicalRoot_)) {
     std::cerr << "Invalid root directory: " << this->configuration_.rootDir << " (" << std::strerror(errno) << ")\n";
     return false;
@@ -210,6 +216,7 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     this->configuration_,
     this->canonicalRoot_,
     this->running_,
+    &this->database_,
     sslContext
   );
   connection.run();

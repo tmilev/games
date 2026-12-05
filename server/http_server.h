@@ -1,6 +1,7 @@
 #pragma once
 
 #include "configuration.h"
+#include "database/database.h"
 
 #include <atomic>
 #include <cstdint>
@@ -32,6 +33,7 @@ public:
 
 private:
   ServerConfiguration configuration_;
+  database::Database database_;
   std::string canonicalRoot_;
   int httpListenFileDescriptor_ = -1;
   int httpsListenFileDescriptor_ = -1;
