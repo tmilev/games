@@ -65,7 +65,11 @@ bool HttpServer::bindAndListen(uint16_t requestedPort, int& listenFileDescriptor
 }
 
 bool HttpServer::initializeSslContext() {
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
   this->sslContext_ = SSL_CTX_new(TLS_server_method());
+#else
+  this->sslContext_ = SSL_CTX_new(SSLv23_server_method());
+#endif
   if (this->sslContext_ == nullptr) {
     std::cerr << "SSL_CTX_new() failed\n";
     ERR_print_errors_fp(stderr);
