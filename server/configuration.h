@@ -18,6 +18,10 @@ struct ServerConfiguration {
   std::string googleClientId;
   std::string googleClientSecret;
   std::string googleRedirectUri = "https://localhost:8443/api/auth/google/callback";
+  std::string mailgunApiKey;
+  std::string mailgunDomain = "milevi.org";
+  std::string mailgunFrom = "Games Portal <noreply@milevi.org>";
+  std::string publicBaseUrl = "https://localhost:8443";
 
   bool useTls() const {
     return !this->certificateFile.empty() && !this->privateKeyFile.empty() && this->httpsPort > 0;

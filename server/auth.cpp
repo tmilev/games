@@ -18,6 +18,27 @@ constexpr size_t kSaltBytes = 16;
 constexpr size_t kHashBytes = 32;
 constexpr size_t kSessionTokenBytes = 32;
 
+std::string base64Encode(const std::string& input) {
+  static const char kTable[] =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string out;
+  out.reserve(((input.size() + 2) / 3) * 4);
+  for (size_t i = 0; i < input.size(); i += 3) {
+    unsigned int val = static_cast<unsigned char>(input[i]) << 16;
+    if (i + 1 < input.size()) {
+      val |= static_cast<unsigned char>(input[i + 1]) << 8;
+    }
+    if (i + 2 < input.size()) {
+      val |= static_cast<unsigned char>(input[i + 2]);
+    }
+    out.push_back(kTable[(val >> 18) & 0x3F]);
+    out.push_back(kTable[(val >> 12) & 0x3F]);
+    out.push_back((i + 1 < input.size()) ? kTable[(val >> 6) & 0x3F] : '=');
+    out.push_back((i + 2 < input.size()) ? kTable[val & 0x3F] : '=');
+  }
+  return out;
+}
+
 std::string makeJsonError(const std::string& message) {
   json::JsonElement err(json::JsonObject{});
   err["ok"] = json::JsonElement(false);
@@ -169,6 +190,11 @@ bool AuthApiHandler::handle(
   if (decodedPath == "/api/session" && method == "GET") {
     return this->handleSession(request.headers(), statusOut, responseBodyOut);
   }
+  if (decodedPath == "/api/activate" && method == "GET") {
+    return this->handleActivate(
+      request.target(), statusOut, responseBodyOut, setCookieOut, redirectLocationOut
+    );
+  }
   if (decodedPath == "/api/auth/google" && method == "GET") {
     return this->handleGoogleAuth(statusOut, responseBodyOut, setCookieOut, redirectLocationOut);
   }
@@ -219,11 +245,21 @@ bool AuthApiHandler::handleRegister(
   std::string hash = hashPassword(password, salt);
   json::JsonElement userDoc(json::JsonObject{});
   userDoc["email"] = json::JsonElement(email);
-  if (req.contains("nickname") && req["nickname"].isString() && !req["nickname"].asString().empty()) {
+  if (req.contains("nickname") && req["nickname"].isString() && !req["nickname"].isString()) {
     userDoc["nickname"] = json::JsonElement(req["nickname"].asString());
   }
   userDoc["salt"] = json::JsonElement(salt);
   userDoc["passwordHash"] = json::JsonElement(hash);
+
+  bool requiresActivation = !this->config_.mailgunApiKey.empty();
+  std::string activationToken;
+  if (requiresActivation) {
+    activationToken = generateRandomHex(16);
+    userDoc["emailVerified"] = json::JsonElement(false);
+    userDoc["activationToken"] = json::JsonElement(activationToken);
+  } else {
+    userDoc["emailVerified"] = json::JsonElement(true);
+  }
 
   std::string dbErr;
   if (!this->db_.insert("users", userDoc, &dbErr)) {
@@ -232,9 +268,16 @@ bool AuthApiHandler::handleRegister(
     return true;
   }
 
+  if (requiresActivation && !this->sendActivationEmail(email, activationToken)) {
+    statusOut = 502;
+    responseBodyOut = makeJsonError("Failed to send activation email.");
+    return true;
+  }
+
   json::JsonElement resp(json::JsonObject{});
   resp["ok"] = json::JsonElement(true);
   resp["email"] = json::JsonElement(email);
+  resp["activationRequired"] = json::JsonElement(requiresActivation);
   statusOut = 201;
   responseBodyOut = resp.serialize(false);
   return true;
@@ -276,6 +319,13 @@ bool AuthApiHandler::handleLogin(
   if (!verifyPassword(password, salt, expectedHash)) {
     statusOut = 401;
     responseBodyOut = makeJsonError("Invalid email or password.");
+    return true;
+  }
+  if (found[0].contains("emailVerified") &&
+      found[0]["emailVerified"].isBool() &&
+      !found[0]["emailVerified"].asBool()) {
+    statusOut = 403;
+    responseBodyOut = makeJsonError("Please verify your email before signing in.");
     return true;
   }
 
@@ -350,6 +400,83 @@ bool AuthApiHandler::handleSession(
   responseBodyOut = resp.serialize(false);
   return true;
   }
+
+bool AuthApiHandler::sendActivationEmail(
+  const std::string& email,
+  const std::string& token
+) const {
+  std::string activationUrl = this->config_.publicBaseUrl + "/api/activate?token=" + urlEncode(token);
+  std::string body =
+    "from=" + urlEncode(this->config_.mailgunFrom) +
+    "&to=" + urlEncode(email) +
+    "&subject=" + urlEncode("Activate your Games Portal account") +
+    "&text=" + urlEncode("Click this link to activate your account:\n\n" + activationUrl);
+
+  std::string authHeader = "Basic " + base64Encode("api:" + this->config_.mailgunApiKey);
+  std::map<std::string, std::string> headers = {
+    {"Authorization", authHeader},
+    {"Content-Type", "application/x-www-form-urlencoded"}
+  };
+
+  int status = 0;
+  std::string respBody;
+  std::string netErr;
+  return HttpsClient::request(
+    "api.mailgun.net",
+    "443",
+    "POST",
+    "/v3/" + this->config_.mailgunDomain + "/messages",
+    headers,
+    body,
+    status,
+    respBody,
+    &netErr
+  ) && status >= 200 && status < 300;
+}
+
+bool AuthApiHandler::handleActivate(
+  const std::string& rawTarget,
+  int& statusOut,
+  std::string& responseBodyOut,
+  std::string& setCookieOut,
+  std::string& redirectLocationOut
+) {
+  std::map<std::string, std::string> params = parseQueryParams(rawTarget);
+  if (params.find("token") == params.end() || params["token"].empty()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Missing activation token.");
+    return true;
+  }
+
+  std::vector<json::JsonElement> found = this->db_.find(
+    database::QueryFind("users", "activationToken", json::JsonElement(params["token"]), 1)
+  );
+  if (found.empty() || !found[0].contains("email") || !found[0]["email"].isString()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Invalid or expired activation token.");
+    return true;
+  }
+
+  const std::string& email = found[0]["email"].asString();
+  database::QueryFind byEmail("users", "email", json::JsonElement(email), 1);
+  this->db_.update(byEmail, {"emailVerified"}, json::JsonElement(true));
+  this->db_.update(byEmail, {"activationToken"}, json::JsonElement(""));
+
+  std::string sessionToken = generateRandomHex(kSessionTokenBytes);
+  json::JsonElement sessionDoc(json::JsonObject{});
+  sessionDoc["token"] = json::JsonElement(sessionToken);
+  sessionDoc["email"] = json::JsonElement(email);
+  this->db_.insert("sessions", sessionDoc, nullptr);
+
+  setCookieOut = "session=" + sessionToken + "; HttpOnly; SameSite=Lax; Path=/";
+  if (this->isHttps_) {
+    setCookieOut += "; Secure";
+  }
+  redirectLocationOut = "/";
+  statusOut = 302;
+  responseBodyOut.clear();
+  return true;
+}
 
 bool AuthApiHandler::handleGoogleAuth(
   int& statusOut,

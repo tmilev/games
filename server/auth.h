@@ -55,6 +55,14 @@ class AuthApiHandler {
     std::string& setCookieOut,
     std::string& redirectLocationOut
   );
+  bool handleActivate(
+    const std::string& rawTarget,
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut,
+    std::string& redirectLocationOut
+  );
+  bool sendActivationEmail(const std::string& email, const std::string& token) const;
   bool handleGoogleCallback(
     const std::string& rawTarget,
     const std::map<std::string, std::string>& headers,

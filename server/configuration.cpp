@@ -144,6 +144,18 @@ bool ServerConfiguration::fromJson(const json::JsonElement& parsed) {
   if (parsed.contains("googleRedirectUri") && parsed["googleRedirectUri"].isString()) {
     this->googleRedirectUri = parsed["googleRedirectUri"].asString();
   }
+  if (parsed.contains("mailgunApiKey") && parsed["mailgunApiKey"].isString()) {
+    this->mailgunApiKey = parsed["mailgunApiKey"].asString();
+  }
+  if (parsed.contains("mailgunDomain") && parsed["mailgunDomain"].isString()) {
+    this->mailgunDomain = parsed["mailgunDomain"].asString();
+  }
+  if (parsed.contains("mailgunFrom") && parsed["mailgunFrom"].isString()) {
+    this->mailgunFrom = parsed["mailgunFrom"].asString();
+  }
+  if (parsed.contains("publicBaseUrl") && parsed["publicBaseUrl"].isString()) {
+    this->publicBaseUrl = parsed["publicBaseUrl"].asString();
+  }
   return true;
 }
 
@@ -165,6 +177,12 @@ json::JsonElement ServerConfiguration::toJson() const {
     root["googleClientSecret"] = json::JsonElement(this->googleClientSecret);
   }
   root["googleRedirectUri"] = json::JsonElement(this->googleRedirectUri);
+  if (!this->mailgunApiKey.empty()) {
+    root["mailgunApiKey"] = json::JsonElement(this->mailgunApiKey);
+  }
+  root["mailgunDomain"] = json::JsonElement(this->mailgunDomain);
+  root["mailgunFrom"] = json::JsonElement(this->mailgunFrom);
+  root["publicBaseUrl"] = json::JsonElement(this->publicBaseUrl);
   return root;
 }
 

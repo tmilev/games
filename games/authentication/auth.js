@@ -243,6 +243,10 @@ class AuthUI {
         this.errorElement.textContent = regRes.error || 'Registration failed.';
         return;
       }
+      if (regRes.activationRequired) {
+        this.errorElement.textContent = 'Check your email to activate your account.';
+        return;
+      }
     }
 
     const loginRes = await this.postJson('/api/login', { email, password });

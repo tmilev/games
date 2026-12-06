@@ -105,6 +105,7 @@ bool HttpServer::resolveRootDirectory() {
 
 void HttpServer::initializeDatabase() {
   this->database_.registerIndex("users", "email");
+  this->database_.registerIndex("users", "activationToken");
   this->database_.registerIndex("sessions", "token");
   std::string dbError;
   if (!this->database_.load(&dbError)) {
