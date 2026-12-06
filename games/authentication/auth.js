@@ -4,6 +4,8 @@ class AuthUI {
     this.isBound = false;
     /** @type {boolean} */
     this.isRegisterMode = false;
+    /** @type {boolean} */
+    this.emailActivationEnabled = true;
     /** @type {string|null} */
     this.email = null;
     /** @type {HTMLElement|null} */
@@ -188,7 +190,11 @@ class AuthUI {
       this.switchButton.textContent = 'Sign Up';
       this.passwordInput.autocomplete = 'current-password';
     }
-    this.errorElement.textContent = '';
+    if (this.isRegisterMode && !this.emailActivationEnabled) {
+      this.errorElement.textContent = 'Email activation will be skipped.';
+    } else {
+      this.errorElement.textContent = '';
+    }
     if (window.location.protocol !== 'https:') {
       this.usernameInput.disabled = true;
       this.passwordInput.disabled = true;
@@ -267,6 +273,7 @@ class AuthUI {
       if (this.googleButton) {
         this.googleButton.style.display = data.googleAuthEnabled ? '' : 'none';
       }
+      this.emailActivationEnabled = data.emailActivationEnabled !== false;
       if (res.ok) {
         this.email = data.email || null;
       } else {

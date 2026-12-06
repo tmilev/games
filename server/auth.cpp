@@ -387,12 +387,14 @@ bool AuthApiHandler::handleSession(
 ) {
   bool googleEnabled =
     !this->config_.googleClientId.empty() && !this->config_.googleClientSecret.empty();
+  bool emailActivationEnabled = !this->config_.mailgunApiKey.empty();
   std::string token = extractSessionCookie(headers);
   if (token.empty()) {
     json::JsonElement err(json::JsonObject{});
     err["ok"] = json::JsonElement(false);
     err["error"] = json::JsonElement("Not authenticated.");
     err["googleAuthEnabled"] = json::JsonElement(googleEnabled);
+    err["emailActivationEnabled"] = json::JsonElement(emailActivationEnabled);
     statusOut = 401;
     responseBodyOut = err.serialize(false);
     return true;
@@ -405,6 +407,7 @@ bool AuthApiHandler::handleSession(
     err["ok"] = json::JsonElement(false);
     err["error"] = json::JsonElement("Invalid session.");
     err["googleAuthEnabled"] = json::JsonElement(googleEnabled);
+    err["emailActivationEnabled"] = json::JsonElement(emailActivationEnabled);
     statusOut = 401;
     responseBodyOut = err.serialize(false);
     return true;
@@ -413,6 +416,7 @@ bool AuthApiHandler::handleSession(
   resp["ok"] = json::JsonElement(true);
   resp["email"] = json::JsonElement(sessions[0]["email"].asString());
   resp["googleAuthEnabled"] = json::JsonElement(googleEnabled);
+  resp["emailActivationEnabled"] = json::JsonElement(emailActivationEnabled);
   statusOut = 200;
   responseBodyOut = resp.serialize(false);
   return true;

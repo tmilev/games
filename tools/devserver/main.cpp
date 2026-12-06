@@ -315,6 +315,15 @@ class Deployer {
       std::cerr << "[devserver] Invalid production_server.json\n";
       return false;
     }
+    if (!cfg.contains("mailgunApiKey") || !cfg["mailgunApiKey"].isString() ||
+        cfg["mailgunApiKey"].asString().empty() ||
+        !cfg.contains("googleClientId") || !cfg["googleClientId"].isString() ||
+        cfg["googleClientId"].asString().empty() ||
+        !cfg.contains("googleClientSecret") || !cfg["googleClientSecret"].isString() ||
+        cfg["googleClientSecret"].asString().empty()) {
+      std::cerr << "[devserver] Refusing to deploy: mailgunApiKey, googleClientId, and googleClientSecret must be set in production_server.json\n";
+      return false;
+    }
     this->host_ = cfg["host"].asString();
     this->remoteDir_ = cfg["remoteDir"].asString();
     this->service_ = cfg["service"].asString();
