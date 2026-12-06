@@ -2,7 +2,9 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <ctime>
 #include <mutex>
+#include <string>
 
 namespace TimeUtilities {
 
@@ -37,5 +39,14 @@ class InterruptibleSleeper {
   std::condition_variable conditionVariable_;
   bool stopped_ = false;
 };
+
+inline std::string formatLocalNow(const char* format) {
+  std::time_t now = std::time(nullptr);
+  std::tm tmNow{};
+  localtime_r(&now, &tmNow);
+  char buf[64]{};
+  std::strftime(buf, sizeof(buf), format, &tmNow);
+  return std::string(buf);
+}
 
 }  // namespace TimeUtilities

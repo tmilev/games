@@ -3,6 +3,7 @@
 #include <csignal>
 #include <cstdio>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -14,6 +15,8 @@
 #include <unistd.h>
 
 #include "json/json.h"
+#include "process_utilities.h"
+#include "time_utilities.h"
 
 namespace {
 
@@ -43,7 +46,9 @@ class DevServer {
   DevServer& operator=(const DevServer&) = delete;
 
   int run() {
-    if (!this->buildWebServer() || !this->buildGames()) {
+    if (!this->checkLocalConfiguration() ||
+        !this->buildLocalWebServer() ||
+        !this->buildLocalTools()) {
       return 1;
     }
     if (!getMtime(this->serverBin_, this->lastMtime_)) {
@@ -86,41 +91,47 @@ class DevServer {
     return 0;
   }
 
- public:
-  static int runCommand(const std::vector<std::string>& args) {
-    pid_t pid = fork();
-    if (pid < 0) {
-      std::perror("fork");
-      return 1;
-    }
-    if (pid == 0) {
-      std::vector<char*> cArgs;
-      cArgs.reserve(args.size() + 1);
-      for (const auto& arg : args) {
-        cArgs.push_back(const_cast<char*>(arg.c_str()));
-      }
-      cArgs.push_back(nullptr);
-      execvp(cArgs[0], cArgs.data());
-      std::perror("execvp");
-      _exit(127);
-    }
-
-    int status = 0;
-    if (waitpid(pid, &status, 0) < 0) {
-      std::perror("waitpid");
-      return 1;
-    }
-    if (WIFEXITED(status)) {
-      return WEXITSTATUS(status);
-    }
-    return 1;
-  }
-
  private:
 
-  bool buildWebServer() const {
+  bool checkLocalConfiguration() const {
+    const std::string configPath = "server/configuration/configuration.json";
+    std::ifstream input(configPath);
+    if (!input.is_open()) {
+      std::cerr << "[devserver] Missing " << configPath << "\n";
+      return false;
+    }
+    std::ostringstream buf;
+    buf << input.rdbuf();
+    json::JsonElement parsed;
+    std::string err;
+    if (!json::JsonElement::parse(buf.str(), parsed, &err) || !parsed.isObject()) {
+      std::cerr << "[devserver] Invalid JSON in " << configPath << ": " << err << "\n";
+      return false;
+    }
+
+    if (parsed.contains("certificateFile") && parsed["certificateFile"].isString() &&
+        parsed.contains("privateKeyFile") && parsed["privateKeyFile"].isString()) {
+      const std::string& certPath = parsed["certificateFile"].asString();
+      const std::string& keyPath = parsed["privateKeyFile"].asString();
+      if (!certPath.empty() && !keyPath.empty() &&
+          (!std::filesystem::exists(certPath) || !std::filesystem::exists(keyPath))) {
+        std::cout << "[devserver] Generating self-signed TLS certificate...\n";
+        int certStatus = ProcessUtilities::runCommand({
+          "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+          "-keyout", keyPath, "-out", certPath, "-days", "365", "-subj", "/CN=localhost"
+        });
+        if (certStatus != 0) {
+          std::cerr << "[devserver] Failed to generate TLS certificate.\n";
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  bool buildLocalWebServer() const {
     std::cout << "[devserver] Building web server...\n";
-    int serverBuild = runCommand({"make", "-C", "server"});
+    int serverBuild = ProcessUtilities::runCommand({"make", "-C", "server"});
     if (serverBuild != 0) {
       std::cerr << "[devserver] Web server build failed with status " << serverBuild << "\n";
       return false;
@@ -128,9 +139,9 @@ class DevServer {
     return true;
   }
 
-  bool buildGames() const {
+  bool buildLocalTools() const {
     std::cout << "[devserver] Building tools...\n";
-    int toolsBuild = runCommand({"make", "-C", "tools"});
+    int toolsBuild = ProcessUtilities::runCommand({"make", "-C", "tools"});
     if (toolsBuild != 0) {
       std::cerr << "[devserver] Tools build failed with status " << toolsBuild << "\n";
       return false;
@@ -205,62 +216,51 @@ class DevServer {
 
 }  // namespace
 
-int runSubcommand(const std::string& command) {
-  if (command == "build") {
-    return DevServer::runCommand({"make", "all"});
-  }
-  if (command == "test") {
-    return DevServer::runCommand({"make", "test"});
-  }
-  if (command == "deploy") {
-    std::ifstream input(".agents/rules/personal/production_server.json");
-    if (!input.is_open()) {
-      std::cerr << "[devserver] Missing .agents/rules/personal/production_server.json\n";
+class Deployer {
+ public:
+  int deploy() {
+    if (!this->loadConfig()) {
       return 1;
     }
-    std::ostringstream buf;
-    buf << input.rdbuf();
-    json::JsonElement cfg;
-    std::string err;
-    if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
-        !cfg.contains("host") || !cfg["host"].isString() ||
-        !cfg.contains("remoteDir") || !cfg["remoteDir"].isString()) {
-      std::cerr << "[devserver] Invalid production_server.json\n";
-      return 1;
-    }
-
-    if (DevServer::runCommand({"git", "diff", "--quiet"}) != 0 ||
-        DevServer::runCommand({"git", "diff", "--cached", "--quiet"}) != 0) {
+    if (ProcessUtilities::runCommand({"git", "diff", "--quiet"}) != 0 ||
+        ProcessUtilities::runCommand({"git", "diff", "--cached", "--quiet"}) != 0) {
       std::cerr << "[devserver] Git working tree is not clean. Commit or stash changes first.\n";
       return 1;
     }
 
-    std::time_t now = std::time(nullptr);
-    std::tm tmNow{};
-    localtime_r(&now, &tmNow);
-    char dateBuf[32]{};
-    std::strftime(dateBuf, sizeof(dateBuf), "deployed-%Y-%m-%d", &tmNow);
-    std::string deployBranch(dateBuf);
+    std::string deployBranch = TimeUtilities::formatLocalNow("deployed-%Y-%m-%d");
 
-    if (DevServer::runCommand({"git", "push", "origin", "main"}) != 0 ||
-        DevServer::runCommand({"git", "branch", "-f", deployBranch, "main"}) != 0 ||
-        DevServer::runCommand({"git", "push", "-f", "origin", deployBranch}) != 0) {
+    if (ProcessUtilities::runCommand({"git", "push", "origin", "main"}) != 0 ||
+        ProcessUtilities::runCommand({"git", "branch", "-f", deployBranch, "main"}) != 0 ||
+        ProcessUtilities::runCommand({"git", "push", "-f", "origin", deployBranch}) != 0) {
       return 1;
     }
 
     std::string remoteCmd =
-      "cd " + cfg["remoteDir"].asString() +
+      "cd " + this->remoteDir_ +
       " && git fetch origin" +
       " && (git checkout " + deployBranch + " 2>/dev/null || git checkout -b " + deployBranch + " origin/" + deployBranch + ")" +
       " && git pull origin " + deployBranch +
       " && make -C server";
-    return DevServer::runCommand({"ssh", cfg["host"].asString(), remoteCmd});
+    return ProcessUtilities::runCommand({"ssh", this->host_, remoteCmd});
   }
-  if (command == "restart") {
+
+  int restart() {
+    if (!this->loadConfig()) {
+      return 1;
+    }
+    std::string remoteCmd =
+      "sudo systemctl restart " + this->service_ +
+      " && sudo systemctl is-active " + this->service_;
+    return ProcessUtilities::runCommand({"ssh", "-t", this->host_, remoteCmd});
+  }
+
+ private:
+  bool loadConfig() {
     std::ifstream input(".agents/rules/personal/production_server.json");
     if (!input.is_open()) {
       std::cerr << "[devserver] Missing .agents/rules/personal/production_server.json\n";
-      return 1;
+      return false;
     }
     std::ostringstream buf;
     buf << input.rdbuf();
@@ -268,14 +268,36 @@ int runSubcommand(const std::string& command) {
     std::string err;
     if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
         !cfg.contains("host") || !cfg["host"].isString() ||
+        !cfg.contains("remoteDir") || !cfg["remoteDir"].isString() ||
         !cfg.contains("service") || !cfg["service"].isString()) {
       std::cerr << "[devserver] Invalid production_server.json\n";
-      return 1;
+      return false;
     }
-    std::string remoteCmd =
-      "sudo systemctl restart " + cfg["service"].asString() +
-      " && sudo systemctl is-active " + cfg["service"].asString();
-    return DevServer::runCommand({"ssh", "-t", cfg["host"].asString(), remoteCmd});
+    this->host_ = cfg["host"].asString();
+    this->remoteDir_ = cfg["remoteDir"].asString();
+    this->service_ = cfg["service"].asString();
+    return true;
+  }
+
+  std::string host_;
+  std::string remoteDir_;
+  std::string service_;
+};
+
+int runSubcommand(const std::string& command) {
+  if (command == "build") {
+    return ProcessUtilities::runCommand({"make", "all"});
+  }
+  if (command == "test") {
+    return ProcessUtilities::runCommand({"make", "test"});
+  }
+  if (command == "deploy") {
+    Deployer deployer;
+    return deployer.deploy();
+  }
+  if (command == "restart") {
+    Deployer deployer;
+    return deployer.restart();
   }
   if (command == "serve") {
     DevServer server("./server/bin/webserver");
