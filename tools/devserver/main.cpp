@@ -81,7 +81,7 @@ class DevServer {
     return 0;
   }
 
- private:
+ public:
   static int runCommand(const std::vector<std::string>& args) {
     pid_t pid = fork();
     if (pid < 0) {
@@ -110,6 +110,8 @@ class DevServer {
     }
     return 1;
   }
+
+ private:
 
   bool buildWebServer() const {
     std::cout << "[devserver] Building web server...\n";
@@ -198,7 +200,21 @@ class DevServer {
 
 }  // namespace
 
-int main() {
-  DevServer server("./server/bin/webserver");
-  return server.run();
+int main(int argc, char* argv[]) {
+  std::string command = (argc > 1) ? argv[1] : "serve";
+  if (command == "build") {
+    return DevServer::runCommand({"make", "all"});
+  }
+  if (command == "test") {
+    return DevServer::runCommand({"make", "test"});
+  }
+  if (command == "deploy") {
+    return DevServer::runCommand({"./.agents/rules/personal/deploy.sh"});
+  }
+  if (command == "serve") {
+    DevServer server("./server/bin/webserver");
+    return server.run();
+  }
+  std::cerr << "Usage: " << argv[0] << " [serve|build|test|deploy]\n";
+  return 1;
 }

@@ -23,6 +23,10 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `rules/git.md`: Agent commit message formatting conventions.
   - `rules/personal/`: Local, gitignored developer notes and preferences.
   - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
+- `tools/devserver/`:
+  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|deploy]`).
+- `cpp/database/`:
+  - Zero-dependency C++17 JSON document/collection store (`database/production` default, `database/test` for tests) with `<collection>.json` indexes, `std::shared_mutex` read/write locking, atomic writes, and 48h background backups.
 - `tools/chromedriver/`:
   - Zero-dependency C++ Chrome DevTools Protocol (CDP) client.
   - Build with `make -C tools/chromedriver` -> outputs `tools/chromedriver/bin/chromedriver_cli`.
@@ -38,13 +42,13 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
    - Synchronize game settings to both `localStorage` and URL parameters (URL parameter takes precedence; fallback to `localStorage` and sync to URL).
 3. **[Git & Commits](.agents/rules/git.md)**:
    - Unless explicitly requested otherwise, commits made by the AI agent should start with the sparkles emoji, and a model name, as in: `✨<ModelFamily> <Flavor>: ` (for example `✨Gemini Flash: ...` or `✨Gemini Pro: ...`).
-4. **[Deployment](.agents/rules/deployment.md)**:
-   - Read the file with instructions on how to deploy.
-5. **[Personal Rules](.agents/rules/personal/)**:
+4. **[Personal Rules](.agents/rules/personal/)**:
    - Personal rules should always be loaded (if available) at the start of a conversation.
-6. **[Browser Testing](.agents/rules/browser_testing.md)**:
+5. **[Browser Testing](.agents/rules/browser_testing.md)**:
    - Read `.agents/rules/browser_testing.md` for live browser inspection and automation.
    - A dev loop known to work well: don't run unit tests all the time—instead, load the game with `test=` or `test=manual`, inspect for `console.log` errors, and let the player test.
    - You are allowed and expected to freely navigate the shared browser and interrupt the developer's manual testing by reloading the shared page (unless instructed otherwise by the developer).
-7. **[Web Server](.agents/rules/server.md)**:
+6. **[Web Server](.agents/rules/server.md)**:
    - Read `.agents/rules/server.md` for building and running the local HTTP/HTTPS web server (`./server/bin/webserver`).
+7. **Dev CLI (`tools/devserver/bin/devserver`)**:
+   - Use `tools/devserver/bin/devserver [serve|build|test|deploy]` as the single universal CLI for building, running tests, serving locally (with rebuild monitoring), and deploying.
