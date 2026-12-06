@@ -24,3 +24,10 @@ tools/screenshots/
 server/configuration/*
 !server/configuration/README.md
 !server/configuration/configuration_sample.json
+
+# Database runtime data & backups (keep database/test/)
+database/*
+!database/test/
+
+# OAuth client secrets
+server/configuration/client_secret*.json

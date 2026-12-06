@@ -107,6 +107,15 @@ class AuthUI {
 
     modal.appendChild(form);
 
+    const googleBtn = document.createElement('button');
+    googleBtn.type = 'button';
+    googleBtn.className = 'auth-btn auth-btn-google';
+    googleBtn.textContent = 'Sign in with Google';
+    googleBtn.addEventListener('click', () => {
+      window.location.href = '/api/auth/google';
+    });
+    modal.appendChild(googleBtn);
+
     const switchRow = document.createElement('div');
     switchRow.className = 'auth-switch';
     this.switchPrompt = document.createElement('span');

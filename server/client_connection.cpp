@@ -259,20 +259,30 @@ bool ClientConnection::handleRequest(const Request& request) {
     int apiStatus = 200;
     std::string apiBody;
     std::string setCookie;
+    std::string redirectLocation;
     if (Auth::handleApiRequest(
           *this->database_,
+          this->configuration_,
           this->ssl_ != nullptr,
           method,
           decodedPath,
+          target,
           request.headers(),
           request.body(),
           apiStatus,
           apiBody,
-          setCookie)) {
+          setCookie,
+          redirectLocation)) {
       std::ostringstream responseStream;
-      responseStream << "HTTP/1.1 " << apiStatus << " OK\r\n"
-                     << "Content-Type: application/json; charset=utf-8\r\n"
-                     << "Content-Length: " << apiBody.size() << "\r\n";
+      if (apiStatus == 302 && !redirectLocation.empty()) {
+        responseStream << "HTTP/1.1 302 Found\r\n"
+                       << "Location: " << redirectLocation << "\r\n"
+                       << "Content-Length: 0\r\n";
+      } else {
+        responseStream << "HTTP/1.1 " << apiStatus << " OK\r\n"
+                       << "Content-Type: application/json; charset=utf-8\r\n"
+                       << "Content-Length: " << apiBody.size() << "\r\n";
+      }
       if (!setCookie.empty()) {
         responseStream << "Set-Cookie: " << setCookie << "\r\n";
       }

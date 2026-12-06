@@ -13,6 +13,9 @@ struct ServerConfiguration {
   bool verbose = false;
   bool monitorProcess = false;
   bool redirectHttpToHttps = false;
+  std::string googleClientId;
+  std::string googleClientSecret;
+  std::string googleRedirectUri = "https://localhost:8443/api/auth/google/callback";
 
   bool useTls() const {
     return !this->certificateFile.empty() && !this->privateKeyFile.empty() && this->httpsPort > 0;

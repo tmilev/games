@@ -128,6 +128,15 @@ bool ServerConfiguration::loadFromJsonFile(const std::string& path) {
   if (parsed.contains("redirectHttpToHttps") && parsed["redirectHttpToHttps"].isBool()) {
     this->redirectHttpToHttps = parsed["redirectHttpToHttps"].asBool();
   }
+  if (parsed.contains("googleClientId") && parsed["googleClientId"].isString()) {
+    this->googleClientId = parsed["googleClientId"].asString();
+  }
+  if (parsed.contains("googleClientSecret") && parsed["googleClientSecret"].isString()) {
+    this->googleClientSecret = parsed["googleClientSecret"].asString();
+  }
+  if (parsed.contains("googleRedirectUri") && parsed["googleRedirectUri"].isString()) {
+    this->googleRedirectUri = parsed["googleRedirectUri"].asString();
+  }
   return true;
 }
 
