@@ -40,7 +40,6 @@ export class DungeonMap {
     this.rows = rows;
     this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
     this.seed = this.pseudoRandomGenerator.state;
-    this.rng = () => this.pseudoRandomGenerator.next();
     this.tiles = [];
     this.rooms = [];
     this.torches = [];
@@ -48,6 +47,67 @@ export class DungeonMap {
     this.objects = [];
     this.stairsPos = { x: 0, y: 0 };
     this.generate();
+  }
+
+  generateRandom() {
+    return this.pseudoRandomGenerator.next();
+  }
+
+  /**
+   * @param {Room} room
+   * @returns {boolean}
+   */
+  roomOverlapsAny(room) {
+    for (let j = 0; j < this.rooms.length; j++) {
+      if (room.overlaps(this.rooms[j], 1)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * @param {Room} room
+   * @returns {Room}
+   */
+  findNearestRoom(room) {
+    let nearest = this.rooms[0];
+    let bestDist = Infinity;
+    for (let i = 0; i < this.rooms.length; i++) {
+      const candidate = this.rooms[i];
+      const dx = candidate.cx - room.cx;
+      const dy = candidate.cy - room.cy;
+      const dist = dx * dx + dy * dy;
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = candidate;
+      }
+    }
+    return nearest;
+  }
+
+  tryAddRandomRoom() {
+    const w = 5 + Math.floor(this.generateRandom() * 5);
+    const h = 5 + Math.floor(this.generateRandom() * 4);
+    const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
+    const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+
+    const room = new Room(x, y, w, h);
+
+    const allowOverlap = this.generateRandom() < 0.25;
+    const overlaps = this.roomOverlapsAny(room);
+    if (overlaps && !allowOverlap) {
+      return;
+    }
+    this.carveRoom(room);
+    if (this.rooms.length > 0 && !overlaps) {
+      const nearestChance = 0.7;
+      const target = this.generateRandom() < nearestChance
+        ? this.findNearestRoom(room)
+        : this.rooms[this.rooms.length - 1];
+      this.carveCorridor(target.cx, target.cy, room.cx, room.cy);
+    }
+    this.rooms.push(room);
   }
 
   generate(isTown = false) {
@@ -69,31 +129,9 @@ export class DungeonMap {
       return;
     }
 
-    const maxRooms = 26;
+    const maxRooms = 60;
     for (let i = 0; i < maxRooms; i++) {
-      const w = 5 + Math.floor(this.rng() * 5);
-      const h = 5 + Math.floor(this.rng() * 4);
-      const x = 1 + Math.floor(this.rng() * (this.cols - w - 2));
-      const y = 1 + Math.floor(this.rng() * (this.rows - h - 2));
-
-      const room = new Room(x, y, w, h);
-
-      let overlaps = false;
-      for (let j = 0; j < this.rooms.length; j++) {
-        if (room.overlaps(this.rooms[j], 1)) {
-          overlaps = true;
-          break;
-        }
-      }
-
-      if (!overlaps) {
-        this.carveRoom(room);
-        if (this.rooms.length > 0) {
-          const prev = this.rooms[this.rooms.length - 1];
-          this.carveCorridor(prev.cx, prev.cy, room.cx, room.cy);
-        }
-        this.rooms.push(room);
-      }
+      this.tryAddRandomRoom();
     }
 
     // Place wall-mounted torches after all rooms & corridors are carved
@@ -109,7 +147,7 @@ export class DungeonMap {
           let tx = tc * TILE_SIZE + TILE_SIZE / 2;
           let ty = tr * TILE_SIZE + 8;
           if (leftCorner && rightCorner) {
-            tx = this.rng() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
+            tx = this.generateRandom() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
             ty = tr * TILE_SIZE + 6;
           } else if (leftCorner) {
             tx = tc * TILE_SIZE + 6;
@@ -161,15 +199,15 @@ export class DungeonMap {
       for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
         const tr = room.y;
         if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-          !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+          !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.generateRandom() < 0.3) {
           this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
         }
       }
 
       // Table & chairs in room interior
-      if (room.w >= 5 && room.h >= 5 && this.rng() < 0.45) {
-        const tr = room.y + 1 + Math.floor(this.rng() * (room.h - 2));
-        const tc = room.x + 1 + Math.floor(this.rng() * (room.w - 2));
+      if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.45) {
+        const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+        const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
         if (!this.isSolidTile(tr, tc) && (tr !== stairsRow || tc !== stairsCol)) {
           this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
@@ -177,7 +215,7 @@ export class DungeonMap {
             const [dr, dc, angle] = chairOffsets[k];
             const cr = tr + dr;
             const cc = tc + dc;
-            if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.rng() < 0.4) {
+            if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.generateRandom() < 0.4) {
               this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
             }
           }
@@ -191,7 +229,7 @@ export class DungeonMap {
         }
         const horiz = angle === 0 && this.isSolidTile(dr, dc - 1) && this.isSolidTile(dr, dc + 1);
         const vert = angle !== 0 && this.isSolidTile(dr - 1, dc) && this.isSolidTile(dr + 1, dc);
-        if ((horiz || vert) && this.rng() < 0.55) {
+        if ((horiz || vert) && this.generateRandom() < 0.55) {
           this.placeTileObject(new TileObject('door', dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]], angle));
         }
       };
