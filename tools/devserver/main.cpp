@@ -280,7 +280,7 @@ class Deployer {
 
     std::string remoteCmd =
       "cd " + this->remoteDir_ +
-      " && git fetch origin" +
+      " && git fetch origin +refs/heads/*:refs/remotes/origin/*" +
       " && (git checkout " + deployBranch + " 2>/dev/null || git checkout -b " + deployBranch + " origin/" + deployBranch + ")" +
       " && git pull origin " + deployBranch +
       " && make -C server";
