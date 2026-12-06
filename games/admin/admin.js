@@ -40,7 +40,7 @@ class AdminPage {
         return;
       }
       this.statusEl.className = 'status';
-      this.statusEl.textContent = `Loaded ${data.users.length} user(s).`;
+      this.statusEl.textContent = `Loaded ${data.users.length} of ${data.totalCount} user(s).`;
       this.renderUsersTable(data.users);
     } catch (err) {
       this.showError('Failed to load users.');
