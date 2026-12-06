@@ -24,6 +24,7 @@ if (x > 0) return true;
 - Avoid cryptic or single-word abbreviations (e.g., prefer `current` and `end` over `cur` or `objIt`; prefer `arrayIndex` over `idx`).
 - Use clear, self-documenting variable and function names.
 - **Explicit `this->` for C++ class members**: Always prefix member variable accesses and member method calls with `this->` (e.g., `this->clientFd_`, `this->sendSimpleResponse(...)`) so class members stand out clearly from locals and global functions in editors.
+- **Unit test file naming (`*_test.cpp`)**: Name C++ unit test files `<module>_test.cpp` (e.g., `auth_test.cpp`, `database_test.cpp`, `json_test.cpp`) rather than `test_<module>.cpp`, so each test file sorts right next to its implementation file in `ls` and file explorers.
 
 ### Formatting
 - 2-space indentation across all files.

@@ -5,7 +5,7 @@ class AuthUI {
     /** @type {boolean} */
     this.isRegisterMode = false;
     /** @type {string|null} */
-    this.username = null;
+    this.email = null;
     /** @type {HTMLElement|null} */
     this.barElement = null;
     /** @type {HTMLElement|null} */
@@ -60,11 +60,11 @@ class AuthUI {
     userField.className = 'auth-field';
     const userLabel = document.createElement('label');
     userLabel.className = 'auth-label';
-    userLabel.textContent = 'Username';
+    userLabel.textContent = 'Email';
     this.usernameInput = document.createElement('input');
     this.usernameInput.className = 'auth-input';
-    this.usernameInput.type = 'text';
-    this.usernameInput.autocomplete = 'username';
+    this.usernameInput.type = 'email';
+    this.usernameInput.autocomplete = 'email';
     this.usernameInput.required = true;
     userField.appendChild(userLabel);
     userField.appendChild(this.usernameInput);
@@ -187,10 +187,10 @@ class AuthUI {
 
   renderBar() {
     this.barElement.textContent = '';
-    if (this.username !== null) {
+    if (this.email !== null) {
       const userLabel = document.createElement('span');
       userLabel.className = 'auth-user';
-      userLabel.textContent = this.username;
+      userLabel.textContent = this.email;
 
       const logoutBtn = document.createElement('button');
       logoutBtn.type = 'button';
@@ -217,46 +217,46 @@ class AuthUI {
 
   async refreshSession() {
     try {
-      const res = await fetch('/api/me');
+      const res = await fetch('/api/session');
       if (res.ok) {
         const data = await res.json();
-        this.username = data.username || null;
+        this.email = data.email || null;
       } else {
-        this.username = null;
+        this.email = null;
       }
     } catch (err) {
-      this.username = null;
+      this.email = null;
     }
     this.renderBar();
   }
 
   async handleSubmit() {
-    const username = this.usernameInput.value.trim();
+    const email = this.usernameInput.value.trim();
     const password = this.passwordInput.value;
     this.errorElement.textContent = '';
 
     if (this.isRegisterMode) {
-      const regRes = await this.postJson('/api/register', { username, password });
+      const regRes = await this.postJson('/api/register', { email, password });
       if (!regRes.ok) {
         this.errorElement.textContent = regRes.error || 'Registration failed.';
         return;
       }
     }
 
-    const loginRes = await this.postJson('/api/login', { username, password });
+    const loginRes = await this.postJson('/api/login', { email, password });
     if (!loginRes.ok) {
       this.errorElement.textContent = loginRes.error || 'Login failed.';
       return;
     }
 
-    this.username = loginRes.username;
+    this.email = loginRes.email;
     this.closeModal();
     this.renderBar();
   }
 
   async handleLogout() {
     await this.postJson('/api/logout', {});
-    this.username = null;
+    this.email = null;
     this.renderBar();
   }
 

@@ -5,6 +5,7 @@
 
 #include "configuration.h"
 #include "database/database.h"
+#include "request.h"
 
 namespace Auth {
 
@@ -16,15 +17,64 @@ bool verifyPassword(
   const std::string& expectedHashHex
 );
 
+class AuthApiHandler {
+ public:
+  AuthApiHandler(database::Database& db, const ServerConfiguration& config, bool isHttps);
+
+  bool handle(
+    const Request& request,
+    const std::string& decodedPath,
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut,
+    std::string& redirectLocationOut
+  );
+
+ private:
+  bool handleRegister(const std::string& body, int& statusOut, std::string& responseBodyOut);
+  bool handleLogin(
+    const std::string& body,
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut
+  );
+  bool handleLogout(
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut
+  );
+  bool handleSession(
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
+  bool handleGoogleAuth(
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut,
+    std::string& redirectLocationOut
+  );
+  bool handleGoogleCallback(
+    const std::string& rawTarget,
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut,
+    std::string& setCookieOut,
+    std::string& redirectLocationOut
+  );
+
+  database::Database& db_;
+  const ServerConfiguration& config_;
+  bool isHttps_;
+};
+
 bool handleApiRequest(
   database::Database& db,
   const ServerConfiguration& config,
   bool isHttps,
-  const std::string& method,
-  const std::string& path,
-  const std::string& rawTarget,
-  const std::map<std::string, std::string>& headers,
-  const std::string& body,
+  const Request& request,
+  const std::string& decodedPath,
   int& statusOut,
   std::string& responseBodyOut,
   std::string& setCookieOut,

@@ -1,0 +1,237 @@
+#include "auth.h"
+
+#include <cassert>
+#include <filesystem>
+#include <iostream>
+#include <map>
+#include <string>
+
+#include "configuration.h"
+#include "database/database.h"
+#include "json/json.h"
+
+namespace {
+
+constexpr const char* kTestAuthDbDir = "database/test_auth";
+
+void initTestDb(database::Database& db) {
+  std::filesystem::remove_all(kTestAuthDbDir);
+  db.registerIndex("users", "email");
+  db.registerIndex("sessions", "token");
+  std::string err;
+  assert(db.load(&err));
+}
+
+Request makeRequest(
+  const std::string& method,
+  const std::string& target,
+  const std::string& body = "",
+  const std::string& cookie = ""
+) {
+  Request req;
+  std::string raw = method + " " + target + " HTTP/1.1\r\nHost: localhost\r\n";
+  if (!cookie.empty()) {
+    raw += "Cookie: " + cookie + "\r\n";
+  }
+  raw += "\r\n";
+  int errStatus = 0;
+  std::string errReason;
+  std::string errBody;
+  assert(req.parseHeaders(raw, errStatus, errReason, errBody));
+  if (!body.empty()) {
+    req.setBody(body);
+  }
+  return req;
+}
+
+void testRegisterAndDuplicateEmail() {
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+  std::map<std::string, std::string> headers;
+
+  bool handled = Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"alice@example.com","password":"secret"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  );
+  assert(handled);
+  assert(status == 201);
+
+  handled = Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"alice@example.com","password":"other"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  );
+  assert(handled);
+  assert(status == 409);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
+void testLoginSessionAndLogout() {
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+  std::map<std::string, std::string> headers;
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"bob@example.com","password":"pw123"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 201);
+
+  // Wrong password -> 401
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/login", R"({"email":"bob@example.com","password":"wrong"})"),
+    "/api/login",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 401);
+
+  // Correct password -> 200 + session cookie
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/login", R"({"email":"bob@example.com","password":"pw123"})"),
+    "/api/login",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+  assert(setCookie.find("session=") == 0);
+  assert(setCookie.find("; Secure") != std::string::npos);
+
+  size_t semi = setCookie.find(';');
+  std::string cookiePair = (semi == std::string::npos) ? setCookie : setCookie.substr(0, semi);
+
+  // /api/session -> 200
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/session", "", cookiePair),
+    "/api/session",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+  json::JsonElement meJson;
+  std::string parseErr;
+  assert(json::JsonElement::parse(respBody, meJson, &parseErr));
+  assert(meJson["email"].asString() == "bob@example.com");
+
+  // /api/logout -> 200, then /api/session -> 401
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/logout", "", cookiePair),
+    "/api/logout",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/session", "", cookiePair),
+    "/api/session",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 401);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
+void testValidationErrors() {
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+  std::map<std::string, std::string> headers;
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", "{bad json"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 400);
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"","password":"secret"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 400);
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/session"),
+    "/api/session",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 401);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
+void testOAuthStartAndInvalidCallback() {
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+  config.googleClientId = "test-client-id";
+  config.googleClientSecret = "test-client-secret";
+  config.googleRedirectUri = "https://localhost:8443/api/auth/google/callback";
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+  std::map<std::string, std::string> headers;
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/auth/google"),
+    "/api/auth/google",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 302);
+  assert(redirectLocation.find("https://accounts.google.com/o/oauth2/v2/auth") == 0);
+  assert(setCookie.find("oauth_state=") == 0);
+
+  // Mismatched state -> 400
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/auth/google/callback?code=abc&state=wrong", "", "oauth_state=expected"),
+    "/api/auth/google/callback",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 400);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
+}  // namespace
+
+int main() {
+  testRegisterAndDuplicateEmail();
+  testLoginSessionAndLogout();
+  testValidationErrors();
+  testOAuthStartAndInvalidCallback();
+  std::cout << "All auth tests passed!\n";
+  return 0;
+}

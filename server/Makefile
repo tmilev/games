@@ -49,8 +49,43 @@ $(BIN_DIR)/json_parser.o: $(JSON_DIR)/json_parser.cpp $(JSON_DIR)/json.h | $(BIN
 $(BIN_DIR)/json_serialize.o: $(JSON_DIR)/json_serialize.cpp $(JSON_DIR)/json.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-test: $(TARGET)
-	./test_webserver.sh
+TEST_AUTH_BIN = $(BIN_DIR)/auth_test
+TEST_WEB_BIN = $(BIN_DIR)/http_server_test
+AUTH_TEST_OBJS = $(BIN_DIR)/auth_test.o \
+                 $(BIN_DIR)/auth.o \
+                 $(BIN_DIR)/request.o \
+                 $(BIN_DIR)/configuration.o \
+                 $(BIN_DIR)/string_utilities.o \
+                 $(BIN_DIR)/file_utilities.o \
+                 $(BIN_DIR)/https_client.o \
+                 $(BIN_DIR)/database.o \
+                 $(BIN_DIR)/json.o \
+                 $(BIN_DIR)/json_parser.o \
+                 $(BIN_DIR)/json_serialize.o
+
+WEB_TEST_OBJS = $(BIN_DIR)/http_server_test.o \
+                $(BIN_DIR)/http_server.o \
+                $(BIN_DIR)/client_connection.o \
+                $(BIN_DIR)/request.o \
+                $(BIN_DIR)/configuration.o \
+                $(BIN_DIR)/auth.o \
+                $(BIN_DIR)/string_utilities.o \
+                $(BIN_DIR)/file_utilities.o \
+                $(BIN_DIR)/https_client.o \
+                $(BIN_DIR)/database.o \
+                $(BIN_DIR)/json.o \
+                $(BIN_DIR)/json_parser.o \
+                $(BIN_DIR)/json_serialize.o
+
+$(TEST_AUTH_BIN): $(BIN_DIR) $(AUTH_TEST_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(AUTH_TEST_OBJS) $(LDFLAGS)
+
+$(TEST_WEB_BIN): $(BIN_DIR) $(WEB_TEST_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(WEB_TEST_OBJS) $(LDFLAGS)
+
+test: $(TARGET) $(TEST_AUTH_BIN) $(TEST_WEB_BIN)
+	./$(TEST_AUTH_BIN)
+	./$(TEST_WEB_BIN)
 
 clean:
 	rm -rf $(BIN_DIR)
