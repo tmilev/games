@@ -2,13 +2,18 @@
 #include <chrono>
 #include <csignal>
 #include <cstdio>
+#include <ctime>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+#include "json/json.h"
 
 namespace {
 
@@ -200,8 +205,7 @@ class DevServer {
 
 }  // namespace
 
-int main(int argc, char* argv[]) {
-  std::string command = (argc > 1) ? argv[1] : "serve";
+int runSubcommand(const std::string& command) {
   if (command == "build") {
     return DevServer::runCommand({"make", "all"});
   }
@@ -209,12 +213,88 @@ int main(int argc, char* argv[]) {
     return DevServer::runCommand({"make", "test"});
   }
   if (command == "deploy") {
-    return DevServer::runCommand({"./.agents/rules/personal/deploy.sh"});
+    std::ifstream input(".agents/rules/personal/production_server.json");
+    if (!input.is_open()) {
+      std::cerr << "[devserver] Missing .agents/rules/personal/production_server.json\n";
+      return 1;
+    }
+    std::ostringstream buf;
+    buf << input.rdbuf();
+    json::JsonElement cfg;
+    std::string err;
+    if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
+        !cfg.contains("host") || !cfg["host"].isString() ||
+        !cfg.contains("remoteDir") || !cfg["remoteDir"].isString()) {
+      std::cerr << "[devserver] Invalid production_server.json\n";
+      return 1;
+    }
+
+    if (DevServer::runCommand({"git", "diff", "--quiet"}) != 0 ||
+        DevServer::runCommand({"git", "diff", "--cached", "--quiet"}) != 0) {
+      std::cerr << "[devserver] Git working tree is not clean. Commit or stash changes first.\n";
+      return 1;
+    }
+
+    std::time_t now = std::time(nullptr);
+    std::tm tmNow{};
+    localtime_r(&now, &tmNow);
+    char dateBuf[32]{};
+    std::strftime(dateBuf, sizeof(dateBuf), "deployed-%Y-%m-%d", &tmNow);
+    std::string deployBranch(dateBuf);
+
+    if (DevServer::runCommand({"git", "push", "origin", "main"}) != 0 ||
+        DevServer::runCommand({"git", "branch", "-f", deployBranch, "main"}) != 0 ||
+        DevServer::runCommand({"git", "push", "-f", "origin", deployBranch}) != 0) {
+      return 1;
+    }
+
+    std::string remoteCmd =
+      "cd " + cfg["remoteDir"].asString() +
+      " && git fetch origin" +
+      " && (git checkout " + deployBranch + " 2>/dev/null || git checkout -b " + deployBranch + " origin/" + deployBranch + ")" +
+      " && git pull origin " + deployBranch +
+      " && make -C server";
+    return DevServer::runCommand({"ssh", cfg["host"].asString(), remoteCmd});
+  }
+  if (command == "restart") {
+    std::ifstream input(".agents/rules/personal/production_server.json");
+    if (!input.is_open()) {
+      std::cerr << "[devserver] Missing .agents/rules/personal/production_server.json\n";
+      return 1;
+    }
+    std::ostringstream buf;
+    buf << input.rdbuf();
+    json::JsonElement cfg;
+    std::string err;
+    if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
+        !cfg.contains("host") || !cfg["host"].isString() ||
+        !cfg.contains("service") || !cfg["service"].isString()) {
+      std::cerr << "[devserver] Invalid production_server.json\n";
+      return 1;
+    }
+    std::string remoteCmd =
+      "sudo systemctl restart " + cfg["service"].asString() +
+      " && sudo systemctl is-active " + cfg["service"].asString();
+    return DevServer::runCommand({"ssh", "-t", cfg["host"].asString(), remoteCmd});
   }
   if (command == "serve") {
     DevServer server("./server/bin/webserver");
     return server.run();
   }
-  std::cerr << "Usage: " << argv[0] << " [serve|build|test|deploy]\n";
+  std::cerr << "Unknown command: " << command << "\n"
+            << "Usage: dev.sh [serve|build|test|deploy|restart ...]\n";
   return 1;
+}
+
+int main(int argc, char* argv[]) {
+  if (argc <= 1) {
+    return runSubcommand("serve");
+  }
+  for (int i = 1; i < argc; ++i) {
+    int status = runSubcommand(argv[i]);
+    if (status != 0) {
+      return status;
+    }
+  }
+  return 0;
 }

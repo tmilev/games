@@ -1,13 +1,14 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2
+CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -O2 -I../../cpp
 
+JSON_SRCS := ../../cpp/json/json.cpp ../../cpp/json/json_parser.cpp ../../cpp/json/json_serialize.cpp
 BIN := bin/devserver
 
 all: $(BIN)
 
-$(BIN): main.cpp
+$(BIN): main.cpp $(JSON_SRCS)
 	@mkdir -p bin
-	$(CXX) $(CXXFLAGS) -o $@ $<
+	$(CXX) $(CXXFLAGS) -o $@ main.cpp $(JSON_SRCS)
 
 clean:
 	rm -rf bin
