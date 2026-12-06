@@ -24,6 +24,8 @@ class AuthUI {
     this.switchPrompt = null;
     /** @type {HTMLButtonElement|null} */
     this.switchButton = null;
+    /** @type {HTMLButtonElement|null} */
+    this.googleButton = null;
   }
 
   initialize() {
@@ -109,14 +111,14 @@ class AuthUI {
 
     modal.appendChild(form);
 
-    const googleBtn = document.createElement('button');
-    googleBtn.type = 'button';
-    googleBtn.className = 'auth-btn auth-btn-google';
-    googleBtn.textContent = 'Sign in with Google';
-    googleBtn.addEventListener('click', () => {
+    this.googleButton = document.createElement('button');
+    this.googleButton.type = 'button';
+    this.googleButton.className = 'auth-btn auth-btn-google';
+    this.googleButton.textContent = 'Sign in with Google';
+    this.googleButton.addEventListener('click', () => {
       window.location.href = '/api/auth/google';
     });
-    modal.appendChild(googleBtn);
+    modal.appendChild(this.googleButton);
 
     const switchRow = document.createElement('div');
     switchRow.className = 'auth-switch';
@@ -161,6 +163,16 @@ class AuthUI {
       this.passwordInput.autocomplete = 'current-password';
     }
     this.errorElement.textContent = '';
+    if (window.location.protocol !== 'https:') {
+      this.usernameInput.disabled = true;
+      this.passwordInput.disabled = true;
+      this.submitButton.disabled = true;
+      this.switchButton.disabled = true;
+      this.googleButton.disabled = true;
+      this.errorElement.textContent =
+        'Account login is not supported over HTTP. Please use HTTPS (look for the security icon next to the web address [🔒 or similar]).';
+      return;
+    }
     this.flashInputs();
     this.usernameInput.focus();
   }
@@ -218,6 +230,11 @@ class AuthUI {
   }
 
   async refreshSession() {
+    if (window.location.protocol !== 'https:') {
+      this.email = null;
+      this.renderBar();
+      return;
+    }
     try {
       const res = await fetch('/api/session');
       if (res.ok) {

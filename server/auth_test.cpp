@@ -225,6 +225,28 @@ void testOAuthStartAndInvalidCallback() {
   std::filesystem::remove_all(kTestAuthDbDir);
 }
 
+void testRejectsHttpAuth() {
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+
+  assert(Auth::handleApiRequest(
+    db, config, false,
+    makeRequest("POST", "/api/login", R"({"email":"a@b.com","password":"pw"})"),
+    "/api/login",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 403);
+  assert(respBody.find("Authentication APIs require HTTPS.") != std::string::npos);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
 }  // namespace
 
 int main() {
@@ -232,6 +254,7 @@ int main() {
   testLoginSessionAndLogout();
   testValidationErrors();
   testOAuthStartAndInvalidCallback();
+  testRejectsHttpAuth();
   std::cout << "All auth tests passed!\n";
   return 0;
 }

@@ -177,6 +177,12 @@ bool AuthApiHandler::handle(
   setCookieOut.clear();
   redirectLocationOut.clear();
 
+  if (!this->isHttps_) {
+    statusOut = 403;
+    responseBodyOut = makeJsonError("Authentication APIs require HTTPS.");
+    return true;
+  }
+
   const std::string& method = request.method();
   if (decodedPath == "/api/register" && method == "POST") {
     return this->handleRegister(request.body(), statusOut, responseBodyOut);

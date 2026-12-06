@@ -94,10 +94,52 @@ class DevServer {
  private:
 
   bool checkLocalConfiguration() const {
-    const std::string configPath = "server/configuration/configuration.json";
-    std::ifstream input(configPath);
+    const std::string configurationPath = "server/configuration/configuration.json";
+    const std::string personalLocalPath = ".agents/rules/personal/local_server.json";
+    if (!std::filesystem::exists(personalLocalPath)) {
+      std::cout << "[devserver] Creating default " << personalLocalPath << "\n";
+      std::error_code ec;
+      std::filesystem::create_directories(".agents/rules/personal", ec);
+      json::JsonElement configurationTemplate(json::JsonObject{});
+      configurationTemplate["host"] = json::JsonElement("127.0.0.1");
+      configurationTemplate["httpPort"] = json::JsonElement(8080);
+      configurationTemplate["httpsPort"] = json::JsonElement(8443);
+      configurationTemplate["rootDir"] = json::JsonElement("games");
+      configurationTemplate["certificateFile"] = json::JsonElement("server/configuration/cert.pem");
+      configurationTemplate["privateKeyFile"] = json::JsonElement("server/configuration/key.pem");
+      configurationTemplate["verbose"] = json::JsonElement(false);
+      configurationTemplate["monitorProcess"] = json::JsonElement(false);
+      configurationTemplate["redirectHttpToHttps"] = json::JsonElement(false);
+      configurationTemplate["googleClientId"] = json::JsonElement(nullptr);
+      configurationTemplate["googleClientSecret"] = json::JsonElement(nullptr);
+      configurationTemplate["googleRedirectUri"] = json::JsonElement("https://localhost:8443/api/auth/google/callback");
+      configurationTemplate["mailgunApiKey"] = json::JsonElement(nullptr);
+      configurationTemplate["mailgunDomain"] = json::JsonElement("mg.milevi.org");
+      configurationTemplate["mailgunFrom"] = json::JsonElement("Games Portal <noreply@mg.milevi.org>");
+      configurationTemplate["publicBaseUrl"] = json::JsonElement("https://localhost:8443");
+      std::ofstream out(personalLocalPath);
+      if (out.is_open()) {
+        out << configurationTemplate.serialize(true) << "\n";
+      }
+    }
+    if (!std::filesystem::exists(configurationPath)) {
+      if (std::filesystem::exists(personalLocalPath)) {
+        std::cout << "[devserver] Copying " << personalLocalPath << " -> " << configurationPath << "\n";
+        std::error_code ec;
+        std::filesystem::create_directories("server/configuration", ec);
+        std::filesystem::copy_file(personalLocalPath, configurationPath, ec);
+        if (ec) {
+          std::cerr << "[devserver] Failed to copy " << personalLocalPath << ": " << ec.message() << "\n";
+          return false;
+        }
+      } else {
+        return true;
+      }
+    }
+
+    std::ifstream input(configurationPath);
     if (!input.is_open()) {
-      std::cerr << "[devserver] Missing " << configPath << "\n";
+      std::cerr << "[devserver] Missing " << configurationPath << "\n";
       return false;
     }
     std::ostringstream buf;
@@ -105,7 +147,7 @@ class DevServer {
     json::JsonElement parsed;
     std::string err;
     if (!json::JsonElement::parse(buf.str(), parsed, &err) || !parsed.isObject()) {
-      std::cerr << "[devserver] Invalid JSON in " << configPath << ": " << err << "\n";
+      std::cerr << "[devserver] Invalid JSON in " << configurationPath << ": " << err << "\n";
       return false;
     }
 

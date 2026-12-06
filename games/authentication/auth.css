@@ -31,6 +31,13 @@
   border-color: rgba(148, 163, 184, 0.6);
 }
 
+.auth-btn:disabled,
+.auth-input:disabled,
+.auth-switch-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .auth-btn-primary {
   background: #3b82f6;
   border-color: #3b82f6;
