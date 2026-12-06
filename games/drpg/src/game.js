@@ -2024,10 +2024,7 @@ export class DRPGGame {
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
-      const tr = Math.floor(obj.y / TILE_SIZE);
-      const tc = Math.floor(obj.x / TILE_SIZE);
       if (obj.kind === 'bookshelf' &&
-        this.map.tiles[tr] && this.map.tiles[tr][tc] && this.map.tiles[tr][tc].visible &&
         obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;

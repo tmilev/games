@@ -51,8 +51,7 @@ export function computeDamage(attacker, attackPower, defender, options = {}) {
   const isCrit = canCrit && Math.random() < attackStats.critChance;
 
   // attackPower = skill/swing power; attackStats.attack = gear + hero attack
-  const levelBonus = ((attacker.level || 1) - 1) * 6;
-  const raw = attackPower + attackStats.attack + levelBonus;
+  const raw = attackPower + attackStats.attack;
   const scaled = isCrit ? raw * critMultiplier : raw;
   const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
 

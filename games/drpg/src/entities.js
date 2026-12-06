@@ -170,9 +170,9 @@ export class Player extends Entity {
       this.xp -= this.xpToNext;
       this.level++;
       this.xpToNext = Math.floor(this.xpToNext * 1.45);
-      this.maxHp += 20;
+      this.maxHp += 10;
       this.hp = this.maxHp;
-      this.maxMp += 10;
+      this.maxMp += 5;
       this.mp = this.maxMp;
       leveledUp = true;
     }
@@ -186,9 +186,8 @@ export class Enemy extends Entity {
     super(x, y, config.radius);
     this.kind = kind;
     this.attackType = config.attackType;
-    const scale = 1 + (floor - 1) * 0.35;
-    this.maxHp = Math.floor(config.baseHp * scale);
-    this.damage = Math.floor(config.baseDamage * scale);
+    this.maxHp = config.baseHp;
+    this.damage = config.baseDamage;
     this.speed = config.speed;
     this.xpValue = config.xpValue;
     this.hp = this.maxHp;

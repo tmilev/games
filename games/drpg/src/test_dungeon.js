@@ -31,7 +31,7 @@ export function buildTestDungeon(map, player, enemies, loot) {
   map.torches = [];
   map.objects = [];
 
-  const r1 = new Room(50, 40, 10, 8);
+  const r1 = new Room(46, 38, 14, 10);
   const r2 = new Room(62, 40, 8, 8);
   const r3 = new Room(50, 50, 10, 6);
   map.carveRoom(r1);
@@ -48,6 +48,8 @@ export function buildTestDungeon(map, player, enemies, loot) {
 
   // Bookshelf, table, chairs, and a closed door between rooms
   map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+  map.placeTileObject(new TileObject('bookshelf', (r1.cx - 2) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 2]]));
+  map.placeTileObject(new TileObject('bookshelf', (r1.cx - 1) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 1]]));
   for (let dy = 1; dy <= 4; dy++) {
     map.tiles[r1.y - dy][r1.x + 3] = new Tile(0);
     map.tiles[r1.y - dy][r1.x] = new Tile(0);

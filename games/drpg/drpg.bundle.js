@@ -1850,9 +1850,9 @@ const modules = {
         this.xp -= this.xpToNext;
         this.level++;
         this.xpToNext = Math.floor(this.xpToNext * 1.45);
-        this.maxHp += 20;
+        this.maxHp += 10;
         this.hp = this.maxHp;
-        this.maxMp += 10;
+        this.maxMp += 5;
         this.mp = this.maxMp;
         leveledUp = true;
       }
@@ -1866,9 +1866,8 @@ const modules = {
       super(x, y, config.radius);
       this.kind = kind;
       this.attackType = config.attackType;
-      const scale = 1 + (floor - 1) * 0.35;
-      this.maxHp = Math.floor(config.baseHp * scale);
-      this.damage = Math.floor(config.baseDamage * scale);
+      this.maxHp = config.baseHp;
+      this.damage = config.baseDamage;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -1991,8 +1990,7 @@ const modules = {
     const isCrit = canCrit && Math.random() < attackStats.critChance;
   
     // attackPower = skill/swing power; attackStats.attack = gear + hero attack
-    const levelBonus = ((attacker.level || 1) - 1) * 6;
-    const raw = attackPower + attackStats.attack + levelBonus;
+    const raw = attackPower + attackStats.attack;
     const scaled = isCrit ? raw * critMultiplier : raw;
     const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
   
@@ -2698,7 +2696,7 @@ const modules = {
     map.torches = [];
     map.objects = [];
   
-    const r1 = new Room(50, 40, 10, 8);
+    const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
     const r3 = new Room(50, 50, 10, 6);
     map.carveRoom(r1);
@@ -2715,6 +2713,8 @@ const modules = {
   
     // Bookshelf, table, chairs, and a closed door between rooms
     map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+    map.placeTileObject(new TileObject('bookshelf', (r1.cx - 2) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 2]]));
+    map.placeTileObject(new TileObject('bookshelf', (r1.cx - 1) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 1]]));
     for (let dy = 1; dy <= 4; dy++) {
       map.tiles[r1.y - dy][r1.x + 3] = new Tile(0);
       map.tiles[r1.y - dy][r1.x] = new Tile(0);
@@ -4789,10 +4789,7 @@ const modules = {
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < this.map.objects.length; i++) {
         const obj = this.map.objects[i];
-        const tr = Math.floor(obj.y / TILE_SIZE);
-        const tc = Math.floor(obj.x / TILE_SIZE);
         if (obj.kind === 'bookshelf' &&
-          this.map.tiles[tr] && this.map.tiles[tr][tc] && this.map.tiles[tr][tc].visible &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
