@@ -385,23 +385,34 @@ bool AuthApiHandler::handleSession(
   int& statusOut,
   std::string& responseBodyOut
 ) {
+  bool googleEnabled =
+    !this->config_.googleClientId.empty() && !this->config_.googleClientSecret.empty();
   std::string token = extractSessionCookie(headers);
   if (token.empty()) {
+    json::JsonElement err(json::JsonObject{});
+    err["ok"] = json::JsonElement(false);
+    err["error"] = json::JsonElement("Not authenticated.");
+    err["googleAuthEnabled"] = json::JsonElement(googleEnabled);
     statusOut = 401;
-    responseBodyOut = makeJsonError("Not authenticated.");
+    responseBodyOut = err.serialize(false);
     return true;
   }
   std::vector<json::JsonElement> sessions = this->db_.find(
     database::QueryFind("sessions", "token", json::JsonElement(token), 1)
   );
   if (sessions.empty() || !sessions[0].contains("email")) {
+    json::JsonElement err(json::JsonObject{});
+    err["ok"] = json::JsonElement(false);
+    err["error"] = json::JsonElement("Invalid session.");
+    err["googleAuthEnabled"] = json::JsonElement(googleEnabled);
     statusOut = 401;
-    responseBodyOut = makeJsonError("Invalid session.");
+    responseBodyOut = err.serialize(false);
     return true;
   }
   json::JsonElement resp(json::JsonObject{});
   resp["ok"] = json::JsonElement(true);
   resp["email"] = json::JsonElement(sessions[0]["email"].asString());
+  resp["googleAuthEnabled"] = json::JsonElement(googleEnabled);
   statusOut = 200;
   responseBodyOut = resp.serialize(false);
   return true;

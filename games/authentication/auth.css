@@ -62,9 +62,13 @@
   width: 100%;
   margin-top: 12px;
   background: #ffffff;
-  color: #1e293b;
-  border-color: #cbd5e1;
-  font-weight: 600;
+  color: #1f1f1f;
+  border-color: #747775;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .auth-btn-google:hover {
