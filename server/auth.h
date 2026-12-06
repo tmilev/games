@@ -63,6 +63,9 @@ class AuthApiHandler {
     std::string& setCookieOut,
     std::string& redirectLocationOut
   );
+  bool exchangeGoogleCodeForToken(const std::string& code, std::string& accessTokenOut) const;
+  bool fetchGoogleUserEmail(const std::string& accessToken, std::string& emailOut) const;
+  void findOrCreateGoogleUser(const std::string& email);
 
   database::Database& db_;
   const ServerConfiguration& config_;

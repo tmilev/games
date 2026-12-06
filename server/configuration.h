@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 
+#include "json/json.h"
+
 struct ServerConfiguration {
   std::string host = "127.0.0.1";
   uint16_t httpPort = 8080;
@@ -32,6 +34,8 @@ struct ServerConfiguration {
   static void printUsage(const char* prog);
 
 private:
+  json::JsonElement toJson() const;
+  bool fromJson(const json::JsonElement& parsed);
   bool loadFromJsonFile(const std::string& path);
   bool writeDefaultJsonFile(const std::string& path) const;
 };

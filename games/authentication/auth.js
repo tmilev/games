@@ -64,6 +64,7 @@ class AuthUI {
     this.usernameInput = document.createElement('input');
     this.usernameInput.className = 'auth-input';
     this.usernameInput.type = 'email';
+    this.usernameInput.name = 'email';
     this.usernameInput.autocomplete = 'email';
     this.usernameInput.required = true;
     userField.appendChild(userLabel);
@@ -78,6 +79,7 @@ class AuthUI {
     this.passwordInput = document.createElement('input');
     this.passwordInput.className = 'auth-input';
     this.passwordInput.type = 'password';
+    this.passwordInput.name = 'password';
     this.passwordInput.autocomplete = 'current-password';
     this.passwordInput.required = true;
     passField.appendChild(passLabel);

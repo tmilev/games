@@ -100,6 +100,13 @@ bool ServerConfiguration::loadFromJsonFile(const std::string& path) {
     std::cerr << "Invalid JSON root in " << path << " (expected object)\n";
     return false;
   }
+  return this->fromJson(parsed);
+}
+
+bool ServerConfiguration::fromJson(const json::JsonElement& parsed) {
+  if (!parsed.isObject()) {
+    return false;
+  }
 
   if (parsed.contains("host") && parsed["host"].isString()) {
     this->host = parsed["host"].asString();
@@ -140,7 +147,7 @@ bool ServerConfiguration::loadFromJsonFile(const std::string& path) {
   return true;
 }
 
-bool ServerConfiguration::writeDefaultJsonFile(const std::string& path) const {
+json::JsonElement ServerConfiguration::toJson() const {
   json::JsonElement root(json::JsonObject{});
   root["host"] = json::JsonElement(this->host);
   root["httpPort"] = json::JsonElement(static_cast<int64_t>(this->httpPort));
@@ -151,8 +158,18 @@ bool ServerConfiguration::writeDefaultJsonFile(const std::string& path) const {
   root["verbose"] = json::JsonElement(this->verbose);
   root["monitorProcess"] = json::JsonElement(this->monitorProcess);
   root["redirectHttpToHttps"] = json::JsonElement(this->redirectHttpToHttps);
+  if (!this->googleClientId.empty()) {
+    root["googleClientId"] = json::JsonElement(this->googleClientId);
+  }
+  if (!this->googleClientSecret.empty()) {
+    root["googleClientSecret"] = json::JsonElement(this->googleClientSecret);
+  }
+  root["googleRedirectUri"] = json::JsonElement(this->googleRedirectUri);
+  return root;
+}
 
-  FileUtilities::writeStringToFileOrCrash(path, root.serialize(true) + "\n");
+bool ServerConfiguration::writeDefaultJsonFile(const std::string& path) const {
+  FileUtilities::writeStringToFileOrCrash(path, this->toJson().serialize(true) + "\n");
   return true;
 }
 
