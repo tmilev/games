@@ -261,7 +261,7 @@ class DevServer {
 class Deployer {
  public:
   int deploy() {
-    if (!this->loadConfig()) {
+    if (!this->loadConfig() || !this->checkRemoteConfiguration()) {
       return 1;
     }
     if (ProcessUtilities::runCommand({"git", "diff", "--quiet"}) != 0 ||
@@ -288,7 +288,7 @@ class Deployer {
   }
 
   int restart() {
-    if (!this->loadConfig()) {
+    if (!this->loadConfig() || !this->checkRemoteConfiguration()) {
       return 1;
     }
     std::string remoteCmd =
@@ -298,6 +298,114 @@ class Deployer {
   }
 
  private:
+  void mergeRemoteConfiguration(json::JsonElement& remoteJson) const {
+    const json::JsonObject& localObj = this->localProdConfig_.asObject();
+    for (auto it = localObj.begin(); it != localObj.end(); ++it) {
+      // Skip Deployer-only metadata fields; they are not 
+      // webserver configuration keys.
+      if (it->first == "host" || it->first == "remoteDir" ||
+          it->first == "service" || it->first == "domain") {
+        continue;
+      }
+      // Precedence: non-null local production_server.json values overwrite remote;
+      // null/missing local values preserve the existing remote configuration.
+      if (it->second != nullptr && !it->second->isNull()) {
+        remoteJson[it->first] = *it->second;
+      }
+    }
+    // `redirectHttpToHttps` must be true in production.
+    remoteJson["redirectHttpToHttps"] = json::JsonElement(true);
+  }
+
+  bool verifyRequiredSecrets(const json::JsonElement& remoteJson) const {
+    const std::vector<std::string> requiredSecrets = {
+      "mailgunApiKey",
+      "googleClientId",
+      "googleClientSecret",
+      "certificateFile",
+      "privateKeyFile"
+    };
+    for (size_t i = 0; i < requiredSecrets.size(); ++i) {
+      const std::string& key = requiredSecrets[i];
+      if (!remoteJson.contains(key) || !remoteJson[key].isString() ||
+          remoteJson[key].asString().empty()) {
+        std::cerr << "[devserver] Missing required secret '" << key
+                  << "' in merged remote configuration.\n";
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool writeRemoteConfiguration(
+    const std::string& cfgFile,
+    const json::JsonElement& remoteJson
+  ) const {
+    std::string writeCmd = "ssh " + this->host_ + " \"cat > " + cfgFile + "\"";
+    FILE* writePipe = popen(writeCmd.c_str(), "w");
+    if (writePipe == nullptr) {
+      std::cerr << "[devserver] Failed to open ssh pipe to update remote configuration.\n";
+      return false;
+    }
+    std::string serialized = remoteJson.serialize(true) + "\n";
+    fwrite(serialized.data(), 1, serialized.size(), writePipe);
+    if (pclose(writePipe) != 0) {
+      std::cerr << "[devserver] Failed to write remote " << cfgFile << "\n";
+      return false;
+    }
+    std::cout << "[devserver] Updated remote " << cfgFile << "\n";
+    return true;
+  }
+
+  bool readRemoteConfiguration(
+    const std::string& cfgFile,
+    json::JsonElement& remoteJsonOut
+  ) const {
+    std::string cmd = "ssh " + this->host_ + " \"cat " + cfgFile + "\"";
+    FILE* pipe = popen(cmd.c_str(), "r");
+    if (pipe == nullptr) {
+      std::cerr << "[devserver] Failed to run ssh cat for remote configuration.\n";
+      return false;
+    }
+    std::string remoteContent;
+    char buf[65536];
+    while (fgets(buf, sizeof(buf), pipe) != nullptr) {
+      remoteContent += buf;
+    }
+    int rc = pclose(pipe);
+    if (rc != 0 || remoteContent.empty()) {
+      std::cerr << "[devserver] Failed to read remote " << cfgFile << "\n";
+      return false;
+    }
+
+    std::string err;
+    if (!json::JsonElement::parse(remoteContent, remoteJsonOut, &err) ||
+        !remoteJsonOut.isObject()) {
+      std::cerr << "[devserver] Invalid JSON in remote " << cfgFile << ": " << err << "\n";
+      return false;
+    }
+    return true;
+  }
+
+  bool checkRemoteConfiguration() const {
+    std::string cfgFile = this->remoteDir_ + "/server/configuration/configuration.json";
+    json::JsonElement remoteJson;
+    if (!this->readRemoteConfiguration(cfgFile, remoteJson)) {
+      return false;
+    }
+
+    std::string originalSerialized = remoteJson.serialize(false);
+    this->mergeRemoteConfiguration(remoteJson);
+    if (!this->verifyRequiredSecrets(remoteJson)) {
+      return false;
+    }
+
+    if (remoteJson.serialize(false) != originalSerialized) {
+      return this->writeRemoteConfiguration(cfgFile, remoteJson);
+    }
+    return true;
+  }
+
   bool loadConfig() {
     std::ifstream input(".agents/rules/personal/production_server.json");
     if (!input.is_open()) {
@@ -309,30 +417,24 @@ class Deployer {
     json::JsonElement cfg;
     std::string err;
     if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
+        !cfg.isObject() ||
         !cfg.contains("host") || !cfg["host"].isString() ||
         !cfg.contains("remoteDir") || !cfg["remoteDir"].isString() ||
         !cfg.contains("service") || !cfg["service"].isString()) {
       std::cerr << "[devserver] Invalid production_server.json\n";
       return false;
     }
-    if (!cfg.contains("mailgunApiKey") || !cfg["mailgunApiKey"].isString() ||
-        cfg["mailgunApiKey"].asString().empty() ||
-        !cfg.contains("googleClientId") || !cfg["googleClientId"].isString() ||
-        cfg["googleClientId"].asString().empty() ||
-        !cfg.contains("googleClientSecret") || !cfg["googleClientSecret"].isString() ||
-        cfg["googleClientSecret"].asString().empty()) {
-      std::cerr << "[devserver] Refusing to deploy: mailgunApiKey, googleClientId, and googleClientSecret must be set in production_server.json\n";
-      return false;
-    }
     this->host_ = cfg["host"].asString();
     this->remoteDir_ = cfg["remoteDir"].asString();
     this->service_ = cfg["service"].asString();
+    this->localProdConfig_ = std::move(cfg);
     return true;
   }
 
   std::string host_;
   std::string remoteDir_;
   std::string service_;
+  json::JsonElement localProdConfig_;
 };
 
 int runSubcommand(const std::string& command) {
