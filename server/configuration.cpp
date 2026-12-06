@@ -156,6 +156,15 @@ bool ServerConfiguration::fromJson(const json::JsonElement& parsed) {
   if (parsed.contains("publicBaseUrl") && parsed["publicBaseUrl"].isString()) {
     this->publicBaseUrl = parsed["publicBaseUrl"].asString();
   }
+  if (parsed.contains("admins") && parsed["admins"].isArray()) {
+    this->admins.clear();
+    const json::JsonArray& arr = parsed["admins"].asArray();
+    for (size_t i = 0; i < arr.size(); ++i) {
+      if (arr[i] != nullptr && arr[i]->isString()) {
+        this->admins.insert(arr[i]->asString());
+      }
+    }
+  }
   return true;
 }
 
@@ -183,6 +192,11 @@ json::JsonElement ServerConfiguration::toJson() const {
   root["mailgunDomain"] = json::JsonElement(this->mailgunDomain);
   root["mailgunFrom"] = json::JsonElement(this->mailgunFrom);
   root["publicBaseUrl"] = json::JsonElement(this->publicBaseUrl);
+  json::JsonArray adminsArr;
+  for (auto it = this->admins.begin(); it != this->admins.end(); ++it) {
+    adminsArr.push_back(std::make_unique<json::JsonElement>(*it));
+  }
+  root["admins"] = json::JsonElement(std::move(adminsArr));
   return root;
 }
 

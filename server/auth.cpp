@@ -39,6 +39,13 @@ std::string base64Encode(const std::string& input) {
   return out;
 }
 
+std::string redactEmail(const std::string& email) {
+  if (email.size() <= 7) {
+    return "***";
+  }
+  return email.substr(0, 3) + "***" + email.substr(email.size() - 4);
+}
+
 std::string makeJsonError(const std::string& message) {
   json::JsonElement err(json::JsonObject{});
   err["ok"] = json::JsonElement(false);
@@ -195,6 +202,12 @@ bool AuthApiHandler::handle(
   }
   if (decodedPath == "/api/session" && method == "GET") {
     return this->handleSession(request.headers(), statusOut, responseBodyOut);
+  }
+  if (decodedPath == "/api/admin/users" && method == "GET") {
+    return this->handleAdminUsers(request.headers(), statusOut, responseBodyOut);
+  }
+  if (decodedPath == "/api/admin/backup" && method == "POST") {
+    return this->handleAdminBackup(request.headers(), statusOut, responseBodyOut);
   }
   if (decodedPath == "/api/activate" && method == "GET") {
     return this->handleActivate(
@@ -415,12 +428,81 @@ bool AuthApiHandler::handleSession(
   json::JsonElement resp(json::JsonObject{});
   resp["ok"] = json::JsonElement(true);
   resp["email"] = json::JsonElement(sessions[0]["email"].asString());
+  resp["isAdmin"] = json::JsonElement(this->isAdminEmail(sessions[0]["email"].asString()));
   resp["googleAuthEnabled"] = json::JsonElement(googleEnabled);
   resp["emailActivationEnabled"] = json::JsonElement(emailActivationEnabled);
   statusOut = 200;
   responseBodyOut = resp.serialize(false);
   return true;
+}
+
+bool AuthApiHandler::isAdminEmail(const std::string& email) const {
+  return this->config_.admins.find(email) != this->config_.admins.end();
+}
+
+std::string AuthApiHandler::authenticatedEmail(
+  const std::map<std::string, std::string>& headers
+) const {
+  std::string token = extractSessionCookie(headers);
+  if (token.empty()) {
+    return "";
   }
+  std::vector<json::JsonElement> sessions = this->db_.find(
+    database::QueryFind("sessions", "token", json::JsonElement(token), 1)
+  );
+  if (sessions.empty() || !sessions[0].contains("email") || !sessions[0]["email"].isString()) {
+    return "";
+  }
+  return sessions[0]["email"].asString();
+}
+
+bool AuthApiHandler::handleAdminUsers(
+  const std::map<std::string, std::string>& headers,
+  int& statusOut,
+  std::string& responseBodyOut
+) {
+  std::string email = this->authenticatedEmail(headers);
+  if (email.empty() || !this->isAdminEmail(email)) {
+    statusOut = 403;
+    responseBodyOut = makeJsonError("Admin privileges required.");
+    return true;
+  }
+
+  size_t totalCount = 0;
+  std::vector<std::string> emails = this->db_.listIndexedValues("users", "email", 100, &totalCount);
+  json::JsonArray usersArr;
+  for (size_t i = 0; i < emails.size(); ++i) {
+    json::JsonElement entry(json::JsonObject{});
+    entry["email"] = json::JsonElement(redactEmail(emails[i]));
+    usersArr.push_back(std::make_unique<json::JsonElement>(std::move(entry)));
+  }
+  json::JsonElement resp(json::JsonObject{});
+  resp["ok"] = json::JsonElement(true);
+  resp["totalCount"] = json::JsonElement(static_cast<int64_t>(totalCount));
+  resp["users"] = json::JsonElement(std::move(usersArr));
+  statusOut = 200;
+  responseBodyOut = resp.serialize(false);
+  return true;
+}
+
+bool AuthApiHandler::handleAdminBackup(
+  const std::map<std::string, std::string>& headers,
+  int& statusOut,
+  std::string& responseBodyOut
+) {
+  std::string email = this->authenticatedEmail(headers);
+  if (email.empty() || !this->isAdminEmail(email)) {
+    statusOut = 403;
+    responseBodyOut = makeJsonError("Admin privileges required.");
+    return true;
+  }
+  bool ok = this->db_.backup();
+  json::JsonElement resp(json::JsonObject{});
+  resp["ok"] = json::JsonElement(ok);
+  statusOut = ok ? 200 : 500;
+  responseBodyOut = resp.serialize(false);
+  return true;
+}
 
 bool AuthApiHandler::sendActivationEmail(
   const std::string& email,

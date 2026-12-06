@@ -85,6 +85,12 @@ class Database {
   );
 
   std::vector<json::JsonElement> find(const QueryFind& query) const;
+  std::vector<std::string> listIndexedValues(
+    const std::string& collection,
+    const std::string& field,
+    size_t limit = 0,
+    size_t* totalCountOut = nullptr
+  ) const;
 
   size_t update(
     const QueryFind& findQuery,
@@ -158,6 +164,7 @@ class Database {
   std::chrono::hours backupInterval_{48};
   mutable std::shared_mutex mutex_;
   std::unordered_map<std::string, CollectionState> collections_;
+  bool loaded_ = false;
   TimeUtilities::InterruptibleSleeper backupSleeper_;
   std::thread backupThread_;
 };

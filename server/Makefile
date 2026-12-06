@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../cpp
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../cpp -MMD -MP
 LDFLAGS ?= -pthread -lssl -lcrypto
 
 CPP_DIR = ../cpp
@@ -89,5 +89,8 @@ test: $(TARGET) $(TEST_AUTH_BIN) $(TEST_WEB_BIN)
 
 clean:
 	rm -rf $(BIN_DIR)
+
+DEPS = $(OBJS:.o=.d) $(BIN_DIR)/auth_test.d $(BIN_DIR)/http_server_test.d
+-include $(DEPS)
 
 .PHONY: all test clean

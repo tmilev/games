@@ -49,6 +49,18 @@ class AuthApiHandler {
     int& statusOut,
     std::string& responseBodyOut
   );
+  bool handleAdminUsers(
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
+  bool handleAdminBackup(
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
+  bool isAdminEmail(const std::string& email) const;
+  std::string authenticatedEmail(const std::map<std::string, std::string>& headers) const;
   bool handleGoogleAuth(
     int& statusOut,
     std::string& responseBodyOut,

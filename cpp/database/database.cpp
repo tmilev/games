@@ -134,9 +134,6 @@ bool Database::loadCollectionIndex(
   }
 
   CollectionState& state = this->collections_[collection];
-  state.forwardIndex.clear();
-  state.invertedIndex.clear();
-  state.cache.clear();
 
   const json::JsonObject& fields = parsed.asObject();
   for (auto fieldIt = fields.begin(); fieldIt != fields.end(); ++fieldIt) {
@@ -183,7 +180,13 @@ bool Database::writeCollectionIndex(
 
 bool Database::load(std::string* errorOut) {
   std::unique_lock<std::shared_mutex> lock(this->mutex_);
-  this->collections_.clear();
+  if (this->loaded_) {
+    if (errorOut != nullptr) {
+      *errorOut = "Database already loaded.";
+    }
+    return false;
+  }
+  this->loaded_ = true;
 
   std::error_code ec;
   if (!fs::exists(this->rootDir_, ec)) {
@@ -352,6 +355,42 @@ std::vector<std::string> Database::findMatchingIds(
     }
   }
   return ids;
+}
+
+std::vector<std::string> Database::listIndexedValues(
+  const std::string& collection,
+  const std::string& field,
+  size_t limit,
+  size_t* totalCountOut
+) const {
+  std::vector<std::string> values;
+  if (totalCountOut != nullptr) {
+    *totalCountOut = 0;
+  }
+  std::shared_lock<std::shared_mutex> lock(this->mutex_);
+  auto collIt = this->collections_.find(collection);
+  if (collIt == this->collections_.end()) {
+    return values;
+  }
+  auto fieldIt = collIt->second.forwardIndex.find(field);
+  if (fieldIt == collIt->second.forwardIndex.end()) {
+    return values;
+  }
+  if (totalCountOut != nullptr) {
+    *totalCountOut = fieldIt->second.size();
+  }
+  values.reserve(limit > 0 ? std::min(limit, fieldIt->second.size()) : fieldIt->second.size());
+  for (auto docIt = fieldIt->second.begin(); docIt != fieldIt->second.end(); ++docIt) {
+    if (limit > 0 && values.size() >= limit) {
+      break;
+    }
+    json::JsonElement val;
+    std::string err;
+    if (json::JsonElement::parse(docIt->second, val, &err) && val.isString()) {
+      values.push_back(val.asString());
+    }
+  }
+  return values;
 }
 
 std::vector<json::JsonElement> Database::find(const QueryFind& query) const {

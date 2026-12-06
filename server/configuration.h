@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_set>
 
 #include "json/json.h"
 
@@ -22,6 +23,7 @@ struct ServerConfiguration {
   std::string mailgunDomain = "milevi.org";
   std::string mailgunFrom = "Games Portal <noreply@milevi.org>";
   std::string publicBaseUrl = "https://localhost:8443";
+  std::unordered_set<std::string> admins;
 
   bool useTls() const {
     return !this->certificateFile.empty() && !this->privateKeyFile.empty() && this->httpsPort > 0;

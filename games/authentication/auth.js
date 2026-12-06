@@ -6,6 +6,8 @@ class AuthUI {
     this.isRegisterMode = false;
     /** @type {boolean} */
     this.emailActivationEnabled = true;
+    /** @type {boolean} */
+    this.isAdmin = false;
     /** @type {string|null} */
     this.email = null;
     /** @type {HTMLElement|null} */
@@ -237,6 +239,16 @@ class AuthUI {
       const userLabel = document.createElement('span');
       userLabel.className = 'auth-user';
       userLabel.textContent = this.email;
+      this.barElement.appendChild(userLabel);
+
+      if (this.isAdmin) {
+        const adminLink = document.createElement('a');
+        adminLink.href = '/admin/';
+        adminLink.className = 'auth-btn';
+        adminLink.textContent = 'Admin';
+        adminLink.style.textDecoration = 'none';
+        this.barElement.appendChild(adminLink);
+      }
 
       const logoutBtn = document.createElement('button');
       logoutBtn.type = 'button';
@@ -246,7 +258,6 @@ class AuthUI {
         this.handleLogout();
       });
 
-      this.barElement.appendChild(userLabel);
       this.barElement.appendChild(logoutBtn);
       return;
     }
@@ -276,8 +287,10 @@ class AuthUI {
       this.emailActivationEnabled = data.emailActivationEnabled !== false;
       if (res.ok) {
         this.email = data.email || null;
+        this.isAdmin = Boolean(data.isAdmin);
       } else {
         this.email = null;
+        this.isAdmin = false;
       }
     } catch (err) {
       this.email = null;

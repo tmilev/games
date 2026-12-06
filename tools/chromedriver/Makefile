@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp/json -I../../cpp/base64
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp/json -I../../cpp/base64 -MMD -MP
 
 JSON_DIR = ../../cpp/json
 JSON_SRCS = $(JSON_DIR)/json.cpp $(JSON_DIR)/json_parser.cpp $(JSON_DIR)/json_serialize.cpp
@@ -32,5 +32,8 @@ $(BIN_DIR)/base64.o: $(BASE64_DIR)/base64.cpp $(BASE64_DIR)/base64.h | $(BIN_DIR
 
 clean:
 	rm -rf $(BIN_DIR) screenshot.png
+
+DEPS = $(OBJS:.o=.d)
+-include $(DEPS)
 
 .PHONY: all clean
