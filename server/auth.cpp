@@ -185,59 +185,59 @@ bool AuthApiHandler::handleRegister(
   int& statusOut,
   std::string& responseBodyOut
 ) {
-    json::JsonElement req;
-    std::string parseErr;
-    if (!json::JsonElement::parse(body, req, &parseErr) || !req.isObject()) {
-      statusOut = 400;
-      responseBodyOut = makeJsonError("Invalid JSON body.");
-      return true;
-    }
-    if (!req.contains("email") || !req["email"].isString() ||
-        !req.contains("password") || !req["password"].isString()) {
-      statusOut = 400;
-      responseBodyOut = makeJsonError("Missing email or password.");
-      return true;
-    }
-    const std::string& email = req["email"].asString();
-    const std::string& password = req["password"].asString();
-    if (email.empty() || password.empty()) {
-      statusOut = 400;
-      responseBodyOut = makeJsonError("Email and password must not be empty.");
-      return true;
-    }
-
-    std::vector<json::JsonElement> existing = this->db_.find(
-      database::QueryFind("users", "email", json::JsonElement(email), 1)
-    );
-    if (!existing.empty()) {
-      statusOut = 409;
-      responseBodyOut = makeJsonError("Email already exists.");
-      return true;
-    }
-
-    std::string salt = generateRandomHex(kSaltBytes);
-    std::string hash = hashPassword(password, salt);
-    json::JsonElement userDoc(json::JsonObject{});
-    userDoc["email"] = json::JsonElement(email);
-    if (req.contains("nickname") && req["nickname"].isString() && !req["nickname"].asString().empty()) {
-      userDoc["nickname"] = json::JsonElement(req["nickname"].asString());
-    }
-    userDoc["salt"] = json::JsonElement(salt);
-    userDoc["passwordHash"] = json::JsonElement(hash);
-
-    std::string dbErr;
-    if (!this->db_.insert("users", userDoc, &dbErr)) {
-      statusOut = 500;
-      responseBodyOut = makeJsonError("Failed to create user.");
-      return true;
-    }
-
-    json::JsonElement resp(json::JsonObject{});
-    resp["ok"] = json::JsonElement(true);
-    resp["email"] = json::JsonElement(email);
-    statusOut = 201;
-    responseBodyOut = resp.serialize(false);
+  json::JsonElement req;
+  std::string parseErr;
+  if (!json::JsonElement::parse(body, req, &parseErr) || !req.isObject()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Invalid JSON body.");
     return true;
+  }
+  if (!req.contains("email") || !req["email"].isString() ||
+      !req.contains("password") || !req["password"].isString()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Missing email or password.");
+    return true;
+  }
+  const std::string& email = req["email"].asString();
+  const std::string& password = req["password"].asString();
+  if (email.empty() || password.empty()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Email and password must not be empty.");
+    return true;
+  }
+
+  std::vector<json::JsonElement> existing = this->db_.find(
+    database::QueryFind("users", "email", json::JsonElement(email), 1)
+  );
+  if (!existing.empty()) {
+    statusOut = 409;
+    responseBodyOut = makeJsonError("Email already exists.");
+    return true;
+  }
+
+  std::string salt = generateRandomHex(kSaltBytes);
+  std::string hash = hashPassword(password, salt);
+  json::JsonElement userDoc(json::JsonObject{});
+  userDoc["email"] = json::JsonElement(email);
+  if (req.contains("nickname") && req["nickname"].isString() && !req["nickname"].asString().empty()) {
+    userDoc["nickname"] = json::JsonElement(req["nickname"].asString());
+  }
+  userDoc["salt"] = json::JsonElement(salt);
+  userDoc["passwordHash"] = json::JsonElement(hash);
+
+  std::string dbErr;
+  if (!this->db_.insert("users", userDoc, &dbErr)) {
+    statusOut = 500;
+    responseBodyOut = makeJsonError("Failed to create user.");
+    return true;
+  }
+
+  json::JsonElement resp(json::JsonObject{});
+  resp["ok"] = json::JsonElement(true);
+  resp["email"] = json::JsonElement(email);
+  statusOut = 201;
+  responseBodyOut = resp.serialize(false);
+  return true;
   }
 
 bool AuthApiHandler::handleLogin(
@@ -246,61 +246,61 @@ bool AuthApiHandler::handleLogin(
   std::string& responseBodyOut,
   std::string& setCookieOut
 ) {
-    json::JsonElement req;
-    std::string parseErr;
-    if (!json::JsonElement::parse(body, req, &parseErr) || !req.isObject()) {
-      statusOut = 400;
-      responseBodyOut = makeJsonError("Invalid JSON body.");
-      return true;
-    }
-    if (!req.contains("email") || !req["email"].isString() ||
-        !req.contains("password") || !req["password"].isString()) {
-      statusOut = 400;
-      responseBodyOut = makeJsonError("Missing email or password.");
-      return true;
-    }
-    const std::string& email = req["email"].asString();
-    const std::string& password = req["password"].asString();
-
-    std::vector<json::JsonElement> found = this->db_.find(
-      database::QueryFind("users", "email", json::JsonElement(email), 1)
-    );
-    if (found.empty() || !found[0].contains("salt") || !found[0].contains("passwordHash")) {
-      statusOut = 401;
-      responseBodyOut = makeJsonError("Invalid email or password.");
-      return true;
-    }
-
-    const std::string& salt = found[0]["salt"].asString();
-    const std::string& expectedHash = found[0]["passwordHash"].asString();
-    if (!verifyPassword(password, salt, expectedHash)) {
-      statusOut = 401;
-      responseBodyOut = makeJsonError("Invalid email or password.");
-      return true;
-    }
-
-    std::string token = generateRandomHex(kSessionTokenBytes);
-    json::JsonElement sessionDoc(json::JsonObject{});
-    sessionDoc["token"] = json::JsonElement(token);
-    sessionDoc["email"] = json::JsonElement(email);
-
-    std::string dbErr;
-    if (!this->db_.insert("sessions", sessionDoc, &dbErr)) {
-      statusOut = 500;
-      responseBodyOut = makeJsonError("Failed to create session.");
-      return true;
-    }
-
-    setCookieOut = "session=" + token + "; HttpOnly; SameSite=Lax; Path=/";
-    if (this->isHttps_) {
-      setCookieOut += "; Secure";
-    }
-    json::JsonElement resp(json::JsonObject{});
-    resp["ok"] = json::JsonElement(true);
-    resp["email"] = json::JsonElement(email);
-    statusOut = 200;
-    responseBodyOut = resp.serialize(false);
+  json::JsonElement req;
+  std::string parseErr;
+  if (!json::JsonElement::parse(body, req, &parseErr) || !req.isObject()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Invalid JSON body.");
     return true;
+  }
+  if (!req.contains("email") || !req["email"].isString() ||
+      !req.contains("password") || !req["password"].isString()) {
+    statusOut = 400;
+    responseBodyOut = makeJsonError("Missing email or password.");
+    return true;
+  }
+  const std::string& email = req["email"].asString();
+  const std::string& password = req["password"].asString();
+
+  std::vector<json::JsonElement> found = this->db_.find(
+    database::QueryFind("users", "email", json::JsonElement(email), 1)
+  );
+  if (found.empty() || !found[0].contains("salt") || !found[0].contains("passwordHash")) {
+    statusOut = 401;
+    responseBodyOut = makeJsonError("Invalid email or password.");
+    return true;
+  }
+
+  const std::string& salt = found[0]["salt"].asString();
+  const std::string& expectedHash = found[0]["passwordHash"].asString();
+  if (!verifyPassword(password, salt, expectedHash)) {
+    statusOut = 401;
+    responseBodyOut = makeJsonError("Invalid email or password.");
+    return true;
+  }
+
+  std::string token = generateRandomHex(kSessionTokenBytes);
+  json::JsonElement sessionDoc(json::JsonObject{});
+  sessionDoc["token"] = json::JsonElement(token);
+  sessionDoc["email"] = json::JsonElement(email);
+
+  std::string dbErr;
+  if (!this->db_.insert("sessions", sessionDoc, &dbErr)) {
+    statusOut = 500;
+    responseBodyOut = makeJsonError("Failed to create session.");
+    return true;
+  }
+
+  setCookieOut = "session=" + token + "; HttpOnly; SameSite=Lax; Path=/";
+  if (this->isHttps_) {
+    setCookieOut += "; Secure";
+  }
+  json::JsonElement resp(json::JsonObject{});
+  resp["ok"] = json::JsonElement(true);
+  resp["email"] = json::JsonElement(email);
+  statusOut = 200;
+  responseBodyOut = resp.serialize(false);
+  return true;
 }
 
 bool AuthApiHandler::handleLogout(
@@ -311,11 +311,11 @@ bool AuthApiHandler::handleLogout(
 ) {
   std::string token = extractSessionCookie(headers);
   if (!token.empty()) {
-    this->db_.remove(database::QueryFind("sessions", "token", json::JsonElement(token)));
+  this->db_.remove(database::QueryFind("sessions", "token", json::JsonElement(token)));
   }
   setCookieOut = "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
   if (this->isHttps_) {
-    setCookieOut += "; Secure";
+  setCookieOut += "; Secure";
   }
   json::JsonElement resp(json::JsonObject{});
   resp["ok"] = json::JsonElement(true);
@@ -329,26 +329,26 @@ bool AuthApiHandler::handleSession(
   int& statusOut,
   std::string& responseBodyOut
 ) {
-    std::string token = extractSessionCookie(headers);
-    if (token.empty()) {
-      statusOut = 401;
-      responseBodyOut = makeJsonError("Not authenticated.");
-      return true;
-    }
-    std::vector<json::JsonElement> sessions = this->db_.find(
-      database::QueryFind("sessions", "token", json::JsonElement(token), 1)
-    );
-    if (sessions.empty() || !sessions[0].contains("email")) {
-      statusOut = 401;
-      responseBodyOut = makeJsonError("Invalid session.");
-      return true;
-    }
-    json::JsonElement resp(json::JsonObject{});
-    resp["ok"] = json::JsonElement(true);
-    resp["email"] = json::JsonElement(sessions[0]["email"].asString());
-    statusOut = 200;
-    responseBodyOut = resp.serialize(false);
+  std::string token = extractSessionCookie(headers);
+  if (token.empty()) {
+    statusOut = 401;
+    responseBodyOut = makeJsonError("Not authenticated.");
     return true;
+  }
+  std::vector<json::JsonElement> sessions = this->db_.find(
+    database::QueryFind("sessions", "token", json::JsonElement(token), 1)
+  );
+  if (sessions.empty() || !sessions[0].contains("email")) {
+    statusOut = 401;
+    responseBodyOut = makeJsonError("Invalid session.");
+    return true;
+  }
+  json::JsonElement resp(json::JsonObject{});
+  resp["ok"] = json::JsonElement(true);
+  resp["email"] = json::JsonElement(sessions[0]["email"].asString());
+  statusOut = 200;
+  responseBodyOut = resp.serialize(false);
+  return true;
   }
 
 bool AuthApiHandler::handleGoogleAuth(
@@ -357,26 +357,26 @@ bool AuthApiHandler::handleGoogleAuth(
   std::string& setCookieOut,
   std::string& redirectLocationOut
 ) {
-    if (this->config_.googleClientId.empty() || this->config_.googleClientSecret.empty()) {
-      statusOut = 500;
-      responseBodyOut = makeJsonError("Google OAuth is not configured.");
-      return true;
-    }
-    std::string state = generateRandomHex(16);
-    setCookieOut = "oauth_state=" + state + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=600";
-    if (this->isHttps_) {
-      setCookieOut += "; Secure";
-    }
-    redirectLocationOut =
-      "https://accounts.google.com/o/oauth2/v2/auth"
-      "?client_id=" + urlEncode(this->config_.googleClientId) +
-      "&redirect_uri=" + urlEncode(this->config_.googleRedirectUri) +
-      "&response_type=code"
-      "&scope=" + urlEncode("openid email profile") +
-      "&state=" + urlEncode(state);
-    statusOut = 302;
-    responseBodyOut.clear();
-    return true;
+  if (this->config_.googleClientId.empty() || this->config_.googleClientSecret.empty()) {
+  statusOut = 500;
+  responseBodyOut = makeJsonError("Google OAuth is not configured.");
+  return true;
+  }
+  std::string state = generateRandomHex(16);
+  setCookieOut = "oauth_state=" + state + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=600";
+  if (this->isHttps_) {
+  setCookieOut += "; Secure";
+  }
+  redirectLocationOut =
+  "https://accounts.google.com/o/oauth2/v2/auth"
+  "?client_id=" + urlEncode(this->config_.googleClientId) +
+  "&redirect_uri=" + urlEncode(this->config_.googleRedirectUri) +
+  "&response_type=code"
+  "&scope=" + urlEncode("openid email profile") +
+  "&state=" + urlEncode(state);
+  statusOut = 302;
+  responseBodyOut.clear();
+  return true;
 }
 
 bool AuthApiHandler::handleGoogleCallback(
@@ -432,20 +432,20 @@ bool AuthApiHandler::handleGoogleCallback(
   }
   
   json::JsonElement tokenJson;
-    std::string parseErr;
-    if (!json::JsonElement::parse(tokenRespBody, tokenJson, &parseErr) ||
-        !tokenJson.contains("access_token") ||
-        !tokenJson["access_token"].isString()) {
-      statusOut = 502;
-      responseBodyOut = makeJsonError("Invalid token response from Google.");
-      return true;
-    }
+  std::string parseErr;
+  if (!json::JsonElement::parse(tokenRespBody, tokenJson, &parseErr) ||
+      !tokenJson.contains("access_token") ||
+      !tokenJson["access_token"].isString()) {
+    statusOut = 502;
+    responseBodyOut = makeJsonError("Invalid token response from Google.");
+    return true;
+  }
 
-    int userStatus = 0;
-    std::string userRespBody;
-    std::map<std::string, std::string> userHeaders = {
-      {"Authorization", "Bearer " + tokenJson["access_token"].asString()}
-    };
+  int userStatus = 0;
+  std::string userRespBody;
+  std::map<std::string, std::string> userHeaders = {
+    {"Authorization", "Bearer " + tokenJson["access_token"].asString()}
+  };
     if (!HttpsClient::request(
           "openidconnect.googleapis.com",
           "443",
