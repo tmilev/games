@@ -1,4 +1,4 @@
-SUBDIRS = server tools/chromedriver tools/bundler tools/devserver
+SUBDIRS = server tools/chromedriver tools/bundler tools/devserver games/drpg
 TEST_DIRS = server cpp/json cpp/database games/drpg
 
 all:

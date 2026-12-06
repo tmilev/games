@@ -48,6 +48,10 @@ export function buildTestDungeon(map, player, enemies, loot) {
 
   // Bookshelf, table, chairs, and a closed door between rooms
   map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+  for (let dy = 1; dy <= 4; dy++) {
+    map.tiles[r1.y - dy][r1.x + 3] = new Tile(0);
+    map.tiles[r1.y - dy][r1.x] = new Tile(0);
+  }
   map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
   map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
   map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));

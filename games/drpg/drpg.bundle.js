@@ -2715,6 +2715,10 @@ const modules = {
   
     // Bookshelf, table, chairs, and a closed door between rooms
     map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+    for (let dy = 1; dy <= 4; dy++) {
+      map.tiles[r1.y - dy][r1.x + 3] = new Tile(0);
+      map.tiles[r1.y - dy][r1.x] = new Tile(0);
+    }
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
@@ -4494,11 +4498,15 @@ const modules = {
         const ry2 = lep.y + rh / 2;
         const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
       const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+      const tr = Math.floor(obj.y / TILE_SIZE);
+      const tc = Math.floor(obj.x / TILE_SIZE);
+      const isBookshelf = obj.kind === 'bookshelf';
+      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY) {
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
-        if (!skipClosedDoorY && y1 > centerY) {
+        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
           this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         }
         if (!skipClosedDoorX && x1 > centerX) {
@@ -4538,8 +4546,12 @@ const modules = {
   
       const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
       const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+      const tr = Math.floor(obj.y / TILE_SIZE);
+      const tc = Math.floor(obj.x / TILE_SIZE);
+      const isBookshelf = obj.kind === 'bookshelf';
+      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY) {
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4567,7 +4579,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorY && y1 > centerY) {
+      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -4777,7 +4789,10 @@ const modules = {
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < this.map.objects.length; i++) {
         const obj = this.map.objects[i];
+        const tr = Math.floor(obj.y / TILE_SIZE);
+        const tc = Math.floor(obj.x / TILE_SIZE);
         if (obj.kind === 'bookshelf' &&
+          this.map.tiles[tr] && this.map.tiles[tr][tc] && this.map.tiles[tr][tc].visible &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
