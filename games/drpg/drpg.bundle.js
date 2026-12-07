@@ -1912,6 +1912,8 @@ const modules = {
       this.attackType = config.attackType;
       this.maxHp = config.baseHp;
       this.damage = config.baseDamage;
+      this.aggro = false;
+      this.facing = Math.random() < 0.5 ? 1 : -1;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -3456,8 +3458,8 @@ const modules = {
       const dmg = 22;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
-        const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
-        if (dist <= 68) {
+        const distance = Math.hypot(e.x - this.player.x, e.y - this.player.y);
+        if (distance <= 68) {
           const hit = computeDamage(this.player, dmg, e);
           this.damageEnemy(e, i, hit.damage);
         }
@@ -3753,15 +3755,15 @@ const modules = {
       } else if (p.moveTarget) {
         const dx = p.moveTarget.x - p.x;
         const dy = p.moveTarget.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 6) {
+        const distance = Math.hypot(dx, dy);
+        if (distance < 6) {
           p.moveTarget = null;
         } else {
           const prevX = p.x;
           const prevY = p.y;
           p.isMoving = true;
           p.moveAngle = Math.atan2(dy, dx);
-          p.moveWithCollision((dx / dist) * p.speed * dt, (dy / dist) * p.speed * dt, this.map);
+          p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.map);
           p.facing = dx >= 0 ? 1 : -1;
   
           const moved = Math.hypot(p.x - prevX, p.y - prevY);
@@ -3852,37 +3854,38 @@ const modules = {
   
         const dx = p.x - e.x;
         const dy = p.y - e.y;
-        const dist = Math.hypot(dx, dy);
+        const distance = Math.hypot(dx, dy);
         const speedMult = e.chillTimer > 0 ? 0.45 : 1;
+        e.aggro = distance < 320;
   
         e.isMoving = false;
         if (e.attackType === 'ranged') {
-          if (dist < 320 && dist > e.attackRange) {
+          if (distance < 320 && distance > e.attackRange) {
             e.isMoving = true;
             e.walkTimer += dt * 10 * speedMult;
-            e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
+            e.moveWithCollision((dx / distance) * e.speed * speedMult * dt, (dy / distance) * e.speed * speedMult * dt, this.map);
             e.facing = dx >= 0 ? 1 : -1;
-          } else if (dist <= e.attackRange && dist > 0 && e.attackCooldown <= 0) {
+          } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
             e.facing = dx >= 0 ? 1 : -1;
             e.attackCooldown = 1.4;
             e.attackAnimTimer = 0.22;
             const proj = new Projectile(
               e.x,
               e.y,
-              (dx / dist) * e.projectileSpeed,
-              (dy / dist) * e.projectileSpeed,
+              (dx / distance) * e.projectileSpeed,
+              (dy / distance) * e.projectileSpeed,
               e.damage,
               e.projectileColor
             );
             proj.fromEnemy = true;
             this.projectiles.push(proj);
           }
-        } else if (dist < 320 && dist > e.radius + p.radius + 4) {
+        } else if (distance < 320 && distance > e.radius + p.radius + 4) {
           e.isMoving = true;
           e.walkTimer += dt * 10 * speedMult;
-          e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
+          e.moveWithCollision((dx / distance) * e.speed * speedMult * dt, (dy / distance) * e.speed * speedMult * dt, this.map);
           e.facing = dx >= 0 ? 1 : -1;
-        } else if (dist <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
+        } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
           const hit = computeDamage(e, e.damage, p, { canCrit: false });
           p.hp -= hit.damage;
           p.hitFlash = 0.16;
@@ -4114,21 +4117,21 @@ const modules = {
         sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
       }
   
-      let dist = 0;
+      let distance = 0;
       let side = 0;
-      while (dist < maxDist) {
+      while (distance < maxDist) {
         if (sideDistX < sideDistY) {
-          dist = sideDistX;
+          distance = sideDistX;
           sideDistX += deltaDistX;
           mapCol += stepX;
           side = 0;
         } else {
-          dist = sideDistY;
+          distance = sideDistY;
           sideDistY += deltaDistY;
           mapRow += stepY;
           side = 1;
         }
-        if (dist >= maxDist) {
+        if (distance >= maxDist) {
           break;
         }
         const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
@@ -4147,7 +4150,7 @@ const modules = {
             return {
               x: startX + dx * tHit,
               y: startY + dy * tHit,
-              dist: tHit,
+              distance: tHit,
               nx: 0,
               ny: 0,
               hit: true
@@ -4155,9 +4158,9 @@ const modules = {
           }
         } else if (this.map.blocksLight(mapRow, mapCol)) {
           return {
-            x: startX + dx * dist,
-            y: startY + dy * dist,
-            dist: dist,
+            x: startX + dx * distance,
+            y: startY + dy * distance,
+            distance: distance,
             nx: side === 0 ? -stepX : 0,
             ny: side === 1 ? -stepY : 0,
             hit: true
@@ -4175,7 +4178,7 @@ const modules = {
               return {
                 x: startX + dx * tHit,
                 y: startY + dy * tHit,
-                dist: tHit,
+                distance: tHit,
                 nx: 0,
                 ny: 0,
                 hit: true
@@ -4188,7 +4191,7 @@ const modules = {
       return {
         x: startX + dx * maxDist,
         y: startY + dy * maxDist,
-        dist: maxDist,
+        distance: maxDist,
         nx: 0,
         ny: 0,
         hit: false
@@ -4886,6 +4889,12 @@ const modules = {
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
         ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+        if (e.aggro) {
+          ctx.font = 'bold 14px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#facc15';
+          ctx.fillText('!', e.x, e.y - size / 2 - 14);
+        }
       }
   
       ctx.font = 'bold 13px system-ui, sans-serif';

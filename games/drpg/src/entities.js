@@ -188,6 +188,8 @@ export class Enemy extends Entity {
     this.attackType = config.attackType;
     this.maxHp = config.baseHp;
     this.damage = config.baseDamage;
+    this.aggro = false;
+    this.facing = Math.random() < 0.5 ? 1 : -1;
     this.speed = config.speed;
     this.xpValue = config.xpValue;
     this.hp = this.maxHp;
