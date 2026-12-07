@@ -1036,6 +1036,9 @@ export class DRPGGame {
       const distance = Math.hypot(dx, dy);
       const speedMult = e.chillTimer > 0 ? 0.45 : 1;
       e.aggro = distance < 320;
+      if (e.aggro) {
+        e.facingAngle = Math.atan2(dy, dx);
+      }
 
       e.isMoving = false;
       if (e.attackType === 'ranged') {
@@ -1733,13 +1736,13 @@ export class DRPGGame {
       const rx2 = lep.x + rw / 2;
       const ry2 = lep.y + rh / 2;
       const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-    const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-    const tr = Math.floor(obj.y / TILE_SIZE);
-    const tc = Math.floor(obj.x / TILE_SIZE);
-    const isBookshelf = obj.kind === 'bookshelf';
-    const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+      const tr = Math.floor(obj.y / TILE_SIZE);
+      const tc = Math.floor(obj.x / TILE_SIZE);
+      const isBookshelf = obj.kind === 'bookshelf';
+      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
 
-    if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       }
       if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
@@ -1905,7 +1908,7 @@ export class DRPGGame {
         eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
         sway = Math.sin(e.walkTimer) * 0.08;
       }
-      const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+      const eAngle = e.facingAngle;
       const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
       this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
     }

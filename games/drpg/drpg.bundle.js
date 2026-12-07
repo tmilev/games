@@ -1914,6 +1914,7 @@ const modules = {
       this.damage = config.baseDamage;
       this.aggro = false;
       this.facing = Math.random() < 0.5 ? 1 : -1;
+      this.facingAngle = Math.random() * Math.PI * 2;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -3857,6 +3858,9 @@ const modules = {
         const distance = Math.hypot(dx, dy);
         const speedMult = e.chillTimer > 0 ? 0.45 : 1;
         e.aggro = distance < 320;
+        if (e.aggro) {
+          e.facingAngle = Math.atan2(dy, dx);
+        }
   
         e.isMoving = false;
         if (e.attackType === 'ranged') {
@@ -4726,7 +4730,7 @@ const modules = {
           eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
           sway = Math.sin(e.walkTimer) * 0.08;
         }
-        const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+        const eAngle = e.facingAngle;
         const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
         this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
