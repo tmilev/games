@@ -21,14 +21,21 @@ class AssetEditor {
     this.zoom = 16;
     this.showGrid = true;
     this.tool = 'pencil';
+    this.brushSize = 1;
     this.color = '#f59e0b';
     this.fileName = 'untitled.png';
     this.isDrawing = false;
     this.undoStack = [];
     this.redoStack = [];
 
-    this.workCanvas = document.createElement('canvas');
-    this.workCtx = this.workCanvas.getContext('2d');
+    this.layers = [];
+    this.activeLayerIndex = 0;
+    this.cropStart = null;
+    this.cropCurrent = null;
+    this.lassoPoints = [];
+    this.lassoSelection = null; // { canvas, x, y, w, h, offsetX, offsetY }
+    this.isDraggingLasso = false;
+    this.lassoDragStart = null;
 
     this.initPalette();
     this.bindEvents();
@@ -66,14 +73,108 @@ class AssetEditor {
     }
   }
 
+  get activeLayer() {
+    return this.layers[this.activeLayerIndex];
+  }
+
+  get workCanvas() {
+    return this.activeLayer ? this.activeLayer.canvas : null;
+  }
+
+  get workCtx() {
+    return this.activeLayer ? this.activeLayer.ctx : null;
+  }
+
+  createLayer(name, w, h, opacity = 1, visible = true) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    return {
+      name,
+      canvas,
+      ctx: canvas.getContext('2d'),
+      opacity,
+      visible
+    };
+  }
+
+  addLayer() {
+    const layer = this.createLayer(`Layer ${this.layers.length + 1}`, this.width, this.height);
+    this.layers.push(layer);
+    this.activeLayerIndex = this.layers.length - 1;
+    this.renderLayersList();
+    this.render();
+    this.saveToLocalStorage();
+  }
+
+  deleteActiveLayer() {
+    if (this.layers.length <= 1) {
+      return;
+    }
+    this.layers.splice(this.activeLayerIndex, 1);
+    this.activeLayerIndex = Math.max(0, Math.min(this.activeLayerIndex, this.layers.length - 1));
+    this.renderLayersList();
+    this.render();
+    this.saveToLocalStorage();
+  }
+
+  renderLayersList() {
+    const list = document.getElementById('layersList');
+    const opacityInput = document.getElementById('layerOpacityInput');
+    const opacityValue = document.getElementById('layerOpacityValue');
+    if (!list) {
+      return;
+    }
+    list.textContent = '';
+
+    for (let i = this.layers.length - 1; i >= 0; i--) {
+      const layer = this.layers[i];
+      const item = document.createElement('div');
+      item.className = 'layer-item' + (i === this.activeLayerIndex ? ' active' : '');
+
+      const visCheck = document.createElement('input');
+      visCheck.type = 'checkbox';
+      visCheck.checked = layer.visible;
+      visCheck.addEventListener('click', (e) => {
+        e.stopPropagation();
+        layer.visible = visCheck.checked;
+        this.render();
+        this.saveToLocalStorage();
+      });
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'layer-name';
+      nameSpan.textContent = layer.name;
+
+      const opBadge = document.createElement('span');
+      opBadge.className = 'layer-opacity-badge mono';
+      opBadge.textContent = `${Math.round(layer.opacity * 100)}%`;
+
+      item.addEventListener('click', () => {
+        this.activeLayerIndex = i;
+        this.renderLayersList();
+      });
+
+      item.appendChild(visCheck);
+      item.appendChild(nameSpan);
+      item.appendChild(opBadge);
+      list.appendChild(item);
+    }
+
+    if (this.activeLayer && opacityInput && opacityValue) {
+      const pct = Math.round(this.activeLayer.opacity * 100);
+      opacityInput.value = pct;
+      opacityValue.textContent = `${pct}%`;
+    }
+  }
+
   resetCanvas(w, h, name) {
     this.width = w;
     this.height = h;
     this.fileName = name;
     this.zoom = Math.max(4, Math.min(24, Math.floor(512 / Math.max(w, h))));
-    this.workCanvas.width = w;
-    this.workCanvas.height = h;
-    this.workCtx.clearRect(0, 0, w, h);
+    this.layers = [this.createLayer('Layer 1', w, h)];
+    this.activeLayerIndex = 0;
     this.previewCanvas.width = w;
     this.previewCanvas.height = h;
     this.editorCanvas.width = w * this.zoom;
@@ -81,6 +182,7 @@ class AssetEditor {
     this.undoStack = [];
     this.redoStack = [];
     this.updateStatus();
+    this.renderLayersList();
     this.render();
   }
 
@@ -143,11 +245,12 @@ class AssetEditor {
       return;
     }
     const activeTool = toolOverride || this.tool;
+    const offset = Math.floor(this.brushSize / 2);
     if (activeTool === 'pencil') {
       this.workCtx.fillStyle = this.color;
-      this.workCtx.fillRect(x, y, 1, 1);
+      this.workCtx.fillRect(x - offset, y - offset, this.brushSize, this.brushSize);
     } else if (activeTool === 'eraser') {
-      this.workCtx.clearRect(x, y, 1, 1);
+      this.workCtx.clearRect(x - offset, y - offset, this.brushSize, this.brushSize);
     } else if (activeTool === 'eyedropper') {
       const data = this.workCtx.getImageData(x, y, 1, 1).data;
       if (data[3] > 0) {
@@ -214,16 +317,124 @@ class AssetEditor {
   }
 
   resizeCanvas(targetW, targetH) {
-    const temp = document.createElement('canvas');
-    temp.width = this.width;
-    temp.height = this.height;
-    temp.getContext('2d').drawImage(this.workCanvas, 0, 0);
-
     const isDownscale = targetW < this.width || targetH < this.height;
-    this.resetCanvas(targetW, targetH, this.fileName);
-    this.workCtx.imageSmoothingEnabled = isDownscale;
-    this.workCtx.drawImage(temp, 0, 0, targetW, targetH);
-    this.workCtx.imageSmoothingEnabled = false;
+    const oldLayers = this.layers;
+    this.width = targetW;
+    this.height = targetH;
+    this.zoom = Math.max(4, Math.min(24, Math.floor(512 / Math.max(targetW, targetH))));
+    this.previewCanvas.width = targetW;
+    this.previewCanvas.height = targetH;
+    this.editorCanvas.width = targetW * this.zoom;
+    this.editorCanvas.height = targetH * this.zoom;
+
+    this.layers = oldLayers.map((old) => {
+      const next = this.createLayer(old.name, targetW, targetH, old.opacity, old.visible);
+      next.ctx.imageSmoothingEnabled = isDownscale;
+      next.ctx.drawImage(old.canvas, 0, 0, targetW, targetH);
+      next.ctx.imageSmoothingEnabled = false;
+      return next;
+    });
+
+    this.updateStatus();
+    this.renderLayersList();
+    this.render();
+    this.saveToLocalStorage();
+  }
+
+  commitLassoSelection() {
+    if (!this.lassoSelection) {
+      return;
+    }
+    this.workCtx.drawImage(this.lassoSelection.canvas, this.lassoSelection.x, this.lassoSelection.y);
+    this.lassoSelection = null;
+    this.render();
+    this.saveToLocalStorage();
+  }
+
+  extractLassoSelection() {
+    if (this.lassoPoints.length < 3) {
+      this.lassoPoints = [];
+      this.render();
+      return;
+    }
+    let minX = this.width;
+    let minY = this.height;
+    let maxX = 0;
+    let maxY = 0;
+    for (let i = 0; i < this.lassoPoints.length; i++) {
+      const p = this.lassoPoints[i];
+      if (p.x < minX) { minX = p.x; }
+      if (p.y < minY) { minY = p.y; }
+      if (p.x > maxX) { maxX = p.x; }
+      if (p.y > maxY) { maxY = p.y; }
+    }
+    const w = maxX - minX + 1;
+    const h = maxY - minY + 1;
+    if (w < 1 || h < 1) {
+      this.lassoPoints = [];
+      this.render();
+      return;
+    }
+
+    this.pushUndo();
+    const selCanvas = document.createElement('canvas');
+    selCanvas.width = w;
+    selCanvas.height = h;
+    const selCtx = selCanvas.getContext('2d');
+
+    // Clip to polygon and copy pixels from active layer
+    selCtx.save();
+    selCtx.beginPath();
+    selCtx.moveTo(this.lassoPoints[0].x - minX + 0.5, this.lassoPoints[0].y - minY + 0.5);
+    for (let i = 1; i < this.lassoPoints.length; i++) {
+      selCtx.lineTo(this.lassoPoints[i].x - minX + 0.5, this.lassoPoints[i].y - minY + 0.5);
+    }
+    selCtx.closePath();
+    selCtx.clip();
+    selCtx.drawImage(this.workCanvas, minX, minY, w, h, 0, 0, w, h);
+    selCtx.restore();
+
+    // Erase selected region from active layer
+    this.workCtx.save();
+    this.workCtx.beginPath();
+    this.workCtx.moveTo(this.lassoPoints[0].x + 0.5, this.lassoPoints[0].y + 0.5);
+    for (let i = 1; i < this.lassoPoints.length; i++) {
+      this.workCtx.lineTo(this.lassoPoints[i].x + 0.5, this.lassoPoints[i].y + 0.5);
+    }
+    this.workCtx.closePath();
+    this.workCtx.clip();
+    this.workCtx.clearRect(minX, minY, w, h);
+    this.workCtx.restore();
+
+    this.lassoSelection = { canvas: selCanvas, x: minX, y: minY, w, h };
+    this.lassoPoints = [];
+    this.render();
+  }
+
+  cropToRect(rx, ry, rw, rh) {
+    if (rw < 1 || rh < 1) {
+      return;
+    }
+    const oldLayers = this.layers;
+    this.width = rw;
+    this.height = rh;
+    this.zoom = Math.max(4, Math.min(24, Math.floor(512 / Math.max(rw, rh))));
+    this.previewCanvas.width = rw;
+    this.previewCanvas.height = rh;
+    this.editorCanvas.width = rw * this.zoom;
+    this.editorCanvas.height = rh * this.zoom;
+
+    document.getElementById('widthInput').value = rw;
+    document.getElementById('heightInput').value = rh;
+
+    this.layers = oldLayers.map((old) => {
+      const next = this.createLayer(old.name, rw, rh, old.opacity, old.visible);
+      next.ctx.drawImage(old.canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+      return next;
+    });
+
+    this.updateStatus();
+    this.renderLayersList();
     this.render();
     this.saveToLocalStorage();
   }
@@ -295,9 +506,22 @@ class AssetEditor {
   }
 
   downloadPng() {
+    const out = document.createElement('canvas');
+    out.width = this.width;
+    out.height = this.height;
+    const outCtx = out.getContext('2d');
+    for (let i = 0; i < this.layers.length; i++) {
+      const layer = this.layers[i];
+      if (!layer.visible) {
+        continue;
+      }
+      outCtx.globalAlpha = layer.opacity;
+      outCtx.drawImage(layer.canvas, 0, 0);
+    }
+    outCtx.globalAlpha = 1;
     const link = document.createElement('a');
     link.download = this.fileName;
-    link.href = this.workCanvas.toDataURL('image/png');
+    link.href = out.toDataURL('image/png');
     link.click();
   }
 
@@ -317,7 +541,19 @@ class AssetEditor {
     }
 
     this.ctx.imageSmoothingEnabled = false;
-    this.ctx.drawImage(this.workCanvas, 0, 0, w, h);
+    this.previewCtx.clearRect(0, 0, this.width, this.height);
+    for (let i = 0; i < this.layers.length; i++) {
+      const layer = this.layers[i];
+      if (!layer.visible) {
+        continue;
+      }
+      this.ctx.globalAlpha = layer.opacity;
+      this.ctx.drawImage(layer.canvas, 0, 0, w, h);
+      this.previewCtx.globalAlpha = layer.opacity;
+      this.previewCtx.drawImage(layer.canvas, 0, 0);
+    }
+    this.ctx.globalAlpha = 1;
+    this.previewCtx.globalAlpha = 1;
 
     if (this.showGrid && this.zoom >= 6) {
       this.ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
@@ -334,8 +570,45 @@ class AssetEditor {
       this.ctx.stroke();
     }
 
-    this.previewCtx.clearRect(0, 0, this.width, this.height);
-    this.previewCtx.drawImage(this.workCanvas, 0, 0);
+    if (this.cropStart && this.cropCurrent) {
+      const cx = Math.min(this.cropStart.x, this.cropCurrent.x);
+      const cy = Math.min(this.cropStart.y, this.cropCurrent.y);
+      const cw = Math.abs(this.cropCurrent.x - this.cropStart.x) + 1;
+      const ch = Math.abs(this.cropCurrent.y - this.cropStart.y) + 1;
+      this.ctx.save();
+      this.ctx.strokeStyle = '#38bdf8';
+      this.ctx.lineWidth = 2;
+      this.ctx.setLineDash([4, 4]);
+      this.ctx.strokeRect(cx * this.zoom + 1, cy * this.zoom + 1, cw * this.zoom - 2, ch * this.zoom - 2);
+      this.ctx.restore();
+    }
+
+    if (this.lassoPoints.length > 1) {
+      this.ctx.save();
+      this.ctx.strokeStyle = '#facc15';
+      this.ctx.lineWidth = 2;
+      this.ctx.setLineDash([4, 4]);
+      this.ctx.beginPath();
+      this.ctx.moveTo((this.lassoPoints[0].x + 0.5) * this.zoom, (this.lassoPoints[0].y + 0.5) * this.zoom);
+      for (let i = 1; i < this.lassoPoints.length; i++) {
+        this.ctx.lineTo((this.lassoPoints[i].x + 0.5) * this.zoom, (this.lassoPoints[i].y + 0.5) * this.zoom);
+      }
+      this.ctx.closePath();
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    if (this.lassoSelection) {
+      const sel = this.lassoSelection;
+      this.ctx.save();
+      this.ctx.imageSmoothingEnabled = false;
+      this.ctx.drawImage(sel.canvas, sel.x * this.zoom, sel.y * this.zoom, sel.w * this.zoom, sel.h * this.zoom);
+      this.ctx.strokeStyle = '#38bdf8';
+      this.ctx.lineWidth = 2;
+      this.ctx.setLineDash([4, 4]);
+      this.ctx.strokeRect(sel.x * this.zoom + 1, sel.y * this.zoom + 1, sel.w * this.zoom - 2, sel.h * this.zoom - 2);
+      this.ctx.restore();
+    }
   }
 
   bindEvents() {
@@ -349,6 +622,25 @@ class AssetEditor {
         this.setTool(toolButtons[i].dataset.tool);
       });
     }
+
+    document.getElementById('brushSizeInput').addEventListener('input', (e) => {
+      this.brushSize = parseInt(e.target.value, 10) || 1;
+      document.getElementById('brushSizeValue').textContent = `${this.brushSize}px`;
+    });
+
+    document.getElementById('addLayerBtn').addEventListener('click', () => this.addLayer());
+    document.getElementById('deleteLayerBtn').addEventListener('click', () => this.deleteActiveLayer());
+    document.getElementById('layerOpacityInput').addEventListener('input', (e) => {
+      if (!this.activeLayer) {
+        return;
+      }
+      const pct = parseInt(e.target.value, 10);
+      this.activeLayer.opacity = pct / 100;
+      document.getElementById('layerOpacityValue').textContent = `${pct}%`;
+      this.renderLayersList();
+      this.render();
+      this.saveToLocalStorage();
+    });
 
     document.getElementById('undoBtn').addEventListener('click', () => this.undo());
     document.getElementById('redoBtn').addEventListener('click', () => this.redo());
@@ -401,12 +693,52 @@ class AssetEditor {
         this.paintAt(x, y, 'eyedropper');
         return;
       }
+      if (this.tool === 'lasso') {
+        if (this.lassoSelection) {
+          const sel = this.lassoSelection;
+          if (x >= sel.x && x < sel.x + sel.w && y >= sel.y && y < sel.y + sel.h) {
+            this.isDraggingLasso = true;
+            this.lassoDragStart = { x: x - sel.x, y: y - sel.y };
+            return;
+          }
+          this.commitLassoSelection();
+        }
+        this.lassoPoints = [{ x, y }];
+        this.render();
+        return;
+      }
+      if (this.tool === 'crop') {
+        this.cropStart = { x, y };
+        this.cropCurrent = { x, y };
+        this.render();
+        return;
+      }
       this.pushUndo();
       this.isDrawing = true;
       this.paintAt(x, y);
     });
 
     window.addEventListener('mousemove', (e) => {
+      if (this.tool === 'lasso') {
+        const { x, y } = this.getPixelCoords(e);
+        if (this.isDraggingLasso && this.lassoSelection) {
+          this.lassoSelection.x = x - this.lassoDragStart.x;
+          this.lassoSelection.y = y - this.lassoDragStart.y;
+          this.render();
+          return;
+        }
+        if (this.lassoPoints.length > 0) {
+          this.lassoPoints.push({ x, y });
+          this.render();
+          return;
+        }
+      }
+      if (this.tool === 'crop' && this.cropStart) {
+        const { x, y } = this.getPixelCoords(e);
+        this.cropCurrent = { x, y };
+        this.render();
+        return;
+      }
       if (!this.isDrawing || this.tool === 'fill' || this.tool === 'eyedropper') {
         return;
       }
@@ -415,6 +747,27 @@ class AssetEditor {
     });
 
     window.addEventListener('mouseup', () => {
+      if (this.tool === 'lasso') {
+        if (this.isDraggingLasso) {
+          this.isDraggingLasso = false;
+          this.render();
+          return;
+        }
+        if (this.lassoPoints.length > 0) {
+          this.extractLassoSelection();
+          return;
+        }
+      }
+      if (this.tool === 'crop' && this.cropStart && this.cropCurrent) {
+        const cx = Math.min(this.cropStart.x, this.cropCurrent.x);
+        const cy = Math.min(this.cropStart.y, this.cropCurrent.y);
+        const cw = Math.abs(this.cropCurrent.x - this.cropStart.x) + 1;
+        const ch = Math.abs(this.cropCurrent.y - this.cropStart.y) + 1;
+        this.cropStart = null;
+        this.cropCurrent = null;
+        this.cropToRect(cx, cy, cw, ch);
+        return;
+      }
       if (this.isDrawing) {
         this.isDrawing = false;
         this.saveToLocalStorage();

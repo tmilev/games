@@ -37,6 +37,12 @@
         <button class="tool-btn" data-tool="eraser" title="Eraser (E)">Eraser</button>
         <button class="tool-btn" data-tool="fill" title="Fill (G)">Fill</button>
         <button class="tool-btn" data-tool="eyedropper" title="Eyedropper (I)">Pick</button>
+        <button class="tool-btn" data-tool="crop" title="Crop (C)">Crop</button>
+        <button class="tool-btn" data-tool="lasso" title="Lasso Select (L)">Lasso</button>
+      </div>
+      <div class="layer-opacity-row">
+        <label for="brushSizeInput" class="mono">Brush Size: <span id="brushSizeValue">1px</span></label>
+        <input type="range" id="brushSizeInput" min="1" max="16" value="1">
       </div>
 
       <div class="section-title">Actions</div>
@@ -53,6 +59,17 @@
         <span id="colorHex" class="mono">#f59e0b</span>
       </div>
       <div id="palette" class="palette"></div>
+
+      <div class="section-title">Layers</div>
+      <div class="tool-grid">
+        <button id="addLayerBtn" class="btn">+ Layer</button>
+        <button id="deleteLayerBtn" class="btn">Delete</button>
+      </div>
+      <div class="layer-opacity-row">
+        <label for="layerOpacityInput" class="mono">Opacity: <span id="layerOpacityValue">100%</span></label>
+        <input type="range" id="layerOpacityInput" min="0" max="100" value="100">
+      </div>
+      <div id="layersList" class="layers-list"></div>
 
       <div class="section-title">Preview (1:1)</div>
       <div class="preview-box">
