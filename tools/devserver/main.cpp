@@ -301,34 +301,34 @@ class Deployer {
 
  private:
   void mergeRemoteConfiguration(json::JsonElement& remoteJson) const {
-    const json::JsonObject& localObj = this->localProdConfig_.asObject();
-    for (auto it = localObj.begin(); it != localObj.end(); ++it) {
-      // Skip Deployer-only metadata fields; they are not 
-      // webserver configuration keys.
-      if (it->first == "host" || it->first == "remoteDir" ||
-          it->first == "service" || it->first == "domain") {
-        continue;
-      }
-      // Precedence: non-null local production_server.json values overwrite remote;
+    const std::string kRemoteConfigurationKey = "remoteConfigurationJson";
+    if (!this->localProdConfig_.contains(kRemoteConfigurationKey) ||
+        !this->localProdConfig_[kRemoteConfigurationKey].isObject()) {
+      return;
+    }
+    const json::JsonObject& remoteConfigurationObject =
+      this->localProdConfig_[kRemoteConfigurationKey].asObject();
+    for (auto it = remoteConfigurationObject.begin(); it != remoteConfigurationObject.end(); ++it) {
+      // Precedence: non-null local remoteConfigurationJson values overwrite remote;
       // null/missing local values preserve the existing remote configuration.
       if (it->second != nullptr && !it->second->isNull()) {
         remoteJson[it->first] = *it->second;
       }
     }
-    // `redirectHttpToHttps` must be true in production.
     remoteJson["redirectHttpToHttps"] = json::JsonElement(true);
   }
 
-  bool verifyRequiredSecrets(const json::JsonElement& remoteJson) const {
-    const std::vector<std::string> requiredSecrets = {
+  bool verifyRequiredKeys(const json::JsonElement& remoteJson) const {
+    const std::vector<std::string> requiredKeys = {
+      "host",
       "mailgunApiKey",
       "googleClientId",
       "googleClientSecret",
       "certificateFile",
       "privateKeyFile"
     };
-    for (size_t i = 0; i < requiredSecrets.size(); ++i) {
-      const std::string& key = requiredSecrets[i];
+    for (size_t i = 0; i < requiredKeys.size(); ++i) {
+      const std::string& key = requiredKeys[i];
       if (!remoteJson.contains(key) || !remoteJson[key].isString() ||
           remoteJson[key].asString().empty()) {
         std::cerr << "[devserver] Missing required secret '" << key
@@ -399,7 +399,7 @@ class Deployer {
 
     std::string originalSerialized = remoteJson.serialize(false);
     this->mergeRemoteConfiguration(remoteJson);
-    if (!this->verifyRequiredSecrets(remoteJson)) {
+    if (!this->verifyRequiredKeys(remoteJson)) {
       return false;
     }
 
