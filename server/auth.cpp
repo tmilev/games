@@ -488,8 +488,16 @@ bool AuthApiHandler::handleAdminUsers(
   std::vector<std::string> emails = this->db_.listIndexedValues("users", "email", 100, &totalCount);
   json::JsonArray usersArr;
   for (size_t i = 0; i < emails.size(); ++i) {
+    int64_t bytesUsed = 0;
+    std::vector<json::JsonElement> userDocs = this->db_.find(
+      database::QueryFind("users", "email", json::JsonElement(emails[i]), 1)
+    );
+    if (!userDocs.empty() && userDocs[0].contains("bytesUsed") && userDocs[0]["bytesUsed"].isNumber()) {
+      bytesUsed = userDocs[0]["bytesUsed"].asInt();
+    }
     json::JsonElement entry(json::JsonObject{});
     entry["email"] = json::JsonElement(redactEmail(emails[i]));
+    entry["bytesUsed"] = json::JsonElement(bytesUsed);
     usersArr.push_back(std::make_unique<json::JsonElement>(std::move(entry)));
   }
   json::JsonElement resp(json::JsonObject{});

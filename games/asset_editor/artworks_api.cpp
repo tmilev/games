@@ -82,6 +82,20 @@ bool ArtworksApiHandler::handleSaveArtwork(
     return true;
   }
 
+  const int64_t kMaxBytesPerUser = 32LL * 1024 * 1024;
+  std::vector<json::JsonElement> users = db.find(
+    database::QueryFind("users", "id", json::JsonElement(userId), 1)
+  );
+  int64_t currentBytesUsed = 0;
+  if (!users.empty() && users[0].contains("bytesUsed") && users[0]["bytesUsed"].isNumber()) {
+    currentBytesUsed = users[0]["bytesUsed"].asInt();
+  }
+  if (currentBytesUsed + static_cast<int64_t>(dataUrl.size()) > kMaxBytesPerUser) {
+    statusOut = 413;
+    responseBodyOut = makeJsonError("Artwork storage quota (32 MB) exceeded.");
+    return true;
+  }
+
   json::JsonElement doc(json::JsonObject{});
   doc["userId"] = json::JsonElement(userId);
   doc["name"] = json::JsonElement(name);
@@ -101,14 +115,7 @@ bool ArtworksApiHandler::handleSaveArtwork(
     return true;
   }
 
-  std::vector<json::JsonElement> users = db.find(
-    database::QueryFind("users", "id", json::JsonElement(userId), 1)
-  );
   if (!users.empty()) {
-    int64_t currentBytesUsed = 0;
-    if (users[0].contains("bytesUsed") && users[0]["bytesUsed"].isNumber()) {
-      currentBytesUsed = users[0]["bytesUsed"].asInt();
-    }
     int64_t newBytesUsed = currentBytesUsed + static_cast<int64_t>(dataUrl.size());
     db.update(
       database::QueryFind("users", "id", json::JsonElement(userId), 1),

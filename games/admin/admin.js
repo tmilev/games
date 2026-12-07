@@ -47,12 +47,22 @@ class AdminPage {
     }
   }
 
+  formatBytes(bytes) {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
   renderUsersTable(users) {
     this.contentEl.textContent = '';
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    const columns = ['Email'];
+    const columns = ['Email', 'Data Used'];
     for (let i = 0; i < columns.length; ++i) {
       const th = document.createElement('th');
       th.textContent = columns[i];
@@ -69,6 +79,10 @@ class AdminPage {
       const tdEmail = document.createElement('td');
       tdEmail.textContent = u.email || '';
       tr.appendChild(tdEmail);
+
+      const tdBytes = document.createElement('td');
+      tdBytes.textContent = this.formatBytes(u.bytesUsed || 0);
+      tr.appendChild(tdBytes);
 
       tbody.appendChild(tr);
     }
