@@ -134,12 +134,69 @@ void testSaveListAndBytesUsed() {
   std::filesystem::remove_all(kTestArtworksDbDir);
 }
 
+void testQuotaExceeded() {
+  std::filesystem::remove_all(kTestArtworksDbDir);
+  database::Database db(kTestArtworksDbDir);
+  ArtworksApiHandler handler;
+  initTestDb(db, handler);
+  db.setMaxBytesPerUserForTesting(40);
+
+  std::string err;
+  json::JsonElement user1(json::JsonObject{});
+  user1["email"] = json::JsonElement("quota@example.com");
+  assert(db.insert("users", user1, &err));
+  std::vector<json::JsonElement> u1Docs = db.find(
+    database::QueryFind("users", "email", json::JsonElement("quota@example.com"), 1)
+  );
+  assert(u1Docs.size() == 1);
+  std::string user1Id = u1Docs[0]["id"].asString();
+
+  ApiContext context{ db, user1Id };
+  int status = 0;
+  std::string body;
+
+  // 41+ bytes exceeds the 40-byte testing limit
+  Request tooBig = makeRequest(
+    "POST",
+    "/api/artworks",
+    "{\"name\":\"big.png\",\"dataUrl\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==\"}"
+  );
+  assert(handler.handleRequest(tooBig, "/api/artworks", context, status, body));
+  assert(status == 413);
+
+  std::filesystem::remove_all(kTestArtworksDbDir);
+}
+
+void testMaxBytesPerFileExceeded() {
+  std::filesystem::remove_all(kTestArtworksDbDir);
+  database::Database db(kTestArtworksDbDir);
+  ArtworksApiHandler handler;
+  initTestDb(db, handler);
+  db.setMaxBytesPerFileForTesting(30);
+
+  ApiContext context{ db, "user-1" };
+  int status = 0;
+  std::string body;
+
+  Request tooBigFile = makeRequest(
+    "POST",
+    "/api/artworks",
+    "{\"name\":\"bigfile.png\",\"dataUrl\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==\"}"
+  );
+  assert(handler.handleRequest(tooBigFile, "/api/artworks", context, status, body));
+  assert(status == 400);
+
+  std::filesystem::remove_all(kTestArtworksDbDir);
+}
+
 }  // namespace
 
 int main() {
   testUnauthenticatedRejected();
   testValidationErrors();
   testSaveListAndBytesUsed();
+  testQuotaExceeded();
+  testMaxBytesPerFileExceeded();
   std::cout << "All artworks API tests passed!\n";
   return 0;
 }

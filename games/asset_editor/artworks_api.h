@@ -31,6 +31,13 @@ private:
     int& statusOut,
     std::string& responseBodyOut
   );
+  bool handleDeleteArtwork(
+    const std::string& userId,
+    const std::string& body,
+    database::Database& db,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
 };
 
 #endif

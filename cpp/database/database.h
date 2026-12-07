@@ -58,6 +58,12 @@ class Database {
 
   bool load(std::string* errorOut = nullptr);
   bool backup() const;
+  int64_t maxBytesPerUser() const { return this->maxBytesPerUser_; }
+  // For testing only.
+  void setMaxBytesPerUserForTesting(int64_t maxBytes) { this->maxBytesPerUser_ = maxBytes; }
+  int64_t maxBytesPerFile() const { return this->maxBytesPerFile_; }
+  // For testing only.
+  void setMaxBytesPerFileForTesting(int64_t maxBytes) { this->maxBytesPerFile_ = maxBytes; }
   // Starts a background thread that periodically calls `backup()`
   // every `interval` (default: 48 hours).
   //
@@ -165,6 +171,8 @@ class Database {
   mutable std::shared_mutex mutex_;
   std::unordered_map<std::string, CollectionState> collections_;
   bool loaded_ = false;
+  int64_t maxBytesPerUser_ = 32LL * 1024 * 1024;
+  int64_t maxBytesPerFile_ = 16LL * 1024 * 1024;
   TimeUtilities::InterruptibleSleeper backupSleeper_;
   std::thread backupThread_;
 };
