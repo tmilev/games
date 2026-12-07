@@ -1358,6 +1358,89 @@ const modules = {
       }
     }
   
+    /**
+     * Bounded Breadth-First Search pathfinding within a square of radius maxRadiusTiles around start.
+     * @param {number} startX
+     * @param {number} startY
+     * @param {number} goalX
+     * @param {number} goalY
+     * @param {number} [maxRadiusTiles=8]
+     * @returns {Array<{x: number, y: number}>}
+     */
+    findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
+      const sr = Math.floor(startY / TILE_SIZE);
+      const sc = Math.floor(startX / TILE_SIZE);
+      const gr = Math.floor(goalY / TILE_SIZE);
+      const gc = Math.floor(goalX / TILE_SIZE);
+  
+      if (Math.abs(gr - sr) > maxRadiusTiles || Math.abs(gc - sc) > maxRadiusTiles) {
+        return [];
+      }
+      if (sr === gr && sc === gc) {
+        return [];
+      }
+  
+      const minR = Math.max(0, sr - maxRadiusTiles);
+      const maxR = Math.min(this.rows - 1, sr + maxRadiusTiles);
+      const minC = Math.max(0, sc - maxRadiusTiles);
+      const maxC = Math.min(this.cols - 1, sc + maxRadiusTiles);
+  
+      const key = (r, c) => r * this.cols + c;
+      const startKey = key(sr, sc);
+      const goalKey = key(gr, gc);
+      const parent = new Map();
+      parent.set(startKey, -1);
+      const queue = [[sr, sc]];
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  
+      let found = false;
+      for (let head = 0; head < queue.length; head++) {
+        const [r, c] = queue[head];
+        if (r === gr && c === gc) {
+          found = true;
+          break;
+        }
+        for (let d = 0; d < 4; d++) {
+          const nr = r + dirs[d][0];
+          const nc = c + dirs[d][1];
+          if (nr < minR || nr > maxR || nc < minC || nc > maxC) {
+            continue;
+          }
+          const nKey = key(nr, nc);
+          if (parent.has(nKey)) {
+            continue;
+          }
+          const tile = this.tiles[nr][nc];
+          if (!tile || tile.type !== 0) {
+            continue;
+          }
+          if (nKey !== goalKey && tile.occupied) {
+            continue;
+          }
+          parent.set(nKey, key(r, c));
+          queue.push([nr, nc]);
+        }
+      }
+  
+      if (!found) {
+        return [];
+      }
+  
+      const waypoints = [];
+      let cur = goalKey;
+      while (cur !== -1 && cur !== startKey) {
+        const r = Math.floor(cur / this.cols);
+        const c = cur % this.cols;
+        waypoints.push({
+          x: c * TILE_SIZE + TILE_SIZE / 2,
+          y: r * TILE_SIZE + TILE_SIZE / 2
+        });
+        cur = parent.get(cur);
+      }
+      waypoints.reverse();
+      return waypoints;
+    }
+  
     generateTown() {
       const plaza = new Room(50, 37, 20, 16);
       this.carveRoom(plaza);
@@ -1915,6 +1998,8 @@ const modules = {
       this.aggro = false;
       this.facing = Math.random() < 0.5 ? 1 : -1;
       this.facingAngle = Math.random() * Math.PI * 2;
+      this.path = [];
+      this.pathTimer = Math.random() * 0.45;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -3705,6 +3790,109 @@ const modules = {
       });
     }
   
+    updateOneEnemy(e, dt) {
+      const p = this.player;
+      if (e.hitFlash > 0) {
+        e.hitFlash -= dt;
+      }
+      if (e.chillTimer > 0) {
+        e.chillTimer -= dt;
+      }
+      if (e.attackCooldown > 0) {
+        e.attackCooldown -= dt;
+      }
+      if (e.attackAnimTimer > 0) {
+        e.attackAnimTimer -= dt;
+      }
+  
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const distance = Math.hypot(dx, dy);
+      const speedMult = e.chillTimer > 0 ? 0.45 : 1;
+      e.aggro = distance < 320;
+      if (e.aggro) {
+        e.facingAngle = Math.atan2(dy, dx);
+      }
+  
+      e.isMoving = false;
+      e.pathTimer -= dt;
+      if (e.aggro && e.pathTimer <= 0) {
+        e.pathTimer = 0.45;
+        e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
+      } else if (!e.aggro) {
+        e.path = [];
+      }
+  
+      let moveDx = dx;
+      let moveDy = dy;
+      let moveDist = distance;
+      if (e.path.length > 0) {
+        const wp = e.path[0];
+        const wdx = wp.x - e.x;
+        const wdy = wp.y - e.y;
+        const wdist = Math.hypot(wdx, wdy);
+        if (wdist < 10) {
+          e.path.shift();
+          if (e.path.length > 0) {
+            moveDx = e.path[0].x - e.x;
+            moveDy = e.path[0].y - e.y;
+            moveDist = Math.hypot(moveDx, moveDy);
+          }
+        } else {
+          moveDx = wdx;
+          moveDy = wdy;
+          moveDist = wdist;
+        }
+      }
+  
+      if (e.attackType === 'ranged') {
+        if (distance < 320 && distance > e.attackRange && moveDist > 0) {
+          e.isMoving = true;
+          e.walkTimer += dt * 10 * speedMult;
+          e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
+          e.facing = moveDx >= 0 ? 1 : -1;
+        } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
+          e.facing = dx >= 0 ? 1 : -1;
+          e.attackCooldown = 1.4;
+          e.attackAnimTimer = 0.22;
+          const proj = new Projectile(
+            e.x,
+            e.y,
+            (dx / distance) * e.projectileSpeed,
+            (dy / distance) * e.projectileSpeed,
+            e.damage,
+            e.projectileColor
+          );
+          proj.fromEnemy = true;
+          this.projectiles.push(proj);
+        }
+      } else if (distance < 320 && distance > e.radius + p.radius + 4 && moveDist > 0) {
+        e.isMoving = true;
+        e.walkTimer += dt * 10 * speedMult;
+        e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
+        e.facing = moveDx >= 0 ? 1 : -1;
+      } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
+        const hit = computeDamage(e, e.damage, p, { canCrit: false });
+        p.hp -= hit.damage;
+        p.hitFlash = 0.16;
+        e.attackCooldown = 1.0;
+        e.attackAnimTimer = 0.22;
+        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
+        if (p.hp <= 0) {
+          p.hp = 0;
+          this.isGameOver = true;
+          document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
+          document.getElementById('gameOverOverlay').classList.remove('hidden');
+        }
+      }
+    }
+  
+    updateEnemies(dt) {
+      for (let i = 0; i < this.enemies.length; i++) {
+        this.updateOneEnemy(this.enemies[i], dt);
+      }
+    }
+  
     update(dt) {
       const p = this.player;
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
@@ -3837,73 +4025,7 @@ const modules = {
         }
       }
   
-      // Update enemies
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
-        if (e.hitFlash > 0) {
-          e.hitFlash -= dt;
-        }
-        if (e.chillTimer > 0) {
-          e.chillTimer -= dt;
-        }
-        if (e.attackCooldown > 0) {
-          e.attackCooldown -= dt;
-        }
-        if (e.attackAnimTimer > 0) {
-          e.attackAnimTimer -= dt;
-        }
-  
-        const dx = p.x - e.x;
-        const dy = p.y - e.y;
-        const distance = Math.hypot(dx, dy);
-        const speedMult = e.chillTimer > 0 ? 0.45 : 1;
-        e.aggro = distance < 320;
-        if (e.aggro) {
-          e.facingAngle = Math.atan2(dy, dx);
-        }
-  
-        e.isMoving = false;
-        if (e.attackType === 'ranged') {
-          if (distance < 320 && distance > e.attackRange) {
-            e.isMoving = true;
-            e.walkTimer += dt * 10 * speedMult;
-            e.moveWithCollision((dx / distance) * e.speed * speedMult * dt, (dy / distance) * e.speed * speedMult * dt, this.map);
-            e.facing = dx >= 0 ? 1 : -1;
-          } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
-            e.facing = dx >= 0 ? 1 : -1;
-            e.attackCooldown = 1.4;
-            e.attackAnimTimer = 0.22;
-            const proj = new Projectile(
-              e.x,
-              e.y,
-              (dx / distance) * e.projectileSpeed,
-              (dy / distance) * e.projectileSpeed,
-              e.damage,
-              e.projectileColor
-            );
-            proj.fromEnemy = true;
-            this.projectiles.push(proj);
-          }
-        } else if (distance < 320 && distance > e.radius + p.radius + 4) {
-          e.isMoving = true;
-          e.walkTimer += dt * 10 * speedMult;
-          e.moveWithCollision((dx / distance) * e.speed * speedMult * dt, (dy / distance) * e.speed * speedMult * dt, this.map);
-          e.facing = dx >= 0 ? 1 : -1;
-        } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
-          const hit = computeDamage(e, e.damage, p, { canCrit: false });
-          p.hp -= hit.damage;
-          p.hitFlash = 0.16;
-          e.attackCooldown = 1.0;
-          e.attackAnimTimer = 0.22;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
-          if (p.hp <= 0) {
-            p.hp = 0;
-            this.isGameOver = true;
-            document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
-            document.getElementById('gameOverOverlay').classList.remove('hidden');
-          }
-        }
-      }
+      this.updateEnemies(dt);
   
       // Pick up loot
       let lootPickedUp = false;
@@ -4558,13 +4680,13 @@ const modules = {
         const rx2 = lep.x + rw / 2;
         const ry2 = lep.y + rh / 2;
         const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-      const tr = Math.floor(obj.y / TILE_SIZE);
-      const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
-      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
+        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+        const tr = Math.floor(obj.y / TILE_SIZE);
+        const tc = Math.floor(obj.x / TILE_SIZE);
+        const isBookshelf = obj.kind === 'bookshelf';
+        const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
         if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {

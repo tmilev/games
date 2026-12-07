@@ -244,6 +244,89 @@ export class DungeonMap {
     }
   }
 
+  /**
+   * Bounded Breadth-First Search pathfinding within a square of radius maxRadiusTiles around start.
+   * @param {number} startX
+   * @param {number} startY
+   * @param {number} goalX
+   * @param {number} goalY
+   * @param {number} [maxRadiusTiles=8]
+   * @returns {Array<{x: number, y: number}>}
+   */
+  findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
+    const sr = Math.floor(startY / TILE_SIZE);
+    const sc = Math.floor(startX / TILE_SIZE);
+    const gr = Math.floor(goalY / TILE_SIZE);
+    const gc = Math.floor(goalX / TILE_SIZE);
+
+    if (Math.abs(gr - sr) > maxRadiusTiles || Math.abs(gc - sc) > maxRadiusTiles) {
+      return [];
+    }
+    if (sr === gr && sc === gc) {
+      return [];
+    }
+
+    const minR = Math.max(0, sr - maxRadiusTiles);
+    const maxR = Math.min(this.rows - 1, sr + maxRadiusTiles);
+    const minC = Math.max(0, sc - maxRadiusTiles);
+    const maxC = Math.min(this.cols - 1, sc + maxRadiusTiles);
+
+    const key = (r, c) => r * this.cols + c;
+    const startKey = key(sr, sc);
+    const goalKey = key(gr, gc);
+    const parent = new Map();
+    parent.set(startKey, -1);
+    const queue = [[sr, sc]];
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    let found = false;
+    for (let head = 0; head < queue.length; head++) {
+      const [r, c] = queue[head];
+      if (r === gr && c === gc) {
+        found = true;
+        break;
+      }
+      for (let d = 0; d < 4; d++) {
+        const nr = r + dirs[d][0];
+        const nc = c + dirs[d][1];
+        if (nr < minR || nr > maxR || nc < minC || nc > maxC) {
+          continue;
+        }
+        const nKey = key(nr, nc);
+        if (parent.has(nKey)) {
+          continue;
+        }
+        const tile = this.tiles[nr][nc];
+        if (!tile || tile.type !== 0) {
+          continue;
+        }
+        if (nKey !== goalKey && tile.occupied) {
+          continue;
+        }
+        parent.set(nKey, key(r, c));
+        queue.push([nr, nc]);
+      }
+    }
+
+    if (!found) {
+      return [];
+    }
+
+    const waypoints = [];
+    let cur = goalKey;
+    while (cur !== -1 && cur !== startKey) {
+      const r = Math.floor(cur / this.cols);
+      const c = cur % this.cols;
+      waypoints.push({
+        x: c * TILE_SIZE + TILE_SIZE / 2,
+        y: r * TILE_SIZE + TILE_SIZE / 2
+      });
+      cur = parent.get(cur);
+    }
+    waypoints.reverse();
+    return waypoints;
+  }
+
   generateTown() {
     const plaza = new Room(50, 37, 20, 16);
     this.carveRoom(plaza);
