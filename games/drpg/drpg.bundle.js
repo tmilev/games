@@ -2737,12 +2737,18 @@ const modules = {
     const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
     const r3 = new Room(50, 50, 10, 6);
+    const r4 = new Room(36, 39, 8, 8);
     map.carveRoom(r1);
     map.carveRoom(r2);
     map.carveRoom(r3);
+    map.carveRoom(r4);
     map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
     map.carveCorridor(r1.cx, r1.cy, r3.cx, r3.cy);
-    map.rooms.push(r1, r2, r3);
+    map.carveCorridor(r4.cx, r4.cy, r1.cx, r1.cy);
+    map.carveCorridor(r4.cx, r4.cy, r4.x - 3, r4.cy);
+    map.carveCorridor(r4.cx, r4.cy, r4.cx, r4.y - 3);
+    map.carveCorridor(r4.cx, r4.cy, r4.cx, r4.y + r4.h + 2);
+    map.rooms.push(r1, r2, r3, r4);
   
     // Torches
     map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
@@ -2761,6 +2767,10 @@ const modules = {
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
+    map.placeTileObject(new TileObject('door', (r4.x + r4.w) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x + r4.w]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
+    map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
     map.stairsPos = r2.centerPixel();
     player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
