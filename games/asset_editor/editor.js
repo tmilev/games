@@ -659,7 +659,18 @@ class AssetEditor {
   }
 
   async initCloud() {
+    const rightPanel = document.getElementById('rightPanel');
+    const rightPanelToggle = document.getElementById('rightPanelToggle');
+    if (rightPanel && rightPanelToggle) {
+      rightPanelToggle.addEventListener('click', () => {
+        const isCollapsed = rightPanel.classList.toggle('collapsed');
+        rightPanelToggle.textContent = isCollapsed ? '\u00AB' : '\u00BB';
+        rightPanelToggle.title = isCollapsed ? 'Expand panel' : 'Collapse panel';
+      });
+    }
+
     const cloudSaveBtn = document.getElementById('cloudSaveBtn');
+    const cloudSaveAsBtn = document.getElementById('cloudSaveAsBtn');
     const cloudSectionTitle = document.getElementById('cloudSectionTitle');
     const cloudList = document.getElementById('cloudList');
     if (!cloudSaveBtn || !cloudList) {
@@ -675,6 +686,48 @@ class AssetEditor {
         return;
       }
       cloudSaveBtn.hidden = false;
+      if (cloudSaveAsBtn) {
+        const saveAsBox = document.getElementById('saveAsBox');
+        const saveAsInput = document.getElementById('saveAsInput');
+        cloudSaveAsBtn.hidden = false;
+        const closeSaveAs = () => {
+          saveAsBox.hidden = true;
+          cloudSaveAsBtn.textContent = 'Save As to Cloud';
+          cloudSaveAsBtn.classList.remove('btn-confirm-save');
+        };
+        const submitSaveAs = () => {
+          const newName = saveAsInput.value.trim();
+          if (!newName) {
+            return;
+          }
+          this.fileName = newName;
+          this.updateStatus();
+          closeSaveAs();
+          this.saveToCloud();
+        };
+        cloudSaveAsBtn.addEventListener('click', () => {
+          if (!saveAsBox.hidden) {
+            submitSaveAs();
+            return;
+          }
+          saveAsBox.hidden = false;
+          cloudSaveAsBtn.textContent = 'Confirm Save As';
+          cloudSaveAsBtn.classList.add('btn-confirm-save');
+          saveAsInput.value = this.fileName;
+          saveAsInput.classList.remove('flash');
+          void saveAsInput.offsetWidth;
+          saveAsInput.classList.add('flash');
+          saveAsInput.focus();
+          saveAsInput.select();
+        });
+        saveAsInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            submitSaveAs();
+          } else if (e.key === 'Escape') {
+            closeSaveAs();
+          }
+        });
+      }
       if (cloudSectionTitle) {
         cloudSectionTitle.hidden = false;
       }
@@ -716,9 +769,16 @@ class AssetEditor {
 
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn cloud-load-btn';
-      loadBtn.textContent = art.name || 'untitled.png';
-      loadBtn.title = `${art.name || 'untitled.png'} (${art.width || '?'}x${art.height || '?'})`;
+      const displayName = art.name || 'untitled.png';
+      loadBtn.textContent = displayName;
+      loadBtn.title = `${displayName} (${art.width || '?'}x${art.height || '?'})`;
+
+      let confirming = false;
       loadBtn.addEventListener('click', () => {
+        if (confirming) {
+          this.deleteFromCloud(art.id);
+          return;
+        }
         this.loadDataUrl(art.dataUrl, art.name || 'artwork.png');
       });
 
@@ -726,7 +786,16 @@ class AssetEditor {
       delBtn.className = 'btn cloud-delete-btn';
       delBtn.textContent = '\u{1F5D1}\u{FE0F}';
       delBtn.title = 'Delete artwork';
-      delBtn.addEventListener('click', () => this.deleteFromCloud(art.id));
+      delBtn.addEventListener('click', () => {
+        confirming = !confirming;
+        if (confirming) {
+          loadBtn.textContent = 'Confirm delete?';
+          loadBtn.classList.add('btn-danger');
+        } else {
+          loadBtn.textContent = displayName;
+          loadBtn.classList.remove('btn-danger');
+        }
+      });
 
       row.appendChild(loadBtn);
       row.appendChild(delBtn);

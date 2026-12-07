@@ -207,11 +207,109 @@ body {
   font-size: 12px;
 }
 
+@keyframes danger-flash {
+  0%, 100% {
+    background: #dc2626;
+    border-color: #ef4444;
+  }
+  50% {
+    background: #f97316;
+    border-color: #fb923c;
+  }
+}
+
+.btn-danger {
+  background: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+  animation: danger-flash 2s ease-in-out 1;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
 .color-wheel {
   align-self: center;
   border-radius: 50%;
   border: 1px solid #475569;
   cursor: crosshair;
+}
+
+.right-panel {
+  width: 210px;
+  padding: 14px;
+  background: #1e293b;
+  border-left: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  transition: width 0.25s ease, padding 0.25s ease;
+}
+
+.right-panel.collapsed {
+  width: 42px;
+  padding: 14px 6px;
+  overflow: hidden;
+}
+
+.right-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+
+.right-panel.collapsed .right-panel-body {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-toggle-btn {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.save-as-box {
+  display: flex;
+  gap: 4px;
+}
+
+.save-as-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+#cloudSaveAsBtn {
+  transition: background 2s ease, border-color 2s ease;
+}
+
+.btn-confirm-save {
+  background: #10b981;
+  border-color: #34d399;
+}
+
+.btn-confirm-save:hover {
+  background: #059669;
+}
+
+@keyframes save-as-flash {
+  0%, 100% {
+    background: #334155;
+    border-color: #475569;
+  }
+  50% {
+    background: #065f46;
+    border-color: #34d399;
+  }
+}
+
+.save-as-input.flash {
+  animation: save-as-flash 4s ease-in-out 1;
 }
 
 .layer-opacity-row {
