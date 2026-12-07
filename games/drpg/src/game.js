@@ -620,8 +620,6 @@ export class DRPGGame {
         this.enemies.push(createEnemy(ex, ey, kind, this.floor));
       }
     }
-    this.bakeTorchLights();
-    this.initMinimap();
   }
 
   findEnemyNear(wx, wy, maxDist) {
@@ -649,14 +647,18 @@ export class DRPGGame {
     const dmg = 22;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      const distance = Math.hypot(e.x - this.player.x, e.y - this.player.y);
+      const dx = e.x - this.player.x;
+      const dy = e.y - this.player.y;
+      const distance = Math.hypot(dx, dy);
       if (distance <= 68) {
-        const hit = computeDamage(this.player, dmg, e);
-        this.damageEnemy(e, i, hit.damage);
+        const enemyAngle = Math.atan2(dy, dx);
+        const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+        if (Math.abs(angleDiff) <= 0.7) {
+          const hit = computeDamage(this.player, dmg, e);
+          this.damageEnemy(e, i, hit.damage);
+        }
       }
     }
-    this.bakeTorchLights();
-    this.initMinimap();
   }
 
   castActiveSpell() {
