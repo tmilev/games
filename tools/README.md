@@ -10,3 +10,4 @@ This directory contains standalone developer utilities, test harnesses, and supp
 ## Subdirectories
 
 - **`chromedriver/`**: A lightweight, zero-dependency C++ client for the Chrome DevTools Protocol (CDP). It enables automated screenshot capture, DOM inspection, and browser evaluation over WebSocket (RFC 6455).
+- **`devserver/`**: Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver`). See [devserver/README.md](devserver/README.md) for full details and operational constraints.

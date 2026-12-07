@@ -14,6 +14,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "base64/base64.h"
+#include "database/database.h"
 #include "json/json.h"
 #include "process_utilities.h"
 #include "time_utilities.h"
@@ -437,6 +439,119 @@ class Deployer {
   json::JsonElement localProdConfig_;
 };
 
+int seedArtworksForUser(const std::string& email) {
+  database::Database db("database/production");
+  db.registerIndex("users", "email");
+  db.registerIndex("artworks", "userId");
+  std::string err;
+  if (!db.load(&err)) {
+    std::cerr << "[devserver] Failed to load database: " << err << "\n";
+    return 1;
+  }
+
+  std::vector<json::JsonElement> users = db.find(
+    database::QueryFind("users", "email", json::JsonElement(email), 1)
+  );
+  if (users.empty() || !users[0].contains("id") || !users[0]["id"].isString()) {
+    std::cerr << "[devserver] User not found: " << email << "\n";
+    return 1;
+  }
+  std::string userId = users[0]["id"].asString();
+  int64_t bytesUsed = 0;
+  if (users[0].contains("bytesUsed") && users[0]["bytesUsed"].isNumber()) {
+    bytesUsed = users[0]["bytesUsed"].asInt();
+  }
+
+  int count = 0;
+  std::error_code ec;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator("games", ec)) {
+    if (ec || !entry.is_regular_file() || entry.path().extension() != ".png") {
+      continue;
+    }
+    std::ifstream in(entry.path(), std::ios::binary);
+    if (!in.is_open()) {
+      continue;
+    }
+    std::ostringstream buf;
+    buf << in.rdbuf();
+    std::string raw = buf.str();
+    std::vector<unsigned char> bytes(raw.begin(), raw.end());
+    std::string dataUrl = "data:image/png;base64," + base64::encode(bytes);
+
+    std::string relName = std::filesystem::relative(entry.path(), "games", ec).generic_string();
+    if (ec || relName.empty()) {
+      relName = entry.path().filename().string();
+    }
+    json::JsonElement doc(json::JsonObject{});
+    doc["userId"] = json::JsonElement(userId);
+    doc["name"] = json::JsonElement(relName);
+    doc["dataUrl"] = json::JsonElement(dataUrl);
+    doc["updatedAt"] = json::JsonElement(static_cast<int64_t>(std::time(nullptr)));
+    if (db.insert("artworks", doc, &err)) {
+      bytesUsed += static_cast<int64_t>(dataUrl.size());
+      ++count;
+    }
+  }
+
+  db.update(
+    database::QueryFind("users", "id", json::JsonElement(userId), 1),
+    {"bytesUsed"},
+    json::JsonElement(bytesUsed)
+  );
+  std::cout << "[devserver] Seeded " << count << " PNG artwork(s) for " << email << "\n";
+  return 0;
+}
+
+int exportArtworksForUser(const std::string& email) {
+  database::Database db("database/production");
+  db.registerIndex("users", "email");
+  db.registerIndex("artworks", "userId");
+  std::string err;
+  if (!db.load(&err)) {
+    std::cerr << "[devserver] Failed to load database: " << err << "\n";
+    return 1;
+  }
+
+  std::vector<json::JsonElement> users = db.find(
+    database::QueryFind("users", "email", json::JsonElement(email), 1)
+  );
+  if (users.empty() || !users[0].contains("id") || !users[0]["id"].isString()) {
+    std::cerr << "[devserver] User not found: " << email << "\n";
+    return 1;
+  }
+  std::string userId = users[0]["id"].asString();
+
+  std::vector<json::JsonElement> artworks = db.find(
+    database::QueryFind("artworks", "userId", json::JsonElement(userId), 1000)
+  );
+  const std::string prefix = "data:image/png;base64,";
+  int count = 0;
+  for (size_t i = 0; i < artworks.size(); ++i) {
+    if (!artworks[i].contains("name") || !artworks[i]["name"].isString() ||
+        !artworks[i].contains("dataUrl") || !artworks[i]["dataUrl"].isString()) {
+      continue;
+    }
+    const std::string& name = artworks[i]["name"].asString();
+    const std::string& dataUrl = artworks[i]["dataUrl"].asString();
+    if (name.empty() || name[0] == '/' || name.find("..") != std::string::npos ||
+        dataUrl.rfind(prefix, 0) != 0) {
+      continue;
+    }
+    std::vector<unsigned char> bytes = base64::decode(dataUrl.substr(prefix.size()));
+    std::filesystem::path outPath = std::filesystem::path("games") / name;
+    std::error_code ec;
+    std::filesystem::create_directories(outPath.parent_path(), ec);
+    std::ofstream out(outPath, std::ios::binary | std::ios::trunc);
+    if (!out.is_open()) {
+      continue;
+    }
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    ++count;
+  }
+  std::cout << "[devserver] Exported " << count << " PNG artwork(s) for " << email << "\n";
+  return 0;
+}
+
 int runSubcommand(const std::string& command) {
   if (command == "build") {
     return ProcessUtilities::runCommand({"make", "all"});
@@ -457,13 +572,27 @@ int runSubcommand(const std::string& command) {
     return server.run();
   }
   std::cerr << "Unknown command: " << command << "\n"
-            << "Usage: dev.sh [serve|build|test|deploy|restart ...]\n";
+            << "Usage: devserver [serve|build|test|deploy|restart|seed-artworks <email> ...]\n";
   return 1;
 }
 
 int main(int argc, char* argv[]) {
   if (argc <= 1) {
     return runSubcommand("serve");
+  }
+  if (std::string(argv[1]) == "seed-artworks") {
+    if (argc < 3) {
+      std::cerr << "Usage: devserver seed-artworks <email>\n";
+      return 1;
+    }
+    return seedArtworksForUser(argv[2]);
+  }
+  if (std::string(argv[1]) == "export-artworks") {
+    if (argc < 3) {
+      std::cerr << "Usage: devserver export-artworks <email>\n";
+      return 1;
+    }
+    return exportArtworksForUser(argv[2]);
   }
   for (int i = 1; i < argc; ++i) {
     int status = runSubcommand(argv[i]);

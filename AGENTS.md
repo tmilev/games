@@ -28,7 +28,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `rules/personal/`: Local, gitignored developer notes and preferences.
   - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
 - `tools/devserver/`:
-  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|deploy]`).
+  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|deploy|seed-artworks <email>|export-artworks <email>]`).
 - `cpp/database/`:
   - Zero-dependency C++17 JSON document/collection store (`database/production` default, `database/test` for tests) with `<collection>.json` indexes, `std::shared_mutex` read/write locking, atomic writes, and 48h background backups.
 - `tools/chromedriver/`:
@@ -50,9 +50,17 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
    - Personal rules should always be loaded (if available) at the start of a conversation.
 5. **[Browser Testing](.agents/rules/browser_testing.md)**:
    - Read `.agents/rules/browser_testing.md` for live browser inspection and automation.
+   - A full command description of the `chromedriver_cli` commands can be found in [tools/chromedriver/README.md](tools/chromedriver/README.md).
    - A dev loop known to work well: don't run unit tests all the time—instead, load the game with `test=` or `test=manual`, inspect for `console.log` errors, and let the player test.
    - You are allowed and expected to freely navigate the shared browser and interrupt the developer's manual testing by reloading the shared page (unless instructed otherwise by the developer).
 6. **[Web Server](.agents/rules/server.md)**:
    - Read `.agents/rules/server.md` for building and running the local HTTP/HTTPS web server (`./server/bin/webserver`).
 7. **Dev CLI (`tools/devserver/bin/devserver`)**:
-   - Use `tools/devserver/bin/devserver [serve|build|test|deploy]` as the single universal CLI for building, running tests, serving locally (with rebuild monitoring), and deploying.
+   - Single universal CLI: `tools/devserver/bin/devserver <command>`
+     - `serve`: Start the local web server with rebuild monitoring.
+     - `build`: Build all targets (`make all`).
+     - `test`: Run all test suites (`make test`).
+     - `deploy`: Deploy to the remote server.
+     - `seed-artworks <email>`: Seed all `.png` assets under `games/` into a user's `"artworks"` collection (storing relative paths under `games/`).
+     - `export-artworks <email>`: Export a user's `"artworks"` back to `games/<name>`.
+   - **Important:** Before executing `devserver` commands, read [tools/devserver/README.md](tools/devserver/README.md) for the full details and operational constraints.

@@ -662,8 +662,14 @@ class AssetEditor {
     const rightPanel = document.getElementById('rightPanel');
     const rightPanelToggle = document.getElementById('rightPanelToggle');
     if (rightPanel && rightPanelToggle) {
+      if (localStorage.getItem('asset_editor_right_panel_collapsed') === 'true') {
+        rightPanel.classList.add('collapsed');
+        rightPanelToggle.textContent = '\u00AB';
+        rightPanelToggle.title = 'Expand panel';
+      }
       rightPanelToggle.addEventListener('click', () => {
         const isCollapsed = rightPanel.classList.toggle('collapsed');
+        localStorage.setItem('asset_editor_right_panel_collapsed', String(isCollapsed));
         rightPanelToggle.textContent = isCollapsed ? '\u00AB' : '\u00BB';
         rightPanelToggle.title = isCollapsed ? 'Expand panel' : 'Collapse panel';
       });
