@@ -958,8 +958,6 @@ export class DRPGGame {
     if (e.aggro && e.pathTimer <= 0) {
       e.pathTimer = 0.45;
       e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
-    } else if (!e.aggro) {
-      e.path = [];
     }
 
     let moveDx = dx;
@@ -985,11 +983,14 @@ export class DRPGGame {
     }
 
     if (e.attackType === 'ranged') {
-      if (distance < 320 && distance > e.attackRange && moveDist > 0) {
+      if ((distance < 320 || e.path.length > 0) && distance > e.attackRange && moveDist > 0) {
         e.isMoving = true;
         e.walkTimer += dt * 10 * speedMult;
         e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
         e.facing = moveDx >= 0 ? 1 : -1;
+        if (!e.aggro) {
+          e.facingAngle = Math.atan2(moveDy, moveDx);
+        }
       } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
         e.facing = dx >= 0 ? 1 : -1;
         e.attackCooldown = 1.4;
@@ -1005,11 +1006,14 @@ export class DRPGGame {
         proj.fromEnemy = true;
         this.projectiles.push(proj);
       }
-    } else if (distance < 320 && distance > e.radius + p.radius + 4 && moveDist > 0) {
+    } else if ((distance < 320 || e.path.length > 0) && distance > e.radius + p.radius + 4 && moveDist > 0) {
       e.isMoving = true;
       e.walkTimer += dt * 10 * speedMult;
       e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
       e.facing = moveDx >= 0 ? 1 : -1;
+      if (!e.aggro) {
+        e.facingAngle = Math.atan2(moveDy, moveDx);
+      }
     } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
       const hit = computeDamage(e, e.damage, p, { canCrit: false });
       p.hp -= hit.damage;
