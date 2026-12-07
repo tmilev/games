@@ -38,6 +38,7 @@ class AssetEditor {
     this.lassoDragStart = null;
 
     this.initPalette();
+    this.initColorWheel();
     this.bindEvents();
     if (!this.restoreFromLocalStorage()) {
       this.resetCanvas(32, 32, 'untitled.png');
@@ -57,6 +58,98 @@ class AssetEditor {
         this.setColor(hex);
       });
       paletteEl.appendChild(btn);
+    }
+  }
+
+  initColorWheel() {
+    const wheel = document.getElementById('colorWheel');
+    if (!wheel) {
+      return;
+    }
+    const ctx = wheel.getContext('2d');
+    const size = wheel.width;
+    const radius = size / 2;
+    const img = ctx.createImageData(size, size);
+    const d = img.data;
+
+    const hsvToRgb = (h, s, v) => {
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return [
+        Math.round((r + m) * 255),
+        Math.round((g + m) * 255),
+        Math.round((b + m) * 255)
+      ];
+    };
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - radius;
+        const dy = y - radius;
+        const dist = Math.hypot(dx, dy);
+        const idx = (y * size + x) * 4;
+        if (dist <= radius) {
+          const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+          const sat = dist / radius;
+          const [r, g, b] = hsvToRgb(hue, sat, 1);
+          d[idx] = r;
+          d[idx + 1] = g;
+          d[idx + 2] = b;
+          d[idx + 3] = 255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    let picking = false;
+    const pickAt = (e) => {
+      const rect = wheel.getBoundingClientRect();
+      const px = Math.floor(e.clientX - rect.left);
+      const py = Math.floor(e.clientY - rect.top);
+      const dx = px - radius;
+      const dy = py - radius;
+      if (Math.hypot(dx, dy) > radius) {
+        return;
+      }
+      const data = ctx.getImageData(px, py, 1, 1).data;
+      if (data[3] > 0) {
+        const toHex = (n) => n.toString(16).padStart(2, '0');
+        this.setColor(`#${toHex(data[0])}${toHex(data[1])}${toHex(data[2])}`);
+      }
+    };
+
+    wheel.addEventListener('mousedown', (e) => {
+      picking = true;
+      pickAt(e);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (picking) {
+        pickAt(e);
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      picking = false;
+    });
+
+    const colorModeBtn = document.getElementById('colorModeBtn');
+    const paletteEl = document.getElementById('palette');
+    if (colorModeBtn && paletteEl) {
+      colorModeBtn.addEventListener('click', () => {
+        const showWheel = wheel.hidden;
+        wheel.hidden = !showWheel;
+        paletteEl.hidden = showWheel;
+        colorModeBtn.textContent = showWheel ? 'Palette' : 'Wheel';
+      });
     }
   }
 
