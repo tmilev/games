@@ -32,7 +32,9 @@ class AssetEditor {
 
     this.initPalette();
     this.bindEvents();
-    this.resetCanvas(32, 32, 'untitled.png');
+    if (!this.restoreFromLocalStorage()) {
+      this.resetCanvas(32, 32, 'untitled.png');
+    }
   }
 
   initPalette() {
@@ -201,6 +203,68 @@ class AssetEditor {
     this.workCtx.putImageData(img, 0, 0);
   }
 
+  getTargetDimensions() {
+    const widthInput = document.getElementById('widthInput');
+    const heightInput = document.getElementById('heightInput');
+    const w = Math.max(1, Math.min(256, parseInt(widthInput.value, 10) || 32));
+    const h = Math.max(1, Math.min(256, parseInt(heightInput.value, 10) || 32));
+    widthInput.value = w;
+    heightInput.value = h;
+    return { w, h };
+  }
+
+  resizeCanvas(targetW, targetH) {
+    const temp = document.createElement('canvas');
+    temp.width = this.width;
+    temp.height = this.height;
+    temp.getContext('2d').drawImage(this.workCanvas, 0, 0);
+
+    const isDownscale = targetW < this.width || targetH < this.height;
+    this.resetCanvas(targetW, targetH, this.fileName);
+    this.workCtx.imageSmoothingEnabled = isDownscale;
+    this.workCtx.drawImage(temp, 0, 0, targetW, targetH);
+    this.workCtx.imageSmoothingEnabled = false;
+    this.render();
+    this.saveToLocalStorage();
+  }
+
+  saveToLocalStorage() {
+    try {
+      const payload = {
+        width: this.width,
+        height: this.height,
+        fileName: this.fileName,
+        dataUrl: this.workCanvas.toDataURL('image/png')
+      };
+      localStorage.setItem('drpg_asset_editor_autosave', JSON.stringify(payload));
+    } catch (e) {
+      // Ignore storage quota errors
+    }
+  }
+
+  restoreFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem('drpg_asset_editor_autosave');
+      if (!raw) {
+        return false;
+      }
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.dataUrl || !saved.width || !saved.height) {
+        return false;
+      }
+      const img = new Image();
+      img.onload = () => {
+        this.resetCanvas(saved.width, saved.height, saved.fileName || 'untitled.png');
+        this.workCtx.drawImage(img, 0, 0);
+        this.render();
+      };
+      img.src = saved.dataUrl;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   loadFile(file) {
     if (!file) {
       return;
@@ -209,9 +273,21 @@ class AssetEditor {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        this.resetCanvas(img.width, img.height, file.name);
-        this.workCtx.drawImage(img, 0, 0);
+        const rescaleCheckbox = document.getElementById('rescaleOnOpenCheckbox');
+        const shouldRescale = rescaleCheckbox && rescaleCheckbox.checked;
+        if (shouldRescale) {
+          const { w, h } = this.getTargetDimensions();
+          const isDownscale = w < img.width || h < img.height;
+          this.resetCanvas(w, h, file.name);
+          this.workCtx.imageSmoothingEnabled = isDownscale;
+          this.workCtx.drawImage(img, 0, 0, w, h);
+          this.workCtx.imageSmoothingEnabled = false;
+        } else {
+          this.resetCanvas(img.width, img.height, file.name);
+          this.workCtx.drawImage(img, 0, 0);
+        }
         this.render();
+        this.saveToLocalStorage();
       };
       img.src = reader.result;
     };
@@ -293,11 +369,14 @@ class AssetEditor {
     });
 
     document.getElementById('newBtn').addEventListener('click', () => {
-      const w = Math.max(1, Math.min(256, parseInt(widthInput.value, 10) || 32));
-      const h = Math.max(1, Math.min(256, parseInt(heightInput.value, 10) || 32));
-      widthInput.value = w;
-      heightInput.value = h;
+      const { w, h } = this.getTargetDimensions();
       this.resetCanvas(w, h, 'untitled.png');
+      this.saveToLocalStorage();
+    });
+
+    document.getElementById('resizeBtn').addEventListener('click', () => {
+      const { w, h } = this.getTargetDimensions();
+      this.resizeCanvas(w, h);
     });
 
     document.getElementById('fileInput').addEventListener('change', (e) => {
@@ -336,7 +415,10 @@ class AssetEditor {
     });
 
     window.addEventListener('mouseup', () => {
-      this.isDrawing = false;
+      if (this.isDrawing) {
+        this.isDrawing = false;
+        this.saveToLocalStorage();
+      }
     });
 
     window.addEventListener('keydown', (e) => {

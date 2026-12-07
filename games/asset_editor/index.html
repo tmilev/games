@@ -12,6 +12,9 @@
     <div class="file-controls">
       <label class="btn" for="fileInput">Open PNG</label>
       <input type="file" id="fileInput" accept="image/png" hidden>
+      <label class="btn" title="Rescale opened PNGs to Width x Height">
+        <input type="checkbox" id="rescaleOnOpenCheckbox" checked> Rescale on Open
+      </label>
       <select id="sizeSelect" class="select">
         <option value="16">16 x 16</option>
         <option value="32" selected>32 x 32</option>
@@ -21,6 +24,7 @@
       <span class="mono">x</span>
       <input type="number" id="heightInput" class="size-input" min="1" max="256" value="32" title="Height">
       <button id="newBtn" class="btn">New</button>
+      <button id="resizeBtn" class="btn">Resize</button>
       <button id="saveBtn" class="btn btn-primary">Download PNG</button>
     </div>
   </header>
