@@ -1358,6 +1358,25 @@ const modules = {
       }
     }
   
+    hasClearLine(x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.ceil(dist / 8);
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const sx = x1 + dx * t;
+        const sy = y1 + dy * t;
+        const r = Math.floor(sy / TILE_SIZE);
+        const c = Math.floor(sx / TILE_SIZE);
+        const tile = this.tiles[r] && this.tiles[r][c];
+        if (!tile || tile.type !== 0 || tile.occupied) {
+          return false;
+        }
+      }
+      return true;
+    }
+  
     /**
      * Bounded Breadth-First Search pathfinding within a square of radius maxRadiusTiles around start.
      * @param {number} startX
@@ -1438,7 +1457,25 @@ const modules = {
         cur = parent.get(cur);
       }
       waypoints.reverse();
-      return waypoints;
+  
+      // Second phase: shorten A -> B -> C to A -> C when line of sight is clear
+      const smoothed = [];
+      let curX = startX;
+      let curY = startY;
+      let i = 0;
+      while (i < waypoints.length) {
+        let furthest = i;
+        for (let j = i + 1; j < waypoints.length; j++) {
+          if (this.hasClearLine(curX, curY, waypoints[j].x, waypoints[j].y)) {
+            furthest = j;
+          }
+        }
+        smoothed.push(waypoints[furthest]);
+        curX = waypoints[furthest].x;
+        curY = waypoints[furthest].y;
+        i = furthest + 1;
+      }
+      return smoothed;
     }
   
     generateTown() {
@@ -2959,6 +2996,8 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.isGameOver = false;
+      this.showEnemyPaths = false;
+      this.initDebugPanel();
       /** @type {number} */
       this.lastTime = 0;
       /** @type {boolean} */
@@ -3007,6 +3046,8 @@ const modules = {
       this.stuckFrames = 0;
       this.camera = { x: 0, y: 0 };
       this.isGameOver = false;
+      this.showEnemyPaths = false;
+      this.initDebugPanel();
       this.lastTime = 0;
   
       this.enemies = [];
@@ -3381,6 +3422,8 @@ const modules = {
         const state = JSON.parse(raw);
         this.floor = state.floor || 1;
         this.isGameOver = false;
+      this.showEnemyPaths = false;
+      this.initDebugPanel();
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
         const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
@@ -3445,6 +3488,8 @@ const modules = {
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.isGameOver = false;
+      this.showEnemyPaths = false;
+      this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.player = new Player(0, 0);
       this.buildFloor();
@@ -3788,6 +3833,44 @@ const modules = {
       requestAnimationFrame((ts) => {
         this.loop(ts);
       });
+    }
+  
+    initDebugPanel() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      const panel = document.createElement('div');
+      panel.style.position = 'fixed';
+      panel.style.right = '16px';
+      panel.style.bottom = '16px';
+      panel.style.zIndex = '50';
+      panel.style.background = 'rgba(15, 23, 42, 0.9)';
+      panel.style.border = '1px solid #334155';
+      panel.style.borderRadius = '8px';
+      panel.style.padding = '8px 12px';
+      panel.style.color = '#e2e8f0';
+      panel.style.font = '12px system-ui, sans-serif';
+  
+      const label = document.createElement('label');
+      label.style.display = 'flex';
+      label.style.alignItems = 'center';
+      label.style.gap = '6px';
+      label.style.cursor = 'pointer';
+  
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.showEnemyPaths;
+      checkbox.addEventListener('change', () => {
+        this.showEnemyPaths = checkbox.checked;
+      });
+  
+      const text = document.createElement('span');
+      text.textContent = 'Show enemy paths';
+  
+      label.appendChild(checkbox);
+      label.appendChild(text);
+      panel.appendChild(label);
+      document.body.appendChild(panel);
     }
   
     updateOneEnemy(e, dt) {
@@ -5020,6 +5103,24 @@ const modules = {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#facc15';
           ctx.fillText('!', e.x, e.y - size / 2 - 14);
+        }
+        if (this.showEnemyPaths && e.path && e.path.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(e.x, e.y);
+          for (let k = 0; k < e.path.length; k++) {
+            ctx.lineTo(e.path[k].x, e.path[k].y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          for (let k = 0; k < e.path.length; k++) {
+            ctx.beginPath();
+            ctx.arc(e.path[k].x, e.path[k].y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         }
       }
   

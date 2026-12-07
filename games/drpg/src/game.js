@@ -52,6 +52,8 @@ export class DRPGGame {
     this.camera = { x: 0, y: 0 };
     /** @type {boolean} */
     this.isGameOver = false;
+    this.showEnemyPaths = false;
+    this.initDebugPanel();
     /** @type {number} */
     this.lastTime = 0;
     /** @type {boolean} */
@@ -100,6 +102,8 @@ export class DRPGGame {
     this.stuckFrames = 0;
     this.camera = { x: 0, y: 0 };
     this.isGameOver = false;
+    this.showEnemyPaths = false;
+    this.initDebugPanel();
     this.lastTime = 0;
 
     this.enemies = [];
@@ -474,6 +478,8 @@ export class DRPGGame {
       const state = JSON.parse(raw);
       this.floor = state.floor || 1;
       this.isGameOver = false;
+    this.showEnemyPaths = false;
+    this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
 
       const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
@@ -538,6 +544,8 @@ export class DRPGGame {
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
     this.isGameOver = false;
+    this.showEnemyPaths = false;
+    this.initDebugPanel();
     document.getElementById('gameOverOverlay').classList.add('hidden');
     this.player = new Player(0, 0);
     this.buildFloor();
@@ -881,6 +889,44 @@ export class DRPGGame {
     requestAnimationFrame((ts) => {
       this.loop(ts);
     });
+  }
+
+  initDebugPanel() {
+    if (!USE_TEST_DUNGEON) {
+      return;
+    }
+    const panel = document.createElement('div');
+    panel.style.position = 'fixed';
+    panel.style.right = '16px';
+    panel.style.bottom = '16px';
+    panel.style.zIndex = '50';
+    panel.style.background = 'rgba(15, 23, 42, 0.9)';
+    panel.style.border = '1px solid #334155';
+    panel.style.borderRadius = '8px';
+    panel.style.padding = '8px 12px';
+    panel.style.color = '#e2e8f0';
+    panel.style.font = '12px system-ui, sans-serif';
+
+    const label = document.createElement('label');
+    label.style.display = 'flex';
+    label.style.alignItems = 'center';
+    label.style.gap = '6px';
+    label.style.cursor = 'pointer';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = this.showEnemyPaths;
+    checkbox.addEventListener('change', () => {
+      this.showEnemyPaths = checkbox.checked;
+    });
+
+    const text = document.createElement('span');
+    text.textContent = 'Show enemy paths';
+
+    label.appendChild(checkbox);
+    label.appendChild(text);
+    panel.appendChild(label);
+    document.body.appendChild(panel);
   }
 
   updateOneEnemy(e, dt) {
@@ -2113,6 +2159,24 @@ export class DRPGGame {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#facc15';
         ctx.fillText('!', e.x, e.y - size / 2 - 14);
+      }
+      if (this.showEnemyPaths && e.path && e.path.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        for (let k = 0; k < e.path.length; k++) {
+          ctx.lineTo(e.path[k].x, e.path[k].y);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        for (let k = 0; k < e.path.length; k++) {
+          ctx.beginPath();
+          ctx.arc(e.path[k].x, e.path[k].y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
     }
 

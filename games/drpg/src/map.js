@@ -244,6 +244,25 @@ export class DungeonMap {
     }
   }
 
+  hasClearLine(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const steps = Math.ceil(dist / 8);
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const sx = x1 + dx * t;
+      const sy = y1 + dy * t;
+      const r = Math.floor(sy / TILE_SIZE);
+      const c = Math.floor(sx / TILE_SIZE);
+      const tile = this.tiles[r] && this.tiles[r][c];
+      if (!tile || tile.type !== 0 || tile.occupied) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
    * Bounded Breadth-First Search pathfinding within a square of radius maxRadiusTiles around start.
    * @param {number} startX
@@ -324,7 +343,25 @@ export class DungeonMap {
       cur = parent.get(cur);
     }
     waypoints.reverse();
-    return waypoints;
+
+    // Second phase: shorten A -> B -> C to A -> C when line of sight is clear
+    const smoothed = [];
+    let curX = startX;
+    let curY = startY;
+    let i = 0;
+    while (i < waypoints.length) {
+      let furthest = i;
+      for (let j = i + 1; j < waypoints.length; j++) {
+        if (this.hasClearLine(curX, curY, waypoints[j].x, waypoints[j].y)) {
+          furthest = j;
+        }
+      }
+      smoothed.push(waypoints[furthest]);
+      curX = waypoints[furthest].x;
+      curY = waypoints[furthest].y;
+      i = furthest + 1;
+    }
+    return smoothed;
   }
 
   generateTown() {
