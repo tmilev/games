@@ -42,6 +42,7 @@ class AssetEditor {
     if (!this.restoreFromLocalStorage()) {
       this.resetCanvas(32, 32, 'untitled.png');
     }
+    this.initCloud();
   }
 
   initPalette() {
@@ -540,7 +541,7 @@ class AssetEditor {
     reader.readAsDataURL(file);
   }
 
-  downloadPng() {
+  exportPngDataUrl() {
     const out = document.createElement('canvas');
     out.width = this.width;
     out.height = this.height;
@@ -554,10 +555,96 @@ class AssetEditor {
       outCtx.drawImage(layer.canvas, 0, 0);
     }
     outCtx.globalAlpha = 1;
+    return out.toDataURL('image/png');
+  }
+
+  downloadPng() {
     const link = document.createElement('a');
     link.download = this.fileName;
-    link.href = out.toDataURL('image/png');
+    link.href = this.exportPngDataUrl();
     link.click();
+  }
+
+  async initCloud() {
+    const cloudSaveBtn = document.getElementById('cloudSaveBtn');
+    const cloudSelect = document.getElementById('cloudSelect');
+    if (!cloudSaveBtn || !cloudSelect) {
+      return;
+    }
+    try {
+      const res = await fetch('/api/session');
+      if (!res.ok) {
+        return;
+      }
+      const data = await res.json();
+      if (!data.ok) {
+        return;
+      }
+      cloudSaveBtn.hidden = false;
+      cloudSelect.hidden = false;
+      this.cloudArtworks = [];
+      cloudSaveBtn.addEventListener('click', () => this.saveToCloud());
+      cloudSelect.addEventListener('change', () => {
+        const idx = parseInt(cloudSelect.value, 10);
+        if (!Number.isNaN(idx) && this.cloudArtworks[idx]) {
+          this.loadDataUrl(this.cloudArtworks[idx].dataUrl, this.cloudArtworks[idx].name || 'artwork.png');
+        }
+      });
+      await this.loadCloudArtworks();
+    } catch (err) {
+      // Offline / unauthenticated
+    }
+  }
+
+  loadDataUrl(dataUrl, name) {
+    const img = new Image();
+    img.onload = () => {
+      this.resetCanvas(img.width, img.height, name);
+      this.layers[0].ctx.drawImage(img, 0, 0);
+      this.render();
+    };
+    img.src = dataUrl;
+  }
+
+  async loadCloudArtworks() {
+    const cloudSelect = document.getElementById('cloudSelect');
+    const res = await fetch('/api/artworks');
+    if (!res.ok) {
+      return;
+    }
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.artworks)) {
+      return;
+    }
+    this.cloudArtworks = data.artworks;
+    cloudSelect.textContent = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = `My Artworks (${data.artworks.length})`;
+    cloudSelect.appendChild(placeholder);
+    for (let i = 0; i < data.artworks.length; i++) {
+      const art = data.artworks[i];
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `${art.name || 'untitled.png'} (${art.width || '?'}x${art.height || '?'})`;
+      cloudSelect.appendChild(opt);
+    }
+  }
+
+  async saveToCloud() {
+    const res = await fetch('/api/artworks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: this.fileName,
+        dataUrl: this.exportPngDataUrl(),
+        width: this.width,
+        height: this.height
+      })
+    });
+    if (res.ok) {
+      await this.loadCloudArtworks();
+    }
   }
 
   render() {
