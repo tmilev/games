@@ -44,6 +44,20 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+    this.houses = [];
+    this.isTown = false;
+    this.houses = [];
+    this.grassTileImage = null;
+    this.houseRoofImage = null;
+    if (typeof Image !== 'undefined') {
+      this.grassTileImage = new Image();
+      const bundledGrass = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/grass_tile.png'] : null;
+      this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
+
+      this.houseRoofImage = new Image();
+      const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
+      this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
+    }
     this.objects = [];
     this.stairsPos = { x: 0, y: 0 };
     this.generate();
@@ -111,6 +125,7 @@ export class DungeonMap {
   }
 
   generate(isTown = false) {
+    this.isTown = isTown;
     /** @type {Tile[][]} */
     this.tiles = [];
     for (let r = 0; r < this.rows; r++) {
@@ -123,6 +138,7 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+    this.houses = [];
 
     if (isTown) {
       this.generateTown();
@@ -365,47 +381,108 @@ export class DungeonMap {
   }
 
   generateTown() {
-    const plaza = new Room(50, 37, 20, 16);
+    // Large open grassy town area (40x30 tiles)
+    const plaza = new Room(40, 30, 40, 30);
     this.carveRoom(plaza);
     this.rooms.push(plaza);
 
-    // Place torches along the north wall of the town plaza
-    for (let c = plaza.x + 2; c < plaza.x + plaza.w - 1; c += 4) {
-      this.torches.push({
-        x: c * TILE_SIZE + TILE_SIZE / 2,
-        y: plaza.y * TILE_SIZE + 8,
-        col: c,
-        row: plaza.y,
-        phase: Math.random() * Math.PI * 2
-      });
-    }
-
-    // Place decorative town furniture (tables, chairs, bookshelves)
     const addTownObj = (c, r, kind, angle = 0) => {
       this.placeTileObject(new TileObject(kind, c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2, [[r, c]], angle));
     };
-    addTownObj(plaza.x + 3, plaza.y + 3, 'bookshelf');
-    addTownObj(plaza.x + 4, plaza.y + 3, 'bookshelf');
-    addTownObj(plaza.x + 3, plaza.y + 6, 'table');
-    addTownObj(plaza.x + 2, plaza.y + 6, 'chair', 0);
-    addTownObj(plaza.x + 4, plaza.y + 6, 'chair', Math.PI);
 
-    addTownObj(plaza.x + plaza.w - 4, plaza.y + 3, 'bookshelf');
-    addTownObj(plaza.x + plaza.w - 5, plaza.y + 3, 'bookshelf');
-    addTownObj(plaza.x + plaza.w - 4, plaza.y + 6, 'table');
-    addTownObj(plaza.x + plaza.w - 3, plaza.y + 6, 'chair', Math.PI);
+    // Helper to build a house with solid walls and a 2-tile doorway on the south wall
+    const buildHouse = (hx, hy, hw, hh) => {
+      this.houses.push({ x: hx, y: hy, w: hw, h: hh });
+      for (let r = hy; r < hy + hh; r++) {
+        for (let c = hx; c < hx + hw; c++) {
+          const isEdge = r === hy || r === hy + hh - 1 || c === hx || c === hx + hw - 1;
+          const isDoor = r === hy + hh - 1 && (c === hx + Math.floor(hw / 2) - 1 || c === hx + Math.floor(hw / 2));
+          if (isEdge && !isDoor) {
+            this.tiles[r][c].type = 1;
+          }
+        }
+      }
+      // Torch by the front door
+      this.torches.push({
+        x: (hx + Math.floor(hw / 2) - 2) * TILE_SIZE + TILE_SIZE / 2,
+        y: (hy + hh) * TILE_SIZE + 8,
+        col: hx + Math.floor(hw / 2) - 2,
+        row: hy + hh,
+        phase: Math.random() * Math.PI * 2
+      });
+    };
 
-    // Spawn player in the center of town
+    // 1. Left House (Item Shop)
+    buildHouse(plaza.x + 4, plaza.y + 5, 9, 8);
+    addTownObj(plaza.x + 6, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + 7, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + 8, plaza.y + 9, 'table');
+    addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
+
+    // 2. Right House (Weapon & Ability Shop)
+    buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
+    addTownObj(plaza.x + plaza.w - 11, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 10, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 9, plaza.y + 9, 'table');
+    addTownObj(plaza.x + plaza.w - 8, plaza.y + 9, 'chair', Math.PI);
+
+    // 3. Top-Center House (Town Hall / Inn)
+    buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
+    addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
+    addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
+    addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
+
+    // Outdoor plaza seating
+    addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
+    addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
+    addTownObj(plaza.cx - 3, plaza.cy + 2, 'chair', Math.PI);
+
+    // Spawn player in the center of the grassy town square
     this.spawnPos = {
       x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
       y: plaza.cy * TILE_SIZE + TILE_SIZE / 2
     };
 
-    // Portal / stairs at the bottom of the town plaza to return to the dungeon
+    // Portal / stairs at the south end of town to return to the dungeon
     this.stairsPos = {
       x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
-      y: (plaza.y + plaza.h - 2) * TILE_SIZE + TILE_SIZE / 2
+      y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
     };
+  }
+
+  renderHouseRoofs(ctx, playerCol, playerRow, extrudeFn = null) {
+    if (!this.isTown || !this.houses || this.houses.length === 0) {
+      return;
+    }
+    for (let i = 0; i < this.houses.length; i++) {
+      const h = this.houses[i];
+      const playerInside = playerCol >= h.x && playerCol < h.x + h.w && playerRow >= h.y && playerRow < h.y + h.h;
+      if (playerInside) {
+        continue;
+      }
+      const overhang = 6;
+      const x0 = h.x * TILE_SIZE - overhang;
+      const y0 = h.y * TILE_SIZE - overhang;
+      const x1 = (h.x + h.w) * TILE_SIZE + overhang;
+      const y1 = (h.y + h.h) * TILE_SIZE + overhang;
+      const p0 = extrudeFn ? extrudeFn(x0, y0) : { x: x0, y: y0 };
+      const p1 = extrudeFn ? extrudeFn(x1, y1) : { x: x1, y: y1 };
+      const tileW = (p1.x - p0.x) / h.w;
+      const tileH = (p1.y - p0.y) / h.h;
+
+      for (let r = 0; r < h.h; r++) {
+        for (let c = 0; c < h.w; c++) {
+          const rx = p0.x + c * tileW;
+          const ry = p0.y + r * tileH;
+          if (this.houseRoofImage && this.houseRoofImage.complete && this.houseRoofImage.naturalWidth > 0) {
+            ctx.drawImage(this.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
+          } else {
+            ctx.fillStyle = ((r + c) % 2 === 0) ? '#94342e' : '#7d2a25';
+            ctx.fillRect(rx, ry, tileW + 0.5, tileH + 0.5);
+          }
+        }
+      }
+    }
   }
 
   carveRoom(room) {
@@ -470,7 +547,15 @@ export class DungeonMap {
         if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
-          ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+          if (this.isTown) {
+            if (this.grassTileImage && this.grassTileImage.complete && this.grassTileImage.naturalWidth > 0) {
+              ctx.drawImage(this.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+              continue;
+            }
+            ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+          } else {
+            ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+          }
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
 
           // 3D beveled stone flagstone edges

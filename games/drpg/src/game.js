@@ -2132,7 +2132,9 @@ export class DRPGGame {
 
     ctx.restore();
 
-    this.renderTorchlight();
+    if (this.floor !== 0) {
+      this.renderTorchlight();
+    }
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
@@ -2154,6 +2156,10 @@ export class DRPGGame {
         ctx.lineWidth = 1;
         ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
       }
+    }
+
+    if (this.floor === 0) {
+      this.map.renderHouseRoofs(ctx, Math.floor(this.player.x / TILE_SIZE), Math.floor(this.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
