@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DRPG Asset Editor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">DRPG Asset Editor</div>
+    <div class="file-controls">
+      <label class="btn" for="fileInput">Open PNG</label>
+      <input type="file" id="fileInput" accept="image/png" hidden>
+      <select id="sizeSelect" class="select">
+        <option value="16">16 x 16</option>
+        <option value="32" selected>32 x 32</option>
+        <option value="64">64 x 64</option>
+      </select>
+      <button id="newBtn" class="btn">New</button>
+      <button id="saveBtn" class="btn btn-primary">Download PNG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="toolbar">
+      <div class="section-title">Tools</div>
+      <div class="tool-grid">
+        <button class="tool-btn active" data-tool="pencil" title="Pencil (B)">Pencil</button>
+        <button class="tool-btn" data-tool="eraser" title="Eraser (E)">Eraser</button>
+        <button class="tool-btn" data-tool="fill" title="Fill (G)">Fill</button>
+        <button class="tool-btn" data-tool="eyedropper" title="Eyedropper (I)">Pick</button>
+      </div>
+
+      <div class="section-title">Actions</div>
+      <div class="tool-grid">
+        <button id="undoBtn" class="btn" title="Ctrl+Z">Undo</button>
+        <button id="redoBtn" class="btn" title="Ctrl+Y">Redo</button>
+        <button id="flipBtn" class="btn">Flip H</button>
+        <button id="gridBtn" class="btn active">Grid</button>
+      </div>
+
+      <div class="section-title">Color</div>
+      <div class="color-row">
+        <input type="color" id="colorPicker" value="#f59e0b">
+        <span id="colorHex" class="mono">#f59e0b</span>
+      </div>
+      <div id="palette" class="palette"></div>
+
+      <div class="section-title">Preview (1:1)</div>
+      <div class="preview-box">
+        <canvas id="previewCanvas" width="32" height="32"></canvas>
+      </div>
+      <div id="statusText" class="status mono">32 x 32 • untitled.png</div>
+    </aside>
+
+    <section class="canvas-area" id="dropZone">
+      <canvas id="editorCanvas" width="512" height="512"></canvas>
+    </section>
+  </main>
+
+  <script src="editor.js"></script>
+</body>
+</html>

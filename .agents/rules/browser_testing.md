@@ -15,7 +15,7 @@ Chrome is launched in an isolated profile (`.agents/chrome_profile/`) with remot
 ./.agents/scripts/launch_chrome.sh
 
 # Or start pointing directly to a specific game URL:
-./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/spider/index.html"
+./.agents/scripts/launch_chrome.sh "http://localhost:8080/spider/index.html"
 ```
 
 > [!NOTE]
@@ -31,7 +31,7 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
 ### Common Commands:
 
 > [!NOTE]
-> We assume that our games folder is deployed at `https://localhost:8166/public_html/games/`.
+> We assume that our games folder is deployed at `http://localhost:8080/`.
 
 - **Capture a screenshot and DOM snapshot**:
   ```bash
@@ -64,7 +64,7 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
   ```
 - **Navigate the active tab**:
   ```bash
-  tools/chromedriver/bin/chromedriver_cli --navigate "https://localhost:8166/public_html/games/spider/index.html"
+  tools/chromedriver/bin/chromedriver_cli --navigate "http://localhost:8080/spider/index.html"
   ```
 - **List open tabs and WebSocket URLs**:
   ```bash

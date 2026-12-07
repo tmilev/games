@@ -6,9 +6,9 @@
 #   ./.agents/scripts/launch_chrome.sh [--background|-b] [URL] [PORT]
 # Examples:
 #   ./.agents/scripts/launch_chrome.sh
-#   ./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/drpg/index.html"
-#   ./.agents/scripts/launch_chrome.sh --background "https://localhost:8166/public_html/games/spider/index.html"
-#   ./.agents/scripts/launch_chrome.sh "https://localhost:8166/public_html/games/index.html" 9222
+#   ./.agents/scripts/launch_chrome.sh "http://localhost:8080/drpg/index.html"
+#   ./.agents/scripts/launch_chrome.sh --background "http://localhost:8080/spider/index.html"
+#   ./.agents/scripts/launch_chrome.sh "http://localhost:8080/index.html" 9222
 
 set -euo pipefail
 
