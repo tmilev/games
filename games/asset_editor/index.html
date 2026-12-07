@@ -27,9 +27,6 @@
       <button id="resizeBtn" class="btn">Resize</button>
       <button id="saveBtn" class="btn btn-primary">Download PNG</button>
       <button id="cloudSaveBtn" class="btn btn-primary" hidden>Save to Cloud</button>
-      <select id="cloudSelect" class="select" hidden>
-        <option value="">My Artworks...</option>
-      </select>
     </div>
   </header>
 
@@ -79,6 +76,8 @@
       <div class="preview-box">
         <canvas id="previewCanvas" width="32" height="32"></canvas>
       </div>
+      <div id="cloudSectionTitle" class="section-title" hidden>My Artworks</div>
+      <div id="cloudList" class="cloud-list" hidden></div>
       <div id="statusText" class="status mono">32 x 32 • untitled.png</div>
     </aside>
 

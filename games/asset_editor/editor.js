@@ -567,8 +567,9 @@ class AssetEditor {
 
   async initCloud() {
     const cloudSaveBtn = document.getElementById('cloudSaveBtn');
-    const cloudSelect = document.getElementById('cloudSelect');
-    if (!cloudSaveBtn || !cloudSelect) {
+    const cloudSectionTitle = document.getElementById('cloudSectionTitle');
+    const cloudList = document.getElementById('cloudList');
+    if (!cloudSaveBtn || !cloudList) {
       return;
     }
     try {
@@ -581,15 +582,12 @@ class AssetEditor {
         return;
       }
       cloudSaveBtn.hidden = false;
-      cloudSelect.hidden = false;
+      if (cloudSectionTitle) {
+        cloudSectionTitle.hidden = false;
+      }
+      cloudList.hidden = false;
       this.cloudArtworks = [];
       cloudSaveBtn.addEventListener('click', () => this.saveToCloud());
-      cloudSelect.addEventListener('change', () => {
-        const idx = parseInt(cloudSelect.value, 10);
-        if (!Number.isNaN(idx) && this.cloudArtworks[idx]) {
-          this.loadDataUrl(this.cloudArtworks[idx].dataUrl, this.cloudArtworks[idx].name || 'artwork.png');
-        }
-      });
       await this.loadCloudArtworks();
     } catch (err) {
       // Offline / unauthenticated
@@ -607,7 +605,7 @@ class AssetEditor {
   }
 
   async loadCloudArtworks() {
-    const cloudSelect = document.getElementById('cloudSelect');
+    const cloudList = document.getElementById('cloudList');
     const res = await fetch('/api/artworks');
     if (!res.ok) {
       return;
@@ -617,17 +615,43 @@ class AssetEditor {
       return;
     }
     this.cloudArtworks = data.artworks;
-    cloudSelect.textContent = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = `My Artworks (${data.artworks.length})`;
-    cloudSelect.appendChild(placeholder);
+    cloudList.textContent = '';
     for (let i = 0; i < data.artworks.length; i++) {
       const art = data.artworks[i];
-      const opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = `${art.name || 'untitled.png'} (${art.width || '?'}x${art.height || '?'})`;
-      cloudSelect.appendChild(opt);
+      const row = document.createElement('div');
+      row.className = 'cloud-item';
+
+      const loadBtn = document.createElement('button');
+      loadBtn.className = 'btn cloud-load-btn';
+      loadBtn.textContent = art.name || 'untitled.png';
+      loadBtn.title = `${art.name || 'untitled.png'} (${art.width || '?'}x${art.height || '?'})`;
+      loadBtn.addEventListener('click', () => {
+        this.loadDataUrl(art.dataUrl, art.name || 'artwork.png');
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn cloud-delete-btn';
+      delBtn.textContent = '\u{1F5D1}\u{FE0F}';
+      delBtn.title = 'Delete artwork';
+      delBtn.addEventListener('click', () => this.deleteFromCloud(art.id));
+
+      row.appendChild(loadBtn);
+      row.appendChild(delBtn);
+      cloudList.appendChild(row);
+    }
+  }
+
+  async deleteFromCloud(id) {
+    if (!id) {
+      return;
+    }
+    const res = await fetch('/api/artworks', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    if (res.ok) {
+      await this.loadCloudArtworks();
     }
   }
 
