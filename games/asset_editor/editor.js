@@ -190,8 +190,45 @@ class AssetEditor {
     this.statusText.textContent = `${this.width} x ${this.height} • ${this.fileName}`;
   }
 
+  captureSnapshot() {
+    return {
+      width: this.width,
+      height: this.height,
+      activeLayerIndex: this.activeLayerIndex,
+      layers: this.layers.map((layer) => ({
+        name: layer.name,
+        opacity: layer.opacity,
+        visible: layer.visible,
+        imageData: layer.ctx.getImageData(0, 0, this.width, this.height)
+      }))
+    };
+  }
+
+  restoreSnapshot(snap) {
+    this.width = snap.width;
+    this.height = snap.height;
+    this.zoom = Math.max(4, Math.min(24, Math.floor(512 / Math.max(snap.width, snap.height))));
+    this.previewCanvas.width = snap.width;
+    this.previewCanvas.height = snap.height;
+    this.editorCanvas.width = snap.width * this.zoom;
+    this.editorCanvas.height = snap.height * this.zoom;
+    document.getElementById('widthInput').value = snap.width;
+    document.getElementById('heightInput').value = snap.height;
+
+    this.layers = snap.layers.map((saved) => {
+      const layer = this.createLayer(saved.name, snap.width, snap.height, saved.opacity, saved.visible);
+      layer.ctx.putImageData(saved.imageData, 0, 0);
+      return layer;
+    });
+    this.activeLayerIndex = Math.max(0, Math.min(snap.activeLayerIndex, this.layers.length - 1));
+    this.updateStatus();
+    this.renderLayersList();
+    this.render();
+    this.saveToLocalStorage();
+  }
+
   pushUndo() {
-    this.undoStack.push(this.workCtx.getImageData(0, 0, this.width, this.height));
+    this.undoStack.push(this.captureSnapshot());
     if (this.undoStack.length > 50) {
       this.undoStack.shift();
     }
@@ -202,20 +239,16 @@ class AssetEditor {
     if (this.undoStack.length === 0) {
       return;
     }
-    this.redoStack.push(this.workCtx.getImageData(0, 0, this.width, this.height));
-    const prev = this.undoStack.pop();
-    this.workCtx.putImageData(prev, 0, 0);
-    this.render();
+    this.redoStack.push(this.captureSnapshot());
+    this.restoreSnapshot(this.undoStack.pop());
   }
 
   redo() {
     if (this.redoStack.length === 0) {
       return;
     }
-    this.undoStack.push(this.workCtx.getImageData(0, 0, this.width, this.height));
-    const next = this.redoStack.pop();
-    this.workCtx.putImageData(next, 0, 0);
-    this.render();
+    this.undoStack.push(this.captureSnapshot());
+    this.restoreSnapshot(this.redoStack.pop());
   }
 
   flipHorizontal() {
@@ -317,6 +350,7 @@ class AssetEditor {
   }
 
   resizeCanvas(targetW, targetH) {
+    this.pushUndo();
     const isDownscale = targetW < this.width || targetH < this.height;
     const oldLayers = this.layers;
     this.width = targetW;
@@ -415,6 +449,7 @@ class AssetEditor {
     if (rw < 1 || rh < 1) {
       return;
     }
+    this.pushUndo();
     const oldLayers = this.layers;
     this.width = rw;
     this.height = rh;
