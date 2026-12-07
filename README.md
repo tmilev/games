@@ -26,6 +26,9 @@ A classic Reversi / Othello board game.
 - Playable player vs. computer.
 - Built on HTML5 Canvas.
 
+### 3. [DRPG](games/drpg/)
+An RPG that is a work in progress.
+
 ---
 
 ## 🛠️ Architecture & Philosophy
