@@ -16,6 +16,10 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `index.html`: Game UI and controls.
   - `style.css`: Styling, card visuals, 4-corner symbols, and animations.
   - `spider.js`: Game engine (drag-and-drop, validation, undo/redo, auto-save).
+- `games/asset_editor/`: Zero-dependency in-browser pixel-art PNG editor for game sprites.
+  - `index.html`: Editor UI (open/drop PNG, new canvas, tools, 1:1 preview, download PNG).
+  - `style.css`: Dark-themed layout and pixelated canvas styling.
+  - `editor.js`: Canvas drawing engine (pencil, eraser, flood fill, eyedropper, undo/redo, flip, grid).
 - `.agents/`:
   - `rules/codestyle.md`: Syntax rules (mandatory curly braces `{ ... }`, zero external dependencies).
   - `rules/architecture.md`: State rules (URL params + `localStorage` dual-sync, subfolder layout).
