@@ -1980,23 +1980,43 @@ export class DRPGGame {
       }
     }
 
-    this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-
-    // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
     const centerX = this.camera.x + this.canvas.width / 2;
     const centerY = this.camera.y + this.canvas.height / 2;
+    const doorByTile = new Map();
     for (let i = 0; i < this.map.objects.length; i++) {
       const obj = this.map.objects[i];
-      if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+      if (obj.kind === 'door' &&
+        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+        const dr = Math.floor(obj.y / TILE_SIZE);
+        const dc = Math.floor(obj.x / TILE_SIZE);
+        doorByTile.set(dr * this.map.cols + dc, obj);
+      }
+    }
+
+    this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+      const obj = doorByTile.get(r * this.map.cols + c);
+      if (!obj) {
+        return;
+      }
+      const factor = WALL_EXTRUDE * obj.extrudeFactor;
+      const ep = this.extrudePoint(obj.x, obj.y, factor);
+      this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+      if (!obj.isOpen) {
+        this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+      }
+    });
+
+    // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+    for (let i = 0; i < this.map.objects.length; i++) {
+      const obj = this.map.objects[i];
+      if (obj.kind !== 'door' &&
+        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-        if (obj.kind === 'door') {
-          if (!obj.isOpen) {
-            this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
-          }
-        } else if (obj.kind !== 'bookshelf') {
+        if (obj.kind !== 'bookshelf') {
           this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
         }
       }

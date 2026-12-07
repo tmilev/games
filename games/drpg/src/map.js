@@ -423,7 +423,7 @@ export class DungeonMap {
     }
   }
 
-  renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
+  renderWallSidesViewport(ctx, camX, camY, viewW, viewH, onTile = null) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -440,9 +440,15 @@ export class DungeonMap {
     const renderRow = (r) => {
       for (let c = minCol; c < camCol; c++) {
         this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+        if (onTile) {
+          onTile(r, c);
+        }
       }
       for (let c = maxCol; c >= camCol; c--) {
         this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+        if (onTile) {
+          onTile(r, c);
+        }
       }
     };
 

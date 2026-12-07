@@ -1537,7 +1537,7 @@ const modules = {
       }
     }
   
-    renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
+    renderWallSidesViewport(ctx, camX, camY, viewW, viewH, onTile = null) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -1554,9 +1554,15 @@ const modules = {
       const renderRow = (r) => {
         for (let c = minCol; c < camCol; c++) {
           this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+          if (onTile) {
+            onTile(r, c);
+          }
         }
         for (let c = maxCol; c >= camCol; c--) {
           this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+          if (onTile) {
+            onTile(r, c);
+          }
         }
       };
   
@@ -2766,7 +2772,7 @@ const modules = {
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
-    map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
+    map.placeTileObject(new TileObject('door', (r1.cx + 2) * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx + 2]], 0));
     map.placeTileObject(new TileObject('door', (r4.x + r4.w) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x + r4.w]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
@@ -4793,23 +4799,43 @@ const modules = {
         }
       }
   
-      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-  
-      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
       const centerX = this.camera.x + this.canvas.width / 2;
       const centerY = this.camera.y + this.canvas.height / 2;
+      const doorByTile = new Map();
       for (let i = 0; i < this.map.objects.length; i++) {
         const obj = this.map.objects[i];
-        if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+        if (obj.kind === 'door' &&
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+          const dr = Math.floor(obj.y / TILE_SIZE);
+          const dc = Math.floor(obj.x / TILE_SIZE);
+          doorByTile.set(dr * this.map.cols + dc, obj);
+        }
+      }
+  
+      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+        const obj = doorByTile.get(r * this.map.cols + c);
+        if (!obj) {
+          return;
+        }
+        const factor = WALL_EXTRUDE * obj.extrudeFactor;
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        if (!obj.isOpen) {
+          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+        }
+      });
+  
+      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+      for (let i = 0; i < this.map.objects.length; i++) {
+        const obj = this.map.objects[i];
+        if (obj.kind !== 'door' &&
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-          if (obj.kind === 'door') {
-            if (!obj.isOpen) {
-              this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
-            }
-          } else if (obj.kind !== 'bookshelf') {
+          if (obj.kind !== 'bookshelf') {
             this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
           }
         }
