@@ -393,7 +393,8 @@ class Deployer {
     std::string cfgFile = this->remoteDir_ + "/server/configuration/configuration.json";
     json::JsonElement remoteJson;
     if (!this->readRemoteConfiguration(cfgFile, remoteJson)) {
-      return false;
+      std::cout << "[devserver] Remote " << cfgFile << " not found; initializing from production_server.json\n";
+      remoteJson = json::JsonElement(json::JsonObject{});
     }
 
     std::string originalSerialized = remoteJson.serialize(false);
