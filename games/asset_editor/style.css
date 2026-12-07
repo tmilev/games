@@ -67,7 +67,8 @@ body {
 
 .btn,
 .tool-btn,
-.select {
+.select,
+.size-input {
   background: #334155;
   color: #f1f5f9;
   border: 1px solid #475569;
@@ -75,6 +76,11 @@ body {
   padding: 7px 10px;
   font-size: 13px;
   cursor: pointer;
+}
+
+.size-input {
+  width: 62px;
+  cursor: text;
 }
 
 .btn:hover,

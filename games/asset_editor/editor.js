@@ -283,9 +283,21 @@ class AssetEditor {
       this.render();
     });
 
-    document.getElementById('newBtn').addEventListener('click', () => {
+    const widthInput = document.getElementById('widthInput');
+    const heightInput = document.getElementById('heightInput');
+
+    this.sizeSelect.addEventListener('change', () => {
       const s = parseInt(this.sizeSelect.value, 10);
-      this.resetCanvas(s, s, 'untitled.png');
+      widthInput.value = s;
+      heightInput.value = s;
+    });
+
+    document.getElementById('newBtn').addEventListener('click', () => {
+      const w = Math.max(1, Math.min(256, parseInt(widthInput.value, 10) || 32));
+      const h = Math.max(1, Math.min(256, parseInt(heightInput.value, 10) || 32));
+      widthInput.value = w;
+      heightInput.value = h;
+      this.resetCanvas(w, h, 'untitled.png');
     });
 
     document.getElementById('fileInput').addEventListener('change', (e) => {
