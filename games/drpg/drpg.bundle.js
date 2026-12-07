@@ -2996,7 +2996,8 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.isGameOver = false;
-      this.showEnemyPaths = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       /** @type {number} */
       this.lastTime = 0;
@@ -3046,7 +3047,8 @@ const modules = {
       this.stuckFrames = 0;
       this.camera = { x: 0, y: 0 };
       this.isGameOver = false;
-      this.showEnemyPaths = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       this.lastTime = 0;
   
@@ -3422,7 +3424,8 @@ const modules = {
         const state = JSON.parse(raw);
         this.floor = state.floor || 1;
         this.isGameOver = false;
-      this.showEnemyPaths = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
@@ -3488,7 +3491,8 @@ const modules = {
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.isGameOver = false;
-      this.showEnemyPaths = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.player = new Player(0, 0);
@@ -3859,9 +3863,11 @@ const modules = {
   
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = this.showEnemyPaths;
+      checkbox.checked = this.wantEnemyPaths;
       checkbox.addEventListener('change', () => {
-        this.showEnemyPaths = checkbox.checked;
+        this.wantEnemyPaths = checkbox.checked;
+        this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+        localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
       });
   
       const text = document.createElement('span');
