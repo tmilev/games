@@ -1,13 +1,16 @@
 #pragma once
 
+#include "api_handler.h"
 #include "configuration.h"
 #include "database/database.h"
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <openssl/ssl.h>
 #include <poll.h>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class HttpServer {
@@ -17,6 +20,9 @@ public:
 
   HttpServer(const HttpServer&) = delete;
   HttpServer& operator=(const HttpServer&) = delete;
+
+  // Registers a plugin API handler keyed by decoded request path (e.g., "/api/artworks").
+  void registerApiHandler(const std::string& path, std::unique_ptr<ApiHandler> handler);
 
   // Binds and listens; returns false on socket/bind/listen error.
   bool start();
@@ -34,6 +40,7 @@ public:
 private:
   ServerConfiguration configuration_;
   database::Database database_;
+  std::unordered_map<std::string, std::unique_ptr<ApiHandler>> apiHandlers_;
   std::string canonicalRoot_;
   int httpListenFileDescriptor_ = -1;
   int httpsListenFileDescriptor_ = -1;

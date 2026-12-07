@@ -1,11 +1,13 @@
 #include "runner.h"
 
+#include "../games/asset_editor/artworks_api.h"
 #include "http_server.h"
 
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <thread>
 
@@ -25,6 +27,7 @@ void handleSignal(int) {
 
 int runServeProcess(const ServerConfiguration& configuration) {
   HttpServer server(configuration);
+  server.registerApiHandler("/api/artworks", std::make_unique<ArtworksApiHandler>());
   if (!server.start()) {
     return 1;
   }

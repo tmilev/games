@@ -68,6 +68,12 @@ const modules = {
   'weapon_sunblade.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7E/gMwEwYUpgZDKOI+eX8R0o+N3ua+HFCCyAAICAgICAgICIhbiOeAjCgBSKcWp/MyyCTxf9gAAAAASUVORK5CYII=';
   },
+  'grass_tile.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAX0lEQVR4nGPUjVL/z0ABYIIxeCW5CSrGpoYJJvHi6muCmrGpYaSaF3DZSrYBxHgLrwGfn39l4BbiIt8AYgGKAeREJUo6ICcqaRuNFBlATHjgNIDYNIDTAGLTAE4DSAEA/TAdTUcFHi8AAAAASUVORK5CYII=';
+  },
+  'house_roof.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAM0lEQVR4nGPc4GLzn4ECwPLkwydK9DMwUaSbgYGB5ca7D5QZ4KIkR5kBo2EwGgYMwyIMAOMSGeG4187nAAAAAElFTkSuQmCC';
+  },
   'archer.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
   },
@@ -1154,17 +1160,92 @@ const modules = {
       this.rows = rows;
       this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
       this.seed = this.pseudoRandomGenerator.state;
-      this.rng = () => this.pseudoRandomGenerator.next();
       this.tiles = [];
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+      this.houses = [];
+      this.isTown = false;
+      this.houses = [];
+      this.grassTileImage = null;
+      this.houseRoofImage = null;
+      if (typeof Image !== 'undefined') {
+        this.grassTileImage = new Image();
+        const bundledGrass = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/grass_tile.png'] : null;
+        this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
+  
+        this.houseRoofImage = new Image();
+        const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
+        this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
+      }
       this.objects = [];
       this.stairsPos = { x: 0, y: 0 };
       this.generate();
     }
   
+    generateRandom() {
+      return this.pseudoRandomGenerator.next();
+    }
+  
+    /**
+     * @param {Room} room
+     * @returns {boolean}
+     */
+    roomOverlapsAny(room) {
+      for (let j = 0; j < this.rooms.length; j++) {
+        if (room.overlaps(this.rooms[j], 1)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    /**
+     * @param {Room} room
+     * @returns {Room}
+     */
+    findNearestRoom(room) {
+      let nearest = this.rooms[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < this.rooms.length; i++) {
+        const candidate = this.rooms[i];
+        const dx = candidate.cx - room.cx;
+        const dy = candidate.cy - room.cy;
+        const dist = dx * dx + dy * dy;
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearest = candidate;
+        }
+      }
+      return nearest;
+    }
+  
+    tryAddRandomRoom() {
+      const w = 5 + Math.floor(this.generateRandom() * 5);
+      const h = 5 + Math.floor(this.generateRandom() * 4);
+      const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
+      const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+  
+      const room = new Room(x, y, w, h);
+  
+      const allowOverlap = this.generateRandom() < 0.25;
+      const overlaps = this.roomOverlapsAny(room);
+      if (overlaps && !allowOverlap) {
+        return;
+      }
+      this.carveRoom(room);
+      if (this.rooms.length > 0 && !overlaps) {
+        const nearestChance = 0.7;
+        const target = this.generateRandom() < nearestChance
+          ? this.findNearestRoom(room)
+          : this.rooms[this.rooms.length - 1];
+        this.carveCorridor(target.cx, target.cy, room.cx, room.cy);
+      }
+      this.rooms.push(room);
+    }
+  
     generate(isTown = false) {
+      this.isTown = isTown;
       /** @type {Tile[][]} */
       this.tiles = [];
       for (let r = 0; r < this.rows; r++) {
@@ -1177,37 +1258,16 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+      this.houses = [];
   
       if (isTown) {
         this.generateTown();
         return;
       }
   
-      const maxRooms = 26;
+      const maxRooms = 60;
       for (let i = 0; i < maxRooms; i++) {
-        const w = 5 + Math.floor(this.rng() * 5);
-        const h = 5 + Math.floor(this.rng() * 4);
-        const x = 1 + Math.floor(this.rng() * (this.cols - w - 2));
-        const y = 1 + Math.floor(this.rng() * (this.rows - h - 2));
-  
-        const room = new Room(x, y, w, h);
-  
-        let overlaps = false;
-        for (let j = 0; j < this.rooms.length; j++) {
-          if (room.overlaps(this.rooms[j], 1)) {
-            overlaps = true;
-            break;
-          }
-        }
-  
-        if (!overlaps) {
-          this.carveRoom(room);
-          if (this.rooms.length > 0) {
-            const prev = this.rooms[this.rooms.length - 1];
-            this.carveCorridor(prev.cx, prev.cy, room.cx, room.cy);
-          }
-          this.rooms.push(room);
-        }
+        this.tryAddRandomRoom();
       }
   
       // Place wall-mounted torches after all rooms & corridors are carved
@@ -1223,7 +1283,7 @@ const modules = {
             let tx = tc * TILE_SIZE + TILE_SIZE / 2;
             let ty = tr * TILE_SIZE + 8;
             if (leftCorner && rightCorner) {
-              tx = this.rng() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
+              tx = this.generateRandom() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
               ty = tr * TILE_SIZE + 6;
             } else if (leftCorner) {
               tx = tc * TILE_SIZE + 6;
@@ -1275,15 +1335,15 @@ const modules = {
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
           const tr = room.y;
           if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.rng() < 0.3) {
+            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.generateRandom() < 0.3) {
             this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           }
         }
   
         // Table & chairs in room interior
-        if (room.w >= 5 && room.h >= 5 && this.rng() < 0.45) {
-          const tr = room.y + 1 + Math.floor(this.rng() * (room.h - 2));
-          const tc = room.x + 1 + Math.floor(this.rng() * (room.w - 2));
+        if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.45) {
+          const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+          const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
           if (!this.isSolidTile(tr, tc) && (tr !== stairsRow || tc !== stairsCol)) {
             this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
             const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
@@ -1291,7 +1351,7 @@ const modules = {
               const [dr, dc, angle] = chairOffsets[k];
               const cr = tr + dr;
               const cc = tc + dc;
-              if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.rng() < 0.4) {
+              if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.generateRandom() < 0.4) {
                 this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
               }
             }
@@ -1305,7 +1365,7 @@ const modules = {
           }
           const horiz = angle === 0 && this.isSolidTile(dr, dc - 1) && this.isSolidTile(dr, dc + 1);
           const vert = angle !== 0 && this.isSolidTile(dr - 1, dc) && this.isSolidTile(dr + 1, dc);
-          if ((horiz || vert) && this.rng() < 0.55) {
+          if ((horiz || vert) && this.generateRandom() < 0.55) {
             this.placeTileObject(new TileObject('door', dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]], angle));
           }
         };
@@ -1320,48 +1380,229 @@ const modules = {
       }
     }
   
+    hasClearLine(x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.ceil(dist / 8);
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const sx = x1 + dx * t;
+        const sy = y1 + dy * t;
+        const r = Math.floor(sy / TILE_SIZE);
+        const c = Math.floor(sx / TILE_SIZE);
+        const tile = this.tiles[r] && this.tiles[r][c];
+        if (!tile || tile.type !== 0 || tile.occupied) {
+          return false;
+        }
+      }
+      return true;
+    }
+  
+    /**
+     * Bounded Breadth-First Search pathfinding within a square of radius maxRadiusTiles around start.
+     * @param {number} startX
+     * @param {number} startY
+     * @param {number} goalX
+     * @param {number} goalY
+     * @param {number} [maxRadiusTiles=8]
+     * @returns {Array<{x: number, y: number}>}
+     */
+    findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
+      const sr = Math.floor(startY / TILE_SIZE);
+      const sc = Math.floor(startX / TILE_SIZE);
+      const gr = Math.floor(goalY / TILE_SIZE);
+      const gc = Math.floor(goalX / TILE_SIZE);
+  
+      if (Math.abs(gr - sr) > maxRadiusTiles || Math.abs(gc - sc) > maxRadiusTiles) {
+        return [];
+      }
+      if (sr === gr && sc === gc) {
+        return [];
+      }
+  
+      const minR = Math.max(0, sr - maxRadiusTiles);
+      const maxR = Math.min(this.rows - 1, sr + maxRadiusTiles);
+      const minC = Math.max(0, sc - maxRadiusTiles);
+      const maxC = Math.min(this.cols - 1, sc + maxRadiusTiles);
+  
+      const key = (r, c) => r * this.cols + c;
+      const startKey = key(sr, sc);
+      const goalKey = key(gr, gc);
+      const parent = new Map();
+      parent.set(startKey, -1);
+      const queue = [[sr, sc]];
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  
+      let found = false;
+      for (let head = 0; head < queue.length; head++) {
+        const [r, c] = queue[head];
+        if (r === gr && c === gc) {
+          found = true;
+          break;
+        }
+        for (let d = 0; d < 4; d++) {
+          const nr = r + dirs[d][0];
+          const nc = c + dirs[d][1];
+          if (nr < minR || nr > maxR || nc < minC || nc > maxC) {
+            continue;
+          }
+          const nKey = key(nr, nc);
+          if (parent.has(nKey)) {
+            continue;
+          }
+          const tile = this.tiles[nr][nc];
+          if (!tile || tile.type !== 0) {
+            continue;
+          }
+          if (nKey !== goalKey && tile.occupied) {
+            continue;
+          }
+          parent.set(nKey, key(r, c));
+          queue.push([nr, nc]);
+        }
+      }
+  
+      if (!found) {
+        return [];
+      }
+  
+      const waypoints = [];
+      let cur = goalKey;
+      while (cur !== -1 && cur !== startKey) {
+        const r = Math.floor(cur / this.cols);
+        const c = cur % this.cols;
+        waypoints.push({
+          x: c * TILE_SIZE + TILE_SIZE / 2,
+          y: r * TILE_SIZE + TILE_SIZE / 2
+        });
+        cur = parent.get(cur);
+      }
+      waypoints.reverse();
+  
+      // Second phase: shorten A -> B -> C to A -> C when line of sight is clear
+      const smoothed = [];
+      let curX = startX;
+      let curY = startY;
+      let i = 0;
+      while (i < waypoints.length) {
+        let furthest = i;
+        for (let j = i + 1; j < waypoints.length; j++) {
+          if (this.hasClearLine(curX, curY, waypoints[j].x, waypoints[j].y)) {
+            furthest = j;
+          }
+        }
+        smoothed.push(waypoints[furthest]);
+        curX = waypoints[furthest].x;
+        curY = waypoints[furthest].y;
+        i = furthest + 1;
+      }
+      return smoothed;
+    }
+  
     generateTown() {
-      const plaza = new Room(50, 37, 20, 16);
+      // Large open grassy town area (40x30 tiles)
+      const plaza = new Room(40, 30, 40, 30);
       this.carveRoom(plaza);
       this.rooms.push(plaza);
   
-      // Place torches along the north wall of the town plaza
-      for (let c = plaza.x + 2; c < plaza.x + plaza.w - 1; c += 4) {
-        this.torches.push({
-          x: c * TILE_SIZE + TILE_SIZE / 2,
-          y: plaza.y * TILE_SIZE + 8,
-          col: c,
-          row: plaza.y,
-          phase: Math.random() * Math.PI * 2
-        });
-      }
-  
-      // Place decorative town furniture (tables, chairs, bookshelves)
       const addTownObj = (c, r, kind, angle = 0) => {
         this.placeTileObject(new TileObject(kind, c * TILE_SIZE + TILE_SIZE / 2, r * TILE_SIZE + TILE_SIZE / 2, [[r, c]], angle));
       };
-      addTownObj(plaza.x + 3, plaza.y + 3, 'bookshelf');
-      addTownObj(plaza.x + 4, plaza.y + 3, 'bookshelf');
-      addTownObj(plaza.x + 3, plaza.y + 6, 'table');
-      addTownObj(plaza.x + 2, plaza.y + 6, 'chair', 0);
-      addTownObj(plaza.x + 4, plaza.y + 6, 'chair', Math.PI);
   
-      addTownObj(plaza.x + plaza.w - 4, plaza.y + 3, 'bookshelf');
-      addTownObj(plaza.x + plaza.w - 5, plaza.y + 3, 'bookshelf');
-      addTownObj(plaza.x + plaza.w - 4, plaza.y + 6, 'table');
-      addTownObj(plaza.x + plaza.w - 3, plaza.y + 6, 'chair', Math.PI);
+      // Helper to build a house with solid walls and a 2-tile doorway on the south wall
+      const buildHouse = (hx, hy, hw, hh) => {
+        this.houses.push({ x: hx, y: hy, w: hw, h: hh });
+        for (let r = hy; r < hy + hh; r++) {
+          for (let c = hx; c < hx + hw; c++) {
+            const isEdge = r === hy || r === hy + hh - 1 || c === hx || c === hx + hw - 1;
+            const isDoor = r === hy + hh - 1 && (c === hx + Math.floor(hw / 2) - 1 || c === hx + Math.floor(hw / 2));
+            if (isEdge && !isDoor) {
+              this.tiles[r][c].type = 1;
+            }
+          }
+        }
+        // Torch by the front door
+        this.torches.push({
+          x: (hx + Math.floor(hw / 2) - 2) * TILE_SIZE + TILE_SIZE / 2,
+          y: (hy + hh) * TILE_SIZE + 8,
+          col: hx + Math.floor(hw / 2) - 2,
+          row: hy + hh,
+          phase: Math.random() * Math.PI * 2
+        });
+      };
   
-      // Spawn player in the center of town
+      // 1. Left House (Item Shop)
+      buildHouse(plaza.x + 4, plaza.y + 5, 9, 8);
+      addTownObj(plaza.x + 6, plaza.y + 7, 'bookshelf');
+      addTownObj(plaza.x + 7, plaza.y + 7, 'bookshelf');
+      addTownObj(plaza.x + 8, plaza.y + 9, 'table');
+      addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
+  
+      // 2. Right House (Weapon & Ability Shop)
+      buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
+      addTownObj(plaza.x + plaza.w - 11, plaza.y + 7, 'bookshelf');
+      addTownObj(plaza.x + plaza.w - 10, plaza.y + 7, 'bookshelf');
+      addTownObj(plaza.x + plaza.w - 9, plaza.y + 9, 'table');
+      addTownObj(plaza.x + plaza.w - 8, plaza.y + 9, 'chair', Math.PI);
+  
+      // 3. Top-Center House (Town Hall / Inn)
+      buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
+      addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
+      addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
+      addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
+  
+      // Outdoor plaza seating
+      addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
+      addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
+      addTownObj(plaza.cx - 3, plaza.cy + 2, 'chair', Math.PI);
+  
+      // Spawn player in the center of the grassy town square
       this.spawnPos = {
         x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
         y: plaza.cy * TILE_SIZE + TILE_SIZE / 2
       };
   
-      // Portal / stairs at the bottom of the town plaza to return to the dungeon
+      // Portal / stairs at the south end of town to return to the dungeon
       this.stairsPos = {
         x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
-        y: (plaza.y + plaza.h - 2) * TILE_SIZE + TILE_SIZE / 2
+        y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
       };
+    }
+  
+    renderHouseRoofs(ctx, playerCol, playerRow, extrudeFn = null) {
+      if (!this.isTown || !this.houses || this.houses.length === 0) {
+        return;
+      }
+      for (let i = 0; i < this.houses.length; i++) {
+        const h = this.houses[i];
+        const playerInside = playerCol >= h.x && playerCol < h.x + h.w && playerRow >= h.y && playerRow < h.y + h.h;
+        if (playerInside) {
+          continue;
+        }
+        const overhang = 6;
+        const x0 = h.x * TILE_SIZE - overhang;
+        const y0 = h.y * TILE_SIZE - overhang;
+        const x1 = (h.x + h.w) * TILE_SIZE + overhang;
+        const y1 = (h.y + h.h) * TILE_SIZE + overhang;
+        const p0 = extrudeFn ? extrudeFn(x0, y0) : { x: x0, y: y0 };
+        const p1 = extrudeFn ? extrudeFn(x1, y1) : { x: x1, y: y1 };
+        const tileW = (p1.x - p0.x) / h.w;
+        const tileH = (p1.y - p0.y) / h.h;
+  
+        for (let r = 0; r < h.h; r++) {
+          for (let c = 0; c < h.w; c++) {
+            const rx = p0.x + c * tileW;
+            const ry = p0.y + r * tileH;
+            if (this.houseRoofImage && this.houseRoofImage.complete && this.houseRoofImage.naturalWidth > 0) {
+              ctx.drawImage(this.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
+            } else {
+              ctx.fillStyle = ((r + c) % 2 === 0) ? '#94342e' : '#7d2a25';
+              ctx.fillRect(rx, ry, tileW + 0.5, tileH + 0.5);
+            }
+          }
+        }
+      }
     }
   
     carveRoom(room) {
@@ -1426,7 +1667,15 @@ const modules = {
           if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
-            ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+            if (this.isTown) {
+              if (this.grassTileImage && this.grassTileImage.complete && this.grassTileImage.naturalWidth > 0) {
+                ctx.drawImage(this.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                continue;
+              }
+              ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+            } else {
+              ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+            }
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
   
             // 3D beveled stone flagstone edges
@@ -1499,7 +1748,7 @@ const modules = {
       }
     }
   
-    renderWallSidesViewport(ctx, camX, camY, viewW, viewH) {
+    renderWallSidesViewport(ctx, camX, camY, viewW, viewH, onTile = null) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -1516,9 +1765,15 @@ const modules = {
       const renderRow = (r) => {
         for (let c = minCol; c < camCol; c++) {
           this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+          if (onTile) {
+            onTile(r, c);
+          }
         }
         for (let c = maxCol; c >= camCol; c--) {
           this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+          if (onTile) {
+            onTile(r, c);
+          }
         }
       };
   
@@ -1850,9 +2105,9 @@ const modules = {
         this.xp -= this.xpToNext;
         this.level++;
         this.xpToNext = Math.floor(this.xpToNext * 1.45);
-        this.maxHp += 20;
+        this.maxHp += 10;
         this.hp = this.maxHp;
-        this.maxMp += 10;
+        this.maxMp += 5;
         this.mp = this.maxMp;
         leveledUp = true;
       }
@@ -1866,9 +2121,13 @@ const modules = {
       super(x, y, config.radius);
       this.kind = kind;
       this.attackType = config.attackType;
-      const scale = 1 + (floor - 1) * 0.35;
-      this.maxHp = Math.floor(config.baseHp * scale);
-      this.damage = Math.floor(config.baseDamage * scale);
+      this.maxHp = config.baseHp;
+      this.damage = config.baseDamage;
+      this.aggro = false;
+      this.facing = Math.random() < 0.5 ? 1 : -1;
+      this.facingAngle = Math.random() * Math.PI * 2;
+      this.path = [];
+      this.pathTimer = Math.random() * 0.45;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -2697,15 +2956,21 @@ const modules = {
     map.torches = [];
     map.objects = [];
   
-    const r1 = new Room(50, 40, 10, 8);
+    const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
     const r3 = new Room(50, 50, 10, 6);
+    const r4 = new Room(36, 39, 8, 8);
     map.carveRoom(r1);
     map.carveRoom(r2);
     map.carveRoom(r3);
+    map.carveRoom(r4);
     map.carveCorridor(r1.cx, r1.cy, r2.cx, r2.cy);
     map.carveCorridor(r1.cx, r1.cy, r3.cx, r3.cy);
-    map.rooms.push(r1, r2, r3);
+    map.carveCorridor(r4.cx, r4.cy, r1.cx, r1.cy);
+    map.carveCorridor(r4.cx, r4.cy, r4.x - 3, r4.cy);
+    map.carveCorridor(r4.cx, r4.cy, r4.cx, r4.y - 3);
+    map.carveCorridor(r4.cx, r4.cy, r4.cx, r4.y + r4.h + 2);
+    map.rooms.push(r1, r2, r3, r4);
   
     // Torches
     map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
@@ -2714,6 +2979,8 @@ const modules = {
   
     // Bookshelf, table, chairs, and a closed door between rooms
     map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
+    map.placeTileObject(new TileObject('bookshelf', (r1.cx - 2) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 2]]));
+    map.placeTileObject(new TileObject('bookshelf', (r1.cx - 1) * TILE_SIZE + TILE_SIZE / 2, (r1.cy - 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.cy - 2, r1.cx - 1]]));
     for (let dy = 1; dy <= 4; dy++) {
       map.tiles[r1.y - dy][r1.x + 3] = new Tile(0);
       map.tiles[r1.y - dy][r1.x] = new Tile(0);
@@ -2721,7 +2988,11 @@ const modules = {
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
-    map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
+    map.placeTileObject(new TileObject('door', (r1.cx + 2) * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx + 2]], 0));
+    map.placeTileObject(new TileObject('door', (r4.x + r4.w) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x + r4.w]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
+    map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
+    map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
     map.stairsPos = r2.centerPixel();
     player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
@@ -2816,6 +3087,9 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.isGameOver = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.initDebugPanel();
       /** @type {number} */
       this.lastTime = 0;
       /** @type {boolean} */
@@ -2864,6 +3138,9 @@ const modules = {
       this.stuckFrames = 0;
       this.camera = { x: 0, y: 0 };
       this.isGameOver = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.initDebugPanel();
       this.lastTime = 0;
   
       this.enemies = [];
@@ -3238,6 +3515,9 @@ const modules = {
         const state = JSON.parse(raw);
         this.floor = state.floor || 1;
         this.isGameOver = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.initDebugPanel();
         document.getElementById('gameOverOverlay').classList.add('hidden');
   
         const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
@@ -3302,6 +3582,9 @@ const modules = {
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.isGameOver = false;
+      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.player = new Player(0, 0);
       this.buildFloor();
@@ -3362,7 +3645,7 @@ const modules = {
         .map((c) => c.kind);
       for (let i = 1; i < this.map.rooms.length; i++) {
         const room = this.map.rooms[i];
-        const count = 2 + Math.floor(Math.random() * 3);
+        const count = 2 + Math.floor(Math.random() * 5);
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
@@ -3372,8 +3655,6 @@ const modules = {
           this.enemies.push(createEnemy(ex, ey, kind, this.floor));
         }
       }
-      this.bakeTorchLights();
-      this.initMinimap();
     }
   
     findEnemyNear(wx, wy, maxDist) {
@@ -3401,14 +3682,18 @@ const modules = {
       const dmg = 22;
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
-        const dist = Math.hypot(e.x - this.player.x, e.y - this.player.y);
-        if (dist <= 68) {
-          const hit = computeDamage(this.player, dmg, e);
-          this.damageEnemy(e, i, hit.damage);
+        const dx = e.x - this.player.x;
+        const dy = e.y - this.player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance <= 68) {
+          const enemyAngle = Math.atan2(dy, dx);
+          const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+          if (Math.abs(angleDiff) <= 0.7) {
+            const hit = computeDamage(this.player, dmg, e);
+            this.damageEnemy(e, i, hit.damage);
+          }
         }
       }
-      this.bakeTorchLights();
-      this.initMinimap();
     }
   
     castActiveSpell() {
@@ -3647,6 +3932,153 @@ const modules = {
       });
     }
   
+    initDebugPanel() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      const panel = document.createElement('div');
+      panel.style.position = 'fixed';
+      panel.style.right = '16px';
+      panel.style.bottom = '16px';
+      panel.style.zIndex = '50';
+      panel.style.background = 'rgba(15, 23, 42, 0.9)';
+      panel.style.border = '1px solid #334155';
+      panel.style.borderRadius = '8px';
+      panel.style.padding = '8px 12px';
+      panel.style.color = '#e2e8f0';
+      panel.style.font = '12px system-ui, sans-serif';
+  
+      const label = document.createElement('label');
+      label.style.display = 'flex';
+      label.style.alignItems = 'center';
+      label.style.gap = '6px';
+      label.style.cursor = 'pointer';
+  
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = this.wantEnemyPaths;
+      checkbox.addEventListener('change', () => {
+        this.wantEnemyPaths = checkbox.checked;
+        this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+        localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+      });
+  
+      const text = document.createElement('span');
+      text.textContent = 'Show enemy paths';
+  
+      label.appendChild(checkbox);
+      label.appendChild(text);
+      panel.appendChild(label);
+      document.body.appendChild(panel);
+    }
+  
+    updateOneEnemy(e, dt) {
+      const p = this.player;
+      if (e.hitFlash > 0) {
+        e.hitFlash -= dt;
+      }
+      if (e.chillTimer > 0) {
+        e.chillTimer -= dt;
+      }
+      if (e.attackCooldown > 0) {
+        e.attackCooldown -= dt;
+      }
+      if (e.attackAnimTimer > 0) {
+        e.attackAnimTimer -= dt;
+      }
+  
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const distance = Math.hypot(dx, dy);
+      const speedMult = e.chillTimer > 0 ? 0.45 : 1;
+      e.aggro = distance < 320;
+      if (e.aggro) {
+        e.facingAngle = Math.atan2(dy, dx);
+      }
+  
+      e.isMoving = false;
+      e.pathTimer -= dt;
+      if (e.aggro && e.pathTimer <= 0) {
+        e.pathTimer = 0.45;
+        e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
+      }
+  
+      let moveDx = dx;
+      let moveDy = dy;
+      let moveDist = distance;
+      if (e.path.length > 0) {
+        const wp = e.path[0];
+        const wdx = wp.x - e.x;
+        const wdy = wp.y - e.y;
+        const wdist = Math.hypot(wdx, wdy);
+        if (wdist < 10) {
+          e.path.shift();
+          if (e.path.length > 0) {
+            moveDx = e.path[0].x - e.x;
+            moveDy = e.path[0].y - e.y;
+            moveDist = Math.hypot(moveDx, moveDy);
+          }
+        } else {
+          moveDx = wdx;
+          moveDy = wdy;
+          moveDist = wdist;
+        }
+      }
+  
+      if (e.attackType === 'ranged') {
+        if ((distance < 320 || e.path.length > 0) && distance > e.attackRange && moveDist > 0) {
+          e.isMoving = true;
+          e.walkTimer += dt * 10 * speedMult;
+          e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
+          e.facing = moveDx >= 0 ? 1 : -1;
+          if (!e.aggro) {
+            e.facingAngle = Math.atan2(moveDy, moveDx);
+          }
+        } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
+          e.facing = dx >= 0 ? 1 : -1;
+          e.attackCooldown = 1.4;
+          e.attackAnimTimer = 0.22;
+          const proj = new Projectile(
+            e.x,
+            e.y,
+            (dx / distance) * e.projectileSpeed,
+            (dy / distance) * e.projectileSpeed,
+            e.damage,
+            e.projectileColor
+          );
+          proj.fromEnemy = true;
+          this.projectiles.push(proj);
+        }
+      } else if ((distance < 320 || e.path.length > 0) && distance > e.radius + p.radius + 4 && moveDist > 0) {
+        e.isMoving = true;
+        e.walkTimer += dt * 10 * speedMult;
+        e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
+        e.facing = moveDx >= 0 ? 1 : -1;
+        if (!e.aggro) {
+          e.facingAngle = Math.atan2(moveDy, moveDx);
+        }
+      } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
+        const hit = computeDamage(e, e.damage, p, { canCrit: false });
+        p.hp -= hit.damage;
+        p.hitFlash = 0.16;
+        e.attackCooldown = 1.0;
+        e.attackAnimTimer = 0.22;
+        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
+        if (p.hp <= 0) {
+          p.hp = 0;
+          this.isGameOver = true;
+          document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
+          document.getElementById('gameOverOverlay').classList.remove('hidden');
+        }
+      }
+    }
+  
+    updateEnemies(dt) {
+      for (let i = 0; i < this.enemies.length; i++) {
+        this.updateOneEnemy(this.enemies[i], dt);
+      }
+    }
+  
     update(dt) {
       const p = this.player;
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
@@ -3698,15 +4130,15 @@ const modules = {
       } else if (p.moveTarget) {
         const dx = p.moveTarget.x - p.x;
         const dy = p.moveTarget.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 6) {
+        const distance = Math.hypot(dx, dy);
+        if (distance < 6) {
           p.moveTarget = null;
         } else {
           const prevX = p.x;
           const prevY = p.y;
           p.isMoving = true;
           p.moveAngle = Math.atan2(dy, dx);
-          p.moveWithCollision((dx / dist) * p.speed * dt, (dy / dist) * p.speed * dt, this.map);
+          p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.map);
           p.facing = dx >= 0 ? 1 : -1;
   
           const moved = Math.hypot(p.x - prevX, p.y - prevY);
@@ -3779,69 +4211,7 @@ const modules = {
         }
       }
   
-      // Update enemies
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
-        if (e.hitFlash > 0) {
-          e.hitFlash -= dt;
-        }
-        if (e.chillTimer > 0) {
-          e.chillTimer -= dt;
-        }
-        if (e.attackCooldown > 0) {
-          e.attackCooldown -= dt;
-        }
-        if (e.attackAnimTimer > 0) {
-          e.attackAnimTimer -= dt;
-        }
-  
-        const dx = p.x - e.x;
-        const dy = p.y - e.y;
-        const dist = Math.hypot(dx, dy);
-        const speedMult = e.chillTimer > 0 ? 0.45 : 1;
-  
-        e.isMoving = false;
-        if (e.attackType === 'ranged') {
-          if (dist < 320 && dist > e.attackRange) {
-            e.isMoving = true;
-            e.walkTimer += dt * 10 * speedMult;
-            e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
-            e.facing = dx >= 0 ? 1 : -1;
-          } else if (dist <= e.attackRange && dist > 0 && e.attackCooldown <= 0) {
-            e.facing = dx >= 0 ? 1 : -1;
-            e.attackCooldown = 1.4;
-            e.attackAnimTimer = 0.22;
-            const proj = new Projectile(
-              e.x,
-              e.y,
-              (dx / dist) * e.projectileSpeed,
-              (dy / dist) * e.projectileSpeed,
-              e.damage,
-              e.projectileColor
-            );
-            proj.fromEnemy = true;
-            this.projectiles.push(proj);
-          }
-        } else if (dist < 320 && dist > e.radius + p.radius + 4) {
-          e.isMoving = true;
-          e.walkTimer += dt * 10 * speedMult;
-          e.moveWithCollision((dx / dist) * e.speed * speedMult * dt, (dy / dist) * e.speed * speedMult * dt, this.map);
-          e.facing = dx >= 0 ? 1 : -1;
-        } else if (dist <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
-          const hit = computeDamage(e, e.damage, p, { canCrit: false });
-          p.hp -= hit.damage;
-          p.hitFlash = 0.16;
-          e.attackCooldown = 1.0;
-          e.attackAnimTimer = 0.22;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
-          if (p.hp <= 0) {
-            p.hp = 0;
-            this.isGameOver = true;
-            document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
-            document.getElementById('gameOverOverlay').classList.remove('hidden');
-          }
-        }
-      }
+      this.updateEnemies(dt);
   
       // Pick up loot
       let lootPickedUp = false;
@@ -4059,21 +4429,21 @@ const modules = {
         sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
       }
   
-      let dist = 0;
+      let distance = 0;
       let side = 0;
-      while (dist < maxDist) {
+      while (distance < maxDist) {
         if (sideDistX < sideDistY) {
-          dist = sideDistX;
+          distance = sideDistX;
           sideDistX += deltaDistX;
           mapCol += stepX;
           side = 0;
         } else {
-          dist = sideDistY;
+          distance = sideDistY;
           sideDistY += deltaDistY;
           mapRow += stepY;
           side = 1;
         }
-        if (dist >= maxDist) {
+        if (distance >= maxDist) {
           break;
         }
         const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
@@ -4092,7 +4462,7 @@ const modules = {
             return {
               x: startX + dx * tHit,
               y: startY + dy * tHit,
-              dist: tHit,
+              distance: tHit,
               nx: 0,
               ny: 0,
               hit: true
@@ -4100,9 +4470,9 @@ const modules = {
           }
         } else if (this.map.blocksLight(mapRow, mapCol)) {
           return {
-            x: startX + dx * dist,
-            y: startY + dy * dist,
-            dist: dist,
+            x: startX + dx * distance,
+            y: startY + dy * distance,
+            distance: distance,
             nx: side === 0 ? -stepX : 0,
             ny: side === 1 ? -stepY : 0,
             hit: true
@@ -4120,7 +4490,7 @@ const modules = {
               return {
                 x: startX + dx * tHit,
                 y: startY + dy * tHit,
-                dist: tHit,
+                distance: tHit,
                 nx: 0,
                 ny: 0,
                 hit: true
@@ -4133,7 +4503,7 @@ const modules = {
       return {
         x: startX + dx * maxDist,
         y: startY + dy * maxDist,
-        dist: maxDist,
+        distance: maxDist,
         nx: 0,
         ny: 0,
         hit: false
@@ -4496,13 +4866,13 @@ const modules = {
         const rx2 = lep.x + rw / 2;
         const ry2 = lep.y + rh / 2;
         const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-      const tr = Math.floor(obj.y / TILE_SIZE);
-      const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
-      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
+        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+        const tr = Math.floor(obj.y / TILE_SIZE);
+        const tc = Math.floor(obj.x / TILE_SIZE);
+        const isBookshelf = obj.kind === 'bookshelf';
+        const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
         if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
@@ -4668,7 +5038,7 @@ const modules = {
           eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
           sway = Math.sin(e.walkTimer) * 0.08;
         }
-        const eAngle = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+        const eAngle = e.facingAngle;
         const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
         this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
@@ -4744,23 +5114,43 @@ const modules = {
         }
       }
   
-      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
-  
-      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
       const centerX = this.camera.x + this.canvas.width / 2;
       const centerY = this.camera.y + this.canvas.height / 2;
+      const doorByTile = new Map();
       for (let i = 0; i < this.map.objects.length; i++) {
         const obj = this.map.objects[i];
-        if (obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+        if (obj.kind === 'door' &&
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+          const dr = Math.floor(obj.y / TILE_SIZE);
+          const dc = Math.floor(obj.x / TILE_SIZE);
+          doorByTile.set(dr * this.map.cols + dc, obj);
+        }
+      }
+  
+      this.map.renderWallSidesViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+        const obj = doorByTile.get(r * this.map.cols + c);
+        if (!obj) {
+          return;
+        }
+        const factor = WALL_EXTRUDE * obj.extrudeFactor;
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        if (!obj.isOpen) {
+          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+        }
+      });
+  
+      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
+      for (let i = 0; i < this.map.objects.length; i++) {
+        const obj = this.map.objects[i];
+        if (obj.kind !== 'door' &&
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-          if (obj.kind === 'door') {
-            if (!obj.isOpen) {
-              this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
-            }
-          } else if (obj.kind !== 'bookshelf') {
+          if (obj.kind !== 'bookshelf') {
             this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
           }
         }
@@ -4779,7 +5169,9 @@ const modules = {
   
       ctx.restore();
   
-      this.renderTorchlight();
+      if (this.floor !== 0) {
+        this.renderTorchlight();
+      }
   
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
@@ -4788,10 +5180,7 @@ const modules = {
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < this.map.objects.length; i++) {
         const obj = this.map.objects[i];
-        const tr = Math.floor(obj.y / TILE_SIZE);
-        const tc = Math.floor(obj.x / TILE_SIZE);
         if (obj.kind === 'bookshelf' &&
-          this.map.tiles[tr] && this.map.tiles[tr][tc] && this.map.tiles[tr][tc].visible &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
@@ -4806,6 +5195,10 @@ const modules = {
         }
       }
   
+      if (this.floor === 0) {
+        this.map.renderHouseRoofs(ctx, Math.floor(this.player.x / TILE_SIZE), Math.floor(this.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+      }
+  
       // Draw enemy health bars and floating combat text on top of everything in the world
       for (let i = 0; i < this.enemies.length; i++) {
         const e = this.enemies[i];
@@ -4814,6 +5207,30 @@ const modules = {
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
         ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+        if (e.aggro) {
+          ctx.font = 'bold 14px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#facc15';
+          ctx.fillText('!', e.x, e.y - size / 2 - 14);
+        }
+        if (this.showEnemyPaths && e.path && e.path.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(e.x, e.y);
+          for (let k = 0; k < e.path.length; k++) {
+            ctx.lineTo(e.path[k].x, e.path[k].y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          for (let k = 0; k < e.path.length; k++) {
+            ctx.beginPath();
+            ctx.arc(e.path[k].x, e.path[k].y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
       }
   
       ctx.font = 'bold 13px system-ui, sans-serif';

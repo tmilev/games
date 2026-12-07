@@ -456,6 +456,22 @@ std::string AuthApiHandler::authenticatedEmail(
   return sessions[0]["email"].asString();
 }
 
+std::string AuthApiHandler::authenticatedUserId(
+  const std::map<std::string, std::string>& headers
+) const {
+  std::string email = this->authenticatedEmail(headers);
+  if (email.empty()) {
+    return "";
+  }
+  std::vector<json::JsonElement> users = this->db_.find(
+    database::QueryFind("users", "email", json::JsonElement(email), 1)
+  );
+  if (users.empty() || !users[0].contains("id") || !users[0]["id"].isString()) {
+    return "";
+  }
+  return users[0]["id"].asString();
+}
+
 bool AuthApiHandler::handleAdminUsers(
   const std::map<std::string, std::string>& headers,
   int& statusOut,

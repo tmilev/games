@@ -30,7 +30,10 @@ class AuthApiHandler {
     std::string& redirectLocationOut
   );
 
- private:
+   std::string authenticatedEmail(const std::map<std::string, std::string>& headers) const;
+  std::string authenticatedUserId(const std::map<std::string, std::string>& headers) const;
+
+private:
   bool handleRegister(const std::string& body, int& statusOut, std::string& responseBodyOut);
   bool handleLogin(
     const std::string& body,
@@ -59,8 +62,18 @@ class AuthApiHandler {
     int& statusOut,
     std::string& responseBodyOut
   );
+  bool handleSaveArtwork(
+    const std::map<std::string, std::string>& headers,
+    const std::string& body,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
+  bool handleListArtworks(
+    const std::map<std::string, std::string>& headers,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
   bool isAdminEmail(const std::string& email) const;
-  std::string authenticatedEmail(const std::map<std::string, std::string>& headers) const;
   bool handleGoogleAuth(
     int& statusOut,
     std::string& responseBodyOut,

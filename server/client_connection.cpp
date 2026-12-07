@@ -91,6 +91,7 @@ ClientConnection::ClientConnection(int clientFd,
                                    const std::string& canonicalRoot,
                                    const std::atomic<bool>& serverRunning,
                                    database::Database* database,
+                                   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers,
                                    SSL_CTX* sslContext)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
@@ -98,6 +99,7 @@ ClientConnection::ClientConnection(int clientFd,
       canonicalRoot_(canonicalRoot),
       serverRunning_(serverRunning),
       database_(database),
+      apiHandlers_(apiHandlers),
       sslContext_(sslContext) {
   struct timeval tv {};
   tv.tv_sec = 5;
@@ -224,6 +226,64 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
   return true;
 }
 
+bool ClientConnection::handlePluginApiRequest(
+  const Request& request,
+  const std::string& decodedPath,
+  int& statusOut,
+  std::string& bodyOut
+) {
+  if (this->apiHandlers_ == nullptr) {
+    return false;
+  }
+  auto it = this->apiHandlers_->find(decodedPath);
+  if (it == this->apiHandlers_->end()) {
+    return false;
+  }
+  Auth::AuthApiHandler authHelper(*this->database_, this->configuration_, this->ssl_ != nullptr);
+  ApiContext context{ *this->database_, authHelper.authenticatedUserId(request.headers()) };
+  return it->second->handleRequest(request, decodedPath, context, statusOut, bodyOut);
+}
+
+bool ClientConnection::handleApiRequest(const Request& request, const std::string& decodedPath) {
+  int apiStatus = 200;
+  std::string apiBody;
+  std::string setCookie;
+  std::string redirectLocation;
+  bool handled = Auth::handleApiRequest(
+    *this->database_,
+    this->configuration_,
+    this->ssl_ != nullptr,
+    request,
+    decodedPath,
+    apiStatus,
+    apiBody,
+    setCookie,
+    redirectLocation
+  );
+  if (!handled) {
+    handled = this->handlePluginApiRequest(request, decodedPath, apiStatus, apiBody);
+  }
+  if (!handled) {
+    return false;
+  }
+  std::ostringstream responseStream;
+  if (apiStatus == 302 && !redirectLocation.empty()) {
+    responseStream << "HTTP/1.1 302 Found\r\n"
+                   << "Location: " << redirectLocation << "\r\n"
+                   << "Content-Length: 0\r\n";
+  } else {
+    responseStream << "HTTP/1.1 " << apiStatus << " OK\r\n"
+                   << "Content-Type: application/json; charset=utf-8\r\n"
+                   << "Content-Length: " << apiBody.size() << "\r\n";
+  }
+  if (!setCookie.empty()) {
+    responseStream << "Set-Cookie: " << setCookie << "\r\n";
+  }
+  responseStream << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n" << apiBody;
+  std::string responseString = responseStream.str();
+  return this->sendAllBytes(responseString.data(), responseString.size());
+}
+
 bool ClientConnection::handleRequest(const Request& request) {
   if (this->ssl_ == nullptr && this->configuration_.redirectHttpToHttps && this->configuration_.useTls()) {
     std::string hostHeader = request.headerValue("host");
@@ -256,37 +316,8 @@ bool ClientConnection::handleRequest(const Request& request) {
   }
 
   if (this->database_ != nullptr && decodedPath.rfind("/api/", 0) == 0) {
-    int apiStatus = 200;
-    std::string apiBody;
-    std::string setCookie;
-    std::string redirectLocation;
-    if (Auth::handleApiRequest(
-          *this->database_,
-          this->configuration_,
-          this->ssl_ != nullptr,
-          request,
-          decodedPath,
-          apiStatus,
-          apiBody,
-          setCookie,
-          redirectLocation)) {
-      std::ostringstream responseStream;
-      if (apiStatus == 302 && !redirectLocation.empty()) {
-        responseStream << "HTTP/1.1 302 Found\r\n"
-                       << "Location: " << redirectLocation << "\r\n"
-                       << "Content-Length: 0\r\n";
-      } else {
-        responseStream << "HTTP/1.1 " << apiStatus << " OK\r\n"
-                       << "Content-Type: application/json; charset=utf-8\r\n"
-                       << "Content-Length: " << apiBody.size() << "\r\n";
-      }
-      if (!setCookie.empty()) {
-        responseStream << "Set-Cookie: " << setCookie << "\r\n";
-      }
-      responseStream << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n"
-                     << apiBody;
-      std::string responseString = responseStream.str();
-      return this->sendAllBytes(responseString.data(), responseString.size());
+    if (this->handleApiRequest(request, decodedPath)) {
+      return true;
     }
   }
 

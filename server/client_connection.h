@@ -1,13 +1,17 @@
 #pragma once
 
+#include "api_handler.h"
 #include "configuration.h"
 #include "database/database.h"
 #include "file_utilities.h"
 #include "request.h"
 
 #include <atomic>
+#include <memory>
 #include <openssl/ssl.h>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 class ClientConnection {
 public:
@@ -17,6 +21,7 @@ public:
                    const std::string& canonicalRoot,
                    const std::atomic<bool>& serverRunning,
                    database::Database* database,
+                   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers = nullptr,
                    SSL_CTX* sslContext = nullptr);
   ~ClientConnection();
 
@@ -32,12 +37,21 @@ private:
   const std::string& canonicalRoot_;
   const std::atomic<bool>& serverRunning_;
   database::Database* database_ = nullptr;
+  // Map from decoded API path (e.g., "/api/artworks") to its registered ApiHandler.
+  const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers_ = nullptr;
   SSL_CTX* sslContext_ = nullptr;
   SSL* ssl_ = nullptr;
   std::string buffer_;
   bool keepAlive_ = true;
 
   bool sendAllBytes(const char* data, size_t length);
+  bool handleApiRequest(const Request& request, const std::string& decodedPath);
+  bool handlePluginApiRequest(
+    const Request& request,
+    const std::string& decodedPath,
+    int& statusOut,
+    std::string& bodyOut
+  );
 
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);

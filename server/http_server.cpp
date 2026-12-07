@@ -103,10 +103,22 @@ bool HttpServer::resolveRootDirectory() {
   return true;
 }
 
+void HttpServer::registerApiHandler(
+  const std::string& path,
+  std::unique_ptr<ApiHandler> handler
+) {
+  if (handler) {
+    this->apiHandlers_[path] = std::move(handler);
+  }
+}
+
 void HttpServer::initializeDatabase() {
   this->database_.registerIndex("users", "email");
   this->database_.registerIndex("users", "activationToken");
   this->database_.registerIndex("sessions", "token");
+  for (auto it = this->apiHandlers_.begin(); it != this->apiHandlers_.end(); ++it) {
+    it->second->registerIndexes(this->database_);
+  }
   std::string dbError;
   if (!this->database_.load(&dbError)) {
     std::cerr << "Database load warning: " << dbError << "\n";
@@ -230,6 +242,7 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     this->canonicalRoot_,
     this->running_,
     &this->database_,
+    &this->apiHandlers_,
     sslContext
   );
   connection.run();
