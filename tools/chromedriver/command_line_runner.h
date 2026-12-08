@@ -32,10 +32,10 @@ class CommandLineRunner {
  public:
   explicit CommandLineRunner(const CommandLineArguments& args);
   int run();
+  std::string resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const;
 
  private:
   bool validateWorkingDirectory() const;
-  std::string resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const;
   bool openAndConnectNewTab();
   bool runActions();
   void collectConsoleLogs();

@@ -30,6 +30,12 @@ $(BIN_DIR)/%.o: $(JSON_DIR)/%.cpp $(JSON_DIR)/json.h | $(BIN_DIR)
 $(BIN_DIR)/base64.o: $(BASE64_DIR)/base64.cpp $(BASE64_DIR)/base64.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+test: $(BIN_DIR)/chromedriver_test
+	./$(BIN_DIR)/chromedriver_test
+
+$(BIN_DIR)/chromedriver_test: $(BIN_DIR) chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS)
+
 clean:
 	rm -rf $(BIN_DIR) screenshot.png
 

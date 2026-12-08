@@ -302,11 +302,17 @@ std::string ChromeDriver::readWebSocketFrame() {
 }
 
 std::string ChromeDriver::sendCommand(const std::string& method, const std::string& paramsJson) {
-  int cmdId = this->nextCommandId_++;
-  std::ostringstream msg;
-  msg << "{\"id\":" << cmdId << ",\"method\":\"" << method << "\",\"params\":" << paramsJson << "}";
+  int commandId = this->nextCommandId_++;
+  json::JsonElement parameters(json::JsonObject{});
+  if (!paramsJson.empty()) {
+    json::JsonElement::parse(paramsJson, parameters);
+  }
+  json::JsonElement message(json::JsonObject{});
+  message["id"] = json::JsonElement(commandId);
+  message["method"] = json::JsonElement(method);
+  message["params"] = std::move(parameters);
 
-  if (!this->sendWebSocketFrame(msg.str())) {
+  if (!this->sendWebSocketFrame(message.serialize(false))) {
     return "";
   }
 
@@ -321,7 +327,7 @@ std::string ChromeDriver::sendCommand(const std::string& method, const std::stri
       if (res.contains("method")) {
         this->appendConsoleEvent(res, this->pendingConsoleMessages_);
       }
-      if (res["id"].asInt() == cmdId) {
+      if (res["id"].asInt() == commandId) {
         return frame;
       }
     }
