@@ -440,7 +440,48 @@ class Deployer {
   json::JsonElement localProdConfig_;
 };
 
+std::string resolveAdminEmail() {
+  const std::string configPath = "server/configuration/configuration.json";
+  std::ifstream input(configPath);
+  if (!input.is_open()) {
+    std::cerr << "[devserver] Error: Missing " << configPath << "\n";
+    return "";
+  }
+  std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+  json::JsonElement configJson;
+  std::string err;
+  if (!json::JsonElement::parse(content, configJson, &err) || !configJson.isObject()) {
+    std::cerr << "[devserver] Error: Invalid JSON in " << configPath << ": " << err << "\n";
+    return "";
+  }
+  const char* arrayKeys[] = {"admins", "adminEmails"};
+  for (size_t k = 0; k < 2; ++k) {
+    if (configJson.contains(arrayKeys[k]) && configJson[arrayKeys[k]].isArray()) {
+      const json::JsonArray& admins = configJson[arrayKeys[k]].asArray();
+      for (size_t i = 0; i < admins.size(); ++i) {
+        if (admins[i] != nullptr && admins[i]->isString() && !admins[i]->asString().empty()) {
+          return admins[i]->asString();
+        }
+      }
+    }
+  }
+  if (configJson.contains("adminEmail") && configJson["adminEmail"].isString() &&
+      !configJson["adminEmail"].asString().empty()) {
+    return configJson["adminEmail"].asString();
+  }
+  std::cerr << "[devserver] Error: No admin user configured in " << configPath << ".\n";
+  return "";
+}
+
+bool isWebserverRunning() {
+  return std::system("pgrep -x webserver >/dev/null 2>&1") == 0;
+}
+
 int seedArtworksForUser(const std::string& email) {
+  if (isWebserverRunning()) {
+    std::cerr << "[devserver] Error: webserver is currently running. Stop it before running seed-artworks.\n";
+    return 1;
+  }
   database::Database db("database/production");
   db.registerIndex("users", "email");
   db.registerIndex("artworks", "userId");
@@ -496,14 +537,19 @@ int seedArtworksForUser(const std::string& email) {
 
   db.update(
     database::QueryFind("users", "id", json::JsonElement(userId), 1),
-    {"bytesUsed"},
-    json::JsonElement(bytesUsed)
+    database::QueryUpdate{{
+      {{"bytesUsed"}, json::JsonElement(bytesUsed)}
+    }}
   );
   std::cout << "[devserver] Seeded " << count << " PNG artwork(s) for " << email << "\n";
   return 0;
 }
 
 int exportArtworksForUser(const std::string& email) {
+  if (isWebserverRunning()) {
+    std::cerr << "[devserver] Error: webserver is currently running. Stop it before running export-artworks.\n";
+    return 1;
+  }
   database::Database db("database/production");
   db.registerIndex("users", "email");
   db.registerIndex("artworks", "userId");
@@ -582,18 +628,18 @@ int main(int argc, char* argv[]) {
     return runSubcommand("serve");
   }
   if (std::string(argv[1]) == "seed-artworks") {
-    if (argc < 3) {
-      std::cerr << "Usage: devserver seed-artworks <email>\n";
+    std::string adminEmail = resolveAdminEmail();
+    if (adminEmail.empty()) {
       return 1;
     }
-    return seedArtworksForUser(argv[2]);
+    return seedArtworksForUser(adminEmail);
   }
   if (std::string(argv[1]) == "export-artworks") {
-    if (argc < 3) {
-      std::cerr << "Usage: devserver export-artworks <email>\n";
+    std::string adminEmail = resolveAdminEmail();
+    if (adminEmail.empty()) {
       return 1;
     }
-    return exportArtworksForUser(argv[2]);
+    return exportArtworksForUser(adminEmail);
   }
   for (int i = 1; i < argc; ++i) {
     int status = runSubcommand(argv[i]);
