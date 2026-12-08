@@ -17,8 +17,6 @@ trap 'kill "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null
 sleep 0.3
 
 cd "${REPO_DIR}/tools/screenshots"
-../chromedriver/bin/chromedriver_cli --navigate "${TEST_URL}" >/dev/null
-sleep 1
-OUTPUT=$(../chromedriver/bin/chromedriver_cli --console --async --eval "window.runDRPGTests()")
+OUTPUT=$(../chromedriver/bin/chromedriver_cli --new-tab "${TEST_URL}" --close-tab --console --async --eval "window.runDRPGTests()")
 echo "${OUTPUT}"
 echo "${OUTPUT}" | grep -q "DRPG_TEST_PASS"

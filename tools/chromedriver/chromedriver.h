@@ -34,6 +34,8 @@ public:
   std::string sendCommand(const std::string& method, const std::string& paramsJson = "{}");
 
   // High-level browser actions
+  bool createTab(const std::string& url, std::string& outTargetId);
+  bool closeTab(const std::string& targetId);
   bool navigate(const std::string& url);
   bool captureScreenshot(const std::string& outputPath);
   std::vector<uint8_t> captureScreenshotBytes();

@@ -5341,6 +5341,21 @@ const modules = {
     }
   }
   
+  const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+  let simulatedTimestamp = performance.now();
+  window.requestAnimationFrame = (callback) => {
+    if (document.hidden) {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        simulatedTimestamp += 16;
+        callback(simulatedTimestamp);
+      };
+      channel.port2.postMessage(null);
+      return 0;
+    }
+    return originalRequestAnimationFrame(callback);
+  };
+  
   function waitFrames(count) {
     return new Promise((resolve) => {
       let remaining = count;

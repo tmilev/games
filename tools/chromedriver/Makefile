@@ -10,7 +10,7 @@ BASE64_OBJS = $(BIN_DIR)/base64.o
 
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/chromedriver_cli
-SRCS = main.cpp chromedriver.cpp
+SRCS = main.cpp chromedriver.cpp command_line_runner.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(JSON_OBJS) $(BASE64_OBJS)
 
 all: $(TARGET)

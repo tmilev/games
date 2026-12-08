@@ -328,6 +328,28 @@ std::string ChromeDriver::sendCommand(const std::string& method, const std::stri
   }
 }
 
+bool ChromeDriver::createTab(const std::string& url, std::string& outTargetId) {
+  json::JsonElement params(json::JsonObject{});
+  params["url"] = json::JsonElement(url);
+  params["background"] = json::JsonElement(true);
+  std::string resp = this->sendCommand("Target.createTarget", params.serialize(false));
+  json::JsonElement root;
+  std::string err;
+  if (!json::JsonElement::parse(resp, root, &err) || !root.isObject() ||
+      !root.contains("result") || !root["result"].contains("targetId")) {
+    return false;
+  }
+  outTargetId = root["result"]["targetId"].asString();
+  return !outTargetId.empty();
+}
+
+bool ChromeDriver::closeTab(const std::string& targetId) {
+  json::JsonElement params(json::JsonObject{});
+  params["targetId"] = json::JsonElement(targetId);
+  std::string resp = this->sendCommand("Target.closeTarget", params.serialize(false));
+  return resp.find("\"error\"") == std::string::npos;
+}
+
 bool ChromeDriver::navigate(const std::string& url) {
   json::JsonElement params(json::JsonObject{});
   params["url"] = url;

@@ -1,0 +1,255 @@
+#include "command_line_runner.h"
+
+#include <chrono>
+#include <filesystem>
+#include <iostream>
+#include <thread>
+
+namespace {
+
+void printAvailableTargets(const std::vector<cdp::TargetPage>& pages) {
+  std::cout << "Available targets (" << pages.size() << "):\n";
+  for (size_t i = 0; i < pages.size(); ++i) {
+    std::cout << "  [" << i << "] " << pages[i].title << " - " << pages[i].url << "\n";
+  }
+}
+
+std::string selectGameTabWebSocketUrl(const std::vector<cdp::TargetPage>& pages) {
+  for (size_t i = 0; i < pages.size(); ++i) {
+    if (pages[i].url.find("localhost") != std::string::npos ||
+        pages[i].url.find("127.0.0.1") != std::string::npos) {
+      return pages[i].webSocketDebuggerUrl;
+    }
+  }
+  return pages[0].webSocketDebuggerUrl;
+}
+
+bool executeNavigation(cdp::ChromeDriver& driver, const std::string& url) {
+  std::cout << "[+] Navigating to " << url << "...\n";
+  if (driver.navigate(url)) {
+    std::cout << "[+] Navigation succeeded!\n";
+    return true;
+  }
+  std::cerr << "[-] Navigation failed\n";
+  return false;
+}
+
+bool executeClick(cdp::ChromeDriver& driver, const std::string& selector) {
+  std::cout << "[+] Clicking element matching: " << selector << "...\n";
+  if (driver.clickElement(selector)) {
+    std::cout << "[+] Element clicked successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to click element matching: " << selector << "\n";
+  return false;
+}
+
+bool executeDoubleClick(cdp::ChromeDriver& driver, const std::string& selector) {
+  std::cout << "[+] Double-clicking element matching: " << selector << "...\n";
+  if (driver.doubleClickElement(selector)) {
+    std::cout << "[+] Element double-clicked successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to double-click element matching: " << selector << "\n";
+  return false;
+}
+
+bool executeDrag(
+  cdp::ChromeDriver& driver,
+  const std::string& sourceSelector,
+  const std::string& targetSelector
+) {
+  std::cout << "[+] Dragging element from " << sourceSelector << " to " << targetSelector << "...\n";
+  if (driver.dragElement(sourceSelector, targetSelector)) {
+    std::cout << "[+] Element dragged successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to drag element from " << sourceSelector << " to " << targetSelector << "\n";
+  return false;
+}
+
+void executeJavaScriptEvaluation(
+  cdp::ChromeDriver& driver,
+  const std::string& expression,
+  bool awaitPromise
+) {
+  std::string result = driver.evaluate(expression, awaitPromise);
+  std::cout << "[+] Eval Result: " << result << "\n";
+}
+
+bool captureAndSaveVisualState(cdp::ChromeDriver& driver, const std::string& outputPath) {
+  std::cout << "[+] Capturing screenshot to " << outputPath << "...\n";
+  if (driver.captureScreenshot(outputPath)) {
+    std::cout << "[+] Screenshot saved successfully!\n";
+    return true;
+  }
+  std::cerr << "[-] Failed to capture screenshot\n";
+  return false;
+}
+
+}  // namespace
+
+CommandLineRunner::CommandLineRunner(const CommandLineArguments& args)
+    : args_(args), driver_(args.host, args.port) {}
+
+bool CommandLineRunner::validateWorkingDirectory() const {
+  std::filesystem::path cwd = std::filesystem::current_path();
+  if (cwd.filename() != "screenshots" || cwd.parent_path().filename() != "tools") {
+    std::cerr << "[-] Error: chromedriver_cli must be run from the tools/screenshots directory\n"
+              << "    Current directory: " << cwd.string() << "\n"
+              << "    Please run: cd tools/screenshots && ../chromedriver/bin/chromedriver_cli ...\n";
+    return false;
+  }
+  return true;
+}
+
+std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const {
+  if (!this->args_.tabId.empty()) {
+    for (size_t i = 0; i < pages.size(); ++i) {
+      if (pages[i].id == this->args_.tabId) {
+        return pages[i].webSocketDebuggerUrl;
+      }
+    }
+    std::cerr << "[-] Tab ID not found: " << this->args_.tabId << "\n";
+    return "";
+  }
+  if (this->args_.tabIndex >= 0 && static_cast<size_t>(this->args_.tabIndex) < pages.size()) {
+    return pages[this->args_.tabIndex].webSocketDebuggerUrl;
+  }
+  return selectGameTabWebSocketUrl(pages);
+}
+
+bool CommandLineRunner::openAndConnectNewTab() {
+  if (!this->driver_.createTab(this->args_.newTabUrl, this->createdTabId_)) {
+    std::cerr << "[-] Failed to create tab for: " << this->args_.newTabUrl << "\n";
+    return false;
+  }
+  if (this->args_.evalExpression.empty() && this->args_.screenshotPath.empty() &&
+      this->args_.screenshotFilename.empty() && !this->args_.showConsole) {
+    std::cout << this->createdTabId_ << "\n";
+    return true;
+  }
+  std::vector<cdp::TargetPage> updatedPages = this->driver_.getPages();
+  std::string newTabWs;
+  for (size_t i = 0; i < updatedPages.size(); ++i) {
+    if (updatedPages[i].id == this->createdTabId_) {
+      newTabWs = updatedPages[i].webSocketDebuggerUrl;
+      break;
+    }
+  }
+  if (newTabWs.empty()) {
+    std::cerr << "[-] Created tab not found: " << this->createdTabId_ << "\n";
+    return false;
+  }
+  this->driver_.close();
+  if (!this->driver_.connect(newTabWs)) {
+    std::cerr << "[-] Failed to connect to created tab WebSocket\n";
+    return false;
+  }
+  if (this->args_.showConsole) {
+    this->driver_.enableConsole();
+  }
+  for (int attempt = 0; attempt < 100; ++attempt) {
+    std::string ready = this->driver_.evaluate("document.readyState");
+    if (ready.find("complete") != std::string::npos) {
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  return true;
+}
+
+bool CommandLineRunner::runActions() {
+  if (!this->args_.navigateUrl.empty()) {
+    executeNavigation(this->driver_, this->args_.navigateUrl);
+  }
+  if (!this->args_.clickSelector.empty()) {
+    executeClick(this->driver_, this->args_.clickSelector);
+  }
+  if (!this->args_.doubleClickSelector.empty()) {
+    executeDoubleClick(this->driver_, this->args_.doubleClickSelector);
+  }
+  if (!this->args_.dragSourceSelector.empty() && !this->args_.dragTargetSelector.empty()) {
+    executeDrag(this->driver_, this->args_.dragSourceSelector, this->args_.dragTargetSelector);
+  }
+  if (!this->args_.evalExpression.empty()) {
+    executeJavaScriptEvaluation(this->driver_, this->args_.evalExpression, this->args_.awaitPromise);
+  }
+  if (!this->args_.screenshotPath.empty()) {
+    if (!captureAndSaveVisualState(this->driver_, this->args_.screenshotPath)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void CommandLineRunner::collectConsoleLogs() {
+  if (!this->args_.showConsole) {
+    return;
+  }
+  std::cout << "[+] Collecting console logs...\n";
+  std::vector<std::string> logs = this->driver_.collectConsoleMessages(1000);
+  if (logs.empty()) {
+    std::cout << "[+] No console messages.\n";
+    return;
+  }
+  for (size_t i = 0; i < logs.size(); ++i) {
+    std::cout << "  " << logs[i] << "\n";
+  }
+}
+
+int CommandLineRunner::run() {
+  if (!this->validateWorkingDirectory()) {
+    return 1;
+  }
+  std::vector<cdp::TargetPage> pages = this->driver_.getPages();
+  if (pages.empty()) {
+    std::cerr << "[-] No open tabs found. Make sure Chrome is running with --remote-debugging-port=" << this->args_.port << "\n"
+              << "    You can start it with: ./.agents/scripts/launch_chrome.sh\n";
+    return 1;
+  }
+  if (this->args_.listOnly) {
+    printAvailableTargets(pages);
+    return 0;
+  }
+  std::string targetWs = this->resolveTargetWebSocket(pages);
+  if (targetWs.empty()) {
+    if (this->args_.tabId.empty()) {
+      std::cerr << "[-] No viable page tab found to connect to.\n";
+    }
+    return 1;
+  }
+  if (!this->driver_.connect(targetWs)) {
+    std::cerr << "[-] Failed to connect to page WebSocket at " << targetWs << "\n";
+    return 1;
+  }
+  if (this->args_.showConsole) {
+    this->driver_.enableConsole();
+  }
+  if (!this->args_.newTabUrl.empty()) {
+    if (!this->openAndConnectNewTab()) {
+      return 1;
+    }
+    if (this->args_.evalExpression.empty() && this->args_.screenshotPath.empty() &&
+        this->args_.screenshotFilename.empty() && !this->args_.showConsole) {
+      return 0;
+    }
+  }
+  if (!this->args_.closeTabId.empty()) {
+    if (!this->driver_.closeTab(this->args_.closeTabId)) {
+      std::cerr << "[-] Failed to close tab: " << this->args_.closeTabId << "\n";
+      return 1;
+    }
+    return 0;
+  }
+  if (!this->runActions()) {
+    this->driver_.close();
+    return 1;
+  }
+  this->collectConsoleLogs();
+  this->driver_.close();
+  if (this->args_.closeCreatedTab && !this->createdTabId_.empty()) {
+    this->driver_.closeTab(this->createdTabId_);
+  }
+  return 0;
+}

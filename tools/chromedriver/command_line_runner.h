@@ -1,0 +1,48 @@
+#ifndef CHROMEDRIVER_CLI_RUNNER_H
+#define CHROMEDRIVER_CLI_RUNNER_H
+
+#include "chromedriver.h"
+
+#include <string>
+#include <vector>
+
+struct CommandLineArguments {
+  std::string host = "127.0.0.1";
+  int port = 9222;
+  std::string screenshotPath;
+  std::string screenshotFilename;
+  std::string evalExpression;
+  std::string navigateUrl;
+  std::string clickSelector;
+  std::string doubleClickSelector;
+  std::string dragSourceSelector;
+  std::string dragTargetSelector;
+  int tabIndex = -1;
+  std::string tabId;
+  bool listOnly = false;
+  std::string newTabUrl;
+  std::string closeTabId;
+  bool closeCreatedTab = false;
+  bool showConsole = false;
+  bool awaitPromise = false;
+  bool showHelp = false;
+};
+
+class CommandLineRunner {
+ public:
+  explicit CommandLineRunner(const CommandLineArguments& args);
+  int run();
+
+ private:
+  bool validateWorkingDirectory() const;
+  std::string resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const;
+  bool openAndConnectNewTab();
+  bool runActions();
+  void collectConsoleLogs();
+
+  CommandLineArguments args_;
+  cdp::ChromeDriver driver_;
+  std::string createdTabId_;
+};
+
+#endif  // CHROMEDRIVER_CLI_RUNNER_H
