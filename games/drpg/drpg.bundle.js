@@ -4021,11 +4021,18 @@ const modules = {
       if (e.aggro && e.pathTimer <= 0) {
         e.pathTimer = 0.45;
         e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
+        e.pathExpiryTimer = 4.0;
       }
   
       let moveDx = dx;
       let moveDy = dy;
       let moveDist = distance;
+      if (e.path.length > 0) {
+        e.pathExpiryTimer = (e.pathExpiryTimer || 0) - dt;
+        if (e.pathExpiryTimer <= 0) {
+          e.path = [];
+        }
+      }
       if (e.path.length > 0) {
         const wp = e.path[0];
         const wdx = wp.x - e.x;

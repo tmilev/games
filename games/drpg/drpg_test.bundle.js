@@ -3931,6 +3931,9 @@ const modules = {
         this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
         this.fpsFrames = 0;
         this.fpsLastTime = timestamp;
+        if (this.fpsLabel) {
+          this.fpsLabel.textContent = `FPS: ${this.fps}`;
+        }
       }
   
       if (!this.isGameOver) {
@@ -3957,6 +3960,13 @@ const modules = {
       panel.style.padding = '8px 12px';
       panel.style.color = '#e2e8f0';
       panel.style.font = '12px system-ui, sans-serif';
+  
+      this.fpsLabel = document.createElement('div');
+      this.fpsLabel.textContent = 'FPS: --';
+      this.fpsLabel.style.marginBottom = '6px';
+      this.fpsLabel.style.color = '#38bdf8';
+      this.fpsLabel.style.fontFamily = 'monospace';
+      panel.appendChild(this.fpsLabel);
   
       const label = document.createElement('label');
       label.style.display = 'flex';
@@ -4011,6 +4021,8 @@ const modules = {
       if (e.aggro && e.pathTimer <= 0) {
         e.pathTimer = 0.45;
         e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
+        e.pathStuckTimer = 0;
+        e.lastWpDist = undefined;
       }
   
       let moveDx = dx;
@@ -4023,15 +4035,29 @@ const modules = {
         const wdist = Math.hypot(wdx, wdy);
         if (wdist < 10) {
           e.path.shift();
+          e.pathStuckTimer = 0;
+          e.lastWpDist = undefined;
           if (e.path.length > 0) {
             moveDx = e.path[0].x - e.x;
             moveDy = e.path[0].y - e.y;
             moveDist = Math.hypot(moveDx, moveDy);
           }
         } else {
-          moveDx = wdx;
-          moveDy = wdy;
-          moveDist = wdist;
+          if (e.lastWpDist !== undefined && wdist >= e.lastWpDist - 0.5) {
+            e.pathStuckTimer = (e.pathStuckTimer || 0) + dt;
+          } else {
+            e.pathStuckTimer = 0;
+          }
+          e.lastWpDist = wdist;
+          if (e.pathStuckTimer >= 1.5) {
+            e.path = [];
+            e.pathStuckTimer = 0;
+            e.lastWpDist = undefined;
+          } else {
+            moveDx = wdx;
+            moveDy = wdy;
+            moveDist = wdist;
+          }
         }
       }
   
@@ -5253,18 +5279,6 @@ const modules = {
       ctx.restore();
   
       this.renderMinimap();
-  
-      if (this.fps !== undefined) {
-        ctx.save();
-        ctx.font = 'bold 12px monospace';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-        ctx.fillRect(10, 10, 68, 22);
-        ctx.fillStyle = '#38bdf8';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`FPS: ${this.fps}`, 16, 21);
-        ctx.restore();
-      }
     }
   }
   
