@@ -361,6 +361,81 @@ void testForgotAndResetPasswordPreservesAdminAndResetsCount() {
   std::filesystem::remove_all(kTestAuthDbDir);
 }
 
+void testForgotPasswordExceedsMaxAttempts() {
+  std::filesystem::remove_all(kTestAuthDbDir);
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"limit@example.com","password":"password123"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 201);
+
+  for (int attempt = 0; attempt < 5; ++attempt) {
+    assert(Auth::handleApiRequest(
+      db, config, true,
+      makeRequest("POST", "/api/forgot-password", R"({"email":"limit@example.com"})"),
+      "/api/forgot-password",
+      status, respBody, setCookie, redirectLocation
+    ));
+    assert(status == 200);
+  }
+
+  // 6th attempt exceeds kMaxResetAttempts (5) and returns 429.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/forgot-password", R"({"email":"limit@example.com"})"),
+    "/api/forgot-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 429);
+  assert(respBody.find("Too many password reset attempts.") != std::string::npos);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
+void testForgotPasswordMissingAndUnknownEmail() {
+  std::filesystem::remove_all(kTestAuthDbDir);
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+
+  // Missing email field returns 400.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/forgot-password", R"({})"),
+    "/api/forgot-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 400);
+  assert(respBody.find("Missing email.") != std::string::npos);
+
+  // Unknown email still returns 200 to avoid leaking account existence.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/forgot-password", R"({"email":"nobody@example.com"})"),
+    "/api/forgot-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
 }  // namespace
 
 int main() {
@@ -370,6 +445,8 @@ int main() {
   testOAuthStartAndInvalidCallback();
   testRejectsHttpAuth();
   testForgotAndResetPasswordPreservesAdminAndResetsCount();
+  testForgotPasswordExceedsMaxAttempts();
+  testForgotPasswordMissingAndUnknownEmail();
   std::cout << "All auth tests passed!\n";
   return 0;
 }
