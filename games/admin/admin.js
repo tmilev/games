@@ -62,7 +62,7 @@ class AdminPage {
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    const columns = ['Email', 'Data Used'];
+    const columns = ['Email', 'Data Used', 'Reset Attempts'];
     for (let i = 0; i < columns.length; ++i) {
       const th = document.createElement('th');
       th.textContent = columns[i];
@@ -83,6 +83,10 @@ class AdminPage {
       const tdBytes = document.createElement('td');
       tdBytes.textContent = this.formatBytes(u.bytesUsed || 0);
       tr.appendChild(tdBytes);
+
+      const tdResetAttempts = document.createElement('td');
+      tdResetAttempts.textContent = String(u.resetAttempts || 0);
+      tr.appendChild(tdResetAttempts);
 
       tbody.appendChild(tr);
     }

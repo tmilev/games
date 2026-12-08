@@ -138,14 +138,16 @@ bool ArtworksApiHandler::handleSaveArtwork(
 
   if (!existingMatch.id.empty()) {
     database::QueryFind byId("artworks", "id", json::JsonElement(existingMatch.id), 1);
-    db.update(byId, {"dataUrl"}, json::JsonElement(dataUrl));
+    database::QueryUpdate updateQuery;
+    updateQuery.fields.push_back({{"dataUrl"}, json::JsonElement(dataUrl)});
     if (requestJson.contains("width") && requestJson["width"].isNumber()) {
-      db.update(byId, {"width"}, requestJson["width"]);
+      updateQuery.fields.push_back({{"width"}, requestJson["width"]});
     }
     if (requestJson.contains("height") && requestJson["height"].isNumber()) {
-      db.update(byId, {"height"}, requestJson["height"]);
+      updateQuery.fields.push_back({{"height"}, requestJson["height"]});
     }
-    db.update(byId, {"updatedAt"}, json::JsonElement(static_cast<int64_t>(std::time(nullptr))));
+    updateQuery.fields.push_back({{"updatedAt"}, json::JsonElement(static_cast<int64_t>(std::time(nullptr)))});
+    db.update(byId, updateQuery);
   } else {
     json::JsonElement doc(json::JsonObject{});
     doc["userId"] = json::JsonElement(userId);
@@ -170,8 +172,7 @@ bool ArtworksApiHandler::handleSaveArtwork(
   if (!users.empty()) {
     db.update(
       database::QueryFind("users", "id", json::JsonElement(userId), 1),
-      {"bytesUsed"},
-      json::JsonElement(newBytesUsed)
+      database::QueryUpdate{{{{"bytesUsed"}, json::JsonElement(newBytesUsed)}}}
     );
   }
 
@@ -276,8 +277,7 @@ bool ArtworksApiHandler::handleDeleteArtwork(
     int64_t newBytesUsed = std::max<int64_t>(0, users[0]["bytesUsed"].asInt() - oldSize);
     db.update(
       database::QueryFind("users", "id", json::JsonElement(userId), 1),
-      {"bytesUsed"},
-      json::JsonElement(newBytesUsed)
+      database::QueryUpdate{{{{"bytesUsed"}, json::JsonElement(newBytesUsed)}}}
     );
   }
 

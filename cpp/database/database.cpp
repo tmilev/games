@@ -140,11 +140,11 @@ bool Database::loadCollectionIndex(
     if (fieldIt->second == nullptr || !fieldIt->second->isObject()) {
       continue;
     }
-    const std::string& fieldName = fieldIt->first;
+    std::vector<std::string> keyPath = Database::splitKeyPath(fieldIt->first);
     const json::JsonObject& docMap = fieldIt->second->asObject();
-    std::unordered_map<std::string, std::string>& forward = state.forwardIndex[fieldName];
+    std::unordered_map<std::string, std::string>& forward = state.forwardIndex[keyPath];
     std::unordered_map<std::string, std::unordered_set<std::string>>& inverted =
-      state.invertedIndex[fieldName];
+      state.invertedIndex[keyPath];
 
     for (auto docIt = docMap.begin(); docIt != docMap.end(); ++docIt) {
       if (docIt->second == nullptr) {
@@ -173,7 +173,7 @@ bool Database::writeCollectionIndex(
         fieldObj[docIt->first] = std::move(val);
       }
     }
-    indexDoc[fieldIt->first] = std::move(fieldObj);
+    indexDoc[Database::joinKeyPath(fieldIt->first)] = std::move(fieldObj);
   }
   return this->writeJsonAtomic(this->indexPath(collection), indexDoc, errorOut);
 }
@@ -223,8 +223,9 @@ void Database::registerIndex(
 ) {
   std::unique_lock<std::shared_mutex> lock(this->mutex_);
   CollectionState& state = this->collections_[collection];
-  state.forwardIndex[field];
-  state.invertedIndex[field];
+  std::vector<std::string> keyPath = Database::splitKeyPath(field);
+  state.forwardIndex[keyPath];
+  state.invertedIndex[keyPath];
 }
 
 bool Database::readDocument(
@@ -296,18 +297,20 @@ bool Database::insert(
   }
 
   CollectionState& state = this->collections_[collection];
-  state.forwardIndex["id"][id] = json::JsonElement(id).serialize(false);
-  state.invertedIndex["id"][json::JsonElement(id).serialize(false)].insert(id);
+  std::vector<std::string> idKey{"id"};
+  state.forwardIndex[idKey][id] = json::JsonElement(id).serialize(false);
+  state.invertedIndex[idKey][json::JsonElement(id).serialize(false)].insert(id);
 
   for (auto fieldIt = state.forwardIndex.begin(); fieldIt != state.forwardIndex.end(); ++fieldIt) {
-    const std::string& fieldName = fieldIt->first;
-    if (fieldName == "id") {
+    const std::vector<std::string>& keyPath = fieldIt->first;
+    if (keyPath.size() == 1 && keyPath[0] == "id") {
       continue;
     }
-    if (docCopy.contains(fieldName)) {
-      std::string serializedVal = docCopy[fieldName].serialize(false);
+    const json::JsonElement* val = Database::resolveNested(docCopy, keyPath);
+    if (val != nullptr) {
+      std::string serializedVal = val->serialize(false);
       fieldIt->second[id] = serializedVal;
-      state.invertedIndex[fieldName][serializedVal].insert(id);
+      state.invertedIndex[keyPath][serializedVal].insert(id);
     }
   }
 
@@ -320,38 +323,21 @@ std::vector<std::string> Database::findMatchingIds(
   const CollectionState& state
 ) const {
   std::vector<std::string> ids;
-  if (query.nestedKeys.size() == 1) {
-    auto invFieldIt = state.invertedIndex.find(query.nestedKeys[0]);
-    if (invFieldIt != state.invertedIndex.end()) {
-      std::string targetVal = query.exactValue.serialize(false);
-      auto valIt = invFieldIt->second.find(targetVal);
-      if (valIt != invFieldIt->second.end()) {
-        for (auto idIt = valIt->second.begin(); idIt != valIt->second.end(); ++idIt) {
-          ids.push_back(*idIt);
-          if (query.maxItems > 0 && ids.size() >= query.maxItems) {
-            break;
-          }
-        }
-      }
-      return ids;
-    }
-  }
-
-  auto idFieldIt = state.forwardIndex.find("id");
-  if (idFieldIt == state.forwardIndex.end()) {
+  auto invFieldIt = state.invertedIndex.find(query.nestedKeys);
+  if (invFieldIt == state.invertedIndex.end()) {
     return ids;
   }
-  for (auto docIt = idFieldIt->second.begin(); docIt != idFieldIt->second.end(); ++docIt) {
-    json::JsonElement doc;
-    if (!this->readDocument(query.collection, docIt->first, const_cast<CollectionState&>(state), doc)) {
-      continue;
+  auto valIt = invFieldIt->second.find(query.exactValue.serialize(false));
+  if (valIt == invFieldIt->second.end()) {
+    return ids;
+  }
+  for (auto idIt = valIt->second.begin(); idIt != valIt->second.end(); ++idIt) {
+    ids.push_back(*idIt);
+    if (query.requireSingle && ids.size() > 1) {
+      return {};
     }
-    const json::JsonElement* field = Database::resolveNested(doc, query.nestedKeys);
-    if (field != nullptr && Database::elementsEqual(*field, query.exactValue)) {
-      ids.push_back(docIt->first);
-      if (query.maxItems > 0 && ids.size() >= query.maxItems) {
-        break;
-      }
+    if (!query.requireSingle && query.maxItems > 0 && ids.size() >= query.maxItems) {
+      break;
     }
   }
   return ids;
@@ -372,7 +358,7 @@ std::vector<std::string> Database::listIndexedValues(
   if (collIt == this->collections_.end()) {
     return values;
   }
-  auto fieldIt = collIt->second.forwardIndex.find(field);
+  auto fieldIt = collIt->second.forwardIndex.find(Database::splitKeyPath(field));
   if (fieldIt == collIt->second.forwardIndex.end()) {
     return values;
   }
@@ -412,10 +398,63 @@ std::vector<json::JsonElement> Database::find(const QueryFind& query) const {
   return results;
 }
 
+bool Database::updateIndexesForDocument(
+  const std::string& id,
+  CollectionState& state,
+  const QueryUpdate& updateQuery
+) {
+  bool indexDirty = false;
+  for (size_t f = 0; f < updateQuery.fields.size(); ++f) {
+    const UpdateField& field = updateQuery.fields[f];
+    if (field.keys.empty()) {
+      continue;
+    }
+    auto forwardIterator = state.forwardIndex.find(field.keys);
+    if (forwardIterator == state.forwardIndex.end()) {
+      continue;
+    }
+    auto oldIt = forwardIterator->second.find(id);
+    if (oldIt != forwardIterator->second.end()) {
+      state.invertedIndex[field.keys][oldIt->second].erase(id);
+    }
+    std::string newSerialized = field.value.serialize(false);
+    forwardIterator->second[id] = newSerialized;
+    state.invertedIndex[field.keys][newSerialized].insert(id);
+    indexDirty = true;
+  }
+  return indexDirty;
+}
+
+bool Database::updateDocument(
+  const std::string& collection,
+  const std::string& id,
+  CollectionState& state,
+  const QueryUpdate& updateQuery,
+  bool& indexDirty
+) {
+  json::JsonElement document;
+  if (!this->readDocument(collection, id, state, document)) {
+    return false;
+  }
+  for (size_t f = 0; f < updateQuery.fields.size(); ++f) {
+    if (!Database::setNested(document, updateQuery.fields[f].keys, updateQuery.fields[f].value)) {
+      return false;
+    }
+  }
+  if (!this->writeJsonAtomic(this->documentPath(collection, id), document, nullptr)) {
+    return false;
+  }
+
+  if (this->updateIndexesForDocument(id, state, updateQuery)) {
+    indexDirty = true;
+  }
+  state.cache[id] = std::move(document);
+  return true;
+}
+
 size_t Database::update(
   const QueryFind& findQuery,
-  const std::vector<std::string>& updateKeys,
-  const json::JsonElement& newValue
+  const QueryUpdate& updateQuery
 ) {
   std::unique_lock<std::shared_mutex> lock(this->mutex_);
   auto collIt = this->collections_.find(findQuery.collection);
@@ -429,34 +468,9 @@ size_t Database::update(
   bool indexDirty = false;
 
   for (size_t i = 0; i < ids.size(); ++i) {
-    const std::string& id = ids[i];
-    json::JsonElement doc;
-    if (!this->readDocument(findQuery.collection, id, state, doc)) {
-      continue;
+    if (this->updateDocument(findQuery.collection, ids[i], state, updateQuery, indexDirty)) {
+      ++updatedCount;
     }
-    if (!Database::setNested(doc, updateKeys, newValue)) {
-      continue;
-    }
-    if (!this->writeJsonAtomic(this->documentPath(findQuery.collection, id), doc, nullptr)) {
-      continue;
-    }
-
-    if (updateKeys.size() == 1) {
-      auto fwdIt = state.forwardIndex.find(updateKeys[0]);
-      if (fwdIt != state.forwardIndex.end()) {
-        auto oldIt = fwdIt->second.find(id);
-        if (oldIt != fwdIt->second.end()) {
-          state.invertedIndex[updateKeys[0]][oldIt->second].erase(id);
-        }
-        std::string newSerialized = newValue.serialize(false);
-        fwdIt->second[id] = newSerialized;
-        state.invertedIndex[updateKeys[0]][newSerialized].insert(id);
-        indexDirty = true;
-      }
-    }
-
-    state.cache[id] = std::move(doc);
-    ++updatedCount;
   }
 
   if (indexDirty) {
@@ -496,6 +510,32 @@ size_t Database::remove(const QueryFind& query) {
     this->writeCollectionIndex(query.collection, state, nullptr);
   }
   return removedCount;
+}
+
+std::string Database::joinKeyPath(const std::vector<std::string>& keys) {
+  std::string joined;
+  for (size_t i = 0; i < keys.size(); ++i) {
+    if (i > 0) {
+      joined += '.';
+    }
+    joined += keys[i];
+  }
+  return joined;
+}
+
+std::vector<std::string> Database::splitKeyPath(const std::string& path) {
+  std::vector<std::string> keys;
+  size_t start = 0;
+  while (start <= path.size()) {
+    size_t dot = path.find('.', start);
+    if (dot == std::string::npos) {
+      keys.push_back(path.substr(start));
+      break;
+    }
+    keys.push_back(path.substr(start, dot - start));
+    start = dot + 1;
+  }
+  return keys;
 }
 
 const json::JsonElement* Database::resolveNested(

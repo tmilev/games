@@ -115,6 +115,7 @@ void HttpServer::registerApiHandler(
 void HttpServer::initializeDatabase() {
   this->database_.registerIndex("users", "email");
   this->database_.registerIndex("users", "activationToken");
+  this->database_.registerIndex("users", "resetToken");
   this->database_.registerIndex("sessions", "token");
   for (auto it = this->apiHandlers_.begin(); it != this->apiHandlers_.end(); ++it) {
     it->second->registerIndexes(this->database_);

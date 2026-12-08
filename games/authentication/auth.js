@@ -4,6 +4,8 @@ class AuthUI {
     this.isBound = false;
     /** @type {boolean} */
     this.isRegisterMode = false;
+    this.isForgotMode = false;
+    this.resetToken = new URLSearchParams(window.location.search).get('resetToken') || '';
     /** @type {boolean} */
     this.emailActivationEnabled = true;
     /** @type {boolean} */
@@ -39,6 +41,9 @@ class AuthUI {
     this.isBound = true;
     this.buildDom();
     this.refreshSession();
+    if (this.resetToken) {
+      this.openModal(false);
+    }
   }
 
   buildDom() {
@@ -134,11 +139,25 @@ class AuthUI {
     this.switchButton.type = 'button';
     this.switchButton.className = 'auth-switch-link';
     this.switchButton.addEventListener('click', () => {
+      this.isForgotMode = false;
       this.isRegisterMode = !this.isRegisterMode;
       this.updateModalMode();
     });
     switchRow.appendChild(this.switchPrompt);
     switchRow.appendChild(this.switchButton);
+
+    this.forgotButton = document.createElement('button');
+    this.forgotButton.type = 'button';
+    this.forgotButton.className = 'auth-switch-link';
+    this.forgotButton.textContent = 'Forgot my login';
+    this.forgotButton.style.display = 'block';
+    this.forgotButton.style.margin = '8px auto 0';
+    this.forgotButton.addEventListener('click', () => {
+      this.isForgotMode = true;
+      this.isRegisterMode = false;
+      this.updateModalMode();
+    });
+    switchRow.appendChild(this.forgotButton);
     modal.appendChild(switchRow);
 
     this.backdropElement.appendChild(modal);
@@ -177,7 +196,33 @@ class AuthUI {
   }
 
   updateModalMode() {
-    if (this.isRegisterMode) {
+    this.usernameInput.parentElement.style.display = '';
+    this.passwordInput.parentElement.style.display = '';
+    this.usernameInput.required = true;
+    this.passwordInput.required = true;
+    this.forgotButton.style.display = 'none';
+    this.switchButton.style.display = '';
+    this.googleButton.style.display = '';
+
+    if (this.resetToken) {
+      this.titleElement.textContent = 'Reset Password';
+      this.submitButton.textContent = 'Update Password';
+      this.submitButton.className = 'auth-btn auth-btn-primary';
+      this.usernameInput.parentElement.style.display = 'none';
+      this.usernameInput.required = false;
+      this.passwordInput.autocomplete = 'new-password';
+      this.switchPrompt.textContent = '';
+      this.switchButton.style.display = 'none';
+      this.googleButton.style.display = 'none';
+    } else if (this.isForgotMode) {
+      this.titleElement.textContent = 'Forgot My Login';
+      this.submitButton.textContent = 'Send Reset Link';
+      this.submitButton.className = 'auth-btn auth-btn-primary';
+      this.passwordInput.parentElement.style.display = 'none';
+      this.passwordInput.required = false;
+      this.switchPrompt.textContent = 'Remembered it? ';
+      this.switchButton.textContent = 'Sign In';
+    } else if (this.isRegisterMode) {
       this.titleElement.textContent = 'Sign Up';
       this.submitButton.textContent = 'Create Account';
       this.submitButton.className = 'auth-btn auth-btn-success';
@@ -191,6 +236,7 @@ class AuthUI {
       this.switchPrompt.textContent = 'Need an account? ';
       this.switchButton.textContent = 'Sign Up';
       this.passwordInput.autocomplete = 'current-password';
+      this.forgotButton.style.display = 'block';
     }
     if (this.isRegisterMode && !this.emailActivationEnabled) {
       this.errorElement.textContent = 'Email activation will be skipped.';
@@ -282,7 +328,8 @@ class AuthUI {
       const res = await fetch('/api/session');
       const data = await res.json();
       if (this.googleButton) {
-        this.googleButton.style.display = data.googleAuthEnabled ? '' : 'none';
+        this.googleButton.style.display =
+          (data.googleAuthEnabled && !this.resetToken && !this.isForgotMode) ? '' : 'none';
       }
       this.emailActivationEnabled = data.emailActivationEnabled !== false;
       if (res.ok) {
@@ -302,6 +349,32 @@ class AuthUI {
     const email = this.usernameInput.value.trim();
     const password = this.passwordInput.value;
     this.errorElement.textContent = '';
+
+    if (this.resetToken) {
+      const resetRes = await this.postJson('/api/reset-password', {
+        token: this.resetToken,
+        password
+      });
+      if (!resetRes.ok) {
+        this.errorElement.textContent = resetRes.error || 'Password reset failed.';
+        return;
+      }
+      this.resetToken = '';
+      window.history.replaceState({}, '', window.location.pathname);
+      this.updateModalMode();
+      this.errorElement.textContent = 'Password updated! You can now sign in.';
+      return;
+    }
+
+    if (this.isForgotMode) {
+      const forgotRes = await this.postJson('/api/forgot-password', { email });
+      if (!forgotRes.ok) {
+        this.errorElement.textContent = forgotRes.error || 'Request failed.';
+        return;
+      }
+      this.errorElement.textContent = forgotRes.message || 'Check your email for a reset link.';
+      return;
+    }
 
     if (this.isRegisterMode) {
       const regRes = await this.postJson('/api/register', { email, password });
@@ -323,7 +396,7 @@ class AuthUI {
 
     this.email = loginRes.email;
     this.closeModal();
-    this.renderBar();
+    await this.refreshSession();
   }
 
   async handleLogout() {

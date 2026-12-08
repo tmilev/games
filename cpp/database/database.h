@@ -19,6 +19,7 @@ struct QueryFind {
   std::vector<std::string> nestedKeys;
   json::JsonElement exactValue;
   size_t maxItems = 0;
+  bool requireSingle = false;
 
   QueryFind() = default;
 
@@ -26,23 +27,36 @@ struct QueryFind {
     std::string collectionName,
     std::string key,
     json::JsonElement value,
-    size_t limit = 0
+    size_t limit = 0,
+    bool requireSingleMatch = false
   )
       : collection(std::move(collectionName)),
         nestedKeys({std::move(key)}),
         exactValue(std::move(value)),
-        maxItems(limit) {}
+        maxItems(limit),
+        requireSingle(requireSingleMatch) {}
 
   QueryFind(
     std::string collectionName,
     std::vector<std::string> keys,
     json::JsonElement value,
-    size_t limit = 0
+    size_t limit = 0,
+    bool requireSingleMatch = false
   )
       : collection(std::move(collectionName)),
         nestedKeys(std::move(keys)),
         exactValue(std::move(value)),
-        maxItems(limit) {}
+        maxItems(limit),
+        requireSingle(requireSingleMatch) {}
+};
+
+struct UpdateField {
+  std::vector<std::string> keys;
+  json::JsonElement value;
+};
+
+struct QueryUpdate {
+  std::vector<UpdateField> fields;
 };
 
 class Database {
@@ -100,19 +114,52 @@ class Database {
 
   size_t update(
     const QueryFind& findQuery,
-    const std::vector<std::string>& updateKeys,
-    const json::JsonElement& newValue
+    const QueryUpdate& updateQuery
   );
 
   size_t remove(const QueryFind& query);
 
  private:
+  struct StringVectorHash {
+    size_t operator()(const std::vector<std::string>& keys) const {
+      size_t h = keys.size();
+      std::hash<std::string> strHash;
+      for (size_t i = 0; i < keys.size(); ++i) {
+        h ^= strHash(keys[i]) + 0x9e3779b9 + (h << 6) + (h >> 2);
+      }
+      return h;
+    }
+  };
+
+  // In-memory index and lazy-loaded document cache for a single collection.
   struct CollectionState {
-    // field -> (docId -> serializedValue)
-    std::unordered_map<std::string, std::unordered_map<std::string, std::string>> forwardIndex;
-    // field -> (serializedValue -> set of docIds)
-    std::unordered_map<std::string, std::unordered_map<std::string, std::unordered_set<std::string>>> invertedIndex;
-    // Lazy-loaded document cache: docId -> document
+    // Map of forward indices: keyPath -> (docId -> serializedValue).
+    // keyPath is the sequence of object keys from the document root to the indexed field,
+    // and serializedValue is the compact JSON string from JsonElement::serialize(false).
+    // Example. Suppose the collection is:
+    // [
+    //   {"id": "p1", "stats": {"score": 200}},
+    //   {"id": "p2", "stats": {"score": 150}}
+    // ]
+    //   keyPath ["id"]             -> {"p1": "\"p1\"", "p2": "\"p2\""}
+    //   keyPath ["stats", "score"] -> {"p1": "200",    "p2": "150"}
+    std::unordered_map<
+      std::vector<std::string>,
+      std::unordered_map<std::string, std::string>,
+      StringVectorHash
+    > forwardIndex;
+    // Map of inverted indices: keyPath -> (serializedValue -> set of docIds).
+    // Shares the same keyPath and serializedValue representation as forwardIndex
+    // for O(1) exact-match lookups.
+    // For the same example collection:
+    //   keyPath ["id"]             -> {"\"p1\"": {"p1"}, "\"p2\"": {"p2"}}
+    //   keyPath ["stats", "score"] -> {"200": {"p1"},    "150": {"p2"}}
+    std::unordered_map<
+      std::vector<std::string>,
+      std::unordered_map<std::string, std::unordered_set<std::string>>,
+      StringVectorHash
+    > invertedIndex;
+    // Lazy-loaded document cache: docId -> parsed JsonElement document.
     mutable std::unordered_map<std::string, json::JsonElement> cache;
   };
 
@@ -159,10 +206,24 @@ class Database {
     CollectionState& state,
     json::JsonElement& outDoc
   ) const;
+  static std::string joinKeyPath(const std::vector<std::string>& keys);
+  static std::vector<std::string> splitKeyPath(const std::string& path);
   std::vector<std::string> findMatchingIds(
     const QueryFind& query,
     const CollectionState& state
   ) const;
+  bool updateIndexesForDocument(
+    const std::string& id,
+    CollectionState& state,
+    const QueryUpdate& updateQuery
+  );
+  bool updateDocument(
+    const std::string& collection,
+    const std::string& id,
+    CollectionState& state,
+    const QueryUpdate& updateQuery,
+    bool& indexDirty
+  );
   void runBackupLoop();
 
   std::string rootDir_;

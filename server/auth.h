@@ -88,6 +88,21 @@ private:
     std::string& redirectLocationOut
   );
   bool sendActivationEmail(const std::string& email, const std::string& token) const;
+  bool sendEmail(
+    const std::string& email,
+    const std::string& subject,
+    const std::string& text
+  ) const;
+  bool handleForgotPassword(
+    const std::string& body,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
+  bool handleResetPassword(
+    const std::string& body,
+    int& statusOut,
+    std::string& responseBodyOut
+  );
   bool handleGoogleCallback(
     const std::string& rawTarget,
     const std::map<std::string, std::string>& headers,
