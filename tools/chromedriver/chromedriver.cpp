@@ -43,27 +43,33 @@ bool ChromeDriver::isConnected() const {
   return socketFd_ >= 0;
 }
 
-std::string ChromeDriver::httpGet(const std::string& path) {
+int ChromeDriver::connectTcpSocket(int timeoutSeconds) const {
   int fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) {
-    return "";
+    return -1;
   }
-
-  // Set 5 second timeout on the socket
-  struct timeval tv;
-  tv.tv_sec = 5;
-  tv.tv_usec = 0;
-  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof tv);
-  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&tv, sizeof tv);
-
+  if (timeoutSeconds > 0) {
+    struct timeval tv;
+    tv.tv_sec = timeoutSeconds;
+    tv.tv_usec = 0;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&tv, sizeof(tv));
+  }
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
-  addr.sin_port = htons(port_);
-  inet_pton(AF_INET, host_.c_str(), &addr.sin_addr);
-
+  addr.sin_port = htons(this->port_);
+  inet_pton(AF_INET, this->host_.c_str(), &addr.sin_addr);
   if (::connect(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
     std::cerr << "[-] connect() failed: " << strerror(errno) << "\n";
     ::close(fd);
+    return -1;
+  }
+  return fd;
+}
+
+std::string ChromeDriver::httpGet(const std::string& path) {
+  int fd = this->connectTcpSocket(5);
+  if (fd < 0) {
     return "";
   }
 
@@ -186,18 +192,8 @@ bool ChromeDriver::connect(const std::string& wsUrlOrPath) {
     return false;
   }
 
-  socketFd_ = socket(AF_INET, SOCK_STREAM, 0);
-  if (socketFd_ < 0) {
-    return false;
-  }
-
-  sockaddr_in addr{};
-  addr.sin_family = AF_INET;
-  addr.sin_port = htons(port_);
-  inet_pton(AF_INET, host_.c_str(), &addr.sin_addr);
-
-  if (::connect(socketFd_, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
-    close();
+  this->socketFd_ = this->connectTcpSocket(0);
+  if (this->socketFd_ < 0) {
     return false;
   }
 
@@ -301,6 +297,25 @@ std::string ChromeDriver::readWebSocketFrame() {
   return std::string(data.data(), payloadLen);
 }
 
+std::string ChromeDriver::waitForCommandResponse(int commandId) {
+  while (true) {
+    std::string frame = this->readWebSocketFrame();
+    if (frame.empty()) {
+      return "";
+    }
+    json::JsonElement res;
+    if (!json::JsonElement::parse(frame, res) || !res.isObject()) {
+      continue;
+    }
+    if (res.contains("method")) {
+      this->appendConsoleEvent(res, this->pendingConsoleMessages_);
+    }
+    if (res["id"].asInt() == commandId) {
+      return frame;
+    }
+  }
+}
+
 std::string ChromeDriver::sendCommand(const std::string& method, const std::string& paramsJson) {
   int commandId = this->nextCommandId_++;
   json::JsonElement parameters(json::JsonObject{});
@@ -316,22 +331,7 @@ std::string ChromeDriver::sendCommand(const std::string& method, const std::stri
     return "";
   }
 
-  // Wait for the response frame matching this command ID
-  while (true) {
-    std::string frame = this->readWebSocketFrame();
-    if (frame.empty()) {
-      return "";
-    }
-    json::JsonElement res;
-    if (json::JsonElement::parse(frame, res) && res.isObject()) {
-      if (res.contains("method")) {
-        this->appendConsoleEvent(res, this->pendingConsoleMessages_);
-      }
-      if (res["id"].asInt() == commandId) {
-        return frame;
-      }
-    }
-  }
+  return this->waitForCommandResponse(commandId);
 }
 
 bool ChromeDriver::createTab(const std::string& url, std::string& outTargetId) {

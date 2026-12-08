@@ -57,7 +57,9 @@ private:
   bool performHandshake(const std::string& path);
   bool sendWebSocketFrame(const std::string& payload);
   std::string readWebSocketFrame();
+  std::string waitForCommandResponse(int commandId);
   std::string httpGet(const std::string& path);
+  int connectTcpSocket(int timeoutSeconds = 0) const;
   std::vector<std::string> pendingConsoleMessages_;
   void appendConsoleEvent(const json::JsonElement& evt, std::vector<std::string>& out);
   std::string formatConsoleApiCall(const json::JsonElement& params) const;
