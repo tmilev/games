@@ -120,6 +120,12 @@ class AuthUI {
 
     modal.appendChild(form);
 
+    this.googleDivider = document.createElement('hr');
+    this.googleDivider.style.border = 'none';
+    this.googleDivider.style.borderTop = '1px solid rgba(255, 255, 255, 0.15)';
+    this.googleDivider.style.margin = '12px 0';
+    modal.appendChild(this.googleDivider);
+
     this.googleButton = document.createElement('button');
     this.googleButton.type = 'button';
     this.googleButton.className = 'auth-btn auth-btn-google';
@@ -134,6 +140,10 @@ class AuthUI {
 
     const switchRow = document.createElement('div');
     switchRow.className = 'auth-switch';
+    switchRow.style.display = 'flex';
+    switchRow.style.justifyContent = 'space-between';
+    switchRow.style.alignItems = 'center';
+    switchRow.style.width = '100%';
     this.switchPrompt = document.createElement('span');
     this.switchButton = document.createElement('button');
     this.switchButton.type = 'button';
@@ -145,20 +155,38 @@ class AuthUI {
     });
     switchRow.appendChild(this.switchPrompt);
     switchRow.appendChild(this.switchButton);
+    modal.appendChild(switchRow);
+
+    this.forgotRow = document.createElement('div');
+    this.forgotRow.className = 'auth-switch';
+    this.forgotRow.style.display = 'flex';
+    this.forgotRow.style.justifyContent = 'space-between';
+    this.forgotRow.style.alignItems = 'center';
+    this.forgotRow.style.width = '100%';
+    this.forgotRow.style.marginTop = '8px';
+
+    const forgotPrompt = document.createElement('span');
+    forgotPrompt.textContent = 'Forgot login?';
+    forgotPrompt.style.fontSize = '11px';
 
     this.forgotButton = document.createElement('button');
     this.forgotButton.type = 'button';
     this.forgotButton.className = 'auth-switch-link';
-    this.forgotButton.textContent = 'Forgot my login';
-    this.forgotButton.style.display = 'block';
-    this.forgotButton.style.margin = '8px auto 0';
+    this.forgotButton.textContent = 'recover';
+    this.forgotButton.style.background = 'transparent';
+    this.forgotButton.style.border = '1px solid rgba(255, 255, 255, 0.25)';
+    this.forgotButton.style.borderRadius = '6px';
+    this.forgotButton.style.padding = '3px 8px';
+    this.forgotButton.style.color = '#ffffff';
+    this.forgotButton.style.fontSize = '10px';
     this.forgotButton.addEventListener('click', () => {
       this.isForgotMode = true;
       this.isRegisterMode = false;
       this.updateModalMode();
     });
-    switchRow.appendChild(this.forgotButton);
-    modal.appendChild(switchRow);
+    this.forgotRow.appendChild(forgotPrompt);
+    this.forgotRow.appendChild(this.forgotButton);
+    modal.appendChild(this.forgotRow);
 
     this.backdropElement.appendChild(modal);
     this.backdropElement.addEventListener('click', (event) => {
@@ -200,8 +228,9 @@ class AuthUI {
     this.passwordInput.parentElement.style.display = '';
     this.usernameInput.required = true;
     this.passwordInput.required = true;
-    this.forgotButton.style.display = 'none';
+    this.forgotRow.style.display = 'none';
     this.switchButton.style.display = '';
+    this.googleDivider.style.display = '';
     this.googleButton.style.display = '';
 
     if (this.resetToken) {
@@ -213,6 +242,7 @@ class AuthUI {
       this.passwordInput.autocomplete = 'new-password';
       this.switchPrompt.textContent = '';
       this.switchButton.style.display = 'none';
+      this.googleDivider.style.display = 'none';
       this.googleButton.style.display = 'none';
     } else if (this.isForgotMode) {
       this.titleElement.textContent = 'Forgot My Login';
@@ -236,7 +266,7 @@ class AuthUI {
       this.switchPrompt.textContent = 'Need an account? ';
       this.switchButton.textContent = 'Sign Up';
       this.passwordInput.autocomplete = 'current-password';
-      this.forgotButton.style.display = 'block';
+      this.forgotRow.style.display = 'flex';
     }
     if (this.isRegisterMode && !this.emailActivationEnabled) {
       this.errorElement.textContent = 'Email activation will be skipped.';
@@ -328,8 +358,11 @@ class AuthUI {
       const res = await fetch('/api/session');
       const data = await res.json();
       if (this.googleButton) {
-        this.googleButton.style.display =
-          (data.googleAuthEnabled && !this.resetToken && !this.isForgotMode) ? '' : 'none';
+        const showGoogle = (data.googleAuthEnabled && !this.resetToken && !this.isForgotMode) ? '' : 'none';
+        this.googleButton.style.display = showGoogle;
+        if (this.googleDivider) {
+          this.googleDivider.style.display = showGoogle;
+        }
       }
       this.emailActivationEnabled = data.emailActivationEnabled !== false;
       if (res.ok) {
