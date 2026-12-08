@@ -766,6 +766,7 @@ class AssetEditor {
     if (!data.ok || !Array.isArray(data.artworks)) {
       return;
     }
+    data.artworks.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     this.cloudArtworks = data.artworks;
     cloudList.textContent = '';
     for (let i = 0; i < data.artworks.length; i++) {
