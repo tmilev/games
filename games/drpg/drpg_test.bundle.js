@@ -3688,7 +3688,7 @@ const modules = {
         if (distance <= 68) {
           const enemyAngle = Math.atan2(dy, dx);
           const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-          if (Math.abs(angleDiff) <= 0.7) {
+          if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
             const hit = computeDamage(this.player, dmg, e);
             this.damageEnemy(e, i, hit.damage);
           }
@@ -3922,6 +3922,16 @@ const modules = {
     loop(timestamp) {
       const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
       this.lastTime = timestamp;
+  
+      this.fpsFrames = (this.fpsFrames || 0) + 1;
+      if (!this.fpsLastTime) {
+        this.fpsLastTime = timestamp;
+        this.fps = 0;
+      } else if (timestamp - this.fpsLastTime >= 500) {
+        this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
+        this.fpsFrames = 0;
+        this.fpsLastTime = timestamp;
+      }
   
       if (!this.isGameOver) {
         this.update(dt);
@@ -5243,6 +5253,18 @@ const modules = {
       ctx.restore();
   
       this.renderMinimap();
+  
+      if (this.fps !== undefined) {
+        ctx.save();
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(10, 10, 68, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`FPS: ${this.fps}`, 16, 21);
+        ctx.restore();
+      }
     }
   }
   

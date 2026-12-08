@@ -653,7 +653,7 @@ export class DRPGGame {
       if (distance <= 68) {
         const enemyAngle = Math.atan2(dy, dx);
         const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-        if (Math.abs(angleDiff) <= 0.7) {
+        if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
           const hit = computeDamage(this.player, dmg, e);
           this.damageEnemy(e, i, hit.damage);
         }
@@ -888,6 +888,19 @@ export class DRPGGame {
     const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
     this.lastTime = timestamp;
 
+    this.fpsFrames = (this.fpsFrames || 0) + 1;
+    if (!this.fpsLastTime) {
+      this.fpsLastTime = timestamp;
+      this.fps = 0;
+    } else if (timestamp - this.fpsLastTime >= 500) {
+      this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
+      this.fpsFrames = 0;
+      this.fpsLastTime = timestamp;
+      if (this.fpsLabel) {
+        this.fpsLabel.textContent = `FPS: ${this.fps}`;
+      }
+    }
+
     if (!this.isGameOver) {
       this.update(dt);
     }
@@ -912,6 +925,13 @@ export class DRPGGame {
     panel.style.padding = '8px 12px';
     panel.style.color = '#e2e8f0';
     panel.style.font = '12px system-ui, sans-serif';
+
+    this.fpsLabel = document.createElement('div');
+    this.fpsLabel.textContent = 'FPS: --';
+    this.fpsLabel.style.marginBottom = '6px';
+    this.fpsLabel.style.color = '#38bdf8';
+    this.fpsLabel.style.fontFamily = 'monospace';
+    panel.appendChild(this.fpsLabel);
 
     const label = document.createElement('label');
     label.style.display = 'flex';
