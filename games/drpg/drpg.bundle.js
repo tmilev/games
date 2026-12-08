@@ -3054,8 +3054,62 @@ const modules = {
   const STUCK_EPSILON = 0.5;
   const TOWN_TELEPORT_COST = 100;
   
+  class Profiler {
+    constructor() {
+      this.tickStart = 0;
+      this.afterUpdate = 0;
+      this.lastUpdateMs = 0;
+      this.lastRenderMs = 0;
+      this.lastTickMs = 0;
+      this.fpsFrames = 0;
+      this.fpsLastTime = 0;
+      this.fps = 0;
+    }
+  
+    recordStart() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      this.tickStart = performance.now();
+    }
+  
+    recordAfterUpdate() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      this.afterUpdate = performance.now();
+    }
+  
+    recordEnd(timestamp, fpsLabel) {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      const tickEnd = performance.now();
+      this.lastUpdateMs = this.afterUpdate - this.tickStart;
+      this.lastRenderMs = tickEnd - this.afterUpdate;
+      this.lastTickMs = tickEnd - this.tickStart;
+      this.fpsFrames += 1;
+      if (!this.fpsLastTime) {
+        this.fpsLastTime = timestamp;
+        this.fps = 0;
+        return;
+      }
+      if (timestamp - this.fpsLastTime < 500) {
+        return;
+      }
+      this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
+      this.fpsFrames = 0;
+      this.fpsLastTime = timestamp;
+      if (fpsLabel) {
+        fpsLabel.textContent =
+          `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+      }
+    }
+  }
+  
   class DRPGGame {
     constructor() {
+      this.profiler = new Profiler();
       /** @type {DungeonMap|null} */
       this.map = null;
       /** @type {HTMLCanvasElement|null} */
@@ -3923,23 +3977,14 @@ const modules = {
       const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
       this.lastTime = timestamp;
   
-      this.fpsFrames = (this.fpsFrames || 0) + 1;
-      if (!this.fpsLastTime) {
-        this.fpsLastTime = timestamp;
-        this.fps = 0;
-      } else if (timestamp - this.fpsLastTime >= 500) {
-        this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
-        this.fpsFrames = 0;
-        this.fpsLastTime = timestamp;
-        if (this.fpsLabel) {
-          this.fpsLabel.textContent = `FPS: ${this.fps}`;
-        }
-      }
-  
+      this.profiler.recordStart();
       if (!this.isGameOver) {
         this.update(dt);
       }
+      this.profiler.recordAfterUpdate();
       this.render();
+      this.profiler.recordEnd(timestamp, this.fpsLabel);
+  
       requestAnimationFrame((ts) => {
         this.loop(ts);
       });
@@ -5282,7 +5327,7 @@ const modules = {
   } else {
     game.initialize();
   }
-  exports.DRPGGame = DRPGGame;
+  exports.Profiler = Profiler;
   exports.game = game;
   }
 };
