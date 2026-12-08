@@ -1392,7 +1392,7 @@ const modules = {
         const r = Math.floor(sy / TILE_SIZE);
         const c = Math.floor(sx / TILE_SIZE);
         const tile = this.tiles[r] && this.tiles[r][c];
-        if (!tile || tile.type !== 0 || tile.occupied) {
+        if (!tile || tile.type !== 0 || tile.occupied || (tile.object && tile.object.solid)) {
           return false;
         }
       }
