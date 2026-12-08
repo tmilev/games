@@ -47,6 +47,7 @@ Request makeRequest(
 void testRegisterAndDuplicateEmail() {
   database::Database db(kTestAuthDbDir);
   initTestDb(db);
+  db.registerIndex("users", "resetToken");
   ServerConfiguration config;
 
   int status = 0;
@@ -79,6 +80,7 @@ void testRegisterAndDuplicateEmail() {
 void testLoginSessionAndLogout() {
   database::Database db(kTestAuthDbDir);
   initTestDb(db);
+  db.registerIndex("users", "resetToken");
   ServerConfiguration config;
 
   int status = 0;
@@ -154,6 +156,7 @@ void testLoginSessionAndLogout() {
 void testValidationErrors() {
   database::Database db(kTestAuthDbDir);
   initTestDb(db);
+  db.registerIndex("users", "resetToken");
   ServerConfiguration config;
 
   int status = 0;
@@ -192,6 +195,7 @@ void testValidationErrors() {
 void testOAuthStartAndInvalidCallback() {
   database::Database db(kTestAuthDbDir);
   initTestDb(db);
+  db.registerIndex("users", "resetToken");
   ServerConfiguration config;
   config.googleClientId = "test-client-id";
   config.googleClientSecret = "test-client-secret";
@@ -228,6 +232,7 @@ void testOAuthStartAndInvalidCallback() {
 void testRejectsHttpAuth() {
   database::Database db(kTestAuthDbDir);
   initTestDb(db);
+  db.registerIndex("users", "resetToken");
   ServerConfiguration config;
 
   int status = 0;
@@ -247,6 +252,115 @@ void testRejectsHttpAuth() {
   std::filesystem::remove_all(kTestAuthDbDir);
 }
 
+void testForgotAndResetPasswordPreservesAdminAndResetsCount() {
+  std::filesystem::remove_all(kTestAuthDbDir);
+  database::Database db(kTestAuthDbDir);
+  initTestDb(db);
+  db.registerIndex("users", "resetToken");
+  ServerConfiguration config;
+
+  int status = 0;
+  std::string respBody;
+  std::string setCookie;
+  std::string redirectLocation;
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/register", R"({"email":"admin@example.com","password":"oldpassword1"})"),
+    "/api/register",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 201);
+
+  // Mark user as admin.
+  database::QueryUpdate makeAdmin;
+  makeAdmin.fields.push_back({{"isAdmin"}, json::JsonElement(true)});
+  assert(db.update(
+    database::QueryFind("users", "email", json::JsonElement("admin@example.com")),
+    makeAdmin
+  ) == 1);
+
+  // Trigger forgot-password.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/forgot-password", R"({"email":"admin@example.com"})"),
+    "/api/forgot-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+
+  std::vector<json::JsonElement> usersAfterForgot = db.find(
+    database::QueryFind("users", "email", json::JsonElement("admin@example.com"))
+  );
+  assert(usersAfterForgot.size() == 1);
+  assert(usersAfterForgot[0]["resetAttempts"].asInt() == 1);
+
+  // Set resetToken directly (mailgunApiKey is empty in unit tests).
+  std::string resetToken = "test_reset_token_123";
+  db.update(
+    database::QueryFind("users", "email", json::JsonElement("admin@example.com")),
+    database::QueryUpdate{{
+      {{"resetToken"}, json::JsonElement(resetToken)}
+    }}
+  );
+
+  // Invalid token fails.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/reset-password", R"({"token":"badtoken","password":"newpassword1"})"),
+    "/api/reset-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 400);
+
+  // Valid token resets password, clears resetAttempts, and preserves isAdmin.
+  std::string resetBody = std::string(R"({"token":")") + resetToken + R"(","password":"newpassword1"})";
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/reset-password", resetBody),
+    "/api/reset-password",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+
+  std::vector<json::JsonElement> usersAfterReset = db.find(
+    database::QueryFind("users", "email", json::JsonElement("admin@example.com"))
+  );
+  assert(usersAfterReset.size() == 1);
+  assert(usersAfterReset[0]["resetAttempts"].asInt() == 0);
+  assert(usersAfterReset[0]["isAdmin"].asBool() == true);
+
+  // Old password fails, new password succeeds.
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/login", R"({"email":"admin@example.com","password":"oldpassword1"})"),
+    "/api/login",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 401);
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("POST", "/api/login", R"({"email":"admin@example.com","password":"newpassword1"})"),
+    "/api/login",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+  std::string cookiePair = setCookie.substr(0, setCookie.find(';'));
+  assert(!cookiePair.empty());
+
+  assert(Auth::handleApiRequest(
+    db, config, true,
+    makeRequest("GET", "/api/session", "", cookiePair),
+    "/api/session",
+    status, respBody, setCookie, redirectLocation
+  ));
+  assert(status == 200);
+  assert(respBody.find("admin@example.com") != std::string::npos);
+
+  std::filesystem::remove_all(kTestAuthDbDir);
+}
+
 }  // namespace
 
 int main() {
@@ -255,6 +369,7 @@ int main() {
   testValidationErrors();
   testOAuthStartAndInvalidCallback();
   testRejectsHttpAuth();
+  testForgotAndResetPasswordPreservesAdminAndResetsCount();
   std::cout << "All auth tests passed!\n";
   return 0;
 }

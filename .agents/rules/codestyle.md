@@ -21,7 +21,7 @@ if (x > 0) return true;
 ```
 
 ### Naming Conventions
-- Avoid cryptic or single-word abbreviations (e.g., prefer `current` and `end` over `cur` or `objIt`; prefer `arrayIndex` over `idx`).
+- Avoid cryptic or single-word abbreviations (e.g., prefer `current` and `end` over `cur` or `objIt`; prefer `arrayIndex` over `idx`). When in doubt, don't abbreviate.
 - Use clear, self-documenting variable and function names.
 - **Explicit `this->` for C++ class members**: Always prefix member variable accesses and member method calls with `this->` (e.g., `this->clientFd_`, `this->sendSimpleResponse(...)`) so class members stand out clearly from locals and global functions in editors.
 - **Unit test file naming (`*_test.cpp`)**: Name C++ unit test files `<module>_test.cpp` (e.g., `auth_test.cpp`, `database_test.cpp`, `json_test.cpp`) rather than `test_<module>.cpp`, so each test file sorts right next to its implementation file in `ls` and file explorers.
@@ -86,6 +86,10 @@ container.innerHTML = '';
 
 ### Avoid Anonymous Code Blocks
 - **Avoid bare `{ ... }` blocks** used only to limit variable scope or lifetimes. That is a sign the code needs more encapsulation—extract a helper function or class instead.
+
+### Avoid Double `for` Loops
+- **Avoid nested `for` loops** (`for (...) { for (...) { ... } }`); refactor the inner loop into a well-named helper function instead.
+- **Exception**: A double `for` loop is acceptable only when the inner loop body is a 1–2 liner and the outer `for` loop does nothing but hold the inner `for` loop.
 
 ### Avoid C++ Lambdas
 - **Avoid C++ lambdas** (`[&](...) { ... }`), especially for capturing local state as an ad-hoc function.
