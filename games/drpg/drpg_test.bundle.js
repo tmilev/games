@@ -5340,38 +5340,7 @@ const modules = {
       throw new Error(`Assertion failed: ${message}`);
     }
   }
-  
-  const originalRequestAnimationFrame = window.requestAnimationFrame.bind(window);
-  let simulatedTimestamp = performance.now();
-  window.requestAnimationFrame = (callback) => {
-    if (document.hidden) {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = () => {
-        simulatedTimestamp += 16;
-        callback(simulatedTimestamp);
-      };
-      channel.port2.postMessage(null);
-      return 0;
-    }
-    return originalRequestAnimationFrame(callback);
-  };
-  
-  function waitFrames(count) {
-    return new Promise((resolve) => {
-      let remaining = count;
-      function tick() {
-        remaining -= 1;
-        if (remaining <= 0) {
-          resolve();
-        } else {
-          requestAnimationFrame(tick);
-        }
-      }
-      requestAnimationFrame(tick);
-    });
-  }
   exports.assert = assert;
-  exports.waitFrames = waitFrames;
   },
   'asset_tests.js': (exports, require) => {
   /**
@@ -5412,7 +5381,7 @@ const modules = {
    */
   
   const { game } = require('game.js');
-  const { assert, waitFrames } = require('test_utilities.js');
+  const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
     game.initialize();
@@ -5470,7 +5439,7 @@ const modules = {
     const startX = g.player.x;
     g.keys['d'] = true;
     for (let frame = 0; frame < 180; frame += 1) {
-      await waitFrames(1);
+      g.update(0.016);
       if (Math.hypot(door.x - g.player.x, door.y - g.player.y) < 56) {
         break;
       }

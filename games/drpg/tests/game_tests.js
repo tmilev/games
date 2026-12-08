@@ -3,7 +3,7 @@
  */
 
 import { game } from '../src/game.js';
-import { assert, waitFrames } from './test_utilities.js';
+import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
   game.initialize();
@@ -61,7 +61,7 @@ async function testWalkCharacter() {
   const startX = g.player.x;
   g.keys['d'] = true;
   for (let frame = 0; frame < 180; frame += 1) {
-    await waitFrames(1);
+    g.update(0.016);
     if (Math.hypot(door.x - g.player.x, door.y - g.player.y) < 56) {
       break;
     }

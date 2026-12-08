@@ -16,7 +16,12 @@ trap 'kill "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null
 
 sleep 0.3
 
+EXTRA_FLAGS=""
+if [[ "${1:-}" == "--foreground" || "${FOREGROUND:-0}" == "1" ]]; then
+  EXTRA_FLAGS="--foreground"
+fi
+
 cd "${REPO_DIR}/tools/screenshots"
-OUTPUT=$(../chromedriver/bin/chromedriver_cli --new-tab "${TEST_URL}" --close-tab --console --async --eval "window.runDRPGTests()")
+OUTPUT=$(../chromedriver/bin/chromedriver_cli --new-tab "${TEST_URL}" --close-tab ${EXTRA_FLAGS} --console --async --eval "window.runDRPGTests()")
 echo "${OUTPUT}"
 echo "${OUTPUT}" | grep -q "DRPG_TEST_PASS"

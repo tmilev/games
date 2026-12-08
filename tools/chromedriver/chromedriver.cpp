@@ -334,10 +334,10 @@ std::string ChromeDriver::sendCommand(const std::string& method, const std::stri
   return this->waitForCommandResponse(commandId);
 }
 
-bool ChromeDriver::createTab(const std::string& url, std::string& outTargetId) {
+bool ChromeDriver::createTab(const std::string& url, std::string& outTargetId, bool background) {
   json::JsonElement params(json::JsonObject{});
   params["url"] = json::JsonElement(url);
-  params["background"] = json::JsonElement(true);
+  params["background"] = json::JsonElement(background);
   std::string resp = this->sendCommand("Target.createTarget", params.serialize(false));
   json::JsonElement root;
   std::string err;
@@ -346,6 +346,11 @@ bool ChromeDriver::createTab(const std::string& url, std::string& outTargetId) {
     return false;
   }
   outTargetId = root["result"]["targetId"].asString();
+  if (!background && !outTargetId.empty()) {
+    json::JsonElement activateParams(json::JsonObject{});
+    activateParams["targetId"] = json::JsonElement(outTargetId);
+    this->sendCommand("Target.activateTarget", activateParams.serialize(false));
+  }
   return !outTargetId.empty();
 }
 

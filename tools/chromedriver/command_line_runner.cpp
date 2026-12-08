@@ -120,7 +120,7 @@ std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::Tar
 }
 
 bool CommandLineRunner::openAndConnectNewTab() {
-  if (!this->driver_.createTab(this->args_.newTabUrl, this->createdTabId_)) {
+  if (!this->driver_.createTab(this->args_.newTabUrl, this->createdTabId_, this->args_.newTabBackground)) {
     std::cerr << "[-] Failed to create tab for: " << this->args_.newTabUrl << "\n";
     return false;
   }

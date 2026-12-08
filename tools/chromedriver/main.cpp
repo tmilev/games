@@ -120,6 +120,8 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       } else {
         args.closeCreatedTab = true;
       }
+    } else if (arg == "--foreground") {
+      args.newTabBackground = false;
     } else if (arg == "--click" && i + 1 < argc) {
       args.clickSelector = argv[++i];
     } else if ((arg == "--double-click" || arg == "--dblclick") && i + 1 < argc) {

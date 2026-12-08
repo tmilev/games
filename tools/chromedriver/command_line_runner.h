@@ -23,6 +23,7 @@ struct CommandLineArguments {
   std::string newTabUrl;
   std::string closeTabId;
   bool closeCreatedTab = false;
+  bool newTabBackground = true;
   bool showConsole = false;
   bool awaitPromise = false;
   bool showHelp = false;
