@@ -1452,7 +1452,7 @@ const modules = {
             continue;
           }
           const tile = this.tiles[nr][nc];
-          if (!tile || tile.type !== 0) {
+          if (!tile || tile.type !== 0 || (tile.object && tile.object.solid)) {
             continue;
           }
           if (nKey !== goalKey && tile.occupied) {
@@ -3054,8 +3054,62 @@ const modules = {
   const STUCK_EPSILON = 0.5;
   const TOWN_TELEPORT_COST = 100;
   
+  class Profiler {
+    constructor() {
+      this.tickStart = 0;
+      this.afterUpdate = 0;
+      this.lastUpdateMs = 0;
+      this.lastRenderMs = 0;
+      this.lastTickMs = 0;
+      this.fpsFrames = 0;
+      this.fpsLastTime = 0;
+      this.fps = 0;
+    }
+  
+    recordStart() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      this.tickStart = performance.now();
+    }
+  
+    recordAfterUpdate() {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      this.afterUpdate = performance.now();
+    }
+  
+    recordEnd(timestamp, fpsLabel) {
+      if (!USE_TEST_DUNGEON) {
+        return;
+      }
+      const tickEnd = performance.now();
+      this.lastUpdateMs = this.afterUpdate - this.tickStart;
+      this.lastRenderMs = tickEnd - this.afterUpdate;
+      this.lastTickMs = tickEnd - this.tickStart;
+      this.fpsFrames += 1;
+      if (!this.fpsLastTime) {
+        this.fpsLastTime = timestamp;
+        this.fps = 0;
+        return;
+      }
+      if (timestamp - this.fpsLastTime < 500) {
+        return;
+      }
+      this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
+      this.fpsFrames = 0;
+      this.fpsLastTime = timestamp;
+      if (fpsLabel) {
+        fpsLabel.textContent =
+          `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+      }
+    }
+  }
+  
   class DRPGGame {
     constructor() {
+      this.profiler = new Profiler();
       /** @type {DungeonMap|null} */
       this.map = null;
       /** @type {HTMLCanvasElement|null} */
@@ -3923,23 +3977,14 @@ const modules = {
       const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
       this.lastTime = timestamp;
   
-      this.fpsFrames = (this.fpsFrames || 0) + 1;
-      if (!this.fpsLastTime) {
-        this.fpsLastTime = timestamp;
-        this.fps = 0;
-      } else if (timestamp - this.fpsLastTime >= 500) {
-        this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
-        this.fpsFrames = 0;
-        this.fpsLastTime = timestamp;
-        if (this.fpsLabel) {
-          this.fpsLabel.textContent = `FPS: ${this.fps}`;
-        }
-      }
-  
+      this.profiler.recordStart();
       if (!this.isGameOver) {
         this.update(dt);
       }
+      this.profiler.recordAfterUpdate();
       this.render();
+      this.profiler.recordEnd(timestamp, this.fpsLabel);
+  
       requestAnimationFrame((ts) => {
         this.loop(ts);
       });
@@ -4021,13 +4066,18 @@ const modules = {
       if (e.aggro && e.pathTimer <= 0) {
         e.pathTimer = 0.45;
         e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
-        e.pathStuckTimer = 0;
-        e.lastWpDist = undefined;
+        e.pathExpiryTimer = 4.0;
       }
   
       let moveDx = dx;
       let moveDy = dy;
       let moveDist = distance;
+      if (e.path.length > 0) {
+        e.pathExpiryTimer = (e.pathExpiryTimer || 0) - dt;
+        if (e.pathExpiryTimer <= 0) {
+          e.path = [];
+        }
+      }
       if (e.path.length > 0) {
         const wp = e.path[0];
         const wdx = wp.x - e.x;
@@ -4035,29 +4085,15 @@ const modules = {
         const wdist = Math.hypot(wdx, wdy);
         if (wdist < 10) {
           e.path.shift();
-          e.pathStuckTimer = 0;
-          e.lastWpDist = undefined;
           if (e.path.length > 0) {
             moveDx = e.path[0].x - e.x;
             moveDy = e.path[0].y - e.y;
             moveDist = Math.hypot(moveDx, moveDy);
           }
         } else {
-          if (e.lastWpDist !== undefined && wdist >= e.lastWpDist - 0.5) {
-            e.pathStuckTimer = (e.pathStuckTimer || 0) + dt;
-          } else {
-            e.pathStuckTimer = 0;
-          }
-          e.lastWpDist = wdist;
-          if (e.pathStuckTimer >= 1.5) {
-            e.path = [];
-            e.pathStuckTimer = 0;
-            e.lastWpDist = undefined;
-          } else {
-            moveDx = wdx;
-            moveDy = wdy;
-            moveDist = wdist;
-          }
+          moveDx = wdx;
+          moveDy = wdy;
+          moveDist = wdist;
         }
       }
   
@@ -5291,7 +5327,7 @@ const modules = {
   } else {
     game.initialize();
   }
-  exports.DRPGGame = DRPGGame;
+  exports.Profiler = Profiler;
   exports.game = game;
   },
   'test_utilities.js': (exports, require) => {

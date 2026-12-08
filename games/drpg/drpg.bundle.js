@@ -1452,7 +1452,7 @@ const modules = {
             continue;
           }
           const tile = this.tiles[nr][nc];
-          if (!tile || tile.type !== 0) {
+          if (!tile || tile.type !== 0 || (tile.object && tile.object.solid)) {
             continue;
           }
           if (nKey !== goalKey && tile.occupied) {
