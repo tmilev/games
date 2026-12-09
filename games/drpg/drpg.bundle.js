@@ -3721,13 +3721,16 @@ const modules = {
       return null;
     }
   
-    performCleave() {
+    performCleave(targetX = null, targetY = null) {
       if (this.isGameOver || this.player.attackCooldown > 0) {
         return;
       }
       this.player.moveTarget = null;
       this.player.isMoving = false;
-      const angle = this.player.moveAngle;
+      const angle = (targetX !== null && targetY !== null)
+        ? Math.atan2(targetY - this.player.y, targetX - this.player.x)
+        : this.player.moveAngle;
+      this.player.moveAngle = angle;
       this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
       this.player.slashAngle = angle;
       this.player.slashTimer = 0.18;
