@@ -1,5 +1,5 @@
-#ifndef CPP_CERTBOT_CERTBOT_H
-#define CPP_CERTBOT_CERTBOT_H
+#ifndef CPP_CERTBOT_ACME_H
+#define CPP_CERTBOT_ACME_H
 
 #include "json/json.h"
 
@@ -63,4 +63,4 @@ class AcmeClient {
 
 }  // namespace certbot
 
-#endif  // CPP_CERTBOT_CERTBOT_H
+#endif  // CPP_CERTBOT_ACME_H
