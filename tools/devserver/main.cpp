@@ -600,7 +600,7 @@ int exportArtworksForUser(const std::string& email) {
 }
 
 int runSubcommand(const std::string& command) {
-  if (command == "build") {
+  if (command == "build" || command == "make") {
     return ProcessUtilities::runCommand({"make", "all"});
   }
   if (command == "test") {

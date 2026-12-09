@@ -197,10 +197,6 @@ bool HttpServer::acceptNextConnection() {
       this->acceptFromDescriptor(entry.fd, sslContext);
     }
   }
-  this->certRenewalSleeper_.stop();
-  if (this->certRenewalThread_.joinable()) {
-    this->certRenewalThread_.join();
-  }
   return true;
 }
 
@@ -299,6 +295,7 @@ void HttpServer::runCertRenewalLoop() {
   std::string domain = extractDomainFromBaseUrl(this->configuration_.publicBaseUrl);
   if (!this->configuration_.useTls() || domain.empty() ||
       domain == "localhost" || domain == "127.0.0.1") {
+    // Skip ACME renewal when running without TLS or on a local development host.
     return;
   }
 
@@ -310,9 +307,16 @@ void HttpServer::runCertRenewalLoop() {
   }
 }
 
+void HttpServer::requestStop() {
+  this->running_.store(false);
+}
+
 void HttpServer::stop() {
   this->running_.store(false);
   this->certRenewalSleeper_.stop();
+  if (this->certRenewalThread_.joinable()) {
+    this->certRenewalThread_.join();
+  }
   this->pollDescriptors_.clear();
   if (this->httpListenFileDescriptor_ >= 0) {
     ::close(this->httpListenFileDescriptor_);

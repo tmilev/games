@@ -34,6 +34,7 @@ public:
   void run();
 
   // Signals the accept loop to exit and closes the listening sockets.
+  void requestStop();
   void stop();
 
   uint16_t httpPort() const { return this->boundHttpPort_; }

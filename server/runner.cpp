@@ -18,7 +18,7 @@ ServerMonitor* g_monitor = nullptr;
 
 void handleSignal(int) {
   if (g_server != nullptr) {
-    g_server->stop();
+    g_server->requestStop();
   }
   if (g_monitor != nullptr) {
     g_monitor->stop();
