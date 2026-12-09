@@ -317,14 +317,10 @@ bool AcmeClient::registerAccount() {
   return true;
 }
 
-bool AcmeClient::issueCertificate(
-  const std::string& domain,
-  const ChallengeCallback& onHttpChallenge,
-  const std::string& certOutputPath,
-  const std::string& keyOutputPath
-) {
+HttpChallenge AcmeClient::prepareHttpChallenge(const std::string& domain) {
+  HttpChallenge result;
   if (this->accountUrl_.empty() && !this->registerAccount()) {
-    return false;
+    return result;
   }
 
   json::JsonElement ident(json::JsonObject{});
@@ -341,53 +337,59 @@ bool AcmeClient::issueCertificate(
   if (!this->signedPost(this->newOrderUrl_, orderPayload.serialize(false), false, status, body, &headers) ||
       status != 201) {
     std::cerr << "[-] ACME newOrder failed (" << status << "): " << body << "\n";
-    return false;
+    return result;
   }
-  std::string orderUrl = headers["location"];
+  result.orderUrl = headers["location"];
   json::JsonElement orderJson;
   if (!json::JsonElement::parse(body, orderJson) || !orderJson.contains("finalize") ||
       !orderJson.contains("authorizations") || orderJson["authorizations"].asArray().empty()) {
-    return false;
+    return result;
   }
-  std::string finalizeUrl = orderJson["finalize"].asString();
+  result.finalizeUrl = orderJson["finalize"].asString();
   std::string authzUrl = orderJson["authorizations"].asArray()[0]->asString();
 
   if (!this->signedPost(authzUrl, "", false, status, body) || status != 200) {
     std::cerr << "[-] ACME authz fetch failed (" << status << ")\n";
-    return false;
+    return result;
   }
   json::JsonElement authzJson;
   if (!json::JsonElement::parse(body, authzJson) || !authzJson.contains("challenges")) {
-    return false;
+    return result;
   }
-  std::string token;
-  std::string challengeUrl;
   const json::JsonArray& challenges = authzJson["challenges"].asArray();
   for (size_t i = 0; i < challenges.size(); ++i) {
     if (challenges[i] != nullptr && (*challenges[i])["type"].asString() == "http-01") {
-      token = (*challenges[i])["token"].asString();
-      challengeUrl = (*challenges[i])["url"].asString();
+      result.token = (*challenges[i])["token"].asString();
+      result.challengeUrl = (*challenges[i])["url"].asString();
       break;
     }
   }
-  if (token.empty() || challengeUrl.empty()) {
+  if (result.token.empty() || result.challengeUrl.empty()) {
     std::cerr << "[-] No http-01 challenge offered.\n";
-    return false;
+    return result;
   }
 
-  std::string keyAuth = token + "." + this->keyThumbprint();
-  if (!onHttpChallenge(token, keyAuth)) {
-    return false;
-  }
+  result.keyAuthorization = result.token + "." + this->keyThumbprint();
+  result.ok = true;
+  return result;
+}
 
-  if (!this->signedPost(challengeUrl, "{}", false, status, body) || status != 200) {
+bool AcmeClient::completeCertificateIssuance(
+  const std::string& domain,
+  const HttpChallenge& challenge,
+  const std::string& certOutputPath,
+  const std::string& keyOutputPath
+) {
+  int status = 0;
+  std::string body;
+  if (!this->signedPost(challenge.challengeUrl, "{}", false, status, body) || status != 200) {
     std::cerr << "[-] ACME challenge trigger failed (" << status << "): " << body << "\n";
     return false;
   }
 
   for (int i = 0; i < 30; ++i) {
     std::this_thread::sleep_for(std::chrono::seconds(2));
-    if (!this->signedPost(orderUrl, "", false, status, body) || status != 200) {
+    if (!this->signedPost(challenge.orderUrl, "", false, status, body) || status != 200) {
       continue;
     }
     json::JsonElement pollJson;
@@ -411,7 +413,7 @@ bool AcmeClient::issueCertificate(
   }
   json::JsonElement finalizePayload(json::JsonObject{});
   finalizePayload["csr"] = json::JsonElement(base64::encodeUrl(csrDer));
-  if (!this->signedPost(finalizeUrl, finalizePayload.serialize(false), false, status, body) ||
+  if (!this->signedPost(challenge.finalizeUrl, finalizePayload.serialize(false), false, status, body) ||
       (status != 200 && status != 202)) {
     std::cerr << "[-] ACME finalize failed (" << status << "): " << body << "\n";
     return false;
@@ -426,7 +428,7 @@ bool AcmeClient::issueCertificate(
       break;
     }
     std::this_thread::sleep_for(std::chrono::seconds(2));
-    this->signedPost(orderUrl, "", false, status, body);
+    this->signedPost(challenge.orderUrl, "", false, status, body);
   }
   if (certUrl.empty()) {
     std::cerr << "[-] Timed out waiting for certificate URL.\n";

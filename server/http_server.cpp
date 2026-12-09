@@ -1,4 +1,5 @@
 #include "http_server.h"
+#include "certbot/certbot.h"
 #include "client_connection.h"
 #include "file_utilities.h"
 
@@ -65,30 +66,9 @@ bool HttpServer::bindAndListen(uint16_t requestedPort, int& listenFileDescriptor
 }
 
 bool HttpServer::initializeSslContext() {
-#if OPENSSL_VERSION_NUMBER >= 0x10100000L
-  this->sslContext_ = SSL_CTX_new(TLS_server_method());
-#else
-  this->sslContext_ = SSL_CTX_new(SSLv23_server_method());
-#endif
-  if (this->sslContext_ == nullptr) {
-    std::cerr << "SSL_CTX_new() failed\n";
+  if (!this->reloadSslContext()) {
+    std::cerr << "Failed to initialize TLS context.\n";
     ERR_print_errors_fp(stderr);
-    return false;
-  }
-  if (SSL_CTX_use_certificate_chain_file(this->sslContext_, this->configuration_.certificateFile.c_str()) <= 0) {
-    std::cerr << "Failed to load TLS certificate: " << this->configuration_.certificateFile << "\n";
-    ERR_print_errors_fp(stderr);
-    this->stop();
-    return false;
-  }
-  if (SSL_CTX_use_PrivateKey_file(this->sslContext_, this->configuration_.privateKeyFile.c_str(), SSL_FILETYPE_PEM) <= 0) {
-    std::cerr << "Failed to load TLS private key: " << this->configuration_.privateKeyFile << "\n";
-    ERR_print_errors_fp(stderr);
-    this->stop();
-    return false;
-  }
-  if (!SSL_CTX_check_private_key(this->sslContext_)) {
-    std::cerr << "TLS private key does not match certificate\n";
     this->stop();
     return false;
   }
@@ -166,6 +146,7 @@ bool HttpServer::start() {
   }
 
   this->running_.store(true);
+  this->certRenewalThread_ = std::thread(&HttpServer::runCertRenewalLoop, this);
   return true;
 }
 
@@ -210,10 +191,15 @@ bool HttpServer::acceptNextConnection() {
       SSL_CTX* sslContext = nullptr;
       if (entry.fd == this->httpsListenFileDescriptor_)  {
         // HTTPS connection.
-        sslContext = this->sslContext_;
-      }      
+        std::lock_guard<std::mutex> lock(this->sslContextMutex_);
+        sslContext = this->sslContext_.get();
+      }
       this->acceptFromDescriptor(entry.fd, sslContext);
     }
+  }
+  this->certRenewalSleeper_.stop();
+  if (this->certRenewalThread_.joinable()) {
+    this->certRenewalThread_.join();
   }
   return true;
 }
@@ -230,8 +216,103 @@ std::string HttpServer::getAcmeChallenge(const std::string& token) const {
   return this->acmeChallenges_.get(token);
 }
 
+bool certExpiresWithinDays(const std::string& certPath, int days) {
+  FILE* file = std::fopen(certPath.c_str(), "r");
+  if (file == nullptr) {
+    return true;
+  }
+  X509* cert = PEM_read_X509(file, nullptr, nullptr, nullptr);
+  std::fclose(file);
+  if (cert == nullptr) {
+    return true;
+  }
+  const ASN1_TIME* notAfter = X509_get0_notAfter(cert);
+  int diffDays = 0;
+  int diffSecs = 0;
+  bool expiring = true;
+  if (
+    notAfter != nullptr && 
+    ASN1_TIME_diff(
+      &diffDays, &diffSecs, nullptr, notAfter
+    ) == 1
+  ) {
+    int totalDays = (diffDays < 0 || diffSecs < 0) ? 0 : diffDays;
+    std::cout << "[certbot] Checked certificate " << certPath
+              << ": valid for " << totalDays << " more day(s).\n";
+    expiring = (diffDays < days) || (diffDays == days && diffSecs <= 0);
+  }
+  X509_free(cert);
+  return expiring;
+}
+
+std::string extractDomainFromBaseUrl(const std::string& baseUrl) {
+  size_t schemeEnd = baseUrl.find("://");
+  size_t hostStart = (schemeEnd == std::string::npos) ? 0 : schemeEnd + 3;
+  size_t hostEnd = baseUrl.find_first_of(":/", hostStart);
+  return (hostEnd == std::string::npos)
+    ? baseUrl.substr(hostStart)
+    : baseUrl.substr(hostStart, hostEnd - hostStart);
+}
+
+bool HttpServer::reloadSslContext() {
+  std::shared_ptr<SSL_CTX> newContext(SSL_CTX_new(TLS_server_method()), SSL_CTX_free);
+  if (!newContext) {
+    return false;
+  }
+  if (SSL_CTX_use_certificate_chain_file(newContext.get(), this->configuration_.certificateFile.c_str()) <= 0 ||
+      SSL_CTX_use_PrivateKey_file(newContext.get(), this->configuration_.privateKeyFile.c_str(), SSL_FILETYPE_PEM) <= 0 ||
+      !SSL_CTX_check_private_key(newContext.get())) {
+    return false;
+  }
+  std::lock_guard<std::mutex> lock(this->sslContextMutex_);
+  this->sslContext_ = std::move(newContext);
+  return true;
+}
+
+void HttpServer::renewCertificateIfNeeded(const std::string& domain) {
+  if (!certExpiresWithinDays(this->configuration_.certificateFile, 30)) {
+    return;
+  }
+  std::cout << "[certbot] Certificate for " << domain << " expires within 30 days; renewing...\n";
+  certbot::AcmeClient acme(false);
+  if (!acme.generateAccountKey() || !acme.fetchDirectory()) {
+    return;
+  }
+  certbot::HttpChallenge challenge = acme.prepareHttpChallenge(domain);
+  if (!challenge.ok) {
+    return;
+  }
+  this->setAcmeChallenge(challenge.token, challenge.keyAuthorization);
+  bool ok = acme.completeCertificateIssuance(
+    domain,
+    challenge,
+    this->configuration_.certificateFile,
+    this->configuration_.privateKeyFile
+  );
+  this->clearAcmeChallenge(challenge.token);
+  if (ok && this->reloadSslContext()) {
+    std::cout << "[certbot] Renewed and hot-reloaded SSL certificate for " << domain << "\n";
+  }
+}
+
+void HttpServer::runCertRenewalLoop() {
+  std::string domain = extractDomainFromBaseUrl(this->configuration_.publicBaseUrl);
+  if (!this->configuration_.useTls() || domain.empty() ||
+      domain == "localhost" || domain == "127.0.0.1") {
+    return;
+  }
+
+  while (this->running_.load()) {
+    this->renewCertificateIfNeeded(domain);
+    if (!this->certRenewalSleeper_.sleepFor(std::chrono::hours(12))) {
+      break;
+    }
+  }
+}
+
 void HttpServer::stop() {
   this->running_.store(false);
+  this->certRenewalSleeper_.stop();
   this->pollDescriptors_.clear();
   if (this->httpListenFileDescriptor_ >= 0) {
     ::close(this->httpListenFileDescriptor_);
@@ -241,9 +322,9 @@ void HttpServer::stop() {
     ::close(this->httpsListenFileDescriptor_);
     this->httpsListenFileDescriptor_ = -1;
   }
-  if (this->sslContext_ != nullptr) {
-    SSL_CTX_free(this->sslContext_);
-    this->sslContext_ = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(this->sslContextMutex_);
+    this->sslContext_.reset();
   }
 }
 

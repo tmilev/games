@@ -2,6 +2,8 @@
 
 #include "acme_challenges.h"
 #include "api_handler.h"
+#include "time_utilities.h"
+#include <thread>
 #include "configuration.h"
 #include "database/database.h"
 
@@ -52,13 +54,19 @@ private:
   uint16_t boundHttpPort_ = 0;
   uint16_t boundHttpsPort_ = 0;
   std::atomic<bool> running_{false};
-  SSL_CTX* sslContext_ = nullptr;
+  std::shared_ptr<SSL_CTX> sslContext_;
+  mutable std::mutex sslContextMutex_;
   std::vector<struct pollfd> pollDescriptors_;
   AcmeChallenges acmeChallenges_;
+  TimeUtilities::InterruptibleSleeper certRenewalSleeper_;
+  std::thread certRenewalThread_;
 
   bool resolveRootDirectory();
   void initializeDatabase();
   bool initializeSslContext();
+  bool reloadSslContext();
+  void renewCertificateIfNeeded(const std::string& domain);
+  void runCertRenewalLoop();
   bool bindAndListen(uint16_t requestedPort, int& listenFileDescriptorOut, uint16_t& boundPortOut);
   bool acceptNextConnection();
   void acceptFromDescriptor(int listenFileDescriptor, SSL_CTX* sslContext);

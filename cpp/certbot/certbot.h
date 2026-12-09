@@ -4,16 +4,22 @@
 #include "json/json.h"
 
 #include <openssl/evp.h>
-#include <functional>
 #include <map>
 #include <string>
 
 namespace certbot {
 
+struct HttpChallenge {
+  bool ok = false;
+  std::string token;
+  std::string keyAuthorization;
+  std::string orderUrl;
+  std::string finalizeUrl;
+  std::string challengeUrl;
+};
+
 class AcmeClient {
  public:
-  using ChallengeCallback = std::function<bool(const std::string& token, const std::string& keyAuth)>;
-
   explicit AcmeClient(bool staging = false);
   ~AcmeClient();
 
@@ -22,9 +28,10 @@ class AcmeClient {
   std::string keyThumbprint() const;
 
   bool registerAccount();
-  bool issueCertificate(
+  HttpChallenge prepareHttpChallenge(const std::string& domain);
+  bool completeCertificateIssuance(
     const std::string& domain,
-    const ChallengeCallback& onHttpChallenge,
+    const HttpChallenge& challenge,
     const std::string& certOutputPath,
     const std::string& keyOutputPath
   );
