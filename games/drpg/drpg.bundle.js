@@ -3339,7 +3339,9 @@ const modules = {
         }
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
-          if (clickedEnemy) {
+          const inRange = clickedEnemy &&
+            Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
+          if (inRange) {
             this.performCleave(worldX, worldY);
           } else {
             this.mouse.leftDown = true;
