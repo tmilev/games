@@ -1,5 +1,6 @@
 #pragma once
 
+#include "acme_challenges.h"
 #include "api_handler.h"
 #include "configuration.h"
 #include "database/database.h"
@@ -22,7 +23,8 @@ public:
                    const std::atomic<bool>& serverRunning,
                    database::Database* database,
                    const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers = nullptr,
-                   SSL_CTX* sslContext = nullptr);
+                   SSL_CTX* sslContext = nullptr,
+                   const AcmeChallenges* acmeChallenges = nullptr);
   ~ClientConnection();
 
   ClientConnection(const ClientConnection&) = delete;
@@ -40,6 +42,7 @@ private:
   // Map from decoded API path (e.g., "/api/artworks") to its registered ApiHandler.
   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers_ = nullptr;
   SSL_CTX* sslContext_ = nullptr;
+  const AcmeChallenges* acmeChallenges_ = nullptr;
   SSL* ssl_ = nullptr;
   std::string buffer_;
   bool keepAlive_ = true;
@@ -56,6 +59,11 @@ private:
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);
   bool handleRequest(const IncomingRequest& request);
+  // Serves /.well-known/acme-challenge/<token> for ACME 
+  // (Automatic Certificate Management Environment)
+  // used to renew ssl certificates.
+  bool handleAcmeChallenge(const IncomingRequest& request);
+  bool redirectToHttps(const IncomingRequest& request);
   bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,
                        const std::string& method,

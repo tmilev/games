@@ -1,5 +1,6 @@
 #pragma once
 
+#include "acme_challenges.h"
 #include "api_handler.h"
 #include "configuration.h"
 #include "database/database.h"
@@ -37,6 +38,10 @@ public:
   uint16_t httpsPort() const { return this->boundHttpsPort_; }
   bool isRunning() const { return this->running_.load(); }
 
+  void setAcmeChallenge(const std::string& token, const std::string& keyAuthorization);
+  void clearAcmeChallenge(const std::string& token);
+  std::string getAcmeChallenge(const std::string& token) const;
+
 private:
   ServerConfiguration configuration_;
   database::Database database_;
@@ -49,6 +54,7 @@ private:
   std::atomic<bool> running_{false};
   SSL_CTX* sslContext_ = nullptr;
   std::vector<struct pollfd> pollDescriptors_;
+  AcmeChallenges acmeChallenges_;
 
   bool resolveRootDirectory();
   void initializeDatabase();

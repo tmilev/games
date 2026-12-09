@@ -218,6 +218,18 @@ bool HttpServer::acceptNextConnection() {
   return true;
 }
 
+void HttpServer::setAcmeChallenge(const std::string& token, const std::string& keyAuthorization) {
+  this->acmeChallenges_.set(token, keyAuthorization);
+}
+
+void HttpServer::clearAcmeChallenge(const std::string& token) {
+  this->acmeChallenges_.clear(token);
+}
+
+std::string HttpServer::getAcmeChallenge(const std::string& token) const {
+  return this->acmeChallenges_.get(token);
+}
+
 void HttpServer::stop() {
   this->running_.store(false);
   this->pollDescriptors_.clear();
@@ -244,7 +256,8 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     this->running_,
     &this->database_,
     &this->apiHandlers_,
-    sslContext
+    sslContext,
+    &this->acmeChallenges_
   );
   connection.run();
 }

@@ -92,7 +92,8 @@ ClientConnection::ClientConnection(int clientFd,
                                    const std::atomic<bool>& serverRunning,
                                    database::Database* database,
                                    const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers,
-                                   SSL_CTX* sslContext)
+                                   SSL_CTX* sslContext,
+                                   const AcmeChallenges* acmeChallenges)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
       configuration_(configuration),
@@ -100,7 +101,8 @@ ClientConnection::ClientConnection(int clientFd,
       serverRunning_(serverRunning),
       database_(database),
       apiHandlers_(apiHandlers),
-      sslContext_(sslContext) {
+      sslContext_(sslContext),
+      acmeChallenges_(acmeChallenges) {
   struct timeval tv {};
   tv.tv_sec = 5;
   tv.tv_usec = 0;
@@ -284,25 +286,48 @@ bool ClientConnection::handleApiRequest(const IncomingRequest& request, const st
   return this->sendAllBytes(responseString.data(), responseString.size());
 }
 
+bool ClientConnection::handleAcmeChallenge(const IncomingRequest& request) {
+  const std::string acmePrefix = "/.well-known/acme-challenge/";
+  if (this->acmeChallenges_ == nullptr || request.method() != "GET" ||
+      request.target().rfind(acmePrefix, 0) != 0) {
+    return false;
+  }
+  std::string token = request.target().substr(acmePrefix.size());
+  std::string keyAuth = this->acmeChallenges_->get(token);
+  if (keyAuth.empty()) {
+    return false;
+  }
+  this->sendSimpleResponse(200, "OK", keyAuth, this->keepAlive_);
+  return true;
+}
+
+bool ClientConnection::redirectToHttps(const IncomingRequest& request) {
+  std::string hostHeader = request.headerValue("host");
+  size_t colon = hostHeader.find(':');
+  std::string hostName = (colon != std::string::npos) ? hostHeader.substr(0, colon) : hostHeader;
+  if (hostName.empty()) {
+    hostName = this->configuration_.host;
+  }
+  std::ostringstream responseStream;
+  responseStream << "HTTP/1.1 301 Moved Permanently\r\n"
+                 << "Location: https://" << hostName;
+  if (this->configuration_.httpsPort != 443) {
+    responseStream << ":" << this->configuration_.httpsPort;
+  }
+  responseStream << request.target() << "\r\n"
+                 << "Content-Length: 0\r\n"
+                 << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
+  std::string responseString = responseStream.str();
+  return this->sendAllBytes(responseString.data(), responseString.size());
+}
+
 bool ClientConnection::handleRequest(const IncomingRequest& request) {
+  if (this->handleAcmeChallenge(request)) {
+    return true;
+  }
+
   if (this->ssl_ == nullptr && this->configuration_.redirectHttpToHttps && this->configuration_.useTls()) {
-    std::string hostHeader = request.headerValue("host");
-    size_t colon = hostHeader.find(':');
-    std::string hostName = (colon != std::string::npos) ? hostHeader.substr(0, colon) : hostHeader;
-    if (hostName.empty()) {
-      hostName = this->configuration_.host;
-    }
-    std::ostringstream responseStream;
-    responseStream << "HTTP/1.1 301 Moved Permanently\r\n"
-                   << "Location: https://" << hostName;
-    if (this->configuration_.httpsPort != 443) {
-      responseStream << ":" << this->configuration_.httpsPort;
-    }
-    responseStream << request.target() << "\r\n"
-                   << "Content-Length: 0\r\n"
-                   << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
-    std::string responseString = responseStream.str();
-    return this->sendAllBytes(responseString.data(), responseString.size());
+    return this->redirectToHttps(request);
   }
 
   const std::string& method = request.method();
