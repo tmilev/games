@@ -180,7 +180,7 @@ AuthApiHandler::AuthApiHandler(database::Database& db, const ServerConfiguration
     : db_(db), config_(config), isHttps_(isHttps) {}
 
 bool AuthApiHandler::handle(
-  const Request& request,
+  const IncomingRequest& request,
   const std::string& decodedPath,
   int& statusOut,
   std::string& responseBodyOut,
@@ -909,7 +909,7 @@ bool handleApiRequest(
   database::Database& db,
   const ServerConfiguration& config,
   bool isHttps,
-  const Request& request,
+  const IncomingRequest& request,
   const std::string& decodedPath,
   int& statusOut,
   std::string& responseBodyOut,

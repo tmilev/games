@@ -4,7 +4,7 @@
 #include <string>
 #include <sys/types.h>
 
-class Request {
+class IncomingRequest {
 public:
   void clear();
   bool parseHeaders(const std::string& rawHeaders, int& errorStatus, std::string& errorReason, std::string& errorBody);

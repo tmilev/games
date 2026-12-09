@@ -45,9 +45,9 @@ private:
   bool keepAlive_ = true;
 
   bool sendAllBytes(const char* data, size_t length);
-  bool handleApiRequest(const Request& request, const std::string& decodedPath);
+  bool handleApiRequest(const IncomingRequest& request, const std::string& decodedPath);
   bool handlePluginApiRequest(
-    const Request& request,
+    const IncomingRequest& request,
     const std::string& decodedPath,
     int& statusOut,
     std::string& bodyOut
@@ -55,7 +55,7 @@ private:
 
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);
-  bool handleRequest(const Request& request);
+  bool handleRequest(const IncomingRequest& request);
   bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,
                        const std::string& method,
@@ -68,7 +68,7 @@ private:
   bool sendNotModified(const std::string& etag, const std::string& method, const std::string& decodedPath);
   bool sendRangeNotSatisfiable(off_t fileSize);
   bool sendFileResponse(const std::string& resolvedPath,
-                        const Request& request,
+                        const IncomingRequest& request,
                         const std::string& decodedPath,
                         const struct stat& fileStat,
                         const std::string& etag);

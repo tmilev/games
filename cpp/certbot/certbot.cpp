@@ -148,10 +148,13 @@ bool AcmeClient::fetchDirectory() {
   if (!parseHttpsUrl(this->directoryUrl_, host, path)) {
     return false;
   }
+  HttpsClient::OutgoingRequest req;
+  req.host = host;
+  req.path = path;
   int status = 0;
   std::string body;
   std::string err;
-  if (!HttpsClient::request(host, "443", "GET", path, {}, "", status, body, &err) || status != 200) {
+  if (!HttpsClient::request(req, status, body, &err) || status != 200) {
     std::cerr << "[-] Failed to fetch ACME directory (" << status << "): " << err << "\n";
     return false;
   }
@@ -185,10 +188,14 @@ bool AcmeClient::fetchNonce() {
   if (!parseHttpsUrl(this->newNonceUrl_, host, path)) {
     return false;
   }
+  HttpsClient::OutgoingRequest req;
+  req.host = host;
+  req.method = "HEAD";
+  req.path = path;
   int status = 0;
   std::string body;
   std::map<std::string, std::string> headers;
-  if (!HttpsClient::request(host, "443", "HEAD", path, {}, "", status, body, nullptr, &headers)) {
+  if (!HttpsClient::request(req, status, body, nullptr, &headers)) {
     return false;
   }
   auto it = headers.find("replay-nonce");
@@ -268,13 +275,16 @@ bool AcmeClient::signedPost(
   if (!parseHttpsUrl(url, host, path)) {
     return false;
   }
-  std::string jwsBody = this->signJws(url, payloadJson, useJwk);
-  std::map<std::string, std::string> reqHeaders;
-  reqHeaders["Content-Type"] = "application/jose+json";
+  HttpsClient::OutgoingRequest req;
+  req.host = host;
+  req.method = "POST";
+  req.path = path;
+  req.headers["Content-Type"] = "application/jose+json";
+  req.body = this->signJws(url, payloadJson, useJwk);
   std::map<std::string, std::string> respHeaders;
   std::string err;
   bool ok = HttpsClient::request(
-    host, "443", "POST", path, reqHeaders, jwsBody, statusOut, bodyOut, &err, &respHeaders
+    req, statusOut, bodyOut, &err, &respHeaders
   );
   auto nonceIt = respHeaders.find("replay-nonce");
   if (nonceIt != respHeaders.end() && !nonceIt->second.empty()) {

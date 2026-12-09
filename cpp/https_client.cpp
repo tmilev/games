@@ -230,4 +230,25 @@ bool request(
   return true;
 }
 
+bool request(
+  const OutgoingRequest& req,
+  int& statusOut,
+  std::string& responseBodyOut,
+  std::string* errorOut,
+  std::map<std::string, std::string>* responseHeadersOut
+) {
+  return request(
+    req.host,
+    req.port,
+    req.method,
+    req.path,
+    req.headers,
+    req.body,
+    statusOut,
+    responseBodyOut,
+    errorOut,
+    responseHeadersOut
+  );
+}
+
 }  // namespace HttpsClient

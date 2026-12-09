@@ -1392,7 +1392,7 @@ const modules = {
         const r = Math.floor(sy / TILE_SIZE);
         const c = Math.floor(sx / TILE_SIZE);
         const tile = this.tiles[r] && this.tiles[r][c];
-        if (!tile || tile.type !== 0 || tile.occupied) {
+        if (!tile || tile.type !== 0 || tile.occupied || (tile.object && tile.object.solid)) {
           return false;
         }
       }
@@ -3339,7 +3339,9 @@ const modules = {
         }
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
-          if (clickedEnemy) {
+          const inRange = clickedEnemy &&
+            Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
+          if (inRange) {
             this.performCleave(worldX, worldY);
           } else {
             this.mouse.leftDown = true;
@@ -3721,13 +3723,16 @@ const modules = {
       return null;
     }
   
-    performCleave() {
+    performCleave(targetX = null, targetY = null) {
       if (this.isGameOver || this.player.attackCooldown > 0) {
         return;
       }
       this.player.moveTarget = null;
       this.player.isMoving = false;
-      const angle = this.player.moveAngle;
+      const angle = (targetX !== null && targetY !== null)
+        ? Math.atan2(targetY - this.player.y, targetX - this.player.x)
+        : this.player.moveAngle;
+      this.player.moveAngle = angle;
       this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
       this.player.slashAngle = angle;
       this.player.slashTimer = 0.18;

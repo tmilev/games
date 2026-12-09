@@ -51,7 +51,7 @@ void ArtworksApiHandler::registerIndexes(database::Database& db) {
 }
 
 bool ArtworksApiHandler::handleRequest(
-  const Request& request,
+  const IncomingRequest& request,
   const std::string& decodedPath,
   const ApiContext& context,
   int& statusOut,

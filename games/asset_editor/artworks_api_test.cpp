@@ -14,11 +14,11 @@ namespace {
 
 const char* kTestArtworksDbDir = "database/test_artworks_api";
 
-Request makeRequest(const std::string& method, const std::string& target, const std::string& body) {
+IncomingRequest makeRequest(const std::string& method, const std::string& target, const std::string& body) {
   std::string rawHeaders = method + " " + target + " HTTP/1.1\r\n"
     "Host: localhost\r\n"
     "Content-Length: " + std::to_string(body.size()) + "\r\n";
-  Request req;
+  IncomingRequest req;
   int errStatus = 0;
   std::string errReason;
   std::string errBody;
@@ -44,11 +44,11 @@ void testUnauthenticatedRejected() {
   int status = 0;
   std::string body;
 
-  Request postReq = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\",\"dataUrl\":\"data:image/png;base64,AA==\"}");
+  IncomingRequest postReq = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\",\"dataUrl\":\"data:image/png;base64,AA==\"}");
   assert(handler.handleRequest(postReq, "/api/artworks", context, status, body));
   assert(status == 401);
 
-  Request getReq = makeRequest("GET", "/api/artworks", "");
+  IncomingRequest getReq = makeRequest("GET", "/api/artworks", "");
   assert(handler.handleRequest(getReq, "/api/artworks", context, status, body));
   assert(status == 401);
 
@@ -65,15 +65,15 @@ void testValidationErrors() {
   int status = 0;
   std::string body;
 
-  Request badJson = makeRequest("POST", "/api/artworks", "{not-json");
+  IncomingRequest badJson = makeRequest("POST", "/api/artworks", "{not-json");
   assert(handler.handleRequest(badJson, "/api/artworks", context, status, body));
   assert(status == 400);
 
-  Request missingFields = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\"}");
+  IncomingRequest missingFields = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\"}");
   assert(handler.handleRequest(missingFields, "/api/artworks", context, status, body));
   assert(status == 400);
 
-  Request badPrefix = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\",\"dataUrl\":\"data:image/jpeg;base64,AA==\"}");
+  IncomingRequest badPrefix = makeRequest("POST", "/api/artworks", "{\"name\":\"a.png\",\"dataUrl\":\"data:image/jpeg;base64,AA==\"}");
   assert(handler.handleRequest(badPrefix, "/api/artworks", context, status, body));
   assert(status == 400);
 
@@ -101,7 +101,7 @@ void testSaveListAndBytesUsed() {
   int status = 0;
   std::string body;
 
-  Request saveReq = makeRequest(
+  IncomingRequest saveReq = makeRequest(
     "POST",
     "/api/artworks",
     "{\"name\":\"hero.png\",\"dataUrl\":\"" + dataUrl + "\",\"width\":32,\"height\":32}"
@@ -116,7 +116,7 @@ void testSaveListAndBytesUsed() {
   assert(u1Docs[0]["bytesUsed"].asInt() == static_cast<int64_t>(dataUrl.size()));
 
   // Verify user1 sees their artwork, and user2 does not
-  Request listReq = makeRequest("GET", "/api/artworks", "");
+  IncomingRequest listReq = makeRequest("GET", "/api/artworks", "");
   assert(handler.handleRequest(listReq, "/api/artworks", ctx1, status, body));
   assert(status == 200);
   json::JsonElement parsed;
@@ -156,7 +156,7 @@ void testQuotaExceeded() {
   std::string body;
 
   // 41+ bytes exceeds the 40-byte testing limit
-  Request tooBig = makeRequest(
+  IncomingRequest tooBig = makeRequest(
     "POST",
     "/api/artworks",
     "{\"name\":\"big.png\",\"dataUrl\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==\"}"
@@ -178,7 +178,7 @@ void testMaxBytesPerFileExceeded() {
   int status = 0;
   std::string body;
 
-  Request tooBigFile = makeRequest(
+  IncomingRequest tooBigFile = makeRequest(
     "POST",
     "/api/artworks",
     "{\"name\":\"bigfile.png\",\"dataUrl\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==\"}"

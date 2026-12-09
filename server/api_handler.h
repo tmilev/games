@@ -20,7 +20,7 @@ public:
   }
 
   virtual bool handleRequest(
-    const Request& request,
+    const IncomingRequest& request,
     const std::string& decodedPath,
     const ApiContext& context,
     int& statusOut,

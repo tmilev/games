@@ -22,13 +22,13 @@ void initTestDb(database::Database& db) {
   assert(db.load(&err));
 }
 
-Request makeRequest(
+IncomingRequest makeRequest(
   const std::string& method,
   const std::string& target,
   const std::string& body = "",
   const std::string& cookie = ""
 ) {
-  Request req;
+  IncomingRequest req;
   std::string raw = method + " " + target + " HTTP/1.1\r\nHost: localhost\r\n";
   if (!cookie.empty()) {
     raw += "Cookie: " + cookie + "\r\n";

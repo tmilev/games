@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <sstream>
 
-void Request::clear() {
+void IncomingRequest::clear() {
   this->rawHeaders_.clear();
   this->method_.clear();
   this->target_.clear();
@@ -12,7 +12,7 @@ void Request::clear() {
   this->headers_.clear();
 }
 
-bool Request::parseHeaders(const std::string& rawHeaders,
+bool IncomingRequest::parseHeaders(const std::string& rawHeaders,
                            int& errorStatus,
                            std::string& errorReason,
                            std::string& errorBody) {
@@ -49,11 +49,11 @@ bool Request::parseHeaders(const std::string& rawHeaders,
   return true;
 }
 
-bool Request::hasHeader(const std::string& key) const {
+bool IncomingRequest::hasHeader(const std::string& key) const {
   return this->headers_.find(key) != this->headers_.end();
 }
 
-std::string Request::headerValue(const std::string& key) const {
+std::string IncomingRequest::headerValue(const std::string& key) const {
   auto it = this->headers_.find(key);
   if (it == this->headers_.end()) {
     return "";
@@ -61,7 +61,7 @@ std::string Request::headerValue(const std::string& key) const {
   return it->second;
 }
 
-bool Request::keepAlive() const {
+bool IncomingRequest::keepAlive() const {
   bool result = (this->version_ == "HTTP/1.1");
   auto connectionIterator = this->headers_.find("connection");
   if (connectionIterator != this->headers_.end()) {
@@ -75,7 +75,7 @@ bool Request::keepAlive() const {
   return result;
 }
 
-bool Request::parseRange(off_t fileSize, off_t& start, off_t& end) const {
+bool IncomingRequest::parseRange(off_t fileSize, off_t& start, off_t& end) const {
   if (fileSize <= 0) {
     return false;
   }

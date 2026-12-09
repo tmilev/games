@@ -160,7 +160,7 @@ bool ClientConnection::processNextRequest() {
     return false;
   }
 
-  Request request;
+  IncomingRequest request;
   int errorStatus = 0;
   std::string errorReason;
   std::string errorBody;
@@ -227,7 +227,7 @@ bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
 }
 
 bool ClientConnection::handlePluginApiRequest(
-  const Request& request,
+  const IncomingRequest& request,
   const std::string& decodedPath,
   int& statusOut,
   std::string& bodyOut
@@ -244,7 +244,7 @@ bool ClientConnection::handlePluginApiRequest(
   return it->second->handleRequest(request, decodedPath, context, statusOut, bodyOut);
 }
 
-bool ClientConnection::handleApiRequest(const Request& request, const std::string& decodedPath) {
+bool ClientConnection::handleApiRequest(const IncomingRequest& request, const std::string& decodedPath) {
   int apiStatus = 200;
   std::string apiBody;
   std::string setCookie;
@@ -284,7 +284,7 @@ bool ClientConnection::handleApiRequest(const Request& request, const std::strin
   return this->sendAllBytes(responseString.data(), responseString.size());
 }
 
-bool ClientConnection::handleRequest(const Request& request) {
+bool ClientConnection::handleRequest(const IncomingRequest& request) {
   if (this->ssl_ == nullptr && this->configuration_.redirectHttpToHttps && this->configuration_.useTls()) {
     std::string hostHeader = request.headerValue("host");
     size_t colon = hostHeader.find(':');
@@ -480,7 +480,7 @@ bool ClientConnection::sendRangeNotSatisfiable(off_t fileSize) {
 }
 
 bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
-                                        const Request& request,
+                                        const IncomingRequest& request,
                                         const std::string& decodedPath,
                                         const struct stat& fileStat,
                                         const std::string& etag) {
