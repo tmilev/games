@@ -14,7 +14,8 @@ bool request(
   const std::string& body,
   int& statusOut,
   std::string& responseBodyOut,
-  std::string* errorOut = nullptr
+  std::string* errorOut = nullptr,
+  std::map<std::string, std::string>* responseHeadersOut = nullptr
 );
 
 }  // namespace HttpsClient

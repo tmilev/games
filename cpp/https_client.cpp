@@ -87,7 +87,8 @@ bool request(
   const std::string& body,
   int& statusOut,
   std::string& responseBodyOut,
-  std::string* errorOut
+  std::string* errorOut,
+  std::map<std::string, std::string>* responseHeadersOut
 ) {
   int sockFd = connectTcp(host, port, errorOut);
   if (sockFd < 0) {
@@ -188,6 +189,33 @@ bool request(
   size_t sp1 = statusLine.find(' ');
   if (sp1 != std::string::npos) {
     statusOut = std::atoi(statusLine.c_str() + sp1 + 1);
+  }
+
+  if (responseHeadersOut != nullptr && firstLineEnd != std::string::npos) {
+    responseHeadersOut->clear();
+    size_t pos = firstLineEnd + 2;
+    while (pos < headerBlock.size()) {
+      size_t lineEnd = headerBlock.find("\r\n", pos);
+      std::string line = (lineEnd == std::string::npos)
+        ? headerBlock.substr(pos)
+        : headerBlock.substr(pos, lineEnd - pos);
+      size_t colon = line.find(':');
+      if (colon != std::string::npos) {
+        std::string key = line.substr(0, colon);
+        for (size_t i = 0; i < key.size(); ++i) {
+          key[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(key[i])));
+        }
+        size_t valStart = colon + 1;
+        while (valStart < line.size() && (line[valStart] == ' ' || line[valStart] == '\t')) {
+          ++valStart;
+        }
+        (*responseHeadersOut)[key] = line.substr(valStart);
+      }
+      if (lineEnd == std::string::npos) {
+        break;
+      }
+      pos = lineEnd + 2;
+    }
   }
 
   std::string lowerHeaders = headerBlock;

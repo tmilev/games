@@ -5,14 +5,25 @@
 
 #include <openssl/bn.h>
 #include <openssl/ec.h>
+#include <openssl/ecdsa.h>
+#include <openssl/pem.h>
 #include <openssl/sha.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
 
+#include <chrono>
+#include <fstream>
 #include <iostream>
+#include <thread>
 #include <vector>
 
 namespace certbot {
 
 namespace {
+
+std::string encodeUrlString(const std::string& input) {
+  return base64::encodeUrl(std::vector<unsigned char>(input.begin(), input.end()));
+}
 
 std::string sha256Base64Url(const std::string& input) {
   uint8_t digest[SHA256_DIGEST_LENGTH];
@@ -35,6 +46,73 @@ bool parseHttpsUrl(const std::string& url, std::string& hostOut, std::string& pa
     pathOut = url.substr(slash);
   }
   return !hostOut.empty();
+}
+
+bool writeTextFile(const std::string& path, const std::string& content) {
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out.is_open()) {
+    return false;
+  }
+  out.write(content.data(), static_cast<std::streamsize>(content.size()));
+  return out.good();
+}
+
+bool generateDomainKeyAndCsr(
+  const std::string& domain,
+  std::string& privateKeyPemOut,
+  std::vector<unsigned char>& csrDerOut
+) {
+  EVP_PKEY* domainKey = nullptr;
+  EVP_PKEY_CTX* kctx = EVP_PKEY_CTX_new_id(EVP_PKEY_EC, nullptr);
+  if (kctx == nullptr) {
+    return false;
+  }
+  bool keyOk = EVP_PKEY_keygen_init(kctx) == 1 &&
+               EVP_PKEY_CTX_set_ec_paramgen_curve_nid(kctx, NID_X9_62_prime256v1) == 1 &&
+               EVP_PKEY_keygen(kctx, &domainKey) == 1;
+  EVP_PKEY_CTX_free(kctx);
+  if (!keyOk || domainKey == nullptr) {
+    return false;
+  }
+
+  BIO* keyBio = BIO_new(BIO_s_mem());
+  PEM_write_bio_PrivateKey(keyBio, domainKey, nullptr, nullptr, 0, nullptr, nullptr);
+  BUF_MEM* keyBuf = nullptr;
+  BIO_get_mem_ptr(keyBio, &keyBuf);
+  privateKeyPemOut.assign(keyBuf->data, keyBuf->length);
+  BIO_free(keyBio);
+
+  X509_REQ* req = X509_REQ_new();
+  X509_REQ_set_version(req, 0);
+  X509_NAME* name = X509_REQ_get_subject_name(req);
+  X509_NAME_add_entry_by_txt(
+    name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char*>(domain.c_str()), -1, -1, 0
+  );
+
+  STACK_OF(X509_EXTENSION)* exts = sk_X509_EXTENSION_new_null();
+  std::string san = "DNS:" + domain;
+  X509_EXTENSION* ext = X509V3_EXT_conf_nid(nullptr, nullptr, NID_subject_alt_name, san.c_str());
+  if (ext != nullptr) {
+    sk_X509_EXTENSION_push(exts, ext);
+    X509_REQ_add_extensions(req, exts);
+  }
+  sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
+
+  X509_REQ_set_pubkey(req, domainKey);
+  bool signedOk = X509_REQ_sign(req, domainKey, EVP_sha256()) > 0;
+  if (signedOk) {
+    int derLen = i2d_X509_REQ(req, nullptr);
+    if (derLen > 0) {
+      csrDerOut.resize(static_cast<size_t>(derLen));
+      unsigned char* p = csrDerOut.data();
+      i2d_X509_REQ(req, &p);
+    } else {
+      signedOk = false;
+    }
+  }
+  X509_REQ_free(req);
+  EVP_PKEY_free(domainKey);
+  return signedOk;
 }
 
 }  // namespace
@@ -99,6 +177,258 @@ std::string AcmeClient::keyThumbprint() const {
     std::string("{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"") + x +
     "\",\"y\":\"" + y + "\"}";
   return sha256Base64Url(canonical);
+}
+
+bool AcmeClient::fetchNonce() {
+  std::string host;
+  std::string path;
+  if (!parseHttpsUrl(this->newNonceUrl_, host, path)) {
+    return false;
+  }
+  int status = 0;
+  std::string body;
+  std::map<std::string, std::string> headers;
+  if (!HttpsClient::request(host, "443", "HEAD", path, {}, "", status, body, nullptr, &headers)) {
+    return false;
+  }
+  auto it = headers.find("replay-nonce");
+  if (it == headers.end() || it->second.empty()) {
+    return false;
+  }
+  this->replayNonce_ = it->second;
+  return true;
+}
+
+std::string AcmeClient::signJws(
+  const std::string& url,
+  const std::string& payloadJson,
+  bool useJwk
+) const {
+  json::JsonElement protectedObj(json::JsonObject{});
+  protectedObj["alg"] = json::JsonElement("ES256");
+  protectedObj["nonce"] = json::JsonElement(this->replayNonce_);
+  protectedObj["url"] = json::JsonElement(url);
+  if (useJwk) {
+    protectedObj["jwk"] = this->exportJsonWebKey();
+  } else {
+    protectedObj["kid"] = json::JsonElement(this->accountUrl_);
+  }
+
+  std::string protectedB64 = encodeUrlString(protectedObj.serialize(false));
+  std::string payloadB64 = encodeUrlString(payloadJson);
+  std::string signingInput = protectedB64 + "." + payloadB64;
+
+  EVP_MD_CTX* mdCtx = EVP_MD_CTX_new();
+  size_t derSigLen = 0;
+  std::vector<unsigned char> derSig;
+  if (mdCtx != nullptr &&
+      EVP_DigestSignInit(mdCtx, nullptr, EVP_sha256(), nullptr, this->accountKey_) == 1 &&
+      EVP_DigestSignUpdate(mdCtx, signingInput.data(), signingInput.size()) == 1 &&
+      EVP_DigestSignFinal(mdCtx, nullptr, &derSigLen) == 1) {
+    derSig.resize(derSigLen);
+    EVP_DigestSignFinal(mdCtx, derSig.data(), &derSigLen);
+    derSig.resize(derSigLen);
+  }
+  if (mdCtx != nullptr) {
+    EVP_MD_CTX_free(mdCtx);
+  }
+
+  const unsigned char* p = derSig.data();
+  ECDSA_SIG* ecSig = d2i_ECDSA_SIG(nullptr, &p, static_cast<long>(derSig.size()));
+  std::vector<unsigned char> rawSig(64, 0);
+  if (ecSig != nullptr) {
+    const BIGNUM* r = nullptr;
+    const BIGNUM* s = nullptr;
+    ECDSA_SIG_get0(ecSig, &r, &s);
+    BN_bn2binpad(r, rawSig.data(), 32);
+    BN_bn2binpad(s, rawSig.data() + 32, 32);
+    ECDSA_SIG_free(ecSig);
+  }
+
+  json::JsonElement jws(json::JsonObject{});
+  jws["protected"] = json::JsonElement(protectedB64);
+  jws["payload"] = json::JsonElement(payloadB64);
+  jws["signature"] = json::JsonElement(base64::encodeUrl(rawSig));
+  return jws.serialize(false);
+}
+
+bool AcmeClient::signedPost(
+  const std::string& url,
+  const std::string& payloadJson,
+  bool useJwk,
+  int& statusOut,
+  std::string& bodyOut,
+  std::map<std::string, std::string>* headersOut
+) {
+  if (this->replayNonce_.empty() && !this->fetchNonce()) {
+    return false;
+  }
+  std::string host;
+  std::string path;
+  if (!parseHttpsUrl(url, host, path)) {
+    return false;
+  }
+  std::string jwsBody = this->signJws(url, payloadJson, useJwk);
+  std::map<std::string, std::string> reqHeaders;
+  reqHeaders["Content-Type"] = "application/jose+json";
+  std::map<std::string, std::string> respHeaders;
+  std::string err;
+  bool ok = HttpsClient::request(
+    host, "443", "POST", path, reqHeaders, jwsBody, statusOut, bodyOut, &err, &respHeaders
+  );
+  auto nonceIt = respHeaders.find("replay-nonce");
+  if (nonceIt != respHeaders.end() && !nonceIt->second.empty()) {
+    this->replayNonce_ = nonceIt->second;
+  } else {
+    this->replayNonce_.clear();
+  }
+  if (headersOut != nullptr) {
+    *headersOut = std::move(respHeaders);
+  }
+  return ok;
+}
+
+bool AcmeClient::registerAccount() {
+  json::JsonElement payload(json::JsonObject{});
+  payload["termsOfServiceAgreed"] = json::JsonElement(true);
+  int status = 0;
+  std::string body;
+  std::map<std::string, std::string> headers;
+  if (!this->signedPost(this->newAccountUrl_, payload.serialize(false), true, status, body, &headers) ||
+      (status != 200 && status != 201)) {
+    std::cerr << "[-] ACME newAccount failed (" << status << "): " << body << "\n";
+    return false;
+  }
+  auto locIt = headers.find("location");
+  if (locIt == headers.end() || locIt->second.empty()) {
+    return false;
+  }
+  this->accountUrl_ = locIt->second;
+  return true;
+}
+
+bool AcmeClient::issueCertificate(
+  const std::string& domain,
+  const ChallengeCallback& onHttpChallenge,
+  const std::string& certOutputPath,
+  const std::string& keyOutputPath
+) {
+  if (this->accountUrl_.empty() && !this->registerAccount()) {
+    return false;
+  }
+
+  json::JsonElement ident(json::JsonObject{});
+  ident["type"] = json::JsonElement("dns");
+  ident["value"] = json::JsonElement(domain);
+  json::JsonArray idents;
+  idents.push_back(std::make_unique<json::JsonElement>(std::move(ident)));
+  json::JsonElement orderPayload(json::JsonObject{});
+  orderPayload["identifiers"] = json::JsonElement(std::move(idents));
+
+  int status = 0;
+  std::string body;
+  std::map<std::string, std::string> headers;
+  if (!this->signedPost(this->newOrderUrl_, orderPayload.serialize(false), false, status, body, &headers) ||
+      status != 201) {
+    std::cerr << "[-] ACME newOrder failed (" << status << "): " << body << "\n";
+    return false;
+  }
+  std::string orderUrl = headers["location"];
+  json::JsonElement orderJson;
+  if (!json::JsonElement::parse(body, orderJson) || !orderJson.contains("finalize") ||
+      !orderJson.contains("authorizations") || orderJson["authorizations"].asArray().empty()) {
+    return false;
+  }
+  std::string finalizeUrl = orderJson["finalize"].asString();
+  std::string authzUrl = orderJson["authorizations"].asArray()[0]->asString();
+
+  if (!this->signedPost(authzUrl, "", false, status, body) || status != 200) {
+    std::cerr << "[-] ACME authz fetch failed (" << status << ")\n";
+    return false;
+  }
+  json::JsonElement authzJson;
+  if (!json::JsonElement::parse(body, authzJson) || !authzJson.contains("challenges")) {
+    return false;
+  }
+  std::string token;
+  std::string challengeUrl;
+  const json::JsonArray& challenges = authzJson["challenges"].asArray();
+  for (size_t i = 0; i < challenges.size(); ++i) {
+    if (challenges[i] != nullptr && (*challenges[i])["type"].asString() == "http-01") {
+      token = (*challenges[i])["token"].asString();
+      challengeUrl = (*challenges[i])["url"].asString();
+      break;
+    }
+  }
+  if (token.empty() || challengeUrl.empty()) {
+    std::cerr << "[-] No http-01 challenge offered.\n";
+    return false;
+  }
+
+  std::string keyAuth = token + "." + this->keyThumbprint();
+  if (!onHttpChallenge(token, keyAuth)) {
+    return false;
+  }
+
+  if (!this->signedPost(challengeUrl, "{}", false, status, body) || status != 200) {
+    std::cerr << "[-] ACME challenge trigger failed (" << status << "): " << body << "\n";
+    return false;
+  }
+
+  for (int i = 0; i < 30; ++i) {
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    if (!this->signedPost(orderUrl, "", false, status, body) || status != 200) {
+      continue;
+    }
+    json::JsonElement pollJson;
+    if (json::JsonElement::parse(body, pollJson)) {
+      std::string orderStatus = pollJson["status"].asString();
+      if (orderStatus == "ready" || orderStatus == "valid") {
+        break;
+      }
+      if (orderStatus == "invalid") {
+        std::cerr << "[-] ACME order became invalid: " << body << "\n";
+        return false;
+      }
+    }
+  }
+
+  std::string privateKeyPem;
+  std::vector<unsigned char> csrDer;
+  if (!generateDomainKeyAndCsr(domain, privateKeyPem, csrDer)) {
+    std::cerr << "[-] Failed to generate domain key/CSR.\n";
+    return false;
+  }
+  json::JsonElement finalizePayload(json::JsonObject{});
+  finalizePayload["csr"] = json::JsonElement(base64::encodeUrl(csrDer));
+  if (!this->signedPost(finalizeUrl, finalizePayload.serialize(false), false, status, body) ||
+      (status != 200 && status != 202)) {
+    std::cerr << "[-] ACME finalize failed (" << status << "): " << body << "\n";
+    return false;
+  }
+
+  std::string certUrl;
+  for (int i = 0; i < 30; ++i) {
+    json::JsonElement pollJson;
+    if (json::JsonElement::parse(body, pollJson) && pollJson["status"].asString() == "valid" &&
+        pollJson.contains("certificate")) {
+      certUrl = pollJson["certificate"].asString();
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    this->signedPost(orderUrl, "", false, status, body);
+  }
+  if (certUrl.empty()) {
+    std::cerr << "[-] Timed out waiting for certificate URL.\n";
+    return false;
+  }
+
+  std::string fullchainPem;
+  if (!this->signedPost(certUrl, "", false, status, fullchainPem) || status != 200) {
+    std::cerr << "[-] Failed to download certificate (" << status << ").\n";
+    return false;
+  }
+  return writeTextFile(certOutputPath, fullchainPem) && writeTextFile(keyOutputPath, privateKeyPem);
 }
 
 const std::string& AcmeClient::newAccountUrl() const {

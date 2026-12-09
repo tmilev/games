@@ -4,12 +4,16 @@
 #include "json/json.h"
 
 #include <openssl/evp.h>
+#include <functional>
+#include <map>
 #include <string>
 
 namespace certbot {
 
 class AcmeClient {
  public:
+  using ChallengeCallback = std::function<bool(const std::string& token, const std::string& keyAuth)>;
+
   explicit AcmeClient(bool staging = false);
   ~AcmeClient();
 
@@ -17,16 +21,36 @@ class AcmeClient {
   bool fetchDirectory();
   std::string keyThumbprint() const;
 
+  bool registerAccount();
+  bool issueCertificate(
+    const std::string& domain,
+    const ChallengeCallback& onHttpChallenge,
+    const std::string& certOutputPath,
+    const std::string& keyOutputPath
+  );
+
   const std::string& newAccountUrl() const;
   const std::string& newOrderUrl() const;
 
  private:
   json::JsonElement exportJsonWebKey() const;
+  bool fetchNonce();
+  std::string signJws(const std::string& url, const std::string& payloadJson, bool useJwk) const;
+  bool signedPost(
+    const std::string& url,
+    const std::string& payloadJson,
+    bool useJwk,
+    int& statusOut,
+    std::string& bodyOut,
+    std::map<std::string, std::string>* headersOut = nullptr
+  );
 
   std::string directoryUrl_;
   std::string newNonceUrl_;
   std::string newAccountUrl_;
   std::string newOrderUrl_;
+  std::string accountUrl_;
+  std::string replayNonce_;
   EVP_PKEY* accountKey_ = nullptr;
 };
 
