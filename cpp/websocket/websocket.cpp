@@ -45,15 +45,39 @@ std::vector<uint8_t> encodeFrame(const std::string& payload, Opcode opcode, bool
   return frame;
 }
 
-Frame readFrame(int socketFd) {
-  Frame result;
-  if (socketFd < 0) {
-    return result;
+namespace {
+
+bool readExact(FrameReader& reader, uint8_t* dst, size_t len) {
+  size_t total = 0;
+  while (total < len) {
+    ssize_t r = reader.readBytes(dst + total, len - total);
+    if (r <= 0) {
+      return false;
+    }
+    total += static_cast<size_t>(r);
+  }
+  return true;
+}
+
+class SocketFrameReader : public FrameReader {
+ public:
+  explicit SocketFrameReader(int socketFd) : socketFd_(socketFd) {}
+
+  ssize_t readBytes(void* buffer, size_t length) override {
+    return recv(this->socketFd_, buffer, length, 0);
   }
 
+ private:
+  int socketFd_;
+};
+
+}  // namespace
+
+Frame readFrame(FrameReader& reader) {
+  Frame result;
+
   uint8_t header[2];
-  ssize_t n = recv(socketFd, header, 2, MSG_WAITALL);
-  if (n < 2) {
+  if (!readExact(reader, header, 2)) {
     return result;
   }
 
@@ -65,13 +89,13 @@ Frame readFrame(int socketFd) {
 
   if (payloadLen == 126) {
     uint8_t ext[2];
-    if (recv(socketFd, ext, 2, MSG_WAITALL) < 2) {
+    if (!readExact(reader, ext, 2)) {
       return result;
     }
     payloadLen = (static_cast<uint64_t>(ext[0]) << 8) | ext[1];
   } else if (payloadLen == 127) {
     uint8_t ext[8];
-    if (recv(socketFd, ext, 8, MSG_WAITALL) < 8) {
+    if (!readExact(reader, ext, 8)) {
       return result;
     }
     payloadLen = 0;
@@ -82,19 +106,14 @@ Frame readFrame(int socketFd) {
 
   uint8_t maskKey[4] = {0};
   if (masked) {
-    if (recv(socketFd, maskKey, 4, MSG_WAITALL) < 4) {
+    if (!readExact(reader, maskKey, 4)) {
       return result;
     }
   }
 
   std::string data(payloadLen, '\0');
-  size_t totalReceived = 0;
-  while (totalReceived < payloadLen) {
-    ssize_t r = recv(socketFd, &data[totalReceived], payloadLen - totalReceived, 0);
-    if (r <= 0) {
-      return result;
-    }
-    totalReceived += static_cast<size_t>(r);
+  if (payloadLen > 0 && !readExact(reader, reinterpret_cast<uint8_t*>(&data[0]), payloadLen)) {
+    return result;
   }
 
   if (masked) {
@@ -106,6 +125,14 @@ Frame readFrame(int socketFd) {
   result.payload = std::move(data);
   result.ok = true;
   return result;
+}
+
+Frame readFrame(int socketFd) {
+  if (socketFd < 0) {
+    return Frame{};
+  }
+  SocketFrameReader reader(socketFd);
+  return readFrame(reader);
 }
 
 std::string computeAcceptKey(const std::string& secWebSocketKey) {

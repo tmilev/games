@@ -1,4 +1,7 @@
 #include "client_connection.h"
+#include "websocket/websocket.h"
+
+#include <cstring>
 #include "auth.h"
 #include "file_utilities.h"
 #include "string_utilities.h"
@@ -301,6 +304,79 @@ bool ClientConnection::handleAcmeChallenge(const IncomingRequest& request) {
   return true;
 }
 
+bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request) {
+  if (!request.hasHeader("upgrade") || !request.hasHeader("sec-websocket-key")) {
+    return false;
+  }
+  std::string upgradeHeader = StringUtilities::toLower(request.headerValue("upgrade"));
+  if (upgradeHeader != "websocket") {
+    return false;
+  }
+
+  std::string acceptKey = websocket::computeAcceptKey(request.headerValue("sec-websocket-key"));
+  std::ostringstream responseStream;
+  responseStream << "HTTP/1.1 101 Switching Protocols\r\n"
+                 << "Upgrade: websocket\r\n"
+                 << "Connection: Upgrade\r\n"
+                 << "Sec-WebSocket-Accept: " << acceptKey << "\r\n\r\n";
+  std::string responseString = responseStream.str();
+  if (!this->sendAllBytes(responseString.data(), responseString.size())) {
+    return true;
+  }
+
+  class ClientFrameReader : public websocket::FrameReader {
+   public:
+    ClientFrameReader(int fd, SSL* ssl, std::string& buffer)
+        : fd_(fd), ssl_(ssl), buffer_(buffer) {}
+
+    ssize_t readBytes(void* dst, size_t length) override {
+      if (!this->buffer_.empty()) {
+        size_t toCopy = std::min(length, this->buffer_.size());
+        std::memcpy(dst, this->buffer_.data(), toCopy);
+        this->buffer_.erase(0, toCopy);
+        return static_cast<ssize_t>(toCopy);
+      }
+      if (this->ssl_ != nullptr) {
+        return ::SSL_read(this->ssl_, dst, static_cast<int>(length));
+      }
+      return ::recv(this->fd_, dst, length, 0);
+    }
+
+   private:
+    int fd_;
+    SSL* ssl_;
+    std::string& buffer_;
+  };
+
+  ClientFrameReader reader(this->clientFileDescriptor_, this->ssl_, this->buffer_);
+
+  while (this->serverRunning_.load()) {
+    websocket::Frame frame = websocket::readFrame(reader);
+    if (!frame.ok) {
+      break;
+    }
+    if (frame.opcode == websocket::Opcode::Close) {
+      std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, false);
+      this->sendAllBytes(reinterpret_cast<const char*>(closeFrame.data()), closeFrame.size());
+      break;
+    }
+    if (frame.opcode == websocket::Opcode::Ping) {
+      std::vector<uint8_t> pongFrame = websocket::encodeFrame(frame.payload, websocket::Opcode::Pong, false);
+      if (!this->sendAllBytes(reinterpret_cast<const char*>(pongFrame.data()), pongFrame.size())) {
+        break;
+      }
+      continue;
+    }
+    if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
+      std::vector<uint8_t> echoFrame = websocket::encodeFrame(frame.payload, frame.opcode, false);
+      if (!this->sendAllBytes(reinterpret_cast<const char*>(echoFrame.data()), echoFrame.size())) {
+        break;
+      }
+    }
+  }
+  return true;
+}
+
 bool ClientConnection::redirectToHttps(const IncomingRequest& request) {
   std::string hostHeader = request.headerValue("host");
   size_t colon = hostHeader.find(':');
@@ -328,6 +404,10 @@ bool ClientConnection::handleRequest(const IncomingRequest& request) {
 
   if (this->ssl_ == nullptr && this->configuration_.redirectHttpToHttps && this->configuration_.useTls()) {
     return this->redirectToHttps(request);
+  }
+
+  if (this->handleWebSocketUpgrade(request)) {
+    return false;
   }
 
   const std::string& method = request.method();

@@ -63,6 +63,7 @@ private:
   // (Automatic Certificate Management Environment)
   // used to renew ssl certificates.
   bool handleAcmeChallenge(const IncomingRequest& request);
+  bool handleWebSocketUpgrade(const IncomingRequest& request);
   bool redirectToHttps(const IncomingRequest& request);
   bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,

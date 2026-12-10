@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <sys/types.h>
 #include <vector>
 
 namespace websocket {
@@ -31,8 +32,17 @@ std::vector<uint8_t> encodeFrame(
   bool masked = false
 );
 
+class FrameReader {
+ public:
+  virtual ~FrameReader() = default;
+  virtual ssize_t readBytes(void* buffer, size_t length) = 0;
+};
+
 // Reads and unmasks (if masked) a single RFC 6455 WebSocket frame from a plain socket fd.
 Frame readFrame(int socketFd);
+
+// Reads and unmasks (if masked) a single RFC 6455 WebSocket frame using a FrameReader.
+Frame readFrame(FrameReader& reader);
 
 // Computes the Sec-WebSocket-Accept header value for a given Sec-WebSocket-Key.
 std::string computeAcceptKey(const std::string& secWebSocketKey);
