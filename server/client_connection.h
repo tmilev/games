@@ -6,6 +6,7 @@
 #include "database/database.h"
 #include "file_utilities.h"
 #include "request.h"
+#include "websocket/websocket.h"
 
 #include <atomic>
 #include <memory>
@@ -64,6 +65,8 @@ private:
   // used to renew ssl certificates.
   bool handleAcmeChallenge(const IncomingRequest& request);
   bool handleWebSocketUpgrade(const IncomingRequest& request);
+  void runWebSocketSession();
+  bool processNextWebSocketFrame(websocket::FrameReader& reader);
   bool redirectToHttps(const IncomingRequest& request);
   bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,

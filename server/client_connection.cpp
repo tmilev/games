@@ -2,6 +2,35 @@
 #include "websocket/websocket.h"
 
 #include <cstring>
+#include <sys/socket.h>
+
+namespace {
+
+class ClientFrameReader : public websocket::FrameReader {
+ public:
+  ClientFrameReader(int fileDescriptor, SSL* ssl, std::string& buffer)
+      : fileDescriptor_(fileDescriptor), ssl_(ssl), buffer_(buffer) {}
+
+  ssize_t readBytes(void* dst, size_t length) override {
+    if (!this->buffer_.empty()) {
+      size_t toCopy = std::min(length, this->buffer_.size());
+      std::memcpy(dst, this->buffer_.data(), toCopy);
+      this->buffer_.erase(0, toCopy);
+      return static_cast<ssize_t>(toCopy);
+    }
+    if (this->ssl_ != nullptr) {
+      return ::SSL_read(this->ssl_, dst, static_cast<int>(length));
+    }
+    return ::recv(this->fileDescriptor_, dst, length, 0);
+  }
+
+ private:
+  int fileDescriptor_;
+  SSL* ssl_;
+  std::string& buffer_;
+};
+
+}  // namespace
 #include "auth.h"
 #include "file_utilities.h"
 #include "string_utilities.h"
@@ -324,55 +353,34 @@ bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request) {
     return true;
   }
 
-  class ClientFrameReader : public websocket::FrameReader {
-   public:
-    ClientFrameReader(int fd, SSL* ssl, std::string& buffer)
-        : fd_(fd), ssl_(ssl), buffer_(buffer) {}
+  this->runWebSocketSession();
+  return true;
+}
 
-    ssize_t readBytes(void* dst, size_t length) override {
-      if (!this->buffer_.empty()) {
-        size_t toCopy = std::min(length, this->buffer_.size());
-        std::memcpy(dst, this->buffer_.data(), toCopy);
-        this->buffer_.erase(0, toCopy);
-        return static_cast<ssize_t>(toCopy);
-      }
-      if (this->ssl_ != nullptr) {
-        return ::SSL_read(this->ssl_, dst, static_cast<int>(length));
-      }
-      return ::recv(this->fd_, dst, length, 0);
-    }
-
-   private:
-    int fd_;
-    SSL* ssl_;
-    std::string& buffer_;
-  };
-
+void ClientConnection::runWebSocketSession() {
   ClientFrameReader reader(this->clientFileDescriptor_, this->ssl_, this->buffer_);
 
-  while (this->serverRunning_.load()) {
-    websocket::Frame frame = websocket::readFrame(reader);
-    if (!frame.ok) {
-      break;
-    }
-    if (frame.opcode == websocket::Opcode::Close) {
-      std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, false);
-      this->sendAllBytes(reinterpret_cast<const char*>(closeFrame.data()), closeFrame.size());
-      break;
-    }
-    if (frame.opcode == websocket::Opcode::Ping) {
-      std::vector<uint8_t> pongFrame = websocket::encodeFrame(frame.payload, websocket::Opcode::Pong, false);
-      if (!this->sendAllBytes(reinterpret_cast<const char*>(pongFrame.data()), pongFrame.size())) {
-        break;
-      }
-      continue;
-    }
-    if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
-      std::vector<uint8_t> echoFrame = websocket::encodeFrame(frame.payload, frame.opcode, false);
-      if (!this->sendAllBytes(reinterpret_cast<const char*>(echoFrame.data()), echoFrame.size())) {
-        break;
-      }
-    }
+  while (this->serverRunning_.load() && this->processNextWebSocketFrame(reader)) {
+  }
+}
+
+bool ClientConnection::processNextWebSocketFrame(websocket::FrameReader& reader) {
+  websocket::Frame frame = websocket::readFrame(reader);
+  if (!frame.ok) {
+    return false;
+  }
+  if (frame.opcode == websocket::Opcode::Close) {
+    std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, false);
+    this->sendAllBytes(reinterpret_cast<const char*>(closeFrame.data()), closeFrame.size());
+    return false;
+  }
+  if (frame.opcode == websocket::Opcode::Ping) {
+    std::vector<uint8_t> pongFrame = websocket::encodeFrame(frame.payload, websocket::Opcode::Pong, false);
+    return this->sendAllBytes(reinterpret_cast<const char*>(pongFrame.data()), pongFrame.size());
+  }
+  if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
+    std::vector<uint8_t> echoFrame = websocket::encodeFrame(frame.payload, frame.opcode, false);
+    return this->sendAllBytes(reinterpret_cast<const char*>(echoFrame.data()), echoFrame.size());
   }
   return true;
 }
