@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp/json -I../../cpp/base64 -MMD -MP
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp/json -I../../cpp/base64 -I../../cpp/websocket -MMD -MP
 
 JSON_DIR = ../../cpp/json
 JSON_SRCS = $(JSON_DIR)/json.cpp $(JSON_DIR)/json_parser.cpp $(JSON_DIR)/json_serialize.cpp
@@ -8,10 +8,13 @@ JSON_OBJS = $(patsubst $(JSON_DIR)/%.cpp, $(BIN_DIR)/%.o, $(JSON_SRCS))
 BASE64_DIR = ../../cpp/base64
 BASE64_OBJS = $(BIN_DIR)/base64.o
 
+WEBSOCKET_DIR = ../../cpp/websocket
+WEBSOCKET_OBJS = $(BIN_DIR)/websocket.o
+
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/chromedriver_cli
 SRCS = main.cpp chromedriver.cpp command_line_runner.cpp
-OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(JSON_OBJS) $(BASE64_OBJS)
+OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS)
 
 all: $(TARGET)
 
@@ -19,7 +22,7 @@ $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
 $(TARGET): $(BIN_DIR) $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(OBJS) -lcrypto
 
 $(BIN_DIR)/%.o: %.cpp chromedriver.h js_snippets.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
@@ -30,11 +33,14 @@ $(BIN_DIR)/%.o: $(JSON_DIR)/%.cpp $(JSON_DIR)/json.h | $(BIN_DIR)
 $(BIN_DIR)/base64.o: $(BASE64_DIR)/base64.cpp $(BASE64_DIR)/base64.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+$(BIN_DIR)/websocket.o: $(WEBSOCKET_DIR)/websocket.cpp $(WEBSOCKET_DIR)/websocket.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
 test: $(BIN_DIR)/chromedriver_test
 	./$(BIN_DIR)/chromedriver_test
 
-$(BIN_DIR)/chromedriver_test: $(BIN_DIR) chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS)
+$(BIN_DIR)/chromedriver_test: $(BIN_DIR) chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) -lcrypto
 
 clean:
 	rm -rf $(BIN_DIR) screenshot.png

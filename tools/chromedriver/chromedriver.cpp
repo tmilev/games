@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include "websocket.h"
 #include "base64.h"
 #include "js_snippets.h"
 #include "json.h"
@@ -211,90 +212,21 @@ bool ChromeDriver::sendWebSocketFrame(const std::string& payload) {
     return false;
   }
 
-  size_t len = payload.length();
-  std::vector<uint8_t> frame;
-
-  // Byte 0: FIN (0x80) | Text Opcode (0x01) = 0x81
-  frame.push_back(0x81);
-
-  // Byte 1: Mask bit (0x80) | length
-  if (len < 126) {
-    frame.push_back(static_cast<uint8_t>(0x80 | len));
-  } else if (len < 65536) {
-    frame.push_back(static_cast<uint8_t>(0x80 | 126));
-    frame.push_back(static_cast<uint8_t>((len >> 8) & 0xFF));
-    frame.push_back(static_cast<uint8_t>(len & 0xFF));
-  } else {
-    frame.push_back(static_cast<uint8_t>(0x80 | 127));
-    for (int i = 7; i >= 0; --i) {
-      frame.push_back(static_cast<uint8_t>((len >> (i * 8)) & 0xFF));
-    }
-  }
-
-  // 4-byte client masking key (RFC 6455 requirement for client-to-server frames)
-  uint8_t mask[4] = {0x12, 0x34, 0x56, 0x78};
-  for (int i = 0; i < 4; ++i) {
-    frame.push_back(mask[i]);
-  }
-
-  // Masked payload
-  for (size_t i = 0; i < len; ++i) {
-    frame.push_back(static_cast<uint8_t>(payload[i] ^ mask[i % 4]));
-  }
-
+  std::vector<uint8_t> frame = websocket::encodeFrame(
+    payload,
+    websocket::Opcode::Text,
+    /*masked=*/true
+  );
   ssize_t sent = send(socketFd_, frame.data(), frame.size(), 0);
   return sent == static_cast<ssize_t>(frame.size());
 }
 
 std::string ChromeDriver::readWebSocketFrame() {
-  if (socketFd_ < 0) {
+  websocket::Frame frame = websocket::readFrame(socketFd_);
+  if (!frame.ok) {
     return "";
   }
-
-  uint8_t header[2];
-  ssize_t n = recv(socketFd_, header, 2, MSG_WAITALL);
-  if (n < 2) {
-    return "";
-  }
-
-  bool masked = (header[1] & 0x80) != 0;
-  uint64_t payloadLen = header[1] & 0x7F;
-
-  if (payloadLen == 126) {
-    uint8_t ext[2];
-    recv(socketFd_, ext, 2, MSG_WAITALL);
-    payloadLen = (ext[0] << 8) | ext[1];
-  } else if (payloadLen == 127) {
-    uint8_t ext[8];
-    recv(socketFd_, ext, 8, MSG_WAITALL);
-    payloadLen = 0;
-    for (int i = 0; i < 8; ++i) {
-      payloadLen = (payloadLen << 8) | ext[i];
-    }
-  }
-
-  uint8_t maskKey[4] = {0};
-  if (masked) {
-    recv(socketFd_, maskKey, 4, MSG_WAITALL);
-  }
-
-  std::vector<char> data(payloadLen);
-  size_t totalReceived = 0;
-  while (totalReceived < payloadLen) {
-    ssize_t r = recv(socketFd_, data.data() + totalReceived, payloadLen - totalReceived, 0);
-    if (r <= 0) {
-      break;
-    }
-    totalReceived += r;
-  }
-
-  if (masked) {
-    for (size_t i = 0; i < payloadLen; ++i) {
-      data[i] ^= maskKey[i % 4];
-    }
-  }
-
-  return std::string(data.data(), payloadLen);
+  return frame.payload;
 }
 
 std::string ChromeDriver::waitForCommandResponse(int commandId) {

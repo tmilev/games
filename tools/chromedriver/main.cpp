@@ -138,6 +138,10 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
     } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
       // Positional argument shorthand for screenshot path
       args.screenshotPath = arg;
+      if (args.screenshotPath.length() < 4 ||
+          args.screenshotPath.substr(args.screenshotPath.length() - 4) != ".png") {
+        args.screenshotPath += ".png";
+      }
     }
   }
 
