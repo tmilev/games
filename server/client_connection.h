@@ -53,6 +53,8 @@ public:
   void run();
 
   bool sendAllBytes(const char* data, size_t length);
+  bool sendString(const std::string& text);
+  bool sendAllBytesFromVector(const std::vector<uint8_t>& bytes);
   std::unique_ptr<websocket::FrameReader> createFrameReader();
   bool isServerRunning() const { return this->serverRunning_.load(); }
   WebSocketHandler* upgradedWebSocketHandler() const { return this->upgradedWebSocketHandler_; }

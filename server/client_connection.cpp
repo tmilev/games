@@ -300,7 +300,7 @@ bool ClientConnection::handleApiRequest(const IncomingRequest& request, const st
   }
   responseStream << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n" << apiBody;
   std::string responseString = responseStream.str();
-  return this->sendAllBytes(responseString.data(), responseString.size());
+  return this->sendString(responseString);
 }
 
 bool ClientConnection::handleAcmeChallenge(const IncomingRequest& request) {
@@ -320,6 +320,14 @@ bool ClientConnection::handleAcmeChallenge(const IncomingRequest& request) {
 
 std::unique_ptr<websocket::FrameReader> ClientConnection::createFrameReader() {
   return std::make_unique<ClientFrameReader>(this->clientFileDescriptor_, this->ssl_, this->buffer_);
+}
+
+bool ClientConnection::sendString(const std::string& text) {
+  return this->sendAllBytes(text.data(), text.size());
+}
+
+bool ClientConnection::sendAllBytesFromVector(const std::vector<uint8_t>& bytes) {
+  return this->sendAllBytes(reinterpret_cast<const char*>(bytes.data()), bytes.size());
 }
 
 WebSocketHandler* ClientConnection::findWebSocketHandler(const std::string& decodedPath) const {
@@ -352,7 +360,7 @@ bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request, co
                  << "Connection: Upgrade\r\n"
                  << "Sec-WebSocket-Accept: " << acceptKey << "\r\n\r\n";
   std::string responseString = responseStream.str();
-  if (!this->sendAllBytes(responseString.data(), responseString.size())) {
+  if (!this->sendString(responseString)) {
     return true;
   }
 
@@ -378,7 +386,7 @@ bool ClientConnection::redirectToHttps(const IncomingRequest& request) {
                  << "Content-Length: 0\r\n"
                  << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string responseString = responseStream.str();
-  return this->sendAllBytes(responseString.data(), responseString.size());
+  return this->sendString(responseString);
 }
 
 bool ClientConnection::handleRequest(const IncomingRequest& request) {
@@ -517,20 +525,20 @@ bool ClientConnection::sendDirectoryListing(const std::string& dirPath,
     return true;
   }
 
-  std::string bodyStr = buildDirectoryListingHtml(decodedPath, entries);
+  std::string body = buildDirectoryListingHtml(decodedPath, entries);
 
   std::ostringstream headersStream;
   headersStream << "HTTP/1.1 200 OK\r\n"
                 << "Content-Type: text/html; charset=utf-8\r\n"
-                << "Content-Length: " << bodyStr.size() << "\r\n"
+                << "Content-Length: " << body.size() << "\r\n"
                 << "Cache-Control: no-cache\r\n"
                 << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string headersString = headersStream.str();
-  if (!this->sendAllBytes( headersString.data(), headersString.size())) {
+  if (!this->sendString(headersString)) {
     return false;
   }
-  if (method == "GET" && !bodyStr.empty()) {
-    if (!this->sendAllBytes( bodyStr.data(), bodyStr.size())) {
+  if (method == "GET" && !body.empty()) {
+    if (!this->sendString(body)) {
       return false;
     }
   }
@@ -549,7 +557,7 @@ bool ClientConnection::sendNotModified(const std::string& etag,
       << "Cache-Control: no-cache\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string resp = responseStream.str();
-  bool ok = this->sendAllBytes( resp.data(), resp.size());
+  bool ok = this->sendString(resp);
   if (this->configuration_.verbose) {
     std::cout << this->clientAddress_ << " " << method << " " << decodedPath << " -> 304\n";
   }
@@ -563,7 +571,7 @@ bool ClientConnection::sendRangeNotSatisfiable(off_t fileSize) {
       << "Content-Length: 0\r\n"
       << "Connection: " << (this->keepAlive_ ? "keep-alive" : "close") << "\r\n\r\n";
   std::string resp = responseStream.str();
-  return this->sendAllBytes( resp.data(), resp.size());
+  return this->sendString(resp);
 }
 
 bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
@@ -606,7 +614,7 @@ bool ClientConnection::sendFileResponse(const std::string& resolvedPath,
   headersStream << "\r\n";
 
   std::string headersString = headersStream.str();
-  if (!this->sendAllBytes( headersString.data(), headersString.size())) {
+  if (!this->sendString(headersString)) {
     return false;
   }
 
@@ -658,5 +666,5 @@ void ClientConnection::sendSimpleResponse(int status,
       << "\r\n"
       << body;
   std::string resp = responseStream.str();
-  this->sendAllBytes( resp.data(), resp.size());
+  this->sendString(resp);
 }

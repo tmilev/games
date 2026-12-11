@@ -7,38 +7,85 @@
 WebSocketPeer::WebSocketPeer(std::unique_ptr<ClientConnection> connection)
     : connection(std::move(connection)) {}
 
-WebSocketPeer::~WebSocketPeer() = default;
+WebSocketPeer::~WebSocketPeer() {
+  this->stopWriter();
+}
+
+void WebSocketPeer::startWriter() {
+  this->writerThread = std::thread(&WebSocketPeer::writerLoop, this);
+}
+
+void WebSocketPeer::stopWriter() {
+  {
+    std::lock_guard<std::mutex> lock(this->sendMutex);
+    this->sendQueueClosed = true;
+  }
+  this->sendCondition.notify_all();
+  if (this->writerThread.joinable()) {
+    this->writerThread.join();
+  }
+}
+
+bool WebSocketPeer::dequeueNextFrameToSend(std::vector<uint8_t>& frameOut) {
+  std::unique_lock<std::mutex> lock(this->sendMutex);
+  this->sendCondition.wait(lock, [this]() {
+    return !this->sendQueue.empty() || this->sendQueueClosed;
+  });
+  if (this->sendQueue.empty()) {
+    return false;
+  }
+  frameOut = std::move(this->sendQueue.front());
+  this->sendQueue.pop();
+  return true;
+}
+
+bool WebSocketPeer::sendNextQueuedFrame() {
+  std::vector<uint8_t> frame;
+  if (!this->dequeueNextFrameToSend(frame)) {
+    return false;
+  }
+  if (!this->connection->sendAllBytesFromVector(frame)) {
+    std::lock_guard<std::mutex> lock(this->sendMutex);
+    this->sendQueueClosed = true;
+    return false;
+  }
+  return true;
+}
+
+void WebSocketPeer::writerLoop() {
+  while (this->sendNextQueuedFrame()) {
+  }
+}
+
+bool WebSocketPeer::enqueueFrameLockGuarded(std::vector<uint8_t> frame, bool closeAfter) {
+  std::lock_guard<std::mutex> lock(this->sendMutex);
+  if (this->sendQueueClosed) {
+    return false;
+  }
+  this->sendQueue.push(std::move(frame));
+  if (closeAfter) {
+    this->sendQueueClosed = true;
+  }
+  return true;
+}
+
+bool WebSocketPeer::enqueueFrameAndNotify(std::vector<uint8_t> frame, bool closeAfter) {
+  if (!this->enqueueFrameLockGuarded(std::move(frame), closeAfter)) {
+    return false;
+  }
+  this->sendCondition.notify_one();
+  return true;
+}
 
 bool WebSocketPeer::sendText(const std::string& payload) {
   std::vector<uint8_t> frame = websocket::encodeFrame(payload, websocket::Opcode::Text, false);
-  std::lock_guard<std::mutex> lock(this->sendMutex);
-  if (this->closed) {
-    // Peer already sent/received Close.
-    // We are about to leaveSession on that peer. 
-    // However, our sendText has raced with the leaveSession and 
-    // we are right in between the peer closing and the leaveSession cleaning up the peer.
-    // Skip sending in the brief time 
-    // window when leaveSession() hasn't cleaned up the peer yet.
-    return false;
-  }
-  return this->connection->sendAllBytes(reinterpret_cast<const char*>(frame.data()), frame.size());
+  return this->enqueueFrameAndNotify(std::move(frame), /*closeAfter=*/false);
 }
 
 bool WebSocketPeer::sendControlFrame(const std::string& payload, int opcode) {
   auto wsOpcode = static_cast<websocket::Opcode>(opcode);
   std::vector<uint8_t> frame = websocket::encodeFrame(payload, wsOpcode, false);
-  std::lock_guard<std::mutex> lock(this->sendMutex);
-  if (this->closed) {
-    // Peer already sent/received Close. 
-    // Skip sending in the brief time 
-    // window when leaveSession() hasn't cleaned up the peer yet.
-    return false;
-  }
-  bool sent = this->connection->sendAllBytes(reinterpret_cast<const char*>(frame.data()), frame.size());
-  if (wsOpcode == websocket::Opcode::Close) {
-    this->closed = true;
-  }
-  return sent;
+  return this->enqueueFrameAndNotify(std::move(frame), wsOpcode == websocket::Opcode::Close);
 }
 
 void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) {
@@ -62,6 +109,7 @@ void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection,
 
   peer->sessionId = sessionId;
   peer->playerId = playerId;
+  peer->startWriter();
   peer->sendText("{\"type\":\"welcome\",\"playerId\":" + std::to_string(playerId) +
                  ",\"isHost\":" + std::string(requestedToBeHost ? "true" : "false") + "}");
 
@@ -70,6 +118,7 @@ void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection,
   }
 
   this->leaveSession(*peer);
+  peer->stopWriter();
 }
 
 bool SessionManager::processNextFrame(WebSocketPeer& peer, websocket::FrameReader& reader) {
@@ -210,6 +259,8 @@ std::shared_ptr<WebSocketPeer> SessionManager::getHostLockGuarded(const std::str
 
 void SessionManager::relayFromHost(const std::string& sessionId, const std::string& payload) {
   std::vector<std::shared_ptr<WebSocketPeer>> targets = this->getGuestsLockGuarded(sessionId);
+  // sendText() only enqueues the frame and wakes each guest's dedicated writer thread,
+  // so this loop is non-blocking and all guests perform socket I/O in parallel.
   for (const auto& guest : targets) {
     guest->sendText(payload);
   }
