@@ -299,6 +299,57 @@ void testHttpConcurrencyBenchmark(uint16_t port) {
             << " ms (" << static_cast<long long>(requestsPerSecond) << " req/s)\n";
 }
 
+void testWebSocketLimits() {
+  ServerConfiguration config;
+  config.host = "127.0.0.1";
+  config.httpPort = 18779;
+  config.httpsPort = 0;
+  config.rootDir = "../games";
+  config.redirectHttpToHttps = false;
+
+  HttpServer server(config);
+  server.registerWebSocketHandler(
+    "/ws/multiplayer",
+    std::make_unique<SessionManager>(/*maxSessions=*/1, /*maxGuestsPerSession=*/1)
+  );
+  assert(server.start());
+  std::thread serverThread(&HttpServer::run, &server);
+  uint16_t port = server.httpPort();
+
+  // 1. Host joins session "s1".
+  int hostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=host");
+  websocket::Frame hostWelcome = websocket::readFrame(hostFd);
+  assert(hostWelcome.ok && hostWelcome.payload.find("\"playerId\":0") != std::string::npos);
+
+  // 2. Second host on "s1" is rejected.
+  int dupHostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=host");
+  websocket::Frame dupHostErr = websocket::readFrame(dupHostFd);
+  assert(dupHostErr.ok && dupHostErr.payload.find("Session already has an active host") != std::string::npos);
+  ::close(dupHostFd);
+
+  // 3. New session "s2" is rejected because maxSessions == 1.
+  int extraHostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s2&role=host");
+  websocket::Frame extraHostErr = websocket::readFrame(extraHostFd);
+  assert(extraHostErr.ok && extraHostErr.payload.find("Maximum number of active sessions reached") != std::string::npos);
+  ::close(extraHostFd);
+
+  // 4. First guest joins "s1".
+  int guestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=guest");
+  websocket::Frame guestWelcome = websocket::readFrame(guestFd);
+  assert(guestWelcome.ok && guestWelcome.payload.find("\"playerId\":1") != std::string::npos);
+
+  // 5. Second guest on "s1" is rejected because maxGuestsPerSession == 1.
+  int extraGuestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=guest");
+  websocket::Frame extraGuestErr = websocket::readFrame(extraGuestFd);
+  assert(extraGuestErr.ok && extraGuestErr.payload.find("Session is full") != std::string::npos);
+  ::close(extraGuestFd);
+
+  ::close(guestFd);
+  ::close(hostFd);
+  server.stop();
+  serverThread.join();
+}
+
 }  // namespace
 
 int main() {
@@ -310,7 +361,10 @@ int main() {
   config.redirectHttpToHttps = false;
 
   HttpServer server(config);
-  server.registerWebSocketHandler("/ws/multiplayer", std::make_unique<SessionManager>());
+  server.registerWebSocketHandler(
+    "/ws/multiplayer",
+    std::make_unique<SessionManager>(/*maxSessions=*/64, /*maxGuestsPerSession=*/200)
+  );
   assert(server.start());
   std::thread serverThread(&HttpServer::run, &server);
 
@@ -322,6 +376,7 @@ int main() {
 
   server.stop();
   serverThread.join();
+  testWebSocketLimits();
   std::cout << "All webserver tests passed!\n";
   return 0;
 }

@@ -88,8 +88,13 @@ bool WebSocketPeer::sendControlFrame(const std::string& payload, int opcode) {
   return this->enqueueFrameAndNotify(std::move(frame), wsOpcode == websocket::Opcode::Close);
 }
 
+SessionManager::SessionManager(size_t maxSessions, size_t maxGuestsPerSession)
+    : maxSessions_(maxSessions), maxGuestsPerSession_(maxGuestsPerSession) {}
+
 void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) {
   auto peer = std::make_shared<WebSocketPeer>(std::move(connection));
+  peer->startWriter();
+
   std::string sessionId = url.queryParameter("session");
   std::string role = url.queryParameter("role");
 
@@ -100,16 +105,16 @@ void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection,
   }
 
   bool requestedToBeHost = (role == "host");
-  int playerId = this->joinSession(sessionId, requestedToBeHost, peer);
+  std::string errorMessage;
+  int playerId = this->joinSession(sessionId, requestedToBeHost, peer, errorMessage);
   if (playerId < 0) {
-    peer->sendText("{\"type\":\"error\",\"message\":\"Session not found or host already exists\"}");
+    peer->sendText("{\"type\":\"error\",\"message\":\"" + errorMessage + "\"}");
     peer->sendControlFrame("", static_cast<int>(websocket::Opcode::Close));
     return;
   }
 
   peer->sessionId = sessionId;
   peer->playerId = playerId;
-  peer->startWriter();
   peer->sendText("{\"type\":\"welcome\",\"playerId\":" + std::to_string(playerId) +
                  ",\"isHost\":" + std::string(requestedToBeHost ? "true" : "false") + "}");
 
@@ -148,13 +153,19 @@ int SessionManager::insertPeerLockGuarded(
   const std::string& sessionId,
   bool requestedToBeHost,
   const std::shared_ptr<WebSocketPeer>& peer,
-  std::shared_ptr<WebSocketPeer>& hostToNotifyOut
+  std::shared_ptr<WebSocketPeer>& hostToNotifyOut,
+  std::string& errorMessageOut
 ) {
   std::lock_guard<std::mutex> lock(this->mutex_);
   auto it = this->sessions_.find(sessionId);
   if (requestedToBeHost) {
     if (it != this->sessions_.end()) {
       // Reject so another client cannot hijack an existing host's session.
+      errorMessageOut = "Session already has an active host";
+      return -1;
+    }
+    if (this->sessions_.size() >= this->maxSessions_) {
+      errorMessageOut = "Maximum number of active sessions reached";
       return -1;
     }
     Session& session = this->sessions_[sessionId];
@@ -164,6 +175,11 @@ int SessionManager::insertPeerLockGuarded(
 
   if (it == this->sessions_.end() || !it->second.host) {
     // Reject guest if the session does not exist or has no active host.
+    errorMessageOut = "Session not found";
+    return -1;
+  }
+  if (it->second.guests.size() >= this->maxGuestsPerSession_) {
+    errorMessageOut = "Session is full";
     return -1;
   }
   int assignedId = it->second.nextGuestId++;
@@ -175,14 +191,22 @@ int SessionManager::insertPeerLockGuarded(
 int SessionManager::joinSession(
   const std::string& sessionId,
   bool requestedToBeHost,
-  const std::shared_ptr<WebSocketPeer>& peer
+  const std::shared_ptr<WebSocketPeer>& peer,
+  std::string& errorMessageOut
 ) {
   if (sessionId.empty() || !peer) {
+    errorMessageOut = "Invalid session or peer";
     return -1;
   }
 
   std::shared_ptr<WebSocketPeer> hostToNotify;
-  int assignedId = this->insertPeerLockGuarded(sessionId, requestedToBeHost, peer, hostToNotify);
+  int assignedId = this->insertPeerLockGuarded(
+    sessionId,
+    requestedToBeHost,
+    peer,
+    hostToNotify,
+    errorMessageOut
+  );
   if (assignedId < 0) {
     return -1;
   }

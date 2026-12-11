@@ -52,9 +52,16 @@ struct WebSocketPeer {
 // and the host broadcasts authoritative state to all guests.
 class SessionManager : public WebSocketHandler {
  public:
+  explicit SessionManager(size_t maxSessions = 64, size_t maxGuestsPerSession = 16);
+
   void runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) override;
 
-  int joinSession(const std::string& sessionId, bool requestedToBeHost, const std::shared_ptr<WebSocketPeer>& peer);
+  int joinSession(
+    const std::string& sessionId,
+    bool requestedToBeHost,
+    const std::shared_ptr<WebSocketPeer>& peer,
+    std::string& errorMessageOut
+  );
   void leaveSession(const WebSocketPeer& peer);
   void relayFromHost(const std::string& sessionId, const std::string& payload);
   void relayFromGuest(const std::string& sessionId, int playerId, const std::string& payload);
@@ -71,7 +78,8 @@ class SessionManager : public WebSocketHandler {
     const std::string& sessionId,
     bool requestedToBeHost,
     const std::shared_ptr<WebSocketPeer>& peer,
-    std::shared_ptr<WebSocketPeer>& hostToNotifyOut
+    std::shared_ptr<WebSocketPeer>& hostToNotifyOut,
+    std::string& errorMessageOut
   );
   void removePeerLockGuarded(
     const WebSocketPeer& peer,
@@ -81,6 +89,8 @@ class SessionManager : public WebSocketHandler {
   std::vector<std::shared_ptr<WebSocketPeer>> getGuestsLockGuarded(const std::string& sessionId);
   std::shared_ptr<WebSocketPeer> getHostLockGuarded(const std::string& sessionId);
 
+  size_t maxSessions_;
+  size_t maxGuestsPerSession_;
   std::mutex mutex_;
   std::unordered_map<std::string, Session> sessions_;
 };
