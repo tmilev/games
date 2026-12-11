@@ -1,5 +1,7 @@
 #include "configuration.h"
 #include "http_server.h"
+#include "session_manager.h"
+#include "websocket/websocket.h"
 
 #include <arpa/inet.h>
 #include <cassert>
@@ -113,6 +115,77 @@ void testEtagAndRange(uint16_t port) {
   assert(parseStatusCode(rangeResp) == 206);
 }
 
+int connectAndUpgradeWebSocket(uint16_t port, const std::string& path) {
+  int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+  assert(fd >= 0);
+
+  struct sockaddr_in addr {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port);
+  assert(::inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr) == 1);
+  assert(::connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0);
+
+  std::string request =
+    "GET " + path + " HTTP/1.1\r\n"
+    "Host: 127.0.0.1\r\n"
+    "Upgrade: websocket\r\n"
+    "Connection: Upgrade\r\n"
+    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+    "Sec-WebSocket-Version: 13\r\n\r\n";
+  assert(::send(fd, request.data(), request.size(), 0) == static_cast<ssize_t>(request.size()));
+
+  std::string response;
+  char ch = 0;
+  while (response.find("\r\n\r\n") == std::string::npos) {
+    ssize_t n = ::recv(fd, &ch, 1, 0);
+    assert(n == 1);
+    response.push_back(ch);
+  }
+  assert(response.find("101 Switching Protocols") != std::string::npos);
+  return fd;
+}
+
+void sendMaskedTextFrame(int fd, const std::string& payload) {
+  std::vector<uint8_t> frame = websocket::encodeFrame(payload, websocket::Opcode::Text, /*masked=*/true);
+  assert(::send(fd, frame.data(), frame.size(), 0) == static_cast<ssize_t>(frame.size()));
+}
+
+void testWebSocketMultiplayerSession(uint16_t port) {
+  int hostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=test1&role=host");
+  websocket::Frame hostWelcome = websocket::readFrame(hostFd);
+  assert(hostWelcome.ok && hostWelcome.payload == "{\"type\":\"welcome\",\"playerId\":0,\"isHost\":true}");
+
+  int guestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=test1&role=guest");
+  websocket::Frame guestWelcome = websocket::readFrame(guestFd);
+  assert(guestWelcome.ok && guestWelcome.payload == "{\"type\":\"welcome\",\"playerId\":1,\"isHost\":false}");
+
+  websocket::Frame joinedMsg = websocket::readFrame(hostFd);
+  assert(joinedMsg.ok && joinedMsg.payload == "{\"type\":\"player_joined\",\"playerId\":1}");
+
+  sendMaskedTextFrame(guestFd, "{\"x\":10,\"y\":20}");
+  websocket::Frame fromGuest = websocket::readFrame(hostFd);
+  assert(fromGuest.ok &&
+         fromGuest.payload == "{\"type\":\"guest_message\",\"playerId\":1,\"payload\":{\"x\":10,\"y\":20}}");
+
+  sendMaskedTextFrame(hostFd, "{\"state\":\"ok\"}");
+  websocket::Frame fromHost = websocket::readFrame(guestFd);
+  assert(fromHost.ok && fromHost.payload == "{\"state\":\"ok\"}");
+
+  std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, /*masked=*/true);
+  assert(::send(guestFd, closeFrame.data(), closeFrame.size(), 0) == static_cast<ssize_t>(closeFrame.size()));
+  websocket::Frame guestClose = websocket::readFrame(guestFd);
+  assert(guestClose.ok && guestClose.opcode == websocket::Opcode::Close);
+  ::close(guestFd);
+
+  websocket::Frame leftMsg = websocket::readFrame(hostFd);
+  assert(leftMsg.ok && leftMsg.payload == "{\"type\":\"player_left\",\"playerId\":1}");
+
+  assert(::send(hostFd, closeFrame.data(), closeFrame.size(), 0) == static_cast<ssize_t>(closeFrame.size()));
+  websocket::Frame hostClose = websocket::readFrame(hostFd);
+  assert(hostClose.ok && hostClose.opcode == websocket::Opcode::Close);
+  ::close(hostFd);
+}
+
 }  // namespace
 
 int main() {
@@ -124,11 +197,13 @@ int main() {
   config.redirectHttpToHttps = false;
 
   HttpServer server(config);
+  server.registerWebSocketHandler("/ws/multiplayer", std::make_unique<SessionManager>());
   assert(server.start());
   std::thread serverThread(&HttpServer::run, &server);
 
   testStaticServingAndSecurity(server.httpPort());
   testEtagAndRange(server.httpPort());
+  testWebSocketMultiplayerSession(server.httpPort());
 
   server.stop();
   serverThread.join();
