@@ -65,7 +65,7 @@ private:
   std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>> webSocketHandlers_;
   TimeUtilities::InterruptibleSleeper certRenewalSleeper_;
   std::thread certRenewalThread_;
-  ThreadPool httpThreadPool_{32};
+  std::unique_ptr<ThreadPool> httpThreadPool_;
 
   bool resolveRootDirectory();
   void initializeDatabase();

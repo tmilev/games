@@ -154,6 +154,15 @@ bool HttpServer::start() {
     this->pollDescriptors_.push_back({this->httpsListenFileDescriptor_, POLLIN, 0});
   }
 
+  // Use a large HTTP thread pool (4096 workers, 110-150 ms startup on a dev laptop vs
+  // 32 workers, 6-12 ms startup) so slow/stalled connections (e.g. Slowloris) cannot
+  // easily exhaust all workers under blocking I/O.
+  // Here, we recall that Slowloris means an attacker opens many connections and sends
+  // partial HTTP headers very slowly to tie up worker threads with minimal bandwidth.
+  // TODO: Migrate to an async/epoll event-loop architecture so thousands of concurrent
+  // connections (e.g. 10k+) can send and receive simultaneously on far fewer threads.
+  constexpr size_t kHttpWorkerCount = 4096;
+  this->httpThreadPool_ = std::make_unique<ThreadPool>(kHttpWorkerCount);
   this->running_.store(true);
   this->certRenewalThread_ = std::thread(&HttpServer::runCertRenewalLoop, this);
   return true;
@@ -179,7 +188,7 @@ void HttpServer::acceptFromDescriptor(int listenFileDescriptor, SSL_CTX* sslCont
   ::inet_ntop(AF_INET, &clientAddr.sin_addr, ipBuffer, sizeof(ipBuffer));
   std::string clientIpString(ipBuffer);
 
-  this->httpThreadPool_.enqueue([this, clientFd, clientIpString, sslContext]() {
+  this->httpThreadPool_->enqueue([this, clientFd, clientIpString, sslContext]() {
     this->handleClient(clientFd, clientIpString, sslContext);
   });
 }
@@ -325,7 +334,9 @@ void HttpServer::requestStop() {
 void HttpServer::stop() {
   this->running_.store(false);
   this->certRenewalSleeper_.stop();
-  this->httpThreadPool_.stop();
+  if (this->httpThreadPool_) {
+    this->httpThreadPool_->stop();
+  }
   if (this->certRenewalThread_.joinable()) {
     this->certRenewalThread_.join();
   }

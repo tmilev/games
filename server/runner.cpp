@@ -26,7 +26,10 @@ void handleSignal(int) {
   }
 }
 
-int runServeProcess(const ServerConfiguration& configuration) {
+int runServeProcess(
+  const ServerConfiguration& configuration,
+  std::chrono::steady_clock::time_point startTime
+) {
   HttpServer server(configuration);
   server.registerApiHandler("/api/artworks", std::make_unique<ArtworksApiHandler>());
   server.registerWebSocketHandler("/ws/multiplayer", std::make_unique<SessionManager>());
@@ -44,6 +47,10 @@ int runServeProcess(const ServerConfiguration& configuration) {
   if (server.httpsPort() > 0) {
     std::cout << "Serving " << configuration.rootDir << " on https://" << configuration.host << ":" << server.httpsPort() << std::endl;
   }
+  auto startupMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     std::chrono::steady_clock::now() - startTime
+                   ).count();
+  std::cout << "Server initialized in " << startupMs << " ms" << std::endl;
   server.run();
   g_server = nullptr;
   return 0;
@@ -93,7 +100,7 @@ void ServerMonitor::runLoop() {
   }
 }
 
-int runServer(int argc, char** argv) {
+int runServer(int argc, char** argv, std::chrono::steady_clock::time_point startTime) {
   ServerConfiguration configuration;
   bool shouldExit = false;
   if (!configuration.fromArgumentsAndConfigurationJson(argc, argv, shouldExit)) {
@@ -114,5 +121,5 @@ int runServer(int argc, char** argv) {
     return 0;
   }
 
-  return runServeProcess(configuration);
+  return runServeProcess(configuration, startTime);
 }

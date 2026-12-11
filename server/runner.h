@@ -3,6 +3,7 @@
 #include "configuration.h"
 
 #include <atomic>
+#include <chrono>
 #include <string>
 
 class ServerMonitor {
@@ -21,4 +22,4 @@ private:
   std::string buildServeCommand() const;
 };
 
-int runServer(int argc, char** argv);
+int runServer(int argc, char** argv, std::chrono::steady_clock::time_point startTime);

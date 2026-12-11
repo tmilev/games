@@ -1,5 +1,8 @@
 #include "runner.h"
 
+#include <chrono>
+
 int main(int argc, char** argv) {
-  return runServer(argc, argv);
+  auto startTime = std::chrono::steady_clock::now();
+  return runServer(argc, argv, startTime);
 }
