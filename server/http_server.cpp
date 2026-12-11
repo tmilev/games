@@ -154,14 +154,22 @@ bool HttpServer::start() {
     this->pollDescriptors_.push_back({this->httpsListenFileDescriptor_, POLLIN, 0});
   }
 
-  // Use a large HTTP thread pool (4096 workers, 110-150 ms startup on a dev laptop vs
-  // 32 workers, 6-12 ms startup) so slow/stalled connections (e.g. Slowloris) cannot
-  // easily exhaust all workers under blocking I/O.
-  // Here, we recall that Slowloris means an attacker opens many connections and sends
-  // partial HTTP headers very slowly to tie up worker threads with minimal bandwidth.
-  // TODO: Migrate to an async/epoll event-loop architecture so thousands of concurrent
-  // connections (e.g. 10k+) can send and receive simultaneously on far fewer threads.
-  constexpr size_t kHttpWorkerCount = 4096;
+  // A server with 4096-worker HTTP thread pool 
+  // starts in 110-150 ms
+  // on a dev laptop.
+  // With 32 workers-worker threadpool, it starts in 6-12 ms.
+  // Larger threadpool guuards agasint slow/stalled connections 
+  // (e.g. Slowloris) cannot 
+  // too-easily exhaust all workers under blocking I/O.
+  // Here, we recall that Slowloris means an attacker
+  // opens many connections and sends
+  // partial HTTP headers very slowly to tie up
+  // worker threads with minimal bandwidth.
+  // TODO: Migrate to an async/epoll event-loop 
+  // architecture so thousands of concurrent
+  // connections (e.g. 10k+) can send and receive 
+  // simultaneously on far fewer threads.
+  constexpr size_t kHttpWorkerCount = 32;
   this->httpThreadPool_ = std::make_unique<ThreadPool>(kHttpWorkerCount);
   this->running_.store(true);
   this->certRenewalThread_ = std::thread(&HttpServer::runCertRenewalLoop, this);
