@@ -2,6 +2,7 @@
 
 #include "../games/asset_editor/artworks_api.h"
 #include "http_server.h"
+#include "session_manager.h"
 
 #include <chrono>
 #include <csignal>
@@ -28,6 +29,7 @@ void handleSignal(int) {
 int runServeProcess(const ServerConfiguration& configuration) {
   HttpServer server(configuration);
   server.registerApiHandler("/api/artworks", std::make_unique<ArtworksApiHandler>());
+  server.registerWebSocketHandler("/ws/multiplayer", std::make_unique<SessionManager>());
   if (!server.start()) {
     return 1;
   }

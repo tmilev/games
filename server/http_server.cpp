@@ -92,6 +92,15 @@ void HttpServer::registerApiHandler(
   }
 }
 
+void HttpServer::registerWebSocketHandler(
+  const std::string& path,
+  std::unique_ptr<WebSocketHandler> handler
+) {
+  if (handler) {
+    this->webSocketHandlers_[path] = std::move(handler);
+  }
+}
+
 void HttpServer::initializeDatabase() {
   this->database_.registerIndex("users", "email");
   this->database_.registerIndex("users", "activationToken");
@@ -333,7 +342,7 @@ void HttpServer::stop() {
 }
 
 void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_CTX* sslContext) {
-  ClientConnection connection(
+  auto connection = std::make_unique<ClientConnection>(
     clientFd,
     clientAddr,
     this->configuration_,
@@ -342,7 +351,15 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     &this->database_,
     &this->apiHandlers_,
     sslContext,
-    &this->acmeChallenges_
+    &this->acmeChallenges_,
+    this->webSocketHandlers_
   );
-  connection.run();
+  connection->run();
+  WebSocketHandler* handler = connection->upgradedWebSocketHandler();
+  if (handler != nullptr) {
+    // The HTTP connection has been upgraded to a WebSocket connection.
+    // Continue processing on the same thread.
+    Url url = connection->upgradedUrl();
+    handler->runConnection(std::move(connection), url);
+  }
 }

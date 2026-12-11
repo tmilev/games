@@ -6,15 +6,33 @@
 #include "database/database.h"
 #include "file_utilities.h"
 #include "request.h"
+#include "url.h"
 #include "websocket/websocket.h"
+#include "websocket_handler.h"
 
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <openssl/ssl.h>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+class ClientFrameReader : public websocket::FrameReader {
+ public:
+  ClientFrameReader(int fileDescriptor, SSL* ssl, std::string& buffer)
+      : fileDescriptor_(fileDescriptor), ssl_(ssl), buffer_(buffer) {}
+
+  ssize_t readBytes(void* dst, size_t length) override;
+
+ private:
+  int fileDescriptor_;
+  SSL* ssl_;
+  std::string& buffer_;
+};
+
+// Handles a single client socket (HTTP/HTTPS keep-alive or WebSocket handshake).
+// Each instance runs in its own dedicated detached thread spawned by HttpServer::acceptFromDescriptor().
 class ClientConnection {
 public:
   ClientConnection(int clientFd,
@@ -23,15 +41,22 @@ public:
                    const std::string& canonicalRoot,
                    const std::atomic<bool>& serverRunning,
                    database::Database* database,
-                   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers = nullptr,
-                   SSL_CTX* sslContext = nullptr,
-                   const AcmeChallenges* acmeChallenges = nullptr);
+                   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers,
+                   SSL_CTX* sslContext,
+                   const AcmeChallenges* acmeChallenges,
+                   const std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>>& webSocketHandlers);
   ~ClientConnection();
 
   ClientConnection(const ClientConnection&) = delete;
   ClientConnection& operator=(const ClientConnection&) = delete;
 
   void run();
+
+  bool sendAllBytes(const char* data, size_t length);
+  std::unique_ptr<websocket::FrameReader> createFrameReader();
+  bool isServerRunning() const { return this->serverRunning_.load(); }
+  WebSocketHandler* upgradedWebSocketHandler() const { return this->upgradedWebSocketHandler_; }
+  const Url& upgradedUrl() const { return this->upgradedUrl_; }
 
 private:
   int clientFileDescriptor_;
@@ -44,11 +69,12 @@ private:
   const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers_ = nullptr;
   SSL_CTX* sslContext_ = nullptr;
   const AcmeChallenges* acmeChallenges_ = nullptr;
+  const std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>>& webSocketHandlers_;
   SSL* ssl_ = nullptr;
   std::string buffer_;
   bool keepAlive_ = true;
-
-  bool sendAllBytes(const char* data, size_t length);
+  WebSocketHandler* upgradedWebSocketHandler_ = nullptr;
+  Url upgradedUrl_;
   bool handleApiRequest(const IncomingRequest& request, const std::string& decodedPath);
   bool handlePluginApiRequest(
     const IncomingRequest& request,
@@ -57,6 +83,7 @@ private:
     std::string& bodyOut
   );
 
+  // Runs on this connection's dedicated detached thread (so blocking I/O here does not block HttpServer).
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);
   bool handleRequest(const IncomingRequest& request);
@@ -64,9 +91,8 @@ private:
   // (Automatic Certificate Management Environment)
   // used to renew ssl certificates.
   bool handleAcmeChallenge(const IncomingRequest& request);
-  bool handleWebSocketUpgrade(const IncomingRequest& request);
-  void runWebSocketSession();
-  bool processNextWebSocketFrame(websocket::FrameReader& reader);
+  WebSocketHandler* findWebSocketHandler(const std::string& decodedPath) const;
+  bool handleWebSocketUpgrade(const IncomingRequest& request, const Url& url);
   bool redirectToHttps(const IncomingRequest& request);
   bool isInsideRoot(const std::string& resolvedPath) const;
   bool resolveFilePath(const std::string& decodedPath,

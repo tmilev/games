@@ -1,6 +1,7 @@
 #pragma once
 
 #include "acme_challenges.h"
+#include "websocket_handler.h"
 #include "api_handler.h"
 #include "time_utilities.h"
 #include <thread>
@@ -26,6 +27,7 @@ public:
 
   // Registers a plugin API handler keyed by decoded request path (e.g., "/api/artworks").
   void registerApiHandler(const std::string& path, std::unique_ptr<ApiHandler> handler);
+  void registerWebSocketHandler(const std::string& path, std::unique_ptr<WebSocketHandler> handler);
 
   // Binds and listens; returns false on socket/bind/listen error.
   bool start();
@@ -59,6 +61,7 @@ private:
   mutable std::mutex sslContextMutex_;
   std::vector<struct pollfd> pollDescriptors_;
   AcmeChallenges acmeChallenges_;
+  std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>> webSocketHandlers_;
   TimeUtilities::InterruptibleSleeper certRenewalSleeper_;
   std::thread certRenewalThread_;
 

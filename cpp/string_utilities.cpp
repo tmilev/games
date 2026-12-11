@@ -60,9 +60,20 @@ bool urlDecode(const std::string& in, std::string& out) {
   return true;
 }
 
-}  // namespace StringUtilities
-
-namespace StringUtilities {
+std::vector<std::string> split(const std::string& input, char delimiter) {
+  std::vector<std::string> parts;
+  size_t start = 0;
+  while (start <= input.size()) {
+    size_t delimiterPosition = input.find(delimiter, start);
+    if (delimiterPosition == std::string::npos) {
+      parts.push_back(input.substr(start));
+      break;
+    }
+    parts.push_back(input.substr(start, delimiterPosition - start));
+    start = delimiterPosition + 1;
+  }
+  return parts;
+}
 
 std::string bytesToHex(const unsigned char* data, size_t len) {
   static const char hexDigits[] = "0123456789abcdef";

@@ -1,43 +1,13 @@
 #include "client_connection.h"
-#include "websocket/websocket.h"
-
-#include <cstring>
-#include <sys/socket.h>
-
-namespace {
-
-class ClientFrameReader : public websocket::FrameReader {
- public:
-  ClientFrameReader(int fileDescriptor, SSL* ssl, std::string& buffer)
-      : fileDescriptor_(fileDescriptor), ssl_(ssl), buffer_(buffer) {}
-
-  ssize_t readBytes(void* dst, size_t length) override {
-    if (!this->buffer_.empty()) {
-      size_t toCopy = std::min(length, this->buffer_.size());
-      std::memcpy(dst, this->buffer_.data(), toCopy);
-      this->buffer_.erase(0, toCopy);
-      return static_cast<ssize_t>(toCopy);
-    }
-    if (this->ssl_ != nullptr) {
-      return ::SSL_read(this->ssl_, dst, static_cast<int>(length));
-    }
-    return ::recv(this->fileDescriptor_, dst, length, 0);
-  }
-
- private:
-  int fileDescriptor_;
-  SSL* ssl_;
-  std::string& buffer_;
-};
-
-}  // namespace
 #include "auth.h"
 #include "file_utilities.h"
 #include "string_utilities.h"
+#include "websocket/websocket.h"
 
 #include <algorithm>
 #include <cerrno>
 #include <cstdlib>
+#include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
 #include <iostream>
@@ -117,6 +87,19 @@ std::string makeEtag(const struct stat& st) {
 
 }  // namespace
 
+ssize_t ClientFrameReader::readBytes(void* dst, size_t length) {
+  if (!this->buffer_.empty()) {
+    size_t toCopy = std::min(length, this->buffer_.size());
+    std::memcpy(dst, this->buffer_.data(), toCopy);
+    this->buffer_.erase(0, toCopy);
+    return static_cast<ssize_t>(toCopy);
+  }
+  if (this->ssl_ != nullptr) {
+    return ::SSL_read(this->ssl_, dst, static_cast<int>(length));
+  }
+  return ::recv(this->fileDescriptor_, dst, length, 0);
+}
+
 ClientConnection::ClientConnection(int clientFd,
                                    const std::string& clientAddress,
                                    const ServerConfiguration& configuration,
@@ -125,7 +108,8 @@ ClientConnection::ClientConnection(int clientFd,
                                    database::Database* database,
                                    const std::unordered_map<std::string, std::unique_ptr<ApiHandler>>* apiHandlers,
                                    SSL_CTX* sslContext,
-                                   const AcmeChallenges* acmeChallenges)
+                                   const AcmeChallenges* acmeChallenges,
+                                   const std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>>& webSocketHandlers)
     : clientFileDescriptor_(clientFd),
       clientAddress_(clientAddress),
       configuration_(configuration),
@@ -134,7 +118,8 @@ ClientConnection::ClientConnection(int clientFd,
       database_(database),
       apiHandlers_(apiHandlers),
       sslContext_(sslContext),
-      acmeChallenges_(acmeChallenges) {
+      acmeChallenges_(acmeChallenges),
+      webSocketHandlers_(webSocketHandlers) {
   struct timeval tv {};
   tv.tv_sec = 5;
   tv.tv_usec = 0;
@@ -333,13 +318,31 @@ bool ClientConnection::handleAcmeChallenge(const IncomingRequest& request) {
   return true;
 }
 
-bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request) {
+std::unique_ptr<websocket::FrameReader> ClientConnection::createFrameReader() {
+  return std::make_unique<ClientFrameReader>(this->clientFileDescriptor_, this->ssl_, this->buffer_);
+}
+
+WebSocketHandler* ClientConnection::findWebSocketHandler(const std::string& decodedPath) const {
+  auto it = this->webSocketHandlers_.find(decodedPath);
+  if (it == this->webSocketHandlers_.end()) {
+    return nullptr;
+  }
+  return it->second.get();
+}
+
+bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request, const Url& url) {
   if (!request.hasHeader("upgrade") || !request.hasHeader("sec-websocket-key")) {
     return false;
   }
   std::string upgradeHeader = StringUtilities::toLower(request.headerValue("upgrade"));
   if (upgradeHeader != "websocket") {
     return false;
+  }
+
+  WebSocketHandler* handler = this->findWebSocketHandler(url.decodedPath());
+  if (handler == nullptr) {
+    this->sendSimpleResponse(404, "Not Found", "WebSocket endpoint not found\n", false);
+    return true;
   }
 
   std::string acceptKey = websocket::computeAcceptKey(request.headerValue("sec-websocket-key"));
@@ -353,35 +356,8 @@ bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request) {
     return true;
   }
 
-  this->runWebSocketSession();
-  return true;
-}
-
-void ClientConnection::runWebSocketSession() {
-  ClientFrameReader reader(this->clientFileDescriptor_, this->ssl_, this->buffer_);
-
-  while (this->serverRunning_.load() && this->processNextWebSocketFrame(reader)) {
-  }
-}
-
-bool ClientConnection::processNextWebSocketFrame(websocket::FrameReader& reader) {
-  websocket::Frame frame = websocket::readFrame(reader);
-  if (!frame.ok) {
-    return false;
-  }
-  if (frame.opcode == websocket::Opcode::Close) {
-    std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, false);
-    this->sendAllBytes(reinterpret_cast<const char*>(closeFrame.data()), closeFrame.size());
-    return false;
-  }
-  if (frame.opcode == websocket::Opcode::Ping) {
-    std::vector<uint8_t> pongFrame = websocket::encodeFrame(frame.payload, websocket::Opcode::Pong, false);
-    return this->sendAllBytes(reinterpret_cast<const char*>(pongFrame.data()), pongFrame.size());
-  }
-  if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
-    std::vector<uint8_t> echoFrame = websocket::encodeFrame(frame.payload, frame.opcode, false);
-    return this->sendAllBytes(reinterpret_cast<const char*>(echoFrame.data()), echoFrame.size());
-  }
+  this->upgradedWebSocketHandler_ = handler;
+  this->upgradedUrl_ = url;
   return true;
 }
 
@@ -414,18 +390,16 @@ bool ClientConnection::handleRequest(const IncomingRequest& request) {
     return this->redirectToHttps(request);
   }
 
-  if (this->handleWebSocketUpgrade(request)) {
-    return false;
-  }
-
   const std::string& method = request.method();
-  const std::string& target = request.target();
-  size_t qPos = target.find('?');
-  std::string rawPath = (qPos == std::string::npos) ? target : target.substr(0, qPos);
-  std::string decodedPath;
-  if (!StringUtilities::urlDecode(rawPath, decodedPath) || decodedPath.empty() || decodedPath[0] != '/') {
+  Url parsedUrl = Url::parse(request.target());
+  if (!parsedUrl.isPathValid()) {
     this->sendSimpleResponse(400, "Bad Request", "Invalid path\n", this->keepAlive_);
     return true;
+  }
+  const std::string& decodedPath = parsedUrl.decodedPath();
+
+  if (this->handleWebSocketUpgrade(request, parsedUrl)) {
+    return false;
   }
 
   if (this->database_ != nullptr && decodedPath.rfind("/api/", 0) == 0) {

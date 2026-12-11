@@ -7,10 +7,11 @@ JSON_DIR = $(CPP_DIR)/json
 DB_DIR = $(CPP_DIR)/database
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/webserver
-SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp auth.cpp
+SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp auth.cpp session_manager.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) \
        $(BIN_DIR)/artworks_api.o \
        $(BIN_DIR)/string_utilities.o \
+       $(BIN_DIR)/url.o \
        $(BIN_DIR)/file_utilities.o \
        $(BIN_DIR)/https_client.o \
        $(BIN_DIR)/acme.o \
@@ -36,6 +37,9 @@ $(BIN_DIR)/artworks_api.o: ../games/asset_editor/artworks_api.cpp ../games/asset
 	$(CXX) $(CXXFLAGS) -I. -c $< -o $@
 
 $(BIN_DIR)/string_utilities.o: $(CPP_DIR)/string_utilities.cpp $(CPP_DIR)/string_utilities.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BIN_DIR)/url.o: $(CPP_DIR)/url.cpp $(CPP_DIR)/url.h $(CPP_DIR)/string_utilities.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN_DIR)/file_utilities.o: $(CPP_DIR)/file_utilities.cpp $(CPP_DIR)/file_utilities.h | $(BIN_DIR)
@@ -74,6 +78,7 @@ AUTH_TEST_OBJS = $(BIN_DIR)/auth_test.o \
                  $(BIN_DIR)/configuration.o \
                  $(BIN_DIR)/artworks_api.o \
        $(BIN_DIR)/string_utilities.o \
+       $(BIN_DIR)/url.o \
                  $(BIN_DIR)/file_utilities.o \
                  $(BIN_DIR)/https_client.o \
                  $(BIN_DIR)/database.o \
@@ -84,11 +89,13 @@ AUTH_TEST_OBJS = $(BIN_DIR)/auth_test.o \
 WEB_TEST_OBJS = $(BIN_DIR)/http_server_test.o \
                 $(BIN_DIR)/http_server.o \
                 $(BIN_DIR)/client_connection.o \
+                $(BIN_DIR)/session_manager.o \
                 $(BIN_DIR)/request.o \
                 $(BIN_DIR)/configuration.o \
                 $(BIN_DIR)/auth.o \
                 $(BIN_DIR)/artworks_api.o \
        $(BIN_DIR)/string_utilities.o \
+       $(BIN_DIR)/url.o \
                 $(BIN_DIR)/file_utilities.o \
                 $(BIN_DIR)/https_client.o \
                 $(BIN_DIR)/acme.o \
