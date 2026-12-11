@@ -4,6 +4,7 @@
 #include "websocket/websocket.h"
 
 #include <arpa/inet.h>
+#include <atomic>
 #include <cassert>
 #include <cctype>
 #include <cstring>
@@ -186,6 +187,83 @@ void testWebSocketMultiplayerSession(uint16_t port) {
   ::close(hostFd);
 }
 
+void testWebSocketConcurrencyStress(uint16_t port) {
+  auto startTime = std::chrono::steady_clock::now();
+  constexpr int kNumGames = 2;
+  constexpr int kGuestsPerGame = 200;
+  constexpr int kMessagesPerGuest = 10;
+
+  std::vector<int> hostFds(kNumGames, -1);
+  std::vector<std::thread> hostReaderThreads;
+  std::atomic<int> totalGuestMessagesReceived{0};
+
+  for (int g = 0; g < kNumGames; ++g) {
+    int hostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=stress" + std::to_string(g) + "&role=host");
+    websocket::Frame welcome = websocket::readFrame(hostFd);
+    assert(welcome.ok);
+    hostFds[g] = hostFd;
+
+    hostReaderThreads.emplace_back([hostFd, &totalGuestMessagesReceived]() {
+      while (true) {
+        websocket::Frame frame = websocket::readFrame(hostFd);
+        if (!frame.ok || frame.opcode == websocket::Opcode::Close) {
+          break;
+        }
+        if (frame.payload.find("\"type\":\"guest_message\"") != std::string::npos) {
+          totalGuestMessagesReceived.fetch_add(1);
+        }
+      }
+    });
+  }
+
+  std::vector<std::thread> guestThreads;
+  guestThreads.reserve(kNumGames * kGuestsPerGame);
+  for (int g = 0; g < kNumGames; ++g) {
+    for (int i = 0; i < kGuestsPerGame; ++i) {
+      guestThreads.emplace_back([port, g, i]() {
+        int guestFd = connectAndUpgradeWebSocket(
+          port,
+          "/ws/multiplayer?session=stress" + std::to_string(g) + "&role=guest"
+        );
+        websocket::Frame welcome = websocket::readFrame(guestFd);
+        assert(welcome.ok);
+
+        for (int m = 0; m < kMessagesPerGuest; ++m) {
+          sendMaskedTextFrame(guestFd, "{\"g\":" + std::to_string(g) + ",\"i\":" + std::to_string(i) +
+                                         ",\"m\":" + std::to_string(m) + "}");
+        }
+
+        std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, /*masked=*/true);
+        ::send(guestFd, closeFrame.data(), closeFrame.size(), 0);
+        websocket::readFrame(guestFd);
+        ::close(guestFd);
+      });
+    }
+  }
+
+  for (std::thread& t : guestThreads) {
+    t.join();
+  }
+
+  auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (totalGuestMessagesReceived.load() < kNumGames * kGuestsPerGame * kMessagesPerGuest &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  assert(totalGuestMessagesReceived.load() == kNumGames * kGuestsPerGame * kMessagesPerGuest);
+
+  std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, /*masked=*/true);
+  for (int g = 0; g < kNumGames; ++g) {
+    ::send(hostFds[g], closeFrame.data(), closeFrame.size(), 0);
+    hostReaderThreads[g].join();
+    ::close(hostFds[g]);
+  }
+  auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     std::chrono::steady_clock::now() - startTime
+                   ).count();
+  std::cout << "[stress] 2 games x 200 guests x 10 msgs (4000 relayed) took " << elapsedMs << " ms\n";
+}
+
 }  // namespace
 
 int main() {
@@ -204,6 +282,7 @@ int main() {
   testStaticServingAndSecurity(server.httpPort());
   testEtagAndRange(server.httpPort());
   testWebSocketMultiplayerSession(server.httpPort());
+  testWebSocketConcurrencyStress(server.httpPort());
 
   server.stop();
   serverThread.join();
