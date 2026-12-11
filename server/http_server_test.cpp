@@ -264,6 +264,41 @@ void testWebSocketConcurrencyStress(uint16_t port) {
   std::cout << "[stress] 2 games x 200 guests x 10 msgs (4000 relayed) took " << elapsedMs << " ms\n";
 }
 
+void testHttpConcurrencyBenchmark(uint16_t port) {
+  auto startTime = std::chrono::steady_clock::now();
+  constexpr int kTotalThreads = 1000;
+  constexpr int kBatchSize = 200;
+  constexpr int kRequestsPerThread = 3;
+
+  for (int base = 0; base < kTotalThreads; base += kBatchSize) {
+    std::vector<std::thread> threads;
+    threads.reserve(kBatchSize);
+    for (int i = 0; i < kBatchSize; ++i) {
+      threads.emplace_back([port]() {
+        for (int r = 0; r < kRequestsPerThread; ++r) {
+          std::string resp = sendHttpRequest(
+            port,
+            "HEAD /index.html HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
+          );
+          assert(parseStatusCode(resp) == 200);
+        }
+      });
+    }
+    for (std::thread& t : threads) {
+      t.join();
+    }
+  }
+
+  auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     std::chrono::steady_clock::now() - startTime
+                   ).count();
+  int totalRequests = kTotalThreads * kRequestsPerThread;
+  double requestsPerSecond = (elapsedMs > 0) ? (totalRequests * 1000.0 / elapsedMs) : 0.0;
+  std::cout << "[bench] " << kTotalThreads << " threads x " << kRequestsPerThread
+            << " HEAD /index.html (" << totalRequests << " requests) took " << elapsedMs
+            << " ms (" << static_cast<long long>(requestsPerSecond) << " req/s)\n";
+}
+
 }  // namespace
 
 int main() {
@@ -283,6 +318,7 @@ int main() {
   testEtagAndRange(server.httpPort());
   testWebSocketMultiplayerSession(server.httpPort());
   testWebSocketConcurrencyStress(server.httpPort());
+  testHttpConcurrencyBenchmark(server.httpPort());
 
   server.stop();
   serverThread.join();
