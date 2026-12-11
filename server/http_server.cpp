@@ -179,7 +179,9 @@ void HttpServer::acceptFromDescriptor(int listenFileDescriptor, SSL_CTX* sslCont
   ::inet_ntop(AF_INET, &clientAddr.sin_addr, ipBuffer, sizeof(ipBuffer));
   std::string clientIpString(ipBuffer);
 
-  std::thread(&HttpServer::handleClient, this, clientFd, clientIpString, sslContext).detach();
+  this->httpThreadPool_.enqueue([this, clientFd, clientIpString, sslContext]() {
+    this->handleClient(clientFd, clientIpString, sslContext);
+  });
 }
 
 bool HttpServer::acceptNextConnection() {
@@ -323,6 +325,7 @@ void HttpServer::requestStop() {
 void HttpServer::stop() {
   this->running_.store(false);
   this->certRenewalSleeper_.stop();
+  this->httpThreadPool_.stop();
   if (this->certRenewalThread_.joinable()) {
     this->certRenewalThread_.join();
   }
@@ -360,6 +363,10 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     // The HTTP connection has been upgraded to a WebSocket connection.
     // Continue processing on the same thread.
     Url url = connection->upgradedUrl();
-    handler->runConnection(std::move(connection), url);
+    ClientConnection* rawConnection = connection.release();
+    std::thread([handler, rawConnection, url]() {
+      std::unique_ptr<ClientConnection> upgradedConnection(rawConnection);
+      handler->runConnection(std::move(upgradedConnection), url);
+    }).detach();
   }
 }

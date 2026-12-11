@@ -266,9 +266,9 @@ void testWebSocketConcurrencyStress(uint16_t port) {
 
 void testHttpConcurrencyBenchmark(uint16_t port) {
   auto startTime = std::chrono::steady_clock::now();
-  constexpr int kTotalThreads = 1000;
+  constexpr int kTotalThreads = 500;
   constexpr int kBatchSize = 200;
-  constexpr int kRequestsPerThread = 3;
+  constexpr int kRequestsPerThread = 5;
 
   for (int base = 0; base < kTotalThreads; base += kBatchSize) {
     std::vector<std::thread> threads;

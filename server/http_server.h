@@ -1,6 +1,7 @@
 #pragma once
 
 #include "acme_challenges.h"
+#include "thread_pool.h"
 #include "websocket_handler.h"
 #include "api_handler.h"
 #include "time_utilities.h"
@@ -64,6 +65,7 @@ private:
   std::unordered_map<std::string, std::unique_ptr<WebSocketHandler>> webSocketHandlers_;
   TimeUtilities::InterruptibleSleeper certRenewalSleeper_;
   std::thread certRenewalThread_;
+  ThreadPool httpThreadPool_{32};
 
   bool resolveRootDirectory();
   void initializeDatabase();

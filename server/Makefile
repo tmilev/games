@@ -7,7 +7,7 @@ JSON_DIR = $(CPP_DIR)/json
 DB_DIR = $(CPP_DIR)/database
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/webserver
-SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp auth.cpp session_manager.cpp
+SRCS = main.cpp http_server.cpp client_connection.cpp request.cpp configuration.cpp runner.cpp auth.cpp session_manager.cpp thread_pool.cpp
 OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) \
        $(BIN_DIR)/artworks_api.o \
        $(BIN_DIR)/string_utilities.o \
@@ -90,6 +90,7 @@ WEB_TEST_OBJS = $(BIN_DIR)/http_server_test.o \
                 $(BIN_DIR)/http_server.o \
                 $(BIN_DIR)/client_connection.o \
                 $(BIN_DIR)/session_manager.o \
+                $(BIN_DIR)/thread_pool.o \
                 $(BIN_DIR)/request.o \
                 $(BIN_DIR)/configuration.o \
                 $(BIN_DIR)/auth.o \
