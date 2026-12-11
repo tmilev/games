@@ -20,6 +20,8 @@ class ThreadPool {
   void stop();
 
  private:
+  bool enqueueTaskLockGuarded(std::function<void()> task);
+  bool markStoppingLockGuarded();
   bool dequeueTask(std::function<void()>& taskOut);
   void workerLoop();
 

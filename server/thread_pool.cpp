@@ -11,24 +11,34 @@ ThreadPool::~ThreadPool() {
   this->stop();
 }
 
+bool ThreadPool::enqueueTaskLockGuarded(std::function<void()> task) {
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  if (this->stopping_) {
+    return false;
+  }
+  this->tasks_.push(std::move(task));
+  return true;
+}
+
+bool ThreadPool::markStoppingLockGuarded() {
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  if (this->stopping_) {
+    return false;
+  }
+  this->stopping_ = true;
+  return true;
+}
+
 void ThreadPool::enqueue(std::function<void()> task) {
-  {
-    std::lock_guard<std::mutex> lock(this->mutex_);
-    if (this->stopping_) {
-      return;
-    }
-    this->tasks_.push(std::move(task));
+  if (!this->enqueueTaskLockGuarded(std::move(task))) {
+    return;
   }
   this->condition_.notify_one();
 }
 
 void ThreadPool::stop() {
-  {
-    std::lock_guard<std::mutex> lock(this->mutex_);
-    if (this->stopping_) {
-      return;
-    }
-    this->stopping_ = true;
+  if (!this->markStoppingLockGuarded()) {
+    return;
   }
   this->condition_.notify_all();
   for (std::thread& worker : this->workers_) {
