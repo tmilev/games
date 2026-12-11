@@ -114,6 +114,10 @@ bool ServerConfiguration::fromJson(const json::JsonElement& parsed) {
   if (parsed.contains("httpPort") && parsed["httpPort"].isInt()) {
     this->httpPort = static_cast<uint16_t>(parsed["httpPort"].asInt());
   }
+  if (parsed.contains("httpThreadPoolSize") && parsed["httpThreadPoolSize"].isInt() &&
+      parsed["httpThreadPoolSize"].asInt() > 0) {
+    this->httpThreadPoolSize = static_cast<size_t>(parsed["httpThreadPoolSize"].asInt());
+  }
   if (parsed.contains("httpsPort") && parsed["httpsPort"].isInt()) {
     this->httpsPort = static_cast<uint16_t>(parsed["httpsPort"].asInt());
   }
@@ -172,6 +176,7 @@ json::JsonElement ServerConfiguration::toJson() const {
   json::JsonElement root(json::JsonObject{});
   root["host"] = json::JsonElement(this->host);
   root["httpPort"] = json::JsonElement(static_cast<int64_t>(this->httpPort));
+  root["httpThreadPoolSize"] = json::JsonElement(static_cast<int64_t>(this->httpThreadPoolSize));
   root["httpsPort"] = json::JsonElement(static_cast<int64_t>(this->httpsPort));
   root["rootDir"] = json::JsonElement(this->rootDir);
   root["certificateFile"] = json::JsonElement(this->certificateFile);

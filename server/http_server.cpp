@@ -169,8 +169,7 @@ bool HttpServer::start() {
   // architecture so thousands of concurrent
   // connections (e.g. 10k+) can send and receive 
   // simultaneously on far fewer threads.
-  constexpr size_t kHttpWorkerCount = 32;
-  this->httpThreadPool_ = std::make_unique<ThreadPool>(kHttpWorkerCount);
+  this->httpThreadPool_ = std::make_unique<ThreadPool>(this->configuration_.httpThreadPoolSize);
   this->running_.store(true);
   this->certRenewalThread_ = std::thread(&HttpServer::runCertRenewalLoop, this);
   return true;

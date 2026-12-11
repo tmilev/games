@@ -306,6 +306,7 @@ void testWebSocketLimits() {
   config.httpsPort = 0;
   config.rootDir = "../games";
   config.redirectHttpToHttps = false;
+  config.httpThreadPoolSize = 4096;
 
   HttpServer server(config);
   server.registerWebSocketHandler(
@@ -359,6 +360,7 @@ int main() {
   config.httpsPort = 0;
   config.rootDir = "../games";
   config.redirectHttpToHttps = false;
+  config.httpThreadPoolSize = 4096;
 
   HttpServer server(config);
   server.registerWebSocketHandler(

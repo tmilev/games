@@ -16,6 +16,7 @@ struct ServerConfiguration {
   bool verbose = false;
   bool monitorProcess = false;
   bool redirectHttpToHttps = false;
+  size_t httpThreadPoolSize = 32;
   std::string googleClientId;
   std::string googleClientSecret;
   std::string googleRedirectUri = "https://localhost:8443/api/auth/google/callback";
