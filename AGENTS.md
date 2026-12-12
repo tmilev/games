@@ -45,7 +45,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
    - Each game lives in its own dedicated subfolder with cleanly separated files.
    - Synchronize game settings to both `localStorage` and URL parameters (URL parameter takes precedence; fallback to `localStorage` and sync to URL).
 3. **[Git & Commits](.agents/rules/git.md)**:
-   - Unless explicitly requested otherwise, commits made by the AI agent should start with the sparkles emoji, and a model name, as in: `✨<ModelFamily> <Flavor>: ` (for example `✨Gemini Flash: ...` or `✨Gemini Pro: ...`).
+   - Unless explicitly requested otherwise, commits made by the AI agent should start with the sparkles emoji and the actual model name from its system prompt, as in: `✨<ModelFamily> <Flavor>: ` (for example `✨Gemini Hydrogen: ...`, `✨Gemini Flash: ...`, `✨Gemini Pro: ...`).
 4. **[Personal Rules](.agents/rules/personal/)**:
    - Personal rules should always be loaded (if available) at the start of a conversation.
 5. **[Browser Testing](.agents/rules/browser_testing.md)**:

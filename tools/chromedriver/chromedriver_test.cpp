@@ -46,10 +46,23 @@ void testResolveTargetWebSocket() {
          "ws://127.0.0.1:9222/devtools/page/id-1");
 }
 
+void testParseCommandLineArguments() {
+  const char* argv1[] = {"chromedriver_cli", "--url", "https://milevi.org", "--console"};
+  CommandLineArguments args1 = parseCommandLineArguments(4, const_cast<char**>(argv1));
+  assert(args1.navigateUrl == "https://milevi.org");
+  assert(args1.showConsole);
+
+  const char* argv2[] = {"chromedriver_cli", "--navigate", "https://example.org", "screenshot"};
+  CommandLineArguments args2 = parseCommandLineArguments(4, const_cast<char**>(argv2));
+  assert(args2.navigateUrl == "https://example.org");
+  assert(args2.screenshotPath == "screenshot.png");
+}
+
 }  // namespace
 
 int main() {
   testResolveTargetWebSocket();
+  testParseCommandLineArguments();
   std::cout << "All chromedriver tests passed!\n";
   return 0;
 }

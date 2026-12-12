@@ -1,6 +1,7 @@
 #include "command_line_runner.h"
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <thread>
@@ -248,8 +249,94 @@ int CommandLineRunner::run() {
   }
   this->collectConsoleLogs();
   this->driver_.close();
-  if (this->args_.closeCreatedTab && !this->createdTabId_.empty()) {
-    this->driver_.closeTab(this->createdTabId_);
-  }
   return 0;
+}
+
+namespace {
+
+std::filesystem::path resolveScreenshotsDir(const char* argv0) {
+  if (std::filesystem::exists("tools/chromedriver")) {
+    return std::filesystem::path("tools/screenshots");
+  }
+  if (std::filesystem::exists("games/tools/chromedriver")) {
+    return std::filesystem::path("games/tools/screenshots");
+  }
+  std::error_code ec;
+  std::filesystem::path exePath = std::filesystem::weakly_canonical(argv0, ec);
+  if (!ec && exePath.has_parent_path()) {
+    // Binary lives at <games_root>/tools/chromedriver/bin/chromedriver_cli
+    std::filesystem::path toolsDir = exePath.parent_path().parent_path().parent_path();
+    return toolsDir / "screenshots";
+  }
+  return std::filesystem::path("tools/screenshots");
+}
+
+}  // namespace
+
+CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
+  CommandLineArguments args;
+
+  for (int i = 1; i < argc; ++i) {
+    std::string arg = argv[i];
+    if (arg == "--help" || arg == "-h") {
+      args.showHelp = true;
+      return args;
+    } else if (arg == "--list") {
+      args.listOnly = true;
+    } else if (arg == "--host" && i + 1 < argc) {
+      args.host = argv[++i];
+    } else if (arg == "--port" && i + 1 < argc) {
+      args.port = std::atoi(argv[++i]);
+    } else if (arg == "--screenshot" && i + 1 < argc) {
+      args.screenshotPath = argv[++i];
+    } else if (arg == "--eval" && i + 1 < argc) {
+      args.evalExpression = argv[++i];
+    } else if (arg == "--await" || arg == "--await-promise") {
+      args.awaitPromise = true;
+    } else if ((arg == "--navigate" || arg == "--url") && i + 1 < argc) {
+      args.navigateUrl = argv[++i];
+    } else if (arg == "--new-tab") {
+      if (i + 1 < argc && argv[i + 1][0] != '-') {
+        args.newTabUrl = argv[++i];
+      } else {
+        args.newTabUrl = "about:blank";
+      }
+    } else if (arg == "--close-tab" && i + 1 < argc) {
+      args.closeTabId = argv[++i];
+    } else if (arg == "--close-created-tab") {
+      args.closeCreatedTab = true;
+    } else if (arg == "--foreground") {
+      args.newTabBackground = false;
+    } else if (arg == "--click" && i + 1 < argc) {
+      args.clickSelector = argv[++i];
+    } else if (arg == "--dblclick" && i + 1 < argc) {
+      args.doubleClickSelector = argv[++i];
+    } else if (arg == "--drag" && i + 2 < argc) {
+      args.dragSourceSelector = argv[++i];
+      args.dragTargetSelector = argv[++i];
+    } else if (arg == "--tab" && i + 1 < argc) {
+      args.tabIndex = std::atoi(argv[++i]);
+    } else if (arg == "--tab-id" && i + 1 < argc) {
+      args.tabId = argv[++i];
+    } else if (arg == "--console" || arg == "--logs") {
+      args.showConsole = true;
+    } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
+      // Positional argument shorthand for screenshot path
+      args.screenshotPath = arg;
+      if (args.screenshotPath.length() < 4 ||
+          args.screenshotPath.substr(args.screenshotPath.length() - 4) != ".png") {
+        args.screenshotPath += ".png";
+      }
+    }
+  }
+
+  if (args.screenshotPath.empty() && !args.screenshotFilename.empty()) {
+    std::string filename = args.screenshotFilename;
+    if (filename.length() < 4 || filename.substr(filename.length() - 4) != ".png") {
+      filename += ".png";
+    }
+    args.screenshotPath = (resolveScreenshotsDir(argv[0]) / filename).string();
+  }
+
+  return args;
 }

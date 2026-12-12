@@ -29,6 +29,8 @@ struct CommandLineArguments {
   bool showHelp = false;
 };
 
+CommandLineArguments parseCommandLineArguments(int argc, char* argv[]);
+
 class CommandLineRunner {
  public:
   explicit CommandLineRunner(const CommandLineArguments& args);
