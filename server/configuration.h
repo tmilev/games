@@ -17,6 +17,8 @@ struct ServerConfiguration {
   bool monitorProcess = false;
   bool redirectHttpToHttps = false;
   size_t httpThreadPoolSize = 32;
+  size_t maxMultiplayerSessions = 50;
+  size_t maxGuestsPerSession = 20;
   std::string googleClientId;
   std::string googleClientSecret;
   std::string googleRedirectUri = "https://localhost:8443/api/auth/google/callback";

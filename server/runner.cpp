@@ -32,7 +32,18 @@ int runServeProcess(
 ) {
   HttpServer server(configuration);
   server.registerApiHandler("/api/artworks", std::make_unique<ArtworksApiHandler>());
-  server.registerWebSocketHandler("/ws/multiplayer", std::make_unique<SessionManager>());
+  // Thread budget:
+  // httpThreadPoolSize + maxMultiplayerSessions * (1 + maxGuestsPerSession) * 2.
+  // (each WebSocket peer uses 2 threads: reader + writer). 
+  // Keep total well below systemd TasksMax
+  // if using systemd to launch the server.
+  server.registerWebSocketHandler(
+    "/ws/multiplayer",
+    std::make_unique<SessionManager>(
+      configuration.maxMultiplayerSessions,
+      configuration.maxGuestsPerSession
+    )
+  );
   if (!server.start()) {
     return 1;
   }

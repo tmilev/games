@@ -118,6 +118,14 @@ bool ServerConfiguration::fromJson(const json::JsonElement& parsed) {
       parsed["httpThreadPoolSize"].asInt() > 0) {
     this->httpThreadPoolSize = static_cast<size_t>(parsed["httpThreadPoolSize"].asInt());
   }
+  if (parsed.contains("maxMultiplayerSessions") && parsed["maxMultiplayerSessions"].isInt() &&
+      parsed["maxMultiplayerSessions"].asInt() > 0) {
+    this->maxMultiplayerSessions = static_cast<size_t>(parsed["maxMultiplayerSessions"].asInt());
+  }
+  if (parsed.contains("maxGuestsPerSession") && parsed["maxGuestsPerSession"].isInt() &&
+      parsed["maxGuestsPerSession"].asInt() > 0) {
+    this->maxGuestsPerSession = static_cast<size_t>(parsed["maxGuestsPerSession"].asInt());
+  }
   if (parsed.contains("httpsPort") && parsed["httpsPort"].isInt()) {
     this->httpsPort = static_cast<uint16_t>(parsed["httpsPort"].asInt());
   }
@@ -177,6 +185,8 @@ json::JsonElement ServerConfiguration::toJson() const {
   root["host"] = json::JsonElement(this->host);
   root["httpPort"] = json::JsonElement(static_cast<int64_t>(this->httpPort));
   root["httpThreadPoolSize"] = json::JsonElement(static_cast<int64_t>(this->httpThreadPoolSize));
+  root["maxMultiplayerSessions"] = json::JsonElement(static_cast<int64_t>(this->maxMultiplayerSessions));
+  root["maxGuestsPerSession"] = json::JsonElement(static_cast<int64_t>(this->maxGuestsPerSession));
   root["httpsPort"] = json::JsonElement(static_cast<int64_t>(this->httpsPort));
   root["rootDir"] = json::JsonElement(this->rootDir);
   root["certificateFile"] = json::JsonElement(this->certificateFile);
