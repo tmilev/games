@@ -501,6 +501,7 @@ class DRPGGame {
         tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
         rooms: this.map.rooms,
         stairsPos: this.map.stairsPos,
+        houses: this.map.houses || [],
         torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
         objects: this.map.objects
       },
@@ -565,6 +566,7 @@ class DRPGGame {
     );
     this.map.rooms = state.map.rooms;
     this.map.stairsPos = state.map.stairsPos;
+    this.map.houses = state.map.houses || [];
     if (state.map.torches) {
       this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
     }
