@@ -4866,8 +4866,11 @@ const modules = {
     }
   
     renderMinimap() {
-      if (!this.minimapCanvas || !this.player || !this.map) {
+      if (!this.player || !this.map) {
         return;
+      }
+      if (!this.minimapCanvas) {
+        this.initMinimap();
       }
       this.revealMinimap();
   
@@ -5455,11 +5458,20 @@ const modules = {
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
   }
   
+  function testMinimapInitialized() {
+    game.initialize();
+    game.startNewRun();
+    game.minimapCanvas = null;
+    game.renderMinimap();
+    assert(game.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
+  }
+  
   async function runGameTests() {
     testStartingWithNoSpells();
     testLearnAndDuplicateSpellbook();
     testCycleActiveSpell();
     testDoorToggleAndLight();
+    testMinimapInitialized();
     await testWalkCharacter();
   }
   

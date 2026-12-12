@@ -72,11 +72,20 @@ async function testWalkCharacter() {
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 }
 
+function testMinimapInitialized() {
+  game.initialize();
+  game.startNewRun();
+  game.minimapCanvas = null;
+  game.renderMinimap();
+  assert(game.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
+}
+
 async function runGameTests() {
   testStartingWithNoSpells();
   testLearnAndDuplicateSpellbook();
   testCycleActiveSpell();
   testDoorToggleAndLight();
+  testMinimapInitialized();
   await testWalkCharacter();
 }
 

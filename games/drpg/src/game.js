@@ -529,72 +529,88 @@ class DRPGGame {
       return false;
     }
     try {
-      const raw = localStorage.getItem(saveKey);
-      if (!raw) {
-        return false;
-      }
-      const state = JSON.parse(raw);
-      this.floor = state.floor || 1;
-      this.isGameOver = false;
+      return this.loadGameOrThrow(saveKey);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  loadGameOrThrow(saveKey) {
+    const raw = localStorage.getItem(saveKey);
+    if (!raw) {
+      return false;
+    }
+    const state = JSON.parse(raw);
+    this.applyLoadedState(state);
+    return true;
+  }
+
+  applyLoadedState(state) {
+    this.floor = state.floor ?? 1;
+    this.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
-      document.getElementById('gameOverOverlay').classList.add('hidden');
+    document.getElementById('gameOverOverlay').classList.add('hidden');
 
-      const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
-      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
-      if (state.map.mapSeed) {
-        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
-      }
-      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-      this.map.tiles = state.map.tiles.map((row) =>
-        row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
-      );
-      this.map.rooms = state.map.rooms;
-      this.map.stairsPos = state.map.stairsPos;
-      if (state.map.torches) {
-        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
-      }
-      this.map.objects = [];
-      if (state.map.objects) {
-        for (let i = 0; i < state.map.objects.length; i++) {
-          const o = state.map.objects[i];
-          const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
-          if (obj.kind === 'door') {
-            obj.isOpen = Boolean(o.isOpen);
-            obj.solid = !obj.isOpen;
-            obj.blocksLight = !obj.isOpen;
-          }
-          this.map.placeTileObject(obj);
-        }
-      }
+    const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
+    this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+    this.map.isTown = (this.floor === 0);
+    if (state.map.mapSeed) {
+      this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+    }
+    this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
+    this.map.tiles = state.map.tiles.map((row) =>
+      row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
+    );
+    this.map.rooms = state.map.rooms;
+    this.map.stairsPos = state.map.stairsPos;
+    if (state.map.torches) {
+      this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
+    }
+    this.loadMapObjects(state.map.objects);
 
-      this.player = new Player(state.player.x, state.player.y);
-      Object.assign(this.player, state.player);
+    this.player = new Player(state.player.x, state.player.y);
+    Object.assign(this.player, state.player);
 
-      this.enemies = (state.enemies || []).map((ed) => {
-        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
-        e.hp = ed.hp;
-        e.maxHp = ed.maxHp;
-        return e;
-      });
-      this.loot = (state.loot || []).map((ld) => {
-        const item = new LootItem(ld.x, ld.y, ld.kind, ld.amount);
-        if (ld.equipment) {
-          item.equipment = ld.equipment;
-        }
-        return item;
-      });
-      this.projectiles = [];
-      this.floatingTexts = [];
-      this.novaEffects = [];
-      this.bakeTorchLights();
-      this.toggleInventory(Boolean(state.inventoryOpen));
-      this.initMinimap();
-      this.updateHUD();
-      return true;
-    } catch (e) {
-      return false;
+    this.enemies = (state.enemies || []).map((ed) => {
+      const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
+      e.hp = ed.hp;
+      e.maxHp = ed.maxHp;
+      return e;
+    });
+    this.loot = (state.loot || []).map((ld) => this.jsonToLootItem(ld));
+    this.projectiles = [];
+    this.floatingTexts = [];
+    this.novaEffects = [];
+    this.bakeTorchLights();
+    this.toggleInventory(Boolean(state.inventoryOpen));
+    this.initMinimap();
+    this.updateHUD();
+  }
+
+  jsonToLootItem(data) {
+    const item = new LootItem(data.x, data.y, data.kind, data.amount);
+    if (data.equipment) {
+      item.equipment = data.equipment;
+    }
+    return item;
+  }
+
+  loadMapObjects(serializedObjects) {
+    this.map.objects = [];
+    if (!serializedObjects) {
+      return;
+    }
+    for (let i = 0; i < serializedObjects.length; i++) {
+      const o = serializedObjects[i];
+      const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+      if (obj.kind === 'door') {
+        obj.isOpen = Boolean(o.isOpen);
+        obj.solid = !obj.isOpen;
+        obj.blocksLight = !obj.isOpen;
+      }
+      this.map.placeTileObject(obj);
     }
   }
 
@@ -637,12 +653,13 @@ class DRPGGame {
       }, 2000);
     }
     this.updateHUD();
-    this.saveGameState();
+    this.saveGame();
   }
 
   buildFloor() {
     this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
     this.map.generate(this.floor === 0);
+    this.initMinimap();
     const startRoom = this.map.rooms[0];
     this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
     this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
@@ -1831,8 +1848,11 @@ class DRPGGame {
   }
 
   renderMinimap() {
-    if (!this.minimapCanvas || !this.player || !this.map) {
+    if (!this.player || !this.map) {
       return;
+    }
+    if (!this.minimapCanvas) {
+      this.initMinimap();
     }
     this.revealMinimap();
 
