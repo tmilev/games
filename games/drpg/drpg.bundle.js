@@ -4944,6 +4944,16 @@ const modules = {
       ctx.restore();
     }
   
+    isFullHeightOccluder(row, col, excludeObj = null) {
+      if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
+        return true;
+      }
+      return this.map.objects.some(
+        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
+      );
+    }
+  
     renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
@@ -4969,18 +4979,17 @@ const modules = {
         const tr = Math.floor(obj.y / TILE_SIZE);
         const tc = Math.floor(obj.x / TILE_SIZE);
         const isBookshelf = obj.kind === 'bookshelf';
-        const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
-        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
+        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
           this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         }
-        if (!skipClosedDoorX && x1 > centerX) {
+        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
           this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         }
-        if (!skipClosedDoorX && x2 < centerX) {
+        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
           this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         }
         const sprite = this.sprites.get('door_open');
@@ -5017,9 +5026,8 @@ const modules = {
       const tr = Math.floor(obj.y / TILE_SIZE);
       const tc = Math.floor(obj.x / TILE_SIZE);
       const isBookshelf = obj.kind === 'bookshelf';
-      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5047,7 +5055,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
+      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5063,7 +5071,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorX && x1 > centerX) {
+      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5081,7 +5089,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorX && x2 < centerX) {
+      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
