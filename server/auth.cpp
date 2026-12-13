@@ -560,20 +560,16 @@ bool AuthApiHandler::sendEmail(
     {"Content-Type", "application/x-www-form-urlencoded"}
   };
 
-  int status = 0;
-  std::string respBody;
-  std::string netErr;
-  return HttpsClient::request(
+  HttpsClient::Response resp;
+  HttpsClient::OutgoingRequest req = HttpsClient::constructRequest(
     "api.mailgun.net",
     "443",
     "POST",
     "/v3/" + this->config_.mailgunDomain + "/messages",
     headers,
-    body,
-    status,
-    respBody,
-    &netErr
-  ) && status >= 200 && status < 300;
+    body
+  );
+  return HttpsClient::request(req, resp) && resp.status >= 200 && resp.status < 300;
 }
 
 bool AuthApiHandler::sendActivationEmail(
@@ -772,25 +768,17 @@ bool AuthApiHandler::exchangeGoogleCodeForToken(
     "&redirect_uri=" + urlEncode(this->config_.googleRedirectUri) +
     "&grant_type=authorization_code";
 
-  int tokenStatus = 0;
-  std::string tokenRespBody;
-  std::string netErr;
   std::map<std::string, std::string> tokenHeaders = {
     {"Content-Type", "application/x-www-form-urlencoded"}
   };
+  HttpsClient::Response tokenResp;
   if (!HttpsClient::request(
-        "oauth2.googleapis.com",
-        "443",
-        "POST",
-        "/token",
-        tokenHeaders,
-        tokenReqBody,
-        tokenStatus,
-        tokenRespBody,
-        &netErr) ||
-      tokenStatus != 200) {
+        HttpsClient::constructRequest("oauth2.googleapis.com", "443", "POST", "/token", tokenHeaders, tokenReqBody),
+        tokenResp) ||
+      tokenResp.status != 200) {
     return false;
   }
+  const std::string& tokenRespBody = tokenResp.body;
 
   json::JsonElement tokenJson;
   std::string parseError;
@@ -807,25 +795,17 @@ bool AuthApiHandler::fetchGoogleUserEmail(
   const std::string& accessToken,
   std::string& emailOut
 ) const {
-  int userStatus = 0;
-  std::string userRespBody;
-  std::string netErr;
   std::map<std::string, std::string> userHeaders = {
     {"Authorization", "Bearer " + accessToken}
   };
+  HttpsClient::Response userResp;
   if (!HttpsClient::request(
-        "openidconnect.googleapis.com",
-        "443",
-        "GET",
-        "/v1/userinfo",
-        userHeaders,
-        "",
-        userStatus,
-        userRespBody,
-        &netErr) ||
-      userStatus != 200) {
+        HttpsClient::constructRequest("openidconnect.googleapis.com", "443", "GET", "/v1/userinfo", userHeaders),
+        userResp) ||
+      userResp.status != 200) {
     return false;
   }
+  const std::string& userRespBody = userResp.body;
 
   json::JsonElement userInfo;
   std::string parseError;

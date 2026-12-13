@@ -306,7 +306,7 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.screenshotFilename = argv[++i];
     } else if (arg == "--eval" && i + 1 < argc) {
       args.evalExpression = argv[++i];
-    } else if (arg == "--await" || arg == "--await-promise") {
+    } else if (arg == "--await" || arg == "--await-promise" || arg == "--async") {
       args.awaitPromise = true;
     } else if ((arg == "--navigate" || arg == "--url") && i + 1 < argc) {
       args.navigateUrl = argv[++i];
@@ -316,8 +316,12 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       } else {
         args.newTabUrl = "about:blank";
       }
-    } else if (arg == "--close-tab" && i + 1 < argc) {
-      args.closeTabId = argv[++i];
+    } else if (arg == "--close-tab") {
+      if (i + 1 < argc && argv[i + 1][0] != '-') {
+        args.closeTabId = argv[++i];
+      } else {
+        args.closeCreatedTab = true;
+      }
     } else if (arg == "--close-created-tab") {
       args.closeCreatedTab = true;
     } else if (arg == "--foreground") {

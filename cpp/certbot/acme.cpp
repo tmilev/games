@@ -151,15 +151,14 @@ bool AcmeClient::fetchDirectory() {
   HttpsClient::OutgoingRequest req;
   req.host = host;
   req.path = path;
-  int status = 0;
-  std::string body;
-  std::string err;
-  if (!HttpsClient::request(req, status, body, &err) || status != 200) {
-    std::cerr << "[-] Failed to fetch ACME directory (" << status << "): " << err << "\n";
+  HttpsClient::Response resp;
+  if (!HttpsClient::request(req, resp) || resp.status != 200) {
+    std::cerr << "[-] Failed to fetch ACME directory (" << resp.status << "): " << resp.error << "\n";
     return false;
   }
   json::JsonElement dir;
-  if (!json::JsonElement::parse(body, dir, &err) || !dir.isObject()) {
+  std::string err;
+  if (!json::JsonElement::parse(resp.body, dir, &err) || !dir.isObject()) {
     std::cerr << "[-] Invalid ACME directory JSON: " << err << "\n";
     return false;
   }
@@ -192,14 +191,12 @@ bool AcmeClient::fetchNonce() {
   req.host = host;
   req.method = "HEAD";
   req.path = path;
-  int status = 0;
-  std::string body;
-  std::map<std::string, std::string> headers;
-  if (!HttpsClient::request(req, status, body, nullptr, &headers)) {
+  HttpsClient::Response resp;
+  if (!HttpsClient::request(req, resp)) {
     return false;
   }
-  auto it = headers.find("replay-nonce");
-  if (it == headers.end() || it->second.empty()) {
+  auto it = resp.headers.find("replay-nonce");
+  if (it == resp.headers.end() || it->second.empty()) {
     return false;
   }
   this->replayNonce_ = it->second;
@@ -281,19 +278,18 @@ bool AcmeClient::signedPost(
   req.path = path;
   req.headers["Content-Type"] = "application/jose+json";
   req.body = this->signJws(url, payloadJson, useJwk);
-  std::map<std::string, std::string> respHeaders;
-  std::string err;
-  bool ok = HttpsClient::request(
-    req, statusOut, bodyOut, &err, &respHeaders
-  );
-  auto nonceIt = respHeaders.find("replay-nonce");
-  if (nonceIt != respHeaders.end() && !nonceIt->second.empty()) {
+  HttpsClient::Response resp;
+  bool ok = HttpsClient::request(req, resp);
+  statusOut = resp.status;
+  bodyOut = std::move(resp.body);
+  auto nonceIt = resp.headers.find("replay-nonce");
+  if (nonceIt != resp.headers.end() && !nonceIt->second.empty()) {
     this->replayNonce_ = nonceIt->second;
   } else {
     this->replayNonce_.clear();
   }
   if (headersOut != nullptr) {
-    *headersOut = std::move(respHeaders);
+    *headersOut = std::move(resp.headers);
   }
   return ok;
 }

@@ -3,7 +3,7 @@ CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I.. -MMD -MP
 
 CPP_DIR = ..
 JSON_SRCS = $(CPP_DIR)/json/json.cpp $(CPP_DIR)/json/json_parser.cpp $(CPP_DIR)/json/json_serialize.cpp
-LIB_SRCS = acme.cpp $(CPP_DIR)/https_client.cpp $(CPP_DIR)/base64/base64.cpp $(JSON_SRCS)
+LIB_SRCS = acme.cpp $(CPP_DIR)/https_client.cpp $(CPP_DIR)/http_headers.cpp $(CPP_DIR)/base64/base64.cpp $(JSON_SRCS)
 SRCS = certbot_cli.cpp $(LIB_SRCS)
 TEST_SRCS = acme_test.cpp $(LIB_SRCS)
 

@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include "https_client.h"
 #include "websocket.h"
 #include "base64.h"
 #include "js_snippets.h"
@@ -69,33 +70,18 @@ int ChromeDriver::connectTcpSocket(int timeoutSeconds) const {
 }
 
 std::string ChromeDriver::httpGet(const std::string& path) {
-  int fd = this->connectTcpSocket(5);
-  if (fd < 0) {
+  HttpsClient::OutgoingRequest req;
+  req.host = host_;
+  req.port = std::to_string(port_);
+  req.method = "GET";
+  req.path = path;
+  req.useTls = false;
+
+  HttpsClient::Response resp;
+  if (!HttpsClient::request(req, resp)) {
     return "";
   }
-
-  std::ostringstream req;
-  req << "GET " << path << " HTTP/1.1\r\n"
-      << "Host: " << host_ << ":" << port_ << "\r\n"
-      << "User-Agent: curl/8.5.0\r\n"
-      << "Accept: */*\r\n"
-      << "Connection: close\r\n\r\n";
-  std::string reqStr = req.str();
-  send(fd, reqStr.c_str(), reqStr.length(), 0);
-
-  std::string response;
-  char buf[4096];
-  ssize_t n;
-  while ((n = recv(fd, buf, sizeof(buf), 0)) > 0) {
-    response.append(buf, n);
-  }
-  ::close(fd);
-
-  size_t bodyPos = response.find("\r\n\r\n");
-  if (bodyPos != std::string::npos) {
-    return response.substr(bodyPos + 4);
-  }
-  return response;
+  return resp.body;
 }
 
 std::vector<TargetPage> ChromeDriver::getPages() {

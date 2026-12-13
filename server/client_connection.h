@@ -88,6 +88,7 @@ private:
   // Runs on this connection's dedicated detached thread (so blocking I/O here does not block HttpServer).
   bool processNextRequest();
   bool readRawHeaders(std::string& rawHeaders);
+  bool readRequestBody(IncomingRequest& request);
   bool handleRequest(const IncomingRequest& request);
   // Serves /.well-known/acme-challenge/<token> for ACME 
   // (Automatic Certificate Management Environment)

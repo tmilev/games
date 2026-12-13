@@ -1,4 +1,5 @@
 #include "request.h"
+#include "http_headers.h"
 #include "string_utilities.h"
 
 #include <cstdlib>
@@ -12,10 +13,12 @@ void IncomingRequest::clear() {
   this->headers_.clear();
 }
 
-bool IncomingRequest::parseHeaders(const std::string& rawHeaders,
-                           int& errorStatus,
-                           std::string& errorReason,
-                           std::string& errorBody) {
+bool IncomingRequest::parseHeaders(
+  const std::string& rawHeaders,
+  int& errorStatus,
+  std::string& errorReason,
+  std::string& errorBody
+) {
   this->clear();
   this->rawHeaders_ = rawHeaders;
 
@@ -37,15 +40,7 @@ bool IncomingRequest::parseHeaders(const std::string& rawHeaders,
     return false;
   }
 
-  std::string line;
-  while (std::getline(headersStream, line)) {
-    size_t colon = line.find(':');
-    if (colon != std::string::npos) {
-      std::string key = StringUtilities::toLower(StringUtilities::trim(line.substr(0, colon)));
-      std::string value = StringUtilities::trim(line.substr(colon + 1));
-      this->headers_[key] = value;
-    }
-  }
+  this->headers_ = HttpHeaders::parseHeaders(rawHeaders);
   return true;
 }
 

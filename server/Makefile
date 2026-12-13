@@ -14,6 +14,7 @@ OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) \
        $(BIN_DIR)/url.o \
        $(BIN_DIR)/file_utilities.o \
        $(BIN_DIR)/https_client.o \
+       $(BIN_DIR)/http_headers.o \
        $(BIN_DIR)/acme.o \
        $(BIN_DIR)/base64.o \
        $(BIN_DIR)/websocket.o \
@@ -45,7 +46,10 @@ $(BIN_DIR)/url.o: $(CPP_DIR)/url.cpp $(CPP_DIR)/url.h $(CPP_DIR)/string_utilitie
 $(BIN_DIR)/file_utilities.o: $(CPP_DIR)/file_utilities.cpp $(CPP_DIR)/file_utilities.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BIN_DIR)/https_client.o: $(CPP_DIR)/https_client.cpp $(CPP_DIR)/https_client.h | $(BIN_DIR)
+$(BIN_DIR)/https_client.o: $(CPP_DIR)/https_client.cpp $(CPP_DIR)/https_client.h $(CPP_DIR)/http_headers.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BIN_DIR)/http_headers.o: $(CPP_DIR)/http_headers.cpp $(CPP_DIR)/http_headers.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN_DIR)/acme.o: $(CPP_DIR)/certbot/acme.cpp $(CPP_DIR)/certbot/acme.h | $(BIN_DIR)
@@ -81,6 +85,7 @@ AUTH_TEST_OBJS = $(BIN_DIR)/auth_test.o \
        $(BIN_DIR)/url.o \
                  $(BIN_DIR)/file_utilities.o \
                  $(BIN_DIR)/https_client.o \
+       $(BIN_DIR)/http_headers.o \
                  $(BIN_DIR)/database.o \
                  $(BIN_DIR)/json.o \
                  $(BIN_DIR)/json_parser.o \
@@ -99,6 +104,7 @@ WEB_TEST_OBJS = $(BIN_DIR)/http_server_test.o \
        $(BIN_DIR)/url.o \
                 $(BIN_DIR)/file_utilities.o \
                 $(BIN_DIR)/https_client.o \
+       $(BIN_DIR)/http_headers.o \
                 $(BIN_DIR)/acme.o \
                 $(BIN_DIR)/base64.o \
                 $(BIN_DIR)/websocket.o \
@@ -116,8 +122,8 @@ $(TEST_WEB_BIN): $(BIN_DIR) $(WEB_TEST_OBJS)
 $(BIN_DIR)/artworks_api_test.o: ../games/asset_editor/artworks_api_test.cpp ../games/asset_editor/artworks_api.h api_handler.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -I. -c $< -o $@
 
-$(TEST_ARTWORKS_BIN): $(BIN_DIR) $(BIN_DIR)/artworks_api_test.o $(BIN_DIR)/artworks_api.o $(BIN_DIR)/request.o $(BIN_DIR)/string_utilities.o $(BIN_DIR)/database.o $(BIN_DIR)/json.o $(BIN_DIR)/json_parser.o $(BIN_DIR)/json_serialize.o
-	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/artworks_api_test.o $(BIN_DIR)/artworks_api.o $(BIN_DIR)/request.o $(BIN_DIR)/string_utilities.o $(BIN_DIR)/database.o $(BIN_DIR)/json.o $(BIN_DIR)/json_parser.o $(BIN_DIR)/json_serialize.o $(LDFLAGS)
+$(TEST_ARTWORKS_BIN): $(BIN_DIR) $(BIN_DIR)/artworks_api_test.o $(BIN_DIR)/artworks_api.o $(BIN_DIR)/request.o $(BIN_DIR)/http_headers.o $(BIN_DIR)/string_utilities.o $(BIN_DIR)/database.o $(BIN_DIR)/json.o $(BIN_DIR)/json_parser.o $(BIN_DIR)/json_serialize.o
+	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/artworks_api_test.o $(BIN_DIR)/artworks_api.o $(BIN_DIR)/request.o $(BIN_DIR)/http_headers.o $(BIN_DIR)/string_utilities.o $(BIN_DIR)/database.o $(BIN_DIR)/json.o $(BIN_DIR)/json_parser.o $(BIN_DIR)/json_serialize.o $(LDFLAGS)
 
 test: $(TARGET) $(TEST_AUTH_BIN) $(TEST_WEB_BIN) $(TEST_ARTWORKS_BIN)
 	./$(TEST_AUTH_BIN)

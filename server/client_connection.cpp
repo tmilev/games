@@ -190,28 +190,36 @@ bool ClientConnection::processNextRequest() {
 
   this->keepAlive_ = request.keepAlive();
 
-  if (request.hasHeader("content-length")) {
-    constexpr size_t kMaxBodySize = 1048576;  // 1 MB
-    size_t contentLength = static_cast<size_t>(std::strtoull(request.headerValue("content-length").c_str(), nullptr, 10));
-    if (contentLength > kMaxBodySize) {
-      this->sendSimpleResponse(413, "Payload Too Large", "Payload too large\n", false);
-      return false;
-    }
-    std::vector<char> chunk(8192);
-    while (this->buffer_.size() < contentLength) {
-      ssize_t n = (this->ssl_ != nullptr)
-                      ? SSL_read(this->ssl_, chunk.data(), static_cast<int>(chunk.size()))
-                      : ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
-      if (n <= 0) {
-        return false;
-      }
-      this->buffer_.append(chunk.data(), static_cast<size_t>(n));
-    }
-    request.setBody(this->buffer_.substr(0, contentLength));
-    this->buffer_.erase(0, contentLength);
+  if (!this->readRequestBody(request)) {
+    return false;
   }
 
   return this->handleRequest(request) && this->keepAlive_;
+}
+
+bool ClientConnection::readRequestBody(IncomingRequest& request) {
+  if (!request.hasHeader("content-length")) {
+    return true;
+  }
+  constexpr size_t kMaxBodySize = 24 * 1024 * 1024;  // 24 MB
+  size_t contentLength = static_cast<size_t>(std::strtoull(request.headerValue("content-length").c_str(), nullptr, 10));
+  if (contentLength > kMaxBodySize) {
+    this->sendSimpleResponse(413, "Payload Too Large", "Payload too large\n", false);
+    return false;
+  }
+  std::vector<char> chunk(8192);
+  while (this->buffer_.size() < contentLength) {
+    ssize_t n = (this->ssl_ != nullptr)
+                    ? SSL_read(this->ssl_, chunk.data(), static_cast<int>(chunk.size()))
+                    : ::recv(this->clientFileDescriptor_, chunk.data(), chunk.size(), 0);
+    if (n <= 0) {
+      return false;
+    }
+    this->buffer_.append(chunk.data(), static_cast<size_t>(n));
+  }
+  request.setBody(this->buffer_.substr(0, contentLength));
+  this->buffer_.erase(0, contentLength);
+  return true;
 }
 
 bool ClientConnection::readRawHeaders(std::string& rawHeaders) {
