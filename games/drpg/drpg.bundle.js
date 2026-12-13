@@ -3815,10 +3815,54 @@ const modules = {
   }
   exports.GameState = GameState;
   },
+  'player_input.js': (exports, require) => {
+  /**
+   * DRPG — PlayerInput (abstract, browser-independent per-player input state)
+   */
+  class PlayerInput {
+    /**
+     * @param {Object} [opts]
+     * @param {number} [opts.moveX]
+     * @param {number} [opts.moveY]
+     * @param {boolean} [opts.attackMelee]
+     * @param {boolean} [opts.castSpell]
+     * @param {{ x: number, y: number } | null} [opts.moveTarget]
+     * @param {boolean} [opts.isPointerDown]
+     * @param {number} [opts.framesSinceMoveInput]
+     */
+    constructor({
+      moveX = 0,
+      moveY = 0,
+      attackMelee = false,
+      castSpell = false,
+      moveTarget = null,
+      isPointerDown = false,
+      framesSinceMoveInput = 0
+    } = {}) {
+      /** @type {number} */
+      this.moveX = moveX;
+      /** @type {number} */
+      this.moveY = moveY;
+      /** @type {boolean} */
+      this.attackMelee = attackMelee;
+      /** @type {boolean} */
+      this.castSpell = castSpell;
+      /** @type {{ x: number, y: number } | null} */
+      this.moveTarget = moveTarget;
+      /** @type {boolean} */
+      this.isPointerDown = isPointerDown;
+      /** @type {number} */
+      this.framesSinceMoveInput = framesSinceMoveInput;
+    }
+  }
+  exports.PlayerInput = PlayerInput;
+  },
   'engine.js': (exports, require) => {
   /**
    * DRPG — GameEngine (headless simulation & update loop operating on GameState)
    */
+  const { PlayerInput } = require('player_input.js');
+  
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
   
@@ -3836,20 +3880,12 @@ const modules = {
     /**
      * Advance the game simulation by dt seconds.
      * @param {number} dt
-     * @param {Record<string, { moveX: number, moveY: number, attackMelee: boolean, castSpell: boolean, moveTarget: { x: number, y: number } | null, isPointerDown: boolean, framesSinceMoveInput: number }>} inputsByPlayerId
+     * @param {Record<string, PlayerInput>} inputsByPlayerId
      * @param {Object} [context]
      */
     update(dt, inputsByPlayerId, context = {}) {
       for (const [playerId, p] of this.state.players) {
-        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || {
-          moveX: 0,
-          moveY: 0,
-          attackMelee: false,
-          castSpell: false,
-          moveTarget: null,
-          isPointerDown: false,
-          framesSinceMoveInput: 0
-        };
+        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
         this.updatePlayer(dt, p, input, context);
       }
   
@@ -4044,6 +4080,7 @@ const modules = {
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayer } = require('multiplayer.js');
   const { GameState } = require('game_state.js');
+  const { PlayerInput } = require('player_input.js');
   const { GameEngine } = require('engine.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
@@ -5319,7 +5356,7 @@ const modules = {
       const moveTarget = this.mouse.leftDown
         ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
         : null;
-      return {
+      return new PlayerInput({
         moveX,
         moveY,
         attackMelee: Boolean(this.keys[' ']),
@@ -5327,7 +5364,7 @@ const modules = {
         moveTarget,
         isPointerDown: Boolean(this.mouse.leftDown),
         framesSinceMoveInput: this.framesSinceMoveInput
-      };
+      });
     }
   
     update(dt) {

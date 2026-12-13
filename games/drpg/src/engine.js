@@ -1,6 +1,8 @@
 /**
  * DRPG — GameEngine (headless simulation & update loop operating on GameState)
  */
+import { PlayerInput } from './player_input.js';
+
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 
@@ -18,20 +20,12 @@ export class GameEngine {
   /**
    * Advance the game simulation by dt seconds.
    * @param {number} dt
-   * @param {Record<string, { moveX: number, moveY: number, attackMelee: boolean, castSpell: boolean, moveTarget: { x: number, y: number } | null, isPointerDown: boolean, framesSinceMoveInput: number }>} inputsByPlayerId
+   * @param {Record<string, PlayerInput>} inputsByPlayerId
    * @param {Object} [context]
    */
   update(dt, inputsByPlayerId, context = {}) {
     for (const [playerId, p] of this.state.players) {
-      const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || {
-        moveX: 0,
-        moveY: 0,
-        attackMelee: false,
-        castSpell: false,
-        moveTarget: null,
-        isPointerDown: false,
-        framesSinceMoveInput: 0
-      };
+      const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
       this.updatePlayer(dt, p, input, context);
     }
 

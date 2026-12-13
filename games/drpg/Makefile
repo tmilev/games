@@ -55,6 +55,7 @@ SRCS := \
 	../authentication/authentication.js \
 	src/multiplayer.js \
 	src/game_state.js \
+	src/player_input.js \
 	src/engine.js \
 	src/renderer.js \
 	src/game.js

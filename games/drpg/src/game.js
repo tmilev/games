@@ -16,6 +16,7 @@ import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
 import { GameState } from './game_state.js';
+import { PlayerInput } from './player_input.js';
 import { GameEngine } from './engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
@@ -1291,7 +1292,7 @@ class DRPGGame {
     const moveTarget = this.mouse.leftDown
       ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
       : null;
-    return {
+    return new PlayerInput({
       moveX,
       moveY,
       attackMelee: Boolean(this.keys[' ']),
@@ -1299,7 +1300,7 @@ class DRPGGame {
       moveTarget,
       isPointerDown: Boolean(this.mouse.leftDown),
       framesSinceMoveInput: this.framesSinceMoveInput
-    };
+    });
   }
 
   update(dt) {
