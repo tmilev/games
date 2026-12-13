@@ -364,7 +364,7 @@ class DRPGGame {
   }
 
   loadEnemySpritesFromFiles(config) {
-    const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+    const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2', 'corpse'];
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       const src = config.sprites[key] || config.sprites.idle;
@@ -379,7 +379,7 @@ class DRPGGame {
   }
 
   aliasEnemySpritesFromBase(config) {
-    const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2'];
+    const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2', '_corpse'];
     for (let i = 0; i < keys.length; i++) {
       const suffix = keys[i];
       const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
@@ -2366,13 +2366,11 @@ class DRPGGame {
     // Fallen enemy corpses
     for (let i = 0; i < this.corpses.length; i++) {
       const c = this.corpses[i];
-      ctx.save();
-      ctx.globalAlpha = 0.25;
-      const cSprite = (c.kind === 'archer') ? 'archer' : c.kind;
+      const cfg = ENEMY_TYPES[c.kind];
+      const base = cfg?.spriteBase || c.kind;
       const size = (c.kind === 'boss') ? 48 : 34;
-      const filter = ENEMY_TYPES[c.kind]?.spriteFilter || null;
-      this.drawSprite(cSprite, c.x, c.y, size, c.facingAngle + Math.PI * 0.5, false, false, filter);
-      ctx.restore();
+      const filter = cfg?.spriteFilter || null;
+      this.drawSprite(`${base}_corpse`, c.x, c.y, size, 1, false, false, filter);
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)

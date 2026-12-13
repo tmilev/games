@@ -81,54 +81,6 @@ export class SpriteCache {
     this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
     this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
 
-    this.sprites.skeleton = this.loadPngSprite(require('skeleton.png').default);
-    this.sprites.skeleton_walk1 = this.loadPngSprite(require('skeleton_walk1.png').default);
-    this.sprites.skeleton_walk2 = this.loadPngSprite(require('skeleton_walk2.png').default);
-    this.sprites.skeleton_atk1 = this.loadPngSprite(require('skeleton_atk1.png').default);
-    this.sprites.skeleton_atk2 = this.loadPngSprite(require('skeleton_atk2.png').default);
-
-    this.sprites.goblin = this.loadPngSprite(require('goblin.png').default);
-    this.sprites.goblin_walk1 = this.loadPngSprite(require('goblin_walk1.png').default);
-    this.sprites.goblin_walk2 = this.loadPngSprite(require('goblin_walk2.png').default);
-    this.sprites.goblin_atk1 = this.loadPngSprite(require('goblin_atk1.png').default);
-    this.sprites.goblin_atk2 = this.loadPngSprite(require('goblin_atk2.png').default);
-
-    const drawBossBase = (ctx, stride) => {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-      ctx.fillRect(5, 5, 22, 22);
-      // Broad dark-red armor shoulders from above
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(6, 4, 14, 24);
-      // Demon head + horns from above
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(11, 8, 13, 16);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(13, 4, 5, 4);
-      ctx.fillRect(13, 24, 5, 4);
-      ctx.fillRect(21, 11, 3, 3);
-      ctx.fillRect(21, 18, 3, 3);
-      // Heavy axe
-      ctx.fillStyle = '#e2e8f0';
-      if (stride === 10) {
-        ctx.fillRect(20, 3, 9, 6);
-      } else if (stride === 11) {
-        ctx.fillRect(23, 13, 9, 6);
-      } else {
-        ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 23, 9, 5);
-      }
-    };
-    // Procedural boss (commented out for reference):
-    // this.sprites.boss = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 0));
-    // this.sprites.boss_walk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 1));
-    // this.sprites.boss_walk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, -1));
-    // this.sprites.boss_atk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 10));
-    // this.sprites.boss_atk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 11));
-    this.sprites.boss = this.loadPngSprite(require('boss.png').default);
-    this.sprites.boss_walk1 = this.loadPngSprite(require('boss_walk1.png').default);
-    this.sprites.boss_walk2 = this.loadPngSprite(require('boss_walk2.png').default);
-    this.sprites.boss_atk1 = this.loadPngSprite(require('boss_atk1.png').default);
-    this.sprites.boss_atk2 = this.loadPngSprite(require('boss_atk2.png').default);
-
     this.sprites.potion = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(5, 1, 2, 2);

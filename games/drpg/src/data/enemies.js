@@ -38,7 +38,15 @@ export const ENEMY_TYPES = {
     baseHp: 130,
     baseDamage: 18,
     speed: 95,
-    xpValue: 60
+    xpValue: 60,
+    sprites: {
+      idle: 'boss.png',
+      walk1: 'boss_walk1.png',
+      walk2: 'boss_walk2.png',
+      atk1: 'boss_atk1.png',
+      atk2: 'boss_atk2.png',
+      corpse: 'boss_corpse.png'
+    }
   },
   goblin: {
     kind: 'goblin',
@@ -47,7 +55,15 @@ export const ENEMY_TYPES = {
     baseHp: 35,
     baseDamage: 9,
     speed: 130,
-    xpValue: 18
+    xpValue: 18,
+    sprites: {
+      idle: 'goblin.png',
+      walk1: 'goblin_walk1.png',
+      walk2: 'goblin_walk2.png',
+      atk1: 'goblin_atk1.png',
+      atk2: 'goblin_atk2.png',
+      corpse: 'goblin_corpse.png'
+    }
   },
   skeleton: {
     kind: 'skeleton',
@@ -56,7 +72,15 @@ export const ENEMY_TYPES = {
     baseHp: 48,
     baseDamage: 12,
     speed: 105,
-    xpValue: 22
+    xpValue: 22,
+    sprites: {
+      idle: 'skeleton.png',
+      walk1: 'skeleton_walk1.png',
+      walk2: 'skeleton_walk2.png',
+      atk1: 'skeleton_atk1.png',
+      atk2: 'skeleton_atk2.png',
+      corpse: 'skeleton_corpse.png'
+    }
   },
   archer: {
     kind: 'archer',
@@ -74,7 +98,8 @@ export const ENEMY_TYPES = {
       walk1: 'archer_walk1.png',
       walk2: 'archer_walk2.png',
       atk1: 'archer_atk1.png',
-      atk2: 'archer_atk2.png'
+      atk2: 'archer_atk2.png',
+      corpse: 'archer_corpse.png'
     }
   },
   goblin_brute: {

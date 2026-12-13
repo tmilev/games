@@ -134,6 +134,18 @@ const modules = {
   'boss_atk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAz0lEQVR4nGNgGAUjHTDikqiXlf2PS65mETuGWEvcTwYGBgaGxsePcZqJDbDgEE8jxRAS9M5CF2CiwCKqgAF3AK74SquXlZ2JLhjLyUmyBSq3bqUjcUejAAPgygUUAfmZ/xAcR/xqh2cIwMBzzTMMj14wICdmjIRNEwc8TIcELNshwmoHPApGHUDTbPh8oBwAA5LXTRhYHe8M7qKYptmQGDDgITDgDiApChZ//87AwECwTZiOIYkHDHgIDLgDcEXBLAYsNReRACOvj4JRgA8AAGGQJ8IOEYBrAAAAAElFTkSuQmCC';
   },
+  'skeleton_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACwklEQVR4nO3Ub0hVZxzA8e/TubfjLbc3BWWFy+s1781zQ8NyCvtja2Ov9mJbkGkLV/QH+vOiMFvDuFsrxx1sL3KEb3bnlhaVKaWRBuaKRKUZG5lezU0LC1G0Ak095/z2IhBksum7Mc7n7XM4vy/nec4DDofD4fg/SvHFSzAxQWbz7Ly5vny9N0ECK5eL4UuQ/s5rArA2GJD+jhoZ6rsttWUhuXzxO1zz3aQbgWkRqf6kv0XNKSBtlVfErbHNG2DD68k0Xq15uTBp8XRwmLezc8l6530+3HSYeSjee9MPQCS8V7paz8nxws0M996aFvGPAelGQNqbzsqjzmvyy4WvBKWhiY1pW9xo6cbt0ei5e1FWxC0id+dxzlecoKH2EufLT1BeFmJiwiTdCEh65nq2fBpiVUoQW0w6m89ORbhmGhxM8kpZ6VF0XWdo4CF5+ceIH5ukrbdHHcnMEl0Jv0W71bOnL8Sb+pECuN/0k+Tmh6j4McSmbZ8zMfYCXY8hJkanoa4B07Qwx0cZePKY6L3fmRaQ6k+SK9WnORf5mfKq27jdbtKytyuAlMSVous6Vb09yvB5pd89yfXeR3wc9IvL9fIDFh/KEY9nIRbwSU4BWYFEmh/0c6p4N4vi4rDGRyk900jFmWoyMgy+DFdOBah1/tekLPINzTcbGRgeIzZ2AaWRq7y60MUXRXuIfWUBtjnGyPMJCou+R1k2atLCivGw2LKpj3arjNUJ8kbmWm62/Ipp2tiah6MHcrj/xwhtra1E+55QUryLe+1/8kOkjo0unVp7HL+4Z3n6ZmD4vHKnvkROvrVB0gz/1J5eOl0gjzvqBSB7TfK//opqroM3ZqXKwX1bQSy+LqlkdHCQ+UrjVkenOrX9XbnQEmXJsqWEw59RGf4WpQRN06i508WeHXl8sP/knGfOyEj2zeqicTgcDsd/3l+azRieaAg0cgAAAABJRU5ErkJggg==';
+  },
+  'goblin_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADrUlEQVR4nO2Va0ybVRiAn6/9vq+X0UJbCnQtV7nIBoJ42SRbYvSPI1OZWzReSDT+MVmimYmaOKMzMfGemEwTcQbnD7O5OSEmREOCcxrHhLC5wmAUREq5w6CU0httjz8Wm5DMTeNl/ujz65zznpzz5D3vOQfSpEmT5v/IgYO7xHUVuP2uAuEZGvxPJOQrDe59rpGjna+l+i/vf15sDAwyPDrBSETFMztOKBzlkWfvoO+why2VLo6cHUXRqZzvHZYKNuYKXaYWnaSlf8AnXU1gXfClD3YLWYH2o+cpLijGnJfk4zc6pc9efUI0f/4da0nY7Mzk1IVxKupuQHYaGOkYoshmxhtcYzGwwpbaKvx+P1kWCzqHjsBYgPZvu/5QQvN7Y//7jULVCfKybZRvcnLvw1WEQiFmZ6fFibFBMlQNhgwjoXiSmkIben+Isvkwy+EoimED8ViYkoJ8Eok4WVlZTE0u4D3nQ6eqPPD49nXHWbm5INVPmb3S3ChEXKDVy0TCSVRFIpEEWaNlJRyh84Sb6C8hrPmFlOWasWtXueid48kD77GWSNBx+CA/eSbR63Vokeg655bq62qEuQIcLhsul5VjH3bz2L5bcfcscfzQSWm9wKFdgoSWoD/KajDG6a8HkPQq9z1aw9jQKrbxCN9095NvNWMwb8CqJMixmGj9eYZYLEbD1mqmFi4xH1xjcnYO78SsBGC1mMTi0op0984ase2eEj565yTTY/7UvqkiHHDPcWOlA0+vnz1NN+HIs9PybgeyApJ7gUxHNlqdkSy9ArEYk8E4oSjkqElsDgcSML8cx243k2PLwqLqhdOVi6qq+JbnxbhniU8GvuepF3fgG1wQzjITsqS/nIG3DzeJnt5x9AYFY4aEKit4vZcwGrTEVhVyvUsYDSpt7iluu7+EM22/UmrSY1RlFlZj2LIt5OZY6R+dxmoxoSgyaiFIWg3RUUHfxWGaXqhHq2iIRhJoZQlJkjj74xRXrM7SUpcYGZlIxXbeXC4cdjMmVyGGOphonyGwvEzr6X4JoMCZI4rtNnyLAWQgGU8wMjUjba2tFkkRR6dT+KHbnVovz2ET23ZU8UXLqate0XWUFblEaVG+ACgpdonKEtc/8lBprj3lMsNjE1J1XT3Vm4oFcoSH9t3J9ppysXvPg39L5JopaGhoEHufeRqfb5qeM13oM0x0935FRX0hQY+Ottb2P5/Gv4K774I4cvxL0dzyqbilrla89ebr1/eDSpMmTZp/i98Asetl3QHcPZUAAAAASUVORK5CYII=';
+  },
+  'archer_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADGUlEQVR4nO2UXWhbZRjHf+fk9LRp87G0SdPE9OSMtEzZYtPZ1cWWTgtzYx8wcBdeWGVMQSaoF8M78UJvdqV4IQi7GoKCerHLshvFwdhk3Wq7VoztSrqTr6ZN06RtPs/rXXG02lXYlfldvjy8v//L87wPNGjQoEGDXTg33C8+/nBMPK375d0KPC0yb7zzAQB6wCe+++xt4W937hhI0zTx2tj5PYWV9lJ8ul8X00YeRbUQ2NdKh83OuvsZJm7fQ1UVjgwPUqmWSC+mcQc6ufrFVbqD2r86njjAxRNR0dRk0tzczG+xNMm1DXS3ja52B22qhMNhJ1dY589aG7GZ3+kbjLBRXCdrLOPu9uAP+rn21bVtvl1b0OlxieOjUXF/qYjHacWsVFCBs9EeJuJLqE2C8QeP6DkSIZMrcv/XuxyMHOLurTvIikJ4KIIMJBcSvHr2+Lb2KDtJ3xs7JyYfxhEotDRbgDr7HK3k1kqYpsCUqvzwyyySWWbeyHPmWJjYfIJMoUprk8Ts5BRBXed80MfQ6RFeefMjjr78EpVqaZtrK4DP5xVDzz9LKrvMwwUDyQK61Uq1VGYmm8cwUqR8PmRFAlOl0yFTt9tR1RYKa5uoJYNsrkCwo50Nq535PxbI92oIIbBYJG7/fAt/QN8WQApqAdF3QCeVXEGWZUCiVquRyGWRhUzQ20Uyl2V/r4ZpmgD4KZPNldis11EUhcXVdTrbrIS6XagdXq6P30TTdCqVCivLaSp1k8jRF7hxfXxrBvpDflGsmshdLhepZI470zNS33MasiyRKRbodnspiyq52ibRcAjd1kZ2qcBKJs9qoUbSVCjbXHg9Dl7s8YIscWNyjoUHMS6d7OPHLz9hampKMhIZaSmdlQZCoa1Xv39qQNybS0ixeOrJf6HTaRfDI1HRfzgsNC0gvv/8UzF0QBe9bptIG48eG67RgyHxzeV3RcaIP3Y+Mjgg3hqNPLWl9o+cPNwjjoX37yje0yL6O1cunBA/TS/S0WohHOrC53Fy5dubCCG4/PoIs6uwFp/j6/GJ/+xo0KBBg/8HfwFhdzAhK09GmwAAAABJRU5ErkJggg==';
+  },
+  'boss_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEUklEQVR4nO2Vb0zUZRzAP7/7w90Bdz+4P3CAiJzIH1H5M03MkU5copGlVCMz19rKVtparc21etWL1hs3t5ZbU1e5lm3Y3EpJwzSlTVNErVBBOBHEu+MODg6P4+73+z29isYitYWbL/i8fJ7n+zzf5/N893xhhhlmeNhp2rVNAAR8fvEg9pfuteD1NTXi5LVO8lSNlII8Tly8Qmho8J5x94vubpP1nkLxfetlts52k++w09z6O6vtDgb8gWmz8a83KXbJojDVxXzZypH+W4TVBDWZs7gUGUKKjdE6EJqI3b6wVJgNRobcaexpOvmf7EwYqClNF+2tLRM3C44Ldmxbz7lgmJhRYsvqxfQlQUJTccupVM3KErIsi/pHl4gRASOKgqU/zLJMt7DbrCIzwyn8t333NKUDuHnkXTEQGqf/zE6Ksu2iobhQqJKB2g920xYdIj4W44fTV/m1q4cVs9yE4xIr5+bxxY5NdPf3cainlzZ/iFgsxm+RCIsLi3iuchF7N9TxfNH8uyYxSdfm6hIhXB6GwqME/MP4fN0MxVReyJ2NT9PIM5nY33sTTVFZs7SSmopcvj1+mZHbIcrSZb7p72W9I5MLqPhCA2wqK+eXzhvYDEZO9HqnfJpJRWiZU4HVlkzL+TZkAwzHBSaTCac5CRkdmqKwwi6zMCcLx0CI695BHNE4uR43iiZYkGLju1CQvmAYoUvi87Y2FJ1Ex+gwT3sKhNNp/4eNSQlcbv6ZVWkmXm54io7ubraWl6ApKs39AQYjEdKznAwrEBuJ0i7GGL3Sw9FbfZxqa+fsQICElqDO7kCHgqLGGYnckbyRYVS9nt6YgipgWc5csbagdCKRSVo21NaIlrOtKBpkpcvEFJXIaIxCsxlNLyGpcRT0XI2OYNZLrHNmc37sDsaYQt/YKEVWG1ajgWBqCpurF9D0YysXwkHqnRlEigvQS4LGn06y5ZmNnDhynKuBgCQBfNhQJb5s8dK05xU+3XmQU+0RzKpEQhPkzfdw6foNPNmZnP+jg3y3i05fkLgax2Qy4TGlkDvXjc5gxOEb5IDvNrOdDqySkXVzcjh8pYeYUDHq9cQkjb7RYUpsDl6tLae5tftvA3WPlIqMNCP7jl2UAHJkWeSl2FDNBjxuJ+f6/Ly3fgl7G0+j15nBnsxSKYlPOjqwWCy8/9abfL37M4ptMqcTUVwmCxZNwh8dQzEb6OrqmmS7al6RONN5TbqvT8Pr9Yr8/HypylMgTOMJLoRD2Ax6nAaJ5FQ7UTmZo8eacbvd//+LPrBvr9j07MZJ1epy2sUbjy0TizwekW5NFgCV7hyRJadNf4PKdNjFSy82iMOHGkW20yls1pQH0gWn5OBX+0WWK0OUzSsUG+rWipXLqyYO315RLnZ9/NG0JzPlmz3x+CoRVxKo0XEqhYZaVk5RcQmvvf3OtLXhvzBMNVixqAxjkp64olFdvZzaJ+un/eAZZpjhoeFPVazIuvE6A2YAAAAASUVORK5CYII=';
+  },
   'weapons.js': (exports, require) => {
   /**
    * DRPG — Weapon Definitions (pure data)
@@ -510,7 +522,15 @@ const modules = {
       baseHp: 130,
       baseDamage: 18,
       speed: 95,
-      xpValue: 60
+      xpValue: 60,
+      sprites: {
+        idle: 'boss.png',
+        walk1: 'boss_walk1.png',
+        walk2: 'boss_walk2.png',
+        atk1: 'boss_atk1.png',
+        atk2: 'boss_atk2.png',
+        corpse: 'boss_corpse.png'
+      }
     },
     goblin: {
       kind: 'goblin',
@@ -519,7 +539,15 @@ const modules = {
       baseHp: 35,
       baseDamage: 9,
       speed: 130,
-      xpValue: 18
+      xpValue: 18,
+      sprites: {
+        idle: 'goblin.png',
+        walk1: 'goblin_walk1.png',
+        walk2: 'goblin_walk2.png',
+        atk1: 'goblin_atk1.png',
+        atk2: 'goblin_atk2.png',
+        corpse: 'goblin_corpse.png'
+      }
     },
     skeleton: {
       kind: 'skeleton',
@@ -528,7 +556,15 @@ const modules = {
       baseHp: 48,
       baseDamage: 12,
       speed: 105,
-      xpValue: 22
+      xpValue: 22,
+      sprites: {
+        idle: 'skeleton.png',
+        walk1: 'skeleton_walk1.png',
+        walk2: 'skeleton_walk2.png',
+        atk1: 'skeleton_atk1.png',
+        atk2: 'skeleton_atk2.png',
+        corpse: 'skeleton_corpse.png'
+      }
     },
     archer: {
       kind: 'archer',
@@ -546,7 +582,8 @@ const modules = {
         walk1: 'archer_walk1.png',
         walk2: 'archer_walk2.png',
         atk1: 'archer_atk1.png',
-        atk2: 'archer_atk2.png'
+        atk2: 'archer_atk2.png',
+        corpse: 'archer_corpse.png'
       }
     },
     goblin_brute: {
@@ -795,54 +832,6 @@ const modules = {
       this.sprites.hero_walk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, -1));
       this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
       this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
-  
-      this.sprites.skeleton = this.loadPngSprite(require('skeleton.png').default);
-      this.sprites.skeleton_walk1 = this.loadPngSprite(require('skeleton_walk1.png').default);
-      this.sprites.skeleton_walk2 = this.loadPngSprite(require('skeleton_walk2.png').default);
-      this.sprites.skeleton_atk1 = this.loadPngSprite(require('skeleton_atk1.png').default);
-      this.sprites.skeleton_atk2 = this.loadPngSprite(require('skeleton_atk2.png').default);
-  
-      this.sprites.goblin = this.loadPngSprite(require('goblin.png').default);
-      this.sprites.goblin_walk1 = this.loadPngSprite(require('goblin_walk1.png').default);
-      this.sprites.goblin_walk2 = this.loadPngSprite(require('goblin_walk2.png').default);
-      this.sprites.goblin_atk1 = this.loadPngSprite(require('goblin_atk1.png').default);
-      this.sprites.goblin_atk2 = this.loadPngSprite(require('goblin_atk2.png').default);
-  
-      const drawBossBase = (ctx, stride) => {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-        ctx.fillRect(5, 5, 22, 22);
-        // Broad dark-red armor shoulders from above
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(6, 4, 14, 24);
-        // Demon head + horns from above
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(11, 8, 13, 16);
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(13, 4, 5, 4);
-        ctx.fillRect(13, 24, 5, 4);
-        ctx.fillRect(21, 11, 3, 3);
-        ctx.fillRect(21, 18, 3, 3);
-        // Heavy axe
-        ctx.fillStyle = '#e2e8f0';
-        if (stride === 10) {
-          ctx.fillRect(20, 3, 9, 6);
-        } else if (stride === 11) {
-          ctx.fillRect(23, 13, 9, 6);
-        } else {
-          ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 23, 9, 5);
-        }
-      };
-      // Procedural boss (commented out for reference):
-      // this.sprites.boss = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 0));
-      // this.sprites.boss_walk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 1));
-      // this.sprites.boss_walk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, -1));
-      // this.sprites.boss_atk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 10));
-      // this.sprites.boss_atk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 11));
-      this.sprites.boss = this.loadPngSprite(require('boss.png').default);
-      this.sprites.boss_walk1 = this.loadPngSprite(require('boss_walk1.png').default);
-      this.sprites.boss_walk2 = this.loadPngSprite(require('boss_walk2.png').default);
-      this.sprites.boss_atk1 = this.loadPngSprite(require('boss_atk1.png').default);
-      this.sprites.boss_atk2 = this.loadPngSprite(require('boss_atk2.png').default);
   
       this.sprites.potion = this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';
@@ -3995,7 +3984,7 @@ const modules = {
     }
   
     loadEnemySpritesFromFiles(config) {
-      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2'];
+      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2', 'corpse'];
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const src = config.sprites[key] || config.sprites.idle;
@@ -4010,7 +3999,7 @@ const modules = {
     }
   
     aliasEnemySpritesFromBase(config) {
-      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2'];
+      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2', '_corpse'];
       for (let i = 0; i < keys.length; i++) {
         const suffix = keys[i];
         const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
@@ -5997,13 +5986,11 @@ const modules = {
       // Fallen enemy corpses
       for (let i = 0; i < this.corpses.length; i++) {
         const c = this.corpses[i];
-        ctx.save();
-        ctx.globalAlpha = 0.25;
-        const cSprite = (c.kind === 'archer') ? 'archer' : c.kind;
+        const cfg = ENEMY_TYPES[c.kind];
+        const base = cfg?.spriteBase || c.kind;
         const size = (c.kind === 'boss') ? 48 : 34;
-        const filter = ENEMY_TYPES[c.kind]?.spriteFilter || null;
-        this.drawSprite(cSprite, c.x, c.y, size, c.facingAngle + Math.PI * 0.5, false, false, filter);
-        ctx.restore();
+        const filter = cfg?.spriteFilter || null;
+        this.drawSprite(`${base}_corpse`, c.x, c.y, size, 1, false, false, filter);
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)
