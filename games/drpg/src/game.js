@@ -675,6 +675,7 @@ class DRPGGame {
         x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
         damage: e.damage, speed: e.speed, xpValue: e.xpValue
       })),
+      corpses: this.corpses,
       loot: this.loot.map((l) => ({
         x: l.x, y: l.y, kind: l.kind, amount: l.amount,
         equipment: l.equipment || null
@@ -741,6 +742,7 @@ class DRPGGame {
       e.maxHp = ed.maxHp;
       return e;
     });
+    this.corpses = state.corpses || [];
     this.loot = (state.loot || []).map((ld) => this.jsonToLootItem(ld));
     this.projectiles = [];
     this.floatingTexts = [];

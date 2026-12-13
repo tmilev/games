@@ -796,74 +796,12 @@ const modules = {
       this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
       this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
   
-      // 32x32 pure top-down GTA-style monsters (viewed from above, facing +X / right)
-      const drawSkeletonBase = (ctx, stride) => {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.fillRect(7, 7, 18, 18);
-        // Bony shoulders from above
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(9, 6, 10, 20);
-        // Skull from above
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(12, 9, 11, 14);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(20, 11, 3, 3);
-        ctx.fillRect(20, 18, 3, 3);
-        // Bony arms reaching forward or swinging
-        ctx.fillStyle = '#e2e8f0';
-        if (stride === 10) {
-          ctx.fillRect(19, 3, 10, 4);
-          ctx.fillRect(18, 22, 7, 3);
-        } else if (stride === 11) {
-          ctx.fillRect(18, 6, 7, 3);
-          ctx.fillRect(19, 25, 10, 4);
-        } else {
-          ctx.fillRect(19 + (stride > 0 ? 2 : -1), 5, 8, 3);
-          ctx.fillRect(19 + (stride < 0 ? 2 : -1), 24, 8, 3);
-        }
-      };
-      // Procedural skeleton (commented out for reference):
-      // this.sprites.skeleton = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 0));
-      // this.sprites.skeleton_walk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 1));
-      // this.sprites.skeleton_walk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, -1));
-      // this.sprites.skeleton_atk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 10));
-      // this.sprites.skeleton_atk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 11));
       this.sprites.skeleton = this.loadPngSprite(require('skeleton.png').default);
       this.sprites.skeleton_walk1 = this.loadPngSprite(require('skeleton_walk1.png').default);
       this.sprites.skeleton_walk2 = this.loadPngSprite(require('skeleton_walk2.png').default);
       this.sprites.skeleton_atk1 = this.loadPngSprite(require('skeleton_atk1.png').default);
       this.sprites.skeleton_atk2 = this.loadPngSprite(require('skeleton_atk2.png').default);
   
-      const drawGoblinBase = (ctx, stride) => {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.fillRect(7, 7, 18, 18);
-        // Leather shoulders from above
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(8, 7, 11, 18);
-        // Green head + pointed ears from above
-        ctx.fillStyle = '#16a34a';
-        ctx.fillRect(12, 9, 11, 14);
-        ctx.fillRect(13, 4, 4, 5);
-        ctx.fillRect(13, 23, 4, 5);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(20, 11, 3, 2);
-        ctx.fillRect(20, 19, 3, 2);
-        // Dagger pointing forward or slashing
-        ctx.fillStyle = '#cbd5e1';
-        if (stride === 10) {
-          ctx.fillRect(21, 5, 8, 4);
-        } else if (stride === 11) {
-          ctx.fillRect(23, 14, 9, 3);
-        } else {
-          ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 22, 8, 3);
-        }
-      };
-      // Procedural goblin (commented out for reference):
-      // this.sprites.goblin = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 0));
-      // this.sprites.goblin_walk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 1));
-      // this.sprites.goblin_walk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, -1));
-      // this.sprites.goblin_atk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 10));
-      // this.sprites.goblin_atk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 11));
       this.sprites.goblin = this.loadPngSprite(require('goblin.png').default);
       this.sprites.goblin_walk1 = this.loadPngSprite(require('goblin_walk1.png').default);
       this.sprites.goblin_walk2 = this.loadPngSprite(require('goblin_walk2.png').default);
@@ -4368,6 +4306,7 @@ const modules = {
           x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
           damage: e.damage, speed: e.speed, xpValue: e.xpValue
         })),
+        corpses: this.corpses,
         loot: this.loot.map((l) => ({
           x: l.x, y: l.y, kind: l.kind, amount: l.amount,
           equipment: l.equipment || null
@@ -4434,6 +4373,7 @@ const modules = {
         e.maxHp = ed.maxHp;
         return e;
       });
+      this.corpses = state.corpses || [];
       this.loot = (state.loot || []).map((ld) => this.jsonToLootItem(ld));
       this.projectiles = [];
       this.floatingTexts = [];
