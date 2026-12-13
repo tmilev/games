@@ -4,7 +4,7 @@ TEST_DIRS = server cpp/json cpp/database games/drpg
 all:
 	@for dir in $(SUBDIRS); do $(MAKE) -C $$dir; done
 
-test:
+test: all
 	@for dir in $(TEST_DIRS); do $(MAKE) -C $$dir test || exit 1; done
 
 clean:

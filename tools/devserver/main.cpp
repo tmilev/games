@@ -320,7 +320,7 @@ class Deployer {
   }
 
   bool verifyRequiredKeys(const json::JsonElement& remoteJson) const {
-    const std::vector<std::string> requiredKeys = {
+    static const char* const requiredKeys[] = {
       "host",
       "mailgunApiKey",
       "googleClientId",
@@ -328,8 +328,7 @@ class Deployer {
       "certificateFile",
       "privateKeyFile"
     };
-    for (size_t i = 0; i < requiredKeys.size(); ++i) {
-      const std::string& key = requiredKeys[i];
+    for (const char* key : requiredKeys) {
       if (!remoteJson.contains(key) || !remoteJson[key].isString() ||
           remoteJson[key].asString().empty()) {
         std::cerr << "[devserver] Missing required secret '" << key
