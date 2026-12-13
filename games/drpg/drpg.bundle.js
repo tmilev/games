@@ -3045,6 +3045,7 @@ const modules = {
      * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
      */
     constructor(options = {}) {
+      this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
       this.onMessage = options.onMessage || null;
       this.socket = null;
       this.role = null;
@@ -3057,7 +3058,7 @@ const modules = {
     /**
      * Binds DOM elements and checks URL parameters for `?join=<code>`.
      */
-    init() {
+    initialize() {
       this.cacheElements();
       if (!this.els.overlay) {
         return;
@@ -3426,7 +3427,10 @@ const modules = {
     }
   }
   
+  
+  const multiplayer = new MultiplayerClient();
   exports.MultiplayerClient = MultiplayerClient;
+  exports.multiplayer = multiplayer;
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
@@ -3445,7 +3449,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
-  const { MultiplayerClient } = require('multiplayer.js');
+  const { multiplayer } = require('multiplayer.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -3571,6 +3575,15 @@ const modules = {
     }
   
     initialize() {
+      this.initializeUiAndAudio();
+      this.initializeMultiplayer();
+      if (!multiplayer.isJoiningOnline) {
+        this.initializeGameState();
+        this.startMainLoop();
+      }
+    }
+  
+    initializeUiAndAudio() {
       if (!this.canvas) {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
@@ -3603,20 +3616,30 @@ const modules = {
       this.bindUI();
       inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
       inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
-      const isJoiningOnline = new URLSearchParams(window.location.search).has('join');
-      if (isJoiningOnline || !this.loadGame()) {
+    }
+  
+    initializeMultiplayer() {
+      multiplayer.initialize();
+    }
+  
+    initializeGameState() {
+      if (!this.loadGame()) {
         this.startNewRun();
       }
+    }
+  
+    startMainLoop() {
       this.resize();
-      if (!this.isLoopRunning) {
-        this.isLoopRunning = true;
-        window.addEventListener('resize', () => {
-          this.resize();
-        });
-        requestAnimationFrame((ts) => {
-          this.loop(ts);
-        });
+      if (this.isLoopRunning) {
+        return;
       }
+      this.isLoopRunning = true;
+      window.addEventListener('resize', () => {
+        this.resize();
+      });
+      requestAnimationFrame((ts) => {
+        this.loop(ts);
+      });
     }
   
     resize() {
@@ -5756,13 +5779,9 @@ const modules = {
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
       game.initialize();
-      game.multiplayer = new MultiplayerClient();
-      game.multiplayer.init();
     });
   } else {
     game.initialize();
-    game.multiplayer = new MultiplayerClient();
-    game.multiplayer.init();
   }
   exports.Profiler = Profiler;
   exports.game = game;

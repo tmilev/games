@@ -14,7 +14,7 @@ import { HERO_QUOTES } from './data/hero_quotes.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
-import { MultiplayerClient } from './multiplayer.js';
+import { multiplayer } from './multiplayer.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -140,6 +140,15 @@ class DRPGGame {
   }
 
   initialize() {
+    this.initializeUiAndAudio();
+    this.initializeMultiplayer();
+    if (!multiplayer.isJoiningOnline) {
+      this.initializeGameState();
+      this.startMainLoop();
+    }
+  }
+
+  initializeUiAndAudio() {
     if (!this.canvas) {
       this.canvas = document.getElementById('gameCanvas');
       this.ctx = this.canvas.getContext('2d');
@@ -172,20 +181,30 @@ class DRPGGame {
     this.bindUI();
     inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
     inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
-    const isJoiningOnline = new URLSearchParams(window.location.search).has('join');
-    if (isJoiningOnline || !this.loadGame()) {
+  }
+
+  initializeMultiplayer() {
+    multiplayer.initialize();
+  }
+
+  initializeGameState() {
+    if (!this.loadGame()) {
       this.startNewRun();
     }
+  }
+
+  startMainLoop() {
     this.resize();
-    if (!this.isLoopRunning) {
-      this.isLoopRunning = true;
-      window.addEventListener('resize', () => {
-        this.resize();
-      });
-      requestAnimationFrame((ts) => {
-        this.loop(ts);
-      });
+    if (this.isLoopRunning) {
+      return;
     }
+    this.isLoopRunning = true;
+    window.addEventListener('resize', () => {
+      this.resize();
+    });
+    requestAnimationFrame((ts) => {
+      this.loop(ts);
+    });
   }
 
   resize() {
@@ -2325,11 +2344,7 @@ export const game = new DRPGGame();
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {
     game.initialize();
-    game.multiplayer = new MultiplayerClient();
-    game.multiplayer.init();
   });
 } else {
   game.initialize();
-  game.multiplayer = new MultiplayerClient();
-  game.multiplayer.init();
 }

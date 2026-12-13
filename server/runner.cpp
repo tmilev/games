@@ -61,7 +61,12 @@ int runServeProcess(
   auto startupMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                      std::chrono::steady_clock::now() - startTime
                    ).count();
-  std::cout << "Server initialized in " << startupMs << " ms" << std::endl;
+  std::time_t now = std::time(nullptr);
+  std::tm localTime{};
+  localtime_r(&now, &localTime);
+  char timeBuf[32];
+  std::strftime(timeBuf, sizeof(timeBuf), "%m-%d %H:%M:%S", &localTime);
+  std::cout << "[" << timeBuf << "] Server initialized in " << startupMs << " ms" << std::endl;
   server.run();
   g_server = nullptr;
   return 0;

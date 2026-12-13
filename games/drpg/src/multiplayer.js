@@ -10,6 +10,7 @@ export class MultiplayerClient {
    * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
    */
   constructor(options = {}) {
+    this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
     this.onMessage = options.onMessage || null;
     this.socket = null;
     this.role = null;
@@ -22,7 +23,7 @@ export class MultiplayerClient {
   /**
    * Binds DOM elements and checks URL parameters for `?join=<code>`.
    */
-  init() {
+  initialize() {
     this.cacheElements();
     if (!this.els.overlay) {
       return;
@@ -391,3 +392,5 @@ export class MultiplayerClient {
   }
 }
 
+
+export const multiplayer = new MultiplayerClient();
