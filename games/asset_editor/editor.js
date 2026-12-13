@@ -333,6 +333,9 @@ class AssetEditor {
     if (this.undoStack.length === 0) {
       return;
     }
+    this.lassoSelection = null;
+    this.lassoPoints = [];
+    this.isDraggingLasso = false;
     this.redoStack.push(this.captureSnapshot());
     this.restoreSnapshot(this.undoStack.pop());
   }
@@ -341,6 +344,9 @@ class AssetEditor {
     if (this.redoStack.length === 0) {
       return;
     }
+    this.lassoSelection = null;
+    this.lassoPoints = [];
+    this.isDraggingLasso = false;
     this.undoStack.push(this.captureSnapshot());
     this.restoreSnapshot(this.redoStack.pop());
   }
