@@ -2323,7 +2323,11 @@ export const game = new DRPGGame();
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {
     game.initialize();
+    game.multiplayer = new MultiplayerClient();
+    game.multiplayer.init();
   });
 } else {
   game.initialize();
+  game.multiplayer = new MultiplayerClient();
+  game.multiplayer.init();
 }

@@ -647,3 +647,55 @@ html, body {
   min-width: 0;
   flex: 1;
 }
+
+/* Multiplayer Modal */
+.mp-card {
+  max-width: 420px;
+}
+
+.mp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-desc {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.92rem;
+}
+
+.mp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  font-family: monospace;
+  font-size: 0.95rem;
+}
+
+.mp-active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-status {
+  margin: 12px 0 0;
+  min-height: 1.2em;
+  font-size: 0.88rem;
+  color: #93c5fd;
+}
+
+.mp-status.error {
+  color: #fca5a5;
+}

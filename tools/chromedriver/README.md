@@ -17,16 +17,25 @@ chromedriver_cli [OPTIONS]
 | Option | Shorthand | Argument | Description | Default |
 | :--- | :--- | :--- | :--- | :--- |
 | `--help` | `-h` | None | Print this documentation manual | N/A |
+| `--help` | `-h` | None | Print usage help and exit | N/A |
 | `--list` | | None | List all open browser targets/tabs and exit | N/A |
 | `--port` | | `<port>` | DevTools remote debugging port | `9222` |
 | `--host` | | `<host>` | DevTools remote debugging host address | `127.0.0.1` |
-| `--navigate` | | `<url>` | Navigate the active tab to the specified URL | N/A |
+| `--navigate` | `--url` | `<url>` | Navigate the active tab to the specified URL | N/A |
+| `--new-tab` | | `[url]` | Open a new tab (optional URL) | `about:blank` |
+| `--close-tab` | | `<id>` | Close the tab with the given target ID | N/A |
+| `--close-created-tab` | | None | Close the tab created by `--new-tab` when done | `false` |
+| `--foreground` | | None | Open `--new-tab` in the foreground instead of background | `false` |
+| `--tab` | | `<index>` | Target tab by 0-based index | `0` |
+| `--tab-id` | | `<id>` | Target tab by its CDP target ID | N/A |
 | `--click` | | `<selector>` | Click element matching CSS selector (with pointer/mouse event cascade) | N/A |
-| `--double-click` | `--dblclick` | `<selector>` | Double-click element matching CSS selector (with 2x event cascade & dblclick) | N/A |
+| `--dblclick` | | `<selector>` | Double-click element matching CSS selector (with 2x event cascade & dblclick) | N/A |
 | `--drag` | | `<source> <target>` | Drag `<source>` element onto `<target>` element (4.0s visual trail) | N/A |
 | `--eval` | | `<js>` | Evaluate a JavaScript expression on the active page and print result | N/A |
+| `--await` | `--await-promise` | None | Await promise result in `--eval` | `false` |
 | `--filename` | `-f`, `--file` | `<name>` | Capture screenshot into `tools/screenshots/<name>.png` | N/A |
-| `--screenshot`| | `<path>` | Capture screenshot to an explicit file path | N/A |
+| `--screenshot` | | `<path>` | Capture screenshot to an explicit file path | N/A |
+| `--console` | `--logs`, `--console-logs` | None | Collect and print console logs and exceptions from the active tab | N/A |
 
 ---
 

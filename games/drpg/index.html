@@ -30,6 +30,7 @@
         <button id="saveBtn" class="hud-btn" type="button">💾 Save</button>
         <button id="newRunBtn" class="hud-btn" type="button">⚔️ New</button>
         <button id="helpBtn" class="hud-btn" type="button">❓ Help</button>
+        <button id="multiplayerBtn" class="hud-btn" type="button">🌐 Online</button>
         <a id="backHomeLink" href="../index.html" class="back-link">🚪 Save &amp; Close</a>
       </div>
     </div>
@@ -124,6 +125,50 @@
         </ul>
         </div>
         <pre id="helpTabFormula" class="help-formula hidden"></pre>
+      </div>
+    </div>
+
+    <!-- Multiplayer Overlay -->
+    <div id="multiplayerOverlay" class="overlay hidden">
+      <div class="overlay-card help-card mp-card">
+        <div class="inventory-header">
+          <div class="help-tabs">
+            <button id="mpOpenTabBtn" class="hud-btn active" type="button">Open Game</button>
+            <button id="mpJoinTabBtn" class="hud-btn" type="button">Join Game</button>
+          </div>
+          <button id="closeMultiplayerBtn" class="hud-btn" type="button" title="Close">✕</button>
+        </div>
+        <div id="mpTabOpen" class="mp-section">
+          <p class="mp-desc">Open your current game for other players to join.</p>
+          <div id="mpHostSetupPanel" class="mp-row">
+            <input id="mpHostCodeInput" class="mp-input" type="text" maxlength="24" placeholder="Session code" />
+            <button id="mpStartHostBtn" class="hud-btn primary" type="button">Open Game</button>
+          </div>
+          <div id="mpHostActivePanel" class="mp-active hidden">
+            <div class="mp-row">
+              <span>Code: <strong id="mpHostCodeDisplay"></strong></span>
+              <button id="mpCopyLinkBtn" class="hud-btn" type="button">📋 Copy Invite Link</button>
+            </div>
+            <div class="mp-row">
+              <span id="mpGuestCount">Guests connected: 0</span>
+              <button id="mpDisconnectBtn" class="hud-btn" type="button">Close Multiplayer</button>
+            </div>
+          </div>
+        </div>
+        <div id="mpTabJoin" class="mp-section hidden">
+          <p class="mp-desc">Enter a session code to join an online game.</p>
+          <div id="mpJoinSetupPanel" class="mp-row">
+            <input id="mpJoinCodeInput" class="mp-input" type="text" maxlength="24" placeholder="Enter session code" />
+            <button id="mpJoinBtn" class="hud-btn primary" type="button">Join Game</button>
+          </div>
+          <div id="mpGuestActivePanel" class="mp-active hidden">
+            <div class="mp-row">
+              <span>Joined: <strong id="mpGuestCodeDisplay"></strong></span>
+              <button id="mpLeaveBtn" class="hud-btn" type="button">Leave Game</button>
+            </div>
+          </div>
+        </div>
+        <p id="mpStatusText" class="mp-status" aria-live="polite"></p>
       </div>
     </div>
 

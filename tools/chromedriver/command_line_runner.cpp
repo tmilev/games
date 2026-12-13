@@ -95,13 +95,26 @@ CommandLineRunner::CommandLineRunner(const CommandLineArguments& args)
 
 bool CommandLineRunner::validateWorkingDirectory() const {
   std::filesystem::path cwd = std::filesystem::current_path();
-  if (cwd.filename() != "screenshots" || cwd.parent_path().filename() != "tools") {
-    std::cerr << "[-] Error: chromedriver_cli must be run from the tools/screenshots directory\n"
-              << "    Current directory: " << cwd.string() << "\n"
-              << "    Please run: cd tools/screenshots && ../chromedriver/bin/chromedriver_cli ...\n";
-    return false;
+  if (cwd.filename() == "screenshots" && cwd.parent_path().filename() == "tools") {
+    return true;
   }
-  return true;
+  const std::filesystem::path candidates[] = {
+    cwd / "screenshots",
+    cwd / "tools" / "screenshots",
+    cwd / "games" / "tools" / "screenshots"
+  };
+  for (const auto& candidate : candidates) {
+    if (candidate.filename() == "screenshots" &&
+        candidate.parent_path().filename() == "tools" &&
+        std::filesystem::is_directory(candidate)) {
+      std::filesystem::current_path(candidate);
+      return true;
+    }
+  }
+  std::cerr << "[-] Error: chromedriver_cli must be run from tools/screenshots or a parent directory\n"
+            << "    Current directory: " << cwd.string() << "\n"
+            << "    Please run: cd tools/screenshots && ../chromedriver/bin/chromedriver_cli ...\n";
+  return false;
 }
 
 std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const {
@@ -289,6 +302,8 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.port = std::atoi(argv[++i]);
     } else if (arg == "--screenshot" && i + 1 < argc) {
       args.screenshotPath = argv[++i];
+    } else if ((arg == "--filename" || arg == "-f" || arg == "--file") && i + 1 < argc) {
+      args.screenshotFilename = argv[++i];
     } else if (arg == "--eval" && i + 1 < argc) {
       args.evalExpression = argv[++i];
     } else if (arg == "--await" || arg == "--await-promise") {
@@ -318,15 +333,12 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.tabIndex = std::atoi(argv[++i]);
     } else if (arg == "--tab-id" && i + 1 < argc) {
       args.tabId = argv[++i];
-    } else if (arg == "--console" || arg == "--logs") {
+    } else if (arg == "--console" || arg == "--logs" || arg == "--console-logs") {
       args.showConsole = true;
-    } else if (arg[0] != '-' && args.screenshotPath.empty() && args.screenshotFilename.empty()) {
-      // Positional argument shorthand for screenshot path
-      args.screenshotPath = arg;
-      if (args.screenshotPath.length() < 4 ||
-          args.screenshotPath.substr(args.screenshotPath.length() - 4) != ".png") {
-        args.screenshotPath += ".png";
-      }
+    } else {
+      std::cerr << "[-] Error: Unrecognized argument: " << arg << "\n";
+      args.showHelp = true;
+      return args;
     }
   }
 

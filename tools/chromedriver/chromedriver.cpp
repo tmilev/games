@@ -193,7 +193,8 @@ bool ChromeDriver::connect(const std::string& wsUrlOrPath) {
     return false;
   }
 
-  this->socketFd_ = this->connectTcpSocket(0);
+  constexpr int kWebSocketTimeoutSeconds = 3;
+  this->socketFd_ = this->connectTcpSocket(kWebSocketTimeoutSeconds);
   if (this->socketFd_ < 0) {
     return false;
   }

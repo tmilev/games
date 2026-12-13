@@ -52,10 +52,14 @@ void testParseCommandLineArguments() {
   assert(args1.navigateUrl == "https://milevi.org");
   assert(args1.showConsole);
 
-  const char* argv2[] = {"chromedriver_cli", "--navigate", "https://example.org", "screenshot"};
-  CommandLineArguments args2 = parseCommandLineArguments(4, const_cast<char**>(argv2));
+  const char* argv2[] = {"chromedriver_cli", "--navigate", "https://example.org", "-f", "shot"};
+  CommandLineArguments args2 = parseCommandLineArguments(5, const_cast<char**>(argv2));
   assert(args2.navigateUrl == "https://example.org");
-  assert(args2.screenshotPath == "screenshot.png");
+  assert(args2.screenshotFilename == "shot");
+
+  const char* argv3[] = {"chromedriver_cli", "--unknown-flag"};
+  CommandLineArguments args3 = parseCommandLineArguments(2, const_cast<char**>(argv3));
+  assert(args3.showHelp);
 }
 
 }  // namespace
