@@ -15,6 +15,9 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
+import { GameState } from './game_state.js';
+import { GameEngine } from './engine.js';
+import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -78,8 +81,12 @@ export class Profiler {
 class DRPGGame {
   constructor() {
     this.profiler = new Profiler();
-    /** @type {DungeonMap|null} */
-    this.map = null;
+    /** @type {GameState} */
+    this.state = new GameState();
+    /** @type {GameEngine} */
+    this.engine = new GameEngine(this.state, this);
+    /** @type {Renderer} */
+    this.renderer = new Renderer(this.state, this);
     /** @type {HTMLCanvasElement|null} */
     this.canvas = null;
     /** @type {CanvasRenderingContext2D|null} */
@@ -91,8 +98,6 @@ class DRPGGame {
     /** @type {SpriteCache|null} */
     this.sprites = null;
 
-    /** @type {number} */
-    this.floor = 0;
     /** @type {number} */
     this.returnFloor = 1;
     /** @type {number} */
@@ -107,8 +112,6 @@ class DRPGGame {
     this.stuckFrames = 0;
     /** @type {{x: number, y: number}} */
     this.camera = { x: 0, y: 0 };
-    /** @type {boolean} */
-    this.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
@@ -120,37 +123,43 @@ class DRPGGame {
     this.isLoopRunning = false;
 
     /** @type {Array<Object>} */
-    this.enemies = [];
-    this.corpses = [];
-    /** @type {Array<Object>} */
-    this.projectiles = [];
-    /** @type {Array<Object>} */
-    this.loot = [];
-    /** @type {Array<Object>} */
     this.floatingTexts = [];
     /** @type {Array<Object>} */
     this.novaEffects = [];
     /** @type {Record<string, HTMLImageElement>} */
     this.iconImages = {};
-    /** @type {PseudoRandomGenerator} */
-    this.lootRng = new PseudoRandomGenerator();
     /** @type {number} */
     this.lastSaveTime = 0;
     /** @type {Map<Object, number>} */
     this.lastQuoteTimes = new Map();
     /** @type {Map<Object, { x: number, y: number }>} */
     this.lastQuotePositions = new Map();
-    /** @type {Map<string, Player>} */
-    this.players = new Map();
-    /** @type {Map<number, { map: DungeonMap, enemies: Array<Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
-    this.floorStates = new Map();
-    /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
-    this.corpses = [];
     /** @type {string} */
     this.localPlayerId = this.generatePlayerId();
     /** @type {User} */
     this.user = new User();
   }
+
+  get floor() { return this.state.floor; }
+  set floor(v) { this.state.floor = v; }
+  get isGameOver() { return this.state.isGameOver; }
+  set isGameOver(v) { this.state.isGameOver = v; }
+  get map() { return this.state.map; }
+  set map(v) { this.state.map = v; }
+  get players() { return this.state.players; }
+  set players(v) { this.state.players = v; }
+  get enemies() { return this.state.enemies; }
+  set enemies(v) { this.state.enemies = v; }
+  get corpses() { return this.state.corpses; }
+  set corpses(v) { this.state.corpses = v; }
+  get loot() { return this.state.loot; }
+  set loot(v) { this.state.loot = v; }
+  get projectiles() { return this.state.projectiles; }
+  set projectiles(v) { this.state.projectiles = v; }
+  get lootRng() { return this.state.lootRng; }
+  set lootRng(v) { this.state.lootRng = v; }
+  get floorStates() { return this.state.floorStates; }
+  set floorStates(v) { this.state.floorStates = v; }
 
   /**
    * @return {string}
@@ -1352,6 +1361,10 @@ class DRPGGame {
   }
 
   update(dt) {
+    this.engine.update(dt);
+  }
+
+  updateSimulation(dt) {
     const p = this.player;
     p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
     if (p.attackCooldown > 0) {
@@ -2340,6 +2353,10 @@ class DRPGGame {
   }
 
   render() {
+    this.renderer.render();
+  }
+
+  renderFrame() {
     const ctx = this.ctx;
     ctx.fillStyle = '#07090e';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);

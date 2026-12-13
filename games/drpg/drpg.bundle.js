@@ -3617,6 +3617,93 @@ const modules = {
   exports.MultiplayerClient = MultiplayerClient;
   exports.multiplayer = multiplayer;
   },
+  'game_state.js': (exports, require) => {
+  /**
+   * DRPG — Pure Game State (decoupled from rendering and DOM)
+   */
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  
+  class GameState {
+    constructor() {
+      /** @type {number} */
+      this.floor = 0;
+      /** @type {boolean} */
+      this.isGameOver = false;
+      /** @type {import('./map.js').DungeonMap | null} */
+      this.map = null;
+      /** @type {Map<string, import('./entities.js').Player>} */
+      this.players = new Map();
+      /** @type {Array<import('./entities.js').Enemy>} */
+      this.enemies = [];
+      /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
+      this.corpses = [];
+      /** @type {Array<import('./loot_item.js').LootItem>} */
+      this.loot = [];
+      /** @type {Array<Object>} */
+      this.projectiles = [];
+      /** @type {PseudoRandomGenerator} */
+      this.lootRng = new PseudoRandomGenerator();
+      /** @type {Map<number, { map: import('./map.js').DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<import('./loot_item.js').LootItem> }>} */
+      this.floorStates = new Map();
+    }
+  
+    clearTransient() {
+      this.projectiles = [];
+    }
+  }
+  exports.GameState = GameState;
+  },
+  'engine.js': (exports, require) => {
+  /**
+   * DRPG — GameEngine (headless simulation & update loop operating on GameState)
+   */
+  class GameEngine {
+    /**
+     * @param {import('./game_state.js').GameState} state
+     * @param {Object} game
+     */
+    constructor(state, game) {
+      /** @type {import('./game_state.js').GameState} */
+      this.state = state;
+      /** @type {Object} */
+      this.game = game;
+    }
+  
+    /**
+     * Advance the game simulation by dt seconds.
+     * @param {number} dt
+     */
+    update(dt) {
+      this.game.updateSimulation(dt);
+    }
+  }
+  exports.GameEngine = GameEngine;
+  },
+  'renderer.js': (exports, require) => {
+  /**
+   * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
+   */
+  class Renderer {
+    /**
+     * @param {import('./game_state.js').GameState} state
+     * @param {Object} game
+     */
+    constructor(state, game) {
+      /** @type {import('./game_state.js').GameState} */
+      this.state = state;
+      /** @type {Object} */
+      this.game = game;
+    }
+  
+    /**
+     * Render the current GameState to the canvas.
+     */
+    render() {
+      this.game.renderFrame();
+    }
+  }
+  exports.Renderer = Renderer;
+  },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
@@ -3635,6 +3722,9 @@ const modules = {
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayer } = require('multiplayer.js');
+  const { GameState } = require('game_state.js');
+  const { GameEngine } = require('engine.js');
+  const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -3698,8 +3788,12 @@ const modules = {
   class DRPGGame {
     constructor() {
       this.profiler = new Profiler();
-      /** @type {DungeonMap|null} */
-      this.map = null;
+      /** @type {GameState} */
+      this.state = new GameState();
+      /** @type {GameEngine} */
+      this.engine = new GameEngine(this.state, this);
+      /** @type {Renderer} */
+      this.renderer = new Renderer(this.state, this);
       /** @type {HTMLCanvasElement|null} */
       this.canvas = null;
       /** @type {CanvasRenderingContext2D|null} */
@@ -3711,8 +3805,6 @@ const modules = {
       /** @type {SpriteCache|null} */
       this.sprites = null;
   
-      /** @type {number} */
-      this.floor = 0;
       /** @type {number} */
       this.returnFloor = 1;
       /** @type {number} */
@@ -3727,8 +3819,6 @@ const modules = {
       this.stuckFrames = 0;
       /** @type {{x: number, y: number}} */
       this.camera = { x: 0, y: 0 };
-      /** @type {boolean} */
-      this.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
@@ -3740,37 +3830,43 @@ const modules = {
       this.isLoopRunning = false;
   
       /** @type {Array<Object>} */
-      this.enemies = [];
-      this.corpses = [];
-      /** @type {Array<Object>} */
-      this.projectiles = [];
-      /** @type {Array<Object>} */
-      this.loot = [];
-      /** @type {Array<Object>} */
       this.floatingTexts = [];
       /** @type {Array<Object>} */
       this.novaEffects = [];
       /** @type {Record<string, HTMLImageElement>} */
       this.iconImages = {};
-      /** @type {PseudoRandomGenerator} */
-      this.lootRng = new PseudoRandomGenerator();
       /** @type {number} */
       this.lastSaveTime = 0;
       /** @type {Map<Object, number>} */
       this.lastQuoteTimes = new Map();
       /** @type {Map<Object, { x: number, y: number }>} */
       this.lastQuotePositions = new Map();
-      /** @type {Map<string, Player>} */
-      this.players = new Map();
-      /** @type {Map<number, { map: DungeonMap, enemies: Array<Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
-      this.floorStates = new Map();
-      /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
-      this.corpses = [];
       /** @type {string} */
       this.localPlayerId = this.generatePlayerId();
       /** @type {User} */
       this.user = new User();
     }
+  
+    get floor() { return this.state.floor; }
+    set floor(v) { this.state.floor = v; }
+    get isGameOver() { return this.state.isGameOver; }
+    set isGameOver(v) { this.state.isGameOver = v; }
+    get map() { return this.state.map; }
+    set map(v) { this.state.map = v; }
+    get players() { return this.state.players; }
+    set players(v) { this.state.players = v; }
+    get enemies() { return this.state.enemies; }
+    set enemies(v) { this.state.enemies = v; }
+    get corpses() { return this.state.corpses; }
+    set corpses(v) { this.state.corpses = v; }
+    get loot() { return this.state.loot; }
+    set loot(v) { this.state.loot = v; }
+    get projectiles() { return this.state.projectiles; }
+    set projectiles(v) { this.state.projectiles = v; }
+    get lootRng() { return this.state.lootRng; }
+    set lootRng(v) { this.state.lootRng = v; }
+    get floorStates() { return this.state.floorStates; }
+    set floorStates(v) { this.state.floorStates = v; }
   
     /**
      * @return {string}
@@ -4972,6 +5068,10 @@ const modules = {
     }
   
     update(dt) {
+      this.engine.update(dt);
+    }
+  
+    updateSimulation(dt) {
       const p = this.player;
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
       if (p.attackCooldown > 0) {
@@ -5960,6 +6060,10 @@ const modules = {
     }
   
     render() {
+      this.renderer.render();
+    }
+  
+    renderFrame() {
       const ctx = this.ctx;
       ctx.fillStyle = '#07090e';
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
