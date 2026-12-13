@@ -88,5 +88,5 @@ else
     --user-data-dir="${PROFILE_DIR}" \
     --no-first-run \
     --no-default-browser-check \
-    "${TARGET_URL}"
+    "${TARGET_URL}" >/dev/null 2>&1
 fi
