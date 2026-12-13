@@ -15,6 +15,7 @@ OBJS = $(patsubst %.cpp, $(BIN_DIR)/%.o, $(SRCS)) \
        $(BIN_DIR)/file_utilities.o \
        $(BIN_DIR)/https_client.o \
        $(BIN_DIR)/http_headers.o \
+       $(BIN_DIR)/signals.o \
        $(BIN_DIR)/acme.o \
        $(BIN_DIR)/base64.o \
        $(BIN_DIR)/websocket.o \
@@ -52,6 +53,9 @@ $(BIN_DIR)/https_client.o: $(CPP_DIR)/https_client.cpp $(CPP_DIR)/https_client.h
 $(BIN_DIR)/http_headers.o: $(CPP_DIR)/http_headers.cpp $(CPP_DIR)/http_headers.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+$(BIN_DIR)/signals.o: $(CPP_DIR)/signals.cpp $(CPP_DIR)/signals.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
 $(BIN_DIR)/acme.o: $(CPP_DIR)/certbot/acme.cpp $(CPP_DIR)/certbot/acme.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
@@ -86,6 +90,7 @@ AUTH_TEST_OBJS = $(BIN_DIR)/auth_test.o \
                  $(BIN_DIR)/file_utilities.o \
                  $(BIN_DIR)/https_client.o \
        $(BIN_DIR)/http_headers.o \
+       $(BIN_DIR)/signals.o \
                  $(BIN_DIR)/database.o \
                  $(BIN_DIR)/json.o \
                  $(BIN_DIR)/json_parser.o \
@@ -105,6 +110,7 @@ WEB_TEST_OBJS = $(BIN_DIR)/http_server_test.o \
                 $(BIN_DIR)/file_utilities.o \
                 $(BIN_DIR)/https_client.o \
        $(BIN_DIR)/http_headers.o \
+       $(BIN_DIR)/signals.o \
                 $(BIN_DIR)/acme.o \
                 $(BIN_DIR)/base64.o \
                 $(BIN_DIR)/websocket.o \
