@@ -14,6 +14,7 @@ import { HERO_QUOTES } from './data/hero_quotes.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
+import { MultiplayerClient } from './multiplayer.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;

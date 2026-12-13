@@ -4,7 +4,7 @@
  * Manages the DRPG WebSocket multiplayer connection and modal UI.
  * Connects to `/ws/multiplayer?session=<code>&role=<host|guest>`.
  */
-class MultiplayerClient {
+export class MultiplayerClient {
   /**
    * @param {Object=} options Optional callbacks for game integration.
    * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
@@ -365,4 +365,3 @@ class MultiplayerClient {
   }
 }
 
-window.MultiplayerClient = MultiplayerClient;

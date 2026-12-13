@@ -3400,7 +3400,7 @@ const modules = {
     }
   }
   
-  window.MultiplayerClient = MultiplayerClient;
+  exports.MultiplayerClient = MultiplayerClient;
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
@@ -3419,6 +3419,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
+  const { MultiplayerClient } = require('multiplayer.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
