@@ -3514,7 +3514,15 @@ const modules = {
   
     startJoinRetry() {
       this.stopJoinRetry();
+      const maxJoinRetries = 15;
+      let attempts = 0;
       const sendJoin = () => {
+        if (attempts >= maxJoinRetries) {
+          this.stopJoinRetry();
+          this.setStatus('Timed out waiting for host.', true);
+          return;
+        }
+        attempts += 1;
         this.send({ type: 'join_request', playerId: this.localPlayerId });
       };
       sendJoin();
@@ -3853,6 +3861,13 @@ const modules = {
     }
   
     handleMultiplayerMessage(msg) {
+      if (multiplayer.role && msg.type !== 'player_state') {
+      }
+      if (multiplayer.role) {
+      }
+      if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
+        msg = msg.payload;
+      }
       if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.localPlayerId) {
         let remote = this.players.get(msg.playerId);
         if (!remote) {
@@ -3889,11 +3904,12 @@ const modules = {
         for (const [id, p] of this.players.entries()) {
           playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
         }
-        multiplayer.send({
+        const snapshot = {
           type: 'world_snapshot',
           state: this.serializeSaveState(),
           players: playersList
-        });
+        };
+        multiplayer.send(snapshot);
         return;
       }
   
@@ -4227,8 +4243,19 @@ const modules = {
         return;
       }
       this.lastSaveTime = now;
+      const state = this.serializeSaveState();
+      try {
+        localStorage.setItem(saveKey, JSON.stringify(state));
+        const msg = 'Game Saved!';
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+  
+    serializeSaveState() {
       const inventoryBody = document.getElementById('inventoryBody');
-      const state = {
+      return {
         floor: this.floor,
         inventoryOpen: Boolean(inventoryBody && !inventoryBody.classList.contains('hidden')),
         player: {
@@ -4269,13 +4296,6 @@ const modules = {
           equipment: l.equipment || null
         }))
       };
-      try {
-        localStorage.setItem(saveKey, JSON.stringify(state));
-        const msg = 'Game Saved!';
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
-      } catch (e) {
-        // Ignore storage quota errors
-      }
     }
   
     loadGame() {
