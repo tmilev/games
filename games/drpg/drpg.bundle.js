@@ -3745,6 +3745,7 @@ const modules = {
   
       /** @type {Array<Object>} */
       this.enemies = [];
+      this.corpses = [];
       /** @type {Array<Object>} */
       this.projectiles = [];
       /** @type {Array<Object>} */
@@ -3765,8 +3766,10 @@ const modules = {
       this.lastQuotePositions = new Map();
       /** @type {Map<string, Player>} */
       this.players = new Map();
-      /** @type {Map<number, { map: DungeonMap, enemies: Array<Enemy>, loot: Array<LootItem> }>} */
+      /** @type {Map<number, { map: DungeonMap, enemies: Array<Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
       this.floorStates = new Map();
+      /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
+      this.corpses = [];
       /** @type {string} */
       this.localPlayerId = this.generatePlayerId();
       /** @type {User} */
@@ -3845,6 +3848,7 @@ const modules = {
       this.lastTime = 0;
   
       this.enemies = [];
+      this.corpses = [];
       this.projectiles = [];
       this.loot = [];
       this.floatingTexts = [];
@@ -4448,6 +4452,7 @@ const modules = {
       this.floorStates.set(this.floor, {
         map: this.map,
         enemies: this.enemies,
+        corpses: this.corpses,
         loot: this.loot
       });
     }
@@ -4459,6 +4464,7 @@ const modules = {
       }
       this.map = saved.map;
       this.enemies = saved.enemies;
+      this.corpses = saved.corpses || [];
       this.loot = saved.loot;
       this.initMinimap();
       const startRoom = this.map.rooms[0];
@@ -4487,6 +4493,7 @@ const modules = {
       this.player.moveTarget = null;
   
       this.enemies = [];
+      this.corpses = [];
       this.projectiles = [];
       this.loot = [];
       this.floatingTexts = [];
@@ -4768,6 +4775,12 @@ const modules = {
       this.floatingTexts.push(new FloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24'));
   
       if (enemy.hp <= 0) {
+        this.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle
+        });
         this.enemies.splice(index, 1);
         this.player.kills++;
         if (this.player.gainXp(enemy.xpValue)) {
@@ -5970,6 +5983,18 @@ const modules = {
         } else {
           this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
         }
+      }
+  
+      // Fallen enemy corpses
+      for (let i = 0; i < this.corpses.length; i++) {
+        const c = this.corpses[i];
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        const cSprite = (c.kind === 'archer') ? 'archer' : c.kind;
+        const size = (c.kind === 'boss') ? 48 : 34;
+        const filter = ENEMY_TYPES[c.kind]?.spriteFilter || null;
+        this.drawSprite(cSprite, c.x, c.y, size, c.facingAngle + Math.PI * 0.5, false, false, filter);
+        ctx.restore();
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)
