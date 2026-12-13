@@ -15,6 +15,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
+import { fetchAuthenticatedEmail } from '../../authentication/authentication.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -157,34 +158,26 @@ class DRPGGame {
     return this.players.get(this.localPlayerId) || null;
   }
 
-  initialize() {
+  async initialize() {
+    await this.resolveLocalPlayerIdentity();
     this.initializeUi();
     this.initializeMultiplayer();
     if (!multiplayer.isJoiningOnline) {
       this.initializeGameState();
       this.startMainLoop();
     }
-    this.resolveLocalPlayerIdentity();
   }
 
   async resolveLocalPlayerIdentity() {
-    try {
-      const response = await fetch('/api/me');
-      if (!response.ok) {
-        return;
-      }
-      const data = await response.json();
-      if (!data || !data.email || data.email === this.localPlayerId) {
-        return;
-      }
-      const current = this.player;
-      this.players.delete(this.localPlayerId);
-      this.localPlayerId = data.email;
-      if (current) {
-        this.players.set(this.localPlayerId, current);
-      }
-    } catch (e) {
-      // Offline or unauthenticated; keep generated localPlayerId.
+    const email = await fetchAuthenticatedEmail();
+    if (!email || email === this.localPlayerId) {
+      return;
+    }
+    const current = this.player;
+    this.players.delete(this.localPlayerId);
+    this.localPlayerId = email;
+    if (current) {
+      this.players.set(this.localPlayerId, current);
     }
   }
 

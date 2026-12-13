@@ -3085,6 +3085,80 @@ const modules = {
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
   },
+  'authentication.js': (exports, require) => {
+  /**
+   * Shared authentication data structures and API helpers (no UI).
+   */
+  
+  class LoggedInUser {
+    /**
+     * @param {string|null=} email
+     */
+    constructor(email = null) {
+      /** @type {string|null} */
+      this.email = email;
+    }
+  
+    /**
+     * @return {boolean}
+     */
+    isSignedIn() {
+      return Boolean(this.email);
+    }
+  
+    /**
+     * Fetches the current session from `/api/session`.
+     * @return {Promise<string|null>}
+     */
+    async fetchSession() {
+      try {
+        const response = await fetch('/api/session');
+        if (!response.ok) {
+          this.email = null;
+          return null;
+        }
+        const data = await response.json();
+        this.email = (data && data.email) ? data.email : null;
+        return this.email;
+      } catch (e) {
+        this.email = null;
+        return null;
+      }
+    }
+  
+    /**
+     * Sends a JSON POST request to an auth endpoint.
+     * @param {string} url
+     * @param {Object=} payload
+     * @return {Promise<{ok: boolean, status: number, data: Object}>}
+     */
+    async postJson(url, payload = {}) {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (e) {
+        data = {};
+      }
+      return { ok: response.ok, status: response.status, data };
+    }
+  }
+  
+  /**
+   * Convenience helper to fetch the currently signed-in user's email.
+   * @return {Promise<string|null>}
+   */
+  async function fetchAuthenticatedEmail() {
+    const user = new LoggedInUser();
+    return user.fetchSession();
+  }
+  exports.LoggedInUser = LoggedInUser;
+  exports.fetchAuthenticatedEmail = fetchAuthenticatedEmail;
+  },
   'multiplayer.js': (exports, require) => {
   'use strict';
   
@@ -3503,6 +3577,7 @@ const modules = {
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayer } = require('multiplayer.js');
+  const { fetchAuthenticatedEmail } = require('authentication.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -3645,38 +3720,30 @@ const modules = {
       return this.players.get(this.localPlayerId) || null;
     }
   
-    initialize() {
-      this.initializeUiAndAudio();
+    async initialize() {
+      await this.resolveLocalPlayerIdentity();
+      this.initializeUi();
       this.initializeMultiplayer();
       if (!multiplayer.isJoiningOnline) {
         this.initializeGameState();
         this.startMainLoop();
       }
-      this.resolveLocalPlayerIdentity();
     }
   
     async resolveLocalPlayerIdentity() {
-      try {
-        const response = await fetch('/api/me');
-        if (!response.ok) {
-          return;
-        }
-        const data = await response.json();
-        if (!data || !data.email || data.email === this.localPlayerId) {
-          return;
-        }
-        const current = this.player;
-        this.players.delete(this.localPlayerId);
-        this.localPlayerId = data.email;
-        if (current) {
-          this.players.set(this.localPlayerId, current);
-        }
-      } catch (e) {
-        // Offline or unauthenticated; keep generated localPlayerId.
+      const email = await fetchAuthenticatedEmail();
+      if (!email || email === this.localPlayerId) {
+        return;
+      }
+      const current = this.player;
+      this.players.delete(this.localPlayerId);
+      this.localPlayerId = email;
+      if (current) {
+        this.players.set(this.localPlayerId, current);
       }
     }
   
-    initializeUiAndAudio() {
+    initializeUi() {
       if (!this.canvas) {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');

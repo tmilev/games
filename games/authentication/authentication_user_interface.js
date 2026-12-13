@@ -1,5 +1,8 @@
-class AuthUI {
+import { User } from './authentication.js';
+
+class AuthenticationUserInterface {
   constructor() {
+    this.user = new User();
     /** @type {boolean} */
     this.isBound = false;
     /** @type {boolean} */
@@ -7,11 +10,11 @@ class AuthUI {
     this.isForgotMode = false;
     this.resetToken = new URLSearchParams(window.location.search).get('resetToken') || '';
     /** @type {boolean} */
-    this.emailActivationEnabled = true;
+    this.user.emailActivationEnabled = true;
     /** @type {boolean} */
-    this.isAdmin = false;
+    this.user.isAdmin = false;
     /** @type {string|null} */
-    this.email = null;
+    this.user.email = null;
     /** @type {HTMLElement|null} */
     this.barElement = null;
     /** @type {HTMLElement|null} */
@@ -268,7 +271,7 @@ class AuthUI {
       this.passwordInput.autocomplete = 'current-password';
       this.forgotRow.style.display = 'flex';
     }
-    if (this.isRegisterMode && !this.emailActivationEnabled) {
+    if (this.isRegisterMode && !this.user.emailActivationEnabled) {
       this.errorElement.textContent = 'Email activation will be skipped.';
     } else {
       this.errorElement.textContent = '';
@@ -311,13 +314,13 @@ class AuthUI {
 
   renderBar() {
     this.barElement.textContent = '';
-    if (this.email !== null) {
+    if (this.user.email !== null) {
       const userLabel = document.createElement('span');
       userLabel.className = 'auth-user';
-      userLabel.textContent = this.email;
+      userLabel.textContent = this.user.email;
       this.barElement.appendChild(userLabel);
 
-      if (this.isAdmin) {
+      if (this.user.isAdmin) {
         const adminLink = document.createElement('a');
         adminLink.href = '/admin/';
         adminLink.className = 'auth-btn';
@@ -349,31 +352,13 @@ class AuthUI {
   }
 
   async refreshSession() {
-    if (window.location.protocol !== 'https:') {
-      this.email = null;
-      this.renderBar();
-      return;
-    }
-    try {
-      const res = await fetch('/api/session');
-      const data = await res.json();
-      if (this.googleButton) {
-        const showGoogle = (data.googleAuthEnabled && !this.resetToken && !this.isForgotMode) ? '' : 'none';
-        this.googleButton.style.display = showGoogle;
-        if (this.googleDivider) {
-          this.googleDivider.style.display = showGoogle;
-        }
+    await this.user.fetchSession();
+    if (this.googleButton) {
+      const showGoogle = (this.user.googleAuthEnabled && !this.resetToken && !this.isForgotMode) ? '' : 'none';
+      this.googleButton.style.display = showGoogle;
+      if (this.googleDivider) {
+        this.googleDivider.style.display = showGoogle;
       }
-      this.emailActivationEnabled = data.emailActivationEnabled !== false;
-      if (res.ok) {
-        this.email = data.email || null;
-        this.isAdmin = Boolean(data.isAdmin);
-      } else {
-        this.email = null;
-        this.isAdmin = false;
-      }
-    } catch (err) {
-      this.email = null;
     }
     this.renderBar();
   }
@@ -427,32 +412,28 @@ class AuthUI {
       return;
     }
 
-    this.email = loginRes.email;
+    this.user.email = loginRes.email;
     this.closeModal();
     await this.refreshSession();
   }
 
   async handleLogout() {
     await this.postJson('/api/logout', {});
-    this.email = null;
+    this.user.email = null;
     this.renderBar();
   }
 
   async postJson(url, payload) {
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      return await res.json();
+      const result = await this.user.postJson(url, payload);
+      return result.data;
     } catch (err) {
       return { ok: false, error: 'Network error.' };
     }
   }
 }
 
-const authUI = new AuthUI();
+const authUI = new AuthenticationUserInterface();
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     authUI.initialize();
