@@ -20,6 +20,7 @@ import { User } from '../../authentication/authentication.js';
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 const TOWN_TELEPORT_COST = 100;
+const MAX_FLOOR = 20;
 
 export class Profiler {
   constructor() {
@@ -140,6 +141,8 @@ class DRPGGame {
     this.lastQuotePositions = new Map();
     /** @type {Map<string, Player>} */
     this.players = new Map();
+    /** @type {Map<number, { map: DungeonMap, enemies: Array<Enemy>, loot: Array<LootItem> }>} */
+    this.floorStates = new Map();
     /** @type {string} */
     this.localPlayerId = this.generatePlayerId();
     /** @type {User} */
@@ -294,6 +297,7 @@ class DRPGGame {
         this.applyLoadedState(msg.state);
       }
       this.players.clear();
+    this.floorStates.clear();
       if (Array.isArray(msg.players)) {
         for (const entry of msg.players) {
           const p = new Player(entry.x || 0, entry.y || 0);
@@ -723,6 +727,7 @@ class DRPGGame {
     this.loadMapObjects(state.map.objects);
 
     this.players.clear();
+    this.floorStates.clear();
     this.players.set(this.localPlayerId, new Player(state.player.x, state.player.y));
     Object.assign(this.player, state.player);
 
@@ -777,6 +782,7 @@ class DRPGGame {
     this.initDebugPanel();
     document.getElementById('gameOverOverlay').classList.add('hidden');
     this.players.clear();
+    this.floorStates.clear();
     this.players.set(this.localPlayerId, new Player(0, 0));
     this.buildFloor();
     this.updateHUD();
@@ -790,6 +796,7 @@ class DRPGGame {
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, `Need ${this.townTeleportCost} Gold!`, '#ef4444'));
       return;
     }
+    this.saveCurrentFloorState();
     this.player.gold -= this.townTeleportCost;
     this.returnFloor = this.floor;
     this.floor = 0;
@@ -810,7 +817,43 @@ class DRPGGame {
     this.saveGame();
   }
 
+  saveCurrentFloorState() {
+    if (!this.map) {
+      return;
+    }
+    this.floorStates.set(this.floor, {
+      map: this.map,
+      enemies: this.enemies,
+      loot: this.loot
+    });
+  }
+
+  restoreFloorState(floor) {
+    const saved = this.floorStates.get(floor);
+    if (!saved) {
+      return false;
+    }
+    this.map = saved.map;
+    this.enemies = saved.enemies;
+    this.loot = saved.loot;
+    this.initMinimap();
+    const startRoom = this.map.rooms[0];
+    this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+    this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    this.player.moveTarget = null;
+    this.projectiles = [];
+    this.floatingTexts = [];
+    this.novaEffects = [];
+    return true;
+  }
+
   buildFloor() {
+    if (this.floor > MAX_FLOOR) {
+      this.floor = MAX_FLOOR;
+    }
+    if (this.restoreFloorState(this.floor)) {
+      return;
+    }
     this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
     this.map.generate(this.floor === 0);
     this.initMinimap();
@@ -1377,9 +1420,10 @@ class DRPGGame {
 
     // Check stairs to next floor (or back to dungeon from Town)
     if (Math.hypot(p.x - this.map.stairsPos.x, p.y - this.map.stairsPos.y) < 24) {
+      this.saveCurrentFloorState();
       if (this.floor === 0) {
         this.floor = this.returnFloor || 1;
-      } else {
+      } else if (this.floor < MAX_FLOOR) {
         this.floor++;
       }
       this.buildFloor();
