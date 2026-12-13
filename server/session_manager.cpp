@@ -138,6 +138,15 @@ bool SessionManager::processNextFrame(WebSocketPeer& peer, websocket::FrameReade
   if (frame.opcode == websocket::Opcode::Ping) {
     return peer.sendControlFrame(frame.payload, static_cast<int>(websocket::Opcode::Pong));
   }
+  if (frame.opcode == websocket::Opcode::Text) {
+    size_t pingPos = frame.payload.find("\"type\":\"ping\"");
+    if (pingPos != std::string::npos) {
+      std::string pongPayload = frame.payload;
+      pongPayload.replace(pingPos, 13, "\"type\":\"pong\"");
+      peer.sendText(pongPayload);
+      return true;
+    }
+  }
   if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
     if (peer.isHost()) {
       this->relayFromHost(peer.sessionId, frame.payload);

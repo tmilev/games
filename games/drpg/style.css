@@ -648,9 +648,22 @@ html, body {
   flex: 1;
 }
 
-/* Multiplayer Modal */
+/* Multiplayer Non-Modal Panel */
+.mp-panel-wrap {
+  position: fixed;
+  top: 58px;
+  right: 16px;
+  z-index: 40;
+  pointer-events: auto;
+}
+
+.mp-panel-wrap.hidden {
+  display: none;
+}
+
 .mp-card {
-  max-width: 420px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
 }
 
 .mp-section {

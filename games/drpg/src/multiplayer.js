@@ -15,6 +15,7 @@ export class MultiplayerClient {
     this.role = null;
     this.sessionCode = '';
     this.guestCount = 0;
+    this.heartbeatTimer = null;
     this.els = {};
   }
 
@@ -57,7 +58,7 @@ export class MultiplayerClient {
       startHostBtn: document.getElementById('mpStartHostBtn'),
       copyLinkBtn: document.getElementById('mpCopyLinkBtn'),
       guestCount: document.getElementById('mpGuestCount'),
-      disconnectBtn: document.getElementById('mpDisconnectBtn'),
+      pingLatency: document.getElementById('mpPingLatency'),
       joinSetupPanel: document.getElementById('mpJoinSetupPanel'),
       joinActivePanel: document.getElementById('mpGuestActivePanel'),
       joinCodeInput: document.getElementById('mpJoinCodeInput'),
@@ -91,16 +92,17 @@ export class MultiplayerClient {
       }
     });
     this.els.startHostBtn.addEventListener('click', () => {
-      this.openGame(this.els.hostCodeInput.value);
+      if (this.role === 'host') {
+        this.disconnect();
+      } else {
+        this.openGame(this.els.hostCodeInput.value);
+      }
     });
     this.els.joinBtn.addEventListener('click', () => {
       this.joinGame(this.els.joinCodeInput.value);
     });
     this.els.copyLinkBtn.addEventListener('click', () => {
       this.copyInviteLink();
-    });
-    this.els.disconnectBtn.addEventListener('click', () => {
-      this.disconnect();
     });
     this.els.leaveBtn.addEventListener('click', () => {
       this.disconnect();
@@ -143,7 +145,7 @@ export class MultiplayerClient {
   switchTab(tab) {
     const isOpen = tab === 'open';
     if (this.els.modalTitle) {
-      this.els.modalTitle.textContent = isOpen ? 'Host Online Game' : 'Join Online Game';
+      this.els.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
     }
     this.els.tabOpen.classList.toggle('hidden', !isOpen);
     this.els.tabJoin.classList.toggle('hidden', isOpen);
@@ -206,6 +208,7 @@ export class MultiplayerClient {
       if (this.socket !== socket) {
         return;
       }
+      this.startHeartbeat();
       this.setStatus(
         role === 'host' ? `Session "${code}" is open.` : `Connected to session "${code}".`,
         false
@@ -251,6 +254,13 @@ export class MultiplayerClient {
     if (!msg || typeof msg !== 'object') {
       return;
     }
+    if (msg.type === 'pong' && typeof msg.ts === 'number') {
+      const rttMs = Math.max(0, Math.round(performance.now() - msg.ts));
+      if (this.els.pingLatency) {
+        this.els.pingLatency.textContent = `Ping: ${rttMs} ms`;
+      }
+      return;
+    }
     if (msg.type === 'error' && msg.message) {
       this.setStatus(msg.message, true);
       return;
@@ -293,11 +303,26 @@ export class MultiplayerClient {
    * Resets internal state and updates UI to disconnected.
    */
   resetConnectionState() {
+    this.stopHeartbeat();
     this.socket = null;
     this.role = null;
     this.sessionCode = '';
     this.guestCount = 0;
     this.updateUiState();
+  }
+
+  startHeartbeat() {
+    this.stopHeartbeat();
+    this.heartbeatTimer = window.setInterval(() => {
+      this.send({ type: 'ping', ts: performance.now() });
+    }, 3000);
+  }
+
+  stopHeartbeat() {
+    if (this.heartbeatTimer !== null) {
+      window.clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
   /**
@@ -327,7 +352,9 @@ export class MultiplayerClient {
     const isHost = this.role === 'host';
     const isGuest = this.role === 'guest';
 
-    this.els.hostSetupPanel.classList.toggle('hidden', isHost);
+    this.els.hostCodeInput.disabled = isHost;
+    this.els.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
+    this.els.startHostBtn.classList.toggle('primary', !isHost);
     this.els.hostActivePanel.classList.toggle('hidden', !isHost);
     this.els.joinSetupPanel.classList.toggle('hidden', isGuest);
     this.els.joinActivePanel.classList.toggle('hidden', !isGuest);
@@ -341,6 +368,9 @@ export class MultiplayerClient {
     }
     if (this.els.hostBtn) {
       this.els.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+    }
+    if (this.els.pingLatency && !isHost) {
+      this.els.pingLatency.textContent = 'Ping: --';
     }
     if (this.els.joinBtn) {
       this.els.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
