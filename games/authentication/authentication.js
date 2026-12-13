@@ -35,23 +35,30 @@ export class User {
       return null;
     }
     try {
-      const response = await fetch('/api/session');
-      const data = await response.json();
-      this.googleAuthEnabled = Boolean(data && data.googleAuthEnabled);
-      this.emailActivationEnabled = !data || data.emailActivationEnabled !== false;
-      if (!response.ok) {
-        this.email = null;
-        this.isAdmin = false;
-        return null;
-      }
-      this.email = (data && data.email) ? data.email : null;
-      this.isAdmin = Boolean(data && data.isAdmin);
-      return this.email;
+      return await this.fetchSessionOrThrow();
     } catch (e) {
       this.email = null;
       this.isAdmin = false;
       return null;
     }
+  }
+
+  /**
+   * @return {Promise<string|null>}
+   */
+  async fetchSessionOrThrow() {
+    const response = await fetch('/api/session');
+    const data = await response.json();
+    this.googleAuthEnabled = Boolean(data && data.googleAuthEnabled);
+    this.emailActivationEnabled = !data || data.emailActivationEnabled !== false;
+    if (!response.ok) {
+      this.email = null;
+      this.isAdmin = false;
+      return null;
+    }
+    this.email = (data && data.email) ? data.email : null;
+    this.isAdmin = Boolean(data && data.isAdmin);
+    return this.email;
   }
 
   /**
@@ -74,13 +81,4 @@ export class User {
     }
     return { ok: response.ok, status: response.status, data };
   }
-}
-
-/**
- * Convenience helper to fetch the currently signed-in user's email.
- * @return {Promise<string|null>}
- */
-export async function fetchAuthenticatedEmail() {
-  const user = new User();
-  return user.fetchSession();
 }
