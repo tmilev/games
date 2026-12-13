@@ -3663,6 +3663,43 @@ const modules = {
     return decoded;
   }
   
+  function encodeTiles(tiles) {
+    const encodedRows = tiles.map((row) => encodeTileRow(row));
+    const result = [];
+    let index = 0;
+    while (index < encodedRows.length) {
+      const current = encodedRows[index];
+      const currentKey = JSON.stringify(current);
+      let run = 1;
+      while (index + run < encodedRows.length && JSON.stringify(encodedRows[index + run]) === currentKey) {
+        run++;
+      }
+      if (run > 1) {
+        result.push({ row: current, repeat: run - 1 });
+      } else {
+        result.push(current);
+      }
+      index += run;
+    }
+    return result;
+  }
+  
+  function decodeTiles(encodedTiles) {
+    const tiles = [];
+    for (let i = 0; i < encodedTiles.length; i++) {
+      const entry = encodedTiles[i];
+      if (Array.isArray(entry)) {
+        tiles.push(decodeTileRow(entry));
+      } else {
+        const count = 1 + (entry.repeat || 0);
+        for (let k = 0; k < count; k++) {
+          tiles.push(decodeTileRow(entry.row));
+        }
+      }
+    }
+    return tiles;
+  }
+  
   class GameState {
     constructor() {
       /** @type {number} */
@@ -3755,7 +3792,7 @@ const modules = {
         map: {
           seed: this.map.seed,
           mapSeed: this.map.pseudoRandomGenerator.serialize(),
-          tiles: this.map.tiles.map((row) => encodeTileRow(row)),
+          tiles: encodeTiles(this.map.tiles),
           rooms: this.map.rooms,
           stairsPos: this.map.stairsPos,
           houses: this.map.houses || [],
@@ -3788,7 +3825,7 @@ const modules = {
         this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
       }
       this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-      this.map.tiles = state.map.tiles.map((row) => decodeTileRow(row));
+      this.map.tiles = decodeTiles(state.map.tiles);
       this.map.rooms = state.map.rooms;
       this.map.stairsPos = state.map.stairsPos;
       this.map.houses = state.map.houses || [];
@@ -6722,9 +6759,9 @@ const modules = {
     const m = json.map;
     assert(typeof m.seed === 'number' && m.seed === 12345, 'map.seed preserved');
     assert(m.mapSeed && typeof m.mapSeed.state === 'number', 'map.mapSeed preserved');
-    assert(Array.isArray(m.tiles) && m.tiles.length === MAP_ROWS, 'map.tiles row count');
-    assert(Array.isArray(m.tiles[0]) && m.tiles[0].length === 1, 'map.tiles[0] RLE col count');
-    assert(m.tiles[0][0].type === 'floor' && m.tiles[0][0].explored === true && m.tiles[0][0].repeat === MAP_COLS - 1, 'map.tiles[0][0] RLE entry');
+    assert(Array.isArray(m.tiles) && m.tiles.length === 1, 'map.tiles RLE row count');
+    assert(m.tiles[0].repeat === MAP_ROWS - 1 && m.tiles[0].row.length === 1, 'map.tiles[0] RLE entry');
+    assert(m.tiles[0].row[0].type === 'floor' && m.tiles[0].row[0].explored === true && m.tiles[0].row[0].repeat === MAP_COLS - 1, 'map.tiles[0].row[0] RLE entry');
     assert(Array.isArray(m.rooms) && m.rooms.length === 1 && m.rooms[0].cx === 5, 'map.rooms preserved');
     assert(m.stairsPos && m.stairsPos.x === 4 && m.stairsPos.y === 4, 'map.stairsPos preserved');
     assert(Array.isArray(m.houses) && m.houses.length === 1 && m.houses[0].w === 4, 'map.houses preserved');
@@ -6789,362 +6826,81 @@ const modules = {
         "increment": 1900701923
       },
       "tiles": [
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 45
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 69
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 45
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 69
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 39
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 4
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 69
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 39
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 4
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 69
-          }
-        ],
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 119
+            }
+          ],
+          "repeat": 33
+        },
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 45
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 69
+            }
+          ],
+          "repeat": 1
+        },
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 39
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 4
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 69
+            }
+          ],
+          "repeat": 1
+        },
         [
           {
             "type": 1,
@@ -7198,117 +6954,46 @@ const modules = {
             "repeat": 59
           }
         ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 35
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 13
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 49
+            }
+          ],
+          "repeat": 2
+        },
         [
           {
             "type": 1,
@@ -7326,117 +7011,46 @@ const modules = {
             "repeat": 49
           }
         ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 35
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 1
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 7
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          }
-        ],
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 35
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 13
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 1
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 49
+            }
+          ],
+          "repeat": 2
+        },
         [
           {
             "type": 1,
@@ -7473,396 +7087,64 @@ const modules = {
             "repeat": 49
           }
         ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 39
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 63
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 39
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 13
-          },
-          {
-            "type": 0,
-            "explored": false
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 63
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 49
-          },
-          {
-            "type": 0,
-            "explored": false,
-            "repeat": 9
-          },
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 59
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ],
-        [
-          {
-            "type": 1,
-            "explored": false,
-            "repeat": 119
-          }
-        ]
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 39
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 13
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 63
+            }
+          ],
+          "repeat": 1
+        },
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 49
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 9
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
+            }
+          ],
+          "repeat": 5
+        },
+        {
+          "row": [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 119
+            }
+          ],
+          "repeat": 33
+        }
       ],
       "rooms": [
         {

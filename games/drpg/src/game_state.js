@@ -43,6 +43,43 @@ function decodeTileRow(row) {
   return decoded;
 }
 
+function encodeTiles(tiles) {
+  const encodedRows = tiles.map((row) => encodeTileRow(row));
+  const result = [];
+  let index = 0;
+  while (index < encodedRows.length) {
+    const current = encodedRows[index];
+    const currentKey = JSON.stringify(current);
+    let run = 1;
+    while (index + run < encodedRows.length && JSON.stringify(encodedRows[index + run]) === currentKey) {
+      run++;
+    }
+    if (run > 1) {
+      result.push({ row: current, repeat: run - 1 });
+    } else {
+      result.push(current);
+    }
+    index += run;
+  }
+  return result;
+}
+
+function decodeTiles(encodedTiles) {
+  const tiles = [];
+  for (let i = 0; i < encodedTiles.length; i++) {
+    const entry = encodedTiles[i];
+    if (Array.isArray(entry)) {
+      tiles.push(decodeTileRow(entry));
+    } else {
+      const count = 1 + (entry.repeat || 0);
+      for (let k = 0; k < count; k++) {
+        tiles.push(decodeTileRow(entry.row));
+      }
+    }
+  }
+  return tiles;
+}
+
 export class GameState {
   constructor() {
     /** @type {number} */
@@ -135,7 +172,7 @@ export class GameState {
       map: {
         seed: this.map.seed,
         mapSeed: this.map.pseudoRandomGenerator.serialize(),
-        tiles: this.map.tiles.map((row) => encodeTileRow(row)),
+        tiles: encodeTiles(this.map.tiles),
         rooms: this.map.rooms,
         stairsPos: this.map.stairsPos,
         houses: this.map.houses || [],
@@ -168,7 +205,7 @@ export class GameState {
       this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
     }
     this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-    this.map.tiles = state.map.tiles.map((row) => decodeTileRow(row));
+    this.map.tiles = decodeTiles(state.map.tiles);
     this.map.rooms = state.map.rooms;
     this.map.stairsPos = state.map.stairsPos;
     this.map.houses = state.map.houses || [];
