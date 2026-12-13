@@ -46,20 +46,48 @@ void testResolveTargetWebSocket() {
          "ws://127.0.0.1:9222/devtools/page/id-1");
 }
 
+void testParseUrlAndConsole() {
+  const char* argv[] = {"chromedriver_cli", "--url", "https://milevi.org", "--console"};
+  CommandLineArguments args = parseCommandLineArguments(4, const_cast<char**>(argv));
+  assert(args.navigateUrl == "https://milevi.org");
+  assert(args.showConsole);
+}
+
+void testParseNavigateAndFilename() {
+  const char* argv[] = {"chromedriver_cli", "--navigate", "https://example.org", "-f", "shot"};
+  CommandLineArguments args = parseCommandLineArguments(5, const_cast<char**>(argv));
+  assert(args.navigateUrl == "https://example.org");
+  assert(args.screenshotFilename == "shot");
+}
+
+void testParseUnknownFlag() {
+  const char* argv[] = {"chromedriver_cli", "--unknown-flag"};
+  CommandLineArguments args = parseCommandLineArguments(2, const_cast<char**>(argv));
+  assert(args.showHelp);
+}
+
+void testParseCloseCreatedTab() {
+  const char* argv[] = {"chromedriver_cli", "--new-tab", "http://127.0.0.1", "--close-tab", "--console"};
+  CommandLineArguments args = parseCommandLineArguments(5, const_cast<char**>(argv));
+  assert(args.newTabUrl == "http://127.0.0.1");
+  assert(args.closeCreatedTab);
+  assert(args.closeTabId.empty());
+  assert(args.showConsole);
+}
+
+void testParseCloseTabById() {
+  const char* argv[] = {"chromedriver_cli", "--close-tab", "ABC123"};
+  CommandLineArguments args = parseCommandLineArguments(3, const_cast<char**>(argv));
+  assert(args.closeTabId == "ABC123");
+  assert(!args.closeCreatedTab);
+}
+
 void testParseCommandLineArguments() {
-  const char* argv1[] = {"chromedriver_cli", "--url", "https://milevi.org", "--console"};
-  CommandLineArguments args1 = parseCommandLineArguments(4, const_cast<char**>(argv1));
-  assert(args1.navigateUrl == "https://milevi.org");
-  assert(args1.showConsole);
-
-  const char* argv2[] = {"chromedriver_cli", "--navigate", "https://example.org", "-f", "shot"};
-  CommandLineArguments args2 = parseCommandLineArguments(5, const_cast<char**>(argv2));
-  assert(args2.navigateUrl == "https://example.org");
-  assert(args2.screenshotFilename == "shot");
-
-  const char* argv3[] = {"chromedriver_cli", "--unknown-flag"};
-  CommandLineArguments args3 = parseCommandLineArguments(2, const_cast<char**>(argv3));
-  assert(args3.showHelp);
+  testParseUrlAndConsole();
+  testParseNavigateAndFilename();
+  testParseUnknownFlag();
+  testParseCloseCreatedTab();
+  testParseCloseTabById();
 }
 
 }  // namespace

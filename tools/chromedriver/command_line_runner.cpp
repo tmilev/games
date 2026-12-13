@@ -256,13 +256,15 @@ int CommandLineRunner::run() {
     }
     return 0;
   }
-  if (!this->runActions()) {
-    this->driver_.close();
-    return 1;
+  const bool actionsOk = this->runActions();
+  if (actionsOk) {
+    this->collectConsoleLogs();
   }
-  this->collectConsoleLogs();
+  if (this->args_.closeCreatedTab && !this->createdTabId_.empty()) {
+    this->driver_.closeTab(this->createdTabId_);
+  }
   this->driver_.close();
-  return 0;
+  return actionsOk ? 0 : 1;
 }
 
 namespace {
