@@ -1706,11 +1706,14 @@ const modules = {
       const sx = this.stairsPosition.x - 16;
       const sy = this.stairsPosition.y - 16;
       if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
-        ctx.fillStyle = MAP_COLORS.stairsBg;
+        ctx.fillStyle = '#090d16';
         ctx.fillRect(sx, sy, 32, 32);
-        ctx.fillStyle = MAP_COLORS.stairsStep;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(sx, sy, 32, 4);
+        ctx.fillRect(sx, sy, 4, 32);
         for (let step = 0; step < 4; step++) {
-          ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+          ctx.fillStyle = step % 2 === 0 ? '#d97706' : '#b45309';
+          ctx.fillRect(sx + 4 + step * 2, sy + 5 + step * 6, 24 - step * 3, 4);
         }
       }
   
@@ -1720,9 +1723,14 @@ const modules = {
         if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
           ctx.fillStyle = '#1e293b';
           ctx.fillRect(ux, uy, 32, 32);
-          ctx.fillStyle = '#fbbf24';
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(ux - 4, uy - 8, 4, 40);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(ux + 32, uy - 8, 4, 40);
           for (let step = 0; step < 4; step++) {
-            ctx.fillRect(ux + 4 + step * 3, uy + 4 + step * 7, 24 - step * 3, 4);
+            const syStep = uy + 4 + step * 7 - (3 - step) * 2;
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(ux + 4, syStep, 24, 5);
           }
         }
       }
