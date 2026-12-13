@@ -77,6 +77,7 @@ TEST_SRCS := \
 	tests/asset_tests.js \
 	tests/game_tests.js \
 	tests/game_state_tests.js \
+	tests/engine_tests.js \
 	tests/pseudo_random_generator_tests.js \
 	tests/loot_tests.js \
 	tests/run_tests.js

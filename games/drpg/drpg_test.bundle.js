@@ -6624,8 +6624,6 @@ const modules = {
     assert(Array.isArray(m.objects) && m.objects.length === 1 && m.objects[0].type === 'chest', 'map.objects preserved');
   }
   
-  
-  
   function testDungeonGoldenJson() {
     const gs = new GameState();
     gs.floor = 1;
@@ -8293,6 +8291,35 @@ const modules = {
   };
   exports.runGameStateTests = runGameStateTests;
   },
+  'engine_tests.js': (exports, require) => {
+  /**
+   * DRPG — GameEngine Unit Tests
+   */
+  const { GameState } = require('game_state.js');
+  const { GameEngine } = require('engine.js');
+  const { assert } = require('test_utilities.js');
+  
+  function testEngineConstructionAndUpdate() {
+    const state = new GameState();
+    let receivedDt = null;
+    const mockGame = {
+      updateSimulation(dt) {
+        receivedDt = dt;
+      }
+    };
+    const engine = new GameEngine(state, mockGame);
+    assert(engine.state === state, 'engine stores state reference');
+    assert(engine.game === mockGame, 'engine stores game reference');
+  
+    engine.update(0.016);
+    assert(receivedDt === 0.016, 'engine.update forwards dt to updateSimulation');
+  }
+  
+  function runEngineTests() {
+    testEngineConstructionAndUpdate();
+  }
+  exports.runEngineTests = runEngineTests;
+  },
   'pseudo_random_generator_tests.js': (exports, require) => {
   /**
    * DRPG — PseudoRandomGenerator Unit Tests
@@ -8384,6 +8411,7 @@ const modules = {
   
   const { runGameTests } = require('game_tests.js');
   const { runGameStateTests } = require('game_state_tests.js');
+  const { runEngineTests } = require('engine_tests.js');
   const { runPseudoRandomGeneratorTests } = require('pseudo_random_generator_tests.js');
   const { runLootTests } = require('loot_tests.js');
   const { runAssetTests } = require('asset_tests.js');
@@ -8393,6 +8421,7 @@ const modules = {
     runPseudoRandomGeneratorTests();
     runLootTests();
     runGameStateTests();
+    runEngineTests();
     await runGameTests();
     return 'DRPG_TEST_PASS';
   }
