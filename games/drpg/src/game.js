@@ -301,7 +301,7 @@ class DRPGGame {
         this.applyLoadedState(msg.state);
       }
       this.players.clear();
-    this.floorStates.clear();
+      this.floorStates.clear();
       if (Array.isArray(msg.players)) {
         for (const entry of msg.players) {
           const p = new Player(entry.x || 0, entry.y || 0);
@@ -1157,7 +1157,7 @@ class DRPGGame {
         x: enemy.x,
         y: enemy.y,
         kind: enemy.kind,
-        facingAngle: enemy.facingAngle
+        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.enemies.splice(index, 1);
       this.player.kills++;
@@ -2370,7 +2370,7 @@ class DRPGGame {
       const base = cfg?.spriteBase || c.kind;
       const size = (c.kind === 'boss') ? 48 : 34;
       const filter = cfg?.spriteFilter || null;
-      this.drawSprite(`${base}_corpse`, c.x, c.y, size, 1, false, false, filter);
+      this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)
