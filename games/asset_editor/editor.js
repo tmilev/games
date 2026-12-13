@@ -132,7 +132,7 @@ class AssetEditor {
       picking = true;
       pickAt(e);
     });
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (picking) {
         pickAt(e);
       }
@@ -1002,7 +1002,13 @@ class AssetEditor {
     });
 
     this.editorCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.editorCanvas.addEventListener('mousedown', (e) => {
+    this.editorCanvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') {
+        e.preventDefault();
+      }
+      if (this.editorCanvas.setPointerCapture) {
+        this.editorCanvas.setPointerCapture(e.pointerId);
+      }
       const { x, y } = this.getPixelCoords(e);
       if (e.button === 2) {
         this.paintAt(x, y, 'eyedropper');
@@ -1033,7 +1039,7 @@ class AssetEditor {
       this.paintAt(x, y);
     });
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (this.tool === 'lasso') {
         const { x, y } = this.getPixelCoords(e);
         if (this.isDraggingLasso && this.lassoSelection) {
@@ -1061,7 +1067,7 @@ class AssetEditor {
       this.paintAt(x, y);
     });
 
-    window.addEventListener('mouseup', () => {
+    const handlePointerUp = () => {
       if (this.tool === 'lasso') {
         if (this.isDraggingLasso) {
           this.isDraggingLasso = false;
@@ -1087,7 +1093,9 @@ class AssetEditor {
         this.isDrawing = false;
         this.saveToLocalStorage();
       }
-    });
+    };
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
 
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
