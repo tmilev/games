@@ -2427,42 +2427,98 @@ const modules = {
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
   },
+  'inventory_data.js': (exports, require) => {
+  /**
+   * DRPG — Inventory Data
+   * Non-singleton data model for a player's collected items and known spells.
+   */
+  
+  const MAX_INVENTORY_SIZE = 12;
+  
+  class InventoryData {
+    /**
+     * @param {Array<Object>=} items
+     * @param {Array<string>=} knownSpells
+     */
+    constructor(items = [], knownSpells = []) {
+      /** @type {Array<Object>} */
+      this.items = items;
+      /** @type {Array<string>} */
+      this.knownSpells = knownSpells;
+    }
+  
+    /**
+     * @param {Object} item
+     */
+    add(item) {
+      this.items.push(item);
+    }
+  
+    /**
+     * @param {number} index
+     * @return {Object|null}
+     */
+    removeAt(index) {
+      if (index < 0 || index >= this.items.length) {
+        return null;
+      }
+      return this.items.splice(index, 1)[0];
+    }
+  }
+  exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
+  exports.InventoryData = InventoryData;
+  },
   'inventory.js': (exports, require) => {
   /**
    * DRPG — Inventory
    * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
    */
   
-  const silhouetteSrc = require('character_silhouette.png').default;
+  const { MAX_INVENTORY_SIZE, InventoryData } = require('inventory_data.js');
+  { MAX_INVENTORY_SIZE };
   
-  const MAX_INVENTORY_SIZE = 12;
+  const silhouetteSource = require('character_silhouette.png').default;
   
   class Inventory {
   
     constructor() {
-      /** @type {Array<Object>} */
-      this.items = [];
-      /** @type {Array<string>} */
-      this.knownSpells = [];
+      /** @type {InventoryData} */
+      this.data = new InventoryData();
       /** @type {((index: number) => void) | null} */
       this.onConsume = null;
       /** @type {boolean} */
       this.isBound = false;
     }
   
+    get items() {
+      return this.data.items;
+    }
+  
+    set items(value) {
+      this.data.items = value;
+    }
+  
+    get knownSpells() {
+      return this.data.knownSpells;
+    }
+  
+    set knownSpells(value) {
+      this.data.knownSpells = value;
+    }
+  
     bindUI() {
       if (this.isBound) {
         return;
       }
-      const equipPlaceholder = document.querySelector('.equipment-placeholder');
-      if (equipPlaceholder) {
-        equipPlaceholder.style.backgroundImage = `url("${silhouetteSrc}")`;
+      const equipmentPlaceholder = document.querySelector('.equipment-placeholder');
+      if (equipmentPlaceholder) {
+        equipmentPlaceholder.style.backgroundImage = `url("${silhouetteSource}")`;
       }
-      const btn = document.getElementById('inventoryBtn');
-      if (btn) {
-        btn.onclick = () => {
+      const button = document.getElementById('inventoryBtn');
+      if (button) {
+        button.onclick = () => {
           this.toggle();
-          btn.blur();
+          button.blur();
         };
         this.isBound = true;
       }
@@ -2483,14 +2539,11 @@ const modules = {
     }
   
     add(item) {
-      this.items.push(item);
+      this.data.add(item);
     }
   
     removeAt(index) {
-      if (index < 0 || index >= this.items.length) {
-        return null;
-      }
-      return this.items.splice(index, 1)[0];
+      return this.data.removeAt(index);
     }
   
     toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
@@ -3045,18 +3098,20 @@ const modules = {
      * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
      */
     constructor(options = {}) {
+      this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
       this.onMessage = options.onMessage || null;
       this.socket = null;
       this.role = null;
       this.sessionCode = '';
       this.guestCount = 0;
+      this.heartbeatTimer = null;
       this.els = {};
     }
   
     /**
      * Binds DOM elements and checks URL parameters for `?join=<code>`.
      */
-    init() {
+    initialize() {
       this.cacheElements();
       if (!this.els.overlay) {
         return;
@@ -3078,11 +3133,11 @@ const modules = {
      */
     cacheElements() {
       this.els = {
-        btn: document.getElementById('multiplayerBtn'),
+        hostBtn: document.getElementById('hostBtn'),
+        joinBtn: document.getElementById('joinBtn'),
         overlay: document.getElementById('multiplayerOverlay'),
         closeBtn: document.getElementById('closeMultiplayerBtn'),
-        openTabBtn: document.getElementById('mpOpenTabBtn'),
-        joinTabBtn: document.getElementById('mpJoinTabBtn'),
+        modalTitle: document.getElementById('mpModalTitle'),
         tabOpen: document.getElementById('mpTabOpen'),
         tabJoin: document.getElementById('mpTabJoin'),
         hostSetupPanel: document.getElementById('mpHostSetupPanel'),
@@ -3092,7 +3147,7 @@ const modules = {
         startHostBtn: document.getElementById('mpStartHostBtn'),
         copyLinkBtn: document.getElementById('mpCopyLinkBtn'),
         guestCount: document.getElementById('mpGuestCount'),
-        disconnectBtn: document.getElementById('mpDisconnectBtn'),
+        pingLatency: document.getElementById('mpPingLatency'),
         joinSetupPanel: document.getElementById('mpJoinSetupPanel'),
         joinActivePanel: document.getElementById('mpGuestActivePanel'),
         joinCodeInput: document.getElementById('mpJoinCodeInput'),
@@ -3107,10 +3162,14 @@ const modules = {
      * Attaches UI event listeners.
      */
     bindEvents() {
-      if (this.els.btn) {
-        this.els.btn.addEventListener('click', () => {
-          const defaultTab = this.role === 'guest' ? 'join' : 'open';
-          this.openModal(defaultTab);
+      if (this.els.hostBtn) {
+        this.els.hostBtn.addEventListener('click', () => {
+          this.openModal('open');
+        });
+      }
+      if (this.els.joinBtn) {
+        this.els.joinBtn.addEventListener('click', () => {
+          this.openModal('join');
         });
       }
       this.els.closeBtn.addEventListener('click', () => {
@@ -3121,23 +3180,18 @@ const modules = {
           this.closeModal();
         }
       });
-      this.els.openTabBtn.addEventListener('click', () => {
-        this.switchTab('open');
-      });
-      this.els.joinTabBtn.addEventListener('click', () => {
-        this.switchTab('join');
-      });
       this.els.startHostBtn.addEventListener('click', () => {
-        this.openGame(this.els.hostCodeInput.value);
+        if (this.role === 'host') {
+          this.disconnect();
+        } else {
+          this.openGame(this.els.hostCodeInput.value);
+        }
       });
       this.els.joinBtn.addEventListener('click', () => {
         this.joinGame(this.els.joinCodeInput.value);
       });
       this.els.copyLinkBtn.addEventListener('click', () => {
         this.copyInviteLink();
-      });
-      this.els.disconnectBtn.addEventListener('click', () => {
-        this.disconnect();
       });
       this.els.leaveBtn.addEventListener('click', () => {
         this.disconnect();
@@ -3179,8 +3233,9 @@ const modules = {
      */
     switchTab(tab) {
       const isOpen = tab === 'open';
-      this.els.openTabBtn.classList.toggle('active', isOpen);
-      this.els.joinTabBtn.classList.toggle('active', !isOpen);
+      if (this.els.modalTitle) {
+        this.els.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
+      }
       this.els.tabOpen.classList.toggle('hidden', !isOpen);
       this.els.tabJoin.classList.toggle('hidden', isOpen);
     }
@@ -3242,6 +3297,7 @@ const modules = {
         if (this.socket !== socket) {
           return;
         }
+        this.startHeartbeat();
         this.setStatus(
           role === 'host' ? `Session "${code}" is open.` : `Connected to session "${code}".`,
           false
@@ -3287,6 +3343,13 @@ const modules = {
       if (!msg || typeof msg !== 'object') {
         return;
       }
+      if (msg.type === 'pong' && typeof msg.ts === 'number') {
+        const rttMs = Math.max(0, Math.round(performance.now() - msg.ts));
+        if (this.els.pingLatency) {
+          this.els.pingLatency.textContent = `Ping: ${rttMs} ms`;
+        }
+        return;
+      }
       if (msg.type === 'error' && msg.message) {
         this.setStatus(msg.message, true);
         return;
@@ -3329,11 +3392,26 @@ const modules = {
      * Resets internal state and updates UI to disconnected.
      */
     resetConnectionState() {
+      this.stopHeartbeat();
       this.socket = null;
       this.role = null;
       this.sessionCode = '';
       this.guestCount = 0;
       this.updateUiState();
+    }
+  
+    startHeartbeat() {
+      this.stopHeartbeat();
+      this.heartbeatTimer = window.setInterval(() => {
+        this.send({ type: 'ping', ts: performance.now() });
+      }, 3000);
+    }
+  
+    stopHeartbeat() {
+      if (this.heartbeatTimer !== null) {
+        window.clearInterval(this.heartbeatTimer);
+        this.heartbeatTimer = null;
+      }
     }
   
     /**
@@ -3363,7 +3441,9 @@ const modules = {
       const isHost = this.role === 'host';
       const isGuest = this.role === 'guest';
   
-      this.els.hostSetupPanel.classList.toggle('hidden', isHost);
+      this.els.hostCodeInput.disabled = isHost;
+      this.els.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
+      this.els.startHostBtn.classList.toggle('primary', !isHost);
       this.els.hostActivePanel.classList.toggle('hidden', !isHost);
       this.els.joinSetupPanel.classList.toggle('hidden', isGuest);
       this.els.joinActivePanel.classList.toggle('hidden', !isGuest);
@@ -3375,14 +3455,14 @@ const modules = {
       if (isGuest) {
         this.els.joinCodeDisplay.textContent = this.sessionCode;
       }
-      if (this.els.btn) {
-        if (isHost) {
-          this.els.btn.textContent = `🌐 Host (${this.sessionCode})`;
-        } else if (isGuest) {
-          this.els.btn.textContent = `🌐 Joined (${this.sessionCode})`;
-        } else {
-          this.els.btn.textContent = '🌐 Online';
-        }
+      if (this.els.hostBtn) {
+        this.els.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+      }
+      if (this.els.pingLatency && !isHost) {
+        this.els.pingLatency.textContent = 'Ping: --';
+      }
+      if (this.els.joinBtn) {
+        this.els.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
       }
     }
   
@@ -3400,7 +3480,10 @@ const modules = {
     }
   }
   
+  
+  const multiplayer = new MultiplayerClient();
   exports.MultiplayerClient = MultiplayerClient;
+  exports.multiplayer = multiplayer;
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
@@ -3419,7 +3502,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
-  const { MultiplayerClient } = require('multiplayer.js');
+  const { multiplayer } = require('multiplayer.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -3545,6 +3628,15 @@ const modules = {
     }
   
     initialize() {
+      this.initializeUiAndAudio();
+      this.initializeMultiplayer();
+      if (!multiplayer.isJoiningOnline) {
+        this.initializeGameState();
+        this.startMainLoop();
+      }
+    }
+  
+    initializeUiAndAudio() {
       if (!this.canvas) {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
@@ -3577,19 +3669,30 @@ const modules = {
       this.bindUI();
       inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
       inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
+    }
+  
+    initializeMultiplayer() {
+      multiplayer.initialize();
+    }
+  
+    initializeGameState() {
       if (!this.loadGame()) {
         this.startNewRun();
       }
+    }
+  
+    startMainLoop() {
       this.resize();
-      if (!this.isLoopRunning) {
-        this.isLoopRunning = true;
-        window.addEventListener('resize', () => {
-          this.resize();
-        });
-        requestAnimationFrame((ts) => {
-          this.loop(ts);
-        });
+      if (this.isLoopRunning) {
+        return;
       }
+      this.isLoopRunning = true;
+      window.addEventListener('resize', () => {
+        this.resize();
+      });
+      requestAnimationFrame((ts) => {
+        this.loop(ts);
+      });
     }
   
     resize() {
@@ -5729,13 +5832,9 @@ const modules = {
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
       game.initialize();
-      game.multiplayer = new MultiplayerClient();
-      game.multiplayer.init();
     });
   } else {
     game.initialize();
-    game.multiplayer = new MultiplayerClient();
-    game.multiplayer.init();
   }
   exports.Profiler = Profiler;
   exports.game = game;

@@ -2427,42 +2427,98 @@ const modules = {
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
   },
+  'inventory_data.js': (exports, require) => {
+  /**
+   * DRPG — Inventory Data
+   * Non-singleton data model for a player's collected items and known spells.
+   */
+  
+  const MAX_INVENTORY_SIZE = 12;
+  
+  class InventoryData {
+    /**
+     * @param {Array<Object>=} items
+     * @param {Array<string>=} knownSpells
+     */
+    constructor(items = [], knownSpells = []) {
+      /** @type {Array<Object>} */
+      this.items = items;
+      /** @type {Array<string>} */
+      this.knownSpells = knownSpells;
+    }
+  
+    /**
+     * @param {Object} item
+     */
+    add(item) {
+      this.items.push(item);
+    }
+  
+    /**
+     * @param {number} index
+     * @return {Object|null}
+     */
+    removeAt(index) {
+      if (index < 0 || index >= this.items.length) {
+        return null;
+      }
+      return this.items.splice(index, 1)[0];
+    }
+  }
+  exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
+  exports.InventoryData = InventoryData;
+  },
   'inventory.js': (exports, require) => {
   /**
    * DRPG — Inventory
    * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
    */
   
-  const silhouetteSrc = require('character_silhouette.png').default;
+  const { MAX_INVENTORY_SIZE, InventoryData } = require('inventory_data.js');
+  { MAX_INVENTORY_SIZE };
   
-  const MAX_INVENTORY_SIZE = 12;
+  const silhouetteSource = require('character_silhouette.png').default;
   
   class Inventory {
   
     constructor() {
-      /** @type {Array<Object>} */
-      this.items = [];
-      /** @type {Array<string>} */
-      this.knownSpells = [];
+      /** @type {InventoryData} */
+      this.data = new InventoryData();
       /** @type {((index: number) => void) | null} */
       this.onConsume = null;
       /** @type {boolean} */
       this.isBound = false;
     }
   
+    get items() {
+      return this.data.items;
+    }
+  
+    set items(value) {
+      this.data.items = value;
+    }
+  
+    get knownSpells() {
+      return this.data.knownSpells;
+    }
+  
+    set knownSpells(value) {
+      this.data.knownSpells = value;
+    }
+  
     bindUI() {
       if (this.isBound) {
         return;
       }
-      const equipPlaceholder = document.querySelector('.equipment-placeholder');
-      if (equipPlaceholder) {
-        equipPlaceholder.style.backgroundImage = `url("${silhouetteSrc}")`;
+      const equipmentPlaceholder = document.querySelector('.equipment-placeholder');
+      if (equipmentPlaceholder) {
+        equipmentPlaceholder.style.backgroundImage = `url("${silhouetteSource}")`;
       }
-      const btn = document.getElementById('inventoryBtn');
-      if (btn) {
-        btn.onclick = () => {
+      const button = document.getElementById('inventoryBtn');
+      if (button) {
+        button.onclick = () => {
           this.toggle();
-          btn.blur();
+          button.blur();
         };
         this.isBound = true;
       }
@@ -2483,14 +2539,11 @@ const modules = {
     }
   
     add(item) {
-      this.items.push(item);
+      this.data.add(item);
     }
   
     removeAt(index) {
-      if (index < 0 || index >= this.items.length) {
-        return null;
-      }
-      return this.items.splice(index, 1)[0];
+      return this.data.removeAt(index);
     }
   
     toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
