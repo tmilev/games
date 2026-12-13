@@ -84,7 +84,7 @@ class DRPGGame {
     /** @type {GameState} */
     this.state = new GameState();
     /** @type {GameEngine} */
-    this.engine = new GameEngine(this.state, this);
+    this.engine = new GameEngine(this.state);
     /** @type {Renderer} */
     this.renderer = new Renderer(this.state, this);
     /** @type {HTMLCanvasElement|null} */
@@ -1272,188 +1272,38 @@ class DRPGGame {
     }
   }
 
-  update(dt) {
-    this.engine.update(dt);
-  }
-
-  updateSimulation(dt) {
-    const p = this.player;
-    p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
-    if (p.attackCooldown > 0) {
-      p.attackCooldown -= dt;
-    }
-    if (p.slashTimer > 0) {
-      p.slashTimer -= dt;
-    }
-    if (p.hitFlash > 0) {
-      p.hitFlash -= dt;
-    }
-
-    let mx = 0;
-    let my = 0;
+  buildEngineInput() {
+    let moveX = 0;
+    let moveY = 0;
     if (this.keys.w || this.keys.arrowup) {
-      my -= 1;
+      moveY -= 1;
     }
     if (this.keys.s || this.keys.arrowdown) {
-      my += 1;
+      moveY += 1;
     }
     if (this.keys.a || this.keys.arrowleft) {
-      mx -= 1;
+      moveX -= 1;
     }
     if (this.keys.d || this.keys.arrowright) {
-      mx += 1;
+      moveX += 1;
     }
-
     this.framesSinceMoveInput++;
-    if (this.mouse.leftDown) {
-      p.moveTarget = {
-        x: this.mouse.x + this.camera.x,
-        y: this.mouse.y + this.camera.y
-      };
-    }
+    const moveTarget = this.mouse.leftDown
+      ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
+      : null;
+    return {
+      moveX,
+      moveY,
+      attackMelee: Boolean(this.keys[' ']),
+      castSpell: Boolean(this.mouse.rightDown),
+      moveTarget,
+      isPointerDown: Boolean(this.mouse.leftDown),
+      framesSinceMoveInput: this.framesSinceMoveInput
+    };
+  }
 
-    p.isMoving = false;
-    if (this.keys[' '] || this.mouse.rightDown || p.slashTimer > 0) {
-      p.moveTarget = null;
-    } else if (mx !== 0 || my !== 0) {
-      p.moveTarget = null;
-      p.isMoving = true;
-      p.moveAngle = Math.atan2(my, mx);
-      const len = Math.hypot(mx, my);
-      p.moveWithCollision((mx / len) * p.speed * dt, (my / len) * p.speed * dt, this.map);
-      if (mx !== 0) {
-        p.facing = mx > 0 ? 1 : -1;
-      }
-    } else if (p.moveTarget) {
-      const dx = p.moveTarget.x - p.x;
-      const dy = p.moveTarget.y - p.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance < 6) {
-        p.moveTarget = null;
-      } else {
-        const prevX = p.x;
-        const prevY = p.y;
-        p.isMoving = true;
-        p.moveAngle = Math.atan2(dy, dx);
-        p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.map);
-        p.facing = dx >= 0 ? 1 : -1;
-
-        const moved = Math.hypot(p.x - prevX, p.y - prevY);
-        if (moved <= STUCK_EPSILON && !this.mouse.leftDown && this.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
-          this.stuckFrames++;
-          if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
-            p.moveTarget = null;
-            p.isMoving = false;
-            this.stuckFrames = 0;
-          }
-        } else {
-          this.stuckFrames = 0;
-        }
-      }
-    }
-
-    if (p.isMoving) {
-      p.walkTimer += dt * 12;
-    } else {
-      p.walkTimer = 0;
-    }
-
-    // Check stairs to next floor (or back to dungeon from Town)
-    if (Math.hypot(p.x - this.map.stairsPos.x, p.y - this.map.stairsPos.y) < 24) {
-      this.saveCurrentFloorState();
-      if (this.floor === 0) {
-        this.floor = this.returnFloor || 1;
-      } else if (this.floor < MAX_FLOOR) {
-        this.floor++;
-      }
-      this.buildFloor();
-      this.floatingTexts.push(new FloatingText(p.x, p.y - 26, `Floor ${this.floor}`, '#38bdf8'));
-      this.updateHUD();
-      return;
-    }
-
-    // Update projectiles
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const proj = this.projectiles[i];
-      proj.x += proj.vx * dt;
-      proj.y += proj.vy * dt;
-      proj.life -= dt;
-      if (proj.life <= 0 || this.map.isSolidAtPixel(proj.x, proj.y)) {
-        this.projectiles.splice(i, 1);
-        continue;
-      }
-      if (proj.fromEnemy) {
-        if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
-          const hit = computeDamage({ attack: 0 }, proj.damage, p, { canCrit: false });
-          p.hp -= hit.damage;
-          p.hitFlash = 0.16;
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
-          if (p.hp <= 0) {
-            p.hp = 0;
-            this.isGameOver = true;
-            document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
-            document.getElementById('gameOverOverlay').classList.remove('hidden');
-          }
-          this.projectiles.splice(i, 1);
-        }
-        continue;
-      }
-      for (let j = this.enemies.length - 1; j >= 0; j--) {
-        const e = this.enemies[j];
-        if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
-          const hit = computeDamage(this.player, proj.damage, e);
-          this.damageEnemy(e, j, hit.damage);
-          this.projectiles.splice(i, 1);
-          break;
-        }
-      }
-    }
-
-    this.updateEnemies(dt);
-
-    // Pick up loot
-    let lootPickedUp = false;
-    for (let i = this.loot.length - 1; i >= 0; i--) {
-      const item = this.loot[i];
-      item.bobTimer += dt * 4;
-      if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
-        const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
-        if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
-          this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
-          continue;
-        }
-        const feedback = collectLootItem(p, item);
-        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
-        this.maybeExclaim(item);
-        this.loot.splice(i, 1);
-        lootPickedUp = true;
-      }
-    }
-    if (lootPickedUp) {
-      this.renderInventory();
-    }
-
-    // Floating texts & nova effects
-    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
-      this.floatingTexts[i].y -= 28 * dt;
-      this.floatingTexts[i].life -= dt;
-      if (this.floatingTexts[i].life <= 0) {
-        this.floatingTexts.splice(i, 1);
-      }
-    }
-
-    for (let i = this.novaEffects.length - 1; i >= 0; i--) {
-      const n = this.novaEffects[i];
-      n.life -= dt;
-      n.radius = n.maxRadius * (1 - n.life / 0.35);
-      if (n.life <= 0) {
-        this.novaEffects.splice(i, 1);
-      }
-    }
-
-    this.camera.x = p.x - this.canvas.width / 2;
-    this.camera.y = p.y - this.canvas.height / 2;
-    this.updateHUD();
+  update(dt) {
+    this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
   }
 
   getItemIconImage(iconName) {

@@ -3819,24 +3819,183 @@ const modules = {
   /**
    * DRPG — GameEngine (headless simulation & update loop operating on GameState)
    */
+  const STUCK_FRAMES_THRESHOLD = 36;
+  const STUCK_EPSILON = 0.5;
+  
   class GameEngine {
     /**
      * @param {import('./game_state.js').GameState} state
-     * @param {Object} game
      */
-    constructor(state, game) {
+    constructor(state) {
       /** @type {import('./game_state.js').GameState} */
       this.state = state;
-      /** @type {Object} */
-      this.game = game;
+      /** @type {number} */
+      this.stuckFrames = 0;
     }
   
     /**
      * Advance the game simulation by dt seconds.
      * @param {number} dt
+     * @param {Record<string, { moveX: number, moveY: number, attackMelee: boolean, castSpell: boolean, moveTarget: { x: number, y: number } | null, isPointerDown: boolean, framesSinceMoveInput: number }>} inputsByPlayerId
+     * @param {Object} [context]
      */
-    update(dt) {
-      this.game.updateSimulation(dt);
+    update(dt, inputsByPlayerId, context = {}) {
+      for (const [playerId, p] of this.state.players) {
+        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || {
+          moveX: 0,
+          moveY: 0,
+          attackMelee: false,
+          castSpell: false,
+          moveTarget: null,
+          isPointerDown: false,
+          framesSinceMoveInput: 0
+        };
+        this.updatePlayer(dt, p, input, context);
+      }
+  
+      const p = context.player;
+      // Enemies AI
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        if (this.state.enemies[i].update) {
+          this.state.enemies[i].update(dt, p, this.state.map, context);
+        }
+      }
+  
+      // Projectiles
+      for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
+        const proj = this.state.projectiles[i];
+        if (!proj.update(dt, this.state.map, this.state.enemies, p, context)) {
+          this.state.projectiles.splice(i, 1);
+        }
+      }
+  
+      this.updateFloatingTexts(dt, context.floatingTexts);
+      this.updateNovaEffects(dt, context.novaEffects);
+  
+      if (p && context.camera && context.canvas) {
+        context.camera.x = p.x - context.canvas.width / 2;
+        context.camera.y = p.y - context.canvas.height / 2;
+      }
+      if (context.updateHUD) {
+        context.updateHUD();
+      }
+    }
+  
+    updatePlayer(dt, p, input, context) {
+      p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
+      if (p.attackCooldown > 0) {
+        p.attackCooldown -= dt;
+      }
+      if (p.slashTimer > 0) {
+        p.slashTimer -= dt;
+      }
+      if (p.hitFlash > 0) {
+        p.hitFlash -= dt;
+      }
+  
+      if (input.moveTarget) {
+        p.moveTarget = input.moveTarget;
+      }
+  
+      p.isMoving = false;
+      if (input.attackMelee || input.castSpell || p.slashTimer > 0) {
+        p.moveTarget = null;
+      } else if (input.moveX !== 0 || input.moveY !== 0) {
+        p.moveTarget = null;
+        p.isMoving = true;
+        p.moveAngle = Math.atan2(input.moveY, input.moveX);
+        const len = Math.hypot(input.moveX, input.moveY);
+        p.moveWithCollision((input.moveX / len) * p.speed * dt, (input.moveY / len) * p.speed * dt, this.state.map);
+        if (input.moveX !== 0) {
+          p.facing = input.moveX > 0 ? 1 : -1;
+        }
+      } else if (p.moveTarget) {
+        const dx = p.moveTarget.x - p.x;
+        const dy = p.moveTarget.y - p.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 6) {
+          p.moveTarget = null;
+        } else {
+          const prevX = p.x;
+          const prevY = p.y;
+          p.isMoving = true;
+          p.moveAngle = Math.atan2(dy, dx);
+          p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.state.map);
+          p.facing = dx >= 0 ? 1 : -1;
+  
+          const moved = Math.hypot(p.x - prevX, p.y - prevY);
+          if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+            this.stuckFrames++;
+            if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
+              p.moveTarget = null;
+              p.isMoving = false;
+              this.stuckFrames = 0;
+            }
+          } else {
+            this.stuckFrames = 0;
+          }
+        }
+      }
+  
+      if (p.isMoving) {
+        p.walkTimer += dt * 12;
+      } else {
+        p.walkTimer = 0;
+      }
+  
+      if (input.attackMelee && p.attackCooldown <= 0 && context.performMeleeAttack) {
+        context.performMeleeAttack();
+      }
+      if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
+        context.castActiveSpell();
+      }
+  
+      if (this.state.map && this.state.map.revealAround) {
+        this.state.map.revealAround(p.x, p.y, 7);
+      }
+  
+      let lootPickedUp = false;
+      for (let i = this.state.loot.length - 1; i >= 0; i--) {
+        const item = this.state.loot[i];
+        item.bobPhase += dt * 3;
+        const dist = Math.hypot(item.x - p.x, item.y - p.y);
+        if (dist < 28) {
+          if (context.collectLoot && context.collectLoot(item)) {
+            this.state.loot.splice(i, 1);
+            lootPickedUp = true;
+          }
+        }
+      }
+      if (lootPickedUp && context.renderInventory) {
+        context.renderInventory();
+      }
+    }
+  
+    updateFloatingTexts(dt, floatingTexts) {
+      if (!floatingTexts) {
+        return;
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 28 * dt;
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) {
+          floatingTexts.splice(i, 1);
+        }
+      }
+    }
+  
+    updateNovaEffects(dt, novaEffects) {
+      if (!novaEffects) {
+        return;
+      }
+      for (let i = novaEffects.length - 1; i >= 0; i--) {
+        const n = novaEffects[i];
+        n.life -= dt;
+        n.radius = n.maxRadius * (1 - n.life / 0.35);
+        if (n.life <= 0) {
+          novaEffects.splice(i, 1);
+        }
+      }
     }
   }
   exports.GameEngine = GameEngine;
@@ -3953,7 +4112,7 @@ const modules = {
       /** @type {GameState} */
       this.state = new GameState();
       /** @type {GameEngine} */
-      this.engine = new GameEngine(this.state, this);
+      this.engine = new GameEngine(this.state);
       /** @type {Renderer} */
       this.renderer = new Renderer(this.state, this);
       /** @type {HTMLCanvasElement|null} */
@@ -5141,188 +5300,38 @@ const modules = {
       }
     }
   
-    update(dt) {
-      this.engine.update(dt);
-    }
-  
-    updateSimulation(dt) {
-      const p = this.player;
-      p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
-      if (p.attackCooldown > 0) {
-        p.attackCooldown -= dt;
-      }
-      if (p.slashTimer > 0) {
-        p.slashTimer -= dt;
-      }
-      if (p.hitFlash > 0) {
-        p.hitFlash -= dt;
-      }
-  
-      let mx = 0;
-      let my = 0;
+    buildEngineInput() {
+      let moveX = 0;
+      let moveY = 0;
       if (this.keys.w || this.keys.arrowup) {
-        my -= 1;
+        moveY -= 1;
       }
       if (this.keys.s || this.keys.arrowdown) {
-        my += 1;
+        moveY += 1;
       }
       if (this.keys.a || this.keys.arrowleft) {
-        mx -= 1;
+        moveX -= 1;
       }
       if (this.keys.d || this.keys.arrowright) {
-        mx += 1;
+        moveX += 1;
       }
-  
       this.framesSinceMoveInput++;
-      if (this.mouse.leftDown) {
-        p.moveTarget = {
-          x: this.mouse.x + this.camera.x,
-          y: this.mouse.y + this.camera.y
-        };
-      }
+      const moveTarget = this.mouse.leftDown
+        ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
+        : null;
+      return {
+        moveX,
+        moveY,
+        attackMelee: Boolean(this.keys[' ']),
+        castSpell: Boolean(this.mouse.rightDown),
+        moveTarget,
+        isPointerDown: Boolean(this.mouse.leftDown),
+        framesSinceMoveInput: this.framesSinceMoveInput
+      };
+    }
   
-      p.isMoving = false;
-      if (this.keys[' '] || this.mouse.rightDown || p.slashTimer > 0) {
-        p.moveTarget = null;
-      } else if (mx !== 0 || my !== 0) {
-        p.moveTarget = null;
-        p.isMoving = true;
-        p.moveAngle = Math.atan2(my, mx);
-        const len = Math.hypot(mx, my);
-        p.moveWithCollision((mx / len) * p.speed * dt, (my / len) * p.speed * dt, this.map);
-        if (mx !== 0) {
-          p.facing = mx > 0 ? 1 : -1;
-        }
-      } else if (p.moveTarget) {
-        const dx = p.moveTarget.x - p.x;
-        const dy = p.moveTarget.y - p.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < 6) {
-          p.moveTarget = null;
-        } else {
-          const prevX = p.x;
-          const prevY = p.y;
-          p.isMoving = true;
-          p.moveAngle = Math.atan2(dy, dx);
-          p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.map);
-          p.facing = dx >= 0 ? 1 : -1;
-  
-          const moved = Math.hypot(p.x - prevX, p.y - prevY);
-          if (moved <= STUCK_EPSILON && !this.mouse.leftDown && this.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
-            this.stuckFrames++;
-            if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
-              p.moveTarget = null;
-              p.isMoving = false;
-              this.stuckFrames = 0;
-            }
-          } else {
-            this.stuckFrames = 0;
-          }
-        }
-      }
-  
-      if (p.isMoving) {
-        p.walkTimer += dt * 12;
-      } else {
-        p.walkTimer = 0;
-      }
-  
-      // Check stairs to next floor (or back to dungeon from Town)
-      if (Math.hypot(p.x - this.map.stairsPos.x, p.y - this.map.stairsPos.y) < 24) {
-        this.saveCurrentFloorState();
-        if (this.floor === 0) {
-          this.floor = this.returnFloor || 1;
-        } else if (this.floor < MAX_FLOOR) {
-          this.floor++;
-        }
-        this.buildFloor();
-        this.floatingTexts.push(new FloatingText(p.x, p.y - 26, `Floor ${this.floor}`, '#38bdf8'));
-        this.updateHUD();
-        return;
-      }
-  
-      // Update projectiles
-      for (let i = this.projectiles.length - 1; i >= 0; i--) {
-        const proj = this.projectiles[i];
-        proj.x += proj.vx * dt;
-        proj.y += proj.vy * dt;
-        proj.life -= dt;
-        if (proj.life <= 0 || this.map.isSolidAtPixel(proj.x, proj.y)) {
-          this.projectiles.splice(i, 1);
-          continue;
-        }
-        if (proj.fromEnemy) {
-          if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
-            const hit = computeDamage({ attack: 0 }, proj.damage, p, { canCrit: false });
-            p.hp -= hit.damage;
-            p.hitFlash = 0.16;
-            this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
-            if (p.hp <= 0) {
-              p.hp = 0;
-              this.isGameOver = true;
-              document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
-              document.getElementById('gameOverOverlay').classList.remove('hidden');
-            }
-            this.projectiles.splice(i, 1);
-          }
-          continue;
-        }
-        for (let j = this.enemies.length - 1; j >= 0; j--) {
-          const e = this.enemies[j];
-          if (Math.hypot(e.x - proj.x, e.y - proj.y) <= e.radius + proj.radius) {
-            const hit = computeDamage(this.player, proj.damage, e);
-            this.damageEnemy(e, j, hit.damage);
-            this.projectiles.splice(i, 1);
-            break;
-          }
-        }
-      }
-  
-      this.updateEnemies(dt);
-  
-      // Pick up loot
-      let lootPickedUp = false;
-      for (let i = this.loot.length - 1; i >= 0; i--) {
-        const item = this.loot[i];
-        item.bobTimer += dt * 4;
-        if (Math.hypot(item.x - p.x, item.y - p.y) < 28) {
-          const goesToBag = item.kind === 'equipment' || item.kind.startsWith('spellbook_');
-          if (goesToBag && p.inventory.length >= MAX_INVENTORY_SIZE) {
-            this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
-            continue;
-          }
-          const feedback = collectLootItem(p, item);
-          this.floatingTexts.push(new FloatingText(p.x, p.y - 20, feedback.text, feedback.color));
-          this.maybeExclaim(item);
-          this.loot.splice(i, 1);
-          lootPickedUp = true;
-        }
-      }
-      if (lootPickedUp) {
-        this.renderInventory();
-      }
-  
-      // Floating texts & nova effects
-      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
-        this.floatingTexts[i].y -= 28 * dt;
-        this.floatingTexts[i].life -= dt;
-        if (this.floatingTexts[i].life <= 0) {
-          this.floatingTexts.splice(i, 1);
-        }
-      }
-  
-      for (let i = this.novaEffects.length - 1; i >= 0; i--) {
-        const n = this.novaEffects[i];
-        n.life -= dt;
-        n.radius = n.maxRadius * (1 - n.life / 0.35);
-        if (n.life <= 0) {
-          this.novaEffects.splice(i, 1);
-        }
-      }
-  
-      this.camera.x = p.x - this.canvas.width / 2;
-      this.camera.y = p.y - this.canvas.height / 2;
-      this.updateHUD();
+    update(dt) {
+      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
     }
   
     getItemIconImage(iconName) {
@@ -8297,26 +8306,78 @@ const modules = {
    */
   const { GameState } = require('game_state.js');
   const { GameEngine } = require('engine.js');
+  const { Player } = require('entities.js');
   const { assert } = require('test_utilities.js');
   
-  function testEngineConstructionAndUpdate() {
-    const state = new GameState();
-    let receivedDt = null;
-    const mockGame = {
-      updateSimulation(dt) {
-        receivedDt = dt;
-      }
+  function createMockMap() {
+    return {
+      objects: [],
+      isSolidTile() { return false; },
+      isSolidAt() { return false; },
+      revealAround() {}
     };
-    const engine = new GameEngine(state, mockGame);
-    assert(engine.state === state, 'engine stores state reference');
-    assert(engine.game === mockGame, 'engine stores game reference');
+  }
   
-    engine.update(0.016);
-    assert(receivedDt === 0.016, 'engine.update forwards dt to updateSimulation');
+  function makeInput(moveX = 0, moveY = 0) {
+    return {
+      moveX,
+      moveY,
+      attackMelee: false,
+      castSpell: false,
+      moveTarget: null,
+      isPointerDown: false,
+      framesSinceMoveInput: 0
+    };
+  }
+  
+  function testEngineMovesPlayerWithAbstractInput() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+  
+    const engine = new GameEngine(state);
+    assert(engine.state === state, 'engine stores state reference');
+  
+    engine.update(0.1, { p1: makeInput(1, 0) }, { player });
+    assert(player.x > 100 && player.y === 100, 'player moved right with abstract input');
+    assert(player.facing === 1, 'player facing updated');
+  }
+  
+  function testEngineUpdatesMultiplePlayersUniformly() {
+    const state = new GameState();
+    const p1 = new Player(100, 100);
+    const p2 = new Player(200, 200);
+    state.players.set('p1', p1);
+    state.players.set('p2', p2);
+    state.map = createMockMap();
+  
+    const engine = new GameEngine(state);
+    engine.update(0.1, { p1: makeInput(1, 0), p2: makeInput(0, 1) }, { player: p1 });
+  
+    assert(p1.x > 100 && p1.y === 100, 'p1 moved right');
+    assert(p2.x === 200 && p2.y > 200, 'p2 moved down');
+  }
+  
+  function testEngineRegensMpAndTicksCooldown() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.mp = 10;
+    player.attackCooldown = 0.5;
+    state.players.set('p1', player);
+    state.map = createMockMap();
+  
+    const engine = new GameEngine(state);
+    engine.update(0.25, { p1: makeInput() }, { player });
+  
+    assert(player.mp === 11, 'mp regenerated by 4 * dt');
+    assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
   }
   
   function runEngineTests() {
-    testEngineConstructionAndUpdate();
+    testEngineMovesPlayerWithAbstractInput();
+    testEngineUpdatesMultiplePlayersUniformly();
+    testEngineRegensMpAndTicksCooldown();
   }
   exports.runEngineTests = runEngineTests;
   },
