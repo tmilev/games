@@ -1,5 +1,6 @@
 #include "session_manager.h"
 #include "client_connection.h"
+#include <iostream>
 #include "websocket/websocket.h"
 
 #include <vector>
@@ -148,10 +149,29 @@ bool SessionManager::processNextFrame(WebSocketPeer& peer, websocket::FrameReade
     }
   }
   if (frame.opcode == websocket::Opcode::Text || frame.opcode == websocket::Opcode::Binary) {
+    if (!frame.finalFragment) {
+      peer.fragmentedOpcode = frame.opcode;
+      peer.fragmentedPayload = std::move(frame.payload);
+      return true;
+    }
     if (peer.isHost()) {
       this->relayFromHost(peer.sessionId, frame.payload);
     } else {
       this->relayFromGuest(peer.sessionId, peer.playerId, frame.payload);
+    }
+    return true;
+  }
+  if (frame.opcode == websocket::Opcode::Continuation) {
+    peer.fragmentedPayload.append(frame.payload);
+    if (!frame.finalFragment) {
+      return true;
+    }
+    std::string fullPayload = std::move(peer.fragmentedPayload);
+    peer.fragmentedPayload.clear();
+    if (peer.isHost()) {
+      this->relayFromHost(peer.sessionId, fullPayload);
+    } else {
+      this->relayFromGuest(peer.sessionId, peer.playerId, fullPayload);
     }
     return true;
   }
@@ -295,7 +315,9 @@ void SessionManager::relayFromHost(const std::string& sessionId, const std::stri
   // sendText() only enqueues the frame and wakes each guest's dedicated writer thread,
   // so this loop is non-blocking and all guests perform socket I/O in parallel.
   for (const auto& guest : targets) {
-    guest->sendText(payload);
+    if (!guest->sendText(payload)) {
+      std::cerr << "[WS sendText failed] playerId=" << guest->playerId << " bytes=" << payload.size() << std::endl;
+    }
   }
 }
 

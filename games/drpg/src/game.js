@@ -15,7 +15,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
-import { fetchAuthenticatedEmail } from '../../authentication/authentication.js';
+import { User } from '../../authentication/authentication.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -142,6 +142,8 @@ class DRPGGame {
     this.players = new Map();
     /** @type {string} */
     this.localPlayerId = this.generatePlayerId();
+    /** @type {User} */
+    this.user = new User();
   }
 
   /**
@@ -169,7 +171,17 @@ class DRPGGame {
   }
 
   async resolveLocalPlayerIdentity() {
-    const email = await fetchAuthenticatedEmail();
+    const email = await this.user.fetchSession();
+    const userBadge = document.getElementById('userBadge');
+    if (userBadge) {
+      if (email) {
+        userBadge.textContent = `👤 ${email}`;
+        userBadge.classList.remove('hidden');
+      } else {
+        userBadge.textContent = '';
+        userBadge.classList.add('hidden');
+      }
+    }
     if (!email || email === this.localPlayerId) {
       return;
     }
@@ -217,7 +229,84 @@ class DRPGGame {
   }
 
   initializeMultiplayer() {
+    multiplayer.setHandlers({
+      playerId: this.localPlayerId,
+      onMessage: (msg) => this.handleMultiplayerMessage(msg)
+    });
     multiplayer.initialize();
+  }
+
+  handleMultiplayerMessage(msg) {
+    if (multiplayer.role && msg.type !== 'player_state') {
+    }
+    if (multiplayer.role) {
+    }
+    if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
+      msg = msg.payload;
+    }
+    if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.localPlayerId) {
+      let remote = this.players.get(msg.playerId);
+      if (!remote) {
+        remote = new Player(msg.x || 0, msg.y || 0);
+        this.players.set(msg.playerId, remote);
+      }
+      remote.x = msg.x;
+      remote.y = msg.y;
+      remote.moveAngle = msg.moveAngle || 0;
+      remote.isMoving = Boolean(msg.isMoving);
+      remote.walkTimer = msg.walkTimer || 0;
+      remote.slashTimer = msg.slashTimer || 0;
+      remote.slashAngle = msg.slashAngle || 0;
+      if (typeof msg.hp === 'number') {
+        remote.hp = msg.hp;
+      }
+      if (typeof msg.maxHp === 'number') {
+        remote.maxHp = msg.maxHp;
+      }
+      return;
+    }
+
+    if (msg.type === 'join_request' && multiplayer.role === 'host') {
+      const guestId = msg.playerId;
+      if (guestId && !this.players.has(guestId)) {
+        const hostPlayer = this.player;
+        const spawnX = hostPlayer ? hostPlayer.x : 0;
+        const spawnY = hostPlayer ? hostPlayer.y : 0;
+        this.players.set(guestId, new Player(spawnX, spawnY));
+        multiplayer.guestCount = Math.max(0, this.players.size - 1);
+        multiplayer.updateUiState();
+      }
+      const playersList = [];
+      for (const [id, p] of this.players.entries()) {
+        playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
+      }
+      const snapshot = {
+        type: 'world_snapshot',
+        state: this.serializeSaveState(),
+        players: playersList
+      };
+      multiplayer.send(snapshot);
+      return;
+    }
+
+    if (msg.type === 'world_snapshot' && multiplayer.role === 'guest') {
+      if (msg.state) {
+        this.applyLoadedState(msg.state);
+      }
+      this.players.clear();
+      if (Array.isArray(msg.players)) {
+        for (const entry of msg.players) {
+          const p = new Player(entry.x || 0, entry.y || 0);
+          p.hp = entry.hp || p.hp;
+          p.maxHp = entry.maxHp || p.maxHp;
+          this.players.set(entry.id, p);
+        }
+      }
+      if (!this.players.has(this.localPlayerId)) {
+        this.players.set(this.localPlayerId, new Player(0, 0));
+      }
+      this.startMainLoop();
+    }
   }
 
   initializeGameState() {
@@ -366,6 +455,9 @@ class DRPGGame {
           this.mouse.leftDown = true;
           this.framesSinceMoveInput = 0;
           this.stuckFrames = 0;
+          if (!this.player) {
+            return;
+          }
           this.player.moveTarget = { x: worldX, y: worldY };
         }
       }
@@ -527,8 +619,19 @@ class DRPGGame {
       return;
     }
     this.lastSaveTime = now;
+    const state = this.serializeSaveState();
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(state));
+      const msg = 'Game Saved!';
+      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+    } catch (e) {
+      // Ignore storage quota errors
+    }
+  }
+
+  serializeSaveState() {
     const inventoryBody = document.getElementById('inventoryBody');
-    const state = {
+    return {
       floor: this.floor,
       inventoryOpen: Boolean(inventoryBody && !inventoryBody.classList.contains('hidden')),
       player: {
@@ -569,13 +672,6 @@ class DRPGGame {
         equipment: l.equipment || null
       }))
     };
-    try {
-      localStorage.setItem(saveKey, JSON.stringify(state));
-      const msg = 'Game Saved!';
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
-    } catch (e) {
-      // Ignore storage quota errors
-    }
   }
 
   loadGame() {
@@ -1028,6 +1124,7 @@ class DRPGGame {
     }
     this.profiler.recordAfterUpdate();
     this.render();
+    this.syncLocalPlayerState(timestamp);
     this.profiler.recordEnd(timestamp, this.fpsLabel);
 
     requestAnimationFrame((ts) => {
@@ -2130,6 +2227,59 @@ class DRPGGame {
     }
   }
 
+  syncLocalPlayerState(ts) {
+    if (!multiplayer.role || !this.player) {
+      return;
+    }
+    if (this.lastSyncSentAt && (ts - this.lastSyncSentAt) < 66) {
+      return;
+    }
+    this.lastSyncSentAt = ts;
+    const p = this.player;
+    multiplayer.send({
+      type: 'player_state',
+      playerId: this.localPlayerId,
+      x: p.x,
+      y: p.y,
+      moveAngle: p.moveAngle,
+      isMoving: p.isMoving,
+      walkTimer: p.walkTimer,
+      slashTimer: p.slashTimer,
+      slashAngle: p.slashAngle,
+      hp: p.hp,
+      maxHp: p.maxHp
+    });
+  }
+
+  drawHero(ctx, p, isRemote, label) {
+    let heroSprite = 'hero';
+    let sway = 0;
+    if (p.slashTimer > 0) {
+      heroSprite = (p.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
+    } else if (p.isMoving) {
+      heroSprite = (Math.floor(p.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
+      sway = Math.sin(p.walkTimer) * 0.08;
+    }
+    this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+
+    if (p.slashTimer > 0) {
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 46, p.slashAngle - 0.7, p.slashAngle + 0.7);
+      ctx.stroke();
+    }
+
+    if (isRemote && label) {
+      ctx.save();
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText(label, p.x, p.y - 26);
+      ctx.restore();
+    }
+  }
+
   render() {
     const ctx = this.ctx;
     ctx.fillStyle = '#07090e';
@@ -2171,24 +2321,9 @@ class DRPGGame {
       this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
     }
 
-    // Player (pure top-down rotated along moveAngle with attack & walk animation)
-    let heroSprite = 'hero';
-    let sway = 0;
-    if (this.player.slashTimer > 0) {
-      heroSprite = (this.player.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
-    } else if (this.player.isMoving) {
-      heroSprite = (Math.floor(this.player.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
-      sway = Math.sin(this.player.walkTimer) * 0.08;
-    }
-    this.drawSprite(heroSprite, this.player.x, this.player.y, 38, this.player.moveAngle + sway, this.player.hitFlash > 0, true);
-
-    // Slash arc
-    if (this.player.slashTimer > 0) {
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(this.player.x, this.player.y, 46, this.player.slashAngle - 0.7, this.player.slashAngle + 0.7);
-      ctx.stroke();
+    // Players (pure top-down rotated along moveAngle with attack & walk animation)
+    for (const [id, p] of this.players.entries()) {
+      this.drawHero(ctx, p, id !== this.localPlayerId, id);
     }
 
     // Frost nova rings

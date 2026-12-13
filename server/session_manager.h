@@ -35,6 +35,8 @@ struct WebSocketPeer {
   bool sendQueueClosed = false;
   std::string sessionId;
   int playerId = -1;
+  std::string fragmentedPayload;
+  websocket::Opcode fragmentedOpcode = websocket::Opcode::Text;
 
  private:
   bool enqueueFrameLockGuarded(std::vector<uint8_t> frame, bool closeAfter);

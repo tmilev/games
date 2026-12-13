@@ -12,12 +12,27 @@ export class MultiplayerClient {
   constructor(options = {}) {
     this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
     this.onMessage = options.onMessage || null;
+    this.onOpen = options.onOpen || null;
+    this.localPlayerId = '';
+    this.joinRetryTimer = null;
     this.socket = null;
     this.role = null;
     this.sessionCode = '';
     this.guestCount = 0;
     this.heartbeatTimer = null;
     this.els = {};
+  }
+
+  /**
+   * Registers lifecycle callbacks for the game engine.
+   * @param {{ onOpen?: function(string): void, onMessage?: function(Object): void }} handlers
+   */
+  setHandlers(handlers) {
+    this.onOpen = handlers.onOpen || null;
+    this.onMessage = handlers.onMessage || null;
+    if (handlers.playerId) {
+      this.localPlayerId = handlers.playerId;
+    }
   }
 
   /**
@@ -215,6 +230,12 @@ export class MultiplayerClient {
         false
       );
       this.updateUiState();
+      if (role === 'guest') {
+        this.startJoinRetry();
+      }
+      if (this.onOpen) {
+        this.onOpen(role);
+      }
     });
 
     socket.addEventListener('message', (event) => {
@@ -266,6 +287,9 @@ export class MultiplayerClient {
       this.setStatus(msg.message, true);
       return;
     }
+    if (msg.type === 'world_snapshot') {
+      this.stopJoinRetry();
+    }
     if (this.onMessage) {
       this.onMessage(msg);
     }
@@ -305,11 +329,36 @@ export class MultiplayerClient {
    */
   resetConnectionState() {
     this.stopHeartbeat();
+    this.stopJoinRetry();
     this.socket = null;
     this.role = null;
     this.sessionCode = '';
     this.guestCount = 0;
     this.updateUiState();
+  }
+
+  startJoinRetry() {
+    this.stopJoinRetry();
+    const maxJoinRetries = 15;
+    let attempts = 0;
+    const sendJoin = () => {
+      if (attempts >= maxJoinRetries) {
+        this.stopJoinRetry();
+        this.setStatus('Timed out waiting for host.', true);
+        return;
+      }
+      attempts += 1;
+      this.send({ type: 'join_request', playerId: this.localPlayerId });
+    };
+    sendJoin();
+    this.joinRetryTimer = window.setInterval(sendJoin, 1000);
+  }
+
+  stopJoinRetry() {
+    if (this.joinRetryTimer !== null) {
+      window.clearInterval(this.joinRetryTimer);
+      this.joinRetryTimer = null;
+    }
   }
 
   startHeartbeat() {

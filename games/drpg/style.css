@@ -673,7 +673,8 @@ html, body {
 }
 
 .mp-section.hidden,
-.mp-active.hidden {
+.mp-active.hidden,
+.stat-badge.hidden {
   display: none;
 }
 
