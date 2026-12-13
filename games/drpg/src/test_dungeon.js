@@ -69,7 +69,8 @@ export function buildTestDungeon(map, player, enemies, loot) {
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
 
-  map.stairsPos = r2.centerPixel();
+  map.stairsPosition = r2.centerPixel();
+  map.upStairsPosition = null;
   player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
   player.y = r1.cy * TILE_SIZE + TILE_SIZE / 2;
   player.moveTarget = null;

@@ -7,7 +7,7 @@ import { Player, createEnemy } from '../src/entities.js';
 import { LootItem } from '../src/loot_item.js';
 import { buildTestDungeon } from '../src/test_dungeon.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
-import { assert } from './test_utilities.js';
+import { assert, assertJsonEquals } from './test_utilities.js';
 
 function createGoldenState() {
   const gs = new GameState();
@@ -17,7 +17,7 @@ function createGoldenState() {
     Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
   );
   gs.map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
-  gs.map.stairsPos = { x: 4, y: 4 };
+  gs.map.stairsPosition = { x: 4, y: 4 };
   gs.map.torches = [{ x: 3, y: 3 }];
 
   const player = new Player(160, 160);
@@ -71,7 +71,7 @@ function testSerializeAndLoadGoldenState() {
   assert(gs2.enemies.length === 1 && gs2.enemies[0].hp === 20, 'enemies restored');
   assert(gs2.corpses.length === 1 && gs2.corpses[0].facingAngle === 2.1, 'corpses restored');
   assert(gs2.loot.length === 1 && gs2.loot[0].amount === 42, 'loot restored');
-  assert(gs2.map.rooms.length === 1 && gs2.map.stairsPos.x === 4, 'map restored');
+  assert(gs2.map.rooms.length === 1 && gs2.map.stairsPosition.x === 4, 'map restored');
 }
 
 function testFullMapJsonRoundTrip() {
@@ -87,7 +87,7 @@ function testFullMapJsonRoundTrip() {
   assert(m.tiles[0].repeat === MAP_ROWS - 1 && m.tiles[0].row.length === 1, 'map.tiles[0] RLE entry');
   assert(m.tiles[0].row[0].type === 'floor' && m.tiles[0].row[0].explored === true && m.tiles[0].row[0].repeat === MAP_COLS - 1, 'map.tiles[0].row[0] RLE entry');
   assert(Array.isArray(m.rooms) && m.rooms.length === 1 && m.rooms[0].cx === 5, 'map.rooms preserved');
-  assert(m.stairsPos && m.stairsPos.x === 4 && m.stairsPos.y === 4, 'map.stairsPos preserved');
+  assert(m.stairsPosition && m.stairsPosition.x === 4 && m.stairsPosition.y === 4, 'map.stairsPosition preserved');
   assert(Array.isArray(m.houses) && m.houses.length === 1 && m.houses[0].w === 4, 'map.houses preserved');
   assert(Array.isArray(m.torches) && m.torches.length === 1 && m.torches[0].x === 3, 'map.torches preserved');
   assert(Array.isArray(m.objects) && m.objects.length === 1 && m.objects[0].type === 'chest', 'map.objects preserved');
@@ -97,17 +97,14 @@ function testDungeonGoldenJson() {
   const gs = new GameState();
   gs.floor = 1;
   gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
-  gs.lootRng = new PseudoRandomGenerator(999);
+  gs.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
+  gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
   const player = new Player(0, 0);
   gs.players.set('p1', player);
   buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
 
-  const actualObj = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
-  const expectedObj = GOLDEN_DUNGEON_STATE;
-  assert(actualObj.map && actualObj.map.mapSeed && typeof actualObj.map.mapSeed.state === 'number', 'mapSeed present');
-  actualObj.map.mapSeed = expectedObj.map.mapSeed;
-  actualObj.lootSeed = expectedObj.lootSeed;
-  assert(JSON.stringify(actualObj) === JSON.stringify(expectedObj), 'full test dungeon JSON matches golden snapshot');
+  const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
+  assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
 }
 
 export function runGameStateTests() {
@@ -146,8 +143,8 @@ const GOLDEN_DUNGEON_STATE = {
   "map": {
     "seed": 42,
     "mapSeed": {
-      "state": 3861314817,
-      "increment": 1900701923
+      "state": 42,
+      "increment": 1
     },
     "tiles": [
       {
@@ -504,10 +501,11 @@ const GOLDEN_DUNGEON_STATE = {
         "cy": 43
       }
     ],
-    "stairsPos": {
+    "stairsPosition": {
       "x": 3192,
       "y": 2136
     },
+    "upStairsPosition": null,
     "houses": [],
     "torches": [
       {

@@ -59,7 +59,8 @@ export class DungeonMap {
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
     this.objects = [];
-    this.stairsPos = { x: 0, y: 0 };
+    this.stairsPosition = { x: 0, y: 0 };
+    this.upStairsPosition = null;
     this.generate();
   }
 
@@ -178,9 +179,14 @@ export class DungeonMap {
     }
 
     const lastRoom = this.rooms[this.rooms.length - 1];
-    this.stairsPos = {
+    this.stairsPosition = {
       x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
       y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+    };
+    const firstRoom = this.rooms[0];
+    this.upStairsPosition = {
+      x: (firstRoom.cx - 1) * TILE_SIZE + TILE_SIZE / 2,
+      y: firstRoom.cy * TILE_SIZE + TILE_SIZE / 2
     };
     this.generateRoomObjects();
   }
@@ -196,8 +202,8 @@ export class DungeonMap {
   }
 
   generateRoomObjects() {
-    const stairsCol = Math.floor(this.stairsPos.x / TILE_SIZE);
-    const stairsRow = Math.floor(this.stairsPos.y / TILE_SIZE);
+    const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+    const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
     const hasTorchAt = (r, c) => {
       for (let i = 0; i < this.torches.length; i++) {
         const tc = Math.floor(this.torches[i].x / TILE_SIZE);
@@ -444,10 +450,11 @@ export class DungeonMap {
     };
 
     // Portal / stairs at the south end of town to return to the dungeon
-    this.stairsPos = {
+    this.stairsPosition = {
       x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
       y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
     };
+    this.upStairsPosition = null;
   }
 
   renderHouseRoofs(ctx, playerCol, playerRow, extrudeFn = null) {
@@ -580,14 +587,27 @@ export class DungeonMap {
     }
 
     // Draw stairs down if visible in viewport
-    const sx = this.stairsPos.x - 16;
-    const sy = this.stairsPos.y - 16;
+    const sx = this.stairsPosition.x - 16;
+    const sy = this.stairsPosition.y - 16;
     if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
       ctx.fillStyle = MAP_COLORS.stairsBg;
       ctx.fillRect(sx, sy, 32, 32);
       ctx.fillStyle = MAP_COLORS.stairsStep;
       for (let step = 0; step < 4; step++) {
         ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+      }
+    }
+
+    if (this.upStairsPosition) {
+      const ux = this.upStairsPosition.x - 16;
+      const uy = this.upStairsPosition.y - 16;
+      if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(ux, uy, 32, 32);
+        ctx.fillStyle = '#fbbf24';
+        for (let step = 0; step < 4; step++) {
+          ctx.fillRect(ux + 4 + step * 3, uy + 4 + step * 7, 24 - step * 3, 4);
+        }
       }
     }
   }

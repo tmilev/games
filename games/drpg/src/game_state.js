@@ -174,7 +174,8 @@ export class GameState {
         mapSeed: this.map.pseudoRandomGenerator.serialize(),
         tiles: encodeTiles(this.map.tiles),
         rooms: this.map.rooms,
-        stairsPos: this.map.stairsPos,
+        stairsPosition: this.map.stairsPosition,
+        upStairsPosition: this.map.upStairsPosition || null,
         houses: this.map.houses || [],
         torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
         objects: this.map.objects
@@ -207,7 +208,8 @@ export class GameState {
     this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
     this.map.tiles = decodeTiles(state.map.tiles);
     this.map.rooms = state.map.rooms;
-    this.map.stairsPos = state.map.stairsPos;
+    this.map.stairsPosition = state.map.stairsPosition || state.map.stairsPos || { x: 0, y: 0 };
+    this.map.upStairsPosition = state.map.upStairsPosition || null;
     this.map.houses = state.map.houses || [];
     if (state.map.torches) {
       this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));

@@ -1175,7 +1175,8 @@ const modules = {
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
       this.objects = [];
-      this.stairsPos = { x: 0, y: 0 };
+      this.stairsPosition = { x: 0, y: 0 };
+      this.upStairsPosition = null;
       this.generate();
     }
   
@@ -1294,9 +1295,14 @@ const modules = {
       }
   
       const lastRoom = this.rooms[this.rooms.length - 1];
-      this.stairsPos = {
+      this.stairsPosition = {
         x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
         y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+      };
+      const firstRoom = this.rooms[0];
+      this.upStairsPosition = {
+        x: (firstRoom.cx - 1) * TILE_SIZE + TILE_SIZE / 2,
+        y: firstRoom.cy * TILE_SIZE + TILE_SIZE / 2
       };
       this.generateRoomObjects();
     }
@@ -1312,8 +1318,8 @@ const modules = {
     }
   
     generateRoomObjects() {
-      const stairsCol = Math.floor(this.stairsPos.x / TILE_SIZE);
-      const stairsRow = Math.floor(this.stairsPos.y / TILE_SIZE);
+      const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+      const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
       const hasTorchAt = (r, c) => {
         for (let i = 0; i < this.torches.length; i++) {
           const tc = Math.floor(this.torches[i].x / TILE_SIZE);
@@ -1560,10 +1566,11 @@ const modules = {
       };
   
       // Portal / stairs at the south end of town to return to the dungeon
-      this.stairsPos = {
+      this.stairsPosition = {
         x: plaza.cx * TILE_SIZE + TILE_SIZE / 2,
         y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
       };
+      this.upStairsPosition = null;
     }
   
     renderHouseRoofs(ctx, playerCol, playerRow, extrudeFn = null) {
@@ -1696,14 +1703,27 @@ const modules = {
       }
   
       // Draw stairs down if visible in viewport
-      const sx = this.stairsPos.x - 16;
-      const sy = this.stairsPos.y - 16;
+      const sx = this.stairsPosition.x - 16;
+      const sy = this.stairsPosition.y - 16;
       if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
         ctx.fillStyle = MAP_COLORS.stairsBg;
         ctx.fillRect(sx, sy, 32, 32);
         ctx.fillStyle = MAP_COLORS.stairsStep;
         for (let step = 0; step < 4; step++) {
           ctx.fillRect(sx + 4, sy + 4 + step * 7, 24 - step * 3, 4);
+        }
+      }
+  
+      if (this.upStairsPosition) {
+        const ux = this.upStairsPosition.x - 16;
+        const uy = this.upStairsPosition.y - 16;
+        if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(ux, uy, 32, 32);
+          ctx.fillStyle = '#fbbf24';
+          for (let step = 0; step < 4; step++) {
+            ctx.fillRect(ux + 4 + step * 3, uy + 4 + step * 7, 24 - step * 3, 4);
+          }
         }
       }
     }
@@ -3043,7 +3063,8 @@ const modules = {
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
-    map.stairsPos = r2.centerPixel();
+    map.stairsPosition = r2.centerPixel();
+    map.upStairsPosition = null;
     player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
     player.y = r1.cy * TILE_SIZE + TILE_SIZE / 2;
     player.moveTarget = null;
@@ -3794,7 +3815,8 @@ const modules = {
           mapSeed: this.map.pseudoRandomGenerator.serialize(),
           tiles: encodeTiles(this.map.tiles),
           rooms: this.map.rooms,
-          stairsPos: this.map.stairsPos,
+          stairsPosition: this.map.stairsPosition,
+          upStairsPosition: this.map.upStairsPosition || null,
           houses: this.map.houses || [],
           torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
           objects: this.map.objects
@@ -3827,7 +3849,8 @@ const modules = {
       this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
       this.map.tiles = decodeTiles(state.map.tiles);
       this.map.rooms = state.map.rooms;
-      this.map.stairsPos = state.map.stairsPos;
+      this.map.stairsPosition = state.map.stairsPosition || state.map.stairsPos || { x: 0, y: 0 };
+      this.map.upStairsPosition = state.map.upStairsPosition || null;
       this.map.houses = state.map.houses || [];
       if (state.map.torches) {
         this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
@@ -4926,6 +4949,19 @@ const modules = {
       this.saveGame();
     }
   
+    ascendStairs() {
+      if (this.isGameOver || this.floor <= 0) {
+        return;
+      }
+      this.saveCurrentFloorState();
+      this.floor--;
+      this.buildFloor();
+      this.camera.x = this.player.x - this.canvas.width / 2;
+      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.updateHUD();
+      this.saveGame();
+    }
+  
     saveCurrentFloorState() {
       this.state.saveCurrentFloorState();
     }
@@ -5468,6 +5504,12 @@ const modules = {
   
     update(dt) {
       this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+      if (this.map && this.map.upStairsPosition && this.floor > 0) {
+        const dist = Math.hypot(this.player.x - this.map.upStairsPosition.x, this.player.y - this.map.upStairsPosition.y);
+        if (dist < 20) {
+          this.ascendStairs();
+        }
+      }
     }
   
     getItemIconImage(iconName) {
@@ -6027,8 +6069,8 @@ const modules = {
       ctx.drawImage(this.minimapCanvas, x, y, w, h);
   
       // Stairs indicator (if explored)
-      const sc = Math.floor(this.map.stairsPos.x / TILE_SIZE);
-      const sr = Math.floor(this.map.stairsPos.y / TILE_SIZE);
+      const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
       if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
@@ -6543,7 +6585,27 @@ const modules = {
       throw new Error(`Assertion failed: ${message}`);
     }
   }
+  
+  function assertJsonEquals(actual, expected, label, path = '') {
+    const actualStr = JSON.stringify(actual);
+    const expectedStr = JSON.stringify(expected);
+    if (actualStr === expectedStr) {
+      return;
+    }
+    if (actual && expected && typeof actual === 'object' && typeof expected === 'object' && !Array.isArray(actual) && !Array.isArray(expected)) {
+      const keys = new Set([...Object.keys(actual), ...Object.keys(expected)]);
+      for (const k of keys) {
+        if (JSON.stringify(actual[k]) !== JSON.stringify(expected[k])) {
+          assertJsonEquals(actual[k], expected[k], label, path ? `${path}.${k}` : k);
+          return;
+        }
+      }
+    }
+    console.error(`${label} diff at "${path || '<root>'}":\n  actual:   ${String(actualStr).slice(0, 200)}\n  expected: ${String(expectedStr).slice(0, 200)}`);
+    assert(false, label);
+  }
   exports.assert = assert;
+  exports.assertJsonEquals = assertJsonEquals;
   },
   'asset_tests.js': (exports, require) => {
   /**
@@ -6683,7 +6745,7 @@ const modules = {
   const { LootItem } = require('loot_item.js');
   const { buildTestDungeon } = require('test_dungeon.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
-  const { assert } = require('test_utilities.js');
+  const { assert, assertJsonEquals } = require('test_utilities.js');
   
   function createGoldenState() {
     const gs = new GameState();
@@ -6693,7 +6755,7 @@ const modules = {
       Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
     );
     gs.map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
-    gs.map.stairsPos = { x: 4, y: 4 };
+    gs.map.stairsPosition = { x: 4, y: 4 };
     gs.map.torches = [{ x: 3, y: 3 }];
   
     const player = new Player(160, 160);
@@ -6747,7 +6809,7 @@ const modules = {
     assert(gs2.enemies.length === 1 && gs2.enemies[0].hp === 20, 'enemies restored');
     assert(gs2.corpses.length === 1 && gs2.corpses[0].facingAngle === 2.1, 'corpses restored');
     assert(gs2.loot.length === 1 && gs2.loot[0].amount === 42, 'loot restored');
-    assert(gs2.map.rooms.length === 1 && gs2.map.stairsPos.x === 4, 'map restored');
+    assert(gs2.map.rooms.length === 1 && gs2.map.stairsPosition.x === 4, 'map restored');
   }
   
   function testFullMapJsonRoundTrip() {
@@ -6763,7 +6825,7 @@ const modules = {
     assert(m.tiles[0].repeat === MAP_ROWS - 1 && m.tiles[0].row.length === 1, 'map.tiles[0] RLE entry');
     assert(m.tiles[0].row[0].type === 'floor' && m.tiles[0].row[0].explored === true && m.tiles[0].row[0].repeat === MAP_COLS - 1, 'map.tiles[0].row[0] RLE entry');
     assert(Array.isArray(m.rooms) && m.rooms.length === 1 && m.rooms[0].cx === 5, 'map.rooms preserved');
-    assert(m.stairsPos && m.stairsPos.x === 4 && m.stairsPos.y === 4, 'map.stairsPos preserved');
+    assert(m.stairsPosition && m.stairsPosition.x === 4 && m.stairsPosition.y === 4, 'map.stairsPosition preserved');
     assert(Array.isArray(m.houses) && m.houses.length === 1 && m.houses[0].w === 4, 'map.houses preserved');
     assert(Array.isArray(m.torches) && m.torches.length === 1 && m.torches[0].x === 3, 'map.torches preserved');
     assert(Array.isArray(m.objects) && m.objects.length === 1 && m.objects[0].type === 'chest', 'map.objects preserved');
@@ -6773,17 +6835,14 @@ const modules = {
     const gs = new GameState();
     gs.floor = 1;
     gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
-    gs.lootRng = new PseudoRandomGenerator(999);
+    gs.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
+    gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
     const player = new Player(0, 0);
     gs.players.set('p1', player);
     buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
   
-    const actualObj = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
-    const expectedObj = GOLDEN_DUNGEON_STATE;
-    assert(actualObj.map && actualObj.map.mapSeed && typeof actualObj.map.mapSeed.state === 'number', 'mapSeed present');
-    actualObj.map.mapSeed = expectedObj.map.mapSeed;
-    actualObj.lootSeed = expectedObj.lootSeed;
-    assert(JSON.stringify(actualObj) === JSON.stringify(expectedObj), 'full test dungeon JSON matches golden snapshot');
+    const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
+    assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
   }
   
   function runGameStateTests() {
@@ -6822,8 +6881,8 @@ const modules = {
     "map": {
       "seed": 42,
       "mapSeed": {
-        "state": 3861314817,
-        "increment": 1900701923
+        "state": 42,
+        "increment": 1
       },
       "tiles": [
         {
@@ -7180,10 +7239,11 @@ const modules = {
           "cy": 43
         }
       ],
-      "stairsPos": {
+      "stairsPosition": {
         "x": 3192,
         "y": 2136
       },
+      "upStairsPosition": null,
       "houses": [],
       "torches": [
         {

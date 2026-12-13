@@ -763,6 +763,19 @@ class DRPGGame {
     this.saveGame();
   }
 
+  ascendStairs() {
+    if (this.isGameOver || this.floor <= 0) {
+      return;
+    }
+    this.saveCurrentFloorState();
+    this.floor--;
+    this.buildFloor();
+    this.camera.x = this.player.x - this.canvas.width / 2;
+    this.camera.y = this.player.y - this.canvas.height / 2;
+    this.updateHUD();
+    this.saveGame();
+  }
+
   saveCurrentFloorState() {
     this.state.saveCurrentFloorState();
   }
@@ -1305,6 +1318,12 @@ class DRPGGame {
 
   update(dt) {
     this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+    if (this.map && this.map.upStairsPosition && this.floor > 0) {
+      const dist = Math.hypot(this.player.x - this.map.upStairsPosition.x, this.player.y - this.map.upStairsPosition.y);
+      if (dist < 20) {
+        this.ascendStairs();
+      }
+    }
   }
 
   getItemIconImage(iconName) {
@@ -1864,8 +1883,8 @@ class DRPGGame {
     ctx.drawImage(this.minimapCanvas, x, y, w, h);
 
     // Stairs indicator (if explored)
-    const sc = Math.floor(this.map.stairsPos.x / TILE_SIZE);
-    const sr = Math.floor(this.map.stairsPos.y / TILE_SIZE);
+    const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
+    const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
     if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
