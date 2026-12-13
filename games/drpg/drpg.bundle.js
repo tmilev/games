@@ -3884,39 +3884,69 @@ const modules = {
      * @param {Object} [context]
      */
     update(dt, inputsByPlayerId, context = {}) {
-      for (const [playerId, p] of this.state.players) {
-        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
-        this.updatePlayer(dt, p, input, context);
-      }
+      this.updatePlayers(dt, inputsByPlayerId, context);
   
-      const p = context.player;
-      // Enemies AI
-      for (let i = 0; i < this.state.enemies.length; i++) {
-        if (this.state.enemies[i].update) {
-          this.state.enemies[i].update(dt, p, this.state.map, context);
-        }
-      }
-  
-      // Projectiles
-      for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
-        const proj = this.state.projectiles[i];
-        if (!proj.update(dt, this.state.map, this.state.enemies, p, context)) {
-          this.state.projectiles.splice(i, 1);
-        }
-      }
+      const player = context.player;
+      this.updateEnemies(dt, player, context);
+      this.updateProjectiles(dt, player, context);
   
       this.updateFloatingTexts(dt, context.floatingTexts);
       this.updateNovaEffects(dt, context.novaEffects);
   
-      if (p && context.camera && context.canvas) {
-        context.camera.x = p.x - context.canvas.width / 2;
-        context.camera.y = p.y - context.canvas.height / 2;
+      if (player && context.camera && context.canvas) {
+        context.camera.x = player.x - context.canvas.width / 2;
+        context.camera.y = player.y - context.canvas.height / 2;
       }
       if (context.updateHUD) {
         context.updateHUD();
       }
     }
   
+    /**
+     * @param {number} dt
+     * @param {Record<string, PlayerInput>} inputsByPlayerId
+     * @param {Object} context
+     */
+    updatePlayers(dt, inputsByPlayerId, context) {
+      for (const [playerId, player] of this.state.players) {
+        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
+        this.updatePlayer(dt, player, input, context);
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} player
+     * @param {Object} context
+     */
+    updateEnemies(dt, player, context) {
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        if (this.state.enemies[i].update) {
+          this.state.enemies[i].update(dt, player, this.state.map, context);
+        }
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} player
+     * @param {Object} context
+     */
+    updateProjectiles(dt, player, context) {
+      for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
+        const projectile = this.state.projectiles[i];
+        if (!projectile.update(dt, this.state.map, this.state.enemies, player, context)) {
+          this.state.projectiles.splice(i, 1);
+        }
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} p
+     * @param {PlayerInput} input
+     * @param {Object} context
+     */
     updatePlayer(dt, p, input, context) {
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
       if (p.attackCooldown > 0) {
@@ -3933,45 +3963,7 @@ const modules = {
         p.moveTarget = input.moveTarget;
       }
   
-      p.isMoving = false;
-      if (input.attackMelee || input.castSpell || p.slashTimer > 0) {
-        p.moveTarget = null;
-      } else if (input.moveX !== 0 || input.moveY !== 0) {
-        p.moveTarget = null;
-        p.isMoving = true;
-        p.moveAngle = Math.atan2(input.moveY, input.moveX);
-        const len = Math.hypot(input.moveX, input.moveY);
-        p.moveWithCollision((input.moveX / len) * p.speed * dt, (input.moveY / len) * p.speed * dt, this.state.map);
-        if (input.moveX !== 0) {
-          p.facing = input.moveX > 0 ? 1 : -1;
-        }
-      } else if (p.moveTarget) {
-        const dx = p.moveTarget.x - p.x;
-        const dy = p.moveTarget.y - p.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < 6) {
-          p.moveTarget = null;
-        } else {
-          const prevX = p.x;
-          const prevY = p.y;
-          p.isMoving = true;
-          p.moveAngle = Math.atan2(dy, dx);
-          p.moveWithCollision((dx / distance) * p.speed * dt, (dy / distance) * p.speed * dt, this.state.map);
-          p.facing = dx >= 0 ? 1 : -1;
-  
-          const moved = Math.hypot(p.x - prevX, p.y - prevY);
-          if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
-            this.stuckFrames++;
-            if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
-              p.moveTarget = null;
-              p.isMoving = false;
-              this.stuckFrames = 0;
-            }
-          } else {
-            this.stuckFrames = 0;
-          }
-        }
-      }
+      this.updatePlayerMovement(dt, p, input);
   
       if (p.isMoving) {
         p.walkTimer += dt * 12;
@@ -4004,6 +3996,76 @@ const modules = {
       }
       if (lootPickedUp && context.renderInventory) {
         context.renderInventory();
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} player
+     * @param {PlayerInput} input
+     */
+    updatePlayerMovement(dt, player, input) {
+      player.isMoving = false;
+      if (input.attackMelee || input.castSpell || player.slashTimer > 0) {
+        player.moveTarget = null;
+        return;
+      }
+      if (input.moveX !== 0 || input.moveY !== 0) {
+        this.movePlayerByDirection(dt, player, input.moveX, input.moveY);
+        return;
+      }
+      if (player.moveTarget) {
+        this.movePlayerTowardTarget(dt, player, input);
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} player
+     * @param {number} moveX
+     * @param {number} moveY
+     */
+    movePlayerByDirection(dt, player, moveX, moveY) {
+      player.moveTarget = null;
+      player.isMoving = true;
+      player.moveAngle = Math.atan2(moveY, moveX);
+      const len = Math.hypot(moveX, moveY);
+      player.moveWithCollision((moveX / len) * player.speed * dt, (moveY / len) * player.speed * dt, this.state.map);
+      if (moveX !== 0) {
+        player.facing = moveX > 0 ? 1 : -1;
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {import('./entities.js').Player} player
+     * @param {PlayerInput} input
+     */
+    movePlayerTowardTarget(dt, player, input) {
+      const dx = player.moveTarget.x - player.x;
+      const dy = player.moveTarget.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 6) {
+        player.moveTarget = null;
+        return;
+      }
+      const prevX = player.x;
+      const prevY = player.y;
+      player.isMoving = true;
+      player.moveAngle = Math.atan2(dy, dx);
+      player.moveWithCollision((dx / distance) * player.speed * dt, (dy / distance) * player.speed * dt, this.state.map);
+      player.facing = dx >= 0 ? 1 : -1;
+  
+      const moved = Math.hypot(player.x - prevX, player.y - prevY);
+      if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+        this.stuckFrames++;
+        if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
+          player.moveTarget = null;
+          player.isMoving = false;
+          this.stuckFrames = 0;
+        }
+      } else {
+        this.stuckFrames = 0;
       }
     }
   
