@@ -3,6 +3,7 @@
 #include <csignal>
 #include <cstdio>
 #include <ctime>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -615,6 +616,65 @@ int runSubcommand(const std::string& command) {
     return deployer.restart();
   }
   if (command == "serve") {
+    std::error_code logDirError;
+    std::filesystem::create_directories("logs", logDirError);
+    std::time_t now = std::time(nullptr);
+    std::tm localTime{};
+    localtime_r(&now, &localTime);
+    char logFilename[64];
+    std::strftime(logFilename, sizeof(logFilename), "logs/devserver_%Y%m%d_%H%M%S.log", &localTime);
+    int logPipe[2];
+    if (::pipe(logPipe) == 0) {
+      pid_t teePid = ::fork();
+      if (teePid == 0) {
+        ::close(logPipe[1]);
+        int logFd = ::open(logFilename, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        char buffer[4096];
+        ssize_t bytesRead = 0;
+        while ((bytesRead = ::read(logPipe[0], buffer, sizeof(buffer))) > 0) {
+          if (::write(STDOUT_FILENO, buffer, static_cast<size_t>(bytesRead)) < 0) {}
+          if (logFd >= 0 && ::write(logFd, buffer, static_cast<size_t>(bytesRead)) < 0) {}
+        }
+        if (logFd >= 0) {
+          ::close(logFd);
+        }
+        ::close(logPipe[0]);
+        _exit(0);
+      }
+      ::close(logPipe[0]);
+      if (teePid > 0) {
+        ::dup2(logPipe[1], STDOUT_FILENO);
+        ::dup2(logPipe[1], STDERR_FILENO);
+      }
+      ::close(logPipe[1]);
+    }
+    std::error_code logDirError;
+    std::filesystem::create_directories("logs", logDirError);
+    int logPipe[2];
+    if (::pipe(logPipe) == 0) {
+      pid_t teePid = ::fork();
+      if (teePid == 0) {
+        ::close(logPipe[1]);
+        int logFd = ::open(logFilename, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        char buffer[4096];
+        ssize_t bytesRead = 0;
+        while ((bytesRead = ::read(logPipe[0], buffer, sizeof(buffer))) > 0) {
+          if (::write(STDOUT_FILENO, buffer, static_cast<size_t>(bytesRead)) < 0) {}
+          if (logFd >= 0 && ::write(logFd, buffer, static_cast<size_t>(bytesRead)) < 0) {}
+        }
+        if (logFd >= 0) {
+          ::close(logFd);
+        }
+        ::close(logPipe[0]);
+        _exit(0);
+      }
+      ::close(logPipe[0]);
+      if (teePid > 0) {
+        ::dup2(logPipe[1], STDOUT_FILENO);
+        ::dup2(logPipe[1], STDERR_FILENO);
+      }
+      ::close(logPipe[1]);
+    }
     DevServer server("./server/bin/webserver");
     return server.run();
   }
