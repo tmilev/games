@@ -3625,18 +3625,58 @@ const modules = {
       this.lastQuoteTimes = new Map();
       /** @type {Map<Object, { x: number, y: number }>} */
       this.lastQuotePositions = new Map();
+      /** @type {Map<string, Player>} */
+      this.players = new Map();
+      /** @type {string} */
+      this.localPlayerId = this.generatePlayerId();
+    }
+  
+    /**
+     * @return {string}
+     */
+    generatePlayerId() {
+      return `player_${Math.random().toString(36).slice(2, 10)}`;
+    }
+  
+    /**
+     * @return {Player|null}
+     */
+    get player() {
+      return this.players.get(this.localPlayerId) || null;
     }
   
     initialize() {
-      this.initializeUiAndAudio();
+      this.initializeUi();
       this.initializeMultiplayer();
       if (!multiplayer.isJoiningOnline) {
         this.initializeGameState();
         this.startMainLoop();
       }
+      this.resolveLocalPlayerIdentity();
     }
   
-    initializeUiAndAudio() {
+    async resolveLocalPlayerIdentity() {
+      try {
+        const response = await fetch('/api/me');
+        if (!response.ok) {
+          return;
+        }
+        const data = await response.json();
+        if (!data || !data.email || data.email === this.localPlayerId) {
+          return;
+        }
+        const current = this.player;
+        this.players.delete(this.localPlayerId);
+        this.localPlayerId = data.email;
+        if (current) {
+          this.players.set(this.localPlayerId, current);
+        }
+      } catch (e) {
+        // Offline or unauthenticated; keep generated localPlayerId.
+      }
+    }
+  
+    initializeUi() {
       if (!this.canvas) {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
@@ -4081,7 +4121,8 @@ const modules = {
       }
       this.loadMapObjects(state.map.objects);
   
-      this.player = new Player(state.player.x, state.player.y);
+      this.players.clear();
+      this.players.set(this.localPlayerId, new Player(state.player.x, state.player.y));
       Object.assign(this.player, state.player);
   
       this.enemies = (state.enemies || []).map((ed) => {
@@ -4134,7 +4175,8 @@ const modules = {
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
-      this.player = new Player(0, 0);
+      this.players.clear();
+      this.players.set(this.localPlayerId, new Player(0, 0));
       this.buildFloor();
       this.updateHUD();
     }
