@@ -1,5 +1,63 @@
 BUNDLER := ../../tools/bundler/bin/bundler
-SRCS := assets/ui/character_silhouette.png $(wildcard assets/items/*.png) $(wildcard assets/town/*.png) assets/enemies/archer.png assets/enemies/archer_walk1.png assets/enemies/archer_walk2.png assets/enemies/archer_atk1.png assets/enemies/archer_atk2.png assets/enemies/skeleton.png assets/enemies/skeleton_walk1.png assets/enemies/skeleton_walk2.png assets/enemies/skeleton_atk1.png assets/enemies/skeleton_atk2.png assets/enemies/goblin.png assets/enemies/goblin_walk1.png assets/enemies/goblin_walk2.png assets/enemies/goblin_atk1.png assets/enemies/goblin_atk2.png assets/enemies/boss.png assets/enemies/boss_walk1.png assets/enemies/boss_walk2.png assets/enemies/boss_atk1.png assets/enemies/boss_atk2.png assets/enemies/skeleton_corpse.png assets/enemies/goblin_corpse.png assets/enemies/archer_corpse.png assets/enemies/boss_corpse.png src/data/weapons.js src/data/armor.js src/data/rings.js src/data/amulets.js src/data/loot_tables.js src/data/hero_quotes.js src/data/enemies.js src/pseudo_random_generator.js src/sprites.js src/tile_object.js src/room.js src/map.js src/weapon.js src/equipment.js src/entities.js src/combat.js src/loot_item.js src/inventory_data.js src/inventory.js src/control_panel.js src/stats_panel.js src/hero_stats_panel.js src/javascript_dom_printer.js src/test_dungeon.js ../authentication/authentication.js src/multiplayer.js src/game_state.js src/engine.js src/renderer.js src/game.js
+
+SRCS := \
+	assets/ui/character_silhouette.png \
+	$(wildcard assets/items/*.png) \
+	$(wildcard assets/town/*.png) \
+	assets/enemies/archer.png \
+	assets/enemies/archer_walk1.png \
+	assets/enemies/archer_walk2.png \
+	assets/enemies/archer_atk1.png \
+	assets/enemies/archer_atk2.png \
+	assets/enemies/skeleton.png \
+	assets/enemies/skeleton_walk1.png \
+	assets/enemies/skeleton_walk2.png \
+	assets/enemies/skeleton_atk1.png \
+	assets/enemies/skeleton_atk2.png \
+	assets/enemies/goblin.png \
+	assets/enemies/goblin_walk1.png \
+	assets/enemies/goblin_walk2.png \
+	assets/enemies/goblin_atk1.png \
+	assets/enemies/goblin_atk2.png \
+	assets/enemies/boss.png \
+	assets/enemies/boss_walk1.png \
+	assets/enemies/boss_walk2.png \
+	assets/enemies/boss_atk1.png \
+	assets/enemies/boss_atk2.png \
+	assets/enemies/skeleton_corpse.png \
+	assets/enemies/goblin_corpse.png \
+	assets/enemies/archer_corpse.png \
+	assets/enemies/boss_corpse.png \
+	src/data/weapons.js \
+	src/data/armor.js \
+	src/data/rings.js \
+	src/data/amulets.js \
+	src/data/loot_tables.js \
+	src/data/hero_quotes.js \
+	src/data/enemies.js \
+	src/pseudo_random_generator.js \
+	src/sprites.js \
+	src/tile_object.js \
+	src/room.js \
+	src/map.js \
+	src/weapon.js \
+	src/equipment.js \
+	src/entities.js \
+	src/combat.js \
+	src/loot_item.js \
+	src/inventory_data.js \
+	src/inventory.js \
+	src/control_panel.js \
+	src/stats_panel.js \
+	src/hero_stats_panel.js \
+	src/javascript_dom_printer.js \
+	src/test_dungeon.js \
+	../authentication/authentication.js \
+	src/multiplayer.js \
+	src/game_state.js \
+	src/engine.js \
+	src/renderer.js \
+	src/game.js
 
 .PHONY: all clean test
 
@@ -14,7 +72,14 @@ $(BUNDLER):
 drpg.bundle.js: $(BUNDLER) $(SRCS)
 	$(BUNDLER) drpg.bundle.js $(SRCS)
 
-TEST_SRCS := tests/test_utilities.js tests/asset_tests.js tests/game_tests.js tests/pseudo_random_generator_tests.js tests/loot_tests.js tests/run_tests.js
+TEST_SRCS := \
+	tests/test_utilities.js \
+	tests/asset_tests.js \
+	tests/game_tests.js \
+	tests/game_state_tests.js \
+	tests/pseudo_random_generator_tests.js \
+	tests/loot_tests.js \
+	tests/run_tests.js
 
 drpg_test.bundle.js: $(BUNDLER) $(SRCS) $(TEST_SRCS)
 	$(BUNDLER) drpg_test.bundle.js $(SRCS) $(TEST_SRCS)

@@ -3,6 +3,7 @@
  */
 
 import { runGameTests } from './game_tests.js';
+import { runGameStateTests } from './game_state_tests.js';
 import { runPseudoRandomGeneratorTests } from './pseudo_random_generator_tests.js';
 import { runLootTests } from './loot_tests.js';
 import { runAssetTests } from './asset_tests.js';
@@ -11,6 +12,7 @@ async function runDRPGTests() {
   runAssetTests();
   runPseudoRandomGeneratorTests();
   runLootTests();
+  runGameStateTests();
   await runGameTests();
   return 'DRPG_TEST_PASS';
 }

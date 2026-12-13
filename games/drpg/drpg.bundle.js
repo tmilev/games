@@ -3622,6 +3622,46 @@ const modules = {
    * DRPG — Pure Game State (decoupled from rendering and DOM)
    */
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
+  const { Player, createEnemy } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
+  
+  function encodeTileRow(row) {
+    const normalized = row.map((tile) => ({ type: tile.type, explored: tile.explored }));
+    const encoded = [];
+    let index = 0;
+    while (index < normalized.length) {
+      const current = normalized[index];
+      let run = 1;
+      while (index + run < normalized.length) {
+        const next = normalized[index + run];
+        if (current.type !== next.type || current.explored !== next.explored) {
+          break;
+        }
+        run++;
+      }
+      if (run > 1) {
+        encoded.push({ type: current.type, explored: current.explored, repeat: run - 1 });
+      } else {
+        encoded.push(current);
+      }
+      index += run;
+    }
+    return encoded;
+  }
+  
+  function decodeTileRow(row) {
+    const decoded = [];
+    for (let i = 0; i < row.length; i++) {
+      const entry = row[i];
+      const count = 1 + (entry.repeat || 0);
+      for (let k = 0; k < count; k++) {
+        decoded.push(new Tile(entry.type, Boolean(entry.explored)));
+      }
+    }
+    return decoded;
+  }
   
   class GameState {
     constructor() {
@@ -3629,25 +3669,147 @@ const modules = {
       this.floor = 0;
       /** @type {boolean} */
       this.isGameOver = false;
-      /** @type {import('./map.js').DungeonMap | null} */
+      /** @type {DungeonMap | null} */
       this.map = null;
-      /** @type {Map<string, import('./entities.js').Player>} */
+      /** @type {Map<string, Player>} */
       this.players = new Map();
       /** @type {Array<import('./entities.js').Enemy>} */
       this.enemies = [];
       /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
       this.corpses = [];
-      /** @type {Array<import('./loot_item.js').LootItem>} */
+      /** @type {Array<LootItem>} */
       this.loot = [];
       /** @type {Array<Object>} */
       this.projectiles = [];
       /** @type {PseudoRandomGenerator} */
       this.lootRng = new PseudoRandomGenerator();
-      /** @type {Map<number, { map: import('./map.js').DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<import('./loot_item.js').LootItem> }>} */
+      /** @type {Map<number, { map: DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
       this.floorStates = new Map();
     }
   
     clearTransient() {
+      this.projectiles = [];
+    }
+  
+    saveCurrentFloorState() {
+      if (!this.map) {
+        return;
+      }
+      this.floorStates.set(this.floor, {
+        map: this.map,
+        enemies: this.enemies,
+        corpses: this.corpses,
+        loot: this.loot
+      });
+    }
+  
+    /**
+     * @param {number} floor
+     * @param {Player} player
+     * @return {boolean}
+     */
+    restoreFloorState(floor, player) {
+      const saved = this.floorStates.get(floor);
+      if (!saved) {
+        return false;
+      }
+      this.map = saved.map;
+      this.enemies = saved.enemies;
+      this.corpses = saved.corpses || [];
+      this.loot = saved.loot;
+      const startRoom = this.map.rooms[0];
+      player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      player.moveTarget = null;
+      this.projectiles = [];
+      return true;
+    }
+  
+    /**
+     * @param {Player} player
+     * @param {boolean} inventoryOpen
+     * @return {Object}
+     */
+    serializeSaveState(player, inventoryOpen) {
+      return {
+        floor: this.floor,
+        inventoryOpen,
+        player: {
+          x: player.x,
+          y: player.y,
+          hp: player.hp,
+          maxHp: player.maxHp,
+          mp: player.mp,
+          maxMp: player.maxMp,
+          level: player.level,
+          xp: player.xp,
+          xpToNext: player.xpToNext,
+          gold: player.gold,
+          kills: player.kills,
+          potions: player.potions,
+          knownSpells: player.knownSpells,
+          activeSpell: player.activeSpell,
+          inventory: player.inventory,
+          equipped: player.equipped
+        },
+        map: {
+          seed: this.map.seed,
+          mapSeed: this.map.pseudoRandomGenerator.serialize(),
+          tiles: this.map.tiles.map((row) => encodeTileRow(row)),
+          rooms: this.map.rooms,
+          stairsPos: this.map.stairsPos,
+          houses: this.map.houses || [],
+          torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
+          objects: this.map.objects
+        },
+        lootSeed: this.lootRng.serialize(),
+        enemies: this.enemies.map((e) => ({
+          x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
+          damage: e.damage, speed: e.speed, xpValue: e.xpValue
+        })),
+        corpses: this.corpses,
+        loot: this.loot.map((l) => ({
+          x: l.x, y: l.y, kind: l.kind, amount: l.amount,
+          equipment: l.equipment || null
+        }))
+      };
+    }
+  
+    /**
+     * @param {Object} state
+     * @param {string} localPlayerId
+     * @param {function(Object): LootItem} jsonToLootItem
+     */
+    loadSaveState(state, localPlayerId, jsonToLootItem) {
+      const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
+      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+      this.map.isTown = (this.floor === 0);
+      if (state.map.mapSeed) {
+        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+      }
+      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
+      this.map.tiles = state.map.tiles.map((row) => decodeTileRow(row));
+      this.map.rooms = state.map.rooms;
+      this.map.stairsPos = state.map.stairsPos;
+      this.map.houses = state.map.houses || [];
+      if (state.map.torches) {
+        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
+      }
+  
+      this.players.clear();
+      this.floorStates.clear();
+      const player = new Player(state.player.x, state.player.y);
+      Object.assign(player, state.player);
+      this.players.set(localPlayerId, player);
+  
+      this.enemies = (state.enemies || []).map((ed) => {
+        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
+        e.hp = ed.hp;
+        e.maxHp = ed.maxHp;
+        return e;
+      });
+      this.corpses = state.corpses || [];
+      this.loot = (state.loot || []).map((ld) => jsonToLootItem(ld));
       this.projectiles = [];
     }
   }
@@ -4355,48 +4517,8 @@ const modules = {
   
     serializeSaveState() {
       const inventoryBody = document.getElementById('inventoryBody');
-      return {
-        floor: this.floor,
-        inventoryOpen: Boolean(inventoryBody && !inventoryBody.classList.contains('hidden')),
-        player: {
-          x: this.player.x,
-          y: this.player.y,
-          hp: this.player.hp,
-          maxHp: this.player.maxHp,
-          mp: this.player.mp,
-          maxMp: this.player.maxMp,
-          level: this.player.level,
-          xp: this.player.xp,
-          xpToNext: this.player.xpToNext,
-          gold: this.player.gold,
-          kills: this.player.kills,
-          potions: this.player.potions,
-          knownSpells: this.player.knownSpells,
-          activeSpell: this.player.activeSpell,
-          inventory: this.player.inventory,
-          equipped: this.player.equipped
-        },
-        map: {
-          seed: this.map.seed,
-          mapSeed: this.map.pseudoRandomGenerator.serialize(),
-          tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
-          rooms: this.map.rooms,
-          stairsPos: this.map.stairsPos,
-          houses: this.map.houses || [],
-          torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-          objects: this.map.objects
-        },
-        lootSeed: this.lootRng.serialize(),
-        enemies: this.enemies.map((e) => ({
-          x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
-          damage: e.damage, speed: e.speed, xpValue: e.xpValue
-        })),
-        corpses: this.corpses,
-        loot: this.loot.map((l) => ({
-          x: l.x, y: l.y, kind: l.kind, amount: l.amount,
-          equipment: l.equipment || null
-        }))
-      };
+      const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+      return this.state.serializeSaveState(this.player, inventoryOpen);
     }
   
     loadGame() {
@@ -4429,38 +4551,8 @@ const modules = {
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
-      const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
-      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
-      this.map.isTown = (this.floor === 0);
-      if (state.map.mapSeed) {
-        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
-      }
-      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-      this.map.tiles = state.map.tiles.map((row) =>
-        row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
-      );
-      this.map.rooms = state.map.rooms;
-      this.map.stairsPos = state.map.stairsPos;
-      this.map.houses = state.map.houses || [];
-      if (state.map.torches) {
-        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
-      }
+      this.state.loadSaveState(state, this.localPlayerId, (ld) => this.jsonToLootItem(ld));
       this.loadMapObjects(state.map.objects);
-  
-      this.players.clear();
-      this.floorStates.clear();
-      this.players.set(this.localPlayerId, new Player(state.player.x, state.player.y));
-      Object.assign(this.player, state.player);
-  
-      this.enemies = (state.enemies || []).map((ed) => {
-        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
-        e.hp = ed.hp;
-        e.maxHp = ed.maxHp;
-        return e;
-      });
-      this.corpses = state.corpses || [];
-      this.loot = (state.loot || []).map((ld) => this.jsonToLootItem(ld));
-      this.projectiles = [];
       this.floatingTexts = [];
       this.novaEffects = [];
       this.bakeTorchLights();
@@ -4540,32 +4632,14 @@ const modules = {
     }
   
     saveCurrentFloorState() {
-      if (!this.map) {
-        return;
-      }
-      this.floorStates.set(this.floor, {
-        map: this.map,
-        enemies: this.enemies,
-        corpses: this.corpses,
-        loot: this.loot
-      });
+      this.state.saveCurrentFloorState();
     }
   
     restoreFloorState(floor) {
-      const saved = this.floorStates.get(floor);
-      if (!saved) {
+      if (!this.state.restoreFloorState(floor, this.player)) {
         return false;
       }
-      this.map = saved.map;
-      this.enemies = saved.enemies;
-      this.corpses = saved.corpses || [];
-      this.loot = saved.loot;
       this.initMinimap();
-      const startRoom = this.map.rooms[0];
-      this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-      this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-      this.player.moveTarget = null;
-      this.projectiles = [];
       this.floatingTexts = [];
       this.novaEffects = [];
       return true;
