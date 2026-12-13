@@ -32,6 +32,7 @@ export class GameEngine {
 
     this.updateFloatingTexts(dt, context.floatingTexts);
     this.updateNovaEffects(dt, context.novaEffects);
+    this.checkStairTransitions(player, context);
 
     if (player && context.camera && context.canvas) {
       context.camera.x = player.x - context.canvas.width / 2;
@@ -206,6 +207,29 @@ export class GameEngine {
       }
     } else {
       this.stuckFrames = 0;
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {Object} context
+   */
+  checkStairTransitions(player, context) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    if (this.state.map.upStairsPosition && this.state.floor > 0 && context.ascendStairs) {
+      const dist = Math.hypot(player.x - this.state.map.upStairsPosition.x, player.y - this.state.map.upStairsPosition.y);
+      if (dist < 20) {
+        context.ascendStairs();
+        return;
+      }
+    }
+    if (this.state.map.stairsPosition && context.descendStairs) {
+      const dist = Math.hypot(player.x - this.state.map.stairsPosition.x, player.y - this.state.map.stairsPosition.y);
+      if (dist < 20) {
+        context.descendStairs();
+      }
     }
   }
 

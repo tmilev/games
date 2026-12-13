@@ -776,6 +776,19 @@ class DRPGGame {
     this.saveGame();
   }
 
+  descendStairs() {
+    if (this.isGameOver || this.floor >= MAX_FLOOR) {
+      return;
+    }
+    this.saveCurrentFloorState();
+    this.floor++;
+    this.buildFloor();
+    this.camera.x = this.player.x - this.canvas.width / 2;
+    this.camera.y = this.player.y - this.canvas.height / 2;
+    this.updateHUD();
+    this.saveGame();
+  }
+
   saveCurrentFloorState() {
     this.state.saveCurrentFloorState();
   }
@@ -1318,12 +1331,6 @@ class DRPGGame {
 
   update(dt) {
     this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
-    if (this.map && this.map.upStairsPosition && this.floor > 0) {
-      const dist = Math.hypot(this.player.x - this.map.upStairsPosition.x, this.player.y - this.map.upStairsPosition.y);
-      if (dist < 20) {
-        this.ascendStairs();
-      }
-    }
   }
 
   getItemIconImage(iconName) {

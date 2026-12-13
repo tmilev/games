@@ -60,8 +60,39 @@ function testEngineRegensMpAndTicksCooldown() {
   assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
 }
 
+function testEngineStairTransitions() {
+  const state = new GameState();
+  state.floor = 2;
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.upStairsPosition = { x: 105, y: 100 };
+  map.stairsPosition = { x: 300, y: 300 };
+  state.map = map;
+
+  let ascended = 0;
+  let descended = 0;
+  const engine = new GameEngine(state);
+  engine.update(0.016, { p1: new PlayerInput() }, {
+    player,
+    ascendStairs() { ascended++; },
+    descendStairs() { descended++; }
+  });
+  assert(ascended === 1 && descended === 0, 'ascendStairs triggered near upStairsPosition');
+
+  player.x = 305;
+  player.y = 300;
+  engine.update(0.016, { p1: new PlayerInput() }, {
+    player,
+    ascendStairs() { ascended++; },
+    descendStairs() { descended++; }
+  });
+  assert(ascended === 1 && descended === 1, 'descendStairs triggered near stairsPosition');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
   testEngineRegensMpAndTicksCooldown();
+  testEngineStairTransitions();
 }
