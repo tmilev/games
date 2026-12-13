@@ -3981,10 +3981,11 @@ const modules = {
      * @param {Object} context
      */
     updateEnemies(dt, player, context) {
+      if (!context.updateOneEnemy) {
+        return;
+      }
       for (let i = 0; i < this.state.enemies.length; i++) {
-        if (this.state.enemies[i].update) {
-          this.state.enemies[i].update(dt, player, this.state.map, context);
-        }
+        context.updateOneEnemy(this.state.enemies[i], dt);
       }
     }
   
@@ -7865,11 +7866,34 @@ const modules = {
     assert(ascended === 1 && descended === 1, 'descendStairs triggered near stairsPosition');
   }
   
+  function testEngineUpdatesEnemies() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+    const e1 = { kind: 'skeleton' };
+    const e2 = { kind: 'goblin' };
+    state.enemies = [e1, e2];
+  
+    const updated = [];
+    const engine = new GameEngine(state);
+    engine.update(0.05, { p1: new PlayerInput() }, {
+      player,
+      updateOneEnemy(enemy, dt) {
+        updated.push({ enemy, dt });
+      }
+    });
+    assert(updated.length === 2, 'all enemies updated');
+    assert(updated[0].enemy === e1 && updated[0].dt === 0.05, 'first enemy updated with dt');
+    assert(updated[1].enemy === e2 && updated[1].dt === 0.05, 'second enemy updated with dt');
+  }
+  
   function runEngineTests() {
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
     testEngineRegensMpAndTicksCooldown();
     testEngineStairTransitions();
+    testEngineUpdatesEnemies();
   }
   exports.runEngineTests = runEngineTests;
   },

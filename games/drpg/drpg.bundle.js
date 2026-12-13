@@ -3981,10 +3981,11 @@ const modules = {
      * @param {Object} context
      */
     updateEnemies(dt, player, context) {
+      if (!context.updateOneEnemy) {
+        return;
+      }
       for (let i = 0; i < this.state.enemies.length; i++) {
-        if (this.state.enemies[i].update) {
-          this.state.enemies[i].update(dt, player, this.state.map, context);
-        }
+        context.updateOneEnemy(this.state.enemies[i], dt);
       }
     }
   
