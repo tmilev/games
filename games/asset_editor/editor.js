@@ -333,6 +333,9 @@ class AssetEditor {
     if (this.undoStack.length === 0) {
       return;
     }
+    if (this.lassoSelection) {
+      this.workCtx.drawImage(this.lassoSelection.canvas, this.lassoSelection.x, this.lassoSelection.y);
+    }
     this.lassoSelection = null;
     this.lassoPoints = [];
     this.isDraggingLasso = false;
