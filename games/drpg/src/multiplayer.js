@@ -43,11 +43,11 @@ export class MultiplayerClient {
    */
   cacheElements() {
     this.els = {
-      btn: document.getElementById('multiplayerBtn'),
+      hostBtn: document.getElementById('hostBtn'),
+      joinBtn: document.getElementById('joinBtn'),
       overlay: document.getElementById('multiplayerOverlay'),
       closeBtn: document.getElementById('closeMultiplayerBtn'),
-      openTabBtn: document.getElementById('mpOpenTabBtn'),
-      joinTabBtn: document.getElementById('mpJoinTabBtn'),
+      modalTitle: document.getElementById('mpModalTitle'),
       tabOpen: document.getElementById('mpTabOpen'),
       tabJoin: document.getElementById('mpTabJoin'),
       hostSetupPanel: document.getElementById('mpHostSetupPanel'),
@@ -72,10 +72,14 @@ export class MultiplayerClient {
    * Attaches UI event listeners.
    */
   bindEvents() {
-    if (this.els.btn) {
-      this.els.btn.addEventListener('click', () => {
-        const defaultTab = this.role === 'guest' ? 'join' : 'open';
-        this.openModal(defaultTab);
+    if (this.els.hostBtn) {
+      this.els.hostBtn.addEventListener('click', () => {
+        this.openModal('open');
+      });
+    }
+    if (this.els.joinBtn) {
+      this.els.joinBtn.addEventListener('click', () => {
+        this.openModal('join');
       });
     }
     this.els.closeBtn.addEventListener('click', () => {
@@ -85,12 +89,6 @@ export class MultiplayerClient {
       if (e.target === this.els.overlay) {
         this.closeModal();
       }
-    });
-    this.els.openTabBtn.addEventListener('click', () => {
-      this.switchTab('open');
-    });
-    this.els.joinTabBtn.addEventListener('click', () => {
-      this.switchTab('join');
     });
     this.els.startHostBtn.addEventListener('click', () => {
       this.openGame(this.els.hostCodeInput.value);
@@ -144,8 +142,9 @@ export class MultiplayerClient {
    */
   switchTab(tab) {
     const isOpen = tab === 'open';
-    this.els.openTabBtn.classList.toggle('active', isOpen);
-    this.els.joinTabBtn.classList.toggle('active', !isOpen);
+    if (this.els.modalTitle) {
+      this.els.modalTitle.textContent = isOpen ? 'Host Online Game' : 'Join Online Game';
+    }
     this.els.tabOpen.classList.toggle('hidden', !isOpen);
     this.els.tabJoin.classList.toggle('hidden', isOpen);
   }
@@ -340,14 +339,11 @@ export class MultiplayerClient {
     if (isGuest) {
       this.els.joinCodeDisplay.textContent = this.sessionCode;
     }
-    if (this.els.btn) {
-      if (isHost) {
-        this.els.btn.textContent = `🌐 Host (${this.sessionCode})`;
-      } else if (isGuest) {
-        this.els.btn.textContent = `🌐 Joined (${this.sessionCode})`;
-      } else {
-        this.els.btn.textContent = '🌐 Online';
-      }
+    if (this.els.hostBtn) {
+      this.els.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+    }
+    if (this.els.joinBtn) {
+      this.els.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
     }
   }
 

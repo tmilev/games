@@ -30,7 +30,8 @@
         <button id="saveBtn" class="hud-btn" type="button">💾 Save</button>
         <button id="newRunBtn" class="hud-btn" type="button">⚔️ New</button>
         <button id="helpBtn" class="hud-btn" type="button">❓ Help</button>
-        <button id="multiplayerBtn" class="hud-btn" type="button">🌐 Online</button>
+        <button id="hostBtn" class="hud-btn" type="button">🌐 Host</button>
+        <button id="joinBtn" class="hud-btn" type="button">🔗 Join</button>
         <a id="backHomeLink" href="../index.html" class="back-link">🚪 Save &amp; Close</a>
       </div>
     </div>
@@ -132,10 +133,7 @@
     <div id="multiplayerOverlay" class="overlay hidden">
       <div class="overlay-card help-card mp-card">
         <div class="inventory-header">
-          <div class="help-tabs">
-            <button id="mpOpenTabBtn" class="hud-btn active" type="button">Open Game</button>
-            <button id="mpJoinTabBtn" class="hud-btn" type="button">Join Game</button>
-          </div>
+          <h3 id="mpModalTitle" class="mp-title">Host Online Game</h3>
           <button id="closeMultiplayerBtn" class="hud-btn" type="button" title="Close">✕</button>
         </div>
         <div id="mpTabOpen" class="mp-section">

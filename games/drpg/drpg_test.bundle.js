@@ -3032,6 +3032,376 @@ const modules = {
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
   },
+  'multiplayer.js': (exports, require) => {
+  'use strict';
+  
+  /**
+   * Manages the DRPG WebSocket multiplayer connection and modal UI.
+   * Connects to `/ws/multiplayer?session=<code>&role=<host|guest>`.
+   */
+  class MultiplayerClient {
+    /**
+     * @param {Object=} options Optional callbacks for game integration.
+     * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
+     */
+    constructor(options = {}) {
+      this.onMessage = options.onMessage || null;
+      this.socket = null;
+      this.role = null;
+      this.sessionCode = '';
+      this.guestCount = 0;
+      this.els = {};
+    }
+  
+    /**
+     * Binds DOM elements and checks URL parameters for `?join=<code>`.
+     */
+    init() {
+      this.cacheElements();
+      if (!this.els.overlay) {
+        return;
+      }
+      this.bindEvents();
+      this.els.hostCodeInput.value = this.generateSessionCode();
+  
+      const params = new URLSearchParams(window.location.search);
+      const joinCode = (params.get('join') || '').trim();
+      if (joinCode) {
+        this.openModal('join');
+        this.els.joinCodeInput.value = joinCode;
+        this.joinGame(joinCode);
+      }
+    }
+  
+    /**
+     * Caches modal and HUD DOM elements.
+     */
+    cacheElements() {
+      this.els = {
+        btn: document.getElementById('multiplayerBtn'),
+        overlay: document.getElementById('multiplayerOverlay'),
+        closeBtn: document.getElementById('closeMultiplayerBtn'),
+        openTabBtn: document.getElementById('mpOpenTabBtn'),
+        joinTabBtn: document.getElementById('mpJoinTabBtn'),
+        tabOpen: document.getElementById('mpTabOpen'),
+        tabJoin: document.getElementById('mpTabJoin'),
+        hostSetupPanel: document.getElementById('mpHostSetupPanel'),
+        hostActivePanel: document.getElementById('mpHostActivePanel'),
+        hostCodeInput: document.getElementById('mpHostCodeInput'),
+        hostCodeDisplay: document.getElementById('mpHostCodeDisplay'),
+        startHostBtn: document.getElementById('mpStartHostBtn'),
+        copyLinkBtn: document.getElementById('mpCopyLinkBtn'),
+        guestCount: document.getElementById('mpGuestCount'),
+        disconnectBtn: document.getElementById('mpDisconnectBtn'),
+        joinSetupPanel: document.getElementById('mpJoinSetupPanel'),
+        joinActivePanel: document.getElementById('mpGuestActivePanel'),
+        joinCodeInput: document.getElementById('mpJoinCodeInput'),
+        joinCodeDisplay: document.getElementById('mpGuestCodeDisplay'),
+        joinBtn: document.getElementById('mpJoinBtn'),
+        leaveBtn: document.getElementById('mpLeaveBtn'),
+        statusText: document.getElementById('mpStatusText')
+      };
+    }
+  
+    /**
+     * Attaches UI event listeners.
+     */
+    bindEvents() {
+      if (this.els.btn) {
+        this.els.btn.addEventListener('click', () => {
+          const defaultTab = this.role === 'guest' ? 'join' : 'open';
+          this.openModal(defaultTab);
+        });
+      }
+      this.els.closeBtn.addEventListener('click', () => {
+        this.closeModal();
+      });
+      this.els.overlay.addEventListener('click', (e) => {
+        if (e.target === this.els.overlay) {
+          this.closeModal();
+        }
+      });
+      this.els.openTabBtn.addEventListener('click', () => {
+        this.switchTab('open');
+      });
+      this.els.joinTabBtn.addEventListener('click', () => {
+        this.switchTab('join');
+      });
+      this.els.startHostBtn.addEventListener('click', () => {
+        this.openGame(this.els.hostCodeInput.value);
+      });
+      this.els.joinBtn.addEventListener('click', () => {
+        this.joinGame(this.els.joinCodeInput.value);
+      });
+      this.els.copyLinkBtn.addEventListener('click', () => {
+        this.copyInviteLink();
+      });
+      this.els.disconnectBtn.addEventListener('click', () => {
+        this.disconnect();
+      });
+      this.els.leaveBtn.addEventListener('click', () => {
+        this.disconnect();
+      });
+    }
+  
+    /**
+     * Generates a short uppercase session code.
+     * @return {string}
+     */
+    generateSessionCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+  
+    /**
+     * Opens the multiplayer modal on the given tab.
+     * @param {'open'|'join'} tab
+     */
+    openModal(tab) {
+      this.switchTab(tab);
+      this.els.overlay.classList.remove('hidden');
+    }
+  
+    /**
+     * Closes the multiplayer modal.
+     */
+    closeModal() {
+      this.els.overlay.classList.add('hidden');
+    }
+  
+    /**
+     * Switches between Open Game and Join Game tabs.
+     * @param {'open'|'join'} tab
+     */
+    switchTab(tab) {
+      const isOpen = tab === 'open';
+      this.els.openTabBtn.classList.toggle('active', isOpen);
+      this.els.joinTabBtn.classList.toggle('active', !isOpen);
+      this.els.tabOpen.classList.toggle('hidden', !isOpen);
+      this.els.tabJoin.classList.toggle('hidden', isOpen);
+    }
+  
+    /**
+     * Opens a multiplayer session as host.
+     * @param {string} rawCode
+     */
+    openGame(rawCode) {
+      const code = this.sanitizeCode(rawCode);
+      if (!code) {
+        this.setStatus('Please enter a valid session code.', true);
+        return;
+      }
+      this.connect(code, 'host');
+    }
+  
+    /**
+     * Joins an existing multiplayer session as guest.
+     * @param {string} rawCode
+     */
+    joinGame(rawCode) {
+      const code = this.sanitizeCode(rawCode);
+      if (!code) {
+        this.setStatus('Please enter a session code to join.', true);
+        return;
+      }
+      this.connect(code, 'guest');
+    }
+  
+    /**
+     * Sanitizes a user-entered session code.
+     * @param {string} rawCode
+     * @return {string}
+     */
+    sanitizeCode(rawCode) {
+      return String(rawCode || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+  
+    /**
+     * Connects to the server WebSocket endpoint.
+     * @param {string} code
+     * @param {'host'|'guest'} role
+     */
+    connect(code, role) {
+      this.disconnect(true);
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/multiplayer?session=${encodeURIComponent(code)}&role=${role}`;
+  
+      this.role = role;
+      this.sessionCode = code;
+      this.guestCount = 0;
+      this.setStatus(role === 'host' ? 'Opening multiplayer session...' : 'Joining online game...', false);
+  
+      const socket = new WebSocket(wsUrl);
+      this.socket = socket;
+  
+      socket.addEventListener('open', () => {
+        if (this.socket !== socket) {
+          return;
+        }
+        this.setStatus(
+          role === 'host' ? `Session "${code}" is open.` : `Connected to session "${code}".`,
+          false
+        );
+        this.updateUiState();
+      });
+  
+      socket.addEventListener('message', (event) => {
+        if (this.socket !== socket) {
+          return;
+        }
+        this.handleIncomingMessage(event.data);
+      });
+  
+      socket.addEventListener('close', (event) => {
+        if (this.socket !== socket) {
+          return;
+        }
+        const reason = event.reason ? ` (${event.reason})` : '';
+        this.resetConnectionState();
+        this.setStatus(`Disconnected${reason}.`, Boolean(event.reason));
+      });
+  
+      socket.addEventListener('error', () => {
+        if (this.socket !== socket) {
+          return;
+        }
+        this.setStatus('WebSocket connection error.', true);
+      });
+    }
+  
+    /**
+     * Handles incoming WebSocket text frames.
+     * @param {string} rawData
+     */
+    handleIncomingMessage(rawData) {
+      let msg = null;
+      try {
+        msg = JSON.parse(rawData);
+      } catch (e) {
+        return;
+      }
+      if (!msg || typeof msg !== 'object') {
+        return;
+      }
+      if (msg.type === 'error' && msg.message) {
+        this.setStatus(msg.message, true);
+        return;
+      }
+      if (this.onMessage) {
+        this.onMessage(msg);
+      }
+    }
+  
+    /**
+     * Sends a JSON-serializable payload over the active WebSocket.
+     * @param {Object} payload
+     * @return {boolean}
+     */
+    send(payload) {
+      if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+        return false;
+      }
+      this.socket.send(JSON.stringify(payload));
+      return true;
+    }
+  
+    /**
+     * Disconnects from the current multiplayer session.
+     * @param {boolean=} silent If true, skips updating status text.
+     */
+    disconnect(silent = false) {
+      if (this.socket) {
+        const oldSocket = this.socket;
+        this.socket = null;
+        oldSocket.close(1000, 'Client disconnected');
+      }
+      this.resetConnectionState();
+      if (!silent) {
+        this.setStatus('Multiplayer closed.', false);
+      }
+    }
+  
+    /**
+     * Resets internal state and updates UI to disconnected.
+     */
+    resetConnectionState() {
+      this.socket = null;
+      this.role = null;
+      this.sessionCode = '';
+      this.guestCount = 0;
+      this.updateUiState();
+    }
+  
+    /**
+     * Copies a shareable guest invite link to the clipboard.
+     */
+    copyInviteLink() {
+      if (!this.sessionCode) {
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('join', this.sessionCode);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.toString()).then(() => {
+          this.setStatus('Invite link copied to clipboard.', false);
+        }).catch(() => {
+          this.setStatus('Could not copy link automatically.', true);
+        });
+      } else {
+        this.setStatus(`Share code: ${this.sessionCode}`, false);
+      }
+    }
+  
+    /**
+     * Updates modal panels and HUD button text.
+     */
+    updateUiState() {
+      const isHost = this.role === 'host';
+      const isGuest = this.role === 'guest';
+  
+      this.els.hostSetupPanel.classList.toggle('hidden', isHost);
+      this.els.hostActivePanel.classList.toggle('hidden', !isHost);
+      this.els.joinSetupPanel.classList.toggle('hidden', isGuest);
+      this.els.joinActivePanel.classList.toggle('hidden', !isGuest);
+  
+      if (isHost) {
+        this.els.hostCodeDisplay.textContent = this.sessionCode;
+        this.els.guestCount.textContent = `Guests connected: ${this.guestCount}`;
+      }
+      if (isGuest) {
+        this.els.joinCodeDisplay.textContent = this.sessionCode;
+      }
+      if (this.els.btn) {
+        if (isHost) {
+          this.els.btn.textContent = `🌐 Host (${this.sessionCode})`;
+        } else if (isGuest) {
+          this.els.btn.textContent = `🌐 Joined (${this.sessionCode})`;
+        } else {
+          this.els.btn.textContent = '🌐 Online';
+        }
+      }
+    }
+  
+    /**
+     * Updates the modal status message.
+     * @param {string} text
+     * @param {boolean} isError
+     */
+    setStatus(text, isError) {
+      if (!this.els.statusText) {
+        return;
+      }
+      this.els.statusText.textContent = text;
+      this.els.statusText.classList.toggle('error', Boolean(isError));
+    }
+  }
+  
+  exports.MultiplayerClient = MultiplayerClient;
+  },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
@@ -3049,6 +3419,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
+  const { MultiplayerClient } = require('multiplayer.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -3536,6 +3907,7 @@ const modules = {
           tiles: this.map.tiles.map((row) => row.map((t) => (t ? { type: t.type, explored: t.explored } : null))),
           rooms: this.map.rooms,
           stairsPos: this.map.stairsPos,
+          houses: this.map.houses || [],
           torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
           objects: this.map.objects
         },
@@ -3564,72 +3936,89 @@ const modules = {
         return false;
       }
       try {
-        const raw = localStorage.getItem(saveKey);
-        if (!raw) {
-          return false;
-        }
-        const state = JSON.parse(raw);
-        this.floor = state.floor || 1;
-        this.isGameOver = false;
+        return this.loadGameOrThrow(saveKey);
+      } catch (e) {
+        return false;
+      }
+    }
+  
+    loadGameOrThrow(saveKey) {
+      const raw = localStorage.getItem(saveKey);
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw);
+      this.applyLoadedState(state);
+      return true;
+    }
+  
+    applyLoadedState(state) {
+      this.floor = state.floor ?? 1;
+      this.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
-        document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
   
-        const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
-        this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
-        if (state.map.mapSeed) {
-          this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
-        }
-        this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-        this.map.tiles = state.map.tiles.map((row) =>
-          row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
-        );
-        this.map.rooms = state.map.rooms;
-        this.map.stairsPos = state.map.stairsPos;
-        if (state.map.torches) {
-          this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
-        }
-        this.map.objects = [];
-        if (state.map.objects) {
-          for (let i = 0; i < state.map.objects.length; i++) {
-            const o = state.map.objects[i];
-            const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
-            if (obj.kind === 'door') {
-              obj.isOpen = Boolean(o.isOpen);
-              obj.solid = !obj.isOpen;
-              obj.blocksLight = !obj.isOpen;
-            }
-            this.map.placeTileObject(obj);
-          }
-        }
+      const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
+      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+      this.map.isTown = (this.floor === 0);
+      if (state.map.mapSeed) {
+        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+      }
+      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
+      this.map.tiles = state.map.tiles.map((row) =>
+        row.map((t) => (t ? new Tile(t.type, Boolean(t.explored)) : null))
+      );
+      this.map.rooms = state.map.rooms;
+      this.map.stairsPos = state.map.stairsPos;
+      this.map.houses = state.map.houses || [];
+      if (state.map.torches) {
+        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
+      }
+      this.loadMapObjects(state.map.objects);
   
-        this.player = new Player(state.player.x, state.player.y);
-        Object.assign(this.player, state.player);
+      this.player = new Player(state.player.x, state.player.y);
+      Object.assign(this.player, state.player);
   
-        this.enemies = (state.enemies || []).map((ed) => {
-          const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
-          e.hp = ed.hp;
-          e.maxHp = ed.maxHp;
-          return e;
-        });
-        this.loot = (state.loot || []).map((ld) => {
-          const item = new LootItem(ld.x, ld.y, ld.kind, ld.amount);
-          if (ld.equipment) {
-            item.equipment = ld.equipment;
-          }
-          return item;
-        });
-        this.projectiles = [];
-        this.floatingTexts = [];
-        this.novaEffects = [];
-        this.bakeTorchLights();
-        this.toggleInventory(Boolean(state.inventoryOpen));
-        this.initMinimap();
-        this.updateHUD();
-        return true;
-      } catch (e) {
-        return false;
+      this.enemies = (state.enemies || []).map((ed) => {
+        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
+        e.hp = ed.hp;
+        e.maxHp = ed.maxHp;
+        return e;
+      });
+      this.loot = (state.loot || []).map((ld) => this.jsonToLootItem(ld));
+      this.projectiles = [];
+      this.floatingTexts = [];
+      this.novaEffects = [];
+      this.bakeTorchLights();
+      this.toggleInventory(Boolean(state.inventoryOpen));
+      this.initMinimap();
+      this.updateHUD();
+    }
+  
+    jsonToLootItem(data) {
+      const item = new LootItem(data.x, data.y, data.kind, data.amount);
+      if (data.equipment) {
+        item.equipment = data.equipment;
+      }
+      return item;
+    }
+  
+    loadMapObjects(serializedObjects) {
+      this.map.objects = [];
+      if (!serializedObjects) {
+        return;
+      }
+      for (let i = 0; i < serializedObjects.length; i++) {
+        const o = serializedObjects[i];
+        const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+        if (obj.kind === 'door') {
+          obj.isOpen = Boolean(o.isOpen);
+          obj.solid = !obj.isOpen;
+          obj.blocksLight = !obj.isOpen;
+        }
+        this.map.placeTileObject(obj);
       }
     }
   
@@ -3672,12 +4061,13 @@ const modules = {
         }, 2000);
       }
       this.updateHUD();
-      this.saveGameState();
+      this.saveGame();
     }
   
     buildFloor() {
       this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
       this.map.generate(this.floor === 0);
+      this.initMinimap();
       const startRoom = this.map.rooms[0];
       this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
       this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
@@ -4925,6 +5315,16 @@ const modules = {
       ctx.restore();
     }
   
+    isFullHeightOccluder(row, col, excludeObj = null) {
+      if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
+        return true;
+      }
+      return this.map.objects.some(
+        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
+      );
+    }
+  
     renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
@@ -4950,18 +5350,17 @@ const modules = {
         const tr = Math.floor(obj.y / TILE_SIZE);
         const tc = Math.floor(obj.x / TILE_SIZE);
         const isBookshelf = obj.kind === 'bookshelf';
-        const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
           this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         }
-        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
+        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
           this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         }
-        if (!skipClosedDoorX && x1 > centerX) {
+        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
           this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         }
-        if (!skipClosedDoorX && x2 < centerX) {
+        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
           this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         }
         const sprite = this.sprites.get('door_open');
@@ -4998,9 +5397,8 @@ const modules = {
       const tr = Math.floor(obj.y / TILE_SIZE);
       const tc = Math.floor(obj.x / TILE_SIZE);
       const isBookshelf = obj.kind === 'bookshelf';
-      const isWall = (r, c) => this.map.tiles[r] && this.map.tiles[r][c] && this.map.tiles[r][c].type === 1;
   
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && isWall(tr + 1, tc))) {
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
         this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5028,7 +5426,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && isWall(tr - 1, tc))) {
+      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
         this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5044,7 +5442,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorX && x1 > centerX) {
+      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
         this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5062,7 +5460,7 @@ const modules = {
           }
         }
       }
-      if (!skipClosedDoorX && x2 < centerX) {
+      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
         this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
@@ -5331,9 +5729,13 @@ const modules = {
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
       game.initialize();
+      game.multiplayer = new MultiplayerClient();
+      game.multiplayer.init();
     });
   } else {
     game.initialize();
+    game.multiplayer = new MultiplayerClient();
+    game.multiplayer.init();
   }
   exports.Profiler = Profiler;
   exports.game = game;

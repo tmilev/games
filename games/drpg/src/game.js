@@ -172,7 +172,8 @@ class DRPGGame {
     this.bindUI();
     inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
     inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
-    if (!this.loadGame()) {
+    const isJoiningOnline = new URLSearchParams(window.location.search).has('join');
+    if (isJoiningOnline || !this.loadGame()) {
       this.startNewRun();
     }
     this.resize();
