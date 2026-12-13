@@ -89,6 +89,51 @@ const modules = {
   'archer_atk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1UlEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwPDHHGznO0/CNPVcro5glgHTHLg+w/CA+YAqjjCVYr5PzZMVwdUmPLD8R01NTBNyAH84lpgSx+9+HCCIkegOwCG8eWCv7tKwBjkCKo7ABYCog22GGUACIPEaeoAGAZZBMJKR+PAGMZHdgAIIzuALEfgCwFyHAArG5Dx6asPcTsMVy6gWwhgA6C4pVsawOUAuuUCbICYkpBq5QC5DoCppUl9MGQcMOC14YA0SuhiObIjBqxNOApGAbUBAL88MLQjloerAAAAAElFTkSuQmCC';
   },
+  'skeleton.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAtUlEQVR4nGNgGAWjYIABI7UMevTiw3988nISAljtYiHG8NNXH+I1nBJAyAGRtLKYWAcQDV6+/chgqi0fhUN6OdUcoKsqjVPux68/y5D5HGwsuBwEB0ykOoDagGpRAAPisnokqR/wEBhwB1A9Cl4+vgRnc7ARNn7AQ2DUAaPZcMAdMJoNSQ6By7ef4pTDUx1TzwG4gLgwP8OjFx+W4ZBehqtJRigKljPgaUxQAwx4o3QUjIIBBwBVtyQw29lnTAAAAABJRU5ErkJggg==';
+  },
+  'skeleton_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAWjYIABIy0MffTiw3988nISAnB7WYgx8PTVh3gNhAFTbXmSPUTIAZEkmkeqeuJCgFQgJyEQhSa0nGoO0FWVxin349efZch8DjYWdIdgACZSHUBtQPUoEJfVI0n9gIfAgDuA6lHw8vElOJuDjbDxAx4Cow4YzYYD7oDRbEhyCFy+/RSnnKm2PMHaj2IH4ALiwvwMj158WIZDehlyMwwZEIqC5Qx4GhPUAFRrlJLSEB0Fo2BQAQBhmSIJK7B/EQAAAABJRU5ErkJggg==';
+  },
+  'skeleton_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAuElEQVR4nGNgGAWjYIABI7UMevTiw3988nISAljtYiHG8NNXH+I1nBJAyAGRtLKYWAcQDV6+/chgqi0fhUN6OdUcoKsqjVPux68/y5D5HGwsuBwEB0ykOoDagGpRAAPisnokqR/wEBhwB1A9Cl4+vgRnc7ARNn7AQ2DUAaPZcMAdMJoNSQ6By7ef4pTDUx1TzwHEgEcvPixDE0LhIzfPCEXBcgY8jQkqqCcuBEy15anWeB0Fo2DQAQAk3yHIdUN0MwAAAABJRU5ErkJggg==';
+  },
+  'skeleton_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvUlEQVR4nGNgGAUDDBipadijFx/+E6NOTkIAbi8TNR1ADhhwB7AQo+j01YdEBS0tHBBJimFyEgJROKSW49IzNKIAGeiqSuOU+/HrzzJkPgcbC64QgYOhFwKEgLisHknqBzwEBtwBVI+Cl48vwdkcbISNH/AQGHXAaDYccAcMeDakmgNevfuCIfboxYdlDAwMDHISAjirY5IdcPn2U6zi4sL8pBrFwMAwCNIAUa1iYptkptryVG1lj4JRMDIAAK3eIdXTv3fhAAAAAElFTkSuQmCC';
+  },
+  'skeleton_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAoklEQVR4nGNgGAWjYKQDRmIUnb768D8hNeLC/Djl5CQEcNrDQsDcSEIWUwqYaG0BIUAoBDCArqo00Wo52FiiCKkZeiFACIjL6pGkfsBDYMAdQPUoePn4EpzNwUbY+AEPgVEHjGbDAXfAaDYkOQQu336KU85UW55g7YcOBjwEqNYkY2DA3yxDBshNNKIcQCx49OIDUQ5FdsCAR8GAO2AUDDgAAH7hFvxQJk3lAAAAAElFTkSuQmCC';
+  },
+  'goblin.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDARK5GaoEBdwALAfnIClP+ZeiC89D4Fab8/xkYGBg6Tn+MwmHOclwWDPoQwADz8qxxiokxMKCE1qvYbbhCBA6GXggQAjcX/oKzBYlQP/xCQD2eDcHZQ1j9gIfAqANGHTBaDgx4OUB1BzAwMDBsNZoOYVyFV04olZSptjy8BUWyA5ImHcWoEZMmHWVgYEBqD1xlwGhD4AIDngZGG6UD7oBRMAoA0kspxKtIWcwAAAAASUVORK5CYII=';
+  },
+  'goblin_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDARK5GaoEBdwALAfnIClP+ZeiC89D4Fab8/xkYGBg6Tn+MwmHOclwWDPoQwADz8qxxiokxMKCE1qvYbbhCBA6GXggQAjcX/oKzBYlQP/xCQD2eDcHZQ1j9gIfAqANGHTBaDgx4OUB1ByCD01cfwionjCqdgYGBwVRbnpFkByRNOopRIyZNOsrAwIClPXAVu8XIYMDTwGijdMAdMApGAQCNRinyGlKZrwAAAABJRU5ErkJggg==';
+  },
+  'goblin_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDARK5GaoEBdwALAfnIClP+ZeiC89D4Fab8/xkYGBg6Tn+MwmHOclwWDPoQwADz8qxxiokxMKCE1qvYbbhCBA6GXggQAjcX/oKzBYlQP/xCQD2eDcHZQ1j9gIfAqANGHTBaDgx4OUB1ByCD01cfwionjCqdgYGBwVRbnpFkByRNOopRIyZNOsrAwIClPXAVu8XIYMDTwGijdMAdMApGAQCNRinyGlKZrwAAAABJRU5ErkJggg==';
+  },
+  'goblin_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAsklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDAQq5GfOD01Yf/8cmbasvDHcxECweQAgiFQGSFKf8ydMF5aPwKU/7/DAwMDB2nP0aR6oABDwFCiQcjBOblWRNt+KvYbbAQWY5LzYCHANVzwc2Fv+BsQSLUD78QUI9nQ3D2EFY/4CEw6oBRB4yWA6PlAMkhkDTpKEaNmDTpKAMDwzBtD2AF1GyUDngIDLgDRsEoAADCZSffQeeUWAAAAABJRU5ErkJggg==';
+  },
+  'goblin_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDARK5GaoEBdwALAfnIClP+ZeiC89D4Fab8/xkYGBg6Tn+MwmHOclwWDPoQwADz8qxxiokxMKCE1qvYbbhCBA6GXggQAjcX/oKzBYlQP/xCQD2eDcHZMwAOQAanrz6EJUqMrAwDAx4FA+4AmkaBqbY8rBwYRiUhITBaDpBaDgy9EEiadBSjRkyadJSBgQFvewAnGPAQGG2UDrgDRsEoAABJ1Sl5bfJUMwAAAABJRU5ErkJggg==';
+  },
+  'boss.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAt0lEQVR4nGNgGAUjHTDikqiXlf2PS65mETuGWEvcTwYGBgaGxsePcZqJDbDgEE8jxRAS9M5CF2CiwCKqgAF3AK74SquXlZ2JLhjLyUmyBSq3bqUjcUejAAPgygUUAfmZ/xAcR/xqBzwEBtwBNImCh+nE+2vAQ2DUAaPZcMAdMJoNaRICbIdOwdmPGBiQq3U4W05CgJFkByz+/p2BgYFgmzAdzVK8YMCjYNA6AKPpRAKgRO8oGIEAAL8zIwCe9YtzAAAAAElFTkSuQmCC';
+  },
+  'boss_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAuUlEQVR4nGNgGAUjHTDikqiXlf2PS65mETuGWEvcTwYGBgaGxsePcZqJDbDgEE8jxRAS9M5CF2CiwCKqgAF3AK74SquXlZ2JLhjLyUmyBSq3bqUjcUejAAPgygUUAfmZ/xAcR/xqBzwEBtwBNImCh+nE+2vAQ2DUAaPZcMAdMJoNaRICMMB26BTDIwYG5Godo4onyQGLv39nYGAg2CaE1/+PsFiIDgY8CgatAzCaTiSAWUh4FIwCggAAInAj7V1eqbgAAAAASUVORK5CYII=';
+  },
+  'boss_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAuUlEQVR4nGNgGAUjHTDikqiXlf2PS65mETuGWEvcTwYGBgaGxsePcZqJDbDgEE8jxRAS9M5CF2CiwCKqgAF3AK74SquXlZ2JLhjLyUmyBSq3bqUjcUejAAPgygUUAfmZ/xAcR/xqBzwEBtwBNImCh+nE+2vAQ2DUAaPZcMAdMJoNaRICMMB26BTDIwYG5Godo4onyQGLv39nYGAg2CaE1/+PsFiIDgY8CgatAzCaTiSAWUh4FIwCggAAInAj7V1eqbgAAAAASUVORK5CYII=';
+  },
+  'boss_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAu0lEQVR4nGNgGAUDDBipbeCjFx/+E1IjJyEAt5cFl6J6WVmcBtUsYscQa4n7SYTzMAETDvE0skyjogPoBgbcATjTADYQy8nJwMDAwPAwHbccTR1ADPhlZ4bCV7l1C9m5s9DVD60oIBbIz/yH4DjiVzvgITDgDqBJFDxMJ95fAx4Cow4YzYYD7oDRbDjgDiApChZ//87AwIC/Tdj4+DGW1gJuMOAhMOAOwBUFsxgYGGaSaSZGq2cUjAJ8AACddyBd0GXKaAAAAABJRU5ErkJggg==';
+  },
+  'boss_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAz0lEQVR4nGNgGAUjHTDikqiXlf2PS65mETuGWEvcTwYGBgaGxsePcZqJDbDgEE8jxRAS9M5CF2CiwCKqgAF3AK74SquXlZ2JLhjLyUmyBSq3bqUjcUejAAPgygUUAfmZ/xAcR/xqh2cIwMBzzTMMj14wICdmjIRNEwc8TIcELNshwmoHPApGHUDTbPh8oBwAA5LXTRhYHe8M7qKYptmQGDDgITDgDiApChZ//87AwECwTZiOIYkHDHgIDLgDcEXBLAYsNReRACOvj4JRgA8AAGGQJ8IOEYBrAAAAAElFTkSuQmCC';
+  },
   'weapons.js': (exports, require) => {
   /**
    * DRPG — Weapon Definitions (pure data)
@@ -684,6 +729,12 @@ const modules = {
       return c;
     }
   
+    loadPngSprite(src) {
+      const img = new Image();
+      img.src = src;
+      return img;
+    }
+  
     buildAll() {
       // 32x32 pure top-down GTA-style hero (viewed from above, facing +X / right)
       const drawHeroBase = (ctx, stride) => {
@@ -771,11 +822,17 @@ const modules = {
           ctx.fillRect(19 + (stride < 0 ? 2 : -1), 24, 8, 3);
         }
       };
-      this.sprites.skeleton = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 0));
-      this.sprites.skeleton_walk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 1));
-      this.sprites.skeleton_walk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, -1));
-      this.sprites.skeleton_atk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 10));
-      this.sprites.skeleton_atk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 11));
+      // Procedural skeleton (commented out for reference):
+      // this.sprites.skeleton = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 0));
+      // this.sprites.skeleton_walk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 1));
+      // this.sprites.skeleton_walk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, -1));
+      // this.sprites.skeleton_atk1 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 10));
+      // this.sprites.skeleton_atk2 = this.createPixelSprite(32, (ctx) => drawSkeletonBase(ctx, 11));
+      this.sprites.skeleton = this.loadPngSprite(require('skeleton.png').default);
+      this.sprites.skeleton_walk1 = this.loadPngSprite(require('skeleton_walk1.png').default);
+      this.sprites.skeleton_walk2 = this.loadPngSprite(require('skeleton_walk2.png').default);
+      this.sprites.skeleton_atk1 = this.loadPngSprite(require('skeleton_atk1.png').default);
+      this.sprites.skeleton_atk2 = this.loadPngSprite(require('skeleton_atk2.png').default);
   
       const drawGoblinBase = (ctx, stride) => {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -801,11 +858,17 @@ const modules = {
           ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 22, 8, 3);
         }
       };
-      this.sprites.goblin = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 0));
-      this.sprites.goblin_walk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 1));
-      this.sprites.goblin_walk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, -1));
-      this.sprites.goblin_atk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 10));
-      this.sprites.goblin_atk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 11));
+      // Procedural goblin (commented out for reference):
+      // this.sprites.goblin = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 0));
+      // this.sprites.goblin_walk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 1));
+      // this.sprites.goblin_walk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, -1));
+      // this.sprites.goblin_atk1 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 10));
+      // this.sprites.goblin_atk2 = this.createPixelSprite(32, (ctx) => drawGoblinBase(ctx, 11));
+      this.sprites.goblin = this.loadPngSprite(require('goblin.png').default);
+      this.sprites.goblin_walk1 = this.loadPngSprite(require('goblin_walk1.png').default);
+      this.sprites.goblin_walk2 = this.loadPngSprite(require('goblin_walk2.png').default);
+      this.sprites.goblin_atk1 = this.loadPngSprite(require('goblin_atk1.png').default);
+      this.sprites.goblin_atk2 = this.loadPngSprite(require('goblin_atk2.png').default);
   
       const drawBossBase = (ctx, stride) => {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
@@ -831,11 +894,17 @@ const modules = {
           ctx.fillRect(21 + (stride !== 0 ? 2 : 0), 23, 9, 5);
         }
       };
-      this.sprites.boss = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 0));
-      this.sprites.boss_walk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 1));
-      this.sprites.boss_walk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, -1));
-      this.sprites.boss_atk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 10));
-      this.sprites.boss_atk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 11));
+      // Procedural boss (commented out for reference):
+      // this.sprites.boss = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 0));
+      // this.sprites.boss_walk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 1));
+      // this.sprites.boss_walk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, -1));
+      // this.sprites.boss_atk1 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 10));
+      // this.sprites.boss_atk2 = this.createPixelSprite(32, (ctx) => drawBossBase(ctx, 11));
+      this.sprites.boss = this.loadPngSprite(require('boss.png').default);
+      this.sprites.boss_walk1 = this.loadPngSprite(require('boss_walk1.png').default);
+      this.sprites.boss_walk2 = this.loadPngSprite(require('boss_walk2.png').default);
+      this.sprites.boss_atk1 = this.loadPngSprite(require('boss_atk1.png').default);
+      this.sprites.boss_atk2 = this.loadPngSprite(require('boss_atk2.png').default);
   
       this.sprites.potion = this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';
