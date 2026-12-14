@@ -81,9 +81,6 @@ export class SpriteCache {
     this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
     this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
 
-    this.sprites.stairs_down = this.loadPngSprite(require('stairs_down.png').default);
-    this.sprites.stairs_up = this.loadPngSprite(require('stairs_up.png').default);
-
     this.sprites.potion = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(5, 1, 2, 2);

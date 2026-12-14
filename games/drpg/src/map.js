@@ -597,36 +597,34 @@ export class DungeonMap {
       const ux = this.upStairsPosition.x - 16;
       const uy = this.upStairsPosition.y - 16;
       if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
-        const upImg = sprites ? sprites.get('stairs_up') : null;
-        if (upImg) {
-          const cx = camX + viewW / 2;
-          const cy = camY + viewH / 2;
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.scale(1.06, 1.06);
-          ctx.translate(-cx, -cy);
-          ctx.drawImage(upImg, ux, uy, 32, 32);
-          ctx.restore();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(ux, uy, 32, 32);
+        ctx.fillStyle = '#fbbf24';
+        for (let step = 0; step < 4; step++) {
+          const factor = (3 - step) * 0.04;
+          const syStep = uy + 4 + step * 7;
+          const p = extrudeFn ? extrudeFn(ux + 4, syStep, factor) : { x: ux + 4, y: syStep };
+          ctx.fillRect(p.x, p.y, 24 - step * 3, 4);
         }
       }
     }
   }
 
-  renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+  renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn = null) {
     const sx = Math.floor(this.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
     const sy = Math.floor(this.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
     if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {
       return;
     }
-    const downImg = sprites ? sprites.get('stairs_down') : null;
-    if (downImg) {
-      const bottomLeft = extrudeFn ? extrudeFn(sx, sy + TILE_SIZE, -0.12) : { x: sx, y: sy + TILE_SIZE };
-      const dx = bottomLeft.x - sx;
-      const dy = bottomLeft.y - (sy + TILE_SIZE);
-      ctx.save();
-      ctx.transform(1, 0, dx / TILE_SIZE, (TILE_SIZE + dy) / TILE_SIZE, sx, sy);
-      ctx.drawImage(downImg, 0, 0, TILE_SIZE, TILE_SIZE);
-      ctx.restore();
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
+    const stepColors = ['#94a3b8', '#64748b', '#475569', '#334155', '#1e293b', '#0f172a'];
+    for (let step = 0; step < 6; step++) {
+      const factor = -(step + 1) * 0.0225;
+      const syStep = sy + 2 + step * 7.5;
+      const p = extrudeFn ? extrudeFn(sx, syStep, factor) : { x: sx, y: syStep };
+      ctx.fillStyle = stepColors[step];
+      ctx.fillRect(p.x, p.y, TILE_SIZE, 7);
     }
   }
 
@@ -715,15 +713,8 @@ export class DungeonMap {
     const extrude = WALL_EXTRUDE;
     ctx.lineWidth = 0.5;
 
-    this.renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
-
-    const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
-    const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (r === stairsRow && c === stairsCol) {
-          continue;
-        }
         if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
           continue;
         }
