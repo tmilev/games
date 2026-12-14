@@ -15,6 +15,42 @@ export class Renderer {
     this.state = state;
     /** @type {Object} */
     this.game = game;
+    /** @type {HTMLCanvasElement|null} */
+    this.canvas = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.context = null;
+    /**
+     * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
+     * (carved with destination-out for player/torch light, then drawn scaled up).
+     * @type {HTMLCanvasElement|null}
+     */
+    this.lightCanvas = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.lightContext = null;
+    /** @type {number} */
+    this.lightScale = 0.25;
+  }
+
+  /** @param {HTMLCanvasElement} canvas */
+  initializeCanvas(canvas) {
+    this.canvas = canvas;
+    this.context = canvas.getContext('2d');
+    this.lightCanvas = document.createElement('canvas');
+    this.lightContext = this.lightCanvas.getContext('2d');
+  }
+
+  resize() {
+    this.resizeTo(window.innerWidth, window.innerHeight);
+  }
+
+  resizeTo(width, height) {
+    this.canvas.width = width;
+    this.canvas.height = height;
+    // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
+    this.lightScale = 0.25;
+    this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
+    this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
+    this.context.imageSmoothingEnabled = false;
   }
 
   /**
@@ -22,14 +58,14 @@ export class Renderer {
    */
   render() {
     const g = this.game;
-    const ctx = g.ctx;
+    const ctx = this.context;
     ctx.fillStyle = '#07090e';
-    ctx.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
 
-    this.renderFloorViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderFloorViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
 
     // Loot
     for (let i = 0; i < g.loot.length; i++) {
@@ -128,21 +164,21 @@ export class Renderer {
       }
     }
 
-    const centerX = g.camera.x + g.canvas.width / 2;
-    const centerY = g.camera.y + g.canvas.height / 2;
+    const centerX = g.camera.x + this.canvas.width / 2;
+    const centerY = g.camera.y + this.canvas.height / 2;
     const doorByTile = new Map();
     for (let i = 0; i < this.state.map.objects.length; i++) {
       const obj = this.state.map.objects[i];
       if (obj.kind === 'door' &&
-        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
+        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
         const dr = Math.floor(obj.y / TILE_SIZE);
         const dc = Math.floor(obj.x / TILE_SIZE);
         doorByTile.set(dr * this.state.map.cols + dc, obj);
       }
     }
 
-    this.renderWallSidesViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
+    this.renderWallSidesViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
       const obj = doorByTile.get(r * this.state.map.cols + c);
       if (!obj) {
         return;
@@ -159,8 +195,8 @@ export class Renderer {
     for (let i = 0; i < this.state.map.objects.length; i++) {
       const obj = this.state.map.objects[i];
       if (obj.kind !== 'door' &&
-        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
+        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
@@ -174,8 +210,8 @@ export class Renderer {
     const torchSprite = (Math.floor(g.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
     for (let i = 0; i < this.state.map.torches.length; i++) {
       const t = this.state.map.torches[i];
-      if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + g.canvas.width + 32 &&
-        t.y >= g.camera.y - 32 && t.y <= g.camera.y + g.canvas.height + 32) {
+      if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + this.canvas.width + 32 &&
+        t.y >= g.camera.y - 32 && t.y <= g.camera.y + this.canvas.height + 32) {
         const ep = this.extrudePoint(t.x, t.y);
         this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
       }
@@ -189,14 +225,14 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-    this.renderRoofsViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderRoofsViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.state.map.objects.length; i++) {
       const obj = this.state.map.objects[i];
       if (obj.kind === 'bookshelf' &&
-        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+        obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
+        obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         const rw = TILE_SIZE * (1 + factor);
@@ -267,24 +303,24 @@ export class Renderer {
       const tx = ep.x - g.camera.x;
       const ty = ep.y - g.camera.y;
       const r = 140;
-      g.ctx.save();
-      this.clipExtrudedPolygon(g.ctx, t.poly, 1);
-      const wGrad = g.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
+      this.context.save();
+      this.clipExtrudedPolygon(this.context, t.poly, 1);
+      const wGrad = this.context.createRadialGradient(tx, ty, 6, tx, ty, r);
       wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
       wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
       wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-      g.ctx.fillStyle = wGrad;
-      g.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
-      g.ctx.restore();
+      this.context.fillStyle = wGrad;
+      this.context.fillRect(tx - r, ty - r, r * 2, r * 2);
+      this.context.restore();
     }
   }
 
   renderTorchlight() {
     const g = this.game;
-    const lctx = g.lightCtx;
-    const scale = g.lightScale || 0.25;
-    const w = g.lightCanvas.width;
-    const h = g.lightCanvas.height;
+    const lctx = this.lightContext;
+    const scale = this.lightScale || 0.25;
+    const w = this.lightCanvas.width;
+    const h = this.lightCanvas.height;
 
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, w, h);
@@ -294,11 +330,11 @@ export class Renderer {
     this.carvePlayerLight(lctx, scale, w, h);
     const warmTorches = this.carveTorchLights(lctx, scale, w, h);
 
-    g.ctx.save();
-    g.ctx.imageSmoothingEnabled = true;
-    g.ctx.drawImage(g.lightCanvas, 0, 0, g.canvas.width, g.canvas.height);
+    this.context.save();
+    this.context.imageSmoothingEnabled = true;
+    this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
     this.renderWarmTorchTints(warmTorches);
-    g.ctx.restore();
+    this.context.restore();
   }
 
   renderMinimap() {
@@ -311,14 +347,14 @@ export class Renderer {
     }
     g.revealMinimap();
 
-    const ctx = g.ctx;
+    const ctx = this.context;
     const scale = 1.5;
     const cols = this.state.map.cols;
     const rows = this.state.map.rows;
     const w = cols * scale;
     const h = rows * scale;
     const x = 16;
-    const y = g.canvas.height - h - 16;
+    const y = this.canvas.height - h - 16;
 
     ctx.save();
     ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
@@ -813,8 +849,8 @@ export class Renderer {
       return;
     }
     const g = this.game;
-    const centerX = g.camera.x + g.canvas.width / 2;
-    const centerY = g.camera.y + g.canvas.height / 2;
+    const centerX = g.camera.x + this.canvas.width / 2;
+    const centerY = g.camera.y + this.canvas.height / 2;
     const extrudeScale = 1 + WALL_EXTRUDE;
     ctx.beginPath();
     for (let i = 0; i < poly.length; i++) {
@@ -863,8 +899,8 @@ export class Renderer {
 
   extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
     const g = this.game;
-    const centerX = g.camera.x + g.canvas.width / 2;
-    const centerY = g.camera.y + g.canvas.height / 2;
+    const centerX = g.camera.x + this.canvas.width / 2;
+    const centerY = g.camera.y + this.canvas.height / 2;
     return {
       x: centerX + (x - centerX) * (1 + factor),
       y: centerY + (y - centerY) * (1 + factor)

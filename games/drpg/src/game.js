@@ -90,10 +90,6 @@ class DRPGGame {
     /** @type {Renderer} */
     this.renderer = new Renderer(this.state, this);
     /** @type {HTMLCanvasElement|null} */
-    this.canvas = null;
-    /** @type {CanvasRenderingContext2D|null} */
-    this.ctx = null;
-    /** @type {HTMLCanvasElement|null} */
     this.lightCanvas = null;
     /** @type {CanvasRenderingContext2D|null} */
     this.lightCtx = null;
@@ -173,6 +169,9 @@ class DRPGGame {
   /**
    * @return {Player|null}
    */
+  get canvas() { return this.renderer.canvas; }
+  get ctx() { return this.renderer.context; }
+
   get localPlayerId() { return this.state.localPlayerId; }
   set localPlayerId(value) { this.state.localPlayerId = value; }
   get player() {
@@ -220,10 +219,7 @@ class DRPGGame {
 
   initializeUi() {
     if (!this.canvas) {
-      this.canvas = document.getElementById('gameCanvas');
-      this.ctx = this.canvas.getContext('2d');
-      this.lightCanvas = document.createElement('canvas');
-      this.lightCtx = this.lightCanvas.getContext('2d');
+      this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
       this.sprites = new SpriteCache();
       this.registerEnemySprites();
     }
@@ -361,13 +357,7 @@ class DRPGGame {
   }
 
   resizeTo(width, height) {
-    this.canvas.width = width;
-    this.canvas.height = height;
-    // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
-    this.lightScale = 0.25;
-    this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
-    this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
-    this.ctx.imageSmoothingEnabled = false;
+    this.renderer.resizeTo(width, height);
   }
 
   registerEnemySprites() {
