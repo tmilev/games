@@ -72,8 +72,7 @@ async function testWalkCharacter() {
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 
   g.resizeTo(1024, 768);
-  g.camera.x = g.player.x - g.canvas.width / 2;
-  g.camera.y = g.player.y - g.canvas.height / 2;
+  g.setCamera(g.player.x, g.player.y);
   g.lastTime = 0;
   g.render();
   const actualDataUrl = g.canvas.toDataURL('image/png');

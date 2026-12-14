@@ -3761,17 +3761,37 @@ const modules = {
    * DRPG — GameEngine (headless simulation & update loop operating on GameState)
    */
   const { PlayerInput } = require('player_input.js');
+  const { collectLootItem } = require('loot_item.js');
+  const { computeDamage } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
   
+  /**
+   * @typedef {Object} EngineContext
+   * @property {import('./entities.js').Player|null} [player]
+   * @property {function(number, number): void} [setCamera]
+   * @property {Array<Object>} [floatingTexts]
+   * @property {Array<Object>} [novaEffects]
+   * @property {function(): void} [updateHUD]
+   * @property {function(): void} [renderInventory]
+   * @property {function(Object, number): void} [updateOneEnemy]
+   * @property {function(Object, number, number): void} [damageEnemy]
+   * @property {function(): void} [castActiveSpell]
+   * @property {function(): void} [ascendStairs]
+   * @property {function(): void} [descendStairs]
+   */
+  
   class GameEngine {
     /**
      * @param {import('./game_state.js').GameState} state
+     * @param {EngineContext} [context]
      */
-    constructor(state) {
+    constructor(state, context = {}) {
       /** @type {import('./game_state.js').GameState} */
       this.state = state;
+      /** @type {EngineContext} */
+      this.context = context;
       /** @type {number} */
       this.stuckFrames = 0;
     }
@@ -3780,9 +3800,9 @@ const modules = {
      * Advance the game simulation by dt seconds.
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {Object} [context]
      */
-    update(dt, inputsByPlayerId, context = {}) {
+    update(dt, inputsByPlayerId) {
+      const context = this.context;
       this.updatePlayers(dt, inputsByPlayerId, context);
   
       const player = context.player;
@@ -3793,9 +3813,8 @@ const modules = {
       this.updateNovaEffects(dt, context.novaEffects);
       this.checkStairTransitions(player, context);
   
-      if (player && context.camera && context.canvas) {
-        context.camera.x = player.x - context.canvas.width / 2;
-        context.camera.y = player.y - context.canvas.height / 2;
+      if (player && context.setCamera) {
+        context.setCamera(player.x, player.y);
       }
       if (context.updateHUD) {
         context.updateHUD();
@@ -3910,8 +3929,8 @@ const modules = {
         p.walkTimer = 0;
       }
   
-      if (input.attackMelee && p.attackCooldown <= 0 && context.performMeleeAttack) {
-        context.performMeleeAttack();
+      if (input.attackMelee && p.attackCooldown <= 0) {
+        this.performCleave(p);
       }
       if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
         context.castActiveSpell();
@@ -3927,7 +3946,7 @@ const modules = {
         item.bobPhase += dt * 3;
         const dist = Math.hypot(item.x - p.x, item.y - p.y);
         if (dist < 28) {
-          if (context.collectLoot && context.collectLoot(item)) {
+          if (collectLootItem(p, item)) {
             this.state.loot.splice(i, 1);
             lootPickedUp = true;
           }
@@ -3935,6 +3954,45 @@ const modules = {
       }
       if (lootPickedUp && context.renderInventory) {
         context.renderInventory();
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number|null} [targetX]
+     * @param {number|null} [targetY]
+     */
+    performCleave(player, targetX = null, targetY = null) {
+      if (this.state.isGameOver || !player || player.attackCooldown > 0) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      const angle = (targetX !== null && targetY !== null)
+        ? Math.atan2(targetY - player.y, targetX - player.x)
+        : player.moveAngle;
+      player.moveAngle = angle;
+      player.facing = Math.cos(angle) >= 0 ? 1 : -1;
+      player.slashAngle = angle;
+      player.slashTimer = 0.18;
+      player.attackCooldown = 0.35;
+  
+      const dmg = 22;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const e = this.state.enemies[i];
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance <= 68) {
+          const enemyAngle = Math.atan2(dy, dx);
+          const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+          if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
+            const hit = computeDamage(player, dmg, e);
+            if (this.context.damageEnemy) {
+              this.context.damageEnemy(e, i, hit.damage);
+            }
+          }
+        }
       }
     }
   
@@ -4129,6 +4187,13 @@ const modules = {
       this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
       this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
       this.context.imageSmoothingEnabled = false;
+    }
+  
+    setCamera(x, y) {
+      if (this.canvas) {
+        this.camera.x = x - this.canvas.width / 2;
+        this.camera.y = y - this.canvas.height / 2;
+      }
     }
   
     /**
@@ -5240,7 +5305,7 @@ const modules = {
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
   const { Player, Enemy, createEnemy, Projectile, FloatingText } = require('entities.js');
-  const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { LootItem, rollEnemyLoot } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { ENEMY_TYPES } = require('enemies.js');
@@ -5317,7 +5382,7 @@ const modules = {
       /** @type {GameState} */
       this.state = new GameState();
       /** @type {GameEngine} */
-      this.engine = new GameEngine(this.state);
+      this.engine = new GameEngine(this.state, this);
       /** @type {Renderer} */
       this.renderer = new Renderer(this.state);
       /** @type {HTMLCanvasElement|null} */
@@ -5335,8 +5400,8 @@ const modules = {
       /** @type {number} */
       this.stuckFrames = 0;
       /** @type {{x: number, y: number}} */
-      this.camera.x = 0;
-      this.camera.y = 0;
+      this.renderer.camera.x = 0;
+      this.renderer.camera.y = 0;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
@@ -5398,8 +5463,9 @@ const modules = {
      */
     get canvas() { return this.renderer.canvas; }
     get ctx() { return this.renderer.context; }
-    get camera() { return this.renderer.camera; }
-    set camera(value) { this.renderer.camera = value; }
+    setCamera(x, y) {
+      this.renderer.setCamera(x, y);
+    }
     get showEnemyPaths() { return this.renderer.showEnemyPaths; }
     set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
     get sprites() { return this.renderer.sprites; }
@@ -5471,8 +5537,8 @@ const modules = {
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
       this.stuckFrames = 0;
-      this.camera.x = 0;
-      this.camera.y = 0;
+      this.renderer.camera.x = 0;
+      this.renderer.camera.y = 0;
       this.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
@@ -5659,9 +5725,9 @@ const modules = {
         this.keys[k] = true;
         if (e.code === 'Space' || k === ' ') {
           e.preventDefault();
-          this.performCleave();
+          this.engine.performCleave(this.player);
         } else if (k === '1') {
-          this.performCleave();
+          this.engine.performCleave(this.player);
         } else if (k === '2') {
           this.castActiveSpell();
         } else if (e.code === 'Tab') {
@@ -5700,8 +5766,8 @@ const modules = {
         if (this.isGameOver) {
           return;
         }
-        const worldX = this.mouse.x + this.camera.x;
-        const worldY = this.mouse.y + this.camera.y;
+        const worldX = this.mouse.x + this.renderer.camera.x;
+        const worldY = this.mouse.y + this.renderer.camera.y;
         if (e.button === 2) {
           this.mouse.rightDown = true;
           this.castActiveSpell();
@@ -5712,7 +5778,7 @@ const modules = {
           const inRange = clickedEnemy &&
             Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
           if (inRange) {
-            this.performCleave(worldX, worldY);
+            this.engine.performCleave(this.player, worldX, worldY);
           } else {
             this.mouse.leftDown = true;
             this.framesSinceMoveInput = 0;
@@ -5991,8 +6057,8 @@ const modules = {
       this.returnFloor = this.floor;
       this.floor = 0;
       this.buildFloor();
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
       const flash = document.getElementById('townFlash');
       if (flash) {
@@ -6025,8 +6091,8 @@ const modules = {
           this.player.y = this.map.stairsPosition.y;
         }
       }
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.updateHUD();
       this.saveGame();
     }
@@ -6038,8 +6104,8 @@ const modules = {
       this.saveCurrentFloorState();
       this.floor++;
       this.buildFloor();
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.updateHUD();
       this.saveGame();
     }
@@ -6112,38 +6178,6 @@ const modules = {
         }
       }
       return null;
-    }
-  
-    performCleave(targetX = null, targetY = null) {
-      if (this.isGameOver || this.player.attackCooldown > 0) {
-        return;
-      }
-      this.player.moveTarget = null;
-      this.player.isMoving = false;
-      const angle = (targetX !== null && targetY !== null)
-        ? Math.atan2(targetY - this.player.y, targetX - this.player.x)
-        : this.player.moveAngle;
-      this.player.moveAngle = angle;
-      this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
-      this.player.slashAngle = angle;
-      this.player.slashTimer = 0.18;
-      this.player.attackCooldown = 0.35;
-  
-      const dmg = 22;
-      for (let i = this.enemies.length - 1; i >= 0; i--) {
-        const e = this.enemies[i];
-        const dx = e.x - this.player.x;
-        const dy = e.y - this.player.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance <= 68) {
-          const enemyAngle = Math.atan2(dy, dx);
-          const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-          if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
-            const hit = computeDamage(this.player, dmg, e);
-            this.damageEnemy(e, i, hit.damage);
-          }
-        }
-      }
     }
   
     castActiveSpell() {
@@ -6293,8 +6327,8 @@ const modules = {
       this.player.moveTarget = null;
       this.player.isMoving = false;
       this.player.mp -= 15;
-      const tx = this.mouse.x + this.camera.x;
-      const ty = this.mouse.y + this.camera.y;
+      const tx = this.mouse.x + this.renderer.camera.x;
+      const ty = this.mouse.y + this.renderer.camera.y;
       const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
       const speed = 420;
       const dmg = 34 + (this.player.level - 1) * 8;
@@ -6575,7 +6609,7 @@ const modules = {
       }
       this.framesSinceMoveInput++;
       const moveTarget = this.mouse.leftDown
-        ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
+        ? { x: this.mouse.x + this.renderer.camera.x, y: this.mouse.y + this.renderer.camera.y }
         : null;
       return new PlayerInput({
         moveX,
@@ -6589,7 +6623,7 @@ const modules = {
     }
   
     update(dt) {
-      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() });
       if (this.isGameOver) {
         this.onGameOver(this.player);
       }
@@ -6945,8 +6979,7 @@ const modules = {
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
   
     g.resizeTo(1024, 768);
-    g.camera.x = g.player.x - g.canvas.width / 2;
-    g.camera.y = g.player.y - g.canvas.height / 2;
+    g.setCamera(g.player.x, g.player.y);
     g.lastTime = 0;
     g.render();
     const actualDataUrl = g.canvas.toDataURL('image/png');
@@ -8029,6 +8062,7 @@ const modules = {
   const { PlayerInput } = require('player_input.js');
   const { GameEngine } = require('engine.js');
   const { Player } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
   const { assert } = require('test_utilities.js');
   
   function createMockMap() {
@@ -8046,10 +8080,10 @@ const modules = {
     state.players.set('p1', player);
     state.map = createMockMap();
   
-    const engine = new GameEngine(state);
+    const engine = new GameEngine(state, { player });
     assert(engine.state === state, 'engine stores state reference');
   
-    engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }) }, { player });
+    engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }) });
     assert(player.x > 100 && player.y === 100, 'player moved right with abstract input');
     assert(player.facing === 1, 'player facing updated');
   }
@@ -8062,8 +8096,8 @@ const modules = {
     state.players.set('p2', p2);
     state.map = createMockMap();
   
-    const engine = new GameEngine(state);
-    engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }), p2: new PlayerInput({ moveY: 1 }) }, { player: p1 });
+    const engine = new GameEngine(state, { player: p1 });
+    engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }), p2: new PlayerInput({ moveY: 1 }) });
   
     assert(p1.x > 100 && p1.y === 100, 'p1 moved right');
     assert(p2.x === 200 && p2.y > 200, 'p2 moved down');
@@ -8077,8 +8111,8 @@ const modules = {
     state.players.set('p1', player);
     state.map = createMockMap();
   
-    const engine = new GameEngine(state);
-    engine.update(0.25, { p1: new PlayerInput() }, { player });
+    const engine = new GameEngine(state, { player });
+    engine.update(0.25, { p1: new PlayerInput() });
   
     assert(player.mp === 11, 'mp regenerated by 4 * dt');
     assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
@@ -8096,21 +8130,17 @@ const modules = {
   
     let ascended = 0;
     let descended = 0;
-    const engine = new GameEngine(state);
-    engine.update(0.016, { p1: new PlayerInput() }, {
+    const engine = new GameEngine(state, {
       player,
       ascendStairs() { ascended++; },
       descendStairs() { descended++; }
     });
+    engine.update(0.016, { p1: new PlayerInput() });
     assert(ascended === 1 && descended === 0, 'ascendStairs triggered near upStairsPosition');
   
     player.x = 305;
     player.y = 300;
-    engine.update(0.016, { p1: new PlayerInput() }, {
-      player,
-      ascendStairs() { ascended++; },
-      descendStairs() { descended++; }
-    });
+    engine.update(0.016, { p1: new PlayerInput() });
     assert(ascended === 1 && descended === 1, 'descendStairs triggered near stairsPosition');
   }
   
@@ -8124,13 +8154,13 @@ const modules = {
     state.enemies = [e1, e2];
   
     const updated = [];
-    const engine = new GameEngine(state);
-    engine.update(0.05, { p1: new PlayerInput() }, {
+    const engine = new GameEngine(state, {
       player,
       updateOneEnemy(enemy, dt) {
         updated.push({ enemy, dt });
       }
     });
+    engine.update(0.05, { p1: new PlayerInput() });
     assert(updated.length === 2, 'all enemies updated');
     assert(updated[0].enemy === e1 && updated[0].dt === 0.05, 'first enemy updated with dt');
     assert(updated[1].enemy === e2 && updated[1].dt === 0.05, 'second enemy updated with dt');
@@ -8156,14 +8186,14 @@ const modules = {
   
     let hudUpdated = 0;
     const floatingTexts = [];
-    const engine = new GameEngine(state);
-    engine.update(0.05, { p1: new PlayerInput() }, {
+    const engine = new GameEngine(state, {
       player,
       floatingTexts,
       updateHUD() {
         hudUpdated++;
       }
     });
+    engine.update(0.05, { p1: new PlayerInput() });
   
     assert(player.hp === startHp - 15, 'enemy projectile reduces player HP');
     assert(player.hitFlash > 0, 'enemy projectile sets hitFlash on player');
@@ -8190,11 +8220,54 @@ const modules = {
       fromEnemy: true
     });
   
-    const engine = new GameEngine(state);
-    engine.update(0.05, { p1: new PlayerInput() }, { player });
+    const engine = new GameEngine(state, { player });
+    engine.update(0.05, { p1: new PlayerInput() });
   
     assert(player.hp === 0, 'lethal damage clamps player HP to 0');
     assert(state.isGameOver === true, 'lethal damage sets state.isGameOver to true');
+  }
+  
+  function testEngineCollectsNearbyLoot() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+    state.map.isSolidAtPixel = () => false;
+    state.loot.push(new LootItem(105, 100, 'gold', 10));
+  
+    let inventoryRendered = 0;
+    const engine = new GameEngine(state, {
+      player,
+      renderInventory() {
+        inventoryRendered++;
+      }
+    });
+    engine.update(0.05, { p1: new PlayerInput() });
+  
+    assert(state.loot.length === 0, 'nearby loot is removed from state.loot after pickup');
+    assert(player.gold === 10, 'player gold increases on gold loot pickup');
+    assert(inventoryRendered === 1, 'renderInventory is called when loot is picked up');
+  }
+  
+  function testEngineTriggersMeleeAttackOnSpace() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+    const enemy = { x: 120, y: 100, hp: 50 };
+    state.enemies = [enemy];
+  
+    let damaged = 0;
+    const engine = new GameEngine(state, {
+      player,
+      damageEnemy() {
+        damaged++;
+      }
+    });
+    engine.update(0.05, { p1: new PlayerInput({ attackMelee: true }) });
+  
+    assert(player.slashTimer > 0, 'performCleave sets slashTimer when attackMelee input is true');
+    assert(damaged === 1, 'performCleave damages nearby enemy when attackMelee input is true');
   }
   
   function runEngineTests() {
@@ -8205,6 +8278,8 @@ const modules = {
     testEngineUpdatesEnemies();
     testEngineEnemyProjectileDamagesPlayer();
     testEngineSetsIsGameOverOnLethalDamage();
+    testEngineCollectsNearbyLoot();
+    testEngineTriggersMeleeAttackOnSpace();
   }
   exports.runEngineTests = runEngineTests;
   },

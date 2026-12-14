@@ -68,6 +68,13 @@ export class Renderer {
     this.context.imageSmoothingEnabled = false;
   }
 
+  setCamera(x, y) {
+    if (this.canvas) {
+      this.camera.x = x - this.canvas.width / 2;
+      this.camera.y = y - this.canvas.height / 2;
+    }
+  }
+
   /**
    * Render the current GameState to the canvas.
    */

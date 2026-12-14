@@ -2,17 +2,37 @@
  * DRPG — GameEngine (headless simulation & update loop operating on GameState)
  */
 import { PlayerInput } from './player_input.js';
+import { collectLootItem } from './loot_item.js';
+import { computeDamage } from './combat.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 
+/**
+ * @typedef {Object} EngineContext
+ * @property {import('./entities.js').Player|null} [player]
+ * @property {function(number, number): void} [setCamera]
+ * @property {Array<Object>} [floatingTexts]
+ * @property {Array<Object>} [novaEffects]
+ * @property {function(): void} [updateHUD]
+ * @property {function(): void} [renderInventory]
+ * @property {function(Object, number): void} [updateOneEnemy]
+ * @property {function(Object, number, number): void} [damageEnemy]
+ * @property {function(): void} [castActiveSpell]
+ * @property {function(): void} [ascendStairs]
+ * @property {function(): void} [descendStairs]
+ */
+
 export class GameEngine {
   /**
    * @param {import('./game_state.js').GameState} state
+   * @param {EngineContext} [context]
    */
-  constructor(state) {
+  constructor(state, context = {}) {
     /** @type {import('./game_state.js').GameState} */
     this.state = state;
+    /** @type {EngineContext} */
+    this.context = context;
     /** @type {number} */
     this.stuckFrames = 0;
   }
@@ -21,9 +41,9 @@ export class GameEngine {
    * Advance the game simulation by dt seconds.
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {Object} [context]
    */
-  update(dt, inputsByPlayerId, context = {}) {
+  update(dt, inputsByPlayerId) {
+    const context = this.context;
     this.updatePlayers(dt, inputsByPlayerId, context);
 
     const player = context.player;
@@ -34,9 +54,8 @@ export class GameEngine {
     this.updateNovaEffects(dt, context.novaEffects);
     this.checkStairTransitions(player, context);
 
-    if (player && context.camera && context.canvas) {
-      context.camera.x = player.x - context.canvas.width / 2;
-      context.camera.y = player.y - context.canvas.height / 2;
+    if (player && context.setCamera) {
+      context.setCamera(player.x, player.y);
     }
     if (context.updateHUD) {
       context.updateHUD();
@@ -151,8 +170,8 @@ export class GameEngine {
       p.walkTimer = 0;
     }
 
-    if (input.attackMelee && p.attackCooldown <= 0 && context.performMeleeAttack) {
-      context.performMeleeAttack();
+    if (input.attackMelee && p.attackCooldown <= 0) {
+      this.performCleave(p);
     }
     if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
       context.castActiveSpell();
@@ -168,7 +187,7 @@ export class GameEngine {
       item.bobPhase += dt * 3;
       const dist = Math.hypot(item.x - p.x, item.y - p.y);
       if (dist < 28) {
-        if (context.collectLoot && context.collectLoot(item)) {
+        if (collectLootItem(p, item)) {
           this.state.loot.splice(i, 1);
           lootPickedUp = true;
         }
@@ -176,6 +195,45 @@ export class GameEngine {
     }
     if (lootPickedUp && context.renderInventory) {
       context.renderInventory();
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number|null} [targetX]
+   * @param {number|null} [targetY]
+   */
+  performCleave(player, targetX = null, targetY = null) {
+    if (this.state.isGameOver || !player || player.attackCooldown > 0) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    const angle = (targetX !== null && targetY !== null)
+      ? Math.atan2(targetY - player.y, targetX - player.x)
+      : player.moveAngle;
+    player.moveAngle = angle;
+    player.facing = Math.cos(angle) >= 0 ? 1 : -1;
+    player.slashAngle = angle;
+    player.slashTimer = 0.18;
+    player.attackCooldown = 0.35;
+
+    const dmg = 22;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const e = this.state.enemies[i];
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance <= 68) {
+        const enemyAngle = Math.atan2(dy, dx);
+        const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+        if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
+          const hit = computeDamage(player, dmg, e);
+          if (this.context.damageEnemy) {
+            this.context.damageEnemy(e, i, hit.damage);
+          }
+        }
+      }
     }
   }
 

@@ -9,7 +9,7 @@ import { heroStatsPanel } from './hero_stats_panel.js';
 import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
 import { TileObject } from './tile_object.js';
 import { Player, Enemy, createEnemy, Projectile, FloatingText } from './entities.js';
-import { LootItem, rollEnemyLoot, collectLootItem } from './loot_item.js';
+import { LootItem, rollEnemyLoot } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { ENEMY_TYPES } from './data/enemies.js';
@@ -86,7 +86,7 @@ class DRPGGame {
     /** @type {GameState} */
     this.state = new GameState();
     /** @type {GameEngine} */
-    this.engine = new GameEngine(this.state);
+    this.engine = new GameEngine(this.state, this);
     /** @type {Renderer} */
     this.renderer = new Renderer(this.state);
     /** @type {HTMLCanvasElement|null} */
@@ -104,8 +104,8 @@ class DRPGGame {
     /** @type {number} */
     this.stuckFrames = 0;
     /** @type {{x: number, y: number}} */
-    this.camera.x = 0;
-    this.camera.y = 0;
+    this.renderer.camera.x = 0;
+    this.renderer.camera.y = 0;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
@@ -167,8 +167,9 @@ class DRPGGame {
    */
   get canvas() { return this.renderer.canvas; }
   get ctx() { return this.renderer.context; }
-  get camera() { return this.renderer.camera; }
-  set camera(value) { this.renderer.camera = value; }
+  setCamera(x, y) {
+    this.renderer.setCamera(x, y);
+  }
   get showEnemyPaths() { return this.renderer.showEnemyPaths; }
   set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
   get sprites() { return this.renderer.sprites; }
@@ -240,8 +241,8 @@ class DRPGGame {
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
     this.stuckFrames = 0;
-    this.camera.x = 0;
-    this.camera.y = 0;
+    this.renderer.camera.x = 0;
+    this.renderer.camera.y = 0;
     this.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
@@ -428,9 +429,9 @@ class DRPGGame {
       this.keys[k] = true;
       if (e.code === 'Space' || k === ' ') {
         e.preventDefault();
-        this.performCleave();
+        this.engine.performCleave(this.player);
       } else if (k === '1') {
-        this.performCleave();
+        this.engine.performCleave(this.player);
       } else if (k === '2') {
         this.castActiveSpell();
       } else if (e.code === 'Tab') {
@@ -469,8 +470,8 @@ class DRPGGame {
       if (this.isGameOver) {
         return;
       }
-      const worldX = this.mouse.x + this.camera.x;
-      const worldY = this.mouse.y + this.camera.y;
+      const worldX = this.mouse.x + this.renderer.camera.x;
+      const worldY = this.mouse.y + this.renderer.camera.y;
       if (e.button === 2) {
         this.mouse.rightDown = true;
         this.castActiveSpell();
@@ -481,7 +482,7 @@ class DRPGGame {
         const inRange = clickedEnemy &&
           Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
         if (inRange) {
-          this.performCleave(worldX, worldY);
+          this.engine.performCleave(this.player, worldX, worldY);
         } else {
           this.mouse.leftDown = true;
           this.framesSinceMoveInput = 0;
@@ -760,8 +761,8 @@ class DRPGGame {
     this.returnFloor = this.floor;
     this.floor = 0;
     this.buildFloor();
-    this.camera.x = this.player.x - this.canvas.width / 2;
-    this.camera.y = this.player.y - this.canvas.height / 2;
+    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
     this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
     const flash = document.getElementById('townFlash');
     if (flash) {
@@ -794,8 +795,8 @@ class DRPGGame {
         this.player.y = this.map.stairsPosition.y;
       }
     }
-    this.camera.x = this.player.x - this.canvas.width / 2;
-    this.camera.y = this.player.y - this.canvas.height / 2;
+    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
     this.updateHUD();
     this.saveGame();
   }
@@ -807,8 +808,8 @@ class DRPGGame {
     this.saveCurrentFloorState();
     this.floor++;
     this.buildFloor();
-    this.camera.x = this.player.x - this.canvas.width / 2;
-    this.camera.y = this.player.y - this.canvas.height / 2;
+    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
     this.updateHUD();
     this.saveGame();
   }
@@ -881,38 +882,6 @@ class DRPGGame {
       }
     }
     return null;
-  }
-
-  performCleave(targetX = null, targetY = null) {
-    if (this.isGameOver || this.player.attackCooldown > 0) {
-      return;
-    }
-    this.player.moveTarget = null;
-    this.player.isMoving = false;
-    const angle = (targetX !== null && targetY !== null)
-      ? Math.atan2(targetY - this.player.y, targetX - this.player.x)
-      : this.player.moveAngle;
-    this.player.moveAngle = angle;
-    this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
-    this.player.slashAngle = angle;
-    this.player.slashTimer = 0.18;
-    this.player.attackCooldown = 0.35;
-
-    const dmg = 22;
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      const dx = e.x - this.player.x;
-      const dy = e.y - this.player.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance <= 68) {
-        const enemyAngle = Math.atan2(dy, dx);
-        const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-        if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
-          const hit = computeDamage(this.player, dmg, e);
-          this.damageEnemy(e, i, hit.damage);
-        }
-      }
-    }
   }
 
   castActiveSpell() {
@@ -1062,8 +1031,8 @@ class DRPGGame {
     this.player.moveTarget = null;
     this.player.isMoving = false;
     this.player.mp -= 15;
-    const tx = this.mouse.x + this.camera.x;
-    const ty = this.mouse.y + this.camera.y;
+    const tx = this.mouse.x + this.renderer.camera.x;
+    const ty = this.mouse.y + this.renderer.camera.y;
     const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
     const speed = 420;
     const dmg = 34 + (this.player.level - 1) * 8;
@@ -1344,7 +1313,7 @@ class DRPGGame {
     }
     this.framesSinceMoveInput++;
     const moveTarget = this.mouse.leftDown
-      ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
+      ? { x: this.mouse.x + this.renderer.camera.x, y: this.mouse.y + this.renderer.camera.y }
       : null;
     return new PlayerInput({
       moveX,
@@ -1358,7 +1327,7 @@ class DRPGGame {
   }
 
   update(dt) {
-    this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+    this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() });
     if (this.isGameOver) {
       this.onGameOver(this.player);
     }
