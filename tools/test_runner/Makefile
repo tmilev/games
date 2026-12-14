@@ -1,7 +1,33 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -I../../cpp -I../../cpp/base64 -MMD -MP
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../../cpp -I../../cpp/base64 -I../../cpp/json -I../../cpp/websocket -I../chromedriver -I../../server -MMD -MP
 
 BASE64_DIR = ../../cpp/base64
+CHROMEDRIVER_DIR = ../chromedriver
+CHROMEDRIVER_OBJS = \
+	$(CHROMEDRIVER_DIR)/bin/chromedriver.o \
+	$(CHROMEDRIVER_DIR)/bin/command_line_runner.o \
+	$(CHROMEDRIVER_DIR)/bin/json.o \
+	$(CHROMEDRIVER_DIR)/bin/json_parser.o \
+	$(CHROMEDRIVER_DIR)/bin/json_serialize.o \
+	$(CHROMEDRIVER_DIR)/bin/websocket.o \
+	$(CHROMEDRIVER_DIR)/bin/https_client.o \
+	$(CHROMEDRIVER_DIR)/bin/http_headers.o
+SERVER_DIR = ../../server
+SERVER_OBJS = \
+	$(SERVER_DIR)/bin/http_server.o \
+	$(SERVER_DIR)/bin/client_connection.o \
+	$(SERVER_DIR)/bin/request.o \
+	$(SERVER_DIR)/bin/configuration.o \
+	$(SERVER_DIR)/bin/auth.o \
+	$(SERVER_DIR)/bin/session_manager.o \
+	$(SERVER_DIR)/bin/thread_pool.o \
+	$(SERVER_DIR)/bin/artworks_api.o \
+	$(SERVER_DIR)/bin/string_utilities.o \
+	$(SERVER_DIR)/bin/url.o \
+	$(SERVER_DIR)/bin/file_utilities.o \
+	$(SERVER_DIR)/bin/signals.o \
+	$(SERVER_DIR)/bin/acme.o \
+	$(SERVER_DIR)/bin/database.o
 BIN_DIR = bin
 TARGET = $(BIN_DIR)/test_runner
 
@@ -10,8 +36,14 @@ all: $(TARGET)
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(TARGET): $(BIN_DIR) $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o
-	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o
+$(CHROMEDRIVER_OBJS):
+	$(MAKE) -C $(CHROMEDRIVER_DIR)
+
+$(SERVER_OBJS):
+	$(MAKE) -C $(SERVER_DIR)
+
+$(TARGET): $(BIN_DIR) $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS) -pthread -lssl -lcrypto
 
 $(BIN_DIR)/main.o: main.cpp | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c main.cpp -o $@
