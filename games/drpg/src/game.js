@@ -515,9 +515,6 @@ class DRPGGame {
       e.preventDefault();
     });
 
-    document.getElementById('townBtn').onclick = () => {
-      this.teleportToTown();
-    };
     const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < equipSlots.length; i++) {
       const slotEl = equipSlots[i];
@@ -708,20 +705,11 @@ class DRPGGame {
   }
 
   teleportToTown() {
-    if (this.isGameOver || this.floor === 0) {
+    const returnFloor = this.engine.teleportToTown(this.player, this.townTeleportCost);
+    if (returnFloor === null) {
       return;
     }
-    if (this.player.gold < this.townTeleportCost) {
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, `Need ${this.townTeleportCost} Gold!`, '#ef4444'));
-      return;
-    }
-    this.saveCurrentFloorState();
-    this.player.gold -= this.townTeleportCost;
-    this.returnFloor = this.floor;
-    this.floor = 0;
-    this.buildFloor();
-    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
+    this.returnFloor = returnFloor;
     this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
     const flash = document.getElementById('townFlash');
     if (flash) {
@@ -732,8 +720,6 @@ class DRPGGame {
         flash.classList.remove('visible');
       }, 2000);
     }
-    this.updateHeadsUpDisplay();
-    this.saveGame();
   }
 
   saveCurrentFloorState() {
@@ -1055,7 +1041,6 @@ class DRPGGame {
       gold: p.gold,
       kills: p.kills
     });
-    document.getElementById('townLabel').textContent = `🏘️ Town (${this.townTeleportCost}g)`;
     document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
 

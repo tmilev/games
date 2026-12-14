@@ -320,6 +320,44 @@ function testEngineAscendAndDescendStairs() {
   assert(state.floor === 0 && saveCalls === 2, 'descendStairs should be a no-op when game is over');
 }
 
+function testEngineTeleportToTown() {
+  const state = new GameState();
+  state.floor = 2;
+  const player = new Player(100, 100);
+  player.gold = 5;
+  state.players.set('p1', player);
+  state.map = createMockMap();
+
+  let floatingMessages = [];
+  let cameraCalls = 0;
+  let hudCalls = 0;
+  let saveCalls = 0;
+  const engine = new GameEngine(state, {
+    player,
+    addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+    setCamera() { cameraCalls++; },
+    updateHeadsUpDisplay() { hudCalls++; },
+    saveGame() { saveCalls++; }
+  });
+
+  // Not enough gold: should not teleport, should show floating text.
+  const insufficientResult = engine.teleportToTown(player, 10);
+  assert(insufficientResult === null && state.floor === 2 && player.gold === 5, 'teleportToTown should fail when gold is insufficient');
+  assert(floatingMessages.length === 1 && floatingMessages[0] === 'Need 10 Gold!', 'teleportToTown should show gold warning');
+
+  // Enough gold: should deduct gold, save floor 2, move to floor 0, and return 2.
+  player.gold = 25;
+  const returnFloor = engine.teleportToTown(player, 10);
+  assert(returnFloor === 2, 'teleportToTown should return the previous floor');
+  assert(state.floor === 0 && player.gold === 15, 'teleportToTown should set floor to 0 and deduct gold');
+  assert(state.floorStates.has(2), 'teleportToTown should save previous floor state');
+  assert(cameraCalls === 1 && hudCalls === 1 && saveCalls === 1, 'teleportToTown should update camera, HUD, and save');
+
+  // Already on floor 0: no-op.
+  const floorZeroResult = engine.teleportToTown(player, 10);
+  assert(floorZeroResult === null && player.gold === 15 && saveCalls === 1, 'teleportToTown on floor 0 should be a no-op');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -334,4 +372,5 @@ export function runEngineTests() {
   testEngineEnemyApproachesPlayer();
   testEngineEnemyNavigatesAroundWall();
   testEngineAscendAndDescendStairs();
+  testEngineTeleportToTown();
 }

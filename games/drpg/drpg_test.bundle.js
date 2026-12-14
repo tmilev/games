@@ -4682,6 +4682,30 @@ const modules = {
   
     /**
      * @param {import('./entities.js').Player} player
+     * @param {number} townTeleportCost
+     * @return {number|null} The floor teleported from, or null if teleport did not occur.
+     */
+    teleportToTown(player, townTeleportCost) {
+      if (this.state.isGameOver || this.state.floor === 0 || !player) {
+        return null;
+      }
+      if (player.gold < townTeleportCost) {
+        this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
+        return null;
+      }
+      this.state.saveCurrentFloorState();
+      player.gold -= townTeleportCost;
+      const returnFloor = this.state.floor;
+      this.state.floor = 0;
+      this.buildFloor(player);
+      this.maybeSetCamera(player.x, player.y);
+      this.maybeUpdateHeadsUpDisplay();
+      this.maybeSaveGame();
+      return returnFloor;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
      */
     buildFloor(player) {
       const maxFloor = 5;
@@ -7046,9 +7070,6 @@ const modules = {
         e.preventDefault();
       });
   
-      document.getElementById('townBtn').onclick = () => {
-        this.teleportToTown();
-      };
       const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
       for (let i = 0; i < equipSlots.length; i++) {
         const slotEl = equipSlots[i];
@@ -7239,20 +7260,11 @@ const modules = {
     }
   
     teleportToTown() {
-      if (this.isGameOver || this.floor === 0) {
+      const returnFloor = this.engine.teleportToTown(this.player, this.townTeleportCost);
+      if (returnFloor === null) {
         return;
       }
-      if (this.player.gold < this.townTeleportCost) {
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 26, `Need ${this.townTeleportCost} Gold!`, '#ef4444'));
-        return;
-      }
-      this.saveCurrentFloorState();
-      this.player.gold -= this.townTeleportCost;
-      this.returnFloor = this.floor;
-      this.floor = 0;
-      this.buildFloor();
-      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
+      this.returnFloor = returnFloor;
       this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
       const flash = document.getElementById('townFlash');
       if (flash) {
@@ -7263,8 +7275,6 @@ const modules = {
           flash.classList.remove('visible');
         }, 2000);
       }
-      this.updateHeadsUpDisplay();
-      this.saveGame();
     }
   
     saveCurrentFloorState() {
@@ -7586,7 +7596,6 @@ const modules = {
         gold: p.gold,
         kills: p.kills
       });
-      document.getElementById('townLabel').textContent = `🏘️ Town (${this.townTeleportCost}g)`;
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
   
@@ -9289,6 +9298,44 @@ const modules = {
     assert(state.floor === 0 && saveCalls === 2, 'descendStairs should be a no-op when game is over');
   }
   
+  function testEngineTeleportToTown() {
+    const state = new GameState();
+    state.floor = 2;
+    const player = new Player(100, 100);
+    player.gold = 5;
+    state.players.set('p1', player);
+    state.map = createMockMap();
+  
+    let floatingMessages = [];
+    let cameraCalls = 0;
+    let hudCalls = 0;
+    let saveCalls = 0;
+    const engine = new GameEngine(state, {
+      player,
+      addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+      setCamera() { cameraCalls++; },
+      updateHeadsUpDisplay() { hudCalls++; },
+      saveGame() { saveCalls++; }
+    });
+  
+    // Not enough gold: should not teleport, should show floating text.
+    const insufficientResult = engine.teleportToTown(player, 10);
+    assert(insufficientResult === null && state.floor === 2 && player.gold === 5, 'teleportToTown should fail when gold is insufficient');
+    assert(floatingMessages.length === 1 && floatingMessages[0] === 'Need 10 Gold!', 'teleportToTown should show gold warning');
+  
+    // Enough gold: should deduct gold, save floor 2, move to floor 0, and return 2.
+    player.gold = 25;
+    const returnFloor = engine.teleportToTown(player, 10);
+    assert(returnFloor === 2, 'teleportToTown should return the previous floor');
+    assert(state.floor === 0 && player.gold === 15, 'teleportToTown should set floor to 0 and deduct gold');
+    assert(state.floorStates.has(2), 'teleportToTown should save previous floor state');
+    assert(cameraCalls === 1 && hudCalls === 1 && saveCalls === 1, 'teleportToTown should update camera, HUD, and save');
+  
+    // Already on floor 0: no-op.
+    const floorZeroResult = engine.teleportToTown(player, 10);
+    assert(floorZeroResult === null && player.gold === 15 && saveCalls === 1, 'teleportToTown on floor 0 should be a no-op');
+  }
+  
   function runEngineTests() {
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
@@ -9303,6 +9350,7 @@ const modules = {
     testEngineEnemyApproachesPlayer();
     testEngineEnemyNavigatesAroundWall();
     testEngineAscendAndDescendStairs();
+    testEngineTeleportToTown();
   }
   exports.runEngineTests = runEngineTests;
   },

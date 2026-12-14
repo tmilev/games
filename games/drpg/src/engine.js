@@ -923,6 +923,30 @@ export class GameEngine {
 
   /**
    * @param {import('./entities.js').Player} player
+   * @param {number} townTeleportCost
+   * @return {number|null} The floor teleported from, or null if teleport did not occur.
+   */
+  teleportToTown(player, townTeleportCost) {
+    if (this.state.isGameOver || this.state.floor === 0 || !player) {
+      return null;
+    }
+    if (player.gold < townTeleportCost) {
+      this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
+      return null;
+    }
+    this.state.saveCurrentFloorState();
+    player.gold -= townTeleportCost;
+    const returnFloor = this.state.floor;
+    this.state.floor = 0;
+    this.buildFloor(player);
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame();
+    return returnFloor;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
    */
   buildFloor(player) {
     const maxFloor = 5;
