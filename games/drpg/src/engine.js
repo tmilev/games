@@ -74,6 +74,23 @@ export class GameEngine {
    * @param {import('./entities.js').Player} player
    * @param {Object} context
    */
+  damagePlayer(player, amount, context = {}) {
+    if (!player || player.hp <= 0) {
+      return;
+    }
+    player.hp = Math.max(0, player.hp - amount);
+    player.hitFlash = 0.14;
+    if (context.floatingTexts) {
+      context.floatingTexts.push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
+    }
+    if (context.updateHUD) {
+      context.updateHUD();
+    }
+    if (player.hp <= 0 && context) {
+      context.isGameOver = true;
+    }
+  }
+
   updateProjectiles(dt, player, context) {
     for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
       const projectile = this.state.projectiles[i];
@@ -86,9 +103,7 @@ export class GameEngine {
       }
       if (projectile.fromEnemy) {
         if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-          if (context.damagePlayer) {
-            context.damagePlayer(projectile.damage);
-          }
+          this.damagePlayer(player, projectile.damage, context);
           this.state.projectiles.splice(i, 1);
         }
         continue;
