@@ -1,6 +1,7 @@
 import { WALL_EXTRUDE, MAP_COLORS } from './data/render_constants.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { SpriteCache } from './sprites.js';
 
 /**
  * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -31,6 +32,10 @@ export class Renderer {
     this.lightScale = 0.25;
     /** @type {{ x: number, y: number }} */
     this.camera = { x: 0, y: 0 };
+    /** @type {boolean} */
+    this.showEnemyPaths = false;
+    /** @type {SpriteCache|null} */
+    this.sprites = null;
   }
 
   /** @param {HTMLCanvasElement} canvas */
@@ -39,6 +44,7 @@ export class Renderer {
     this.context = canvas.getContext('2d');
     this.lightCanvas = document.createElement('canvas');
     this.lightContext = this.lightCanvas.getContext('2d');
+    this.sprites = new SpriteCache();
   }
 
   resize() {
@@ -67,14 +73,14 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.renderFloorViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderFloorViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Loot
-    for (let i = 0; i < g.loot.length; i++) {
-      const item = g.loot[i];
+    for (let i = 0; i < this.state.loot.length; i++) {
+      const item = this.state.loot[i];
       const bob = Math.sin(item.bobTimer) * 3;
       if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-        const img = g.getItemIconImage(item.equipment.icon);
+        const img = this.sprites.getItemIconImage(item.equipment.icon);
         if (img.complete) {
           ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
         }
@@ -84,8 +90,8 @@ export class Renderer {
     }
 
     // Fallen enemy corpses
-    for (let i = 0; i < g.corpses.length; i++) {
-      const c = g.corpses[i];
+    for (let i = 0; i < this.state.corpses.length; i++) {
+      const c = this.state.corpses[i];
       const cfg = ENEMY_TYPES[c.kind];
       const base = cfg?.spriteBase || c.kind;
       const size = (c.kind === 'boss') ? 48 : 34;
@@ -126,8 +132,8 @@ export class Renderer {
     }
 
     // Projectiles
-    for (let i = 0; i < g.projectiles.length; i++) {
-      const proj = g.projectiles[i];
+    for (let i = 0; i < this.state.projectiles.length; i++) {
+      const proj = this.state.projectiles[i];
       if (proj.fromEnemy) {
         const angle = Math.atan2(proj.vy, proj.vx);
         ctx.save();
@@ -221,13 +227,13 @@ export class Renderer {
 
     ctx.restore();
 
-    if (g.floor !== 0) {
+    if (this.state.floor !== 0) {
       this.renderTorchlight();
     }
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.renderRoofsViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderRoofsViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.state.map.objects.length; i++) {
@@ -247,7 +253,7 @@ export class Renderer {
       }
     }
 
-    if (g.floor === 0) {
+    if (this.state.floor === 0) {
       this.renderHouseRoofs(this.state.map, ctx, Math.floor(this.state.player.x / TILE_SIZE), Math.floor(this.state.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
@@ -265,7 +271,7 @@ export class Renderer {
         ctx.fillStyle = '#facc15';
         ctx.fillText('!', e.x, e.y - size / 2 - 14);
       }
-      if (g.showEnemyPaths && e.path && e.path.length > 0) {
+      if (this.showEnemyPaths && e.path && e.path.length > 0) {
         ctx.save();
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
@@ -729,7 +735,7 @@ export class Renderer {
       if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
         this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       }
-      const sprite = g.sprites.get('door_open');
+      const sprite = this.sprites.get('door_open');
       if (sprite) {
         const s = TILE_SIZE * (1 + factor);
         ctx.save();
@@ -767,7 +773,7 @@ export class Renderer {
     if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
       this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       if (obj.kind === 'door') {
-        const sideSprite = g.sprites.get('door_side');
+        const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, y2 - ry2);
         const w = rx2 - rx1;
         if (sideSprite && w > 0) {
@@ -779,7 +785,7 @@ export class Renderer {
           ctx.restore();
         }
       } else if (obj.kind === 'bookshelf') {
-        const sideSprite = g.sprites.get('bookshelf_side');
+        const sideSprite = this.sprites.get('bookshelf_side');
         const h = Math.max(2, y2 - ry2);
         const w = rx2 - rx1;
         if (sideSprite && w > 0) {
@@ -795,7 +801,7 @@ export class Renderer {
     if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
       this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
       if (obj.kind === 'door') {
-        const sideSprite = g.sprites.get('door_side');
+        const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, ry1 - y1);
         const w = x2 - x1;
         if (sideSprite && w > 0) {
@@ -811,7 +817,7 @@ export class Renderer {
     if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
       this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
       if (obj.kind === 'door') {
-        const sideSprite = g.sprites.get('door_side');
+        const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, rx1 - x1);
         const h = y2 - y1;
         if (sideSprite && h > 0) {
@@ -829,7 +835,7 @@ export class Renderer {
     if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
       this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       if (obj.kind === 'door') {
-        const sideSprite = g.sprites.get('door_side');
+        const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, x2 - rx2);
         const h = ry2 - ry1;
         if (sideSprite && h > 0) {

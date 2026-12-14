@@ -91,11 +91,6 @@ class DRPGGame {
     this.renderer = new Renderer(this.state, this);
     /** @type {HTMLCanvasElement|null} */
     this.lightCanvas = null;
-    /** @type {CanvasRenderingContext2D|null} */
-    this.lightCtx = null;
-    /** @type {SpriteCache|null} */
-    this.sprites = null;
-
     /** @type {number} */
     this.returnFloor = 1;
     /** @type {number} */
@@ -174,6 +169,9 @@ class DRPGGame {
   get ctx() { return this.renderer.context; }
   get camera() { return this.renderer.camera; }
   set camera(value) { this.renderer.camera = value; }
+  get showEnemyPaths() { return this.renderer.showEnemyPaths; }
+  set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
+  get sprites() { return this.renderer.sprites; }
 
   get localPlayerId() { return this.state.localPlayerId; }
   set localPlayerId(value) { this.state.localPlayerId = value; }
@@ -223,7 +221,6 @@ class DRPGGame {
   initializeUi() {
     if (!this.canvas) {
       this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
-      this.sprites = new SpriteCache();
       this.registerEnemySprites();
     }
 
@@ -1356,19 +1353,6 @@ class DRPGGame {
     if (this.isGameOver) {
       this.onGameOver(this.player);
     }
-  }
-
-  getItemIconImage(iconName) {
-    if (!this.iconImages[iconName]) {
-      const img = new Image();
-      try {
-        img.src = require(iconName).default;
-      } catch (e) {
-        img.src = `assets/items/${iconName}`;
-      }
-      this.iconImages[iconName] = img;
-    }
-    return this.iconImages[iconName];
   }
 
   /** @param {import('./data/hero_quotes.js').HeroQuote} quote */

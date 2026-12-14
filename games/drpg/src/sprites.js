@@ -1,7 +1,21 @@
 export class SpriteCache {
   constructor() {
     this.sprites = {};
+    this.iconImages = {};
     this.buildAll();
+  }
+
+  getItemIconImage(iconName) {
+    if (!this.iconImages[iconName]) {
+      const img = new Image();
+      try {
+        img.src = require(iconName).default;
+      } catch (e) {
+        img.src = `assets/items/${iconName}`;
+      }
+      this.iconImages[iconName] = img;
+    }
+    return this.iconImages[iconName];
   }
 
   createPixelSprite(size, drawFn) {
