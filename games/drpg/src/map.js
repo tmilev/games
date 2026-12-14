@@ -626,9 +626,9 @@ export class DungeonMap {
     if (ux + TILE_SIZE < camX || ux > camX + viewW || uy + TILE_SIZE < camY || uy > camY + viewH) {
       return;
     }
-    const stepColors = ['#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b'];
+    const stepColors = ['#101622', '#1a2230', '#252e3e', '#303b4d', '#3b485c', '#475569'];
     for (let step = 5; step >= 0; step--) {
-      const factor = (5 - step) * 0.0225;
+      const factor = (5 - step) * (WALL_EXTRUDE / 5);
       const syStep = uy + step * 8;
       const p = extrudeFn ? extrudeFn(ux, syStep, factor) : { x: ux, y: syStep };
       ctx.fillStyle = stepColors[step];
@@ -690,7 +690,7 @@ export class DungeonMap {
     }
   }
 
-  renderWallSidesViewport(ctx, camX, camY, viewW, viewH, onTile = null) {
+  renderWallSidesViewport(ctx, camX, camY, viewW, viewH, onTile = null, extrudeFn = null) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -703,16 +703,24 @@ export class DungeonMap {
     ctx.lineWidth = 1;
     const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
     const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
+    const upCol = this.upStairsPosition ? Math.floor(this.upStairsPosition.x / TILE_SIZE) : -1;
+    const upRow = this.upStairsPosition ? Math.floor(this.upStairsPosition.y / TILE_SIZE) : -1;
 
     const renderRow = (r) => {
       for (let c = minCol; c < camCol; c++) {
         this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+        if (r === upRow && c === upCol) {
+          this.renderStairsUp(ctx, camX, camY, viewW, viewH, extrudeFn);
+        }
         if (onTile) {
           onTile(r, c);
         }
       }
       for (let c = maxCol; c >= camCol; c--) {
         this.renderWallSidesTile(ctx, r, c, centerX, centerY, extrude);
+        if (r === upRow && c === upCol) {
+          this.renderStairsUp(ctx, camX, camY, viewW, viewH, extrudeFn);
+        }
         if (onTile) {
           onTile(r, c);
         }
@@ -727,7 +735,7 @@ export class DungeonMap {
     }
   }
 
-  renderWallRoofsViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+  renderRoofsViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -738,14 +746,9 @@ export class DungeonMap {
     const centerY = camY + viewH / 2;
     const extrude = WALL_EXTRUDE;
     ctx.lineWidth = 0.5;
-    const upCol = this.upStairsPosition ? Math.floor(this.upStairsPosition.x / TILE_SIZE) : -1;
-    const upRow = this.upStairsPosition ? Math.floor(this.upStairsPosition.y / TILE_SIZE) : -1;
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (r === upRow && c === upCol) {
-          this.renderStairsUp(ctx, camX, camY, viewW, viewH, extrudeFn);
-        }
         if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
           continue;
         }

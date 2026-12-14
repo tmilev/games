@@ -2277,7 +2277,7 @@ class DRPGGame {
       if (!obj.isOpen) {
         this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
       }
-    });
+    }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
     // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
     for (let i = 0; i < this.map.objects.length; i++) {
@@ -2313,7 +2313,7 @@ class DRPGGame {
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.map.renderRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.map.objects.length; i++) {
