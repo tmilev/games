@@ -9,13 +9,10 @@ import { SpriteCache } from './sprites.js';
 export class Renderer {
   /**
    * @param {import('./game_state.js').GameState} state
-   * @param {Object} game
    */
-  constructor(state, game) {
+  constructor(state) {
     /** @type {import('./game_state.js').GameState} */
     this.state = state;
-    /** @type {Object} */
-    this.game = game;
     /** @type {HTMLCanvasElement|null} */
     this.canvas = null;
     /** @type {CanvasRenderingContext2D|null} */
@@ -36,6 +33,16 @@ export class Renderer {
     this.showEnemyPaths = false;
     /** @type {SpriteCache|null} */
     this.sprites = null;
+    /** @type {HTMLCanvasElement|null} */
+    this.minimapCanvas = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.minimapContext = null;
+    /** @type {Array} */
+    this.novaEffects = [];
+    /** @type {Array} */
+    this.floatingTexts = [];
+    /** @type {number} */
+    this.lastTime = 0;
   }
 
   /** @param {HTMLCanvasElement} canvas */
@@ -65,7 +72,6 @@ export class Renderer {
    * Render the current GameState to the canvas.
    */
   render() {
-    const g = this.game;
     const ctx = this.context;
     ctx.fillStyle = '#07090e';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -122,8 +128,8 @@ export class Renderer {
     }
 
     // Frost nova rings
-    for (let i = 0; i < g.novaEffects.length; i++) {
-      const n = g.novaEffects[i];
+    for (let i = 0; i < this.novaEffects.length; i++) {
+      const n = this.novaEffects[i];
       ctx.strokeStyle = `rgba(56, 189, 248, ${n.life / 0.35})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -215,7 +221,7 @@ export class Renderer {
     }
 
     // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
-    const torchSprite = (Math.floor(g.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
+    const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
     for (let i = 0; i < this.state.map.torches.length; i++) {
       const t = this.state.map.torches[i];
       if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
@@ -293,8 +299,8 @@ export class Renderer {
 
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    for (let i = 0; i < g.floatingTexts.length; i++) {
-      const ft = g.floatingTexts[i];
+    for (let i = 0; i < this.floatingTexts.length; i++) {
+      const ft = this.floatingTexts[i];
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
     }
@@ -304,7 +310,6 @@ export class Renderer {
   }
 
   renderWarmTorchTints(warmTorches) {
-    const g = this.game;
     for (let i = 0; i < warmTorches.length; i++) {
       const t = warmTorches[i];
       const ep = this.extrudePoint(t.x, t.y);
@@ -324,7 +329,6 @@ export class Renderer {
   }
 
   renderTorchlight() {
-    const g = this.game;
     const lctx = this.lightContext;
     const scale = this.lightScale || 0.25;
     const w = this.lightCanvas.width;
@@ -345,15 +349,35 @@ export class Renderer {
     this.context.restore();
   }
 
+  initializeMinimap() {
+    if (!this.state.map) {
+      return;
+    }
+    if (!this.minimapCanvas) {
+      this.minimapCanvas = document.createElement('canvas');
+      this.minimapCanvas.width = this.state.map.cols;
+      this.minimapCanvas.height = this.state.map.rows;
+      this.minimapContext = this.minimapCanvas.getContext('2d');
+    }
+    this.minimapContext.clearRect(0, 0, this.state.map.cols, this.state.map.rows);
+    for (let r = 0; r < this.state.map.rows; r++) {
+      for (let c = 0; c < this.state.map.cols; c++) {
+        const tile = this.state.map.tiles[r][c];
+        if (tile && tile.explored) {
+          this.minimapContext.fillStyle = tile.type === 0 ? '#334155' : '#111827';
+          this.minimapContext.fillRect(c, r, 1, 1);
+        }
+      }
+    }
+  }
+
   renderMinimap() {
-    const g = this.game;
     if (!this.state.player || !this.state.map) {
       return;
     }
-    if (!g.minimapCanvas) {
-      g.initMinimap();
+    if (!this.minimapCanvas) {
+      this.initializeMinimap();
     }
-    g.revealMinimap();
 
     const ctx = this.context;
     const scale = 1.5;
@@ -372,7 +396,7 @@ export class Renderer {
     ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
 
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(g.minimapCanvas, x, y, w, h);
+    ctx.drawImage(this.minimapCanvas, x, y, w, h);
 
     // Stairs indicator (if explored)
     const sc = Math.floor(this.state.map.stairsPosition.x / TILE_SIZE);
@@ -645,11 +669,11 @@ export class Renderer {
   }
 
   drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
-    const img = this.game.sprites.get(spriteName);
+    const img = this.sprites.get(spriteName);
     if (!img) {
       return;
     }
-    const ctx = this.game.ctx;
+    const ctx = this.context;
     ctx.save();
     if (filter) {
       ctx.filter = filter;
@@ -697,7 +721,6 @@ export class Renderer {
   }
 
   renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
-    const g = this.game;
     const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
     const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
@@ -856,7 +879,6 @@ export class Renderer {
     if (!poly || poly.length === 0) {
       return;
     }
-    const g = this.game;
     const centerX = this.camera.x + this.canvas.width / 2;
     const centerY = this.camera.y + this.canvas.height / 2;
     const extrudeScale = 1 + WALL_EXTRUDE;
@@ -877,7 +899,6 @@ export class Renderer {
   }
 
   carvePlayerLight(lctx, scale, w, h) {
-    const g = this.game;
     const maxDist = 440;
     const px = this.state.player.x;
     const py = this.state.player.y;
@@ -906,7 +927,6 @@ export class Renderer {
   }
 
   extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
-    const g = this.game;
     const centerX = this.camera.x + this.canvas.width / 2;
     const centerY = this.camera.y + this.canvas.height / 2;
     return {
@@ -916,7 +936,6 @@ export class Renderer {
   }
 
   carveTorchLights(lctx, scale, w, h) {
-    const g = this.game;
     const torchRadius = 140 * scale;
     const warmTorches = [];
     for (let i = 0; i < this.state.map.torches.length; i++) {
@@ -944,7 +963,6 @@ export class Renderer {
   }
 
   isFullHeightOccluder(row, col, excludeObj = null) {
-    const g = this.game;
     if (this.state.map.tiles[row] && this.state.map.tiles[row][col] && this.state.map.tiles[row][col].type === 1) {
       return true;
     }

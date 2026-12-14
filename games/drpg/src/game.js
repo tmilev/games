@@ -88,7 +88,7 @@ class DRPGGame {
     /** @type {GameEngine} */
     this.engine = new GameEngine(this.state);
     /** @type {Renderer} */
-    this.renderer = new Renderer(this.state, this);
+    this.renderer = new Renderer(this.state);
     /** @type {HTMLCanvasElement|null} */
     this.lightCanvas = null;
     /** @type {number} */
@@ -172,6 +172,15 @@ class DRPGGame {
   get showEnemyPaths() { return this.renderer.showEnemyPaths; }
   set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
   get sprites() { return this.renderer.sprites; }
+  get minimapCanvas() { return this.renderer.minimapCanvas; }
+  set minimapCanvas(value) { this.renderer.minimapCanvas = value; }
+  get minimapCtx() { return this.renderer.minimapContext; }
+  get novaEffects() { return this.renderer.novaEffects; }
+  set novaEffects(value) { this.renderer.novaEffects = value; }
+  get floatingTexts() { return this.renderer.floatingTexts; }
+  set floatingTexts(value) { this.renderer.floatingTexts = value; }
+  get lastTime() { return this.renderer.lastTime; }
+  set lastTime(value) { this.renderer.lastTime = value; }
 
   get localPlayerId() { return this.state.localPlayerId; }
   set localPlayerId(value) { this.state.localPlayerId = value; }
@@ -1477,22 +1486,7 @@ class DRPGGame {
    * around the viewport center so light boundaries align with 2.5D wall roofs.
    */
   initMinimap() {
-    if (!this.minimapCanvas) {
-      this.minimapCanvas = document.createElement('canvas');
-      this.minimapCanvas.width = MAP_COLS;
-      this.minimapCanvas.height = MAP_ROWS;
-      this.minimapCtx = this.minimapCanvas.getContext('2d');
-    }
-    this.minimapCtx.clearRect(0, 0, MAP_COLS, MAP_ROWS);
-    for (let r = 0; r < MAP_ROWS; r++) {
-      for (let c = 0; c < MAP_COLS; c++) {
-        const tile = this.map.tiles[r][c];
-        if (tile && tile.explored) {
-          this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
-          this.minimapCtx.fillRect(c, r, 1, 1);
-        }
-      }
-    }
+    this.renderer.initializeMinimap();
     this.lastMinimapTile = { c: -1, r: -1 };
     this.revealMinimap();
   }
