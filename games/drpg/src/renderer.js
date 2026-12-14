@@ -1181,4 +1181,34 @@ export class Renderer {
     return poly;
   }
 
+  /**
+   * Recomputes visibility polygons for torches within `kTiles` of `(x, y)`.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} [kTiles=4]
+   */
+  rebakeTorchesNear(x, y, kTiles = 4) {
+    const maxDist = kTiles * TILE_SIZE;
+    const maxDist2 = maxDist * maxDist;
+    for (let i = 0; i < this.state.map.torches.length; i++) {
+      const t = this.state.map.torches[i];
+      const dx = t.x - x;
+      const dy = t.y - y;
+      if (dx * dx + dy * dy <= maxDist2) {
+        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+      }
+    }
+  }
+
+  /**
+   * Precomputes static raycasted visibility polygons for all room torches once per floor.
+   */
+  bakeTorchLights() {
+    this.state.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
+    for (let i = 0; i < this.state.map.torches.length; i++) {
+      const t = this.state.map.torches[i];
+      t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+    }
+  }
+
 }

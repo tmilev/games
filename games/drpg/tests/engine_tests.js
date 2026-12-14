@@ -358,6 +358,58 @@ function testEngineTeleportToTown() {
   assert(floorZeroResult === null && player.gold === 15 && saveCalls === 1, 'teleportToTown on floor 0 should be a no-op');
 }
 
+function testEngineDropInventoryItem() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.inventory = [
+    { name: 'Iron Sword', slot: 'weapon' }
+  ];
+  state.players.set('p1', player);
+
+  let floatingMessages = [];
+  let renderCalls = 0;
+  let hudCalls = 0;
+  const engine = new GameEngine(state, {
+    player,
+    addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+    renderInventory() { renderCalls++; },
+    updateHeadsUpDisplay() { hudCalls++; }
+  });
+
+  assert(!engine.dropInventoryItem(player, 5), 'dropInventoryItem should return false for invalid index');
+  assert(engine.dropInventoryItem(player, 0), 'dropInventoryItem should return true for valid index');
+  assert(player.inventory.length === 0, 'dropInventoryItem should remove item from inventory');
+  assert(state.loot.length === 1 && state.loot[0].equipment && state.loot[0].equipment.name === 'Iron Sword', 'dropInventoryItem should spawn equipment loot');
+  assert(floatingMessages[0] === 'Dropped Iron Sword', 'dropInventoryItem should show dropped floating text');
+  assert(renderCalls === 1 && hudCalls === 1, 'dropInventoryItem should refresh inventory and HUD');
+}
+
+function testEngineDestroyInventoryItem() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.inventory = [
+    { name: 'Health Potion', kind: 'potion' }
+  ];
+  state.players.set('p1', player);
+
+  let floatingMessages = [];
+  let renderCalls = 0;
+  let hudCalls = 0;
+  const engine = new GameEngine(state, {
+    player,
+    addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+    renderInventory() { renderCalls++; },
+    updateHeadsUpDisplay() { hudCalls++; }
+  });
+
+  assert(!engine.destroyInventoryItem(player, 5), 'destroyInventoryItem should return false for invalid index');
+  assert(engine.destroyInventoryItem(player, 0), 'destroyInventoryItem should return true for valid index');
+  assert(player.inventory.length === 0, 'destroyInventoryItem should remove item from inventory');
+  assert(state.loot.length === 0, 'destroyInventoryItem should not spawn loot');
+  assert(floatingMessages[0] === 'Destroyed Health Potion', 'destroyInventoryItem should show destroyed floating text');
+  assert(renderCalls === 1 && hudCalls === 1, 'destroyInventoryItem should refresh inventory and HUD');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -373,4 +425,6 @@ export function runEngineTests() {
   testEngineEnemyNavigatesAroundWall();
   testEngineAscendAndDescendStairs();
   testEngineTeleportToTown();
+  testEngineDropInventoryItem();
+  testEngineDestroyInventoryItem();
 }

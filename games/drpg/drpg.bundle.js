@@ -3766,7 +3766,7 @@ const modules = {
   const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
-  const { collectLootItem, rollEnemyLoot } = require('loot_item.js');
+  const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -4678,6 +4678,62 @@ const modules = {
       if (this.context.saveGame) {
         this.context.saveGame();
       }
+    }
+  
+    maybeRenderInventory() {
+      if (this.context.renderInventory) {
+        this.context.renderInventory();
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     * @return {boolean}
+     */
+    dropInventoryItem(player, index) {
+      if (!player || !player.inventory) {
+        return false;
+      }
+      const item = player.inventory[index];
+      if (!item) {
+        return false;
+      }
+      player.inventory.splice(index, 1);
+      const angle = Math.random() * Math.PI * 2;
+      const dropDist = 44;
+      const dx = player.x + Math.cos(angle) * dropDist;
+      const dy = player.y + Math.sin(angle) * dropDist;
+      const kind = item.slot ? 'equipment' : item.kind;
+      const lootDrop = new LootItem(dx, dy, kind, 1);
+      if (item.slot) {
+        lootDrop.equipment = item;
+      }
+      this.state.loot.push(lootDrop);
+      this.maybeAddFloatingTextAboveLocalPlayer(`Dropped ${item.name}`, '#94a3b8', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     * @return {boolean}
+     */
+    destroyInventoryItem(player, index) {
+      if (!player || !player.inventory) {
+        return false;
+      }
+      const item = player.inventory[index];
+      if (!item) {
+        return false;
+      }
+      player.inventory.splice(index, 1);
+      this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
     }
   
     /**
@@ -6549,6 +6605,36 @@ const modules = {
       return poly;
     }
   
+    /**
+     * Recomputes visibility polygons for torches within `kTiles` of `(x, y)`.
+     * @param {number} x
+     * @param {number} y
+     * @param {number} [kTiles=4]
+     */
+    rebakeTorchesNear(x, y, kTiles = 4) {
+      const maxDist = kTiles * TILE_SIZE;
+      const maxDist2 = maxDist * maxDist;
+      for (let i = 0; i < this.state.map.torches.length; i++) {
+        const t = this.state.map.torches[i];
+        const dx = t.x - x;
+        const dy = t.y - y;
+        if (dx * dx + dy * dy <= maxDist2) {
+          t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+        }
+      }
+    }
+  
+    /**
+     * Precomputes static raycasted visibility polygons for all room torches once per floor.
+     */
+    bakeTorchLights() {
+      this.state.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
+      for (let i = 0; i < this.state.map.torches.length; i++) {
+        const t = this.state.map.torches[i];
+        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+      }
+    }
+  
   }
   exports.Renderer = Renderer;
   },
@@ -7376,35 +7462,11 @@ const modules = {
     }
   
     dropInventoryItem(index) {
-      const item = this.player.inventory[index];
-      if (!item) {
-        return;
-      }
-      this.player.inventory.splice(index, 1);
-      const angle = Math.random() * Math.PI * 2;
-      const dropDist = 44;
-      const dx = this.player.x + Math.cos(angle) * dropDist;
-      const dy = this.player.y + Math.sin(angle) * dropDist;
-      const kind = item.slot ? 'equipment' : item.kind;
-      const lootDrop = new LootItem(dx, dy, kind, 1);
-      if (item.slot) {
-        lootDrop.equipment = item;
-      }
-      this.loot.push(lootDrop);
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Dropped ${item.name}`, '#94a3b8'));
-      this.renderInventory();
-      this.updateHeadsUpDisplay();
+      this.engine.dropInventoryItem(this.player, index);
     }
   
     destroyInventoryItem(index) {
-      const item = this.player.inventory[index];
-      if (!item) {
-        return;
-      }
-      this.player.inventory.splice(index, 1);
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Destroyed ${item.name}`, '#ef4444'));
-      this.renderInventory();
-      this.updateHeadsUpDisplay();
+      this.engine.destroyInventoryItem(this.player, index);
     }
   
     consumeInventoryItem(index) {
@@ -7627,49 +7689,21 @@ const modules = {
     }
   
     /**
-     * Casts a single ray using DDA grid traversal on `this.map.tiles`.
-     * Returns hit coordinates, distance traveled, and surface normal for bouncing.
-     */
-    /**
-     * Slab-method ray-vs-AABB (Axis-Aligned Bounding Box) intersection test.
-     *
-     * @param {number} ox - Ray origin X in world pixels.
-     * @param {number} oy - Ray origin Y in world pixels.
-     * @param {number} dx - Normalized ray direction X.
-     * @param {number} dy - Normalized ray direction Y.
-     * @param {number} minX - Left edge of the AABB in world pixels.
-     * @param {number} minY - Top edge of the AABB in world pixels.
-     * @param {number} maxX - Right edge of the AABB in world pixels.
-     * @param {number} maxY - Bottom edge of the AABB in world pixels.
-     * @returns {number|null} Distance along the ray to the hit, or null if missed.
+     * Recomputes visibility polygons for torches within `kTiles` of `(x, y)`.
      */
     rebakeTorchesNear(x, y, kTiles = 4) {
-      const maxDist = kTiles * TILE_SIZE;
-      const maxDist2 = maxDist * maxDist;
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
-        const dx = t.x - x;
-        const dy = t.y - y;
-        if (dx * dx + dy * dy <= maxDist2) {
-          t.poly = this.renderer.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
-        }
-      }
+      this.renderer.rebakeTorchesNear(x, y, kTiles);
     }
   
     /**
      * Precomputes static raycasted visibility polygons for all room torches once per floor.
      */
     bakeTorchLights() {
-      this.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
-        t.poly = this.renderer.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
-      }
+      this.renderer.bakeTorchLights();
     }
   
     /**
-     * Clips ctx to a world-space visibility polygon radially extruded by WALL_EXTRUDE
-     * around the viewport center so light boundaries align with 2.5D wall roofs.
+     * Initializes the minimap state and reveals the starting area around the player.
      */
     initMinimap() {
       this.renderer.initializeMinimap();

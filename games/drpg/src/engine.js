@@ -7,7 +7,7 @@ import { Projectile, createEnemy } from './entities.js';
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
-import { collectLootItem, rollEnemyLoot } from './loot_item.js';
+import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage } from './combat.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -919,6 +919,62 @@ export class GameEngine {
     if (this.context.saveGame) {
       this.context.saveGame();
     }
+  }
+
+  maybeRenderInventory() {
+    if (this.context.renderInventory) {
+      this.context.renderInventory();
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  dropInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    player.inventory.splice(index, 1);
+    const angle = Math.random() * Math.PI * 2;
+    const dropDist = 44;
+    const dx = player.x + Math.cos(angle) * dropDist;
+    const dy = player.y + Math.sin(angle) * dropDist;
+    const kind = item.slot ? 'equipment' : item.kind;
+    const lootDrop = new LootItem(dx, dy, kind, 1);
+    if (item.slot) {
+      lootDrop.equipment = item;
+    }
+    this.state.loot.push(lootDrop);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Dropped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  destroyInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    player.inventory.splice(index, 1);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
   }
 
   /**
