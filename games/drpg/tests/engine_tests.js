@@ -179,8 +179,12 @@ function testEngineCollectsNearbyLoot() {
   state.loot.push(new LootItem(105, 100, 'gold', 10));
 
   let inventoryRendered = 0;
+  const floatingTexts = [];
   const engine = new GameEngine(state, {
     player,
+    addFloatingTextAboveLocalPlayer(text, color, life) {
+      floatingTexts.push({ text, color, life });
+    },
     renderInventory() {
       inventoryRendered++;
     }
@@ -190,6 +194,7 @@ function testEngineCollectsNearbyLoot() {
   assert(state.loot.length === 0, 'nearby loot is removed from state.loot after pickup');
   assert(player.gold === 10, 'player gold increases on gold loot pickup');
   assert(inventoryRendered === 1, 'renderInventory is called when loot is picked up');
+  assert(floatingTexts.length === 1 && floatingTexts[0].text === '+10 Gold', 'pickup floating text is emitted');
 }
 
 function testEngineTriggersMeleeAttackOnSpace() {

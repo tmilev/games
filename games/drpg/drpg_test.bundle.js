@@ -3771,7 +3771,7 @@ const modules = {
    * @typedef {Object} EngineContext
    * @property {import('./entities.js').Player|null} [player]
    * @property {function(number, number): void} [setCamera]
-   * @property {Array<Object>} [floatingTexts]
+   * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
    * @property {Array<Object>} [novaEffects]
    * @property {function(): void} [updateHUD]
    * @property {function(): void} [renderInventory]
@@ -3946,9 +3946,13 @@ const modules = {
         item.bobPhase += dt * 3;
         const dist = Math.hypot(item.x - p.x, item.y - p.y);
         if (dist < 28) {
-          if (collectLootItem(p, item)) {
+          const collected = collectLootItem(p, item);
+          if (collected) {
             this.state.loot.splice(i, 1);
             lootPickedUp = true;
+            if (context.addFloatingTextAboveLocalPlayer) {
+              context.addFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
+            }
           }
         }
       }
@@ -4194,6 +4198,14 @@ const modules = {
         this.camera.x = x - this.canvas.width / 2;
         this.camera.y = y - this.canvas.height / 2;
       }
+    }
+  
+    addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+      const player = this.state.player;
+      if (!player) {
+        return;
+      }
+      this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
     }
   
     /**
@@ -5465,6 +5477,10 @@ const modules = {
     get ctx() { return this.renderer.context; }
     setCamera(x, y) {
       this.renderer.setCamera(x, y);
+    }
+  
+    addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+      this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
     }
     get showEnemyPaths() { return this.renderer.showEnemyPaths; }
     set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
@@ -8236,8 +8252,12 @@ const modules = {
     state.loot.push(new LootItem(105, 100, 'gold', 10));
   
     let inventoryRendered = 0;
+    const floatingTexts = [];
     const engine = new GameEngine(state, {
       player,
+      addFloatingTextAboveLocalPlayer(text, color, life) {
+        floatingTexts.push({ text, color, life });
+      },
       renderInventory() {
         inventoryRendered++;
       }
@@ -8247,6 +8267,7 @@ const modules = {
     assert(state.loot.length === 0, 'nearby loot is removed from state.loot after pickup');
     assert(player.gold === 10, 'player gold increases on gold loot pickup');
     assert(inventoryRendered === 1, 'renderInventory is called when loot is picked up');
+    assert(floatingTexts.length === 1 && floatingTexts[0].text === '+10 Gold', 'pickup floating text is emitted');
   }
   
   function testEngineTriggersMeleeAttackOnSpace() {

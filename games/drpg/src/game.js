@@ -170,6 +170,10 @@ class DRPGGame {
   setCamera(x, y) {
     this.renderer.setCamera(x, y);
   }
+
+  addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+    this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
+  }
   get showEnemyPaths() { return this.renderer.showEnemyPaths; }
   set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
   get sprites() { return this.renderer.sprites; }

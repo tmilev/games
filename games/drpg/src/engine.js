@@ -12,7 +12,7 @@ const STUCK_EPSILON = 0.5;
  * @typedef {Object} EngineContext
  * @property {import('./entities.js').Player|null} [player]
  * @property {function(number, number): void} [setCamera]
- * @property {Array<Object>} [floatingTexts]
+ * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
  * @property {Array<Object>} [novaEffects]
  * @property {function(): void} [updateHUD]
  * @property {function(): void} [renderInventory]
@@ -187,9 +187,13 @@ export class GameEngine {
       item.bobPhase += dt * 3;
       const dist = Math.hypot(item.x - p.x, item.y - p.y);
       if (dist < 28) {
-        if (collectLootItem(p, item)) {
+        const collected = collectLootItem(p, item);
+        if (collected) {
           this.state.loot.splice(i, 1);
           lootPickedUp = true;
+          if (context.addFloatingTextAboveLocalPlayer) {
+            context.addFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
+          }
         }
       }
     }

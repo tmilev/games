@@ -773,7 +773,21 @@ const modules = {
   class SpriteCache {
     constructor() {
       this.sprites = {};
+      this.iconImages = {};
       this.buildAll();
+    }
+  
+    getItemIconImage(iconName) {
+      if (!this.iconImages[iconName]) {
+        const img = new Image();
+        try {
+          img.src = require(iconName).default;
+        } catch (e) {
+          img.src = `assets/items/${iconName}`;
+        }
+        this.iconImages[iconName] = img;
+      }
+      return this.iconImages[iconName];
     }
   
     createPixelSprite(size, drawFn) {
@@ -3550,6 +3564,8 @@ const modules = {
       this.map = null;
       /** @type {Map<string, Player>} */
       this.players = new Map();
+      /** @type {string} */
+      this.localPlayerId = 'local';
       /** @type {Array<import('./entities.js').Enemy>} */
       this.enemies = [];
       /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
@@ -3562,6 +3578,10 @@ const modules = {
       this.lootRng = new PseudoRandomGenerator();
       /** @type {Map<number, { map: DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
       this.floorStates = new Map();
+    }
+  
+    get player() {
+      return this.players.get(this.localPlayerId) || null;
     }
   
     clearTransient() {
@@ -3741,17 +3761,37 @@ const modules = {
    * DRPG — GameEngine (headless simulation & update loop operating on GameState)
    */
   const { PlayerInput } = require('player_input.js');
+  const { collectLootItem } = require('loot_item.js');
+  const { computeDamage } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
   
+  /**
+   * @typedef {Object} EngineContext
+   * @property {import('./entities.js').Player|null} [player]
+   * @property {function(number, number): void} [setCamera]
+   * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
+   * @property {Array<Object>} [novaEffects]
+   * @property {function(): void} [updateHUD]
+   * @property {function(): void} [renderInventory]
+   * @property {function(Object, number): void} [updateOneEnemy]
+   * @property {function(Object, number, number): void} [damageEnemy]
+   * @property {function(): void} [castActiveSpell]
+   * @property {function(): void} [ascendStairs]
+   * @property {function(): void} [descendStairs]
+   */
+  
   class GameEngine {
     /**
      * @param {import('./game_state.js').GameState} state
+     * @param {EngineContext} [context]
      */
-    constructor(state) {
+    constructor(state, context = {}) {
       /** @type {import('./game_state.js').GameState} */
       this.state = state;
+      /** @type {EngineContext} */
+      this.context = context;
       /** @type {number} */
       this.stuckFrames = 0;
     }
@@ -3760,9 +3800,9 @@ const modules = {
      * Advance the game simulation by dt seconds.
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {Object} [context]
      */
-    update(dt, inputsByPlayerId, context = {}) {
+    update(dt, inputsByPlayerId) {
+      const context = this.context;
       this.updatePlayers(dt, inputsByPlayerId, context);
   
       const player = context.player;
@@ -3773,9 +3813,8 @@ const modules = {
       this.updateNovaEffects(dt, context.novaEffects);
       this.checkStairTransitions(player, context);
   
-      if (player && context.camera && context.canvas) {
-        context.camera.x = player.x - context.canvas.width / 2;
-        context.camera.y = player.y - context.canvas.height / 2;
+      if (player && context.setCamera) {
+        context.setCamera(player.x, player.y);
       }
       if (context.updateHUD) {
         context.updateHUD();
@@ -3890,8 +3929,8 @@ const modules = {
         p.walkTimer = 0;
       }
   
-      if (input.attackMelee && p.attackCooldown <= 0 && context.performMeleeAttack) {
-        context.performMeleeAttack();
+      if (input.attackMelee && p.attackCooldown <= 0) {
+        this.performCleave(p);
       }
       if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
         context.castActiveSpell();
@@ -3907,14 +3946,57 @@ const modules = {
         item.bobPhase += dt * 3;
         const dist = Math.hypot(item.x - p.x, item.y - p.y);
         if (dist < 28) {
-          if (context.collectLoot && context.collectLoot(item)) {
+          const collected = collectLootItem(p, item);
+          if (collected) {
             this.state.loot.splice(i, 1);
             lootPickedUp = true;
+            if (context.addFloatingTextAboveLocalPlayer) {
+              context.addFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
+            }
           }
         }
       }
       if (lootPickedUp && context.renderInventory) {
         context.renderInventory();
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number|null} [targetX]
+     * @param {number|null} [targetY]
+     */
+    performCleave(player, targetX = null, targetY = null) {
+      if (this.state.isGameOver || !player || player.attackCooldown > 0) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      const angle = (targetX !== null && targetY !== null)
+        ? Math.atan2(targetY - player.y, targetX - player.x)
+        : player.moveAngle;
+      player.moveAngle = angle;
+      player.facing = Math.cos(angle) >= 0 ? 1 : -1;
+      player.slashAngle = angle;
+      player.slashTimer = 0.18;
+      player.attackCooldown = 0.35;
+  
+      const dmg = 22;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const e = this.state.enemies[i];
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance <= 68) {
+          const enemyAngle = Math.atan2(dy, dx);
+          const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+          if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
+            const hit = computeDamage(player, dmg, e);
+            if (this.context.damageEnemy) {
+              this.context.damageEnemy(e, i, hit.damage);
+            }
+          }
+        }
       }
     }
   
@@ -4044,6 +4126,7 @@ const modules = {
   const { WALL_EXTRUDE, MAP_COLORS } = require('render_constants.js');
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { SpriteCache } = require('sprites.js');
   
   /**
    * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -4051,56 +4134,120 @@ const modules = {
   class Renderer {
     /**
      * @param {import('./game_state.js').GameState} state
-     * @param {Object} game
      */
-    constructor(state, game) {
+    constructor(state) {
       /** @type {import('./game_state.js').GameState} */
       this.state = state;
-      /** @type {Object} */
-      this.game = game;
+      /** @type {HTMLCanvasElement|null} */
+      this.canvas = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.context = null;
+      /**
+       * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
+       * (carved with destination-out for player/torch light, then drawn scaled up).
+       * @type {HTMLCanvasElement|null}
+       */
+      this.lightCanvas = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.lightContext = null;
+      /** @type {number} */
+      this.lightScale = 0.25;
+      /** @type {{ x: number, y: number }} */
+      this.camera = { x: 0, y: 0 };
+      /** @type {boolean} */
+      this.showEnemyPaths = false;
+      /** @type {SpriteCache|null} */
+      this.sprites = null;
+      /** @type {HTMLCanvasElement|null} */
+      this.minimapCanvas = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.minimapContext = null;
+      /** @type {Array} */
+      this.novaEffects = [];
+      /** @type {Array} */
+      this.floatingTexts = [];
+      /** @type {number} */
+      this.lastTime = 0;
+    }
+  
+    /** @param {HTMLCanvasElement} canvas */
+    initializeCanvas(canvas) {
+      this.canvas = canvas;
+      this.context = canvas.getContext('2d');
+      this.lightCanvas = document.createElement('canvas');
+      this.lightContext = this.lightCanvas.getContext('2d');
+      this.sprites = new SpriteCache();
+    }
+  
+    resize() {
+      this.resizeTo(window.innerWidth, window.innerHeight);
+    }
+  
+    resizeTo(width, height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+      // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
+      this.lightScale = 0.25;
+      this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
+      this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
+      this.context.imageSmoothingEnabled = false;
+    }
+  
+    setCamera(x, y) {
+      if (this.canvas) {
+        this.camera.x = x - this.canvas.width / 2;
+        this.camera.y = y - this.canvas.height / 2;
+      }
+    }
+  
+    addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+      const player = this.state.player;
+      if (!player) {
+        return;
+      }
+      this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
     }
   
     /**
      * Render the current GameState to the canvas.
      */
     render() {
-      const g = this.game;
-      const ctx = g.ctx;
+      const ctx = this.context;
       ctx.fillStyle = '#07090e';
-      ctx.fillRect(0, 0, g.canvas.width, g.canvas.height);
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   
       ctx.save();
-      ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      this.renderFloorViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+      this.renderFloorViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Loot
-      for (let i = 0; i < g.loot.length; i++) {
-        const item = g.loot[i];
+      for (let i = 0; i < this.state.loot.length; i++) {
+        const item = this.state.loot[i];
         const bob = Math.sin(item.bobTimer) * 3;
         if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-          const img = g.getItemIconImage(item.equipment.icon);
+          const img = this.sprites.getItemIconImage(item.equipment.icon);
           if (img.complete) {
             ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
           }
         } else {
-          g.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+          this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
         }
       }
   
       // Fallen enemy corpses
-      for (let i = 0; i < g.corpses.length; i++) {
-        const c = g.corpses[i];
+      for (let i = 0; i < this.state.corpses.length; i++) {
+        const c = this.state.corpses[i];
         const cfg = ENEMY_TYPES[c.kind];
         const base = cfg?.spriteBase || c.kind;
         const size = (c.kind === 'boss') ? 48 : 34;
         const filter = cfg?.spriteFilter || null;
-        g.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
+        this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)
-      for (let i = 0; i < g.enemies.length; i++) {
-        const e = g.enemies[i];
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        const e = this.state.enemies[i];
         const size = e.kind === 'boss' ? 44 : 34;
         let eSprite = e.kind;
         let sway = 0;
@@ -4112,17 +4259,17 @@ const modules = {
         }
         const eAngle = e.facingAngle;
         const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
-        g.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
+        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
-      for (const [id, p] of g.players.entries()) {
-        g.drawHero(ctx, p, id !== g.localPlayerId, id);
+      for (const [id, p] of this.state.players.entries()) {
+        this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
       }
   
       // Frost nova rings
-      for (let i = 0; i < g.novaEffects.length; i++) {
-        const n = g.novaEffects[i];
+      for (let i = 0; i < this.novaEffects.length; i++) {
+        const n = this.novaEffects[i];
         ctx.strokeStyle = `rgba(56, 189, 248, ${n.life / 0.35})`;
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -4131,8 +4278,8 @@ const modules = {
       }
   
       // Projectiles
-      for (let i = 0; i < g.projectiles.length; i++) {
-        const proj = g.projectiles[i];
+      for (let i = 0; i < this.state.projectiles.length; i++) {
+        const proj = this.state.projectiles[i];
         if (proj.fromEnemy) {
           const angle = Math.atan2(proj.vy, proj.vx);
           ctx.save();
@@ -4171,77 +4318,77 @@ const modules = {
         }
       }
   
-      const centerX = g.camera.x + g.canvas.width / 2;
-      const centerY = g.camera.y + g.canvas.height / 2;
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
       const doorByTile = new Map();
-      for (let i = 0; i < g.map.objects.length; i++) {
-        const obj = g.map.objects[i];
+      for (let i = 0; i < this.state.map.objects.length; i++) {
+        const obj = this.state.map.objects[i];
         if (obj.kind === 'door' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const dr = Math.floor(obj.y / TILE_SIZE);
           const dc = Math.floor(obj.x / TILE_SIZE);
-          doorByTile.set(dr * g.map.cols + dc, obj);
+          doorByTile.set(dr * this.state.map.cols + dc, obj);
         }
       }
   
-      this.renderWallSidesViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
-        const obj = doorByTile.get(r * g.map.cols + c);
+      this.renderWallSidesViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+        const obj = doorByTile.get(r * this.state.map.cols + c);
         if (!obj) {
           return;
         }
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
-        const ep = g.extrudePoint(obj.x, obj.y, factor);
-        g.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (!obj.isOpen) {
-          g.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
         }
-      }, (wx, wy, factor) => g.extrudePoint(wx, wy, factor));
+      }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
   
       // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-      for (let i = 0; i < g.map.objects.length; i++) {
-        const obj = g.map.objects[i];
+      for (let i = 0; i < this.state.map.objects.length; i++) {
+        const obj = this.state.map.objects[i];
         if (obj.kind !== 'door' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
-          const ep = g.extrudePoint(obj.x, obj.y, factor);
-          g.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+          const ep = this.extrudePoint(obj.x, obj.y, factor);
+          this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind !== 'bookshelf') {
-            g.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
+            this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
           }
         }
       }
   
       // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
-      const torchSprite = (Math.floor(g.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
-      for (let i = 0; i < g.map.torches.length; i++) {
-        const t = g.map.torches[i];
-        if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + g.canvas.width + 32 &&
-          t.y >= g.camera.y - 32 && t.y <= g.camera.y + g.canvas.height + 32) {
-          const ep = g.extrudePoint(t.x, t.y);
-          g.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
+      const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
+      for (let i = 0; i < this.state.map.torches.length; i++) {
+        const t = this.state.map.torches[i];
+        if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
+          t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+          const ep = this.extrudePoint(t.x, t.y);
+          this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
         }
       }
   
       ctx.restore();
   
-      if (g.floor !== 0) {
+      if (this.state.floor !== 0) {
         this.renderTorchlight();
       }
   
       ctx.save();
-      ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-      this.renderRoofsViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      this.renderRoofsViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
-      for (let i = 0; i < g.map.objects.length; i++) {
-        const obj = g.map.objects[i];
+      for (let i = 0; i < this.state.map.objects.length; i++) {
+        const obj = this.state.map.objects[i];
         if (obj.kind === 'bookshelf' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
-          const ep = g.extrudePoint(obj.x, obj.y, factor);
+          const ep = this.extrudePoint(obj.x, obj.y, factor);
           const rw = TILE_SIZE * (1 + factor);
           const rh = TILE_SIZE * (1 + factor);
           ctx.fillStyle = '#1a0d05';
@@ -4252,13 +4399,13 @@ const modules = {
         }
       }
   
-      if (g.floor === 0) {
-        this.renderHouseRoofs(g.map, ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => g.extrudePoint(wx, wy, WALL_EXTRUDE));
+      if (this.state.floor === 0) {
+        this.renderHouseRoofs(this.state.map, ctx, Math.floor(this.state.player.x / TILE_SIZE), Math.floor(this.state.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
       }
   
       // Draw enemy health bars and floating combat text on top of everything in the world
-      for (let i = 0; i < g.enemies.length; i++) {
-        const e = g.enemies[i];
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        const e = this.state.enemies[i];
         const size = e.kind === 'boss' ? 44 : 34;
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -4270,7 +4417,7 @@ const modules = {
           ctx.fillStyle = '#facc15';
           ctx.fillText('!', e.x, e.y - size / 2 - 14);
         }
-        if (g.showEnemyPaths && e.path && e.path.length > 0) {
+        if (this.showEnemyPaths && e.path && e.path.length > 0) {
           ctx.save();
           ctx.strokeStyle = '#38bdf8';
           ctx.lineWidth = 2;
@@ -4292,8 +4439,8 @@ const modules = {
   
       ctx.font = 'bold 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      for (let i = 0; i < g.floatingTexts.length; i++) {
-        const ft = g.floatingTexts[i];
+      for (let i = 0; i < this.floatingTexts.length; i++) {
+        const ft = this.floatingTexts[i];
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
       }
@@ -4303,65 +4450,83 @@ const modules = {
     }
   
     renderWarmTorchTints(warmTorches) {
-      const g = this.game;
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
-        const ep = g.extrudePoint(t.x, t.y);
-        const tx = ep.x - g.camera.x;
-        const ty = ep.y - g.camera.y;
+        const ep = this.extrudePoint(t.x, t.y);
+        const tx = ep.x - this.camera.x;
+        const ty = ep.y - this.camera.y;
         const r = 140;
-        g.ctx.save();
-        g.clipExtrudedPolygon(g.ctx, t.poly, 1);
-        const wGrad = g.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
+        this.context.save();
+        this.clipExtrudedPolygon(this.context, t.poly, 1);
+        const wGrad = this.context.createRadialGradient(tx, ty, 6, tx, ty, r);
         wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
         wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
         wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        g.ctx.fillStyle = wGrad;
-        g.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
-        g.ctx.restore();
+        this.context.fillStyle = wGrad;
+        this.context.fillRect(tx - r, ty - r, r * 2, r * 2);
+        this.context.restore();
       }
     }
   
     renderTorchlight() {
-      const g = this.game;
-      const lctx = g.lightCtx;
-      const scale = g.lightScale || 0.25;
-      const w = g.lightCanvas.width;
-      const h = g.lightCanvas.height;
+      const lctx = this.lightContext;
+      const scale = this.lightScale || 0.25;
+      const w = this.lightCanvas.width;
+      const h = this.lightCanvas.height;
   
       lctx.globalCompositeOperation = 'source-over';
       lctx.clearRect(0, 0, w, h);
       lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
       lctx.fillRect(0, 0, w, h);
   
-      g.carvePlayerLight(lctx, scale, w, h);
-      const warmTorches = g.carveTorchLights(lctx, scale, w, h);
+      this.carvePlayerLight(lctx, scale, w, h);
+      const warmTorches = this.carveTorchLights(lctx, scale, w, h);
   
-      g.ctx.save();
-      g.ctx.imageSmoothingEnabled = true;
-      g.ctx.drawImage(g.lightCanvas, 0, 0, g.canvas.width, g.canvas.height);
+      this.context.save();
+      this.context.imageSmoothingEnabled = true;
+      this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
       this.renderWarmTorchTints(warmTorches);
-      g.ctx.restore();
+      this.context.restore();
+    }
+  
+    initializeMinimap() {
+      if (!this.state.map) {
+        return;
+      }
+      if (!this.minimapCanvas) {
+        this.minimapCanvas = document.createElement('canvas');
+        this.minimapCanvas.width = this.state.map.cols;
+        this.minimapCanvas.height = this.state.map.rows;
+        this.minimapContext = this.minimapCanvas.getContext('2d');
+      }
+      this.minimapContext.clearRect(0, 0, this.state.map.cols, this.state.map.rows);
+      for (let r = 0; r < this.state.map.rows; r++) {
+        for (let c = 0; c < this.state.map.cols; c++) {
+          const tile = this.state.map.tiles[r][c];
+          if (tile && tile.explored) {
+            this.minimapContext.fillStyle = tile.type === 0 ? '#334155' : '#111827';
+            this.minimapContext.fillRect(c, r, 1, 1);
+          }
+        }
+      }
     }
   
     renderMinimap() {
-      const g = this.game;
-      if (!g.player || !g.map) {
+      if (!this.state.player || !this.state.map) {
         return;
       }
-      if (!g.minimapCanvas) {
-        g.initMinimap();
+      if (!this.minimapCanvas) {
+        this.initializeMinimap();
       }
-      g.revealMinimap();
   
-      const ctx = g.ctx;
+      const ctx = this.context;
       const scale = 1.5;
-      const cols = g.map.cols;
-      const rows = g.map.rows;
+      const cols = this.state.map.cols;
+      const rows = this.state.map.rows;
       const w = cols * scale;
       const h = rows * scale;
       const x = 16;
-      const y = g.canvas.height - h - 16;
+      const y = this.canvas.height - h - 16;
   
       ctx.save();
       ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
@@ -4371,30 +4536,30 @@ const modules = {
       ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
   
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(g.minimapCanvas, x, y, w, h);
+      ctx.drawImage(this.minimapCanvas, x, y, w, h);
   
       // Stairs indicator (if explored)
-      const sc = Math.floor(g.map.stairsPosition.x / TILE_SIZE);
-      const sr = Math.floor(g.map.stairsPosition.y / TILE_SIZE);
-      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && g.map.tiles[sr][sc]?.explored) {
+      const sc = Math.floor(this.state.map.stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(this.state.map.stairsPosition.y / TILE_SIZE);
+      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.state.map.tiles[sr][sc]?.explored) {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
       }
   
       // Enemy indicators (if explored)
       ctx.fillStyle = '#ef4444';
-      for (let i = 0; i < g.enemies.length; i++) {
-        const e = g.enemies[i];
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        const e = this.state.enemies[i];
         const ec = Math.floor(e.x / TILE_SIZE);
         const er = Math.floor(e.y / TILE_SIZE);
-        if (ec >= 0 && ec < cols && er >= 0 && er < rows && g.map.tiles[er][ec]?.explored) {
+        if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.state.map.tiles[er][ec]?.explored) {
           ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
         }
       }
   
       // Player indicator
-      const px = x + (g.player.x / TILE_SIZE) * scale;
-      const py = y + (g.player.y / TILE_SIZE) * scale;
+      const px = x + (this.state.player.x / TILE_SIZE) * scale;
+      const py = y + (this.state.player.y / TILE_SIZE) * scale;
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
       ctx.arc(px, py, 2.5, 0, Math.PI * 2);
@@ -4642,6 +4807,501 @@ const modules = {
         }
       }
     }
+  
+    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
+      const img = this.sprites.get(spriteName);
+      if (!img) {
+        return;
+      }
+      const ctx = this.context;
+      ctx.save();
+      if (filter) {
+        ctx.filter = filter;
+      }
+      ctx.translate(x, y);
+      if (isRotated) {
+        ctx.rotate(angleOrFacing);
+      } else {
+        ctx.scale(angleOrFacing, 1);
+      }
+      if (flash) {
+        ctx.globalAlpha = 0.6;
+      }
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  
+    drawHero(ctx, p, isRemote, label) {
+      let heroSprite = 'hero';
+      let sway = 0;
+      if (p.slashTimer > 0) {
+        heroSprite = (p.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
+      } else if (p.isMoving) {
+        heroSprite = (Math.floor(p.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
+        sway = Math.sin(p.walkTimer) * 0.08;
+      }
+      this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+  
+      if (p.slashTimer > 0) {
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 46, p.slashAngle - 0.7, p.slashAngle + 0.7);
+        ctx.stroke();
+      }
+  
+      if (isRemote && label) {
+        ctx.save();
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText(label, p.x, p.y - 26);
+        ctx.restore();
+      }
+    }
+  
+    renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
+      const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+      if (obj.kind === 'door' && obj.isOpen) {
+        const leafW = rotated ? TILE_SIZE : 12;
+        const leafH = rotated ? 12 : TILE_SIZE;
+        const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
+        const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
+        const lep = this.extrudePoint(lx, ly, factor);
+        const x1 = lx - leafW / 2;
+        const y1 = ly - leafH / 2;
+        const x2 = lx + leafW / 2;
+        const y2 = ly + leafH / 2;
+        const rw = leafW * (1 + factor);
+        const rh = leafH * (1 + factor);
+        const rx1 = lep.x - rw / 2;
+        const ry1 = lep.y - rh / 2;
+        const rx2 = lep.x + rw / 2;
+        const ry2 = lep.y + rh / 2;
+        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+        const tr = Math.floor(obj.y / TILE_SIZE);
+        const tc = Math.floor(obj.x / TILE_SIZE);
+        const isBookshelf = obj.kind === 'bookshelf';
+  
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+          this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        }
+        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+          this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        }
+        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+          this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        }
+        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+          this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        }
+        const sprite = this.sprites.get('door_open');
+        if (sprite) {
+          const s = TILE_SIZE * (1 + factor);
+          ctx.save();
+          ctx.translate(ep.x, ep.y);
+          ctx.rotate(obj.angle || 0);
+          ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
+          ctx.restore();
+        }
+        return;
+      }
+  
+      const bw = rotated ? rawH : rawW;
+      const bh = rotated ? rawW : rawH;
+      const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
+      const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
+      const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
+      const x1 = baseX - bw / 2;
+      const y1 = baseY - bh / 2;
+      const x2 = baseX + bw / 2;
+      const y2 = baseY + bh / 2;
+  
+      const rw = bw * (1 + factor);
+      const rh = bh * (1 + factor);
+      const rx1 = bep.x - rw / 2;
+      const ry1 = bep.y - rh / 2;
+      const rx2 = bep.x + rw / 2;
+      const ry2 = bep.y + rh / 2;
+  
+      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+      const tr = Math.floor(obj.y / TILE_SIZE);
+      const tc = Math.floor(obj.x / TILE_SIZE);
+      const isBookshelf = obj.kind === 'bookshelf';
+  
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const h = Math.max(2, y2 - ry2);
+          const w = rx2 - rx1;
+          if (sideSprite && w > 0) {
+            const skewX = (x1 - rx1) / h;
+            ctx.save();
+            ctx.translate(rx1, ry2);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        } else if (obj.kind === 'bookshelf') {
+          const sideSprite = this.sprites.get('bookshelf_side');
+          const h = Math.max(2, y2 - ry2);
+          const w = rx2 - rx1;
+          if (sideSprite && w > 0) {
+            const skewX = (x1 - rx1) / h;
+            ctx.save();
+            ctx.translate(rx1, ry2);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const h = Math.max(2, ry1 - y1);
+          const w = x2 - x1;
+          if (sideSprite && w > 0) {
+            const skewX = (rx1 - x1) / h;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const w = Math.max(2, rx1 - x1);
+          const h = y2 - y1;
+          if (sideSprite && h > 0) {
+            const skewY = (ry1 - y1) / w;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = this.sprites.get('door_side');
+          const w = Math.max(2, x2 - rx2);
+          const h = ry2 - ry1;
+          if (sideSprite && h > 0) {
+            const skewY = (y1 - ry1) / w;
+            ctx.save();
+            ctx.translate(rx2, ry1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
+      }
+    }
+  
+    clipExtrudedPolygon(ctx, poly, scale) {
+      if (!poly || poly.length === 0) {
+        return;
+      }
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
+      const extrudeScale = 1 + WALL_EXTRUDE;
+      ctx.beginPath();
+      for (let i = 0; i < poly.length; i++) {
+        const ex = centerX + (poly[i].x - centerX) * extrudeScale;
+        const ey = centerY + (poly[i].y - centerY) * extrudeScale;
+        const sx = (ex - this.camera.x) * scale;
+        const sy = (ey - this.camera.y) * scale;
+        if (i === 0) {
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.closePath();
+      ctx.clip();
+    }
+  
+    carvePlayerLight(lctx, scale, w, h) {
+      const maxDist = 440;
+      const px = this.state.player.x;
+      const py = this.state.player.y;
+      const screenPx = (px - this.camera.x) * scale;
+      const screenPy = (py - this.camera.y) * scale;
+  
+      const passes = [
+        { includeAllSolid: false, alpha: 0.65 },
+        { includeAllSolid: true, alpha: 0.35 }
+      ];
+      for (let p = 0; p < passes.length; p++) {
+        const pass = passes[p];
+        const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        this.clipExtrudedPolygon(lctx, hits, scale);
+  
+        const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = grad;
+        lctx.fillRect(0, 0, w, h);
+        lctx.restore();
+      }
+    }
+  
+    extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
+      return {
+        x: centerX + (x - centerX) * (1 + factor),
+        y: centerY + (y - centerY) * (1 + factor)
+      };
+    }
+  
+    carveTorchLights(lctx, scale, w, h) {
+      const torchRadius = 140 * scale;
+      const warmTorches = [];
+      for (let i = 0; i < this.state.map.torches.length; i++) {
+        const t = this.state.map.torches[i];
+        const ep = this.extrudePoint(t.x, t.y);
+        const tx = (ep.x - this.camera.x) * scale;
+        const ty = (ep.y - this.camera.y) * scale;
+        if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
+          continue;
+        }
+        warmTorches.push(t);
+  
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        this.clipExtrudedPolygon(lctx, t.poly, scale);
+        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
+        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = tGrad;
+        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
+        lctx.restore();
+      }
+      return warmTorches;
+    }
+  
+    isFullHeightOccluder(row, col, excludeObj = null) {
+      if (this.state.map.tiles[row] && this.state.map.tiles[row][col] && this.state.map.tiles[row][col].type === 1) {
+        return true;
+      }
+      return this.state.map.objects.some(
+        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
+      );
+    }
+  
+    intersectRayAxisAlignedBoundingBox(ox, oy, dx, dy, minX, minY, maxX, maxY) {
+      const invDx = Math.abs(dx) < 1e-8 ? 1e30 : 1 / dx;
+      const invDy = Math.abs(dy) < 1e-8 ? 1e30 : 1 / dy;
+      const t1 = (minX - ox) * invDx;
+      const t2 = (maxX - ox) * invDx;
+      const t3 = (minY - oy) * invDy;
+      const t4 = (maxY - oy) * invDy;
+      const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+      const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+      if (tmax < 0 || tmin > tmax) {
+        return null;
+      }
+      return tmin >= 0 ? tmin : tmax;
+    }
+  
+    castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
+      let mapCol = Math.floor(startX / TILE_SIZE);
+      let mapRow = Math.floor(startY / TILE_SIZE);
+  
+      const deltaDistX = Math.abs(dx) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dx);
+      const deltaDistY = Math.abs(dy) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dy);
+  
+      let stepX = 0;
+      let sideDistX = 0;
+      if (dx < 0) {
+        stepX = -1;
+        sideDistX = ((startX - mapCol * TILE_SIZE) / TILE_SIZE) * deltaDistX;
+      } else {
+        stepX = 1;
+        sideDistX = (((mapCol + 1) * TILE_SIZE - startX) / TILE_SIZE) * deltaDistX;
+      }
+  
+      let stepY = 0;
+      let sideDistY = 0;
+      if (dy < 0) {
+        stepY = -1;
+        sideDistY = ((startY - mapRow * TILE_SIZE) / TILE_SIZE) * deltaDistY;
+      } else {
+        stepY = 1;
+        sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
+      }
+  
+      let distance = 0;
+      let side = 0;
+      while (distance < maxDist) {
+        if (sideDistX < sideDistY) {
+          distance = sideDistX;
+          sideDistX += deltaDistX;
+          mapCol += stepX;
+          side = 0;
+        } else {
+          distance = sideDistY;
+          sideDistY += deltaDistY;
+          mapRow += stepY;
+          side = 1;
+        }
+        if (distance >= maxDist) {
+          break;
+        }
+        const tile = this.state.map.tiles[mapRow] && this.state.map.tiles[mapRow][mapCol];
+        const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
+        if (door) {
+          const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
+          const boxX = mapCol * TILE_SIZE + (rotated ? TILE_SIZE - 12 : 0);
+          const boxY = mapRow * TILE_SIZE;
+          const boxW = rotated ? 12 : TILE_SIZE;
+          const boxH = rotated ? TILE_SIZE : 12;
+          const tHit = this.intersectRayAxisAlignedBoundingBox(
+            startX, startY, dx, dy,
+            boxX, boxY, boxX + boxW, boxY + boxH
+          );
+          if (tHit !== null && tHit < maxDist) {
+            return {
+              x: startX + dx * tHit,
+              y: startY + dy * tHit,
+              distance: tHit,
+              nx: 0,
+              ny: 0,
+              hit: true
+            };
+          }
+        } else if (this.state.map.blocksLight(mapRow, mapCol)) {
+          return {
+            x: startX + dx * distance,
+            y: startY + dy * distance,
+            distance: distance,
+            nx: side === 0 ? -stepX : 0,
+            ny: side === 1 ? -stepY : 0,
+            hit: true
+          };
+        }
+        if (includeAllSolid && this.state.map.tiles[mapRow] && this.state.map.tiles[mapRow][mapCol]) {
+          const obj = this.state.map.tiles[mapRow][mapCol].object;
+          if (obj && obj.solid) {
+            const tHit = this.intersectRayAxisAlignedBoundingBox(
+              startX, startY, dx, dy,
+              obj.x - obj.w / 2, obj.y - obj.h / 2,
+              obj.x + obj.w / 2, obj.y + obj.h / 2
+            );
+            if (tHit !== null && tHit < maxDist) {
+              return {
+                x: startX + dx * tHit,
+                y: startY + dy * tHit,
+                distance: tHit,
+                nx: 0,
+                ny: 0,
+                hit: true
+              };
+            }
+          }
+        }
+      }
+  
+      return {
+        x: startX + dx * maxDist,
+        y: startY + dy * maxDist,
+        distance: maxDist,
+        nx: 0,
+        ny: 0,
+        hit: false
+      };
+    }
+  
+    /**
+     * Appends ray angles (+/- 0.0005 rad) aimed at exposed corners of nearby solid wall tiles
+     * so the visibility polygon hugs doorway and wall corners cleanly.
+     *
+     * @param {number} px
+     * @param {number} py
+     * @param {number} maxDist
+     * @param {number[]} angles
+     */
+    collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
+      const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
+      const maxCol = Math.min(this.state.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
+      const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
+      const maxRow = Math.min(this.state.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          const isBlocker = includeAllSolid
+            ? this.state.map.isSolidTile(r, c)
+            : this.state.map.blocksLight(r, c);
+          if (!isBlocker || !this.state.map.hasNeighborFloor(r, c)) {
+            continue;
+          }
+          const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+          const obj = includeAllSolid && tile && tile.object ? tile.object : null;
+          const corners = obj
+            ? [
+              [obj.x - obj.w / 2, obj.y - obj.h / 2],
+              [obj.x + obj.w / 2, obj.y - obj.h / 2],
+              [obj.x - obj.w / 2, obj.y + obj.h / 2],
+              [obj.x + obj.w / 2, obj.y + obj.h / 2]
+            ]
+            : [
+              [c * TILE_SIZE, r * TILE_SIZE],
+              [(c + 1) * TILE_SIZE, r * TILE_SIZE],
+              [c * TILE_SIZE, (r + 1) * TILE_SIZE],
+              [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
+            ];
+          for (let k = 0; k < 4; k++) {
+            const dx = corners[k][0] - px;
+            const dy = corners[k][1] - py;
+            if (dx * dx + dy * dy <= maxDist * maxDist) {
+              const a = Math.atan2(dy, dx);
+              angles.push(a - 0.0005, a + 0.0005);
+            }
+          }
+        }
+      }
+      angles.sort((a, b) => a - b);
+    }
+  
+    /**
+     * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+     */
+    computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
+      const angles = [];
+      for (let i = 0; i < numRays; i++) {
+        angles.push((i / numRays) * Math.PI * 2 - Math.PI);
+      }
+      this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid);
+      const poly = [];
+      for (let i = 0; i < angles.length; i++) {
+        const a = angles[i];
+        poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid));
+      }
+      return poly;
+    }
+  
   }
   exports.Renderer = Renderer;
   },
@@ -4657,7 +5317,7 @@ const modules = {
   const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
   const { TileObject } = require('tile_object.js');
   const { Player, Enemy, createEnemy, Projectile, FloatingText } = require('entities.js');
-  const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { LootItem, rollEnemyLoot } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { ENEMY_TYPES } = require('enemies.js');
@@ -4734,20 +5394,11 @@ const modules = {
       /** @type {GameState} */
       this.state = new GameState();
       /** @type {GameEngine} */
-      this.engine = new GameEngine(this.state);
+      this.engine = new GameEngine(this.state, this);
       /** @type {Renderer} */
-      this.renderer = new Renderer(this.state, this);
-      /** @type {HTMLCanvasElement|null} */
-      this.canvas = null;
-      /** @type {CanvasRenderingContext2D|null} */
-      this.ctx = null;
+      this.renderer = new Renderer(this.state);
       /** @type {HTMLCanvasElement|null} */
       this.lightCanvas = null;
-      /** @type {CanvasRenderingContext2D|null} */
-      this.lightCtx = null;
-      /** @type {SpriteCache|null} */
-      this.sprites = null;
-  
       /** @type {number} */
       this.returnFloor = 1;
       /** @type {number} */
@@ -4761,7 +5412,8 @@ const modules = {
       /** @type {number} */
       this.stuckFrames = 0;
       /** @type {{x: number, y: number}} */
-      this.camera = { x: 0, y: 0 };
+      this.renderer.camera.x = 0;
+      this.renderer.camera.y = 0;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
@@ -4821,8 +5473,32 @@ const modules = {
     /**
      * @return {Player|null}
      */
+    get canvas() { return this.renderer.canvas; }
+    get ctx() { return this.renderer.context; }
+    setCamera(x, y) {
+      this.renderer.setCamera(x, y);
+    }
+  
+    addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+      this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
+    }
+    get showEnemyPaths() { return this.renderer.showEnemyPaths; }
+    set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
+    get sprites() { return this.renderer.sprites; }
+    get minimapCanvas() { return this.renderer.minimapCanvas; }
+    set minimapCanvas(value) { this.renderer.minimapCanvas = value; }
+    get minimapCtx() { return this.renderer.minimapContext; }
+    get novaEffects() { return this.renderer.novaEffects; }
+    set novaEffects(value) { this.renderer.novaEffects = value; }
+    get floatingTexts() { return this.renderer.floatingTexts; }
+    set floatingTexts(value) { this.renderer.floatingTexts = value; }
+    get lastTime() { return this.renderer.lastTime; }
+    set lastTime(value) { this.renderer.lastTime = value; }
+  
+    get localPlayerId() { return this.state.localPlayerId; }
+    set localPlayerId(value) { this.state.localPlayerId = value; }
     get player() {
-      return this.players.get(this.localPlayerId) || null;
+      return this.state.player;
     }
   
     async initializeAndStartMainLoop() {
@@ -4866,11 +5542,7 @@ const modules = {
   
     initializeUi() {
       if (!this.canvas) {
-        this.canvas = document.getElementById('gameCanvas');
-        this.ctx = this.canvas.getContext('2d');
-        this.lightCanvas = document.createElement('canvas');
-        this.lightCtx = this.lightCanvas.getContext('2d');
-        this.sprites = new SpriteCache();
+        this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
         this.registerEnemySprites();
       }
   
@@ -4881,7 +5553,8 @@ const modules = {
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
       this.stuckFrames = 0;
-      this.camera = { x: 0, y: 0 };
+      this.renderer.camera.x = 0;
+      this.renderer.camera.y = 0;
       this.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
@@ -5003,13 +5676,11 @@ const modules = {
     }
   
     resize() {
-      this.canvas.width = window.innerWidth;
-      this.canvas.height = window.innerHeight;
-      // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
-      this.lightScale = 0.25;
-      this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
-      this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
-      this.ctx.imageSmoothingEnabled = false;
+      this.resizeTo(window.innerWidth, window.innerHeight);
+    }
+  
+    resizeTo(width, height) {
+      this.renderer.resizeTo(width, height);
     }
   
     registerEnemySprites() {
@@ -5070,9 +5741,9 @@ const modules = {
         this.keys[k] = true;
         if (e.code === 'Space' || k === ' ') {
           e.preventDefault();
-          this.performCleave();
+          this.engine.performCleave(this.player);
         } else if (k === '1') {
-          this.performCleave();
+          this.engine.performCleave(this.player);
         } else if (k === '2') {
           this.castActiveSpell();
         } else if (e.code === 'Tab') {
@@ -5111,8 +5782,8 @@ const modules = {
         if (this.isGameOver) {
           return;
         }
-        const worldX = this.mouse.x + this.camera.x;
-        const worldY = this.mouse.y + this.camera.y;
+        const worldX = this.mouse.x + this.renderer.camera.x;
+        const worldY = this.mouse.y + this.renderer.camera.y;
         if (e.button === 2) {
           this.mouse.rightDown = true;
           this.castActiveSpell();
@@ -5123,7 +5794,7 @@ const modules = {
           const inRange = clickedEnemy &&
             Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
           if (inRange) {
-            this.performCleave(worldX, worldY);
+            this.engine.performCleave(this.player, worldX, worldY);
           } else {
             this.mouse.leftDown = true;
             this.framesSinceMoveInput = 0;
@@ -5402,8 +6073,8 @@ const modules = {
       this.returnFloor = this.floor;
       this.floor = 0;
       this.buildFloor();
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
       const flash = document.getElementById('townFlash');
       if (flash) {
@@ -5436,8 +6107,8 @@ const modules = {
           this.player.y = this.map.stairsPosition.y;
         }
       }
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.updateHUD();
       this.saveGame();
     }
@@ -5449,8 +6120,8 @@ const modules = {
       this.saveCurrentFloorState();
       this.floor++;
       this.buildFloor();
-      this.camera.x = this.player.x - this.canvas.width / 2;
-      this.camera.y = this.player.y - this.canvas.height / 2;
+      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
+      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
       this.updateHUD();
       this.saveGame();
     }
@@ -5523,38 +6194,6 @@ const modules = {
         }
       }
       return null;
-    }
-  
-    performCleave(targetX = null, targetY = null) {
-      if (this.isGameOver || this.player.attackCooldown > 0) {
-        return;
-      }
-      this.player.moveTarget = null;
-      this.player.isMoving = false;
-      const angle = (targetX !== null && targetY !== null)
-        ? Math.atan2(targetY - this.player.y, targetX - this.player.x)
-        : this.player.moveAngle;
-      this.player.moveAngle = angle;
-      this.player.facing = Math.cos(angle) >= 0 ? 1 : -1;
-      this.player.slashAngle = angle;
-      this.player.slashTimer = 0.18;
-      this.player.attackCooldown = 0.35;
-  
-      const dmg = 22;
-      for (let i = this.enemies.length - 1; i >= 0; i--) {
-        const e = this.enemies[i];
-        const dx = e.x - this.player.x;
-        const dy = e.y - this.player.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance <= 68) {
-          const enemyAngle = Math.atan2(dy, dx);
-          const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-          if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
-            const hit = computeDamage(this.player, dmg, e);
-            this.damageEnemy(e, i, hit.damage);
-          }
-        }
-      }
     }
   
     castActiveSpell() {
@@ -5704,8 +6343,8 @@ const modules = {
       this.player.moveTarget = null;
       this.player.isMoving = false;
       this.player.mp -= 15;
-      const tx = this.mouse.x + this.camera.x;
-      const ty = this.mouse.y + this.camera.y;
+      const tx = this.mouse.x + this.renderer.camera.x;
+      const ty = this.mouse.y + this.renderer.camera.y;
       const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
       const speed = 420;
       const dmg = 34 + (this.player.level - 1) * 8;
@@ -5986,7 +6625,7 @@ const modules = {
       }
       this.framesSinceMoveInput++;
       const moveTarget = this.mouse.leftDown
-        ? { x: this.mouse.x + this.camera.x, y: this.mouse.y + this.camera.y }
+        ? { x: this.mouse.x + this.renderer.camera.x, y: this.mouse.y + this.renderer.camera.y }
         : null;
       return new PlayerInput({
         moveX,
@@ -6000,23 +6639,10 @@ const modules = {
     }
   
     update(dt) {
-      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() });
       if (this.isGameOver) {
         this.onGameOver(this.player);
       }
-    }
-  
-    getItemIconImage(iconName) {
-      if (!this.iconImages[iconName]) {
-        const img = new Image();
-        try {
-          img.src = require(iconName).default;
-        } catch (e) {
-          img.src = `assets/items/${iconName}`;
-        }
-        this.iconImages[iconName] = img;
-      }
-      return this.iconImages[iconName];
     }
   
     /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
@@ -6095,29 +6721,6 @@ const modules = {
       document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
     }
   
-    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
-      const img = this.sprites.get(spriteName);
-      if (!img) {
-        return;
-      }
-      const ctx = this.ctx;
-      ctx.save();
-      if (filter) {
-        ctx.filter = filter;
-      }
-      ctx.translate(x, y);
-      if (isRotated) {
-        ctx.rotate(angleOrFacing);
-      } else {
-        ctx.scale(angleOrFacing, 1);
-      }
-      if (flash) {
-        ctx.globalAlpha = 0.6;
-      }
-      ctx.drawImage(img, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    }
-  
     /**
      * Casts a single ray using DDA grid traversal on `this.map.tiles`.
      * Returns hit coordinates, distance traveled, and surface normal for bouncing.
@@ -6135,196 +6738,6 @@ const modules = {
      * @param {number} maxY - Bottom edge of the AABB in world pixels.
      * @returns {number|null} Distance along the ray to the hit, or null if missed.
      */
-    intersectRayAxisAlignedBoundingBox(ox, oy, dx, dy, minX, minY, maxX, maxY) {
-      const invDx = Math.abs(dx) < 1e-8 ? 1e30 : 1 / dx;
-      const invDy = Math.abs(dy) < 1e-8 ? 1e30 : 1 / dy;
-      const t1 = (minX - ox) * invDx;
-      const t2 = (maxX - ox) * invDx;
-      const t3 = (minY - oy) * invDy;
-      const t4 = (maxY - oy) * invDy;
-      const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
-      const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
-      if (tmax < 0 || tmin > tmax) {
-        return null;
-      }
-      return tmin >= 0 ? tmin : tmax;
-    }
-  
-    castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
-      let mapCol = Math.floor(startX / TILE_SIZE);
-      let mapRow = Math.floor(startY / TILE_SIZE);
-  
-      const deltaDistX = Math.abs(dx) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dx);
-      const deltaDistY = Math.abs(dy) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dy);
-  
-      let stepX = 0;
-      let sideDistX = 0;
-      if (dx < 0) {
-        stepX = -1;
-        sideDistX = ((startX - mapCol * TILE_SIZE) / TILE_SIZE) * deltaDistX;
-      } else {
-        stepX = 1;
-        sideDistX = (((mapCol + 1) * TILE_SIZE - startX) / TILE_SIZE) * deltaDistX;
-      }
-  
-      let stepY = 0;
-      let sideDistY = 0;
-      if (dy < 0) {
-        stepY = -1;
-        sideDistY = ((startY - mapRow * TILE_SIZE) / TILE_SIZE) * deltaDistY;
-      } else {
-        stepY = 1;
-        sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
-      }
-  
-      let distance = 0;
-      let side = 0;
-      while (distance < maxDist) {
-        if (sideDistX < sideDistY) {
-          distance = sideDistX;
-          sideDistX += deltaDistX;
-          mapCol += stepX;
-          side = 0;
-        } else {
-          distance = sideDistY;
-          sideDistY += deltaDistY;
-          mapRow += stepY;
-          side = 1;
-        }
-        if (distance >= maxDist) {
-          break;
-        }
-        const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
-        const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
-        if (door) {
-          const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
-          const boxX = mapCol * TILE_SIZE + (rotated ? TILE_SIZE - 12 : 0);
-          const boxY = mapRow * TILE_SIZE;
-          const boxW = rotated ? 12 : TILE_SIZE;
-          const boxH = rotated ? TILE_SIZE : 12;
-          const tHit = this.intersectRayAxisAlignedBoundingBox(
-            startX, startY, dx, dy,
-            boxX, boxY, boxX + boxW, boxY + boxH
-          );
-          if (tHit !== null && tHit < maxDist) {
-            return {
-              x: startX + dx * tHit,
-              y: startY + dy * tHit,
-              distance: tHit,
-              nx: 0,
-              ny: 0,
-              hit: true
-            };
-          }
-        } else if (this.map.blocksLight(mapRow, mapCol)) {
-          return {
-            x: startX + dx * distance,
-            y: startY + dy * distance,
-            distance: distance,
-            nx: side === 0 ? -stepX : 0,
-            ny: side === 1 ? -stepY : 0,
-            hit: true
-          };
-        }
-        if (includeAllSolid && this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol]) {
-          const obj = this.map.tiles[mapRow][mapCol].object;
-          if (obj && obj.solid) {
-            const tHit = this.intersectRayAxisAlignedBoundingBox(
-              startX, startY, dx, dy,
-              obj.x - obj.w / 2, obj.y - obj.h / 2,
-              obj.x + obj.w / 2, obj.y + obj.h / 2
-            );
-            if (tHit !== null && tHit < maxDist) {
-              return {
-                x: startX + dx * tHit,
-                y: startY + dy * tHit,
-                distance: tHit,
-                nx: 0,
-                ny: 0,
-                hit: true
-              };
-            }
-          }
-        }
-      }
-  
-      return {
-        x: startX + dx * maxDist,
-        y: startY + dy * maxDist,
-        distance: maxDist,
-        nx: 0,
-        ny: 0,
-        hit: false
-      };
-    }
-  
-    /**
-     * Appends ray angles (+/- 0.0005 rad) aimed at exposed corners of nearby solid wall tiles
-     * so the visibility polygon hugs doorway and wall corners cleanly.
-     *
-     * @param {number} px
-     * @param {number} py
-     * @param {number} maxDist
-     * @param {number[]} angles
-     */
-    collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
-      const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
-      const maxCol = Math.min(this.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
-      const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
-      const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
-      for (let r = minRow; r <= maxRow; r++) {
-        for (let c = minCol; c <= maxCol; c++) {
-          const isBlocker = includeAllSolid
-            ? this.map.isSolidTile(r, c)
-            : this.map.blocksLight(r, c);
-          if (!isBlocker || !this.map.hasNeighborFloor(r, c)) {
-            continue;
-          }
-          const tile = this.map.tiles[r] && this.map.tiles[r][c];
-          const obj = includeAllSolid && tile && tile.object ? tile.object : null;
-          const corners = obj
-            ? [
-              [obj.x - obj.w / 2, obj.y - obj.h / 2],
-              [obj.x + obj.w / 2, obj.y - obj.h / 2],
-              [obj.x - obj.w / 2, obj.y + obj.h / 2],
-              [obj.x + obj.w / 2, obj.y + obj.h / 2]
-            ]
-            : [
-              [c * TILE_SIZE, r * TILE_SIZE],
-              [(c + 1) * TILE_SIZE, r * TILE_SIZE],
-              [c * TILE_SIZE, (r + 1) * TILE_SIZE],
-              [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
-            ];
-          for (let k = 0; k < 4; k++) {
-            const dx = corners[k][0] - px;
-            const dy = corners[k][1] - py;
-            if (dx * dx + dy * dy <= maxDist * maxDist) {
-              const a = Math.atan2(dy, dx);
-              angles.push(a - 0.0005, a + 0.0005);
-            }
-          }
-        }
-      }
-      angles.sort((a, b) => a - b);
-    }
-  
-    /**
-     * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
-     */
-    computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
-      const angles = [];
-      for (let i = 0; i < numRays; i++) {
-        angles.push((i / numRays) * Math.PI * 2 - Math.PI);
-      }
-      this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid);
-      const poly = [];
-      for (let i = 0; i < angles.length; i++) {
-        const a = angles[i];
-        poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid));
-      }
-      return poly;
-    }
-  
     rebakeTorchesNear(x, y, kTiles = 4) {
       const maxDist = kTiles * TILE_SIZE;
       const maxDist2 = maxDist * maxDist;
@@ -6333,7 +6746,7 @@ const modules = {
         const dx = t.x - x;
         const dy = t.y - y;
         if (dx * dx + dy * dy <= maxDist2) {
-          t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+          t.poly = this.renderer.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
         }
       }
     }
@@ -6345,7 +6758,7 @@ const modules = {
       this.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
       for (let i = 0; i < this.map.torches.length; i++) {
         const t = this.map.torches[i];
-        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+        t.poly = this.renderer.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
       }
     }
   
@@ -6353,110 +6766,8 @@ const modules = {
      * Clips ctx to a world-space visibility polygon radially extruded by WALL_EXTRUDE
      * around the viewport center so light boundaries align with 2.5D wall roofs.
      */
-    clipExtrudedPolygon(ctx, poly, scale) {
-      if (!poly || poly.length === 0) {
-        return;
-      }
-      const centerX = this.camera.x + this.canvas.width / 2;
-      const centerY = this.camera.y + this.canvas.height / 2;
-      const extrudeScale = 1 + WALL_EXTRUDE;
-      ctx.beginPath();
-      for (let i = 0; i < poly.length; i++) {
-        const ex = centerX + (poly[i].x - centerX) * extrudeScale;
-        const ey = centerY + (poly[i].y - centerY) * extrudeScale;
-        const sx = (ex - this.camera.x) * scale;
-        const sy = (ey - this.camera.y) * scale;
-        if (i === 0) {
-          ctx.moveTo(sx, sy);
-        } else {
-          ctx.lineTo(sx, sy);
-        }
-      }
-      ctx.closePath();
-      ctx.clip();
-    }
-  
-    carvePlayerLight(lctx, scale, w, h) {
-      const maxDist = 440;
-      const px = this.player.x;
-      const py = this.player.y;
-      const screenPx = (px - this.camera.x) * scale;
-      const screenPy = (py - this.camera.y) * scale;
-  
-      const passes = [
-        { includeAllSolid: false, alpha: 0.65 },
-        { includeAllSolid: true, alpha: 0.35 }
-      ];
-      for (let p = 0; p < passes.length; p++) {
-        const pass = passes[p];
-        const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
-        lctx.save();
-        lctx.globalCompositeOperation = 'destination-out';
-        lctx.filter = 'blur(1.5px)';
-        this.clipExtrudedPolygon(lctx, hits, scale);
-  
-        const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        lctx.fillStyle = grad;
-        lctx.fillRect(0, 0, w, h);
-        lctx.restore();
-      }
-    }
-  
-    extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
-      const centerX = this.camera.x + this.canvas.width / 2;
-      const centerY = this.camera.y + this.canvas.height / 2;
-      return {
-        x: centerX + (x - centerX) * (1 + factor),
-        y: centerY + (y - centerY) * (1 + factor)
-      };
-    }
-  
-    carveTorchLights(lctx, scale, w, h) {
-      const torchRadius = 140 * scale;
-      const warmTorches = [];
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
-        const ep = this.extrudePoint(t.x, t.y);
-        const tx = (ep.x - this.camera.x) * scale;
-        const ty = (ep.y - this.camera.y) * scale;
-        if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
-          continue;
-        }
-        warmTorches.push(t);
-  
-        lctx.save();
-        lctx.globalCompositeOperation = 'destination-out';
-        lctx.filter = 'blur(1.5px)';
-        this.clipExtrudedPolygon(lctx, t.poly, scale);
-        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
-        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        lctx.fillStyle = tGrad;
-        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
-        lctx.restore();
-      }
-      return warmTorches;
-    }
-  
     initMinimap() {
-      if (!this.minimapCanvas) {
-        this.minimapCanvas = document.createElement('canvas');
-        this.minimapCanvas.width = MAP_COLS;
-        this.minimapCanvas.height = MAP_ROWS;
-        this.minimapCtx = this.minimapCanvas.getContext('2d');
-      }
-      this.minimapCtx.clearRect(0, 0, MAP_COLS, MAP_ROWS);
-      for (let r = 0; r < MAP_ROWS; r++) {
-        for (let c = 0; c < MAP_COLS; c++) {
-          const tile = this.map.tiles[r][c];
-          if (tile && tile.explored) {
-            this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
-            this.minimapCtx.fillRect(c, r, 1, 1);
-          }
-        }
-      }
+      this.renderer.initializeMinimap();
       this.lastMinimapTile = { c: -1, r: -1 };
       this.revealMinimap();
     }
@@ -6496,171 +6807,6 @@ const modules = {
       }
     }
   
-    isFullHeightOccluder(row, col, excludeObj = null) {
-      if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
-        return true;
-      }
-      return this.map.objects.some(
-        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
-          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
-      );
-    }
-  
-    renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
-      const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
-      if (obj.kind === 'door' && obj.isOpen) {
-        const leafW = rotated ? TILE_SIZE : 12;
-        const leafH = rotated ? 12 : TILE_SIZE;
-        const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
-        const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
-        const lep = this.extrudePoint(lx, ly, factor);
-        const x1 = lx - leafW / 2;
-        const y1 = ly - leafH / 2;
-        const x2 = lx + leafW / 2;
-        const y2 = ly + leafH / 2;
-        const rw = leafW * (1 + factor);
-        const rh = leafH * (1 + factor);
-        const rx1 = lep.x - rw / 2;
-        const ry1 = lep.y - rh / 2;
-        const rx2 = lep.x + rw / 2;
-        const ry2 = lep.y + rh / 2;
-        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-        const tr = Math.floor(obj.y / TILE_SIZE);
-        const tc = Math.floor(obj.x / TILE_SIZE);
-        const isBookshelf = obj.kind === 'bookshelf';
-  
-        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-          this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
-        }
-        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-          this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
-        }
-        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-          this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
-        }
-        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-          this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
-        }
-        const sprite = this.sprites.get('door_open');
-        if (sprite) {
-          const s = TILE_SIZE * (1 + factor);
-          ctx.save();
-          ctx.translate(ep.x, ep.y);
-          ctx.rotate(obj.angle || 0);
-          ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
-          ctx.restore();
-        }
-        return;
-      }
-  
-      const bw = rotated ? rawH : rawW;
-      const bh = rotated ? rawW : rawH;
-      const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
-      const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
-      const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-      const x1 = baseX - bw / 2;
-      const y1 = baseY - bh / 2;
-      const x2 = baseX + bw / 2;
-      const y2 = baseY + bh / 2;
-  
-      const rw = bw * (1 + factor);
-      const rh = bh * (1 + factor);
-      const rx1 = bep.x - rw / 2;
-      const ry1 = bep.y - rh / 2;
-      const rx2 = bep.x + rw / 2;
-      const ry2 = bep.y + rh / 2;
-  
-      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-      const tr = Math.floor(obj.y / TILE_SIZE);
-      const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
-  
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-        this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const h = Math.max(2, y2 - ry2);
-          const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
-            const skewX = (x1 - rx1) / h;
-            ctx.save();
-            ctx.translate(rx1, ry2);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        } else if (obj.kind === 'bookshelf') {
-          const sideSprite = this.sprites.get('bookshelf_side');
-          const h = Math.max(2, y2 - ry2);
-          const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
-            const skewX = (x1 - rx1) / h;
-            ctx.save();
-            ctx.translate(rx1, ry2);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-        this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const h = Math.max(2, ry1 - y1);
-          const w = x2 - x1;
-          if (sideSprite && w > 0) {
-            const skewX = (rx1 - x1) / h;
-            ctx.save();
-            ctx.translate(x1, y1);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-        this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const w = Math.max(2, rx1 - x1);
-          const h = y2 - y1;
-          if (sideSprite && h > 0) {
-            const skewY = (ry1 - y1) / w;
-            ctx.save();
-            ctx.translate(x1, y1);
-            ctx.transform(1, skewY, 0, 1, 0, 0);
-            ctx.translate(w, 0);
-            ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-        this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const w = Math.max(2, x2 - rx2);
-          const h = ry2 - ry1;
-          if (sideSprite && h > 0) {
-            const skewY = (y1 - ry1) / w;
-            ctx.save();
-            ctx.translate(rx2, ry1);
-            ctx.transform(1, skewY, 0, 1, 0, 0);
-            ctx.translate(w, 0);
-            ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
-            ctx.restore();
-          }
-        }
-      }
-    }
-  
     syncLocalPlayerState(ts) {
       if (!multiplayer.role || !this.player) {
         return;
@@ -6683,35 +6829,6 @@ const modules = {
         hp: p.hp,
         maxHp: p.maxHp
       });
-    }
-  
-    drawHero(ctx, p, isRemote, label) {
-      let heroSprite = 'hero';
-      let sway = 0;
-      if (p.slashTimer > 0) {
-        heroSprite = (p.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
-      } else if (p.isMoving) {
-        heroSprite = (Math.floor(p.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
-        sway = Math.sin(p.walkTimer) * 0.08;
-      }
-      this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
-  
-      if (p.slashTimer > 0) {
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 46, p.slashAngle - 0.7, p.slashAngle + 0.7);
-        ctx.stroke();
-      }
-  
-      if (isRemote && label) {
-        ctx.save();
-        ctx.font = '12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#93c5fd';
-        ctx.fillText(label, p.x, p.y - 26);
-        ctx.restore();
-      }
     }
   
     renderMinimap() {

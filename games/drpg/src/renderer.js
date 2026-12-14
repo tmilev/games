@@ -75,6 +75,14 @@ export class Renderer {
     }
   }
 
+  addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+    const player = this.state.player;
+    if (!player) {
+      return;
+    }
+    this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
+  }
+
   /**
    * Render the current GameState to the canvas.
    */
