@@ -23,6 +23,9 @@ class AssetEditor {
     this.tool = 'pencil';
     this.brushSize = 1;
     this.color = '#f59e0b';
+    this.colorHue = 38;
+    this.colorSat = 0.96;
+    this.colorVal = 0.96;
     this.fileName = 'untitled.png';
     this.isDrawing = false;
     this.undoStack = [];
@@ -38,6 +41,7 @@ class AssetEditor {
     this.lassoDragStart = null;
 
     this.initPalette();
+    this.initColorWheel();
     this.initColorWheel();
     this.bindEvents();
     if (!this.restoreFromLocalStorage()) {
@@ -151,6 +155,142 @@ class AssetEditor {
         colorModeBtn.textContent = showWheel ? 'Palette' : 'Wheel';
       });
     }
+  }
+
+  hsvToHex(h, s, v) {
+    const c = v * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  initColorWheel() {
+    this.wheelCanvas = document.getElementById('colorWheelCanvas');
+    if (!this.wheelCanvas) {
+      return;
+    }
+    this.wheelCtx = this.wheelCanvas.getContext('2d');
+    this.drawColorWheel();
+
+    let pickingWheel = false;
+    const pickFromWheel = (e) => {
+      const rect = this.wheelCanvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const dx = (e.clientX - rect.left) - cx;
+      const dy = (e.clientY - rect.top) - cy;
+      const dist = Math.hypot(dx, dy);
+      const radius = cx;
+      const sat = Math.min(1, dist / radius);
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg < 0) {
+        deg += 360;
+      }
+      this.colorHue = deg;
+      this.colorSat = sat;
+      this.setColor(this.hsvToHex(this.colorHue, this.colorSat, this.colorVal));
+      this.drawColorWheel();
+    };
+
+    this.wheelCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (this.wheelCanvas.setPointerCapture) {
+        this.wheelCanvas.setPointerCapture(e.pointerId);
+      }
+      pickingWheel = true;
+      pickFromWheel(e);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (pickingWheel) {
+        pickFromWheel(e);
+      }
+    });
+    const stopWheel = () => {
+      pickingWheel = false;
+    };
+    window.addEventListener('pointerup', stopWheel);
+    window.addEventListener('pointercancel', stopWheel);
+
+    const brightnessInput = document.getElementById('brightnessInput');
+    const brightnessValue = document.getElementById('brightnessValue');
+    if (brightnessInput && brightnessValue) {
+      brightnessInput.addEventListener('input', () => {
+        const pct = parseInt(brightnessInput.value, 10);
+        this.colorVal = pct / 100;
+        brightnessValue.textContent = `${pct}%`;
+        this.setColor(this.hsvToHex(this.colorHue, this.colorSat, this.colorVal));
+        this.drawColorWheel();
+      });
+    }
+  }
+
+  drawColorWheel() {
+    if (!this.wheelCanvas || !this.wheelCtx) {
+      return;
+    }
+    const w = this.wheelCanvas.width;
+    const h = this.wheelCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = cx;
+    const img = this.wheelCtx.createImageData(w, h);
+    const data = img.data;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.hypot(dx, dy);
+        const idx = (y * w + x) * 4;
+        if (dist > radius) {
+          data[idx + 3] = 0;
+          continue;
+        }
+        let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        if (deg < 0) {
+          deg += 360;
+        }
+        const sat = dist / radius;
+        const v = this.colorVal;
+        const c = v * sat;
+        const xVal = c * (1 - Math.abs(((deg / 60) % 2) - 1));
+        const m = v - c;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        if (deg < 60) { r = c; g = xVal; }
+        else if (deg < 120) { r = xVal; g = c; }
+        else if (deg < 180) { g = c; b = xVal; }
+        else if (deg < 240) { g = xVal; b = c; }
+        else if (deg < 300) { r = xVal; b = c; }
+        else { r = c; b = xVal; }
+        data[idx] = Math.round((r + m) * 255);
+        data[idx + 1] = Math.round((g + m) * 255);
+        data[idx + 2] = Math.round((b + m) * 255);
+        data[idx + 3] = 255;
+      }
+    }
+    this.wheelCtx.putImageData(img, 0, 0);
+
+    // Draw indicator ring
+    const rad = (this.colorHue * Math.PI) / 180;
+    const ix = cx + Math.cos(rad) * this.colorSat * radius;
+    const iy = cy + Math.sin(rad) * this.colorSat * radius;
+    this.wheelCtx.strokeStyle = this.colorVal > 0.5 ? '#0f172a' : '#f8fafc';
+    this.wheelCtx.lineWidth = 2;
+    this.wheelCtx.beginPath();
+    this.wheelCtx.arc(ix, iy, 5, 0, Math.PI * 2);
+    this.wheelCtx.stroke();
   }
 
   setColor(hex) {

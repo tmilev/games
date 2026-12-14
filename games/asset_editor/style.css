@@ -362,3 +362,16 @@ body {
 #editorCanvas {
   touch-action: none;
 }
+
+.color-wheel-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+#colorWheelCanvas {
+  border-radius: 50%;
+  border: 2px solid #334155;
+  cursor: crosshair;
+  touch-action: none;
+}

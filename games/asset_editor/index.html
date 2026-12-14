@@ -59,6 +59,13 @@
         <button id="colorModeBtn" class="btn" style="margin-left:auto;padding:4px 8px;font-size:11px;">Wheel</button>
       </div>
       <canvas id="colorWheel" class="color-wheel" width="140" height="140" hidden></canvas>
+      <div class="color-wheel-wrap">
+        <canvas id="colorWheelCanvas" width="150" height="150"></canvas>
+      </div>
+      <div class="layer-opacity-row">
+        <label for="brightnessInput" class="mono">Brightness: <span id="brightnessValue">100%</span></label>
+        <input type="range" id="brightnessInput" min="0" max="100" value="100">
+      </div>
       <div id="palette" class="palette"></div>
 
       <div class="section-title">Layers</div>
