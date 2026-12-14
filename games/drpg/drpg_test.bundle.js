@@ -655,6 +655,13 @@ const modules = {
   };
   exports.ENEMY_TYPES = ENEMY_TYPES;
   },
+  'render_constants.js': (exports, require) => {
+  /**
+   * DRPG — Render Constants
+   */
+  const WALL_EXTRUDE = 0.09;
+  exports.WALL_EXTRUDE = WALL_EXTRUDE;
+  },
   'pseudo_random_generator.js': (exports, require) => {
   /**
    * DRPG — Pseudorandom Number Generator
@@ -1124,7 +1131,7 @@ const modules = {
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
-  const WALL_EXTRUDE = 0.09;
+  const { WALL_EXTRUDE } = require('render_constants.js');
   
   const MAP_COLORS = {
     floorEven: '#1c2230',
@@ -1885,7 +1892,6 @@ const modules = {
   }
   exports.MAP_COLS = MAP_COLS;
   exports.MAP_ROWS = MAP_ROWS;
-  exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.Tile = Tile;
   exports.DungeonMap = DungeonMap;
@@ -4272,7 +4278,7 @@ const modules = {
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE } = require('map.js');
+  const { WALL_EXTRUDE } = require('render_constants.js');
   const { TILE_SIZE } = require('game_state.js');
   const { ENEMY_TYPES } = require('enemies.js');
   
@@ -4458,7 +4464,7 @@ const modules = {
       ctx.restore();
   
       if (g.floor !== 0) {
-        g.renderTorchlight();
+        this.renderTorchlight();
       }
   
       ctx.save();
@@ -4530,14 +4536,120 @@ const modules = {
       }
       ctx.restore();
   
-      g.renderMinimap();
+      this.renderMinimap();
+    }
+  
+    renderWarmTorchTints(warmTorches) {
+      const g = this.game;
+      for (let i = 0; i < warmTorches.length; i++) {
+        const t = warmTorches[i];
+        const ep = g.extrudePoint(t.x, t.y);
+        const tx = ep.x - g.camera.x;
+        const ty = ep.y - g.camera.y;
+        const r = 140;
+        g.ctx.save();
+        g.clipExtrudedPolygon(g.ctx, t.poly, 1);
+        const wGrad = g.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
+        wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
+        wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
+        wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        g.ctx.fillStyle = wGrad;
+        g.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
+        g.ctx.restore();
+      }
+    }
+  
+    renderTorchlight() {
+      const g = this.game;
+      const lctx = g.lightCtx;
+      const scale = g.lightScale || 0.25;
+      const w = g.lightCanvas.width;
+      const h = g.lightCanvas.height;
+  
+      lctx.globalCompositeOperation = 'source-over';
+      lctx.clearRect(0, 0, w, h);
+      lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+      lctx.fillRect(0, 0, w, h);
+  
+      g.carvePlayerLight(lctx, scale, w, h);
+      const warmTorches = g.carveTorchLights(lctx, scale, w, h);
+  
+      g.ctx.save();
+      g.ctx.imageSmoothingEnabled = true;
+      g.ctx.drawImage(g.lightCanvas, 0, 0, g.canvas.width, g.canvas.height);
+      this.renderWarmTorchTints(warmTorches);
+      g.ctx.restore();
+    }
+  
+    renderMinimap() {
+      const g = this.game;
+      if (!g.player || !g.map) {
+        return;
+      }
+      if (!g.minimapCanvas) {
+        g.initMinimap();
+      }
+      g.revealMinimap();
+  
+      const ctx = g.ctx;
+      const scale = 1.5;
+      const cols = g.map.cols;
+      const rows = g.map.rows;
+      const w = cols * scale;
+      const h = rows * scale;
+      const x = 16;
+      const y = g.canvas.height - h - 16;
+  
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+  
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(g.minimapCanvas, x, y, w, h);
+  
+      // Stairs indicator (if explored)
+      const sc = Math.floor(g.map.stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(g.map.stairsPosition.y / TILE_SIZE);
+      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && g.map.tiles[sr][sc]?.explored) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+      }
+  
+      // Enemy indicators (if explored)
+      ctx.fillStyle = '#ef4444';
+      for (let i = 0; i < g.enemies.length; i++) {
+        const e = g.enemies[i];
+        const ec = Math.floor(e.x / TILE_SIZE);
+        const er = Math.floor(e.y / TILE_SIZE);
+        if (ec >= 0 && ec < cols && er >= 0 && er < rows && g.map.tiles[er][ec]?.explored) {
+          ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
+        }
+      }
+  
+      // Player indicator
+      const px = x + (g.player.x / TILE_SIZE) * scale;
+      const py = y + (g.player.y / TILE_SIZE) * scale;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(px, py, 1, 0, Math.PI * 2);
+      ctx.fill();
+  
+      ctx.restore();
     }
   }
   exports.Renderer = Renderer;
   },
   'game.js': (exports, require) => {
   const { SpriteCache } = require('sprites.js');
-  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } = require('map.js');
+  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { WALL_EXTRUDE } = require('render_constants.js');
   const { TILE_SIZE } = require('room.js');
   const { inventory, MAX_INVENTORY_SIZE } = require('inventory.js');
   const { controlPanel } = require('control_panel.js');
@@ -6323,46 +6435,6 @@ const modules = {
       return warmTorches;
     }
   
-    renderWarmTorchTints(warmTorches) {
-      for (let i = 0; i < warmTorches.length; i++) {
-        const t = warmTorches[i];
-        const ep = this.extrudePoint(t.x, t.y);
-        const tx = ep.x - this.camera.x;
-        const ty = ep.y - this.camera.y;
-        const r = 140;
-        this.ctx.save();
-        this.clipExtrudedPolygon(this.ctx, t.poly, 1);
-        const wGrad = this.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
-        wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
-        wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
-        wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        this.ctx.fillStyle = wGrad;
-        this.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
-        this.ctx.restore();
-      }
-    }
-  
-    renderTorchlight() {
-      const lctx = this.lightCtx;
-      const scale = this.lightScale || 0.25;
-      const w = this.lightCanvas.width;
-      const h = this.lightCanvas.height;
-  
-      lctx.globalCompositeOperation = 'source-over';
-      lctx.clearRect(0, 0, w, h);
-      lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
-      lctx.fillRect(0, 0, w, h);
-  
-      this.carvePlayerLight(lctx, scale, w, h);
-      const warmTorches = this.carveTorchLights(lctx, scale, w, h);
-  
-      this.ctx.save();
-      this.ctx.imageSmoothingEnabled = true;
-      this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
-      this.renderWarmTorchTints(warmTorches);
-      this.ctx.restore();
-    }
-  
     initMinimap() {
       if (!this.minimapCanvas) {
         this.minimapCanvas = document.createElement('canvas');
@@ -6417,66 +6489,6 @@ const modules = {
           }
         }
       }
-    }
-  
-    renderMinimap() {
-      if (!this.player || !this.map) {
-        return;
-      }
-      if (!this.minimapCanvas) {
-        this.initMinimap();
-      }
-      this.revealMinimap();
-  
-      const ctx = this.ctx;
-      const scale = 1.5;
-      const w = MAP_COLS * scale;
-      const h = MAP_ROWS * scale;
-      const x = 16;
-      const y = this.canvas.height - h - 16;
-  
-      ctx.save();
-      ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
-      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
-  
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.minimapCanvas, x, y, w, h);
-  
-      // Stairs indicator (if explored)
-      const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
-      const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
-      if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
-      }
-  
-      // Enemy indicators (if explored)
-      ctx.fillStyle = '#ef4444';
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
-        const ec = Math.floor(e.x / TILE_SIZE);
-        const er = Math.floor(e.y / TILE_SIZE);
-        if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.map.tiles[er][ec]?.explored) {
-          ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
-        }
-      }
-  
-      // Player indicator
-      const px = x + (this.player.x / TILE_SIZE) * scale;
-      const py = y + (this.player.y / TILE_SIZE) * scale;
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.arc(px, py, 1, 0, Math.PI * 2);
-      ctx.fill();
-  
-      ctx.restore();
     }
   
     isFullHeightOccluder(row, col, excludeObj = null) {
@@ -6695,6 +6707,10 @@ const modules = {
         ctx.fillText(label, p.x, p.y - 26);
         ctx.restore();
       }
+    }
+  
+    renderMinimap() {
+      this.renderer.renderMinimap();
     }
   
     render() {

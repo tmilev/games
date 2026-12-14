@@ -35,6 +35,7 @@ SRCS := \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \
 	src/data/enemies.js \
+	src/data/render_constants.js \
 	src/pseudo_random_generator.js \
 	src/sprites.js \
 	src/tile_object.js \

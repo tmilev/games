@@ -1,5 +1,6 @@
 import { SpriteCache } from './sprites.js';
-import { DungeonMap, Tile, MAP_COLS, MAP_ROWS, WALL_EXTRUDE } from './map.js';
+import { DungeonMap, Tile, MAP_COLS, MAP_ROWS } from './map.js';
+import { WALL_EXTRUDE } from './data/render_constants.js';
 import { TILE_SIZE } from './room.js';
 import { inventory, MAX_INVENTORY_SIZE } from './inventory.js';
 import { controlPanel } from './control_panel.js';
@@ -1785,46 +1786,6 @@ class DRPGGame {
     return warmTorches;
   }
 
-  renderWarmTorchTints(warmTorches) {
-    for (let i = 0; i < warmTorches.length; i++) {
-      const t = warmTorches[i];
-      const ep = this.extrudePoint(t.x, t.y);
-      const tx = ep.x - this.camera.x;
-      const ty = ep.y - this.camera.y;
-      const r = 140;
-      this.ctx.save();
-      this.clipExtrudedPolygon(this.ctx, t.poly, 1);
-      const wGrad = this.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
-      wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
-      wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
-      wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-      this.ctx.fillStyle = wGrad;
-      this.ctx.fillRect(tx - r, ty - r, r * 2, r * 2);
-      this.ctx.restore();
-    }
-  }
-
-  renderTorchlight() {
-    const lctx = this.lightCtx;
-    const scale = this.lightScale || 0.25;
-    const w = this.lightCanvas.width;
-    const h = this.lightCanvas.height;
-
-    lctx.globalCompositeOperation = 'source-over';
-    lctx.clearRect(0, 0, w, h);
-    lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
-    lctx.fillRect(0, 0, w, h);
-
-    this.carvePlayerLight(lctx, scale, w, h);
-    const warmTorches = this.carveTorchLights(lctx, scale, w, h);
-
-    this.ctx.save();
-    this.ctx.imageSmoothingEnabled = true;
-    this.ctx.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
-    this.renderWarmTorchTints(warmTorches);
-    this.ctx.restore();
-  }
-
   initMinimap() {
     if (!this.minimapCanvas) {
       this.minimapCanvas = document.createElement('canvas');
@@ -1879,66 +1840,6 @@ class DRPGGame {
         }
       }
     }
-  }
-
-  renderMinimap() {
-    if (!this.player || !this.map) {
-      return;
-    }
-    if (!this.minimapCanvas) {
-      this.initMinimap();
-    }
-    this.revealMinimap();
-
-    const ctx = this.ctx;
-    const scale = 1.5;
-    const w = MAP_COLS * scale;
-    const h = MAP_ROWS * scale;
-    const x = 16;
-    const y = this.canvas.height - h - 16;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
-    ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
-
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(this.minimapCanvas, x, y, w, h);
-
-    // Stairs indicator (if explored)
-    const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
-    const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
-    if (sc >= 0 && sc < MAP_COLS && sr >= 0 && sr < MAP_ROWS && this.map.tiles[sr][sc]?.explored) {
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
-    }
-
-    // Enemy indicators (if explored)
-    ctx.fillStyle = '#ef4444';
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
-      const ec = Math.floor(e.x / TILE_SIZE);
-      const er = Math.floor(e.y / TILE_SIZE);
-      if (ec >= 0 && ec < MAP_COLS && er >= 0 && er < MAP_ROWS && this.map.tiles[er][ec]?.explored) {
-        ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
-      }
-    }
-
-    // Player indicator
-    const px = x + (this.player.x / TILE_SIZE) * scale;
-    const py = y + (this.player.y / TILE_SIZE) * scale;
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(px, py, 1, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
   }
 
   isFullHeightOccluder(row, col, excludeObj = null) {
@@ -2157,6 +2058,10 @@ class DRPGGame {
       ctx.fillText(label, p.x, p.y - 26);
       ctx.restore();
     }
+  }
+
+  renderMinimap() {
+    this.renderer.renderMinimap();
   }
 
   render() {

@@ -8,7 +8,7 @@ import { Room, TILE_SIZE } from './room.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
-export const WALL_EXTRUDE = 0.09;
+import { WALL_EXTRUDE } from './data/render_constants.js';
 
 export const MAP_COLORS = {
   floorEven: '#1c2230',
