@@ -86,8 +86,8 @@ A workflow known to work well in practice is: after each build, immediately relo
 
 ## 4. Automated Browser Tests & Golden Screenshots
 
-`tools/test_runner/bin/test_runner` runs automated browser test suites (such as `make -C games/drpg test`) against a temporary `webserver` instance and `chromedriver_cli`. Chrome must already be running with remote debugging enabled (via `./.agents/scripts/launch_chrome.sh`).
+`tools/test_runner/bin/test_runner` runs automated browser test suites (such as `make -C games/drpg test`) against a temporary `webserver` instance and `chromedriver_cli`. If Chrome is already running with remote debugging on port `9222` (via `./.agents/scripts/launch_chrome.sh`), `test_runner` connects to it and launches and cleans up its own test tab; otherwise, it automatically launches headless Chrome (`--headless=new --window-size=1224,968`) and shuts it down when finished.
 
 - **Golden references:** Stored in `tests/data/reference/<name>.png` (bundled only in `drpg_test.bundle.js`).
-- **Actual output on failure:** Written to `tests/data/actual/<name>.png` (gitignored) whenever `ACTUAL_PNG:<path>:<base64>` is logged.
+- **Actual output on failure:** Written to `tests/data/actual/<name>.png` (gitignored) whenever `ACTUAL_PNG:<path>:<base64>` is logged, along with `tests/data/actual/diff.html` showing side-by-side actual vs. reference images (unless `--auto-update-goldens` is passed).
 - **Auto-updating goldens:** Pass `--auto-update-goldens` to `test_runner` to automatically copy `tests/data/actual/<name>.png` over `tests/data/reference/<name>.png`.

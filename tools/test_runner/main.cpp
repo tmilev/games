@@ -197,7 +197,7 @@ int main(int argc, char** argv) {
     if (chrome.pid == 0) {
       execlp("google-chrome", "google-chrome",
              "--headless=new",
-             "--window-size=1024,768",
+             "--window-size=1224,968",
              "--remote-debugging-port=9222",
              profileArgument.c_str(),
              "--no-first-run",
