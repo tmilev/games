@@ -3761,7 +3761,8 @@ const modules = {
    * DRPG — GameEngine (headless simulation & update loop operating on GameState)
    */
   const { PlayerInput } = require('player_input.js');
-  const { collectLootItem } = require('loot_item.js');
+  const { TILE_SIZE } = require('room.js');
+  const { collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -3776,7 +3777,8 @@ const modules = {
    * @property {function(): void} [updateHUD]
    * @property {function(): void} [renderInventory]
    * @property {function(Object, number): void} [updateOneEnemy]
-   * @property {function(Object, number, number): void} [damageEnemy]
+   * @property {function(number, number, string, string): void} [addFloatingText]
+   * @property {function(number, number): void} [rebakeTorchesNear]
    * @property {function(): void} [castActiveSpell]
    * @property {function(): void} [ascendStairs]
    * @property {function(): void} [descendStairs]
@@ -3889,13 +3891,114 @@ const modules = {
         for (let j = this.state.enemies.length - 1; j >= 0; j--) {
           const enemy = this.state.enemies[j];
           if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-            if (context.damageEnemy) {
-              context.damageEnemy(enemy, j, projectile.damage);
-            }
+            this.damageEnemy(enemy, j, projectile.damage);
             this.state.projectiles.splice(i, 1);
             break;
           }
         }
+      }
+    }
+  
+    /**
+     * @param {Object} enemy
+     * @param {number} index
+     * @param {number} amount
+     */
+    damageEnemy(enemy, index, amount) {
+      enemy.hp -= amount;
+      enemy.hitFlash = 0.14;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      }
+  
+      if (enemy.hp <= 0) {
+        this.state.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+        });
+        this.state.enemies.splice(index, 1);
+        const player = this.context.player || this.state.player;
+        if (player) {
+          player.kills++;
+          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
+            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          }
+        }
+        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+        for (let i = 0; i < drops.length; i++) {
+          this.state.loot.push(drops[i]);
+        }
+        if (this.context.updateHUD) {
+          this.context.updateHUD();
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} r
+     * @param {number} c
+     */
+    holdsReachableDoor(player, r, c) {
+      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+      const obj = tile ? tile.object : null;
+      const hasDoor = Boolean(obj && obj.kind === 'door');
+      if (!hasDoor) {
+        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      const isBlockedByPlayer = r === pr && c === pc;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+      const dx = tx - player.x;
+      const dy = ty - player.y;
+      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+      return {
+        holdsDoor: true,
+        isBlockedByPlayer: isBlockedByPlayer,
+        inReach: inReach,
+        door: obj
+      };
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      let toggled = false;
+      let blockedByPlayer = false;
+      for (let dr = -1; dr <= 1 && !toggled; dr++) {
+        for (let dc = -1; dc <= 1 && !toggled; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (!info.holdsDoor) {
+            continue;
+          }
+          if (info.isBlockedByPlayer) {
+            blockedByPlayer = true;
+            continue;
+          }
+          if (info.inReach) {
+            info.door.isOpen = !info.door.isOpen;
+            info.door.solid = !info.door.isOpen;
+            info.door.blocksLight = !info.door.isOpen;
+            if (this.context.rebakeTorchesNear) {
+              this.context.rebakeTorchesNear(info.door.x, info.door.y);
+            }
+            toggled = true;
+          }
+        }
+      }
+      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
     }
   
@@ -3992,11 +4095,112 @@ const modules = {
           const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
           if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
             const hit = computeDamage(player, dmg, e);
-            if (this.context.damageEnemy) {
-              this.context.damageEnemy(e, i, hit.damage);
-            }
+            this.damageEnemy(e, i, hit.damage);
           }
         }
+      }
+    }
+  
+    /**
+     * @param {Object} enemy
+     * @param {number} index
+     * @param {number} amount
+     */
+    damageEnemy(enemy, index, amount) {
+      enemy.hp -= amount;
+      enemy.hitFlash = 0.14;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      }
+  
+      if (enemy.hp <= 0) {
+        this.state.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+        });
+        this.state.enemies.splice(index, 1);
+        const player = this.context.player || this.state.player;
+        if (player) {
+          player.kills++;
+          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
+            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          }
+        }
+        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+        for (let i = 0; i < drops.length; i++) {
+          this.state.loot.push(drops[i]);
+        }
+        if (this.context.updateHUD) {
+          this.context.updateHUD();
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} r
+     * @param {number} c
+     */
+    holdsReachableDoor(player, r, c) {
+      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+      const obj = tile ? tile.object : null;
+      const hasDoor = Boolean(obj && obj.kind === 'door');
+      if (!hasDoor) {
+        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      const isBlockedByPlayer = r === pr && c === pc;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+      const dx = tx - player.x;
+      const dy = ty - player.y;
+      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+      return {
+        holdsDoor: true,
+        isBlockedByPlayer: isBlockedByPlayer,
+        inReach: inReach,
+        door: obj
+      };
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      let toggled = false;
+      let blockedByPlayer = false;
+      for (let dr = -1; dr <= 1 && !toggled; dr++) {
+        for (let dc = -1; dc <= 1 && !toggled; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (!info.holdsDoor) {
+            continue;
+          }
+          if (info.isBlockedByPlayer) {
+            blockedByPlayer = true;
+            continue;
+          }
+          if (info.inReach) {
+            info.door.isOpen = !info.door.isOpen;
+            info.door.solid = !info.door.isOpen;
+            info.door.blocksLight = !info.door.isOpen;
+            if (this.context.rebakeTorchesNear) {
+              this.context.rebakeTorchesNear(info.door.x, info.door.y);
+            }
+            toggled = true;
+          }
+        }
+      }
+      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
     }
   
@@ -4093,6 +4297,109 @@ const modules = {
       }
     }
   
+    /**
+     * @param {Object} enemy
+     * @param {number} index
+     * @param {number} amount
+     */
+    damageEnemy(enemy, index, amount) {
+      enemy.hp -= amount;
+      enemy.hitFlash = 0.14;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      }
+  
+      if (enemy.hp <= 0) {
+        this.state.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+        });
+        this.state.enemies.splice(index, 1);
+        const player = this.context.player || this.state.player;
+        if (player) {
+          player.kills++;
+          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
+            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          }
+        }
+        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+        for (let i = 0; i < drops.length; i++) {
+          this.state.loot.push(drops[i]);
+        }
+        if (this.context.updateHUD) {
+          this.context.updateHUD();
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} r
+     * @param {number} c
+     */
+    holdsReachableDoor(player, r, c) {
+      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+      const obj = tile ? tile.object : null;
+      const hasDoor = Boolean(obj && obj.kind === 'door');
+      if (!hasDoor) {
+        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      const isBlockedByPlayer = r === pr && c === pc;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+      const dx = tx - player.x;
+      const dy = ty - player.y;
+      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+      return {
+        holdsDoor: true,
+        isBlockedByPlayer: isBlockedByPlayer,
+        inReach: inReach,
+        door: obj
+      };
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      let toggled = false;
+      let blockedByPlayer = false;
+      for (let dr = -1; dr <= 1 && !toggled; dr++) {
+        for (let dc = -1; dc <= 1 && !toggled; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (!info.holdsDoor) {
+            continue;
+          }
+          if (info.isBlockedByPlayer) {
+            blockedByPlayer = true;
+            continue;
+          }
+          if (info.inReach) {
+            info.door.isOpen = !info.door.isOpen;
+            info.door.solid = !info.door.isOpen;
+            info.door.blocksLight = !info.door.isOpen;
+            if (this.context.rebakeTorchesNear) {
+              this.context.rebakeTorchesNear(info.door.x, info.door.y);
+            }
+            toggled = true;
+          }
+        }
+      }
+      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
     updateFloatingTexts(dt, floatingTexts) {
       if (!floatingTexts) {
         return;
@@ -4103,6 +4410,109 @@ const modules = {
         if (floatingTexts[i].life <= 0) {
           floatingTexts.splice(i, 1);
         }
+      }
+    }
+  
+    /**
+     * @param {Object} enemy
+     * @param {number} index
+     * @param {number} amount
+     */
+    damageEnemy(enemy, index, amount) {
+      enemy.hp -= amount;
+      enemy.hitFlash = 0.14;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      }
+  
+      if (enemy.hp <= 0) {
+        this.state.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+        });
+        this.state.enemies.splice(index, 1);
+        const player = this.context.player || this.state.player;
+        if (player) {
+          player.kills++;
+          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
+            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          }
+        }
+        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+        for (let i = 0; i < drops.length; i++) {
+          this.state.loot.push(drops[i]);
+        }
+        if (this.context.updateHUD) {
+          this.context.updateHUD();
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} r
+     * @param {number} c
+     */
+    holdsReachableDoor(player, r, c) {
+      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+      const obj = tile ? tile.object : null;
+      const hasDoor = Boolean(obj && obj.kind === 'door');
+      if (!hasDoor) {
+        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      const isBlockedByPlayer = r === pr && c === pc;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+      const dx = tx - player.x;
+      const dy = ty - player.y;
+      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+      return {
+        holdsDoor: true,
+        isBlockedByPlayer: isBlockedByPlayer,
+        inReach: inReach,
+        door: obj
+      };
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      let toggled = false;
+      let blockedByPlayer = false;
+      for (let dr = -1; dr <= 1 && !toggled; dr++) {
+        for (let dc = -1; dc <= 1 && !toggled; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (!info.holdsDoor) {
+            continue;
+          }
+          if (info.isBlockedByPlayer) {
+            blockedByPlayer = true;
+            continue;
+          }
+          if (info.inReach) {
+            info.door.isOpen = !info.door.isOpen;
+            info.door.solid = !info.door.isOpen;
+            info.door.blocksLight = !info.door.isOpen;
+            if (this.context.rebakeTorchesNear) {
+              this.context.rebakeTorchesNear(info.door.x, info.door.y);
+            }
+            toggled = true;
+          }
+        }
+      }
+      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
     }
   
@@ -4117,6 +4527,109 @@ const modules = {
         if (n.life <= 0) {
           novaEffects.splice(i, 1);
         }
+      }
+    }
+  
+    /**
+     * @param {Object} enemy
+     * @param {number} index
+     * @param {number} amount
+     */
+    damageEnemy(enemy, index, amount) {
+      enemy.hp -= amount;
+      enemy.hitFlash = 0.14;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      }
+  
+      if (enemy.hp <= 0) {
+        this.state.corpses.push({
+          x: enemy.x,
+          y: enemy.y,
+          kind: enemy.kind,
+          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+        });
+        this.state.enemies.splice(index, 1);
+        const player = this.context.player || this.state.player;
+        if (player) {
+          player.kills++;
+          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
+            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          }
+        }
+        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+        for (let i = 0; i < drops.length; i++) {
+          this.state.loot.push(drops[i]);
+        }
+        if (this.context.updateHUD) {
+          this.context.updateHUD();
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} r
+     * @param {number} c
+     */
+    holdsReachableDoor(player, r, c) {
+      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+      const obj = tile ? tile.object : null;
+      const hasDoor = Boolean(obj && obj.kind === 'door');
+      if (!hasDoor) {
+        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      const isBlockedByPlayer = r === pr && c === pc;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+      const dx = tx - player.x;
+      const dy = ty - player.y;
+      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+      return {
+        holdsDoor: true,
+        isBlockedByPlayer: isBlockedByPlayer,
+        inReach: inReach,
+        door: obj
+      };
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      let toggled = false;
+      let blockedByPlayer = false;
+      for (let dr = -1; dr <= 1 && !toggled; dr++) {
+        for (let dc = -1; dc <= 1 && !toggled; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (!info.holdsDoor) {
+            continue;
+          }
+          if (info.isBlockedByPlayer) {
+            blockedByPlayer = true;
+            continue;
+          }
+          if (info.inReach) {
+            info.door.isOpen = !info.door.isOpen;
+            info.door.solid = !info.door.isOpen;
+            info.door.blocksLight = !info.door.isOpen;
+            if (this.context.rebakeTorchesNear) {
+              this.context.rebakeTorchesNear(info.door.x, info.door.y);
+            }
+            toggled = true;
+          }
+        }
+      }
+      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
     }
   }
@@ -5862,56 +6375,11 @@ const modules = {
     }
   
     holdsReachableDoor(r, c) {
-      const tile = this.map.tiles[r] && this.map.tiles[r][c];
-      const obj = tile ? tile.object : null;
-      const hasDoor = Boolean(obj && obj.kind === 'door');
-      if (!hasDoor) {
-        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-      }
-      const pc = Math.floor(this.player.x / TILE_SIZE);
-      const pr = Math.floor(this.player.y / TILE_SIZE);
-      const isBlockedByPlayer = r === pr && c === pc;
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-      const dx = tx - this.player.x;
-      const dy = ty - this.player.y;
-      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-      return {
-        holdsDoor: true,
-        isBlockedByPlayer: isBlockedByPlayer,
-        inReach: inReach,
-        door: obj
-      };
+      return this.engine.holdsReachableDoor(this.player, r, c);
     }
   
     closeNearbyDoors() {
-      const pc = Math.floor(this.player.x / TILE_SIZE);
-      const pr = Math.floor(this.player.y / TILE_SIZE);
-      let toggled = false;
-      let blockedByPlayer = false;
-      for (let dr = -1; dr <= 1 && !toggled; dr++) {
-        for (let dc = -1; dc <= 1 && !toggled; dc++) {
-          const info = this.holdsReachableDoor(pr + dr, pc + dc);
-          if (!info.holdsDoor) {
-            continue;
-          }
-          if (info.isBlockedByPlayer) {
-            blockedByPlayer = true;
-            continue;
-          }
-          if (info.inReach) {
-            info.door.isOpen = !info.door.isOpen;
-            info.door.solid = !info.door.isOpen;
-            info.door.blocksLight = !info.door.isOpen;
-            this.rebakeTorchesNear(info.door.x, info.door.y);
-            toggled = true;
-          }
-        }
-      }
-      if (!toggled && blockedByPlayer) {
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "Doorway's blocked—step aside!", '#fbbf24'));
-      }
+      this.engine.closeNearbyDoors(this.player);
     }
   
     bindHelpTabs() {
@@ -6379,7 +6847,7 @@ const modules = {
         if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
           e.chillTimer = 2.5;
           const hit = computeDamage(this.player, dmg, e);
-          this.damageEnemy(e, i, hit.damage);
+          this.engine.damageEnemy(e, i, hit.damage);
         }
       }
       this.updateHUD();
@@ -6398,31 +6866,6 @@ const modules = {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 20, `+${heal} HP`, '#4ade80'));
       this.updateHUD();
-    }
-  
-    damageEnemy(enemy, index, amount) {
-      enemy.hp -= amount;
-      enemy.hitFlash = 0.14;
-      this.floatingTexts.push(new FloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24'));
-  
-      if (enemy.hp <= 0) {
-        this.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.enemies.splice(index, 1);
-        this.player.kills++;
-        if (this.player.gainXp(enemy.xpValue)) {
-          this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
-        }
-        const drops = rollEnemyLoot(enemy, this.lootRng, this.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.loot.push(drops[i]);
-        }
-        this.updateHUD();
-      }
     }
   
     loop(timestamp) {

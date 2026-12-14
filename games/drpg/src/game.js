@@ -553,57 +553,8 @@ class DRPGGame {
     };
   }
 
-  holdsReachableDoor(r, c) {
-    const tile = this.map.tiles[r] && this.map.tiles[r][c];
-    const obj = tile ? tile.object : null;
-    const hasDoor = Boolean(obj && obj.kind === 'door');
-    if (!hasDoor) {
-      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-    }
-    const pc = Math.floor(this.player.x / TILE_SIZE);
-    const pr = Math.floor(this.player.y / TILE_SIZE);
-    const isBlockedByPlayer = r === pr && c === pc;
-    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-    const dx = tx - this.player.x;
-    const dy = ty - this.player.y;
-    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-    return {
-      holdsDoor: true,
-      isBlockedByPlayer: isBlockedByPlayer,
-      inReach: inReach,
-      door: obj
-    };
-  }
-
   closeNearbyDoors() {
-    const pc = Math.floor(this.player.x / TILE_SIZE);
-    const pr = Math.floor(this.player.y / TILE_SIZE);
-    let toggled = false;
-    let blockedByPlayer = false;
-    for (let dr = -1; dr <= 1 && !toggled; dr++) {
-      for (let dc = -1; dc <= 1 && !toggled; dc++) {
-        const info = this.holdsReachableDoor(pr + dr, pc + dc);
-        if (!info.holdsDoor) {
-          continue;
-        }
-        if (info.isBlockedByPlayer) {
-          blockedByPlayer = true;
-          continue;
-        }
-        if (info.inReach) {
-          info.door.isOpen = !info.door.isOpen;
-          info.door.solid = !info.door.isOpen;
-          info.door.blocksLight = !info.door.isOpen;
-          this.rebakeTorchesNear(info.door.x, info.door.y);
-          toggled = true;
-        }
-      }
-    }
-    if (!toggled && blockedByPlayer) {
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, "Doorway's blocked—step aside!", '#fbbf24'));
-    }
+    this.engine.closeNearbyDoors(this.player);
   }
 
   bindHelpTabs() {
@@ -1071,7 +1022,7 @@ class DRPGGame {
       if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
         e.chillTimer = 2.5;
         const hit = computeDamage(this.player, dmg, e);
-        this.damageEnemy(e, i, hit.damage);
+        this.engine.damageEnemy(e, i, hit.damage);
       }
     }
     this.updateHUD();
@@ -1090,31 +1041,6 @@ class DRPGGame {
     this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 20, `+${heal} HP`, '#4ade80'));
     this.updateHUD();
-  }
-
-  damageEnemy(enemy, index, amount) {
-    enemy.hp -= amount;
-    enemy.hitFlash = 0.14;
-    this.floatingTexts.push(new FloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24'));
-
-    if (enemy.hp <= 0) {
-      this.corpses.push({
-        x: enemy.x,
-        y: enemy.y,
-        kind: enemy.kind,
-        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-      });
-      this.enemies.splice(index, 1);
-      this.player.kills++;
-      if (this.player.gainXp(enemy.xpValue)) {
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 32, 'LEVEL UP!', '#c084fc'));
-      }
-      const drops = rollEnemyLoot(enemy, this.lootRng, this.floor);
-      for (let i = 0; i < drops.length; i++) {
-        this.loot.push(drops[i]);
-      }
-      this.updateHUD();
-    }
   }
 
   loop(timestamp) {

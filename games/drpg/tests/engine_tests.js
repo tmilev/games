@@ -4,6 +4,7 @@
 import { GameState } from '../src/game_state.js';
 import { PlayerInput } from '../src/player_input.js';
 import { GameEngine } from '../src/engine.js';
+import { TILE_SIZE } from '../src/room.js';
 import { Player } from '../src/entities.js';
 import { LootItem } from '../src/loot_item.js';
 import { assert } from './test_utilities.js';
@@ -205,17 +206,40 @@ function testEngineTriggersMeleeAttackOnSpace() {
   const enemy = { x: 120, y: 100, hp: 50 };
   state.enemies = [enemy];
 
-  let damaged = 0;
-  const engine = new GameEngine(state, {
-    player,
-    damageEnemy() {
-      damaged++;
-    }
-  });
+  const engine = new GameEngine(state, { player });
   engine.update(0.05, { p1: new PlayerInput({ attackMelee: true }) });
 
   assert(player.slashTimer > 0, 'performCleave sets slashTimer when attackMelee input is true');
-  assert(damaged === 1, 'performCleave damages nearby enemy when attackMelee input is true');
+  assert(enemy.hp < 50, 'performCleave damages nearby enemy when attackMelee input is true');
+}
+
+function testEngineTogglesNearbyDoor() {
+  const state = new GameState();
+  const player = new Player(80, 100);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  const door = { kind: 'door', x: 100, y: 100, isOpen: false, solid: true, blocksLight: true, angle: 0 };
+  const doorCol = Math.floor(door.x / TILE_SIZE);
+  const doorRow = Math.floor(door.y / TILE_SIZE);
+  map.tiles = [];
+  map.tiles[doorRow] = [];
+  map.tiles[doorRow][doorCol] = { type: 0, explored: true, object: door };
+  state.map = map;
+
+  let rebaked = 0;
+  const engine = new GameEngine(state, {
+    player,
+    rebakeTorchesNear() {
+      rebaked++;
+    }
+  });
+
+  const info = engine.holdsReachableDoor(player, doorRow, doorCol);
+  assert(info.holdsDoor && info.inReach && !info.isBlockedByPlayer, 'holdsReachableDoor detects reachable door');
+
+  engine.closeNearbyDoors(player);
+  assert(door.isOpen && !door.solid && !door.blocksLight, 'closeNearbyDoors opens closed reachable door');
+  assert(rebaked === 1, 'rebakeTorchesNear is called when door toggles');
 }
 
 export function runEngineTests() {
@@ -228,4 +252,5 @@ export function runEngineTests() {
   testEngineSetsIsGameOverOnLethalDamage();
   testEngineCollectsNearbyLoot();
   testEngineTriggersMeleeAttackOnSpace();
+  testEngineTogglesNearbyDoor();
 }
