@@ -2153,7 +2153,7 @@ class DRPGGame {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Loot
     for (let i = 0; i < this.loot.length; i++) {
@@ -2313,7 +2313,7 @@ class DRPGGame {
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+    this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < this.map.objects.length; i++) {

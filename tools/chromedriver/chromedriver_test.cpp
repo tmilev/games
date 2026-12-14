@@ -82,12 +82,23 @@ void testParseCloseTabById() {
   assert(!args.closeCreatedTab);
 }
 
+void testParseRejectsAbsoluteScreenshotPath() {
+  const char* argv1[] = {"chromedriver_cli", "--screenshot", "/tmp/bad.png"};
+  CommandLineArguments args1 = parseCommandLineArguments(3, const_cast<char**>(argv1));
+  assert(args1.showHelp);
+
+  const char* argv2[] = {"chromedriver_cli", "-f", "/tmp/bad.png"};
+  CommandLineArguments args2 = parseCommandLineArguments(3, const_cast<char**>(argv2));
+  assert(args2.showHelp);
+}
+
 void testParseCommandLineArguments() {
   testParseUrlAndConsole();
   testParseNavigateAndFilename();
   testParseUnknownFlag();
   testParseCloseCreatedTab();
   testParseCloseTabById();
+  testParseRejectsAbsoluteScreenshotPath();
 }
 
 }  // namespace

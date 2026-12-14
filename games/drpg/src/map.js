@@ -543,14 +543,21 @@ export class DungeonMap {
     return this.isSolidTile(r, c);
   }
 
-  renderFloorViewport(ctx, camX, camY, viewW, viewH) {
+  renderFloorViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
     const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
 
+    this.renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+
+    const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+    const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
+        if (r === stairsRow && c === stairsCol) {
+          continue;
+        }
         if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
@@ -586,37 +593,40 @@ export class DungeonMap {
       }
     }
 
-    // Draw stairs down if visible in viewport
-    const sx = this.stairsPosition.x - 16;
-    const sy = this.stairsPosition.y - 16;
-    if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(sx, sy, 32, 32);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(sx, sy, 32, 4);
-      ctx.fillRect(sx, sy, 4, 32);
-      for (let step = 0; step < 4; step++) {
-        ctx.fillStyle = step % 2 === 0 ? '#d97706' : '#b45309';
-        ctx.fillRect(sx + 4 + step * 2, sy + 5 + step * 6, 24 - step * 3, 4);
-      }
-    }
-
     if (this.upStairsPosition) {
       const ux = this.upStairsPosition.x - 16;
       const uy = this.upStairsPosition.y - 16;
       if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(ux, uy, 32, 32);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(ux - 4, uy - 8, 4, 40);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(ux + 32, uy - 8, 4, 40);
-        for (let step = 0; step < 4; step++) {
-          const syStep = uy + 4 + step * 7 - (3 - step) * 2;
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(ux + 4, syStep, 24, 5);
+        const upImg = sprites ? sprites.get('stairs_up') : null;
+        if (upImg) {
+          const cx = camX + viewW / 2;
+          const cy = camY + viewH / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(1.06, 1.06);
+          ctx.translate(-cx, -cy);
+          ctx.drawImage(upImg, ux, uy, 32, 32);
+          ctx.restore();
         }
       }
+    }
+  }
+
+  renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    const sx = Math.floor(this.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
+    const sy = Math.floor(this.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
+    if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {
+      return;
+    }
+    const downImg = sprites ? sprites.get('stairs_down') : null;
+    if (downImg) {
+      const bottomLeft = extrudeFn ? extrudeFn(sx, sy + TILE_SIZE, -0.12) : { x: sx, y: sy + TILE_SIZE };
+      const dx = bottomLeft.x - sx;
+      const dy = bottomLeft.y - (sy + TILE_SIZE);
+      ctx.save();
+      ctx.transform(1, 0, dx / TILE_SIZE, (TILE_SIZE + dy) / TILE_SIZE, sx, sy);
+      ctx.drawImage(downImg, 0, 0, TILE_SIZE, TILE_SIZE);
+      ctx.restore();
     }
   }
 
@@ -693,7 +703,7 @@ export class DungeonMap {
     }
   }
 
-  renderWallRoofsViewport(ctx, camX, camY, viewW, viewH) {
+  renderWallRoofsViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -705,8 +715,15 @@ export class DungeonMap {
     const extrude = WALL_EXTRUDE;
     ctx.lineWidth = 0.5;
 
+    this.renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+
+    const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+    const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
+        if (r === stairsRow && c === stairsCol) {
+          continue;
+        }
         if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
           continue;
         }

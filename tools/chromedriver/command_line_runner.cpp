@@ -303,9 +303,21 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
     } else if (arg == "--port" && i + 1 < argc) {
       args.port = std::atoi(argv[++i]);
     } else if (arg == "--screenshot" && i + 1 < argc) {
-      args.screenshotPath = argv[++i];
+      std::string value = argv[++i];
+      if (!value.empty() && value[0] == '/') {
+        std::cerr << "[-] Error: Screenshot filename must not start with '/': " << value << "\n";
+        args.showHelp = true;
+        return args;
+      }
+      args.screenshotPath = value;
     } else if ((arg == "--filename" || arg == "-f" || arg == "--file") && i + 1 < argc) {
-      args.screenshotFilename = argv[++i];
+      std::string value = argv[++i];
+      if (!value.empty() && value[0] == '/') {
+        std::cerr << "[-] Error: Screenshot filename must not start with '/': " << value << "\n";
+        args.showHelp = true;
+        return args;
+      }
+      args.screenshotFilename = value;
     } else if (arg == "--eval" && i + 1 < argc) {
       args.evalExpression = argv[++i];
     } else if (arg == "--await" || arg == "--await-promise" || arg == "--async") {

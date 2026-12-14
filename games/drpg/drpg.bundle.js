@@ -74,6 +74,12 @@ const modules = {
   'house_roof.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAM0lEQVR4nGPc4GLzn4ECwPLkwydK9DMwUaSbgYGB5ca7D5QZ4KIkR5kBo2EwGgYMwyIMAOMSGeG4187nAAAAAElFTkSuQmCC';
   },
+  'stairs_down.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAApElEQVR4nGOU07T+zzCAgGkgLWdgYGBggTFeP7lNV4tFZVRRHQAD3dMW0dTi0qw4FP6AR8GoAxhh2XDQJMLo9FKaWrx0ZjcKf8CjYNQBgy8R2nkE09TiQzvWovAHPApGHYCRBtDjiO4O0DKxp6mF184cROEPeBSMOgAjDaDHEd0dACsiaQXQi/wBj4JRB2CkAXpXywMeAgPuAHgU0Dr74QIDHgIAHiMkX7sFl9gAAAAASUVORK5CYII=';
+  },
+  'stairs_up.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAr0lEQVR4nGM0dgz9zzCAgGkgLWdgYGBggTFev3hGV4tFJaRQHQADd6e9pKnFylniKPwBj4JRB2CkAfQ4orsDrpdeoKmFmt0GKPwBj4JRB2CkAfQ4orsDdvudpqmFrptMUfgDHgWjDsBIA+hxRHcHTNM6R1MLs64ZofAHPApGHYCRBtDjiO4OKBG/TFMLe17qovAHPApGHYCRBtDjiNZgwENgwB0AjwJYX43eYMBDAABNOxovigk+ugAAAABJRU5ErkJggg==';
+  },
   'archer.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
   },
@@ -832,6 +838,9 @@ const modules = {
       this.sprites.hero_walk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, -1));
       this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
       this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
+  
+      this.sprites.stairs_down = this.loadPngSprite(require('stairs_down.png').default);
+      this.sprites.stairs_up = this.loadPngSprite(require('stairs_up.png').default);
   
       this.sprites.potion = this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';
@@ -1659,14 +1668,21 @@ const modules = {
       return this.isSolidTile(r, c);
     }
   
-    renderFloorViewport(ctx, camX, camY, viewW, viewH) {
+    renderFloorViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
       const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
       const maxRow = Math.min(this.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
   
+      this.renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+  
+      const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+      const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
+          if (r === stairsRow && c === stairsCol) {
+            continue;
+          }
           if (this.tiles[r][c] && this.tiles[r][c].type === 0) {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
@@ -1702,37 +1718,40 @@ const modules = {
         }
       }
   
-      // Draw stairs down if visible in viewport
-      const sx = this.stairsPosition.x - 16;
-      const sy = this.stairsPosition.y - 16;
-      if (sx + 32 >= camX && sx <= camX + viewW && sy + 32 >= camY && sy <= camY + viewH) {
-        ctx.fillStyle = '#090d16';
-        ctx.fillRect(sx, sy, 32, 32);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(sx, sy, 32, 4);
-        ctx.fillRect(sx, sy, 4, 32);
-        for (let step = 0; step < 4; step++) {
-          ctx.fillStyle = step % 2 === 0 ? '#d97706' : '#b45309';
-          ctx.fillRect(sx + 4 + step * 2, sy + 5 + step * 6, 24 - step * 3, 4);
-        }
-      }
-  
       if (this.upStairsPosition) {
         const ux = this.upStairsPosition.x - 16;
         const uy = this.upStairsPosition.y - 16;
         if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(ux, uy, 32, 32);
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(ux - 4, uy - 8, 4, 40);
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(ux + 32, uy - 8, 4, 40);
-          for (let step = 0; step < 4; step++) {
-            const syStep = uy + 4 + step * 7 - (3 - step) * 2;
-            ctx.fillStyle = '#fbbf24';
-            ctx.fillRect(ux + 4, syStep, 24, 5);
+          const upImg = sprites ? sprites.get('stairs_up') : null;
+          if (upImg) {
+            const cx = camX + viewW / 2;
+            const cy = camY + viewH / 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1.06, 1.06);
+            ctx.translate(-cx, -cy);
+            ctx.drawImage(upImg, ux, uy, 32, 32);
+            ctx.restore();
           }
         }
+      }
+    }
+  
+    renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+      const sx = Math.floor(this.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
+      const sy = Math.floor(this.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
+      if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {
+        return;
+      }
+      const downImg = sprites ? sprites.get('stairs_down') : null;
+      if (downImg) {
+        const bottomLeft = extrudeFn ? extrudeFn(sx, sy + TILE_SIZE, -0.12) : { x: sx, y: sy + TILE_SIZE };
+        const dx = bottomLeft.x - sx;
+        const dy = bottomLeft.y - (sy + TILE_SIZE);
+        ctx.save();
+        ctx.transform(1, 0, dx / TILE_SIZE, (TILE_SIZE + dy) / TILE_SIZE, sx, sy);
+        ctx.drawImage(downImg, 0, 0, TILE_SIZE, TILE_SIZE);
+        ctx.restore();
       }
     }
   
@@ -1809,7 +1828,7 @@ const modules = {
       }
     }
   
-    renderWallRoofsViewport(ctx, camX, camY, viewW, viewH) {
+    renderWallRoofsViewport(ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(this.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -1821,8 +1840,15 @@ const modules = {
       const extrude = WALL_EXTRUDE;
       ctx.lineWidth = 0.5;
   
+      this.renderStairsDown(ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+  
+      const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
+      const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
+          if (r === stairsRow && c === stairsCol) {
+            continue;
+          }
           if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
             continue;
           }
@@ -6372,7 +6398,7 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      this.map.renderFloorViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Loot
       for (let i = 0; i < this.loot.length; i++) {
@@ -6532,7 +6558,7 @@ const modules = {
   
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height);
+      this.map.renderWallRoofsViewport(ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < this.map.objects.length; i++) {
