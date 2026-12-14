@@ -66,7 +66,14 @@ SRCS := \
 all: drpg.bundle.js
 
 test: drpg_test.bundle.js
-	./tests/run_tests.sh
+	$(MAKE) -C ../../tools/test_runner
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18779/drpg/index.html?test=auto" \
+		--eval "window.runDRPGTests()" \
+		--pass-token "DRPG_TEST_PASS" \
+		--root ".." \
+		--port 18779 \
+		--actual-png "tests/data/actual/final_frame_test_walk_character.png"
 
 $(BUNDLER):
 	$(MAKE) -C ../../tools/bundler

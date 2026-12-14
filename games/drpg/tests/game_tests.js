@@ -77,7 +77,7 @@ async function testWalkCharacter() {
   const refUrl = window.__BUNDLED_ASSETS__?.['tests/data/reference/final_frame_test_walk_character.png'];
   if (!refUrl) {
     console.log('ACTUAL_PNG_BASE64:' + actualDataUrl.slice('data:image/png;base64,'.length));
-    return;
+    assert(false, 'Missing reference PNG: tests/data/reference/final_frame_test_walk_character.png');
   }
 
   const refImg = await new Promise((resolve, reject) => {
