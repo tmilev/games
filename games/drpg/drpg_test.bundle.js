@@ -4072,7 +4072,7 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
   
-      this.renderFloorViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+      this.renderFloorViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
   
       // Loot
       for (let i = 0; i < g.loot.length; i++) {
@@ -4084,7 +4084,7 @@ const modules = {
             ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
           }
         } else {
-          g.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+          this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
         }
       }
   
@@ -4095,7 +4095,7 @@ const modules = {
         const base = cfg?.spriteBase || c.kind;
         const size = (c.kind === 'boss') ? 48 : 34;
         const filter = cfg?.spriteFilter || null;
-        g.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
+        this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)
@@ -4112,12 +4112,12 @@ const modules = {
         }
         const eAngle = e.facingAngle;
         const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
-        g.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
+        this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
       }
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
       for (const [id, p] of g.players.entries()) {
-        g.drawHero(ctx, p, id !== g.localPlayerId, id);
+        this.drawHero(ctx, p, id !== g.localPlayerId, id);
       }
   
       // Frost nova rings
@@ -4191,12 +4191,12 @@ const modules = {
           return;
         }
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
-        const ep = g.extrudePoint(obj.x, obj.y, factor);
-        g.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        const ep = this.extrudePoint(obj.x, obj.y, factor);
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (!obj.isOpen) {
-          g.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
         }
-      }, (wx, wy, factor) => g.extrudePoint(wx, wy, factor));
+      }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
   
       // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
       for (let i = 0; i < g.map.objects.length; i++) {
@@ -4205,10 +4205,10 @@ const modules = {
           obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
           obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
-          const ep = g.extrudePoint(obj.x, obj.y, factor);
-          g.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+          const ep = this.extrudePoint(obj.x, obj.y, factor);
+          this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind !== 'bookshelf') {
-            g.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
+            this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
           }
         }
       }
@@ -4219,8 +4219,8 @@ const modules = {
         const t = g.map.torches[i];
         if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + g.canvas.width + 32 &&
           t.y >= g.camera.y - 32 && t.y <= g.camera.y + g.canvas.height + 32) {
-          const ep = g.extrudePoint(t.x, t.y);
-          g.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
+          const ep = this.extrudePoint(t.x, t.y);
+          this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
         }
       }
   
@@ -4232,7 +4232,7 @@ const modules = {
   
       ctx.save();
       ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-      this.renderRoofsViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+      this.renderRoofsViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < g.map.objects.length; i++) {
@@ -4241,7 +4241,7 @@ const modules = {
           obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
           obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
-          const ep = g.extrudePoint(obj.x, obj.y, factor);
+          const ep = this.extrudePoint(obj.x, obj.y, factor);
           const rw = TILE_SIZE * (1 + factor);
           const rh = TILE_SIZE * (1 + factor);
           ctx.fillStyle = '#1a0d05';
@@ -4253,7 +4253,7 @@ const modules = {
       }
   
       if (g.floor === 0) {
-        this.renderHouseRoofs(g.map, ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => g.extrudePoint(wx, wy, WALL_EXTRUDE));
+        this.renderHouseRoofs(g.map, ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
       }
   
       // Draw enemy health bars and floating combat text on top of everything in the world
@@ -4306,12 +4306,12 @@ const modules = {
       const g = this.game;
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
-        const ep = g.extrudePoint(t.x, t.y);
+        const ep = this.extrudePoint(t.x, t.y);
         const tx = ep.x - g.camera.x;
         const ty = ep.y - g.camera.y;
         const r = 140;
         g.ctx.save();
-        g.clipExtrudedPolygon(g.ctx, t.poly, 1);
+        this.clipExtrudedPolygon(g.ctx, t.poly, 1);
         const wGrad = g.ctx.createRadialGradient(tx, ty, 6, tx, ty, r);
         wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
         wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
@@ -4334,8 +4334,8 @@ const modules = {
       lctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
       lctx.fillRect(0, 0, w, h);
   
-      g.carvePlayerLight(lctx, scale, w, h);
-      const warmTorches = g.carveTorchLights(lctx, scale, w, h);
+      this.carvePlayerLight(lctx, scale, w, h);
+      const warmTorches = this.carveTorchLights(lctx, scale, w, h);
   
       g.ctx.save();
       g.ctx.imageSmoothingEnabled = true;
@@ -4641,6 +4641,316 @@ const modules = {
           ctx.strokeRect(rx, ry, rw, rh);
         }
       }
+    }
+  
+    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
+      const img = this.game.sprites.get(spriteName);
+      if (!img) {
+        return;
+      }
+      const ctx = this.game.ctx;
+      ctx.save();
+      if (filter) {
+        ctx.filter = filter;
+      }
+      ctx.translate(x, y);
+      if (isRotated) {
+        ctx.rotate(angleOrFacing);
+      } else {
+        ctx.scale(angleOrFacing, 1);
+      }
+      if (flash) {
+        ctx.globalAlpha = 0.6;
+      }
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  
+    drawHero(ctx, p, isRemote, label) {
+      let heroSprite = 'hero';
+      let sway = 0;
+      if (p.slashTimer > 0) {
+        heroSprite = (p.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
+      } else if (p.isMoving) {
+        heroSprite = (Math.floor(p.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
+        sway = Math.sin(p.walkTimer) * 0.08;
+      }
+      this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+  
+      if (p.slashTimer > 0) {
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 46, p.slashAngle - 0.7, p.slashAngle + 0.7);
+        ctx.stroke();
+      }
+  
+      if (isRemote && label) {
+        ctx.save();
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText(label, p.x, p.y - 26);
+        ctx.restore();
+      }
+    }
+  
+    renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
+      const g = this.game;
+      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+      const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
+      const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+      if (obj.kind === 'door' && obj.isOpen) {
+        const leafW = rotated ? TILE_SIZE : 12;
+        const leafH = rotated ? 12 : TILE_SIZE;
+        const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
+        const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
+        const lep = this.extrudePoint(lx, ly, factor);
+        const x1 = lx - leafW / 2;
+        const y1 = ly - leafH / 2;
+        const x2 = lx + leafW / 2;
+        const y2 = ly + leafH / 2;
+        const rw = leafW * (1 + factor);
+        const rh = leafH * (1 + factor);
+        const rx1 = lep.x - rw / 2;
+        const ry1 = lep.y - rh / 2;
+        const rx2 = lep.x + rw / 2;
+        const ry2 = lep.y + rh / 2;
+        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+        const tr = Math.floor(obj.y / TILE_SIZE);
+        const tc = Math.floor(obj.x / TILE_SIZE);
+        const isBookshelf = obj.kind === 'bookshelf';
+  
+        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+          this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        }
+        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+          this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        }
+        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+          this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        }
+        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+          this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        }
+        const sprite = g.sprites.get('door_open');
+        if (sprite) {
+          const s = TILE_SIZE * (1 + factor);
+          ctx.save();
+          ctx.translate(ep.x, ep.y);
+          ctx.rotate(obj.angle || 0);
+          ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
+          ctx.restore();
+        }
+        return;
+      }
+  
+      const bw = rotated ? rawH : rawW;
+      const bh = rotated ? rawW : rawH;
+      const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
+      const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
+      const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
+      const x1 = baseX - bw / 2;
+      const y1 = baseY - bh / 2;
+      const x2 = baseX + bw / 2;
+      const y2 = baseY + bh / 2;
+  
+      const rw = bw * (1 + factor);
+      const rh = bh * (1 + factor);
+      const rx1 = bep.x - rw / 2;
+      const ry1 = bep.y - rh / 2;
+      const rx2 = bep.x + rw / 2;
+      const ry2 = bep.y + rh / 2;
+  
+      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
+      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
+      const tr = Math.floor(obj.y / TILE_SIZE);
+      const tc = Math.floor(obj.x / TILE_SIZE);
+      const isBookshelf = obj.kind === 'bookshelf';
+  
+      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        if (obj.kind === 'door') {
+          const sideSprite = g.sprites.get('door_side');
+          const h = Math.max(2, y2 - ry2);
+          const w = rx2 - rx1;
+          if (sideSprite && w > 0) {
+            const skewX = (x1 - rx1) / h;
+            ctx.save();
+            ctx.translate(rx1, ry2);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        } else if (obj.kind === 'bookshelf') {
+          const sideSprite = g.sprites.get('bookshelf_side');
+          const h = Math.max(2, y2 - ry2);
+          const w = rx2 - rx1;
+          if (sideSprite && w > 0) {
+            const skewX = (x1 - rx1) / h;
+            ctx.save();
+            ctx.translate(rx1, ry2);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        if (obj.kind === 'door') {
+          const sideSprite = g.sprites.get('door_side');
+          const h = Math.max(2, ry1 - y1);
+          const w = x2 - x1;
+          if (sideSprite && w > 0) {
+            const skewX = (rx1 - x1) / h;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, 0, skewX, 1, 0, 0);
+            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = g.sprites.get('door_side');
+          const w = Math.max(2, rx1 - x1);
+          const h = y2 - y1;
+          if (sideSprite && h > 0) {
+            const skewY = (ry1 - y1) / w;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
+      }
+      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        if (obj.kind === 'door') {
+          const sideSprite = g.sprites.get('door_side');
+          const w = Math.max(2, x2 - rx2);
+          const h = ry2 - ry1;
+          if (sideSprite && h > 0) {
+            const skewY = (y1 - ry1) / w;
+            ctx.save();
+            ctx.translate(rx2, ry1);
+            ctx.transform(1, skewY, 0, 1, 0, 0);
+            ctx.translate(w, 0);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.restore();
+          }
+        }
+      }
+    }
+  
+    clipExtrudedPolygon(ctx, poly, scale) {
+      if (!poly || poly.length === 0) {
+        return;
+      }
+      const g = this.game;
+      const centerX = g.camera.x + g.canvas.width / 2;
+      const centerY = g.camera.y + g.canvas.height / 2;
+      const extrudeScale = 1 + WALL_EXTRUDE;
+      ctx.beginPath();
+      for (let i = 0; i < poly.length; i++) {
+        const ex = centerX + (poly[i].x - centerX) * extrudeScale;
+        const ey = centerY + (poly[i].y - centerY) * extrudeScale;
+        const sx = (ex - g.camera.x) * scale;
+        const sy = (ey - g.camera.y) * scale;
+        if (i === 0) {
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+      }
+      ctx.closePath();
+      ctx.clip();
+    }
+  
+    carvePlayerLight(lctx, scale, w, h) {
+      const g = this.game;
+      const maxDist = 440;
+      const px = g.player.x;
+      const py = g.player.y;
+      const screenPx = (px - g.camera.x) * scale;
+      const screenPy = (py - g.camera.y) * scale;
+  
+      const passes = [
+        { includeAllSolid: false, alpha: 0.65 },
+        { includeAllSolid: true, alpha: 0.35 }
+      ];
+      for (let p = 0; p < passes.length; p++) {
+        const pass = passes[p];
+        const hits = g.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        this.clipExtrudedPolygon(lctx, hits, scale);
+  
+        const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = grad;
+        lctx.fillRect(0, 0, w, h);
+        lctx.restore();
+      }
+    }
+  
+    extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
+      const g = this.game;
+      const centerX = g.camera.x + g.canvas.width / 2;
+      const centerY = g.camera.y + g.canvas.height / 2;
+      return {
+        x: centerX + (x - centerX) * (1 + factor),
+        y: centerY + (y - centerY) * (1 + factor)
+      };
+    }
+  
+    carveTorchLights(lctx, scale, w, h) {
+      const g = this.game;
+      const torchRadius = 140 * scale;
+      const warmTorches = [];
+      for (let i = 0; i < g.map.torches.length; i++) {
+        const t = g.map.torches[i];
+        const ep = this.extrudePoint(t.x, t.y);
+        const tx = (ep.x - g.camera.x) * scale;
+        const ty = (ep.y - g.camera.y) * scale;
+        if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
+          continue;
+        }
+        warmTorches.push(t);
+  
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        this.clipExtrudedPolygon(lctx, t.poly, scale);
+        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
+        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = tGrad;
+        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
+        lctx.restore();
+      }
+      return warmTorches;
+    }
+  
+    isFullHeightOccluder(row, col, excludeObj = null) {
+      const g = this.game;
+      if (g.map.tiles[row] && g.map.tiles[row][col] && g.map.tiles[row][col].type === 1) {
+        return true;
+      }
+      return g.map.objects.some(
+        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
+      );
     }
   }
   exports.Renderer = Renderer;
@@ -6099,29 +6409,6 @@ const modules = {
       document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
     }
   
-    drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
-      const img = this.sprites.get(spriteName);
-      if (!img) {
-        return;
-      }
-      const ctx = this.ctx;
-      ctx.save();
-      if (filter) {
-        ctx.filter = filter;
-      }
-      ctx.translate(x, y);
-      if (isRotated) {
-        ctx.rotate(angleOrFacing);
-      } else {
-        ctx.scale(angleOrFacing, 1);
-      }
-      if (flash) {
-        ctx.globalAlpha = 0.6;
-      }
-      ctx.drawImage(img, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    }
-  
     /**
      * Casts a single ray using DDA grid traversal on `this.map.tiles`.
      * Returns hit coordinates, distance traveled, and surface normal for bouncing.
@@ -6357,93 +6644,6 @@ const modules = {
      * Clips ctx to a world-space visibility polygon radially extruded by WALL_EXTRUDE
      * around the viewport center so light boundaries align with 2.5D wall roofs.
      */
-    clipExtrudedPolygon(ctx, poly, scale) {
-      if (!poly || poly.length === 0) {
-        return;
-      }
-      const centerX = this.camera.x + this.canvas.width / 2;
-      const centerY = this.camera.y + this.canvas.height / 2;
-      const extrudeScale = 1 + WALL_EXTRUDE;
-      ctx.beginPath();
-      for (let i = 0; i < poly.length; i++) {
-        const ex = centerX + (poly[i].x - centerX) * extrudeScale;
-        const ey = centerY + (poly[i].y - centerY) * extrudeScale;
-        const sx = (ex - this.camera.x) * scale;
-        const sy = (ey - this.camera.y) * scale;
-        if (i === 0) {
-          ctx.moveTo(sx, sy);
-        } else {
-          ctx.lineTo(sx, sy);
-        }
-      }
-      ctx.closePath();
-      ctx.clip();
-    }
-  
-    carvePlayerLight(lctx, scale, w, h) {
-      const maxDist = 440;
-      const px = this.player.x;
-      const py = this.player.y;
-      const screenPx = (px - this.camera.x) * scale;
-      const screenPy = (py - this.camera.y) * scale;
-  
-      const passes = [
-        { includeAllSolid: false, alpha: 0.65 },
-        { includeAllSolid: true, alpha: 0.35 }
-      ];
-      for (let p = 0; p < passes.length; p++) {
-        const pass = passes[p];
-        const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
-        lctx.save();
-        lctx.globalCompositeOperation = 'destination-out';
-        lctx.filter = 'blur(1.5px)';
-        this.clipExtrudedPolygon(lctx, hits, scale);
-  
-        const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        lctx.fillStyle = grad;
-        lctx.fillRect(0, 0, w, h);
-        lctx.restore();
-      }
-    }
-  
-    extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
-      const centerX = this.camera.x + this.canvas.width / 2;
-      const centerY = this.camera.y + this.canvas.height / 2;
-      return {
-        x: centerX + (x - centerX) * (1 + factor),
-        y: centerY + (y - centerY) * (1 + factor)
-      };
-    }
-  
-    carveTorchLights(lctx, scale, w, h) {
-      const torchRadius = 140 * scale;
-      const warmTorches = [];
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
-        const ep = this.extrudePoint(t.x, t.y);
-        const tx = (ep.x - this.camera.x) * scale;
-        const ty = (ep.y - this.camera.y) * scale;
-        if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
-          continue;
-        }
-        warmTorches.push(t);
-  
-        lctx.save();
-        lctx.globalCompositeOperation = 'destination-out';
-        lctx.filter = 'blur(1.5px)';
-        this.clipExtrudedPolygon(lctx, t.poly, scale);
-        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
-        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        lctx.fillStyle = tGrad;
-        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
-        lctx.restore();
-      }
-      return warmTorches;
-    }
-  
     initMinimap() {
       if (!this.minimapCanvas) {
         this.minimapCanvas = document.createElement('canvas');
@@ -6500,171 +6700,6 @@ const modules = {
       }
     }
   
-    isFullHeightOccluder(row, col, excludeObj = null) {
-      if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
-        return true;
-      }
-      return this.map.objects.some(
-        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
-          Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
-      );
-    }
-  
-    renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
-      const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
-      if (obj.kind === 'door' && obj.isOpen) {
-        const leafW = rotated ? TILE_SIZE : 12;
-        const leafH = rotated ? 12 : TILE_SIZE;
-        const lx = obj.x - TILE_SIZE / 2 + leafW / 2;
-        const ly = obj.y - TILE_SIZE / 2 + leafH / 2;
-        const lep = this.extrudePoint(lx, ly, factor);
-        const x1 = lx - leafW / 2;
-        const y1 = ly - leafH / 2;
-        const x2 = lx + leafW / 2;
-        const y2 = ly + leafH / 2;
-        const rw = leafW * (1 + factor);
-        const rh = leafH * (1 + factor);
-        const rx1 = lep.x - rw / 2;
-        const ry1 = lep.y - rh / 2;
-        const rx2 = lep.x + rw / 2;
-        const ry2 = lep.y + rh / 2;
-        const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-        const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-        const tr = Math.floor(obj.y / TILE_SIZE);
-        const tc = Math.floor(obj.x / TILE_SIZE);
-        const isBookshelf = obj.kind === 'bookshelf';
-  
-        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-          this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
-        }
-        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-          this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
-        }
-        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-          this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
-        }
-        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-          this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
-        }
-        const sprite = this.sprites.get('door_open');
-        if (sprite) {
-          const s = TILE_SIZE * (1 + factor);
-          ctx.save();
-          ctx.translate(ep.x, ep.y);
-          ctx.rotate(obj.angle || 0);
-          ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
-          ctx.restore();
-        }
-        return;
-      }
-  
-      const bw = rotated ? rawH : rawW;
-      const bh = rotated ? rawW : rawH;
-      const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
-      const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
-      const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-      const x1 = baseX - bw / 2;
-      const y1 = baseY - bh / 2;
-      const x2 = baseX + bw / 2;
-      const y2 = baseY + bh / 2;
-  
-      const rw = bw * (1 + factor);
-      const rh = bh * (1 + factor);
-      const rx1 = bep.x - rw / 2;
-      const ry1 = bep.y - rh / 2;
-      const rx2 = bep.x + rw / 2;
-      const ry2 = bep.y + rh / 2;
-  
-      const skipClosedDoorY = obj.kind === 'door' && !obj.isOpen && rotated;
-      const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
-      const tr = Math.floor(obj.y / TILE_SIZE);
-      const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
-  
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-        this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const h = Math.max(2, y2 - ry2);
-          const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
-            const skewX = (x1 - rx1) / h;
-            ctx.save();
-            ctx.translate(rx1, ry2);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        } else if (obj.kind === 'bookshelf') {
-          const sideSprite = this.sprites.get('bookshelf_side');
-          const h = Math.max(2, y2 - ry2);
-          const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
-            const skewX = (x1 - rx1) / h;
-            ctx.save();
-            ctx.translate(rx1, ry2);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-        this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const h = Math.max(2, ry1 - y1);
-          const w = x2 - x1;
-          if (sideSprite && w > 0) {
-            const skewX = (rx1 - x1) / h;
-            ctx.save();
-            ctx.translate(x1, y1);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-        this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const w = Math.max(2, rx1 - x1);
-          const h = y2 - y1;
-          if (sideSprite && h > 0) {
-            const skewY = (ry1 - y1) / w;
-            ctx.save();
-            ctx.translate(x1, y1);
-            ctx.transform(1, skewY, 0, 1, 0, 0);
-            ctx.translate(w, 0);
-            ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
-            ctx.restore();
-          }
-        }
-      }
-      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-        this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
-        if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
-          const w = Math.max(2, x2 - rx2);
-          const h = ry2 - ry1;
-          if (sideSprite && h > 0) {
-            const skewY = (y1 - ry1) / w;
-            ctx.save();
-            ctx.translate(rx2, ry1);
-            ctx.transform(1, skewY, 0, 1, 0, 0);
-            ctx.translate(w, 0);
-            ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
-            ctx.restore();
-          }
-        }
-      }
-    }
-  
     syncLocalPlayerState(ts) {
       if (!multiplayer.role || !this.player) {
         return;
@@ -6687,35 +6722,6 @@ const modules = {
         hp: p.hp,
         maxHp: p.maxHp
       });
-    }
-  
-    drawHero(ctx, p, isRemote, label) {
-      let heroSprite = 'hero';
-      let sway = 0;
-      if (p.slashTimer > 0) {
-        heroSprite = (p.slashTimer > 0.09) ? 'hero_atk1' : 'hero_atk2';
-      } else if (p.isMoving) {
-        heroSprite = (Math.floor(p.walkTimer / 2) % 2 === 0) ? 'hero_walk1' : 'hero_walk2';
-        sway = Math.sin(p.walkTimer) * 0.08;
-      }
-      this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
-  
-      if (p.slashTimer > 0) {
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 46, p.slashAngle - 0.7, p.slashAngle + 0.7);
-        ctx.stroke();
-      }
-  
-      if (isRemote && label) {
-        ctx.save();
-        ctx.font = '12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#93c5fd';
-        ctx.fillText(label, p.x, p.y - 26);
-        ctx.restore();
-      }
     }
   
     renderMinimap() {
