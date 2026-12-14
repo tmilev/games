@@ -16,12 +16,11 @@ const STUCK_EPSILON = 0.5;
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
  * @property {Array<Object>} [novaEffects]
- * @property {function(): void} [updateHUD]
+ * @property {function(): void} [updateHeadsUpDisplay]
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
  * @property {function(import('./entities.js').Player): void} [onGameOver]
- * @property {function(): void} [castActiveSpell]
  * @property {function(): void} [ascendStairs]
  * @property {function(): void} [descendStairs]
  */
@@ -41,6 +40,45 @@ export class GameEngine {
   }
 
   /**
+   * @param {string} text
+   * @param {string} color
+   * @param {number} [life]
+   */
+  maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+    if (this.context.addFloatingTextAboveLocalPlayer) {
+      this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+    }
+  }
+
+  maybeUpdateHeadsUpDisplay() {
+    if (this.context.updateHeadsUpDisplay) {
+      this.context.updateHeadsUpDisplay();
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeSetCamera(x, y) {
+    if (this.context.setCamera) {
+      this.context.setCamera(x, y);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {string} text
+   * @param {string} color
+   */
+  maybeAddFloatingText(x, y, text, color) {
+    if (this.context.addFloatingText) {
+      this.context.addFloatingText(x, y, text, color);
+    }
+  }
+
+  /**
    * Advance the game simulation by dt seconds.
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
@@ -57,12 +95,10 @@ export class GameEngine {
     this.updateNovaEffects(dt, context.novaEffects);
     this.checkStairTransitions(player, context);
 
-    if (player && context.setCamera) {
-      context.setCamera(player.x, player.y);
+    if (player) {
+      this.maybeSetCamera(player.x, player.y);
     }
-    if (context.updateHUD) {
-      context.updateHUD();
-    }
+    this.maybeUpdateHeadsUpDisplay();
   }
 
   /**
@@ -193,9 +229,7 @@ export class GameEngine {
       p.hitFlash = 0.16;
       enemy.attackCooldown = 1.0;
       enemy.attackAnimTimer = 0.22;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
-      }
+      this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
       if (p.hp <= 0) {
         p.hp = 0;
         this.state.isGameOver = true;
@@ -220,9 +254,7 @@ export class GameEngine {
     if (context.floatingTexts) {
       context.floatingTexts.push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
     }
-    if (context.updateHUD) {
-      context.updateHUD();
-    }
+    this.maybeUpdateHeadsUpDisplay();
     if (player.hp <= 0) {
       this.state.isGameOver = true;
     }
@@ -264,9 +296,7 @@ export class GameEngine {
   damageEnemy(enemy, index, amount) {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-    }
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
 
     if (enemy.hp <= 0) {
       this.state.corpses.push({
@@ -279,17 +309,15 @@ export class GameEngine {
       const player = this.context.player || this.state.player;
       if (player) {
         player.kills++;
-        if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-          this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
       const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
       for (let i = 0; i < drops.length; i++) {
         this.state.loot.push(drops[i]);
       }
-      if (this.context.updateHUD) {
-        this.context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
 
@@ -354,9 +382,101 @@ export class GameEngine {
         }
       }
     }
-    if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    if (this.context.novaEffects) {
+      this.context.novaEffects.push({
+        x: player.x,
+        y: player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
+    }
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemy(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
   }
 
   /**
@@ -392,8 +512,10 @@ export class GameEngine {
     if (input.attackMelee && p.attackCooldown <= 0) {
       this.performCleave(p);
     }
-    if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
-      context.castActiveSpell();
+    if (input.castSpell && p.attackCooldown <= 0) {
+      const targetX = input.moveTarget ? input.moveTarget.x : p.x + Math.cos(p.moveAngle) * 100;
+      const targetY = input.moveTarget ? input.moveTarget.y : p.y + Math.sin(p.moveAngle) * 100;
+      this.castActiveSpell(p, targetX, targetY);
     }
 
     if (this.state.map && this.state.map.revealAround) {
@@ -410,9 +532,7 @@ export class GameEngine {
         if (collected) {
           this.state.loot.splice(i, 1);
           lootPickedUp = true;
-          if (context.addFloatingTextAboveLocalPlayer) {
-            context.addFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
-          }
+          this.maybeAddFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
         }
       }
     }
@@ -466,9 +586,7 @@ export class GameEngine {
   damageEnemy(enemy, index, amount) {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-    }
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
 
     if (enemy.hp <= 0) {
       this.state.corpses.push({
@@ -481,17 +599,15 @@ export class GameEngine {
       const player = this.context.player || this.state.player;
       if (player) {
         player.kills++;
-        if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-          this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
       const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
       for (let i = 0; i < drops.length; i++) {
         this.state.loot.push(drops[i]);
       }
-      if (this.context.updateHUD) {
-        this.context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
 
@@ -556,9 +672,101 @@ export class GameEngine {
         }
       }
     }
-    if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    if (this.context.novaEffects) {
+      this.context.novaEffects.push({
+        x: player.x,
+        y: player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
+    }
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemy(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
   }
 
   /**
@@ -662,9 +870,7 @@ export class GameEngine {
   damageEnemy(enemy, index, amount) {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-    }
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
 
     if (enemy.hp <= 0) {
       this.state.corpses.push({
@@ -677,17 +883,15 @@ export class GameEngine {
       const player = this.context.player || this.state.player;
       if (player) {
         player.kills++;
-        if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-          this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
       const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
       for (let i = 0; i < drops.length; i++) {
         this.state.loot.push(drops[i]);
       }
-      if (this.context.updateHUD) {
-        this.context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
 
@@ -752,9 +956,101 @@ export class GameEngine {
         }
       }
     }
-    if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    if (this.context.novaEffects) {
+      this.context.novaEffects.push({
+        x: player.x,
+        y: player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
+    }
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemy(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
   }
 
   updateFloatingTexts(dt, floatingTexts) {
@@ -778,9 +1074,7 @@ export class GameEngine {
   damageEnemy(enemy, index, amount) {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-    }
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
 
     if (enemy.hp <= 0) {
       this.state.corpses.push({
@@ -793,17 +1087,15 @@ export class GameEngine {
       const player = this.context.player || this.state.player;
       if (player) {
         player.kills++;
-        if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-          this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
       const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
       for (let i = 0; i < drops.length; i++) {
         this.state.loot.push(drops[i]);
       }
-      if (this.context.updateHUD) {
-        this.context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
 
@@ -868,9 +1160,101 @@ export class GameEngine {
         }
       }
     }
-    if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    if (this.context.novaEffects) {
+      this.context.novaEffects.push({
+        x: player.x,
+        y: player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
+    }
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemy(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
   }
 
   updateNovaEffects(dt, novaEffects) {
@@ -895,9 +1279,7 @@ export class GameEngine {
   damageEnemy(enemy, index, amount) {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-    }
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
 
     if (enemy.hp <= 0) {
       this.state.corpses.push({
@@ -910,17 +1292,15 @@ export class GameEngine {
       const player = this.context.player || this.state.player;
       if (player) {
         player.kills++;
-        if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-          this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
       const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
       for (let i = 0; i < drops.length; i++) {
         this.state.loot.push(drops[i]);
       }
-      if (this.context.updateHUD) {
-        this.context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
 
@@ -985,8 +1365,100 @@ export class GameEngine {
         }
       }
     }
-    if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    if (this.context.novaEffects) {
+      this.context.novaEffects.push({
+        x: player.x,
+        y: player.y,
+        radius: 10,
+        maxRadius: 120,
+        life: 0.35
+      });
+    }
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemy(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
   }
 }

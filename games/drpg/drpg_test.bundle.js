@@ -3775,12 +3775,11 @@ const modules = {
    * @property {function(number, number): void} [setCamera]
    * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
    * @property {Array<Object>} [novaEffects]
-   * @property {function(): void} [updateHUD]
+   * @property {function(): void} [updateHeadsUpDisplay]
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
    * @property {function(import('./entities.js').Player): void} [onGameOver]
-   * @property {function(): void} [castActiveSpell]
    * @property {function(): void} [ascendStairs]
    * @property {function(): void} [descendStairs]
    */
@@ -3800,6 +3799,45 @@ const modules = {
     }
   
     /**
+     * @param {string} text
+     * @param {string} color
+     * @param {number} [life]
+     */
+    maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
+      if (this.context.addFloatingTextAboveLocalPlayer) {
+        this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+      }
+    }
+  
+    maybeUpdateHeadsUpDisplay() {
+      if (this.context.updateHeadsUpDisplay) {
+        this.context.updateHeadsUpDisplay();
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeSetCamera(x, y) {
+      if (this.context.setCamera) {
+        this.context.setCamera(x, y);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {string} text
+     * @param {string} color
+     */
+    maybeAddFloatingText(x, y, text, color) {
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(x, y, text, color);
+      }
+    }
+  
+    /**
      * Advance the game simulation by dt seconds.
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
@@ -3816,12 +3854,10 @@ const modules = {
       this.updateNovaEffects(dt, context.novaEffects);
       this.checkStairTransitions(player, context);
   
-      if (player && context.setCamera) {
-        context.setCamera(player.x, player.y);
+      if (player) {
+        this.maybeSetCamera(player.x, player.y);
       }
-      if (context.updateHUD) {
-        context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
     }
   
     /**
@@ -3952,9 +3988,7 @@ const modules = {
         p.hitFlash = 0.16;
         enemy.attackCooldown = 1.0;
         enemy.attackAnimTimer = 0.22;
-        if (this.context.addFloatingText) {
-          this.context.addFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
-        }
+        this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
         if (p.hp <= 0) {
           p.hp = 0;
           this.state.isGameOver = true;
@@ -3979,9 +4013,7 @@ const modules = {
       if (context.floatingTexts) {
         context.floatingTexts.push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
       }
-      if (context.updateHUD) {
-        context.updateHUD();
-      }
+      this.maybeUpdateHeadsUpDisplay();
       if (player.hp <= 0) {
         this.state.isGameOver = true;
       }
@@ -4023,9 +4055,7 @@ const modules = {
     damageEnemy(enemy, index, amount) {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-      }
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
         this.state.corpses.push({
@@ -4038,17 +4068,15 @@ const modules = {
         const player = this.context.player || this.state.player;
         if (player) {
           player.kills++;
-          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          if (player.gainXp(enemy.xpValue)) {
+            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
         const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
         for (let i = 0; i < drops.length; i++) {
           this.state.loot.push(drops[i]);
         }
-        if (this.context.updateHUD) {
-          this.context.updateHUD();
-        }
+        this.maybeUpdateHeadsUpDisplay();
       }
     }
   
@@ -4113,9 +4141,101 @@ const modules = {
           }
         }
       }
-      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      if (!toggled && blockedByPlayer) {
+        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castActiveSpell(player, targetX, targetY) {
+      if (!player || !player.activeSpell) {
+        return;
+      }
+      if (player.activeSpell === 'fireball') {
+        this.castFireball(player, targetX, targetY);
+      } else if (player.activeSpell === 'frostnova') {
+        this.castFrostNova(player);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castFireball(player, targetX, targetY) {
+      if (this.state.isGameOver || !player || player.mp < 15) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 15;
+      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const speed = 420;
+      const dmg = 34 + (player.level - 1) * 8;
+      this.state.projectiles.push(new Projectile(
+        player.x,
+        player.y,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        dmg,
+        '#f97316'
+      ));
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    castFrostNova(player) {
+      if (this.state.isGameOver || !player || player.mp < 25) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 25;
+      if (this.context.novaEffects) {
+        this.context.novaEffects.push({
+          x: player.x,
+          y: player.y,
+          radius: 10,
+          maxRadius: 120,
+          life: 0.35
+        });
+      }
+      const dmg = 26;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const enemy = this.state.enemies[i];
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+          enemy.chillTimer = 2.5;
+          const hit = computeDamage(player, dmg, enemy);
+          this.damageEnemy(enemy, i, hit.damage);
+        }
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      if (
+        this.state.isGameOver ||
+        !player ||
+        player.potions <= 0 ||
+        player.hp >= player.maxHp
+      ) {
+        return;
+      }
+      player.potions--;
+      const heal = 45;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
     }
   
     /**
@@ -4151,8 +4271,10 @@ const modules = {
       if (input.attackMelee && p.attackCooldown <= 0) {
         this.performCleave(p);
       }
-      if (input.castSpell && p.attackCooldown <= 0 && context.castActiveSpell) {
-        context.castActiveSpell();
+      if (input.castSpell && p.attackCooldown <= 0) {
+        const targetX = input.moveTarget ? input.moveTarget.x : p.x + Math.cos(p.moveAngle) * 100;
+        const targetY = input.moveTarget ? input.moveTarget.y : p.y + Math.sin(p.moveAngle) * 100;
+        this.castActiveSpell(p, targetX, targetY);
       }
   
       if (this.state.map && this.state.map.revealAround) {
@@ -4169,9 +4291,7 @@ const modules = {
           if (collected) {
             this.state.loot.splice(i, 1);
             lootPickedUp = true;
-            if (context.addFloatingTextAboveLocalPlayer) {
-              context.addFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
-            }
+            this.maybeAddFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
           }
         }
       }
@@ -4225,9 +4345,7 @@ const modules = {
     damageEnemy(enemy, index, amount) {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-      }
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
         this.state.corpses.push({
@@ -4240,17 +4358,15 @@ const modules = {
         const player = this.context.player || this.state.player;
         if (player) {
           player.kills++;
-          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          if (player.gainXp(enemy.xpValue)) {
+            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
         const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
         for (let i = 0; i < drops.length; i++) {
           this.state.loot.push(drops[i]);
         }
-        if (this.context.updateHUD) {
-          this.context.updateHUD();
-        }
+        this.maybeUpdateHeadsUpDisplay();
       }
     }
   
@@ -4315,9 +4431,101 @@ const modules = {
           }
         }
       }
-      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      if (!toggled && blockedByPlayer) {
+        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castActiveSpell(player, targetX, targetY) {
+      if (!player || !player.activeSpell) {
+        return;
+      }
+      if (player.activeSpell === 'fireball') {
+        this.castFireball(player, targetX, targetY);
+      } else if (player.activeSpell === 'frostnova') {
+        this.castFrostNova(player);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castFireball(player, targetX, targetY) {
+      if (this.state.isGameOver || !player || player.mp < 15) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 15;
+      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const speed = 420;
+      const dmg = 34 + (player.level - 1) * 8;
+      this.state.projectiles.push(new Projectile(
+        player.x,
+        player.y,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        dmg,
+        '#f97316'
+      ));
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    castFrostNova(player) {
+      if (this.state.isGameOver || !player || player.mp < 25) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 25;
+      if (this.context.novaEffects) {
+        this.context.novaEffects.push({
+          x: player.x,
+          y: player.y,
+          radius: 10,
+          maxRadius: 120,
+          life: 0.35
+        });
+      }
+      const dmg = 26;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const enemy = this.state.enemies[i];
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+          enemy.chillTimer = 2.5;
+          const hit = computeDamage(player, dmg, enemy);
+          this.damageEnemy(enemy, i, hit.damage);
+        }
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      if (
+        this.state.isGameOver ||
+        !player ||
+        player.potions <= 0 ||
+        player.hp >= player.maxHp
+      ) {
+        return;
+      }
+      player.potions--;
+      const heal = 45;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
     }
   
     /**
@@ -4421,9 +4629,7 @@ const modules = {
     damageEnemy(enemy, index, amount) {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-      }
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
         this.state.corpses.push({
@@ -4436,17 +4642,15 @@ const modules = {
         const player = this.context.player || this.state.player;
         if (player) {
           player.kills++;
-          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          if (player.gainXp(enemy.xpValue)) {
+            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
         const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
         for (let i = 0; i < drops.length; i++) {
           this.state.loot.push(drops[i]);
         }
-        if (this.context.updateHUD) {
-          this.context.updateHUD();
-        }
+        this.maybeUpdateHeadsUpDisplay();
       }
     }
   
@@ -4511,9 +4715,101 @@ const modules = {
           }
         }
       }
-      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      if (!toggled && blockedByPlayer) {
+        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castActiveSpell(player, targetX, targetY) {
+      if (!player || !player.activeSpell) {
+        return;
+      }
+      if (player.activeSpell === 'fireball') {
+        this.castFireball(player, targetX, targetY);
+      } else if (player.activeSpell === 'frostnova') {
+        this.castFrostNova(player);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castFireball(player, targetX, targetY) {
+      if (this.state.isGameOver || !player || player.mp < 15) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 15;
+      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const speed = 420;
+      const dmg = 34 + (player.level - 1) * 8;
+      this.state.projectiles.push(new Projectile(
+        player.x,
+        player.y,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        dmg,
+        '#f97316'
+      ));
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    castFrostNova(player) {
+      if (this.state.isGameOver || !player || player.mp < 25) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 25;
+      if (this.context.novaEffects) {
+        this.context.novaEffects.push({
+          x: player.x,
+          y: player.y,
+          radius: 10,
+          maxRadius: 120,
+          life: 0.35
+        });
+      }
+      const dmg = 26;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const enemy = this.state.enemies[i];
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+          enemy.chillTimer = 2.5;
+          const hit = computeDamage(player, dmg, enemy);
+          this.damageEnemy(enemy, i, hit.damage);
+        }
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      if (
+        this.state.isGameOver ||
+        !player ||
+        player.potions <= 0 ||
+        player.hp >= player.maxHp
+      ) {
+        return;
+      }
+      player.potions--;
+      const heal = 45;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
     }
   
     updateFloatingTexts(dt, floatingTexts) {
@@ -4537,9 +4833,7 @@ const modules = {
     damageEnemy(enemy, index, amount) {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-      }
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
         this.state.corpses.push({
@@ -4552,17 +4846,15 @@ const modules = {
         const player = this.context.player || this.state.player;
         if (player) {
           player.kills++;
-          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          if (player.gainXp(enemy.xpValue)) {
+            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
         const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
         for (let i = 0; i < drops.length; i++) {
           this.state.loot.push(drops[i]);
         }
-        if (this.context.updateHUD) {
-          this.context.updateHUD();
-        }
+        this.maybeUpdateHeadsUpDisplay();
       }
     }
   
@@ -4627,9 +4919,101 @@ const modules = {
           }
         }
       }
-      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      if (!toggled && blockedByPlayer) {
+        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castActiveSpell(player, targetX, targetY) {
+      if (!player || !player.activeSpell) {
+        return;
+      }
+      if (player.activeSpell === 'fireball') {
+        this.castFireball(player, targetX, targetY);
+      } else if (player.activeSpell === 'frostnova') {
+        this.castFrostNova(player);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castFireball(player, targetX, targetY) {
+      if (this.state.isGameOver || !player || player.mp < 15) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 15;
+      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const speed = 420;
+      const dmg = 34 + (player.level - 1) * 8;
+      this.state.projectiles.push(new Projectile(
+        player.x,
+        player.y,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        dmg,
+        '#f97316'
+      ));
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    castFrostNova(player) {
+      if (this.state.isGameOver || !player || player.mp < 25) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 25;
+      if (this.context.novaEffects) {
+        this.context.novaEffects.push({
+          x: player.x,
+          y: player.y,
+          radius: 10,
+          maxRadius: 120,
+          life: 0.35
+        });
+      }
+      const dmg = 26;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const enemy = this.state.enemies[i];
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+          enemy.chillTimer = 2.5;
+          const hit = computeDamage(player, dmg, enemy);
+          this.damageEnemy(enemy, i, hit.damage);
+        }
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      if (
+        this.state.isGameOver ||
+        !player ||
+        player.potions <= 0 ||
+        player.hp >= player.maxHp
+      ) {
+        return;
+      }
+      player.potions--;
+      const heal = 45;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
     }
   
     updateNovaEffects(dt, novaEffects) {
@@ -4654,9 +5038,7 @@ const modules = {
     damageEnemy(enemy, index, amount) {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
-      }
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
         this.state.corpses.push({
@@ -4669,17 +5051,15 @@ const modules = {
         const player = this.context.player || this.state.player;
         if (player) {
           player.kills++;
-          if (player.gainXp(enemy.xpValue) && this.context.addFloatingTextAboveLocalPlayer) {
-            this.context.addFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+          if (player.gainXp(enemy.xpValue)) {
+            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
         const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
         for (let i = 0; i < drops.length; i++) {
           this.state.loot.push(drops[i]);
         }
-        if (this.context.updateHUD) {
-          this.context.updateHUD();
-        }
+        this.maybeUpdateHeadsUpDisplay();
       }
     }
   
@@ -4744,9 +5124,101 @@ const modules = {
           }
         }
       }
-      if (!toggled && blockedByPlayer && this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      if (!toggled && blockedByPlayer) {
+        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
       }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castActiveSpell(player, targetX, targetY) {
+      if (!player || !player.activeSpell) {
+        return;
+      }
+      if (player.activeSpell === 'fireball') {
+        this.castFireball(player, targetX, targetY);
+      } else if (player.activeSpell === 'frostnova') {
+        this.castFrostNova(player);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    castFireball(player, targetX, targetY) {
+      if (this.state.isGameOver || !player || player.mp < 15) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 15;
+      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const speed = 420;
+      const dmg = 34 + (player.level - 1) * 8;
+      this.state.projectiles.push(new Projectile(
+        player.x,
+        player.y,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        dmg,
+        '#f97316'
+      ));
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    castFrostNova(player) {
+      if (this.state.isGameOver || !player || player.mp < 25) {
+        return;
+      }
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= 25;
+      if (this.context.novaEffects) {
+        this.context.novaEffects.push({
+          x: player.x,
+          y: player.y,
+          radius: 10,
+          maxRadius: 120,
+          life: 0.35
+        });
+      }
+      const dmg = 26;
+      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+        const enemy = this.state.enemies[i];
+        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+          enemy.chillTimer = 2.5;
+          const hit = computeDamage(player, dmg, enemy);
+          this.damageEnemy(enemy, i, hit.damage);
+        }
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      if (
+        this.state.isGameOver ||
+        !player ||
+        player.potions <= 0 ||
+        player.hp >= player.maxHp
+      ) {
+        return;
+      }
+      player.potions--;
+      const heal = 45;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
     }
   }
   exports.GameEngine = GameEngine;
@@ -6596,7 +7068,7 @@ const modules = {
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     jsonToLootItem(data) {
@@ -6637,7 +7109,7 @@ const modules = {
       this.floorStates.clear();
       this.players.set(this.localPlayerId, new Player(0, 0));
       this.buildFloor();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     teleportToTown() {
@@ -6665,7 +7137,7 @@ const modules = {
           flash.classList.remove('visible');
         }, 2000);
       }
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
       this.saveGame();
     }
   
@@ -6689,7 +7161,7 @@ const modules = {
       }
       this.renderer.camera.x = this.player.x - this.canvas.width / 2;
       this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
       this.saveGame();
     }
   
@@ -6702,7 +7174,7 @@ const modules = {
       this.buildFloor();
       this.renderer.camera.x = this.player.x - this.canvas.width / 2;
       this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
       this.saveGame();
     }
   
@@ -6776,17 +7248,6 @@ const modules = {
       return null;
     }
   
-    castActiveSpell() {
-      if (!this.player.activeSpell) {
-        return;
-      }
-      if (this.player.activeSpell === 'fireball') {
-        this.castFireball();
-      } else if (this.player.activeSpell === 'frostnova') {
-        this.castFrostNova();
-      }
-    }
-  
     cycleActiveSpell() {
       if (this.player.knownSpells.length < 2) {
         return;
@@ -6796,7 +7257,7 @@ const modules = {
       this.player.activeSpell = this.player.knownSpells[nextIdx];
       const label = this.player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Active: ${label}`, '#38bdf8'));
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     toggleInventory(forceState = null) {
@@ -6849,7 +7310,7 @@ const modules = {
       this.player.inventory.push(item);
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
       this.renderInventory();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     dropInventoryItem(index) {
@@ -6870,7 +7331,7 @@ const modules = {
       this.loot.push(lootDrop);
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Dropped ${item.name}`, '#94a3b8'));
       this.renderInventory();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     destroyInventoryItem(index) {
@@ -6881,7 +7342,7 @@ const modules = {
       this.player.inventory.splice(index, 1);
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Destroyed ${item.name}`, '#ef4444'));
       this.renderInventory();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
     }
   
     consumeInventoryItem(index) {
@@ -6898,7 +7359,7 @@ const modules = {
         }
         this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Equipped ${item.name}`, '#a78bfa'));
         this.renderInventory();
-        this.updateHUD();
+        this.updateHeadsUpDisplay();
         return;
       }
       if (this.player.knownSpells.includes(item.spell)) {
@@ -6912,72 +7373,12 @@ const modules = {
       this.player.inventory.splice(index, 1);
       const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Learned ${label}!`, '#38bdf8'));
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
       this.renderInventory();
     }
   
-    castFireball() {
-      if (this.isGameOver || this.player.mp < 15) {
-        return;
-      }
-      this.player.moveTarget = null;
-      this.player.isMoving = false;
-      this.player.mp -= 15;
-      const tx = this.mouse.x + this.renderer.camera.x;
-      const ty = this.mouse.y + this.renderer.camera.y;
-      const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
-      const speed = 420;
-      const dmg = 34 + (this.player.level - 1) * 8;
-      this.projectiles.push(new Projectile(
-        this.player.x,
-        this.player.y,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        dmg,
-        '#f97316'
-      ));
-      this.updateHUD();
-    }
-  
-    castFrostNova() {
-      if (this.isGameOver || this.player.mp < 25) {
-        return;
-      }
-      this.player.moveTarget = null;
-      this.player.isMoving = false;
-      this.player.mp -= 25;
-      this.novaEffects.push({
-        x: this.player.x,
-        y: this.player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-      const dmg = 26;
-      for (let i = this.enemies.length - 1; i >= 0; i--) {
-        const e = this.enemies[i];
-        if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
-          e.chillTimer = 2.5;
-          const hit = computeDamage(this.player, dmg, e);
-          this.engine.damageEnemy(e, i, hit.damage);
-        }
-      }
-      this.updateHUD();
-    }
-  
     drinkPotion() {
-      if (
-        this.isGameOver ||
-        this.player.potions <= 0 ||
-        this.player.hp >= this.player.maxHp
-      ) {
-        return;
-      }
-      this.player.potions--;
-      const heal = 45;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 20, `+${heal} HP`, '#4ade80'));
-      this.updateHUD();
+      this.engine.drinkPotion(this.player);
     }
   
     loop(timestamp) {
@@ -7125,7 +7526,7 @@ const modules = {
       }
     }
   
-    updateHUD() {
+    updateHeadsUpDisplay() {
       const p = this.player;
       statsPanel.update({
         floor: this.floor,
@@ -8642,7 +9043,7 @@ const modules = {
     const engine = new GameEngine(state, {
       player,
       floatingTexts,
-      updateHUD() {
+      updateHeadsUpDisplay() {
         hudUpdated++;
       }
     });
@@ -8651,7 +9052,7 @@ const modules = {
     assert(player.hp === startHp - 15, 'enemy projectile reduces player HP');
     assert(player.hitFlash > 0, 'enemy projectile sets hitFlash on player');
     assert(state.projectiles.length === 0, 'enemy projectile is removed after hit');
-    assert(hudUpdated >= 1, 'updateHUD is called when player takes damage');
+    assert(hudUpdated >= 1, 'updateHeadsUpDisplay is called when player takes damage');
     assert(floatingTexts.length === 1 && floatingTexts[0].text === '-15', 'damage floating text is emitted');
   }
   

@@ -659,7 +659,7 @@ class DRPGGame {
     this.bakeTorchLights();
     this.toggleInventory(Boolean(state.inventoryOpen));
     this.initMinimap();
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   jsonToLootItem(data) {
@@ -700,7 +700,7 @@ class DRPGGame {
     this.floorStates.clear();
     this.players.set(this.localPlayerId, new Player(0, 0));
     this.buildFloor();
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   teleportToTown() {
@@ -728,7 +728,7 @@ class DRPGGame {
         flash.classList.remove('visible');
       }, 2000);
     }
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
     this.saveGame();
   }
 
@@ -752,7 +752,7 @@ class DRPGGame {
     }
     this.renderer.camera.x = this.player.x - this.canvas.width / 2;
     this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
     this.saveGame();
   }
 
@@ -765,7 +765,7 @@ class DRPGGame {
     this.buildFloor();
     this.renderer.camera.x = this.player.x - this.canvas.width / 2;
     this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
     this.saveGame();
   }
 
@@ -839,17 +839,6 @@ class DRPGGame {
     return null;
   }
 
-  castActiveSpell() {
-    if (!this.player.activeSpell) {
-      return;
-    }
-    if (this.player.activeSpell === 'fireball') {
-      this.castFireball();
-    } else if (this.player.activeSpell === 'frostnova') {
-      this.castFrostNova();
-    }
-  }
-
   cycleActiveSpell() {
     if (this.player.knownSpells.length < 2) {
       return;
@@ -859,7 +848,7 @@ class DRPGGame {
     this.player.activeSpell = this.player.knownSpells[nextIdx];
     const label = this.player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Active: ${label}`, '#38bdf8'));
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   toggleInventory(forceState = null) {
@@ -912,7 +901,7 @@ class DRPGGame {
     this.player.inventory.push(item);
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
     this.renderInventory();
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   dropInventoryItem(index) {
@@ -933,7 +922,7 @@ class DRPGGame {
     this.loot.push(lootDrop);
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Dropped ${item.name}`, '#94a3b8'));
     this.renderInventory();
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   destroyInventoryItem(index) {
@@ -944,7 +933,7 @@ class DRPGGame {
     this.player.inventory.splice(index, 1);
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Destroyed ${item.name}`, '#ef4444'));
     this.renderInventory();
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
   }
 
   consumeInventoryItem(index) {
@@ -961,7 +950,7 @@ class DRPGGame {
       }
       this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Equipped ${item.name}`, '#a78bfa'));
       this.renderInventory();
-      this.updateHUD();
+      this.updateHeadsUpDisplay();
       return;
     }
     if (this.player.knownSpells.includes(item.spell)) {
@@ -975,72 +964,12 @@ class DRPGGame {
     this.player.inventory.splice(index, 1);
     const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
     this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Learned ${label}!`, '#38bdf8'));
-    this.updateHUD();
+    this.updateHeadsUpDisplay();
     this.renderInventory();
   }
 
-  castFireball() {
-    if (this.isGameOver || this.player.mp < 15) {
-      return;
-    }
-    this.player.moveTarget = null;
-    this.player.isMoving = false;
-    this.player.mp -= 15;
-    const tx = this.mouse.x + this.renderer.camera.x;
-    const ty = this.mouse.y + this.renderer.camera.y;
-    const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
-    const speed = 420;
-    const dmg = 34 + (this.player.level - 1) * 8;
-    this.projectiles.push(new Projectile(
-      this.player.x,
-      this.player.y,
-      Math.cos(angle) * speed,
-      Math.sin(angle) * speed,
-      dmg,
-      '#f97316'
-    ));
-    this.updateHUD();
-  }
-
-  castFrostNova() {
-    if (this.isGameOver || this.player.mp < 25) {
-      return;
-    }
-    this.player.moveTarget = null;
-    this.player.isMoving = false;
-    this.player.mp -= 25;
-    this.novaEffects.push({
-      x: this.player.x,
-      y: this.player.y,
-      radius: 10,
-      maxRadius: 120,
-      life: 0.35
-    });
-    const dmg = 26;
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      if (Math.hypot(e.x - this.player.x, e.y - this.player.y) <= 120) {
-        e.chillTimer = 2.5;
-        const hit = computeDamage(this.player, dmg, e);
-        this.engine.damageEnemy(e, i, hit.damage);
-      }
-    }
-    this.updateHUD();
-  }
-
   drinkPotion() {
-    if (
-      this.isGameOver ||
-      this.player.potions <= 0 ||
-      this.player.hp >= this.player.maxHp
-    ) {
-      return;
-    }
-    this.player.potions--;
-    const heal = 45;
-    this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
-    this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 20, `+${heal} HP`, '#4ade80'));
-    this.updateHUD();
+    this.engine.drinkPotion(this.player);
   }
 
   loop(timestamp) {
@@ -1188,7 +1117,7 @@ class DRPGGame {
     }
   }
 
-  updateHUD() {
+  updateHeadsUpDisplay() {
     const p = this.player;
     statsPanel.update({
       floor: this.floor,

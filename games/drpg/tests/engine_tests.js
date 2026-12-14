@@ -126,7 +126,7 @@ function testEngineEnemyProjectileDamagesPlayer() {
   const engine = new GameEngine(state, {
     player,
     floatingTexts,
-    updateHUD() {
+    updateHeadsUpDisplay() {
       hudUpdated++;
     }
   });
@@ -135,7 +135,7 @@ function testEngineEnemyProjectileDamagesPlayer() {
   assert(player.hp === startHp - 15, 'enemy projectile reduces player HP');
   assert(player.hitFlash > 0, 'enemy projectile sets hitFlash on player');
   assert(state.projectiles.length === 0, 'enemy projectile is removed after hit');
-  assert(hudUpdated >= 1, 'updateHUD is called when player takes damage');
+  assert(hudUpdated >= 1, 'updateHeadsUpDisplay is called when player takes damage');
   assert(floatingTexts.length === 1 && floatingTexts[0].text === '-15', 'damage floating text is emitted');
 }
 
