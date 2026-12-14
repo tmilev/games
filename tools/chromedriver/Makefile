@@ -42,11 +42,15 @@ $(BIN_DIR)/https_client.o: ../../cpp/https_client.cpp ../../cpp/https_client.h .
 $(BIN_DIR)/http_headers.o: ../../cpp/http_headers.cpp ../../cpp/http_headers.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-test: $(BIN_DIR)/chromedriver_test
+test: $(BIN_DIR)/chromedriver_test $(BIN_DIR)/command_line_runner_test
 	./$(BIN_DIR)/chromedriver_test
+	./$(BIN_DIR)/command_line_runner_test
 
-$(BIN_DIR)/chromedriver_test: $(BIN_DIR) chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o
-	$(CXX) $(CXXFLAGS) -o $@ chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o -lssl -lcrypto
+$(BIN_DIR)/chromedriver_test: $(BIN_DIR) chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o
+	$(CXX) $(CXXFLAGS) -o $@ chromedriver_test.cpp $(BIN_DIR)/chromedriver.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o -lssl -lcrypto
+
+$(BIN_DIR)/command_line_runner_test: $(BIN_DIR) command_line_runner_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o
+	$(CXX) $(CXXFLAGS) -o $@ command_line_runner_test.cpp $(BIN_DIR)/chromedriver.o $(BIN_DIR)/command_line_runner.o $(JSON_OBJS) $(BASE64_OBJS) $(WEBSOCKET_OBJS) $(BIN_DIR)/https_client.o $(BIN_DIR)/http_headers.o -lssl -lcrypto
 
 clean:
 	rm -rf $(BIN_DIR) screenshot.png

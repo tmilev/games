@@ -1879,16 +1879,16 @@ class DRPGGame {
       const isBookshelf = obj.kind === 'bookshelf';
 
       if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-        this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       }
       if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-        this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
       }
       if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-        this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
       }
       if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-        this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       }
       const sprite = this.sprites.get('door_open');
       if (sprite) {
@@ -1926,7 +1926,7 @@ class DRPGGame {
     const isBookshelf = obj.kind === 'bookshelf';
 
     if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-      this.map.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+      this.renderer.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, y2 - ry2);
@@ -1954,7 +1954,7 @@ class DRPGGame {
       }
     }
     if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-      this.map.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+      this.renderer.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, ry1 - y1);
@@ -1970,7 +1970,7 @@ class DRPGGame {
       }
     }
     if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-      this.map.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+      this.renderer.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, rx1 - x1);
@@ -1988,7 +1988,7 @@ class DRPGGame {
       }
     }
     if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-      this.map.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+      this.renderer.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, x2 - rx2);

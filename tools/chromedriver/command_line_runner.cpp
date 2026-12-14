@@ -78,17 +78,62 @@ void executeJavaScriptEvaluation(
   std::cout << "[+] Eval Result: " << result << "\n";
 }
 
-bool captureAndSaveVisualState(cdp::ChromeDriver& driver, const std::string& outputPath) {
-  std::cout << "[+] Capturing screenshot to " << outputPath << "...\n";
-  if (driver.captureScreenshot(outputPath)) {
-    std::cout << "[+] Screenshot saved successfully!\n";
-    return true;
-  }
-  std::cerr << "[-] Failed to capture screenshot\n";
-  return false;
+std::string getTimestampString() {
+  std::time_t now = std::time(nullptr);
+  std::tm tmNow{};
+  localtime_r(&now, &tmNow);
+  std::ostringstream oss;
+  oss << std::setfill('0')
+      << std::setw(4) << (tmNow.tm_year + 1900)
+      << std::setw(2) << (tmNow.tm_mon + 1)
+      << std::setw(2) << tmNow.tm_mday
+      << "-"
+      << std::setw(2) << tmNow.tm_hour
+      << std::setw(2) << tmNow.tm_min
+      << std::setw(2) << tmNow.tm_sec;
+  return oss.str();
 }
 
 }  // namespace
+
+std::string computeTimestampedPath(const std::string& primaryPath) {
+  std::filesystem::path p(primaryPath);
+  std::filesystem::path parentDir = p.parent_path();
+  std::string stem = p.stem().string();
+  std::string ext = p.extension().string();
+  if (ext.empty()) {
+    ext = ".png";
+  }
+
+  std::filesystem::path timestampedDir;
+  if (parentDir.empty()) {
+    timestampedDir = "timestamped";
+  } else {
+    timestampedDir = parentDir / "timestamped";
+  }
+
+  std::string timestampedFilename = stem + "-" + getTimestampString() + ext;
+  return (timestampedDir / timestampedFilename).string();
+}
+
+bool captureAndSaveVisualState(cdp::ChromeDriver& driver, const std::string& outputPath) {
+  std::cout << "[+] Capturing screenshot to " << outputPath << "...\n";
+  if (!driver.captureScreenshot(outputPath)) {
+    std::cerr << "[-] Failed to capture screenshot\n";
+    return false;
+  }
+  std::string timestampedPath = computeTimestampedPath(outputPath);
+  std::error_code ec;
+  std::filesystem::create_directories(std::filesystem::path(timestampedPath).parent_path(), ec);
+  std::filesystem::copy_file(outputPath, timestampedPath, std::filesystem::copy_options::overwrite_existing, ec);
+  if (ec) {
+    std::cerr << "[-] Warning: failed to copy timestamped screenshot to " << timestampedPath << ": " << ec.message() << "\n";
+  } else {
+    std::cout << "[+] Timestamped copy saved to " << timestampedPath << "\n";
+  }
+  std::cout << "[+] Screenshot saved successfully!\n";
+  return true;
+}
 
 CommandLineRunner::CommandLineRunner(const CommandLineArguments& args)
     : args_(args), driver_(args.host, args.port) {}
@@ -270,11 +315,15 @@ int CommandLineRunner::run() {
 namespace {
 
 std::filesystem::path resolveScreenshotsDir(const char* argv0) {
+  std::filesystem::path cwd = std::filesystem::current_path();
+  if (cwd.filename() == "screenshots" && cwd.parent_path().filename() == "tools") {
+    return std::filesystem::path(".");
+  }
   if (std::filesystem::exists("tools/chromedriver")) {
-    return std::filesystem::path("tools/screenshots");
+    return std::filesystem::absolute("tools/screenshots");
   }
   if (std::filesystem::exists("games/tools/chromedriver")) {
-    return std::filesystem::path("games/tools/screenshots");
+    return std::filesystem::absolute("games/tools/screenshots");
   }
   std::error_code ec;
   std::filesystem::path exePath = std::filesystem::weakly_canonical(argv0, ec);

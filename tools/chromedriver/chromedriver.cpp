@@ -1,4 +1,5 @@
 #include "chromedriver.h"
+#include <filesystem>
 #include "https_client.h"
 #include "websocket.h"
 #include "base64.h"
@@ -339,7 +340,7 @@ bool ChromeDriver::captureScreenshot(const std::string& outputPath) {
 
   std::ofstream out(outputPath, std::ios::binary);
   if (!out.is_open()) {
-    std::cerr << "[-] Could not open output file: " << outputPath << "\n";
+    std::cerr << "[-] Could not open output file: " << outputPath << " (which resolves to: " << std::filesystem::absolute(outputPath).string() << ")\n";
     return false;
   }
 

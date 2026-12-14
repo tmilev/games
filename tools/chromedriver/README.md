@@ -33,19 +33,20 @@ chromedriver_cli [OPTIONS]
 | `--drag` | | `<source> <target>` | Drag `<source>` element onto `<target>` element (4.0s visual trail) | N/A |
 | `--eval` | | `<js>` | Evaluate a JavaScript expression on the active page and print result | N/A |
 | `--await` | `--await-promise` | None | Await promise result in `--eval` | `false` |
-| `--filename` | `-f`, `--file` | `<name>` | Capture screenshot into `tools/screenshots/<name>.png` | N/A |
-| `--screenshot` | | `<path>` | Capture screenshot to an explicit file path | N/A |
+| `--filename` | `-f`, `--file` | `<name>` | Capture screenshot into the given filename (do not provide folder). Output is written in `tools/screenshots/`. | N/A |
+| `--screenshot` | | `<path>` | Capture screenshot to an explicit file path (prefer `--filename`) | N/A |
 | `--console` | `--logs`, `--console-logs` | None | Collect and print console logs and exceptions from the active tab | N/A |
 
 ---
 
 ## 3. Screenshot & Snapshot Behavior
 
-When taking a screenshot via `--filename` or `--screenshot`:
-1. The destination folder is created automatically if it does not exist.
-2. The primary image is written as `<path>.png`.
-3. An archived copy is saved into `<parent_folder>/timestamped/<stem>-<YYYYMMDD-HHMMSS>.png`.
-4. A full DOM snapshot is dumped alongside each screenshot: `<stem>.html` and `timestamped/<stem>-<timestamp>.html`.
+When taking a screenshot via `--filename`:
+1. **Pass only the filename + extension** (e.g., `spider_start.png`) — do not include directory paths.
+2. **The output directory is fixed** to `tools/screenshots/` (and created automatically if it does not exist).
+3. The primary image is written as `tools/screenshots/<name>.png`.
+4. An archived copy is saved into `tools/screenshots/timestamped/<stem>-<YYYYMMDD-HHMMSS>.png`.
+5. A full DOM snapshot is dumped alongside each screenshot: `<stem>.html` and `timestamped/<stem>-<timestamp>.html`.
 
 ---
 

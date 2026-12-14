@@ -12,42 +12,6 @@
 #include <string>
 #include <vector>
 
-std::string getTimestampString() {
-  std::time_t now = std::time(nullptr);
-  std::tm tmNow{};
-  localtime_r(&now, &tmNow);
-  std::ostringstream oss;
-  oss << std::setfill('0')
-      << std::setw(4) << (tmNow.tm_year + 1900)
-      << std::setw(2) << (tmNow.tm_mon + 1)
-      << std::setw(2) << tmNow.tm_mday
-      << "-"
-      << std::setw(2) << tmNow.tm_hour
-      << std::setw(2) << tmNow.tm_min
-      << std::setw(2) << tmNow.tm_sec;
-  return oss.str();
-}
-
-std::string computeTimestampedPath(const std::string& primaryPath) {
-  std::filesystem::path p(primaryPath);
-  std::filesystem::path parentDir = p.parent_path();
-  std::string stem = p.stem().string();
-  std::string ext = p.extension().string();
-  if (ext.empty()) {
-    ext = ".png";
-  }
-
-  std::filesystem::path timestampedDir;
-  if (parentDir.empty()) {
-    timestampedDir = "timestamped";
-  } else {
-    timestampedDir = parentDir / "timestamped";
-  }
-
-  std::string timestampedFilename = stem + "-" + getTimestampString() + ext;
-  return (timestampedDir / timestampedFilename).string();
-}
-
 void printUsage(const char* progName) {
   std::vector<std::string> candidatePaths;
   if (progName != nullptr) {

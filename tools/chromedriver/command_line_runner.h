@@ -48,4 +48,6 @@ class CommandLineRunner {
   std::string createdTabId_;
 };
 
+std::string computeTimestampedPath(const std::string& primaryPath);
+
 #endif  // CHROMEDRIVER_CLI_RUNNER_H

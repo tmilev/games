@@ -1,5 +1,5 @@
-import { WALL_EXTRUDE } from './data/render_constants.js';
-import { TILE_SIZE } from './game_state.js';
+import { WALL_EXTRUDE, MAP_COLORS } from './data/render_constants.js';
+import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 
 /**
@@ -29,7 +29,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
 
-    g.map.renderFloorViewport(ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderFloorViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
 
     // Loot
     for (let i = 0; i < g.loot.length; i++) {
@@ -142,7 +142,7 @@ export class Renderer {
       }
     }
 
-    g.map.renderWallSidesViewport(ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
+    this.renderWallSidesViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
       const obj = doorByTile.get(r * g.map.cols + c);
       if (!obj) {
         return;
@@ -189,7 +189,7 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-    g.map.renderRoofsViewport(ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderRoofsViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => g.extrudePoint(wx, wy, factor), g.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < g.map.objects.length; i++) {
@@ -210,7 +210,7 @@ export class Renderer {
     }
 
     if (g.floor === 0) {
-      g.map.renderHouseRoofs(ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => g.extrudePoint(wx, wy, WALL_EXTRUDE));
+      this.renderHouseRoofs(g.map, ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => g.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
@@ -362,5 +362,241 @@ export class Renderer {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  renderHouseRoofs(map, ctx, playerCol, playerRow, extrudeFn = null) {
+    if (!map.isTown || !map.houses || map.houses.length === 0) {
+      return;
+    }
+    for (let i = 0; i < map.houses.length; i++) {
+      const h = map.houses[i];
+      const playerInside = playerCol >= h.x && playerCol < h.x + h.w && playerRow >= h.y && playerRow < h.y + h.h;
+      if (playerInside) {
+        continue;
+      }
+      const overhang = 6;
+      const x0 = h.x * TILE_SIZE - overhang;
+      const y0 = h.y * TILE_SIZE - overhang;
+      const x1 = (h.x + h.w) * TILE_SIZE + overhang;
+      const y1 = (h.y + h.h) * TILE_SIZE + overhang;
+      const p0 = extrudeFn ? extrudeFn(x0, y0) : { x: x0, y: y0 };
+      const p1 = extrudeFn ? extrudeFn(x1, y1) : { x: x1, y: y1 };
+      const tileW = (p1.x - p0.x) / h.w;
+      const tileH = (p1.y - p0.y) / h.h;
+
+      for (let r = 0; r < h.h; r++) {
+        for (let c = 0; c < h.w; c++) {
+          const rx = p0.x + c * tileW;
+          const ry = p0.y + r * tileH;
+          if (map.houseRoofImage && map.houseRoofImage.complete && map.houseRoofImage.naturalWidth > 0) {
+            ctx.drawImage(map.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
+          } else {
+            ctx.fillStyle = ((r + c) % 2 === 0) ? '#94342e' : '#7d2a25';
+            ctx.fillRect(rx, ry, tileW + 0.5, tileH + 0.5);
+          }
+        }
+      }
+    }
+  }
+
+  renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+    const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
+    const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+    const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
+
+    this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+
+    const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
+    const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        if (r === stairsRow && c === stairsCol) {
+          continue;
+        }
+        if (map.tiles[r][c] && map.tiles[r][c].type === 0) {
+          const x = c * TILE_SIZE;
+          const y = r * TILE_SIZE;
+          if (map.isTown) {
+            if (map.grassTileImage && map.grassTileImage.complete && map.grassTileImage.naturalWidth > 0) {
+              ctx.drawImage(map.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+              continue;
+            }
+            ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+          } else {
+            ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+          }
+          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+          // 3D beveled stone flagstone edges
+          ctx.fillStyle = MAP_COLORS.floorBevelLight;
+          ctx.fillRect(x + 1, y + 1, TILE_SIZE - 2, 2);
+          ctx.fillRect(x + 1, y + 1, 2, TILE_SIZE - 2);
+          ctx.fillStyle = MAP_COLORS.floorBevelDark;
+          ctx.fillRect(x + 1, y + TILE_SIZE - 3, TILE_SIZE - 2, 2);
+          ctx.fillRect(x + TILE_SIZE - 3, y + 1, 2, TILE_SIZE - 2);
+
+          // Soft ambient-occlusion shadow where walls meet the floor
+          if (r - 1 >= 0 && map.isSolidTile(r - 1, c)) {
+            ctx.fillStyle = MAP_COLORS.floorShadow;
+            ctx.fillRect(x, y, TILE_SIZE, 8);
+          }
+          if (c - 1 >= 0 && map.isSolidTile(r, c - 1)) {
+            ctx.fillStyle = MAP_COLORS.floorShadow;
+            ctx.fillRect(x, y, 6, TILE_SIZE);
+          }
+        }
+      }
+    }
+  }
+
+  renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+    if (!map.upStairsPosition) {
+      return;
+    }
+    const ux = Math.floor(map.upStairsPosition.x / TILE_SIZE) * TILE_SIZE;
+    const uy = Math.floor(map.upStairsPosition.y / TILE_SIZE) * TILE_SIZE;
+    if (ux + TILE_SIZE < camX || ux > camX + viewW || uy + TILE_SIZE < camY || uy > camY + viewH) {
+      return;
+    }
+    const stepColors = ['#101622', '#1a2230', '#252e3e', '#303b4d', '#3b485c', '#475569'];
+    for (let step = 5; step >= 0; step--) {
+      const factor = (5 - step) * (WALL_EXTRUDE / 5);
+      const syStep = uy + step * 8;
+      const p = extrudeFn ? extrudeFn(ux, syStep, factor) : { x: ux, y: syStep };
+      ctx.fillStyle = stepColors[step];
+      ctx.fillRect(p.x, p.y, TILE_SIZE, 9);
+    }
+  }
+
+  renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+    const sx = Math.floor(map.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
+    const sy = Math.floor(map.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
+    if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {
+      return;
+    }
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
+    const stepColors = ['#475569', '#334155', '#1e293b', '#131b2b', '#0b101b', '#06090f'];
+    for (let step = 5; step >= 0; step--) {
+      const factor = -step * (WALL_EXTRUDE / 5);
+      const syStep = sy + step * 8;
+      const p = extrudeFn ? extrudeFn(sx, syStep, factor) : { x: sx, y: syStep };
+      ctx.fillStyle = stepColors[step];
+      ctx.fillRect(p.x, p.y, TILE_SIZE, 9);
+    }
+  }
+
+  drawQuad(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.lineTo(x4, y4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
+    if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+      return;
+    }
+    const x = c * TILE_SIZE;
+    const y = r * TILE_SIZE;
+    const rx = x + (x - centerX) * extrude;
+    const ry = y + (y - centerY) * extrude;
+    const rw = TILE_SIZE * (1 + extrude);
+    const rh = TILE_SIZE * (1 + extrude);
+
+    if (r + 1 < map.rows && map.tiles[r + 1][c] && map.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
+      this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+    }
+    if (r - 1 >= 0 && map.tiles[r - 1][c] && map.tiles[r - 1][c].type === 0 && y > centerY) {
+      this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+    }
+    if (c - 1 >= 0 && map.tiles[r][c - 1] && map.tiles[r][c - 1].type === 0 && x > centerX) {
+      this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+    }
+    if (c + 1 < map.cols && map.tiles[r][c + 1] && map.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
+      this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
+    }
+  }
+
+  renderWallSidesViewport(map, ctx, camX, camY, viewW, viewH, onTile = null, extrudeFn = null) {
+    const pad = 2;
+    const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
+    const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
+    const minRow = Math.max(0, Math.floor(camY / TILE_SIZE) - pad);
+    const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE) + pad);
+
+    const centerX = camX + viewW / 2;
+    const centerY = camY + viewH / 2;
+    const extrude = WALL_EXTRUDE;
+    ctx.lineWidth = 1;
+    const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
+    const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
+    const upCol = map.upStairsPosition ? Math.floor(map.upStairsPosition.x / TILE_SIZE) : -1;
+    const upRow = map.upStairsPosition ? Math.floor(map.upStairsPosition.y / TILE_SIZE) : -1;
+
+    const renderRow = (r) => {
+      for (let c = minCol; c < camCol; c++) {
+        this.renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude);
+        if (r === upRow && c === upCol) {
+          this.renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn);
+        }
+        if (onTile) {
+          onTile(r, c);
+        }
+      }
+      for (let c = maxCol; c >= camCol; c--) {
+        this.renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude);
+        if (r === upRow && c === upCol) {
+          this.renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn);
+        }
+        if (onTile) {
+          onTile(r, c);
+        }
+      }
+    };
+
+    for (let r = minRow; r < camRow; r++) {
+      renderRow(r);
+    }
+    for (let r = maxRow; r >= camRow; r--) {
+      renderRow(r);
+    }
+  }
+
+  renderRoofsViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    const pad = 2;
+    const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
+    const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
+    const minRow = Math.max(0, Math.floor(camY / TILE_SIZE) - pad);
+    const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE) + pad);
+
+    const centerX = camX + viewW / 2;
+    const centerY = camY + viewH / 2;
+    const extrude = WALL_EXTRUDE;
+    ctx.lineWidth = 0.5;
+
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+          continue;
+        }
+        const x = c * TILE_SIZE;
+        const y = r * TILE_SIZE;
+        const rx = x + (x - centerX) * extrude;
+        const ry = y + (y - centerY) * extrude;
+        const rw = TILE_SIZE * (1 + extrude);
+        const rh = TILE_SIZE * (1 + extrude);
+
+        ctx.fillStyle = MAP_COLORS.wallTop;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = MAP_COLORS.wallTopBorder;
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+    }
   }
 }
