@@ -75,6 +75,7 @@ drpg.bundle.js: $(BUNDLER) $(SRCS)
 	$(BUNDLER) drpg.bundle.js $(SRCS)
 
 TEST_SRCS := \
+	$(wildcard tests/data/reference/*.png) \
 	tests/test_utilities.js \
 	tests/asset_tests.js \
 	tests/game_tests.js \

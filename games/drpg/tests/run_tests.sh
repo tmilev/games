@@ -24,4 +24,10 @@ fi
 cd "${REPO_DIR}/tools/screenshots"
 OUTPUT=$(../chromedriver/bin/chromedriver_cli --new-tab "${TEST_URL}" --close-tab ${EXTRA_FLAGS} --console --async --eval "window.runDRPGTests()")
 echo "${OUTPUT}"
-echo "${OUTPUT}" | grep -q "DRPG_TEST_PASS"
+ACTUAL_B64=$(echo "${OUTPUT}" | sed -n 's/.*ACTUAL_PNG_BASE64:\([A-Za-z0-9+/=]*\).*/\1/p' | head -n 1)
+if [[ -n "${ACTUAL_B64}" ]]; then
+  mkdir -p "${DRPG_DIR}/tests/data/actual"
+  echo "${ACTUAL_B64}" | base64 -d > "${DRPG_DIR}/tests/data/actual/final_frame_test_walk_character.png"
+  echo "[+] Wrote actual frame to tests/data/actual/final_frame_test_walk_character.png"
+fi
+grep -q "DRPG_TEST_PASS" <<< "${OUTPUT}"

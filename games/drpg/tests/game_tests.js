@@ -70,6 +70,47 @@ async function testWalkCharacter() {
   assert(g.player.x > startX, `Expected player.x (${g.player.x}) to increase from ${startX}`);
   g.closeNearbyDoors();
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
+
+  g.lastTime = 0;
+  g.render();
+  const actualDataUrl = g.canvas.toDataURL('image/png');
+  const refUrl = window.__BUNDLED_ASSETS__?.['tests/data/reference/final_frame_test_walk_character.png'];
+  if (!refUrl) {
+    console.log('ACTUAL_PNG_BASE64:' + actualDataUrl.slice('data:image/png;base64,'.length));
+    return;
+  }
+
+  const refImg = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = refUrl;
+  });
+  const w = g.canvas.width;
+  const h = g.canvas.height;
+  const refCanvas = document.createElement('canvas');
+  refCanvas.width = w;
+  refCanvas.height = h;
+  const refCtx = refCanvas.getContext('2d');
+  refCtx.drawImage(refImg, 0, 0, w, h);
+  const actualData = g.ctx.getImageData(0, 0, w, h).data;
+  const refData = refCtx.getImageData(0, 0, w, h).data;
+  const tol = 2;
+  let diffPixels = 0;
+  for (let i = 0; i < actualData.length; i += 4) {
+    if (
+      Math.abs(actualData[i] - refData[i]) > tol ||
+      Math.abs(actualData[i + 1] - refData[i + 1]) > tol ||
+      Math.abs(actualData[i + 2] - refData[i + 2]) > tol ||
+      Math.abs(actualData[i + 3] - refData[i + 3]) > tol
+    ) {
+      diffPixels++;
+    }
+  }
+  if (diffPixels > 0) {
+    console.log('ACTUAL_PNG_BASE64:' + actualDataUrl.slice('data:image/png;base64,'.length));
+  }
+  assert(diffPixels === 0, `Expected canvas to match reference PNG, but ${diffPixels} pixels differed`);
 }
 
 function testMinimapInitialized() {

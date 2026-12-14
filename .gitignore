@@ -15,6 +15,7 @@ tools/json/bin/
 
 # Screenshots output directory
 tools/screenshots/
+games/drpg/tests/data/actual/
 
 # C++ build artifacts
 **/bin/
