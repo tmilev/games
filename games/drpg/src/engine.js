@@ -86,8 +86,8 @@ export class GameEngine {
     if (context.updateHUD) {
       context.updateHUD();
     }
-    if (player.hp <= 0 && context) {
-      context.isGameOver = true;
+    if (player.hp <= 0) {
+      this.state.isGameOver = true;
     }
   }
 

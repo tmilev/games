@@ -1297,11 +1297,15 @@ class DRPGGame {
       this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
       if (p.hp <= 0) {
         p.hp = 0;
-        this.isGameOver = true;
-        document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${p.level} • Kills: ${p.kills}`;
-        document.getElementById('gameOverOverlay').classList.remove('hidden');
+        this.onGameOver(p);
       }
     }
+  }
+
+  onGameOver(player) {
+    this.isGameOver = true;
+    document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${player.level} • Kills: ${player.kills}`;
+    document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
 
   updateEnemies(dt) {
@@ -1342,6 +1346,9 @@ class DRPGGame {
 
   update(dt) {
     this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() }, this);
+    if (this.isGameOver) {
+      this.onGameOver(this.player);
+    }
   }
 
   getItemIconImage(iconName) {

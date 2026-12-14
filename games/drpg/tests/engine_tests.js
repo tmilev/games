@@ -112,10 +112,73 @@ function testEngineUpdatesEnemies() {
   assert(updated[1].enemy === e2 && updated[1].dt === 0.05, 'second enemy updated with dt');
 }
 
+function testEngineEnemyProjectileDamagesPlayer() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  const startHp = player.hp;
+  state.players.set('p1', player);
+  state.map = createMockMap();
+  state.map.isSolidAtPixel = () => false;
+  state.projectiles.push({
+    x: 96,
+    y: 100,
+    vx: 100,
+    vy: 0,
+    radius: 5,
+    life: 1,
+    damage: 15,
+    fromEnemy: true
+  });
+
+  let hudUpdated = 0;
+  const floatingTexts = [];
+  const engine = new GameEngine(state);
+  engine.update(0.05, { p1: new PlayerInput() }, {
+    player,
+    floatingTexts,
+    updateHUD() {
+      hudUpdated++;
+    }
+  });
+
+  assert(player.hp === startHp - 15, 'enemy projectile reduces player HP');
+  assert(player.hitFlash > 0, 'enemy projectile sets hitFlash on player');
+  assert(state.projectiles.length === 0, 'enemy projectile is removed after hit');
+  assert(hudUpdated >= 1, 'updateHUD is called when player takes damage');
+  assert(floatingTexts.length === 1 && floatingTexts[0].text === '-15', 'damage floating text is emitted');
+}
+
+function testEngineSetsIsGameOverOnLethalDamage() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.hp = 10;
+  state.players.set('p1', player);
+  state.map = createMockMap();
+  state.map.isSolidAtPixel = () => false;
+  state.projectiles.push({
+    x: 96,
+    y: 100,
+    vx: 100,
+    vy: 0,
+    radius: 5,
+    life: 1,
+    damage: 25,
+    fromEnemy: true
+  });
+
+  const engine = new GameEngine(state);
+  engine.update(0.05, { p1: new PlayerInput() }, { player });
+
+  assert(player.hp === 0, 'lethal damage clamps player HP to 0');
+  assert(state.isGameOver === true, 'lethal damage sets state.isGameOver to true');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
   testEngineRegensMpAndTicksCooldown();
   testEngineStairTransitions();
   testEngineUpdatesEnemies();
+  testEngineEnemyProjectileDamagesPlayer();
+  testEngineSetsIsGameOverOnLethalDamage();
 }
