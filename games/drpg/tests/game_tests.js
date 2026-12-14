@@ -73,8 +73,6 @@ async function testWalkCharacter() {
 
   g.canvas.width = 1024;
   g.canvas.height = 672;
-  g.player.x = 240;
-  g.player.y = 240;
   g.camera.x = g.player.x - g.canvas.width / 2;
   g.camera.y = g.player.y - g.canvas.height / 2;
   g.lastTime = 0;

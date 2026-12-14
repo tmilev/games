@@ -24,6 +24,7 @@ struct TestRunnerArguments {
   std::string rootDirectory = "games";
   int port = 18779;
   bool foreground = false;
+  bool autoUpdateGoldens = false;
   bool showHelp = false;
 };
 
@@ -56,6 +57,8 @@ TestRunnerArguments parseArguments(int argc, char** argv) {
       arguments.port = std::atoi(argv[++i]);
     } else if (argument == "--foreground") {
       arguments.foreground = true;
+    } else if (argument == "--auto-update-goldens") {
+      arguments.autoUpdateGoldens = true;
     } else {
       std::cerr << "[-] Unknown argument: " << argument << "\n";
       arguments.showHelp = true;
@@ -69,34 +72,42 @@ struct ActualPngOutput {
   std::string base64Data;
 };
 
-ActualPngOutput extractActualPng(const std::string& output) {
-  ActualPngOutput result;
+std::vector<ActualPngOutput> extractAllActualPngs(const std::string& output) {
+  std::vector<ActualPngOutput> results;
   const std::string marker = "ACTUAL_PNG:";
-  size_t position = output.find(marker);
-  if (position == std::string::npos) {
-    return result;
-  }
-  position += marker.size();
-  size_t colon = output.find(':', position);
-  if (colon == std::string::npos) {
-    return result;
-  }
-  result.relativePath = output.substr(position, colon - position);
-  size_t base64Start = colon + 1;
-  size_t end = base64Start;
-  while (end < output.size()) {
-    char character = output[end];
-    if ((character >= 'A' && character <= 'Z') ||
-        (character >= 'a' && character <= 'z') ||
-        (character >= '0' && character <= '9') ||
-        character == '+' || character == '/' || character == '=') {
-      end++;
-    } else {
+  size_t searchFrom = 0;
+  while (searchFrom < output.size()) {
+    size_t position = output.find(marker, searchFrom);
+    if (position == std::string::npos) {
       break;
     }
+    position += marker.size();
+    size_t colon = output.find(':', position);
+    if (colon == std::string::npos) {
+      break;
+    }
+    ActualPngOutput item;
+    item.relativePath = output.substr(position, colon - position);
+    size_t base64Start = colon + 1;
+    size_t end = base64Start;
+    while (end < output.size()) {
+      char character = output[end];
+      if ((character >= 'A' && character <= 'Z') ||
+          (character >= 'a' && character <= 'z') ||
+          (character >= '0' && character <= '9') ||
+          character == '+' || character == '/' || character == '=') {
+        end++;
+      } else {
+        break;
+      }
+    }
+    item.base64Data = output.substr(base64Start, end - base64Start);
+    if (!item.relativePath.empty() && !item.base64Data.empty()) {
+      results.push_back(item);
+    }
+    searchFrom = end;
   }
-  result.base64Data = output.substr(base64Start, end - base64Start);
-  return result;
+  return results;
 }
 
 }  // namespace
@@ -105,7 +116,7 @@ int main(int argc, char** argv) {
   TestRunnerArguments arguments = parseArguments(argc, argv);
   if (arguments.showHelp || arguments.url.empty() || arguments.evalExpression.empty() || arguments.passToken.empty()) {
     std::cout << "Usage: test_runner --url <url> --eval <js> --pass-token <token> "
-                 "[--root <directory>] [--port <port>] [--foreground]\n";
+                 "[--root <directory>] [--port <port>] [--foreground] [--auto-update-goldens]\n";
     return arguments.showHelp ? 0 : 1;
   }
 
@@ -160,16 +171,27 @@ int main(int argc, char** argv) {
   int exitCode = ProcessUtilities::runCommandCapture(chromedriverArguments, output);
   std::cout << output;
 
-  ActualPngOutput actualPng = extractActualPng(output);
-  if (!actualPng.relativePath.empty() && !actualPng.base64Data.empty()) {
-    std::filesystem::path outputPath = callerDirectory / actualPng.relativePath;
-    std::vector<uint8_t> bytes = base64::decode(actualPng.base64Data);
+  std::vector<ActualPngOutput> actualPngs = extractAllActualPngs(output);
+  for (size_t i = 0; i < actualPngs.size(); ++i) {
+    std::filesystem::path outputPath = callerDirectory / actualPngs[i].relativePath;
+    std::vector<uint8_t> bytes = base64::decode(actualPngs[i].base64Data);
     std::filesystem::create_directories(outputPath.parent_path());
     std::ofstream out(outputPath, std::ios::binary);
     if (out.is_open()) {
       out.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
       out.close();
       std::cout << "[+] Wrote actual frame to " << outputPath.string() << "\n";
+      if (arguments.autoUpdateGoldens) {
+        std::string referenceRelative = actualPngs[i].relativePath;
+        size_t actualPos = referenceRelative.find("/actual/");
+        if (actualPos != std::string::npos) {
+          referenceRelative.replace(actualPos, 8, "/reference/");
+          std::filesystem::path referencePath = callerDirectory / referenceRelative;
+          std::filesystem::create_directories(referencePath.parent_path());
+          std::filesystem::copy_file(outputPath, referencePath, std::filesystem::copy_options::overwrite_existing);
+          std::cout << "[+] Updated golden reference: " << referencePath.string() << "\n";
+        }
+      }
     }
   }
 
