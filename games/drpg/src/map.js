@@ -646,7 +646,7 @@ export class DungeonMap {
     ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
     const stepColors = ['#475569', '#334155', '#1e293b', '#131b2b', '#0b101b', '#06090f'];
     for (let step = 5; step >= 0; step--) {
-      const factor = -(step + 1) * 0.0225;
+      const factor = -step * (WALL_EXTRUDE / 5);
       const syStep = sy + step * 8;
       const p = extrudeFn ? extrudeFn(sx, syStep, factor) : { x: sx, y: syStep };
       ctx.fillStyle = stepColors[step];

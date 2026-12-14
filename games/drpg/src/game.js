@@ -770,6 +770,17 @@ class DRPGGame {
     this.saveCurrentFloorState();
     this.floor--;
     this.buildFloor();
+    if (this.map && this.map.stairsPosition) {
+      const targetX = this.map.stairsPosition.x;
+      const targetY = this.map.stairsPosition.y - TILE_SIZE;
+      if (!this.map.isSolidAtPixel(targetX, targetY)) {
+        this.player.x = targetX;
+        this.player.y = targetY;
+      } else {
+        this.player.x = this.map.stairsPosition.x;
+        this.player.y = this.map.stairsPosition.y;
+      }
+    }
     this.camera.x = this.player.x - this.canvas.width / 2;
     this.camera.y = this.player.y - this.canvas.height / 2;
     this.updateHUD();

@@ -1762,7 +1762,7 @@ const modules = {
       ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
       const stepColors = ['#475569', '#334155', '#1e293b', '#131b2b', '#0b101b', '#06090f'];
       for (let step = 5; step >= 0; step--) {
-        const factor = -(step + 1) * 0.0225;
+        const factor = -step * (WALL_EXTRUDE / 5);
         const syStep = sy + step * 8;
         const p = extrudeFn ? extrudeFn(sx, syStep, factor) : { x: sx, y: syStep };
         ctx.fillStyle = stepColors[step];
@@ -5054,6 +5054,17 @@ const modules = {
       this.saveCurrentFloorState();
       this.floor--;
       this.buildFloor();
+      if (this.map && this.map.stairsPosition) {
+        const targetX = this.map.stairsPosition.x;
+        const targetY = this.map.stairsPosition.y - TILE_SIZE;
+        if (!this.map.isSolidAtPixel(targetX, targetY)) {
+          this.player.x = targetX;
+          this.player.y = targetY;
+        } else {
+          this.player.x = this.map.stairsPosition.x;
+          this.player.y = this.map.stairsPosition.y;
+        }
+      }
       this.camera.x = this.player.x - this.canvas.width / 2;
       this.camera.y = this.player.y - this.canvas.height / 2;
       this.updateHUD();
