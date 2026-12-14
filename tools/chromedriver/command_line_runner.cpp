@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <fstream>
 #include <thread>
 
 namespace {
@@ -130,6 +131,22 @@ bool captureAndSaveVisualState(cdp::ChromeDriver& driver, const std::string& out
     std::cerr << "[-] Warning: failed to copy timestamped screenshot to " << timestampedPath << ": " << ec.message() << "\n";
   } else {
     std::cout << "[+] Timestamped copy saved to " << timestampedPath << "\n";
+  }
+
+  std::string pageHtml = driver.getPageHtml();
+  if (!pageHtml.empty()) {
+    std::filesystem::path primaryHtmlPath = std::filesystem::path(outputPath).replace_extension(".html");
+    std::filesystem::path timestampedHtmlPath = std::filesystem::path(timestampedPath).replace_extension(".html");
+    std::ofstream htmlOut(primaryHtmlPath);
+    if (htmlOut.is_open()) {
+      htmlOut << pageHtml;
+      htmlOut.close();
+    }
+    std::ofstream tsHtmlOut(timestampedHtmlPath);
+    if (tsHtmlOut.is_open()) {
+      tsHtmlOut << pageHtml;
+      tsHtmlOut.close();
+    }
   }
   std::cout << "[+] Screenshot saved successfully!\n";
   return true;

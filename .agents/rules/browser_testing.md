@@ -35,11 +35,8 @@ The C++ driver binary is built with `make -C tools/chromedriver` and outputs to 
 
 - **Capture a screenshot and DOM snapshot**:
   ```bash
-  # Shorthand by filename (automatically saves into tools/screenshots/):
+  # By filename only (no folder; automatically saves into tools/screenshots/):
   tools/chromedriver/bin/chromedriver_cli --filename screenshot.png
-
-  # Or explicit destination path:
-  tools/chromedriver/bin/chromedriver_cli --screenshot tools/screenshots/screenshot.png
   ```
   Whenever a screenshot is captured, the CLI automatically:
   1. Saves the primary screenshot (`tools/screenshots/<stem>.png`).
@@ -85,4 +82,12 @@ When capturing screenshots for the user:
 
 A workflow known to work well in practice is: after each build, immediately reload the active browser tab (even while the user is interacting with it) and check console output via `chromedriver_cli --console` (e.g. `location.reload(); new Promise(r => setTimeout(r, 1000))` with `--async`) so load-time exceptions are caught right away.
 
-- **DRPG Unit Tests (`make -C drpg test`):** DRPG-specific unit tests (`drpg/tests/run_tests.js`) do not need to be run in the standard dev loop; run them only when requested or before commits.
+- **DRPG Unit Tests (`make -C games/drpg test`):** DRPG-specific unit tests (`games/drpg/tests/run_tests.js`) do not need to be run in the standard dev loop; run them only when requested or before commits.
+
+## 4. Automated Browser Tests & Golden Screenshots
+
+`tools/test_runner/bin/test_runner` runs automated browser test suites (such as `make -C games/drpg test`) against a temporary `webserver` instance and `chromedriver_cli`. Chrome must already be running with remote debugging enabled (via `./.agents/scripts/launch_chrome.sh`).
+
+- **Golden references:** Stored in `tests/data/reference/<name>.png` (bundled only in `drpg_test.bundle.js`).
+- **Actual output on failure:** Written to `tests/data/actual/<name>.png` (gitignored) whenever `ACTUAL_PNG:<path>:<base64>` is logged.
+- **Auto-updating goldens:** Pass `--auto-update-goldens` to `test_runner` to automatically copy `tests/data/actual/<name>.png` over `tests/data/reference/<name>.png`.

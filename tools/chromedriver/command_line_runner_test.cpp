@@ -117,6 +117,12 @@ void testComputeTimestampedPathFromFilename() {
   assert(tsFromFilename.substr(tsFromFilename.size() - 4) == ".png");
 }
 
+void testComputeHtmlSnapshotPath() {
+  std::string tsHtml = computeTimestampedPath("/home/todor/math/games/tools/screenshots/drpg_test.html");
+  assert(tsHtml.find("/home/todor/math/games/tools/screenshots/timestamped/drpg_test-") == 0);
+  assert(tsHtml.substr(tsHtml.size() - 5) == ".html");
+}
+
 }  // namespace
 
 int main() {
@@ -124,6 +130,7 @@ int main() {
   testParseCommandLineArguments();
   testComputeTimestampedPath();
   testComputeTimestampedPathFromFilename();
+  testComputeHtmlSnapshotPath();
   std::cout << "All command_line_runner tests passed!\n";
   return 0;
 }
