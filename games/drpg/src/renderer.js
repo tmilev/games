@@ -29,7 +29,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
 
-    this.renderFloorViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderFloorViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
 
     // Loot
     for (let i = 0; i < g.loot.length; i++) {
@@ -56,8 +56,8 @@ export class Renderer {
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)
-    for (let i = 0; i < g.enemies.length; i++) {
-      const e = g.enemies[i];
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
       let eSprite = e.kind;
       let sway = 0;
@@ -73,8 +73,8 @@ export class Renderer {
     }
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
-    for (const [id, p] of g.players.entries()) {
-      this.drawHero(ctx, p, id !== g.localPlayerId, id);
+    for (const [id, p] of this.state.players.entries()) {
+      this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
     }
 
     // Frost nova rings
@@ -131,19 +131,19 @@ export class Renderer {
     const centerX = g.camera.x + g.canvas.width / 2;
     const centerY = g.camera.y + g.canvas.height / 2;
     const doorByTile = new Map();
-    for (let i = 0; i < g.map.objects.length; i++) {
-      const obj = g.map.objects[i];
+    for (let i = 0; i < this.state.map.objects.length; i++) {
+      const obj = this.state.map.objects[i];
       if (obj.kind === 'door' &&
         obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
         obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
         const dr = Math.floor(obj.y / TILE_SIZE);
         const dc = Math.floor(obj.x / TILE_SIZE);
-        doorByTile.set(dr * g.map.cols + dc, obj);
+        doorByTile.set(dr * this.state.map.cols + dc, obj);
       }
     }
 
-    this.renderWallSidesViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
-      const obj = doorByTile.get(r * g.map.cols + c);
+    this.renderWallSidesViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (r, c) => {
+      const obj = doorByTile.get(r * this.state.map.cols + c);
       if (!obj) {
         return;
       }
@@ -156,8 +156,8 @@ export class Renderer {
     }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
     // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-    for (let i = 0; i < g.map.objects.length; i++) {
-      const obj = g.map.objects[i];
+    for (let i = 0; i < this.state.map.objects.length; i++) {
+      const obj = this.state.map.objects[i];
       if (obj.kind !== 'door' &&
         obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
         obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
@@ -172,8 +172,8 @@ export class Renderer {
 
     // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
     const torchSprite = (Math.floor(g.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
-    for (let i = 0; i < g.map.torches.length; i++) {
-      const t = g.map.torches[i];
+    for (let i = 0; i < this.state.map.torches.length; i++) {
+      const t = this.state.map.torches[i];
       if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + g.canvas.width + 32 &&
         t.y >= g.camera.y - 32 && t.y <= g.camera.y + g.canvas.height + 32) {
         const ep = this.extrudePoint(t.x, t.y);
@@ -189,11 +189,11 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-    this.renderRoofsViewport(g.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+    this.renderRoofsViewport(this.state.map, ctx, g.camera.x, g.camera.y, g.canvas.width, g.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
-    for (let i = 0; i < g.map.objects.length; i++) {
-      const obj = g.map.objects[i];
+    for (let i = 0; i < this.state.map.objects.length; i++) {
+      const obj = this.state.map.objects[i];
       if (obj.kind === 'bookshelf' &&
         obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + g.canvas.width + 48 &&
         obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + g.canvas.height + 48) {
@@ -210,12 +210,12 @@ export class Renderer {
     }
 
     if (g.floor === 0) {
-      this.renderHouseRoofs(g.map, ctx, Math.floor(g.player.x / TILE_SIZE), Math.floor(g.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+      this.renderHouseRoofs(this.state.map, ctx, Math.floor(this.state.player.x / TILE_SIZE), Math.floor(this.state.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
-    for (let i = 0; i < g.enemies.length; i++) {
-      const e = g.enemies[i];
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -303,7 +303,7 @@ export class Renderer {
 
   renderMinimap() {
     const g = this.game;
-    if (!g.player || !g.map) {
+    if (!this.state.player || !this.state.map) {
       return;
     }
     if (!g.minimapCanvas) {
@@ -313,8 +313,8 @@ export class Renderer {
 
     const ctx = g.ctx;
     const scale = 1.5;
-    const cols = g.map.cols;
-    const rows = g.map.rows;
+    const cols = this.state.map.cols;
+    const rows = this.state.map.rows;
     const w = cols * scale;
     const h = rows * scale;
     const x = 16;
@@ -331,27 +331,27 @@ export class Renderer {
     ctx.drawImage(g.minimapCanvas, x, y, w, h);
 
     // Stairs indicator (if explored)
-    const sc = Math.floor(g.map.stairsPosition.x / TILE_SIZE);
-    const sr = Math.floor(g.map.stairsPosition.y / TILE_SIZE);
-    if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && g.map.tiles[sr][sc]?.explored) {
+    const sc = Math.floor(this.state.map.stairsPosition.x / TILE_SIZE);
+    const sr = Math.floor(this.state.map.stairsPosition.y / TILE_SIZE);
+    if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.state.map.tiles[sr][sc]?.explored) {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
     }
 
     // Enemy indicators (if explored)
     ctx.fillStyle = '#ef4444';
-    for (let i = 0; i < g.enemies.length; i++) {
-      const e = g.enemies[i];
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
       const ec = Math.floor(e.x / TILE_SIZE);
       const er = Math.floor(e.y / TILE_SIZE);
-      if (ec >= 0 && ec < cols && er >= 0 && er < rows && g.map.tiles[er][ec]?.explored) {
+      if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.state.map.tiles[er][ec]?.explored) {
         ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
       }
     }
 
     // Player indicator
-    const px = x + (g.player.x / TILE_SIZE) * scale;
-    const py = y + (g.player.y / TILE_SIZE) * scale;
+    const px = x + (this.state.player.x / TILE_SIZE) * scale;
+    const py = y + (this.state.player.y / TILE_SIZE) * scale;
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(px, py, 2.5, 0, Math.PI * 2);
@@ -835,8 +835,8 @@ export class Renderer {
   carvePlayerLight(lctx, scale, w, h) {
     const g = this.game;
     const maxDist = 440;
-    const px = g.player.x;
-    const py = g.player.y;
+    const px = this.state.player.x;
+    const py = this.state.player.y;
     const screenPx = (px - g.camera.x) * scale;
     const screenPy = (py - g.camera.y) * scale;
 
@@ -875,8 +875,8 @@ export class Renderer {
     const g = this.game;
     const torchRadius = 140 * scale;
     const warmTorches = [];
-    for (let i = 0; i < g.map.torches.length; i++) {
-      const t = g.map.torches[i];
+    for (let i = 0; i < this.state.map.torches.length; i++) {
+      const t = this.state.map.torches[i];
       const ep = this.extrudePoint(t.x, t.y);
       const tx = (ep.x - g.camera.x) * scale;
       const ty = (ep.y - g.camera.y) * scale;
@@ -901,10 +901,10 @@ export class Renderer {
 
   isFullHeightOccluder(row, col, excludeObj = null) {
     const g = this.game;
-    if (g.map.tiles[row] && g.map.tiles[row][col] && g.map.tiles[row][col].type === 1) {
+    if (this.state.map.tiles[row] && this.state.map.tiles[row][col] && this.state.map.tiles[row][col].type === 1) {
       return true;
     }
-    return g.map.objects.some(
+    return this.state.map.objects.some(
       (other) => other !== excludeObj && other.kind === 'bookshelf' &&
         Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
     );

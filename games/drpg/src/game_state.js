@@ -90,6 +90,8 @@ export class GameState {
     this.map = null;
     /** @type {Map<string, Player>} */
     this.players = new Map();
+    /** @type {string} */
+    this.localPlayerId = 'local';
     /** @type {Array<import('./entities.js').Enemy>} */
     this.enemies = [];
     /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
@@ -102,6 +104,10 @@ export class GameState {
     this.lootRng = new PseudoRandomGenerator();
     /** @type {Map<number, { map: DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
     this.floorStates = new Map();
+  }
+
+  get player() {
+    return this.players.get(this.localPlayerId) || null;
   }
 
   clearTransient() {

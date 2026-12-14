@@ -173,8 +173,10 @@ class DRPGGame {
   /**
    * @return {Player|null}
    */
+  get localPlayerId() { return this.state.localPlayerId; }
+  set localPlayerId(value) { this.state.localPlayerId = value; }
   get player() {
-    return this.players.get(this.localPlayerId) || null;
+    return this.state.player;
   }
 
   async initializeAndStartMainLoop() {
