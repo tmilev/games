@@ -109,7 +109,8 @@ class DRPGGame {
     /** @type {number} */
     this.stuckFrames = 0;
     /** @type {{x: number, y: number}} */
-    this.camera = { x: 0, y: 0 };
+    this.camera.x = 0;
+    this.camera.y = 0;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
@@ -171,6 +172,8 @@ class DRPGGame {
    */
   get canvas() { return this.renderer.canvas; }
   get ctx() { return this.renderer.context; }
+  get camera() { return this.renderer.camera; }
+  set camera(value) { this.renderer.camera = value; }
 
   get localPlayerId() { return this.state.localPlayerId; }
   set localPlayerId(value) { this.state.localPlayerId = value; }
@@ -231,7 +234,8 @@ class DRPGGame {
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
     this.stuckFrames = 0;
-    this.camera = { x: 0, y: 0 };
+    this.camera.x = 0;
+    this.camera.y = 0;
     this.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;

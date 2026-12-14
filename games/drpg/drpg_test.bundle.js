@@ -4078,6 +4078,8 @@ const modules = {
       this.lightContext = null;
       /** @type {number} */
       this.lightScale = 0.25;
+      /** @type {{ x: number, y: number }} */
+      this.camera = { x: 0, y: 0 };
     }
   
     /** @param {HTMLCanvasElement} canvas */
@@ -4112,9 +4114,9 @@ const modules = {
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   
       ctx.save();
-      ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      this.renderFloorViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+      this.renderFloorViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
   
       // Loot
       for (let i = 0; i < g.loot.length; i++) {
@@ -4213,21 +4215,21 @@ const modules = {
         }
       }
   
-      const centerX = g.camera.x + this.canvas.width / 2;
-      const centerY = g.camera.y + this.canvas.height / 2;
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
       const doorByTile = new Map();
       for (let i = 0; i < this.state.map.objects.length; i++) {
         const obj = this.state.map.objects[i];
         if (obj.kind === 'door' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const dr = Math.floor(obj.y / TILE_SIZE);
           const dc = Math.floor(obj.x / TILE_SIZE);
           doorByTile.set(dr * this.state.map.cols + dc, obj);
         }
       }
   
-      this.renderWallSidesViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+      this.renderWallSidesViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
         const obj = doorByTile.get(r * this.state.map.cols + c);
         if (!obj) {
           return;
@@ -4244,8 +4246,8 @@ const modules = {
       for (let i = 0; i < this.state.map.objects.length; i++) {
         const obj = this.state.map.objects[i];
         if (obj.kind !== 'door' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
@@ -4259,8 +4261,8 @@ const modules = {
       const torchSprite = (Math.floor(g.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
       for (let i = 0; i < this.state.map.torches.length; i++) {
         const t = this.state.map.torches[i];
-        if (t.x >= g.camera.x - 32 && t.x <= g.camera.x + this.canvas.width + 32 &&
-          t.y >= g.camera.y - 32 && t.y <= g.camera.y + this.canvas.height + 32) {
+        if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
+          t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
           const ep = this.extrudePoint(t.x, t.y);
           this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
         }
@@ -4273,15 +4275,15 @@ const modules = {
       }
   
       ctx.save();
-      ctx.translate(-Math.round(g.camera.x), -Math.round(g.camera.y));
-      this.renderRoofsViewport(this.state.map, ctx, g.camera.x, g.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
+      ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      this.renderRoofsViewport(this.state.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), g.sprites);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
       for (let i = 0; i < this.state.map.objects.length; i++) {
         const obj = this.state.map.objects[i];
         if (obj.kind === 'bookshelf' &&
-          obj.x >= g.camera.x - 48 && obj.x <= g.camera.x + this.canvas.width + 48 &&
-          obj.y >= g.camera.y - 48 && obj.y <= g.camera.y + this.canvas.height + 48) {
+          obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
+          obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           const rw = TILE_SIZE * (1 + factor);
@@ -4349,8 +4351,8 @@ const modules = {
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
         const ep = this.extrudePoint(t.x, t.y);
-        const tx = ep.x - g.camera.x;
-        const ty = ep.y - g.camera.y;
+        const tx = ep.x - this.camera.x;
+        const ty = ep.y - this.camera.y;
         const r = 140;
         this.context.save();
         this.clipExtrudedPolygon(this.context, t.poly, 1);
@@ -4898,15 +4900,15 @@ const modules = {
         return;
       }
       const g = this.game;
-      const centerX = g.camera.x + this.canvas.width / 2;
-      const centerY = g.camera.y + this.canvas.height / 2;
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
       const extrudeScale = 1 + WALL_EXTRUDE;
       ctx.beginPath();
       for (let i = 0; i < poly.length; i++) {
         const ex = centerX + (poly[i].x - centerX) * extrudeScale;
         const ey = centerY + (poly[i].y - centerY) * extrudeScale;
-        const sx = (ex - g.camera.x) * scale;
-        const sy = (ey - g.camera.y) * scale;
+        const sx = (ex - this.camera.x) * scale;
+        const sy = (ey - this.camera.y) * scale;
         if (i === 0) {
           ctx.moveTo(sx, sy);
         } else {
@@ -4922,8 +4924,8 @@ const modules = {
       const maxDist = 440;
       const px = this.state.player.x;
       const py = this.state.player.y;
-      const screenPx = (px - g.camera.x) * scale;
-      const screenPy = (py - g.camera.y) * scale;
+      const screenPx = (px - this.camera.x) * scale;
+      const screenPy = (py - this.camera.y) * scale;
   
       const passes = [
         { includeAllSolid: false, alpha: 0.65 },
@@ -4948,8 +4950,8 @@ const modules = {
   
     extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
       const g = this.game;
-      const centerX = g.camera.x + this.canvas.width / 2;
-      const centerY = g.camera.y + this.canvas.height / 2;
+      const centerX = this.camera.x + this.canvas.width / 2;
+      const centerY = this.camera.y + this.canvas.height / 2;
       return {
         x: centerX + (x - centerX) * (1 + factor),
         y: centerY + (y - centerY) * (1 + factor)
@@ -4963,8 +4965,8 @@ const modules = {
       for (let i = 0; i < this.state.map.torches.length; i++) {
         const t = this.state.map.torches[i];
         const ep = this.extrudePoint(t.x, t.y);
-        const tx = (ep.x - g.camera.x) * scale;
-        const ty = (ep.y - g.camera.y) * scale;
+        const tx = (ep.x - this.camera.x) * scale;
+        const ty = (ep.y - this.camera.y) * scale;
         if (tx < -torchRadius || tx > w + torchRadius || ty < -torchRadius || ty > h + torchRadius) {
           continue;
         }
@@ -5109,7 +5111,8 @@ const modules = {
       /** @type {number} */
       this.stuckFrames = 0;
       /** @type {{x: number, y: number}} */
-      this.camera = { x: 0, y: 0 };
+      this.camera.x = 0;
+      this.camera.y = 0;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
@@ -5171,6 +5174,8 @@ const modules = {
      */
     get canvas() { return this.renderer.canvas; }
     get ctx() { return this.renderer.context; }
+    get camera() { return this.renderer.camera; }
+    set camera(value) { this.renderer.camera = value; }
   
     get localPlayerId() { return this.state.localPlayerId; }
     set localPlayerId(value) { this.state.localPlayerId = value; }
@@ -5231,7 +5236,8 @@ const modules = {
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
       this.stuckFrames = 0;
-      this.camera = { x: 0, y: 0 };
+      this.camera.x = 0;
+      this.camera.y = 0;
       this.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
