@@ -71,12 +71,23 @@ async function testWalkCharacter() {
   g.closeNearbyDoors();
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 
+  g.canvas.width = 1024;
+  g.canvas.height = 672;
+  g.player.x = 240;
+  g.player.y = 240;
+  g.camera.x = g.player.x - g.canvas.width / 2;
+  g.camera.y = g.player.y - g.canvas.height / 2;
   g.lastTime = 0;
   g.render();
   const actualDataUrl = g.canvas.toDataURL('image/png');
-  const refUrl = window.__BUNDLED_ASSETS__?.['tests/data/reference/final_frame_test_walk_character.png'];
+  let refUrl = null;
+  try {
+    refUrl = require('final_frame_test_walk_character.png').default;
+  } catch (e) {
+    refUrl = null;
+  }
   if (!refUrl) {
-    console.log('ACTUAL_PNG_BASE64:' + actualDataUrl.slice('data:image/png;base64,'.length));
+    console.log('ACTUAL_PNG:tests/data/actual/final_frame_test_walk_character.png:' + actualDataUrl.slice('data:image/png;base64,'.length));
     assert(false, 'Missing reference PNG: tests/data/reference/final_frame_test_walk_character.png');
   }
 
@@ -108,7 +119,7 @@ async function testWalkCharacter() {
     }
   }
   if (diffPixels > 0) {
-    console.log('ACTUAL_PNG_BASE64:' + actualDataUrl.slice('data:image/png;base64,'.length));
+    console.log('ACTUAL_PNG:tests/data/actual/final_frame_test_walk_character.png:' + actualDataUrl.slice('data:image/png;base64,'.length));
   }
   assert(diffPixels === 0, `Expected canvas to match reference PNG, but ${diffPixels} pixels differed`);
 }

@@ -177,13 +177,19 @@ class DRPGGame {
     return this.players.get(this.localPlayerId) || null;
   }
 
+  async initializeAndStartMainLoop() {
+    await this.initialize();
+    if (!multiplayer.isJoiningOnline) {
+      this.startMainLoop();
+    }
+  }
+
   async initialize() {
     await this.resolveLocalPlayerIdentity();
     this.initializeUi();
     this.initializeMultiplayer();
     if (!multiplayer.isJoiningOnline) {
       this.initializeGameState();
-      this.startMainLoop();
     }
   }
 
@@ -2073,8 +2079,8 @@ export const game = new DRPGGame();
 
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {
-    game.initialize();
+    game.initializeAndStartMainLoop();
   });
 } else {
-  game.initialize();
+  game.initializeAndStartMainLoop();
 }

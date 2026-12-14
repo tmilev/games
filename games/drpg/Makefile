@@ -72,8 +72,7 @@ test: drpg_test.bundle.js
 		--eval "window.runDRPGTests()" \
 		--pass-token "DRPG_TEST_PASS" \
 		--root ".." \
-		--port 18779 \
-		--actual-png "tests/data/actual/final_frame_test_walk_character.png"
+		--port 18779
 
 $(BUNDLER):
 	$(MAKE) -C ../../tools/bundler

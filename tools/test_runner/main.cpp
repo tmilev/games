@@ -22,7 +22,6 @@ struct TestRunnerArguments {
   std::string evalExpression;
   std::string passToken;
   std::string rootDirectory = "games";
-  std::string actualPngPath;
   int port = 18779;
   bool foreground = false;
   bool showHelp = false;
@@ -53,8 +52,6 @@ TestRunnerArguments parseArguments(int argc, char** argv) {
       arguments.passToken = argv[++i];
     } else if (argument == "--root" && i + 1 < argc) {
       arguments.rootDirectory = argv[++i];
-    } else if (argument == "--actual-png" && i + 1 < argc) {
-      arguments.actualPngPath = argv[++i];
     } else if (argument == "--port" && i + 1 < argc) {
       arguments.port = std::atoi(argv[++i]);
     } else if (argument == "--foreground") {
@@ -67,14 +64,26 @@ TestRunnerArguments parseArguments(int argc, char** argv) {
   return arguments;
 }
 
-std::string extractActualPngBase64(const std::string& output) {
-  const std::string marker = "ACTUAL_PNG_BASE64:";
+struct ActualPngOutput {
+  std::string relativePath;
+  std::string base64Data;
+};
+
+ActualPngOutput extractActualPng(const std::string& output) {
+  ActualPngOutput result;
+  const std::string marker = "ACTUAL_PNG:";
   size_t position = output.find(marker);
   if (position == std::string::npos) {
-    return "";
+    return result;
   }
   position += marker.size();
-  size_t end = position;
+  size_t colon = output.find(':', position);
+  if (colon == std::string::npos) {
+    return result;
+  }
+  result.relativePath = output.substr(position, colon - position);
+  size_t base64Start = colon + 1;
+  size_t end = base64Start;
   while (end < output.size()) {
     char character = output[end];
     if ((character >= 'A' && character <= 'Z') ||
@@ -86,7 +95,8 @@ std::string extractActualPngBase64(const std::string& output) {
       break;
     }
   }
-  return output.substr(position, end - position);
+  result.base64Data = output.substr(base64Start, end - base64Start);
+  return result;
 }
 
 }  // namespace
@@ -95,7 +105,7 @@ int main(int argc, char** argv) {
   TestRunnerArguments arguments = parseArguments(argc, argv);
   if (arguments.showHelp || arguments.url.empty() || arguments.evalExpression.empty() || arguments.passToken.empty()) {
     std::cout << "Usage: test_runner --url <url> --eval <js> --pass-token <token> "
-                 "[--root <directory>] [--port <port>] [--actual-png <path>] [--foreground]\n";
+                 "[--root <directory>] [--port <port>] [--foreground]\n";
     return arguments.showHelp ? 0 : 1;
   }
 
@@ -111,10 +121,8 @@ int main(int argc, char** argv) {
   std::string serverBinary = (repoRoot / "server" / "bin" / "webserver").string();
   std::string chromedriverBinary = (repoRoot / "tools" / "chromedriver" / "bin" / "chromedriver_cli").string();
   std::string screenshotsDirectory = (repoRoot / "tools" / "screenshots").string();
+  std::filesystem::path callerDirectory = std::filesystem::current_path();
   std::string rootAbsolutePath = std::filesystem::weakly_canonical(arguments.rootDirectory).string();
-  std::string actualPngAbsolutePath = arguments.actualPngPath.empty()
-      ? ""
-      : std::filesystem::absolute(arguments.actualPngPath).string();
   std::string portString = std::to_string(arguments.port);
 
   ServerGuard server;
@@ -152,17 +160,16 @@ int main(int argc, char** argv) {
   int exitCode = ProcessUtilities::runCommandCapture(chromedriverArguments, output);
   std::cout << output;
 
-  if (!actualPngAbsolutePath.empty()) {
-    std::string base64Data = extractActualPngBase64(output);
-    if (!base64Data.empty()) {
-      std::vector<uint8_t> bytes = base64::decode(base64Data);
-      std::filesystem::create_directories(std::filesystem::path(actualPngAbsolutePath).parent_path());
-      std::ofstream out(actualPngAbsolutePath, std::ios::binary);
-      if (out.is_open()) {
-        out.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-        out.close();
-        std::cout << "[+] Wrote actual frame to " << actualPngAbsolutePath << "\n";
-      }
+  ActualPngOutput actualPng = extractActualPng(output);
+  if (!actualPng.relativePath.empty() && !actualPng.base64Data.empty()) {
+    std::filesystem::path outputPath = callerDirectory / actualPng.relativePath;
+    std::vector<uint8_t> bytes = base64::decode(actualPng.base64Data);
+    std::filesystem::create_directories(outputPath.parent_path());
+    std::ofstream out(outputPath, std::ios::binary);
+    if (out.is_open()) {
+      out.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+      out.close();
+      std::cout << "[+] Wrote actual frame to " << outputPath.string() << "\n";
     }
   }
 
