@@ -1300,9 +1300,31 @@ const modules = {
         y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
       };
       const firstRoom = this.rooms[0];
+      let upCol = firstRoom.cx;
+      const upRow = firstRoom.y;
+      if (this.tiles[upRow - 1] && this.tiles[upRow - 1][upCol]?.type === 0) {
+        if (upCol - 2 > firstRoom.x && this.tiles[upRow - 1][upCol - 2]?.type !== 0) {
+          upCol -= 2;
+        } else if (upCol + 2 < firstRoom.x + firstRoom.w - 1 && this.tiles[upRow - 1][upCol + 2]?.type !== 0) {
+          upCol += 2;
+        }
+      }
+      this.tiles[upRow][upCol] = new Tile(0, false);
+      this.tiles[upRow - 1][upCol] = new Tile(1, false);
+      this.tiles[upRow][upCol - 1] = new Tile(1, false);
+      this.tiles[upRow][upCol + 1] = new Tile(1, false);
+      this.tiles[upRow + 1][upCol] = new Tile(0, false);
+      this.torches = this.torches.filter((t) => {
+        const tc = Math.floor(t.x / TILE_SIZE);
+        const tr = Math.floor(t.y / TILE_SIZE);
+        const onStairs = (tr === upRow && tc === upCol) ||
+          (tr === upRow - 1 && tc === upCol) ||
+          (tr === upRow && (tc === upCol - 1 || tc === upCol + 1));
+        return !onStairs;
+      });
       this.upStairsPosition = {
-        x: (firstRoom.cx - 1) * TILE_SIZE + TILE_SIZE / 2,
-        y: firstRoom.cy * TILE_SIZE + TILE_SIZE / 2
+        x: upCol * TILE_SIZE + TILE_SIZE / 2,
+        y: upRow * TILE_SIZE + TILE_SIZE / 2
       };
       this.generateRoomObjects();
     }
@@ -1709,20 +1731,24 @@ const modules = {
         }
       }
   
-      if (this.upStairsPosition) {
-        const ux = this.upStairsPosition.x - 16;
-        const uy = this.upStairsPosition.y - 16;
-        if (ux + 32 >= camX && ux <= camX + viewW && uy + 32 >= camY && uy <= camY + viewH) {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(ux, uy, 32, 32);
-          ctx.fillStyle = '#fbbf24';
-          for (let step = 0; step < 4; step++) {
-            const factor = (3 - step) * 0.04;
-            const syStep = uy + 4 + step * 7;
-            const p = extrudeFn ? extrudeFn(ux + 4, syStep, factor) : { x: ux + 4, y: syStep };
-            ctx.fillRect(p.x, p.y, 24 - step * 3, 4);
-          }
-        }
+    }
+  
+    renderStairsUp(ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+      if (!this.upStairsPosition) {
+        return;
+      }
+      const ux = Math.floor(this.upStairsPosition.x / TILE_SIZE) * TILE_SIZE;
+      const uy = Math.floor(this.upStairsPosition.y / TILE_SIZE) * TILE_SIZE;
+      if (ux + TILE_SIZE < camX || ux > camX + viewW || uy + TILE_SIZE < camY || uy > camY + viewH) {
+        return;
+      }
+      const stepColors = ['#cbd5e1', '#94a3b8', '#64748b', '#475569', '#334155', '#1e293b'];
+      for (let step = 5; step >= 0; step--) {
+        const factor = (5 - step) * 0.0225;
+        const syStep = uy + step * 8;
+        const p = extrudeFn ? extrudeFn(ux, syStep, factor) : { x: ux, y: syStep };
+        ctx.fillStyle = stepColors[step];
+        ctx.fillRect(p.x, p.y, TILE_SIZE, 9);
       }
     }
   
@@ -1828,9 +1854,14 @@ const modules = {
       const centerY = camY + viewH / 2;
       const extrude = WALL_EXTRUDE;
       ctx.lineWidth = 0.5;
+      const upCol = this.upStairsPosition ? Math.floor(this.upStairsPosition.x / TILE_SIZE) : -1;
+      const upRow = this.upStairsPosition ? Math.floor(this.upStairsPosition.y / TILE_SIZE) : -1;
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
+          if (r === upRow && c === upCol) {
+            this.renderStairsUp(ctx, camX, camY, viewW, viewH, extrudeFn);
+          }
           if (!this.tiles[r][c] || this.tiles[r][c].type !== 1) {
             continue;
           }
@@ -4013,8 +4044,31 @@ const modules = {
     updateProjectiles(dt, player, context) {
       for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
         const projectile = this.state.projectiles[i];
-        if (!projectile.update(dt, this.state.map, this.state.enemies, player, context)) {
+        projectile.x += projectile.vx * dt;
+        projectile.y += projectile.vy * dt;
+        projectile.life -= dt;
+        if (projectile.life <= 0 || (this.state.map && this.state.map.isSolidAtPixel(projectile.x, projectile.y))) {
           this.state.projectiles.splice(i, 1);
+          continue;
+        }
+        if (projectile.fromEnemy) {
+          if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
+            if (context.damagePlayer) {
+              context.damagePlayer(projectile.damage);
+            }
+            this.state.projectiles.splice(i, 1);
+          }
+          continue;
+        }
+        for (let j = this.state.enemies.length - 1; j >= 0; j--) {
+          const enemy = this.state.enemies[j];
+          if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
+            if (context.damageEnemy) {
+              context.damageEnemy(enemy, j, projectile.damage);
+            }
+            this.state.projectiles.splice(i, 1);
+            break;
+          }
         }
       }
     }

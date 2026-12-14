@@ -77,8 +77,31 @@ export class GameEngine {
   updateProjectiles(dt, player, context) {
     for (let i = this.state.projectiles.length - 1; i >= 0; i--) {
       const projectile = this.state.projectiles[i];
-      if (!projectile.update(dt, this.state.map, this.state.enemies, player, context)) {
+      projectile.x += projectile.vx * dt;
+      projectile.y += projectile.vy * dt;
+      projectile.life -= dt;
+      if (projectile.life <= 0 || (this.state.map && this.state.map.isSolidAtPixel(projectile.x, projectile.y))) {
         this.state.projectiles.splice(i, 1);
+        continue;
+      }
+      if (projectile.fromEnemy) {
+        if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
+          if (context.damagePlayer) {
+            context.damagePlayer(projectile.damage);
+          }
+          this.state.projectiles.splice(i, 1);
+        }
+        continue;
+      }
+      for (let j = this.state.enemies.length - 1; j >= 0; j--) {
+        const enemy = this.state.enemies[j];
+        if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
+          if (context.damageEnemy) {
+            context.damageEnemy(enemy, j, projectile.damage);
+          }
+          this.state.projectiles.splice(i, 1);
+          break;
+        }
       }
     }
   }
