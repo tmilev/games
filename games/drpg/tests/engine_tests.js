@@ -5,7 +5,8 @@ import { GameState } from '../src/game_state.js';
 import { PlayerInput } from '../src/player_input.js';
 import { GameEngine } from '../src/engine.js';
 import { TILE_SIZE } from '../src/room.js';
-import { Player } from '../src/entities.js';
+import { Player, createEnemy } from '../src/entities.js';
+import { DungeonMap, Tile } from '../src/map.js';
 import { LootItem } from '../src/loot_item.js';
 import { assert } from './test_utilities.js';
 
@@ -93,21 +94,13 @@ function testEngineUpdatesEnemies() {
   const player = new Player(100, 100);
   state.players.set('p1', player);
   state.map = createMockMap();
-  const e1 = { kind: 'skeleton' };
-  const e2 = { kind: 'goblin' };
-  state.enemies = [e1, e2];
+  state.map.findPath = () => [];
+  const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
+  state.enemies = [e1];
 
-  const updated = [];
-  const engine = new GameEngine(state, {
-    player,
-    updateOneEnemy(enemy, dt) {
-      updated.push({ enemy, dt });
-    }
-  });
+  const engine = new GameEngine(state, { player });
   engine.update(0.05, { p1: new PlayerInput() });
-  assert(updated.length === 2, 'all enemies updated');
-  assert(updated[0].enemy === e1 && updated[0].dt === 0.05, 'first enemy updated with dt');
-  assert(updated[1].enemy === e2 && updated[1].dt === 0.05, 'second enemy updated with dt');
+  assert(e1.x < 180 && e1.isMoving, 'enemy moves toward player during engine update');
 }
 
 function testEngineEnemyProjectileDamagesPlayer() {
@@ -203,7 +196,8 @@ function testEngineTriggersMeleeAttackOnSpace() {
   const player = new Player(100, 100);
   state.players.set('p1', player);
   state.map = createMockMap();
-  const enemy = { x: 120, y: 100, hp: 50 };
+  state.map.findPath = () => [];
+  const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
   state.enemies = [enemy];
 
   const engine = new GameEngine(state, { player });
@@ -242,6 +236,52 @@ function testEngineTogglesNearbyDoor() {
   assert(rebaked === 1, 'rebakeTorchesNear is called when door toggles');
 }
 
+function testEngineEnemyApproachesPlayer() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  state.map = createMockMap();
+  state.map.findPath = () => [];
+  const enemy = createEnemy(260, 100, 'skeleton', 1);
+  state.enemies = [enemy];
+
+  const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  const engine = new GameEngine(state, { player });
+  for (let i = 0; i < 60; i++) {
+    engine.update(0.05, { p1: new PlayerInput() });
+  }
+
+  const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  assert(dist < startDist && dist < 45, `Expected enemy to approach player, start=${startDist}, end=${dist}`);
+}
+
+function testEngineEnemyNavigatesAroundWall() {
+  const state = new GameState();
+  const map = new DungeonMap(12, 12);
+  for (let r = 0; r < 12; r++) {
+    for (let c = 0; c < 12; c++) {
+      map.tiles[r][c] = new Tile(0);
+    }
+  }
+  for (let r = 2; r <= 7; r++) {
+    map.tiles[r][5] = new Tile(1);
+  }
+  const player = new Player(3 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2);
+  const enemy = createEnemy(7 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
+  state.players.set('p1', player);
+  state.map = map;
+  state.enemies = [enemy];
+
+  const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  const engine = new GameEngine(state, { player });
+  for (let i = 0; i < 120; i++) {
+    engine.update(0.05, { p1: new PlayerInput() });
+  }
+
+  const endDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  assert(endDist < startDist && endDist < 45, `Expected enemy to navigate around wall, start=${startDist}, end=${endDist}`);
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -253,4 +293,6 @@ export function runEngineTests() {
   testEngineCollectsNearbyLoot();
   testEngineTriggersMeleeAttackOnSpace();
   testEngineTogglesNearbyDoor();
+  testEngineEnemyApproachesPlayer();
+  testEngineEnemyNavigatesAroundWall();
 }

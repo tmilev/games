@@ -3762,6 +3762,7 @@ const modules = {
    */
   const { PlayerInput } = require('player_input.js');
   const { TILE_SIZE } = require('room.js');
+  const { Projectile } = require('entities.js');
   const { collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage } = require('combat.js');
   
@@ -3776,9 +3777,9 @@ const modules = {
    * @property {Array<Object>} [novaEffects]
    * @property {function(): void} [updateHUD]
    * @property {function(): void} [renderInventory]
-   * @property {function(Object, number): void} [updateOneEnemy]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
+   * @property {function(import('./entities.js').Player): void} [onGameOver]
    * @property {function(): void} [castActiveSpell]
    * @property {function(): void} [ascendStairs]
    * @property {function(): void} [descendStairs]
@@ -3841,11 +3842,126 @@ const modules = {
      * @param {Object} context
      */
     updateEnemies(dt, player, context) {
-      if (!context.updateOneEnemy) {
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        this.updateOneEnemy(this.state.enemies[i], dt);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Enemy} enemy
+     * @param {number} dt
+     */
+    updateOneEnemy(enemy, dt) {
+      const p = this.context.player || this.state.player;
+      if (!p || !this.state.map) {
         return;
       }
-      for (let i = 0; i < this.state.enemies.length; i++) {
-        context.updateOneEnemy(this.state.enemies[i], dt);
+      if (enemy.hitFlash > 0) {
+        enemy.hitFlash -= dt;
+      }
+      if (enemy.chillTimer > 0) {
+        enemy.chillTimer -= dt;
+      }
+      if (enemy.attackCooldown > 0) {
+        enemy.attackCooldown -= dt;
+      }
+      if (enemy.attackAnimTimer > 0) {
+        enemy.attackAnimTimer -= dt;
+      }
+  
+      const dx = p.x - enemy.x;
+      const dy = p.y - enemy.y;
+      const distance = Math.hypot(dx, dy);
+      const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
+      enemy.aggro = distance < 320;
+      if (enemy.aggro) {
+        enemy.facingAngle = Math.atan2(dy, dx);
+      }
+  
+      enemy.isMoving = false;
+      enemy.pathTimer -= dt;
+      if (enemy.aggro && enemy.pathTimer <= 0) {
+        enemy.pathTimer = 0.45;
+        enemy.path = this.state.map.findPath(enemy.x, enemy.y, p.x, p.y, 8);
+        enemy.pathExpiryTimer = 4.0;
+      }
+  
+      let moveDx = dx;
+      let moveDy = dy;
+      let moveDist = distance;
+      if (enemy.path.length > 0) {
+        enemy.pathExpiryTimer = (enemy.pathExpiryTimer || 0) - dt;
+        if (enemy.pathExpiryTimer <= 0) {
+          enemy.path = [];
+        }
+      }
+      if (enemy.path.length > 0) {
+        const wp = enemy.path[0];
+        const wdx = wp.x - enemy.x;
+        const wdy = wp.y - enemy.y;
+        const wdist = Math.hypot(wdx, wdy);
+        if (wdist < 10) {
+          enemy.path.shift();
+          if (enemy.path.length > 0) {
+            moveDx = enemy.path[0].x - enemy.x;
+            moveDy = enemy.path[0].y - enemy.y;
+            moveDist = Math.hypot(moveDx, moveDy);
+          }
+        } else {
+          moveDx = wdx;
+          moveDy = wdy;
+          moveDist = wdist;
+        }
+      }
+  
+      if (enemy.attackType === 'ranged') {
+        if ((distance < 320 || enemy.path.length > 0) && distance > enemy.attackRange && moveDist > 0) {
+          enemy.isMoving = true;
+          enemy.walkTimer += dt * 10 * speedMult;
+          enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.state.map);
+          enemy.facing = moveDx >= 0 ? 1 : -1;
+          if (!enemy.aggro) {
+            enemy.facingAngle = Math.atan2(moveDy, moveDx);
+          }
+        } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
+          enemy.facing = dx >= 0 ? 1 : -1;
+          enemy.attackCooldown = 1.4;
+          enemy.attackAnimTimer = 0.22;
+          const proj = new Projectile(
+            enemy.x,
+            enemy.y,
+            (dx / distance) * enemy.projectileSpeed,
+            (dy / distance) * enemy.projectileSpeed,
+            enemy.damage,
+            enemy.projectileColor
+          );
+          proj.fromEnemy = true;
+          this.state.projectiles.push(proj);
+        }
+      } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
+        enemy.isMoving = true;
+        enemy.walkTimer += dt * 10 * speedMult;
+        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.state.map);
+        enemy.facing = moveDx >= 0 ? 1 : -1;
+        if (!enemy.aggro) {
+          enemy.facingAngle = Math.atan2(moveDy, moveDx);
+        }
+      } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
+        const hit = computeDamage(enemy, enemy.damage, p, { canCrit: false });
+        p.hp -= hit.damage;
+        p.hitFlash = 0.16;
+        enemy.attackCooldown = 1.0;
+        enemy.attackAnimTimer = 0.22;
+        if (this.context.addFloatingText) {
+          this.context.addFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
+        }
+        if (p.hp <= 0) {
+          p.hp = 0;
+          this.state.isGameOver = true;
+          if (this.context.onGameOver) {
+            this.context.onGameOver(p);
+          }
+        }
       }
     }
   
@@ -6374,10 +6490,6 @@ const modules = {
       };
     }
   
-    holdsReachableDoor(r, c) {
-      return this.engine.holdsReachableDoor(this.player, r, c);
-    }
-  
     closeNearbyDoors() {
       this.engine.closeNearbyDoors(this.player);
     }
@@ -6933,122 +7045,10 @@ const modules = {
       document.body.appendChild(panel);
     }
   
-    updateOneEnemy(e, dt) {
-      const p = this.player;
-      if (e.hitFlash > 0) {
-        e.hitFlash -= dt;
-      }
-      if (e.chillTimer > 0) {
-        e.chillTimer -= dt;
-      }
-      if (e.attackCooldown > 0) {
-        e.attackCooldown -= dt;
-      }
-      if (e.attackAnimTimer > 0) {
-        e.attackAnimTimer -= dt;
-      }
-  
-      const dx = p.x - e.x;
-      const dy = p.y - e.y;
-      const distance = Math.hypot(dx, dy);
-      const speedMult = e.chillTimer > 0 ? 0.45 : 1;
-      e.aggro = distance < 320;
-      if (e.aggro) {
-        e.facingAngle = Math.atan2(dy, dx);
-      }
-  
-      e.isMoving = false;
-      e.pathTimer -= dt;
-      if (e.aggro && e.pathTimer <= 0) {
-        e.pathTimer = 0.45;
-        e.path = this.map.findPath(e.x, e.y, p.x, p.y, 8);
-        e.pathExpiryTimer = 4.0;
-      }
-  
-      let moveDx = dx;
-      let moveDy = dy;
-      let moveDist = distance;
-      if (e.path.length > 0) {
-        e.pathExpiryTimer = (e.pathExpiryTimer || 0) - dt;
-        if (e.pathExpiryTimer <= 0) {
-          e.path = [];
-        }
-      }
-      if (e.path.length > 0) {
-        const wp = e.path[0];
-        const wdx = wp.x - e.x;
-        const wdy = wp.y - e.y;
-        const wdist = Math.hypot(wdx, wdy);
-        if (wdist < 10) {
-          e.path.shift();
-          if (e.path.length > 0) {
-            moveDx = e.path[0].x - e.x;
-            moveDy = e.path[0].y - e.y;
-            moveDist = Math.hypot(moveDx, moveDy);
-          }
-        } else {
-          moveDx = wdx;
-          moveDy = wdy;
-          moveDist = wdist;
-        }
-      }
-  
-      if (e.attackType === 'ranged') {
-        if ((distance < 320 || e.path.length > 0) && distance > e.attackRange && moveDist > 0) {
-          e.isMoving = true;
-          e.walkTimer += dt * 10 * speedMult;
-          e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
-          e.facing = moveDx >= 0 ? 1 : -1;
-          if (!e.aggro) {
-            e.facingAngle = Math.atan2(moveDy, moveDx);
-          }
-        } else if (distance <= e.attackRange && distance > 0 && e.attackCooldown <= 0) {
-          e.facing = dx >= 0 ? 1 : -1;
-          e.attackCooldown = 1.4;
-          e.attackAnimTimer = 0.22;
-          const proj = new Projectile(
-            e.x,
-            e.y,
-            (dx / distance) * e.projectileSpeed,
-            (dy / distance) * e.projectileSpeed,
-            e.damage,
-            e.projectileColor
-          );
-          proj.fromEnemy = true;
-          this.projectiles.push(proj);
-        }
-      } else if ((distance < 320 || e.path.length > 0) && distance > e.radius + p.radius + 4 && moveDist > 0) {
-        e.isMoving = true;
-        e.walkTimer += dt * 10 * speedMult;
-        e.moveWithCollision((moveDx / moveDist) * e.speed * speedMult * dt, (moveDy / moveDist) * e.speed * speedMult * dt, this.map);
-        e.facing = moveDx >= 0 ? 1 : -1;
-        if (!e.aggro) {
-          e.facingAngle = Math.atan2(moveDy, moveDx);
-        }
-      } else if (distance <= e.radius + p.radius + 10 && e.attackCooldown <= 0) {
-        const hit = computeDamage(e, e.damage, p, { canCrit: false });
-        p.hp -= hit.damage;
-        p.hitFlash = 0.16;
-        e.attackCooldown = 1.0;
-        e.attackAnimTimer = 0.22;
-        this.floatingTexts.push(new FloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444'));
-        if (p.hp <= 0) {
-          p.hp = 0;
-          this.onGameOver(p);
-        }
-      }
-    }
-  
     onGameOver(player) {
       this.isGameOver = true;
       document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${player.level} • Kills: ${player.kills}`;
       document.getElementById('gameOverOverlay').classList.remove('hidden');
-    }
-  
-    updateEnemies(dt) {
-      for (let i = 0; i < this.enemies.length; i++) {
-        this.updateOneEnemy(this.enemies[i], dt);
-      }
     }
   
     buildEngineInput() {
@@ -8521,7 +8521,8 @@ const modules = {
   const { PlayerInput } = require('player_input.js');
   const { GameEngine } = require('engine.js');
   const { TILE_SIZE } = require('room.js');
-  const { Player } = require('entities.js');
+  const { Player, createEnemy } = require('entities.js');
+  const { DungeonMap, Tile } = require('map.js');
   const { LootItem } = require('loot_item.js');
   const { assert } = require('test_utilities.js');
   
@@ -8609,21 +8610,13 @@ const modules = {
     const player = new Player(100, 100);
     state.players.set('p1', player);
     state.map = createMockMap();
-    const e1 = { kind: 'skeleton' };
-    const e2 = { kind: 'goblin' };
-    state.enemies = [e1, e2];
+    state.map.findPath = () => [];
+    const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
+    state.enemies = [e1];
   
-    const updated = [];
-    const engine = new GameEngine(state, {
-      player,
-      updateOneEnemy(enemy, dt) {
-        updated.push({ enemy, dt });
-      }
-    });
+    const engine = new GameEngine(state, { player });
     engine.update(0.05, { p1: new PlayerInput() });
-    assert(updated.length === 2, 'all enemies updated');
-    assert(updated[0].enemy === e1 && updated[0].dt === 0.05, 'first enemy updated with dt');
-    assert(updated[1].enemy === e2 && updated[1].dt === 0.05, 'second enemy updated with dt');
+    assert(e1.x < 180 && e1.isMoving, 'enemy moves toward player during engine update');
   }
   
   function testEngineEnemyProjectileDamagesPlayer() {
@@ -8719,7 +8712,8 @@ const modules = {
     const player = new Player(100, 100);
     state.players.set('p1', player);
     state.map = createMockMap();
-    const enemy = { x: 120, y: 100, hp: 50 };
+    state.map.findPath = () => [];
+    const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
     state.enemies = [enemy];
   
     const engine = new GameEngine(state, { player });
@@ -8758,6 +8752,52 @@ const modules = {
     assert(rebaked === 1, 'rebakeTorchesNear is called when door toggles');
   }
   
+  function testEngineEnemyApproachesPlayer() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+    state.map.findPath = () => [];
+    const enemy = createEnemy(260, 100, 'skeleton', 1);
+    state.enemies = [enemy];
+  
+    const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    const engine = new GameEngine(state, { player });
+    for (let i = 0; i < 60; i++) {
+      engine.update(0.05, { p1: new PlayerInput() });
+    }
+  
+    const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    assert(dist < startDist && dist < 45, `Expected enemy to approach player, start=${startDist}, end=${dist}`);
+  }
+  
+  function testEngineEnemyNavigatesAroundWall() {
+    const state = new GameState();
+    const map = new DungeonMap(12, 12);
+    for (let r = 0; r < 12; r++) {
+      for (let c = 0; c < 12; c++) {
+        map.tiles[r][c] = new Tile(0);
+      }
+    }
+    for (let r = 2; r <= 7; r++) {
+      map.tiles[r][5] = new Tile(1);
+    }
+    const player = new Player(3 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2);
+    const enemy = createEnemy(7 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
+    state.players.set('p1', player);
+    state.map = map;
+    state.enemies = [enemy];
+  
+    const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    const engine = new GameEngine(state, { player });
+    for (let i = 0; i < 120; i++) {
+      engine.update(0.05, { p1: new PlayerInput() });
+    }
+  
+    const endDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    assert(endDist < startDist && endDist < 45, `Expected enemy to navigate around wall, start=${startDist}, end=${endDist}`);
+  }
+  
   function runEngineTests() {
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
@@ -8769,6 +8809,8 @@ const modules = {
     testEngineCollectsNearbyLoot();
     testEngineTriggersMeleeAttackOnSpace();
     testEngineTogglesNearbyDoor();
+    testEngineEnemyApproachesPlayer();
+    testEngineEnemyNavigatesAroundWall();
   }
   exports.runEngineTests = runEngineTests;
   },

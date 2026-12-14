@@ -3,6 +3,7 @@
  */
 import { PlayerInput } from './player_input.js';
 import { TILE_SIZE } from './room.js';
+import { Projectile } from './entities.js';
 import { collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage } from './combat.js';
 
@@ -17,9 +18,9 @@ const STUCK_EPSILON = 0.5;
  * @property {Array<Object>} [novaEffects]
  * @property {function(): void} [updateHUD]
  * @property {function(): void} [renderInventory]
- * @property {function(Object, number): void} [updateOneEnemy]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
+ * @property {function(import('./entities.js').Player): void} [onGameOver]
  * @property {function(): void} [castActiveSpell]
  * @property {function(): void} [ascendStairs]
  * @property {function(): void} [descendStairs]
@@ -82,11 +83,126 @@ export class GameEngine {
    * @param {Object} context
    */
   updateEnemies(dt, player, context) {
-    if (!context.updateOneEnemy) {
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      this.updateOneEnemy(this.state.enemies[i], dt);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Enemy} enemy
+   * @param {number} dt
+   */
+  updateOneEnemy(enemy, dt) {
+    const p = this.context.player || this.state.player;
+    if (!p || !this.state.map) {
       return;
     }
-    for (let i = 0; i < this.state.enemies.length; i++) {
-      context.updateOneEnemy(this.state.enemies[i], dt);
+    if (enemy.hitFlash > 0) {
+      enemy.hitFlash -= dt;
+    }
+    if (enemy.chillTimer > 0) {
+      enemy.chillTimer -= dt;
+    }
+    if (enemy.attackCooldown > 0) {
+      enemy.attackCooldown -= dt;
+    }
+    if (enemy.attackAnimTimer > 0) {
+      enemy.attackAnimTimer -= dt;
+    }
+
+    const dx = p.x - enemy.x;
+    const dy = p.y - enemy.y;
+    const distance = Math.hypot(dx, dy);
+    const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
+    enemy.aggro = distance < 320;
+    if (enemy.aggro) {
+      enemy.facingAngle = Math.atan2(dy, dx);
+    }
+
+    enemy.isMoving = false;
+    enemy.pathTimer -= dt;
+    if (enemy.aggro && enemy.pathTimer <= 0) {
+      enemy.pathTimer = 0.45;
+      enemy.path = this.state.map.findPath(enemy.x, enemy.y, p.x, p.y, 8);
+      enemy.pathExpiryTimer = 4.0;
+    }
+
+    let moveDx = dx;
+    let moveDy = dy;
+    let moveDist = distance;
+    if (enemy.path.length > 0) {
+      enemy.pathExpiryTimer = (enemy.pathExpiryTimer || 0) - dt;
+      if (enemy.pathExpiryTimer <= 0) {
+        enemy.path = [];
+      }
+    }
+    if (enemy.path.length > 0) {
+      const wp = enemy.path[0];
+      const wdx = wp.x - enemy.x;
+      const wdy = wp.y - enemy.y;
+      const wdist = Math.hypot(wdx, wdy);
+      if (wdist < 10) {
+        enemy.path.shift();
+        if (enemy.path.length > 0) {
+          moveDx = enemy.path[0].x - enemy.x;
+          moveDy = enemy.path[0].y - enemy.y;
+          moveDist = Math.hypot(moveDx, moveDy);
+        }
+      } else {
+        moveDx = wdx;
+        moveDy = wdy;
+        moveDist = wdist;
+      }
+    }
+
+    if (enemy.attackType === 'ranged') {
+      if ((distance < 320 || enemy.path.length > 0) && distance > enemy.attackRange && moveDist > 0) {
+        enemy.isMoving = true;
+        enemy.walkTimer += dt * 10 * speedMult;
+        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.state.map);
+        enemy.facing = moveDx >= 0 ? 1 : -1;
+        if (!enemy.aggro) {
+          enemy.facingAngle = Math.atan2(moveDy, moveDx);
+        }
+      } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
+        enemy.facing = dx >= 0 ? 1 : -1;
+        enemy.attackCooldown = 1.4;
+        enemy.attackAnimTimer = 0.22;
+        const proj = new Projectile(
+          enemy.x,
+          enemy.y,
+          (dx / distance) * enemy.projectileSpeed,
+          (dy / distance) * enemy.projectileSpeed,
+          enemy.damage,
+          enemy.projectileColor
+        );
+        proj.fromEnemy = true;
+        this.state.projectiles.push(proj);
+      }
+    } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
+      enemy.isMoving = true;
+      enemy.walkTimer += dt * 10 * speedMult;
+      enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.state.map);
+      enemy.facing = moveDx >= 0 ? 1 : -1;
+      if (!enemy.aggro) {
+        enemy.facingAngle = Math.atan2(moveDy, moveDx);
+      }
+    } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
+      const hit = computeDamage(enemy, enemy.damage, p, { canCrit: false });
+      p.hp -= hit.damage;
+      p.hitFlash = 0.16;
+      enemy.attackCooldown = 1.0;
+      enemy.attackAnimTimer = 0.22;
+      if (this.context.addFloatingText) {
+        this.context.addFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
+      }
+      if (p.hp <= 0) {
+        p.hp = 0;
+        this.state.isGameOver = true;
+        if (this.context.onGameOver) {
+          this.context.onGameOver(p);
+        }
+      }
     }
   }
 
