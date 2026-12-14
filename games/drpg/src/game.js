@@ -355,8 +355,12 @@ class DRPGGame {
   }
 
   resize() {
-    this.canvas.width = window.innerWidth;
-    this.canvas.height = window.innerHeight;
+    this.resizeTo(window.innerWidth, window.innerHeight);
+  }
+
+  resizeTo(width, height) {
+    this.canvas.width = width;
+    this.canvas.height = height;
     // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
     this.lightScale = 0.25;
     this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));

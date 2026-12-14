@@ -28,9 +28,9 @@ struct TestRunnerArguments {
   bool showHelp = false;
 };
 
-struct ServerGuard {
+struct ProcessGuard {
   pid_t pid = -1;
-  ~ServerGuard() {
+  ~ProcessGuard() {
     if (pid > 0) {
       kill(pid, SIGTERM);
       int status = 0;
@@ -110,6 +110,42 @@ std::vector<ActualPngOutput> extractAllActualPngs(const std::string& output) {
   return results;
 }
 
+void writeDiffHtml(const std::filesystem::path& callerDirectory,
+                   const std::vector<ActualPngOutput>& actualPngs) {
+  if (actualPngs.empty()) {
+    return;
+  }
+  std::filesystem::path firstOutput = callerDirectory / actualPngs[0].relativePath;
+  std::filesystem::path diffHtmlPath = firstOutput.parent_path() / "diff.html";
+  std::ofstream html(diffHtmlPath);
+  if (!html.is_open()) {
+    return;
+  }
+  html << "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n"
+       << "<title>Golden Image Diff</title>\n"
+       << "<style>\n"
+       << "body { font-family: sans-serif; background: #1e1e1e; color: #ddd; margin: 20px; }\n"
+       << "h2 { margin-top: 32px; font-size: 16px; }\n"
+       << ".pair { display: flex; gap: 16px; flex-wrap: wrap; }\n"
+       << ".pane { background: #2a2a2a; padding: 10px; border-radius: 6px; }\n"
+       << ".pane h3 { margin: 0 0 8px 0; font-size: 13px; color: #aaa; }\n"
+       << "img { display: block; border: 1px solid #444; image-rendering: pixelated; }\n"
+       << "</style>\n</head>\n<body>\n<h1>Golden Image Diff</h1>\n";
+  for (size_t i = 0; i < actualPngs.size(); ++i) {
+    std::filesystem::path actualPath(actualPngs[i].relativePath);
+    std::string filename = actualPath.filename().string();
+    std::string refRelative = "../reference/" + filename;
+    html << "<h2>" << filename << "</h2>\n"
+         << "<div class=\"pair\">\n"
+         << "  <div class=\"pane\"><h3>Actual</h3><img src=\"" << filename << "\"></div>\n"
+         << "  <div class=\"pane\"><h3>Reference</h3><img src=\"" << refRelative << "\"></div>\n"
+         << "</div>\n";
+  }
+  html << "</body>\n</html>\n";
+  html.close();
+  std::cout << "[+] Wrote diff report to " << diffHtmlPath.string() << "\n";
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -136,7 +172,7 @@ int main(int argc, char** argv) {
   std::string rootAbsolutePath = std::filesystem::weakly_canonical(arguments.rootDirectory).string();
   std::string portString = std::to_string(arguments.port);
 
-  ServerGuard server;
+  ProcessGuard server;
   server.pid = fork();
   if (server.pid == 0) {
     execl(serverBinary.c_str(), serverBinary.c_str(),
@@ -152,6 +188,31 @@ int main(int argc, char** argv) {
   }
 
   std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+  ProcessGuard chrome;
+  std::string listOutput;
+  if (ProcessUtilities::runCommandCapture({chromedriverBinary, "--list"}, listOutput) != 0) {
+    std::string profileArgument = "--user-data-dir=" + (repoRoot / ".agents" / "chrome_profile").string();
+    chrome.pid = fork();
+    if (chrome.pid == 0) {
+      execlp("google-chrome", "google-chrome",
+             "--headless=new",
+             "--window-size=1024,768",
+             "--remote-debugging-port=9222",
+             profileArgument.c_str(),
+             "--no-first-run",
+             "--no-default-browser-check",
+             "about:blank",
+             static_cast<char*>(nullptr));
+      _exit(127);
+    }
+    for (int attempt = 0; attempt < 25; ++attempt) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      if (ProcessUtilities::runCommandCapture({chromedriverBinary, "--list"}, listOutput) == 0) {
+        break;
+      }
+    }
+  }
 
   std::filesystem::current_path(screenshotsDirectory);
   std::vector<std::string> chromedriverArguments = {
@@ -193,6 +254,9 @@ int main(int argc, char** argv) {
         }
       }
     }
+  }
+  if (!actualPngs.empty() && !arguments.autoUpdateGoldens) {
+    writeDiffHtml(callerDirectory, actualPngs);
   }
 
   if (exitCode != 0) {
