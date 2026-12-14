@@ -36,11 +36,9 @@ struct ProcessGuard {
   pid_t pid = -1;
   ~ProcessGuard() {
     if (pid > 0) {
-      auto t0 = std::chrono::steady_clock::now(); // DO_NOT_SUBMIT
       kill(pid, SIGTERM);
       int status = 0;
       waitpid(pid, &status, 0);
-      std::cout << "[timing] ProcessGuard waitpid(" << pid << ") took " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count() << " ms\n"; // DO_NOT_SUBMIT
     }
   }
 };
@@ -186,12 +184,9 @@ int main(int argc, char** argv) {
   }
   std::thread serverThread([&]() { server.run(); });
 
-  auto chromeStart = std::chrono::steady_clock::now();
   ProcessGuard chrome;
   cdp::ChromeDriver driver;
-  auto listStart = std::chrono::steady_clock::now(); // DO_NOT_SUBMIT
-  bool chromeUp = !driver.getPages().empty(); // DO_NOT_SUBMIT
-  std::cout << "[timing] initial listPages ok=" << chromeUp << " in " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - listStart).count() << " ms\n"; // DO_NOT_SUBMIT
+  bool chromeUp = !driver.getPages().empty();
   if (!chromeUp) {
     std::string profileArgument = "--user-data-dir=" + (repoRoot / ".agents" / "chrome_profile").string();
     chrome.pid = fork();
@@ -210,14 +205,11 @@ int main(int argc, char** argv) {
     for (int attempt = 0; attempt < 25; ++attempt) {
       std::this_thread::sleep_for(std::chrono::milliseconds(200));
       if (!driver.getPages().empty()) {
-        std::cout << "[timing] listPages succeeded on attempt " << attempt << "\n"; // DO_NOT_SUBMIT
         break;
       }
     }
   }
 
-  auto chromeMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - chromeStart).count();
-  std::cout << "[timing] Chrome ready in " << chromeMs << " ms\n";
 
   std::filesystem::current_path((repoRoot / "tools" / "screenshots").string());
   std::vector<const char*> cdArgv = {
@@ -235,15 +227,12 @@ int main(int argc, char** argv) {
   CommandLineArguments runnerArguments = parseCommandLineArguments(
       static_cast<int>(cdArgv.size()), const_cast<char**>(cdArgv.data()));
 
-  auto evalStart = std::chrono::steady_clock::now();
   std::ostringstream capturedOutput;
   std::streambuf* originalCout = std::cout.rdbuf(capturedOutput.rdbuf());
   CommandLineRunner runner(runnerArguments);
   int exitCode = runner.run();
   std::cout.rdbuf(originalCout);
   std::string output = capturedOutput.str();
-  auto evalMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - evalStart).count();
-  std::cout << "[timing] CommandLineRunner finished in " << evalMs << " ms\n"; // DO_NOT_SUBMIT
   std::cout << output;
   server.stop();
   serverThread.join();

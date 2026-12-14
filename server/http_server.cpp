@@ -195,8 +195,10 @@ void HttpServer::acceptFromDescriptor(int listenFileDescriptor, SSL_CTX* sslCont
   ::inet_ntop(AF_INET, &clientAddr.sin_addr, ipBuffer, sizeof(ipBuffer));
   std::string clientIpString(ipBuffer);
 
+  this->registerActiveClient(clientFd);
   this->httpThreadPool_->enqueue([this, clientFd, clientIpString, sslContext]() {
     this->handleClient(clientFd, clientIpString, sslContext);
+    this->unregisterActiveClient(clientFd);
   });
 }
 
@@ -341,6 +343,7 @@ void HttpServer::requestStop() {
 void HttpServer::stop() {
   this->running_.store(false);
   this->certRenewalSleeper_.stop();
+  this->shutdownActiveClients();
   if (this->httpThreadPool_) {
     this->httpThreadPool_->stop();
   }
@@ -356,10 +359,7 @@ void HttpServer::stop() {
     ::close(this->httpsListenFileDescriptor_);
     this->httpsListenFileDescriptor_ = -1;
   }
-  {
-    std::lock_guard<std::mutex> lock(this->sslContextMutex_);
-    this->sslContext_.reset();
-  }
+  this->resetSslContext();
 }
 
 void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_CTX* sslContext) {
@@ -387,4 +387,26 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
       handler->runConnection(std::move(upgradedConnection), url);
     }).detach();
   }
+}
+
+void HttpServer::registerActiveClient(int clientFileDescriptor) {
+  std::lock_guard<std::mutex> lock(this->activeClientsMutex_);
+  this->activeClientDescriptors_.insert(clientFileDescriptor);
+}
+
+void HttpServer::unregisterActiveClient(int clientFileDescriptor) {
+  std::lock_guard<std::mutex> lock(this->activeClientsMutex_);
+  this->activeClientDescriptors_.erase(clientFileDescriptor);
+}
+
+void HttpServer::shutdownActiveClients() {
+  std::lock_guard<std::mutex> lock(this->activeClientsMutex_);
+  for (int fd : this->activeClientDescriptors_) {
+    ::shutdown(fd, SHUT_RDWR);
+  }
+}
+
+void HttpServer::resetSslContext() {
+  std::lock_guard<std::mutex> lock(this->sslContextMutex_);
+  this->sslContext_.reset();
 }

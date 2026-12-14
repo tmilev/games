@@ -16,6 +16,7 @@
 #include <poll.h>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class HttpServer {
@@ -66,8 +67,14 @@ private:
   TimeUtilities::InterruptibleSleeper certRenewalSleeper_;
   std::thread certRenewalThread_;
   std::unique_ptr<ThreadPool> httpThreadPool_;
+  std::mutex activeClientsMutex_;
+  std::unordered_set<int> activeClientDescriptors_;
 
   bool resolveRootDirectory();
+  void registerActiveClient(int clientFileDescriptor);
+  void unregisterActiveClient(int clientFileDescriptor);
+  void shutdownActiveClients();
+  void resetSslContext();
   void initializeDatabase();
   bool initializeSslContext();
   bool reloadSslContext();
