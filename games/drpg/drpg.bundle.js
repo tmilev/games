@@ -3762,7 +3762,10 @@ const modules = {
    */
   const { PlayerInput } = require('player_input.js');
   const { TILE_SIZE } = require('room.js');
-  const { Projectile } = require('entities.js');
+  const { Projectile, createEnemy } = require('entities.js');
+  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { ENEMY_TYPES } = require('enemies.js');
+  const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage } = require('combat.js');
   
@@ -3774,14 +3777,17 @@ const modules = {
    * @property {import('./entities.js').Player|null} [player]
    * @property {function(number, number): void} [setCamera]
    * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
-   * @property {Array<Object>} [novaEffects]
+   * @property {function(number, number, number, number, number): void} [addNovaEffect]
    * @property {function(): void} [updateHeadsUpDisplay]
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
    * @property {function(import('./entities.js').Player): void} [onGameOver]
-   * @property {function(): void} [ascendStairs]
-   * @property {function(): void} [descendStairs]
+   * @property {function(number): boolean} [restoreFloorState]
+   * @property {function(): void} [initMinimap]
+   * @property {function(): void} [bakeTorchLights]
+   * @property {function(): void} [clearEffects]
+   * @property {function(): void} [saveGame]
    */
   
   class GameEngine {
@@ -3806,6 +3812,12 @@ const modules = {
     maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
       if (this.context.addFloatingTextAboveLocalPlayer) {
         this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+      }
+    }
+  
+    maybeAddNovaEffect(x, y, radius, maxRadius, life) {
+      if (this.context.addNovaEffect) {
+        this.context.addNovaEffect(x, y, radius, maxRadius, life);
       }
     }
   
@@ -4134,15 +4146,23 @@ const modules = {
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
-            if (this.context.rebakeTorchesNear) {
-              this.context.rebakeTorchesNear(info.door.x, info.door.y);
-            }
+            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
             toggled = true;
           }
         }
       }
       if (!toggled && blockedByPlayer) {
         this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeRebakeTorchesNear(x, y) {
+      if (this.context.rebakeTorchesNear) {
+        this.context.rebakeTorchesNear(x, y);
       }
     }
   
@@ -4198,15 +4218,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 25;
-      if (this.context.novaEffects) {
-        this.context.novaEffects.push({
-          x: player.x,
-          y: player.y,
-          radius: 10,
-          maxRadius: 120,
-          life: 0.35
-        });
-      }
+      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
       const dmg = 26;
       for (let i = this.state.enemies.length - 1; i >= 0; i--) {
         const enemy = this.state.enemies[i];
@@ -4424,15 +4436,23 @@ const modules = {
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
-            if (this.context.rebakeTorchesNear) {
-              this.context.rebakeTorchesNear(info.door.x, info.door.y);
-            }
+            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
             toggled = true;
           }
         }
       }
       if (!toggled && blockedByPlayer) {
         this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeRebakeTorchesNear(x, y) {
+      if (this.context.rebakeTorchesNear) {
+        this.context.rebakeTorchesNear(x, y);
       }
     }
   
@@ -4488,15 +4508,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 25;
-      if (this.context.novaEffects) {
-        this.context.novaEffects.push({
-          x: player.x,
-          y: player.y,
-          radius: 10,
-          maxRadius: 120,
-          life: 0.35
-        });
-      }
+      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
       const dmg = 26;
       for (let i = this.state.enemies.length - 1; i >= 0; i--) {
         const enemy = this.state.enemies[i];
@@ -4606,17 +4618,123 @@ const modules = {
       if (!player || !this.state.map) {
         return;
       }
-      if (this.state.map.upStairsPosition && this.state.floor > 0 && context.ascendStairs) {
+      if (this.state.map.upStairsPosition && this.state.floor > 0) {
         const dist = Math.hypot(player.x - this.state.map.upStairsPosition.x, player.y - this.state.map.upStairsPosition.y);
         if (dist < 20) {
-          context.ascendStairs();
+          this.ascendStairs(player);
           return;
         }
       }
-      if (this.state.map.stairsPosition && context.descendStairs) {
+      if (this.state.map.stairsPosition) {
         const dist = Math.hypot(player.x - this.state.map.stairsPosition.x, player.y - this.state.map.stairsPosition.y);
         if (dist < 20) {
-          context.descendStairs();
+          this.descendStairs(player);
+        }
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    ascendStairs(player) {
+      if (this.state.isGameOver || this.state.floor <= 0 || !player) {
+        return;
+      }
+      this.state.saveCurrentFloorState();
+      this.state.floor--;
+      this.buildFloor(player);
+      if (this.state.map && this.state.map.stairsPosition) {
+        const targetX = this.state.map.stairsPosition.x;
+        const targetY = this.state.map.stairsPosition.y - TILE_SIZE;
+        if (!this.state.map.isSolidAtPixel(targetX, targetY)) {
+          player.x = targetX;
+          player.y = targetY;
+        } else {
+          player.x = this.state.map.stairsPosition.x;
+          player.y = this.state.map.stairsPosition.y;
+        }
+      }
+      this.maybeSetCamera(player.x, player.y);
+      this.maybeUpdateHeadsUpDisplay();
+      this.maybeSaveGame();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    descendStairs(player) {
+      if (this.state.isGameOver || !player) {
+        return;
+      }
+      this.state.saveCurrentFloorState();
+      this.state.floor++;
+      this.buildFloor(player);
+      this.maybeSetCamera(player.x, player.y);
+      this.maybeUpdateHeadsUpDisplay();
+      this.maybeSaveGame();
+    }
+  
+    maybeSaveGame() {
+      if (this.context.saveGame) {
+        this.context.saveGame();
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    buildFloor(player) {
+      const maxFloor = 5;
+      if (this.state.floor > maxFloor) {
+        this.state.floor = maxFloor;
+      }
+      if (this.context.restoreFloorState && this.context.restoreFloorState(this.state.floor)) {
+        return;
+      }
+      this.state.map = new DungeonMap(MAP_COLS, MAP_ROWS);
+      this.state.map.generate(this.state.floor === 0);
+      if (this.context.initMinimap) {
+        this.context.initMinimap();
+      }
+      if (player && this.state.map.rooms.length > 0) {
+        const startRoom = this.state.map.rooms[0];
+        player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+        player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+        player.moveTarget = null;
+      }
+  
+      this.state.enemies = [];
+      this.state.corpses = [];
+      this.state.projectiles = [];
+      this.state.loot = [];
+      if (this.context.clearEffects) {
+        this.context.clearEffects();
+      }
+  
+      if (this.state.floor === 1 && USE_TEST_DUNGEON) {
+        buildTestDungeon(this.state.map, player, this.state.enemies, this.state.loot);
+        if (this.context.bakeTorchLights) {
+          this.context.bakeTorchLights();
+        }
+        if (this.context.initMinimap) {
+          this.context.initMinimap();
+        }
+        return;
+      }
+  
+      const pool = Object.values(ENEMY_TYPES)
+        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.state.floor)
+        .map((c) => c.kind);
+      for (let i = 1; i < this.state.map.rooms.length; i++) {
+        const room = this.state.map.rooms[i];
+        const count = 2 + Math.floor(Math.random() * 5);
+        for (let j = 0; j < count; j++) {
+          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
+          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+          const kind = (i === this.state.map.rooms.length - 1 && j === 0)
+            ? 'boss'
+            : pool[Math.floor(Math.random() * pool.length)];
+          this.state.enemies.push(createEnemy(ex, ey, kind, this.state.floor));
         }
       }
     }
@@ -4708,15 +4826,23 @@ const modules = {
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
-            if (this.context.rebakeTorchesNear) {
-              this.context.rebakeTorchesNear(info.door.x, info.door.y);
-            }
+            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
             toggled = true;
           }
         }
       }
       if (!toggled && blockedByPlayer) {
         this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeRebakeTorchesNear(x, y) {
+      if (this.context.rebakeTorchesNear) {
+        this.context.rebakeTorchesNear(x, y);
       }
     }
   
@@ -4772,15 +4898,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 25;
-      if (this.context.novaEffects) {
-        this.context.novaEffects.push({
-          x: player.x,
-          y: player.y,
-          radius: 10,
-          maxRadius: 120,
-          life: 0.35
-        });
-      }
+      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
       const dmg = 26;
       for (let i = this.state.enemies.length - 1; i >= 0; i--) {
         const enemy = this.state.enemies[i];
@@ -4912,15 +5030,23 @@ const modules = {
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
-            if (this.context.rebakeTorchesNear) {
-              this.context.rebakeTorchesNear(info.door.x, info.door.y);
-            }
+            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
             toggled = true;
           }
         }
       }
       if (!toggled && blockedByPlayer) {
         this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeRebakeTorchesNear(x, y) {
+      if (this.context.rebakeTorchesNear) {
+        this.context.rebakeTorchesNear(x, y);
       }
     }
   
@@ -4976,15 +5102,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 25;
-      if (this.context.novaEffects) {
-        this.context.novaEffects.push({
-          x: player.x,
-          y: player.y,
-          radius: 10,
-          maxRadius: 120,
-          life: 0.35
-        });
-      }
+      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
       const dmg = 26;
       for (let i = this.state.enemies.length - 1; i >= 0; i--) {
         const enemy = this.state.enemies[i];
@@ -5117,15 +5235,23 @@ const modules = {
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
-            if (this.context.rebakeTorchesNear) {
-              this.context.rebakeTorchesNear(info.door.x, info.door.y);
-            }
+            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
             toggled = true;
           }
         }
       }
       if (!toggled && blockedByPlayer) {
         this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      }
+    }
+  
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
+    maybeRebakeTorchesNear(x, y) {
+      if (this.context.rebakeTorchesNear) {
+        this.context.rebakeTorchesNear(x, y);
       }
     }
   
@@ -5181,15 +5307,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 25;
-      if (this.context.novaEffects) {
-        this.context.novaEffects.push({
-          x: player.x,
-          y: player.y,
-          radius: 10,
-          maxRadius: 120,
-          life: 0.35
-        });
-      }
+      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
       const dmg = 26;
       for (let i = this.state.enemies.length - 1; i >= 0; i--) {
         const enemy = this.state.enemies[i];
@@ -5307,6 +5425,10 @@ const modules = {
         return;
       }
       this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
+    }
+  
+    addNovaEffect(x, y, radius, maxRadius, life) {
+      this.novaEffects.push({ x, y, radius, maxRadius, life });
     }
   
     /**
@@ -6583,6 +6705,10 @@ const modules = {
     addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
       this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
     }
+  
+    addNovaEffect(x, y, radius, maxRadius, life) {
+      this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
+    }
     get showEnemyPaths() { return this.renderer.showEnemyPaths; }
     set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
     get sprites() { return this.renderer.sprites; }
@@ -7141,43 +7267,6 @@ const modules = {
       this.saveGame();
     }
   
-    ascendStairs() {
-      if (this.isGameOver || this.floor <= 0) {
-        return;
-      }
-      this.saveCurrentFloorState();
-      this.floor--;
-      this.buildFloor();
-      if (this.map && this.map.stairsPosition) {
-        const targetX = this.map.stairsPosition.x;
-        const targetY = this.map.stairsPosition.y - TILE_SIZE;
-        if (!this.map.isSolidAtPixel(targetX, targetY)) {
-          this.player.x = targetX;
-          this.player.y = targetY;
-        } else {
-          this.player.x = this.map.stairsPosition.x;
-          this.player.y = this.map.stairsPosition.y;
-        }
-      }
-      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-      this.updateHeadsUpDisplay();
-      this.saveGame();
-    }
-  
-    descendStairs() {
-      if (this.isGameOver || this.floor >= MAX_FLOOR) {
-        return;
-      }
-      this.saveCurrentFloorState();
-      this.floor++;
-      this.buildFloor();
-      this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-      this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-      this.updateHeadsUpDisplay();
-      this.saveGame();
-    }
-  
     saveCurrentFloorState() {
       this.state.saveCurrentFloorState();
     }
@@ -7192,50 +7281,13 @@ const modules = {
       return true;
     }
   
-    buildFloor() {
-      if (this.floor > MAX_FLOOR) {
-        this.floor = MAX_FLOOR;
-      }
-      if (this.restoreFloorState(this.floor)) {
-        return;
-      }
-      this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
-      this.map.generate(this.floor === 0);
-      this.initMinimap();
-      const startRoom = this.map.rooms[0];
-      this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-      this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-      this.player.moveTarget = null;
-  
-      this.enemies = [];
-      this.corpses = [];
-      this.projectiles = [];
-      this.loot = [];
+    clearEffects() {
       this.floatingTexts = [];
       this.novaEffects = [];
+    }
   
-      if (this.floor === 1 && USE_TEST_DUNGEON) {
-        buildTestDungeon(this.map, this.player, this.enemies, this.loot);
-        this.bakeTorchLights();
-        this.initMinimap();
-        return;
-      }
-  
-      const pool = Object.values(ENEMY_TYPES)
-        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floor)
-        .map((c) => c.kind);
-      for (let i = 1; i < this.map.rooms.length; i++) {
-        const room = this.map.rooms[i];
-        const count = 2 + Math.floor(Math.random() * 5);
-        for (let j = 0; j < count; j++) {
-          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const kind = (i === this.map.rooms.length - 1 && j === 0)
-            ? 'boss'
-            : pool[Math.floor(Math.random() * pool.length)];
-          this.enemies.push(createEnemy(ex, ey, kind, this.floor));
-        }
-      }
+    buildFloor() {
+      this.engine.buildFloor(this.player);
     }
   
     findEnemyNear(wx, wy, maxDist) {

@@ -174,6 +174,10 @@ class DRPGGame {
   addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
     this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
   }
+
+  addNovaEffect(x, y, radius, maxRadius, life) {
+    this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
+  }
   get showEnemyPaths() { return this.renderer.showEnemyPaths; }
   set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
   get sprites() { return this.renderer.sprites; }
@@ -732,43 +736,6 @@ class DRPGGame {
     this.saveGame();
   }
 
-  ascendStairs() {
-    if (this.isGameOver || this.floor <= 0) {
-      return;
-    }
-    this.saveCurrentFloorState();
-    this.floor--;
-    this.buildFloor();
-    if (this.map && this.map.stairsPosition) {
-      const targetX = this.map.stairsPosition.x;
-      const targetY = this.map.stairsPosition.y - TILE_SIZE;
-      if (!this.map.isSolidAtPixel(targetX, targetY)) {
-        this.player.x = targetX;
-        this.player.y = targetY;
-      } else {
-        this.player.x = this.map.stairsPosition.x;
-        this.player.y = this.map.stairsPosition.y;
-      }
-    }
-    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-    this.updateHeadsUpDisplay();
-    this.saveGame();
-  }
-
-  descendStairs() {
-    if (this.isGameOver || this.floor >= MAX_FLOOR) {
-      return;
-    }
-    this.saveCurrentFloorState();
-    this.floor++;
-    this.buildFloor();
-    this.renderer.camera.x = this.player.x - this.canvas.width / 2;
-    this.renderer.camera.y = this.player.y - this.canvas.height / 2;
-    this.updateHeadsUpDisplay();
-    this.saveGame();
-  }
-
   saveCurrentFloorState() {
     this.state.saveCurrentFloorState();
   }
@@ -783,50 +750,13 @@ class DRPGGame {
     return true;
   }
 
-  buildFloor() {
-    if (this.floor > MAX_FLOOR) {
-      this.floor = MAX_FLOOR;
-    }
-    if (this.restoreFloorState(this.floor)) {
-      return;
-    }
-    this.map = new DungeonMap(MAP_COLS, MAP_ROWS);
-    this.map.generate(this.floor === 0);
-    this.initMinimap();
-    const startRoom = this.map.rooms[0];
-    this.player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-    this.player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-    this.player.moveTarget = null;
-
-    this.enemies = [];
-    this.corpses = [];
-    this.projectiles = [];
-    this.loot = [];
+  clearEffects() {
     this.floatingTexts = [];
     this.novaEffects = [];
+  }
 
-    if (this.floor === 1 && USE_TEST_DUNGEON) {
-      buildTestDungeon(this.map, this.player, this.enemies, this.loot);
-      this.bakeTorchLights();
-      this.initMinimap();
-      return;
-    }
-
-    const pool = Object.values(ENEMY_TYPES)
-      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floor)
-      .map((c) => c.kind);
-    for (let i = 1; i < this.map.rooms.length; i++) {
-      const room = this.map.rooms[i];
-      const count = 2 + Math.floor(Math.random() * 5);
-      for (let j = 0; j < count; j++) {
-        const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-        const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-        const kind = (i === this.map.rooms.length - 1 && j === 0)
-          ? 'boss'
-          : pool[Math.floor(Math.random() * pool.length)];
-        this.enemies.push(createEnemy(ex, ey, kind, this.floor));
-      }
-    }
+  buildFloor() {
+    this.engine.buildFloor(this.player);
   }
 
   findEnemyNear(wx, wy, maxDist) {

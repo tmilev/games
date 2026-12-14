@@ -3,7 +3,10 @@
  */
 import { PlayerInput } from './player_input.js';
 import { TILE_SIZE } from './room.js';
-import { Projectile } from './entities.js';
+import { Projectile, createEnemy } from './entities.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
+import { ENEMY_TYPES } from './data/enemies.js';
+import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage } from './combat.js';
 
@@ -15,14 +18,17 @@ const STUCK_EPSILON = 0.5;
  * @property {import('./entities.js').Player|null} [player]
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
- * @property {Array<Object>} [novaEffects]
+ * @property {function(number, number, number, number, number): void} [addNovaEffect]
  * @property {function(): void} [updateHeadsUpDisplay]
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
  * @property {function(import('./entities.js').Player): void} [onGameOver]
- * @property {function(): void} [ascendStairs]
- * @property {function(): void} [descendStairs]
+ * @property {function(number): boolean} [restoreFloorState]
+ * @property {function(): void} [initMinimap]
+ * @property {function(): void} [bakeTorchLights]
+ * @property {function(): void} [clearEffects]
+ * @property {function(): void} [saveGame]
  */
 
 export class GameEngine {
@@ -47,6 +53,12 @@ export class GameEngine {
   maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
     if (this.context.addFloatingTextAboveLocalPlayer) {
       this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+    }
+  }
+
+  maybeAddNovaEffect(x, y, radius, maxRadius, life) {
+    if (this.context.addNovaEffect) {
+      this.context.addNovaEffect(x, y, radius, maxRadius, life);
     }
   }
 
@@ -375,15 +387,23 @@ export class GameEngine {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
-          if (this.context.rebakeTorchesNear) {
-            this.context.rebakeTorchesNear(info.door.x, info.door.y);
-          }
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
     }
     if (!toggled && blockedByPlayer) {
       this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
     }
   }
 
@@ -439,15 +459,7 @@ export class GameEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 25;
-    if (this.context.novaEffects) {
-      this.context.novaEffects.push({
-        x: player.x,
-        y: player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-    }
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
     const dmg = 26;
     for (let i = this.state.enemies.length - 1; i >= 0; i--) {
       const enemy = this.state.enemies[i];
@@ -665,15 +677,23 @@ export class GameEngine {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
-          if (this.context.rebakeTorchesNear) {
-            this.context.rebakeTorchesNear(info.door.x, info.door.y);
-          }
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
     }
     if (!toggled && blockedByPlayer) {
       this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
     }
   }
 
@@ -729,15 +749,7 @@ export class GameEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 25;
-    if (this.context.novaEffects) {
-      this.context.novaEffects.push({
-        x: player.x,
-        y: player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-    }
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
     const dmg = 26;
     for (let i = this.state.enemies.length - 1; i >= 0; i--) {
       const enemy = this.state.enemies[i];
@@ -847,17 +859,123 @@ export class GameEngine {
     if (!player || !this.state.map) {
       return;
     }
-    if (this.state.map.upStairsPosition && this.state.floor > 0 && context.ascendStairs) {
+    if (this.state.map.upStairsPosition && this.state.floor > 0) {
       const dist = Math.hypot(player.x - this.state.map.upStairsPosition.x, player.y - this.state.map.upStairsPosition.y);
       if (dist < 20) {
-        context.ascendStairs();
+        this.ascendStairs(player);
         return;
       }
     }
-    if (this.state.map.stairsPosition && context.descendStairs) {
+    if (this.state.map.stairsPosition) {
       const dist = Math.hypot(player.x - this.state.map.stairsPosition.x, player.y - this.state.map.stairsPosition.y);
       if (dist < 20) {
-        context.descendStairs();
+        this.descendStairs(player);
+      }
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  ascendStairs(player) {
+    if (this.state.isGameOver || this.state.floor <= 0 || !player) {
+      return;
+    }
+    this.state.saveCurrentFloorState();
+    this.state.floor--;
+    this.buildFloor(player);
+    if (this.state.map && this.state.map.stairsPosition) {
+      const targetX = this.state.map.stairsPosition.x;
+      const targetY = this.state.map.stairsPosition.y - TILE_SIZE;
+      if (!this.state.map.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = this.state.map.stairsPosition.x;
+        player.y = this.state.map.stairsPosition.y;
+      }
+    }
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  descendStairs(player) {
+    if (this.state.isGameOver || !player) {
+      return;
+    }
+    this.state.saveCurrentFloorState();
+    this.state.floor++;
+    this.buildFloor(player);
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame();
+  }
+
+  maybeSaveGame() {
+    if (this.context.saveGame) {
+      this.context.saveGame();
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  buildFloor(player) {
+    const maxFloor = 5;
+    if (this.state.floor > maxFloor) {
+      this.state.floor = maxFloor;
+    }
+    if (this.context.restoreFloorState && this.context.restoreFloorState(this.state.floor)) {
+      return;
+    }
+    this.state.map = new DungeonMap(MAP_COLS, MAP_ROWS);
+    this.state.map.generate(this.state.floor === 0);
+    if (this.context.initMinimap) {
+      this.context.initMinimap();
+    }
+    if (player && this.state.map.rooms.length > 0) {
+      const startRoom = this.state.map.rooms[0];
+      player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      player.moveTarget = null;
+    }
+
+    this.state.enemies = [];
+    this.state.corpses = [];
+    this.state.projectiles = [];
+    this.state.loot = [];
+    if (this.context.clearEffects) {
+      this.context.clearEffects();
+    }
+
+    if (this.state.floor === 1 && USE_TEST_DUNGEON) {
+      buildTestDungeon(this.state.map, player, this.state.enemies, this.state.loot);
+      if (this.context.bakeTorchLights) {
+        this.context.bakeTorchLights();
+      }
+      if (this.context.initMinimap) {
+        this.context.initMinimap();
+      }
+      return;
+    }
+
+    const pool = Object.values(ENEMY_TYPES)
+      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.state.floor)
+      .map((c) => c.kind);
+    for (let i = 1; i < this.state.map.rooms.length; i++) {
+      const room = this.state.map.rooms[i];
+      const count = 2 + Math.floor(Math.random() * 5);
+      for (let j = 0; j < count; j++) {
+        const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
+        const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+        const kind = (i === this.state.map.rooms.length - 1 && j === 0)
+          ? 'boss'
+          : pool[Math.floor(Math.random() * pool.length)];
+        this.state.enemies.push(createEnemy(ex, ey, kind, this.state.floor));
       }
     }
   }
@@ -949,15 +1067,23 @@ export class GameEngine {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
-          if (this.context.rebakeTorchesNear) {
-            this.context.rebakeTorchesNear(info.door.x, info.door.y);
-          }
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
     }
     if (!toggled && blockedByPlayer) {
       this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1013,15 +1139,7 @@ export class GameEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 25;
-    if (this.context.novaEffects) {
-      this.context.novaEffects.push({
-        x: player.x,
-        y: player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-    }
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
     const dmg = 26;
     for (let i = this.state.enemies.length - 1; i >= 0; i--) {
       const enemy = this.state.enemies[i];
@@ -1153,15 +1271,23 @@ export class GameEngine {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
-          if (this.context.rebakeTorchesNear) {
-            this.context.rebakeTorchesNear(info.door.x, info.door.y);
-          }
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
     }
     if (!toggled && blockedByPlayer) {
       this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1217,15 +1343,7 @@ export class GameEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 25;
-    if (this.context.novaEffects) {
-      this.context.novaEffects.push({
-        x: player.x,
-        y: player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-    }
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
     const dmg = 26;
     for (let i = this.state.enemies.length - 1; i >= 0; i--) {
       const enemy = this.state.enemies[i];
@@ -1358,15 +1476,23 @@ export class GameEngine {
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;
-          if (this.context.rebakeTorchesNear) {
-            this.context.rebakeTorchesNear(info.door.x, info.door.y);
-          }
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
           toggled = true;
         }
       }
     }
     if (!toggled && blockedByPlayer) {
       this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1422,15 +1548,7 @@ export class GameEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 25;
-    if (this.context.novaEffects) {
-      this.context.novaEffects.push({
-        x: player.x,
-        y: player.y,
-        radius: 10,
-        maxRadius: 120,
-        life: 0.35
-      });
-    }
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
     const dmg = 26;
     for (let i = this.state.enemies.length - 1; i >= 0; i--) {
       const enemy = this.state.enemies[i];

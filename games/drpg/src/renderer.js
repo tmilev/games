@@ -83,6 +83,10 @@ export class Renderer {
     this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
   }
 
+  addNovaEffect(x, y, radius, maxRadius, life) {
+    this.novaEffects.push({ x, y, radius, maxRadius, life });
+  }
+
   /**
    * Render the current GameState to the canvas.
    */

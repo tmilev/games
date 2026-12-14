@@ -76,10 +76,10 @@ function testEngineStairTransitions() {
   let ascended = 0;
   let descended = 0;
   const engine = new GameEngine(state, {
-    player,
-    ascendStairs() { ascended++; },
-    descendStairs() { descended++; }
+    player
   });
+  engine.ascendStairs = () => { ascended++; };
+  engine.descendStairs = () => { descended++; };
   engine.update(0.016, { p1: new PlayerInput() });
   assert(ascended === 1 && descended === 0, 'ascendStairs triggered near upStairsPosition');
 
@@ -282,6 +282,44 @@ function testEngineEnemyNavigatesAroundWall() {
   assert(endDist < startDist && endDist < 45, `Expected enemy to navigate around wall, start=${startDist}, end=${endDist}`);
 }
 
+function testEngineAscendAndDescendStairs() {
+  const state = new GameState();
+  state.floor = 0;
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  state.map = createMockMap();
+
+  let cameraCalls = 0;
+  let hudCalls = 0;
+  let saveCalls = 0;
+  const engine = new GameEngine(state, {
+    player,
+    setCamera() { cameraCalls++; },
+    updateHeadsUpDisplay() { hudCalls++; },
+    saveGame() { saveCalls++; }
+  });
+
+  // Ascending from floor 0 is a no-op.
+  engine.ascendStairs(player);
+  assert(state.floor === 0 && saveCalls === 0, 'ascendStairs on floor 0 should be a no-op');
+
+  // Descending from floor 0 advances to floor 1 and builds the floor.
+  engine.descendStairs(player);
+  assert(state.floor === 1, 'descendStairs should increment floor to 1');
+  assert(state.map !== null, 'descendStairs should build a map');
+  assert(cameraCalls === 1 && hudCalls === 1 && saveCalls === 1, 'descendStairs should update camera, HUD, and save');
+
+  // Ascending from floor 1 returns to floor 0.
+  engine.ascendStairs(player);
+  assert(state.floor === 0, 'ascendStairs should decrement floor to 0');
+  assert(cameraCalls === 2 && hudCalls === 2 && saveCalls === 2, 'ascendStairs should update camera, HUD, and save');
+
+  // When game is over, both are no-ops.
+  state.isGameOver = true;
+  engine.descendStairs(player);
+  assert(state.floor === 0 && saveCalls === 2, 'descendStairs should be a no-op when game is over');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -295,4 +333,5 @@ export function runEngineTests() {
   testEngineTogglesNearbyDoor();
   testEngineEnemyApproachesPlayer();
   testEngineEnemyNavigatesAroundWall();
+  testEngineAscendAndDescendStairs();
 }
