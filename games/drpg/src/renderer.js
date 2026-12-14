@@ -884,7 +884,7 @@ export class Renderer {
     ];
     for (let p = 0; p < passes.length; p++) {
       const pass = passes[p];
-      const hits = g.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
+      const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
       lctx.save();
       lctx.globalCompositeOperation = 'destination-out';
       lctx.filter = 'blur(1.5px)';
@@ -947,4 +947,195 @@ export class Renderer {
         Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
     );
   }
+
+  intersectRayAxisAlignedBoundingBox(ox, oy, dx, dy, minX, minY, maxX, maxY) {
+    const invDx = Math.abs(dx) < 1e-8 ? 1e30 : 1 / dx;
+    const invDy = Math.abs(dy) < 1e-8 ? 1e30 : 1 / dy;
+    const t1 = (minX - ox) * invDx;
+    const t2 = (maxX - ox) * invDx;
+    const t3 = (minY - oy) * invDy;
+    const t4 = (maxY - oy) * invDy;
+    const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+    const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+    if (tmax < 0 || tmin > tmax) {
+      return null;
+    }
+    return tmin >= 0 ? tmin : tmax;
+  }
+
+  castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
+    let mapCol = Math.floor(startX / TILE_SIZE);
+    let mapRow = Math.floor(startY / TILE_SIZE);
+
+    const deltaDistX = Math.abs(dx) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dx);
+    const deltaDistY = Math.abs(dy) < 1e-6 ? 1e30 : Math.abs(TILE_SIZE / dy);
+
+    let stepX = 0;
+    let sideDistX = 0;
+    if (dx < 0) {
+      stepX = -1;
+      sideDistX = ((startX - mapCol * TILE_SIZE) / TILE_SIZE) * deltaDistX;
+    } else {
+      stepX = 1;
+      sideDistX = (((mapCol + 1) * TILE_SIZE - startX) / TILE_SIZE) * deltaDistX;
+    }
+
+    let stepY = 0;
+    let sideDistY = 0;
+    if (dy < 0) {
+      stepY = -1;
+      sideDistY = ((startY - mapRow * TILE_SIZE) / TILE_SIZE) * deltaDistY;
+    } else {
+      stepY = 1;
+      sideDistY = (((mapRow + 1) * TILE_SIZE - startY) / TILE_SIZE) * deltaDistY;
+    }
+
+    let distance = 0;
+    let side = 0;
+    while (distance < maxDist) {
+      if (sideDistX < sideDistY) {
+        distance = sideDistX;
+        sideDistX += deltaDistX;
+        mapCol += stepX;
+        side = 0;
+      } else {
+        distance = sideDistY;
+        sideDistY += deltaDistY;
+        mapRow += stepY;
+        side = 1;
+      }
+      if (distance >= maxDist) {
+        break;
+      }
+      const tile = this.state.map.tiles[mapRow] && this.state.map.tiles[mapRow][mapCol];
+      const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
+      if (door) {
+        const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
+        const boxX = mapCol * TILE_SIZE + (rotated ? TILE_SIZE - 12 : 0);
+        const boxY = mapRow * TILE_SIZE;
+        const boxW = rotated ? 12 : TILE_SIZE;
+        const boxH = rotated ? TILE_SIZE : 12;
+        const tHit = this.intersectRayAxisAlignedBoundingBox(
+          startX, startY, dx, dy,
+          boxX, boxY, boxX + boxW, boxY + boxH
+        );
+        if (tHit !== null && tHit < maxDist) {
+          return {
+            x: startX + dx * tHit,
+            y: startY + dy * tHit,
+            distance: tHit,
+            nx: 0,
+            ny: 0,
+            hit: true
+          };
+        }
+      } else if (this.state.map.blocksLight(mapRow, mapCol)) {
+        return {
+          x: startX + dx * distance,
+          y: startY + dy * distance,
+          distance: distance,
+          nx: side === 0 ? -stepX : 0,
+          ny: side === 1 ? -stepY : 0,
+          hit: true
+        };
+      }
+      if (includeAllSolid && this.state.map.tiles[mapRow] && this.state.map.tiles[mapRow][mapCol]) {
+        const obj = this.state.map.tiles[mapRow][mapCol].object;
+        if (obj && obj.solid) {
+          const tHit = this.intersectRayAxisAlignedBoundingBox(
+            startX, startY, dx, dy,
+            obj.x - obj.w / 2, obj.y - obj.h / 2,
+            obj.x + obj.w / 2, obj.y + obj.h / 2
+          );
+          if (tHit !== null && tHit < maxDist) {
+            return {
+              x: startX + dx * tHit,
+              y: startY + dy * tHit,
+              distance: tHit,
+              nx: 0,
+              ny: 0,
+              hit: true
+            };
+          }
+        }
+      }
+    }
+
+    return {
+      x: startX + dx * maxDist,
+      y: startY + dy * maxDist,
+      distance: maxDist,
+      nx: 0,
+      ny: 0,
+      hit: false
+    };
+  }
+
+  /**
+   * Appends ray angles (+/- 0.0005 rad) aimed at exposed corners of nearby solid wall tiles
+   * so the visibility polygon hugs doorway and wall corners cleanly.
+   *
+   * @param {number} px
+   * @param {number} py
+   * @param {number} maxDist
+   * @param {number[]} angles
+   */
+  collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
+    const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
+    const maxCol = Math.min(this.state.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
+    const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
+    const maxRow = Math.min(this.state.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
+    for (let r = minRow; r <= maxRow; r++) {
+      for (let c = minCol; c <= maxCol; c++) {
+        const isBlocker = includeAllSolid
+          ? this.state.map.isSolidTile(r, c)
+          : this.state.map.blocksLight(r, c);
+        if (!isBlocker || !this.state.map.hasNeighborFloor(r, c)) {
+          continue;
+        }
+        const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+        const obj = includeAllSolid && tile && tile.object ? tile.object : null;
+        const corners = obj
+          ? [
+            [obj.x - obj.w / 2, obj.y - obj.h / 2],
+            [obj.x + obj.w / 2, obj.y - obj.h / 2],
+            [obj.x - obj.w / 2, obj.y + obj.h / 2],
+            [obj.x + obj.w / 2, obj.y + obj.h / 2]
+          ]
+          : [
+            [c * TILE_SIZE, r * TILE_SIZE],
+            [(c + 1) * TILE_SIZE, r * TILE_SIZE],
+            [c * TILE_SIZE, (r + 1) * TILE_SIZE],
+            [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
+          ];
+        for (let k = 0; k < 4; k++) {
+          const dx = corners[k][0] - px;
+          const dy = corners[k][1] - py;
+          if (dx * dx + dy * dy <= maxDist * maxDist) {
+            const a = Math.atan2(dy, dx);
+            angles.push(a - 0.0005, a + 0.0005);
+          }
+        }
+      }
+    }
+    angles.sort((a, b) => a - b);
+  }
+
+  /**
+   * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+   */
+  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
+    const angles = [];
+    for (let i = 0; i < numRays; i++) {
+      angles.push((i / numRays) * Math.PI * 2 - Math.PI);
+    }
+    this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid);
+    const poly = [];
+    for (let i = 0; i < angles.length; i++) {
+      const a = angles[i];
+      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid));
+    }
+    return poly;
+  }
+
 }
