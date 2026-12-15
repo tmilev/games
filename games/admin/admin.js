@@ -41,10 +41,32 @@ class AdminPage {
       }
       this.statusEl.className = 'status';
       this.statusEl.textContent = `Loaded ${data.users.length} of ${data.totalCount} user(s).`;
+      this.renderAuthToken(data.authToken || '');
       this.renderUsersTable(data.users);
     } catch (err) {
       this.showError('Failed to load users.');
     }
+  }
+
+  renderAuthToken(token) {
+    const box = document.getElementById('token-box');
+    const tokenEl = document.getElementById('auth-token');
+    const copyBtn = document.getElementById('copy-token-btn');
+    if (!box || !tokenEl || !copyBtn || !token) {
+      return;
+    }
+    const masked = token.length > 8
+      ? token.slice(0, 4) + '*'.repeat(token.length - 8) + token.slice(-4)
+      : '*'.repeat(token.length);
+    tokenEl.textContent = masked;
+    box.style.display = 'flex';
+    copyBtn.onclick = () => {
+      navigator.clipboard.writeText(token);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 1500);
+    };
   }
 
   formatBytes(bytes) {

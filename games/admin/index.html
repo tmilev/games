@@ -93,6 +93,13 @@
     </div>
   </header>
   <div id="status" class="status">Loading...</div>
+  <div id="token-box" style="display:none;margin-bottom:16px;padding:12px 14px;background:#1e293b;border-radius:10px;align-items:center;gap:10px;justify-content:space-between;">
+    <div style="overflow:hidden;text-overflow:ellipsis;">
+      <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:4px;">Your authentication token</div>
+      <code id="auth-token" style="font-size:0.85rem;word-break:break-all;"></code>
+    </div>
+    <button id="copy-token-btn" class="btn" type="button" style="background:#16a34a;border-color:#16a34a;color:#fff;font-weight:700;">Copy</button>
+  </div>
   <div id="content"></div>
   <script src="/admin/admin.js"></script>
 </body>

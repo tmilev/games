@@ -517,6 +517,7 @@ bool AuthApiHandler::handleAdminUsers(
   }
   json::JsonElement responseJson(json::JsonObject{});
   responseJson["ok"] = json::JsonElement(true);
+  responseJson["authToken"] = json::JsonElement(extractSessionCookie(headers));
   responseJson["totalCount"] = json::JsonElement(static_cast<int64_t>(totalCount));
   responseJson["users"] = json::JsonElement(std::move(usersArr));
   statusOut = 200;

@@ -28,7 +28,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `rules/personal/`: Local, gitignored developer notes and preferences.
   - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
 - `tools/devserver/`:
-  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|deploy|seed-artworks <email>|export-artworks <email>]`).
+  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|deploy|push-artworks local|remote <auth_token>|pull-artworks local|remote <auth_token>]`).
 - `cpp/database/`:
   - Zero-dependency C++17 JSON document/collection store (`database/production` default, `database/test` for tests) with `<collection>.json` indexes, `std::shared_mutex` read/write locking, atomic writes, and 48h background backups.
 - `tools/chromedriver/`:
@@ -61,6 +61,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
      - `build`: Build all targets (`make all`).
      - `test`: Run all test suites (`make test`).
      - `deploy`: Deploy to the remote server.
-     - `seed-artworks <email>`: Seed all `.png` assets under `games/` into a user's `"artworks"` collection (storing relative paths under `games/`).
-     - `export-artworks <email>`: Export a user's `"artworks"` back to `games/<name>`.
+     - `push-artworks local|remote <auth_token>`: Push all `.png` assets under `games/` to the running server's `/api/artworks` endpoint (`local` = `127.0.0.1:8443`, `remote` = `production_server.json` host on `8778`).
+     - `pull-artworks local|remote <auth_token>`: Pull artworks from the running server's `/api/artworks` endpoint back to `games/<name>`.
+     - Note: Both `push-artworks` and `pull-artworks` can be used to sync artworks to and from a **remote server** (`https://<host>:8778` from `.agents/rules/personal/production_server.json`, or `https://127.0.0.1:8443` for `local`) using an admin auth token copied from the Admin page (`/admin/index.html`). The logged target account email is taken to be the first admin email in `server/configuration/configuration.json` and must be the same email for the local and remote servers.
    - **Important:** Before executing `devserver` commands, read [tools/devserver/README.md](tools/devserver/README.md) for the full details and operational constraints.

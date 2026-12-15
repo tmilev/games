@@ -21,8 +21,8 @@ Outputs `tools/devserver/bin/devserver`.
 - **`test`**: Runs `make test`.
 - **`deploy`**: Deploys to the remote server.
 - **`restart`**: Restarts the remote service.
-- **`seed-artworks <email>`**: Scans `games/` recursively for `.png` files, base64-encodes each as `data:image/png;base64,...`, and inserts them into `<email>`'s `"artworks"` collection (storing relative paths under `games/` as `name`).
-- **`export-artworks <email>`**: Exports all `"artworks"` belonging to `<email>` back to `games/<name>`.
+- **`push-artworks local|remote <auth_token>`**: Scans `games/` recursively for `.png` files, base64-encodes each as `data:image/png;base64,...`, and POSTs them to `/api/artworks` on `local` (`https://127.0.0.1:8443`) or `remote` (`https://<host>:8778` from `.agents/rules/personal/production_server.json`) using `Cookie: session=<auth_token>` copied from `/admin/index.html`.
+- **`pull-artworks local|remote <auth_token>`**: Fetches `/api/artworks` from `local` or `remote` using `Cookie: session=<auth_token>` and writes each artwork back to `games/<name>`. The target account email is taken to be the first admin email in `server/configuration/configuration.json` (and must be the same email for the local and remote servers).
 
-> [!IMPORTANT]
-> Run `seed-artworks` and `export-artworks` **only when `webserver` is shut down**, because the running server keeps its own in-memory database index.
+> [!NOTE]
+> If something goes wrong, read the `devserver` source code in `tools/devserver/main.cpp`.

@@ -19,6 +19,7 @@
 #include "database/database.h"
 #include "json/json.h"
 #include "process_utilities.h"
+#include "https_client.h"
 #include "time_utilities.h"
 
 namespace {
@@ -117,8 +118,8 @@ class DevServer {
       configurationTemplate["googleClientSecret"] = json::JsonElement(nullptr);
       configurationTemplate["googleRedirectUri"] = json::JsonElement("https://localhost:8443/api/auth/google/callback");
       configurationTemplate["mailgunApiKey"] = json::JsonElement(nullptr);
-      configurationTemplate["mailgunDomain"] = json::JsonElement("mg.milevi.org");
-      configurationTemplate["mailgunFrom"] = json::JsonElement("Games Portal <noreply@mg.milevi.org>");
+      configurationTemplate["mailgunDomain"] = json::JsonElement("mg.example.com");
+      configurationTemplate["mailgunFrom"] = json::JsonElement("Games Portal <noreply@mg.example.com>");
       configurationTemplate["publicBaseUrl"] = json::JsonElement("https://localhost:8443");
       std::ofstream out(personalLocalPath);
       if (out.is_open()) {
@@ -261,11 +262,118 @@ class DevServer {
 
 }  // namespace
 
+std::string resolveAdminEmail();
+int seedArtworksForUser(const std::string& email);
+int exportArtworksForUser(const std::string& email);
+
 class Deployer {
  public:
   bool isGitWorkingTreeClean() {
     return ProcessUtilities::runCommand({"git", "diff", "--quiet"}) == 0 &&
            ProcessUtilities::runCommand({"git", "diff", "--cached", "--quiet"}) == 0;
+  }
+
+  int runArtworksSync(const std::string& action, const std::string& target, const std::string& token) {
+    std::string host;
+    std::string port = "8778";
+    if (target == "local") {
+      host = "127.0.0.1";
+      port = "8443";
+    } else if (target == "remote") {
+      if (!this->loadConfig() || this->host_.empty()) {
+        std::cerr << "[devserver] Failed to load remote host from production_server.json.\n";
+        return 1;
+      }
+      size_t atPos = this->host_.find('@');
+      host = (atPos != std::string::npos) ? this->host_.substr(atPos + 1) : this->host_;
+    } else {
+      std::cerr << "Usage: devserver " << action << " local|remote <auth_token>\n";
+      return 1;
+    }
+
+    std::string adminEmail = resolveAdminEmail();
+    if (!adminEmail.empty()) {
+      std::cout << "[devserver] Target account email: " << adminEmail << "\n";
+    }
+    std::map<std::string, std::string> headers = {
+      {"Cookie", "session=" + token},
+      {"Content-Type", "application/json"}
+    };
+
+    if (action == "pull-artworks") {
+      HttpsClient::OutgoingRequest req;
+      req.method = "GET";
+      req.host = host;
+      req.port = port;
+      req.path = "/api/artworks";
+      req.headers = headers;
+      HttpsClient::Response respData;
+      if (!HttpsClient::request(req, respData) || respData.status != 200) {
+        std::cerr << "[devserver] GET /api/artworks failed (status " << respData.status
+                  << ", error: " << respData.error << "): " << respData.body << "\n";
+        return 1;
+      }
+      json::JsonElement resp;
+      std::string err;
+      if (!json::JsonElement::parse(respData.body, resp, &err) || !resp.isObject() || !resp.contains("artworks")) {
+        std::cerr << "[devserver] Invalid JSON response from /api/artworks.\n";
+        return 1;
+      }
+      const auto& arr = resp["artworks"].asArray();
+      size_t count = 0;
+      const std::string prefix = "data:image/png;base64,";
+      for (const auto& item : arr) {
+        if (!item->isObject() || !item->contains("name") || !item->contains("dataUrl")) {
+          continue;
+        }
+        std::string name = (*item)["name"].asString();
+        std::string dataUrl = (*item)["dataUrl"].asString();
+        if (dataUrl.rfind(prefix, 0) != 0) {
+          continue;
+        }
+        std::vector<unsigned char> decoded = base64::decode(dataUrl.substr(prefix.size()));
+        std::filesystem::path outPath = std::filesystem::path("games") / name;
+        std::filesystem::create_directories(outPath.parent_path());
+        std::ofstream out(outPath, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(decoded.data()), decoded.size());
+        ++count;
+      }
+      std::cout << "[devserver] Pulled " << count << " artwork(s) from " << host << ":" << port << ".\n";
+      return 0;
+    }
+
+    // push-artworks: scan games/ for .png files and POST each to /api/artworks.
+    size_t count = 0;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator("games")) {
+      if (!entry.is_regular_file() || entry.path().extension() != ".png") {
+        continue;
+      }
+      std::ifstream in(entry.path(), std::ios::binary);
+      std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+      std::string rel = std::filesystem::relative(entry.path(), "games").generic_string();
+      if (rel.find("test") != std::string::npos) {
+        continue;
+      }
+      json::JsonElement payload(json::JsonObject{});
+      payload["name"] = json::JsonElement(rel);
+      payload["dataUrl"] = json::JsonElement("data:image/png;base64," + base64::encode(bytes));
+      HttpsClient::OutgoingRequest req;
+      req.method = "POST";
+      req.host = host;
+      req.port = port;
+      req.path = "/api/artworks";
+      req.headers = headers;
+      req.body = payload.serialize(false);
+      HttpsClient::Response respData;
+      if (!HttpsClient::request(req, respData) || (respData.status != 200 && respData.status != 201)) {
+        std::cerr << "[devserver] POST /api/artworks failed for " << rel
+                  << " (status " << respData.status << ", error: " << respData.error << "): " << respData.body << "\n";
+        return 1;
+      }
+      ++count;
+    }
+    std::cout << "[devserver] Pushed " << count << " artwork(s) to " << host << ":" << port << ".\n";
+    return 0;
   }
 
   int deploy() {
@@ -664,7 +772,7 @@ int runSubcommand(const std::string& command) {
     return server.run();
   }
   std::cerr << "Unknown command: " << command << "\n"
-            << "Usage: devserver [serve|build|test|deploy|restart|seed-artworks <email> ...]\n";
+            << "Usage: devserver [serve|build|test|deploy|restart|push-artworks <server> <email>|pull-artworks <server> <email>]\n";
   return 1;
 }
 
@@ -672,19 +780,14 @@ int main(int argc, char* argv[]) {
   if (argc <= 1) {
     return runSubcommand("serve");
   }
-  if (std::string(argv[1]) == "seed-artworks") {
-    std::string adminEmail = resolveAdminEmail();
-    if (adminEmail.empty()) {
+  if (std::string(argv[1]) == "push-artworks" || std::string(argv[1]) == "pull-artworks") {
+    std::string action = argv[1];
+    if (argc < 4) {
+      std::cerr << "Usage: devserver " << action << " <server> <email>\n";
       return 1;
     }
-    return seedArtworksForUser(adminEmail);
-  }
-  if (std::string(argv[1]) == "export-artworks") {
-    std::string adminEmail = resolveAdminEmail();
-    if (adminEmail.empty()) {
-      return 1;
-    }
-    return exportArtworksForUser(adminEmail);
+    Deployer deployer;
+    return deployer.runArtworksSync(action, argv[2], argv[3]);
   }
   for (int i = 1; i < argc; ++i) {
     int status = runSubcommand(argv[i]);
