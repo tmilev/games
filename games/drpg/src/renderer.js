@@ -170,13 +170,13 @@ export class Renderer {
 
     // Projectiles
     for (let i = 0; i < this.state.projectiles.length; i++) {
-      const proj = this.state.projectiles[i];
-      if (proj.fromEnemy) {
-        const angle = Math.atan2(proj.vy, proj.vx);
+      const projectile = this.state.projectiles[i];
+      if (projectile.fromEnemy) {
+        const angle = Math.atan2(projectile.vy, projectile.vx);
         ctx.save();
-        ctx.translate(proj.x, proj.y);
+        ctx.translate(projectile.x, projectile.y);
         ctx.rotate(angle);
-        if (proj.color === '#22c55e') {
+        if (projectile.projectileType === 'slime') {
           // Green slime glob
           ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
           ctx.beginPath();
@@ -193,7 +193,7 @@ export class Renderer {
           ctx.restore();
           continue;
         }
-        if (proj.color === '#f97316') {
+        if (projectile.projectileType === 'fireball') {
           // Fireball
           ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
           ctx.beginPath();
@@ -239,9 +239,9 @@ export class Renderer {
         ctx.stroke();
         ctx.restore();
       } else {
-        ctx.fillStyle = proj.color;
+        ctx.fillStyle = projectile.color;
         ctx.beginPath();
-        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
         ctx.fill();
       }
     }

@@ -219,6 +219,7 @@ export class RangedAttackEnemy extends Enemy {
     this.attackRange = config.attackRange || 220;
     this.projectileSpeed = config.projectileSpeed || 280;
     this.projectileColor = config.projectileColor || '#f97316';
+    this.projectileType = config.projectileType || 'arrow';
   }
 }
 

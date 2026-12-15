@@ -217,7 +217,7 @@ export class GameEngine {
         enemy.facing = dx >= 0 ? 1 : -1;
         enemy.attackCooldown = 1.4;
         enemy.attackAnimTimer = 0.22;
-        const proj = new Projectile(
+        const projectile = new Projectile(
           enemy.x,
           enemy.y,
           (dx / distance) * enemy.projectileSpeed,
@@ -225,8 +225,9 @@ export class GameEngine {
           enemy.damage,
           enemy.projectileColor
         );
-        proj.fromEnemy = true;
-        this.state.projectiles.push(proj);
+        projectile.fromEnemy = true;
+        projectile.projectileType = enemy.projectileType || 'arrow';
+        this.state.projectiles.push(projectile);
       }
     } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
       enemy.isMoving = true;

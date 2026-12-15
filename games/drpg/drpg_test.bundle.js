@@ -996,8 +996,9 @@ const modules = {
       speed: 95,
       xpValue: 20,
       attackRange: 220,
+      projectileColor: '#d97706',
+      projectileType: 'arrow',
       projectileSpeed: 280,
-      projectileColor: '#f97316',
       sprites: {
         idle: 'archer.png',
         walk1: 'archer_walk1.png',
@@ -1040,6 +1041,8 @@ const modules = {
       radius: 13,
       baseHp: 55,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 105,
       xpValue: 32,
       attackRange: 240,
@@ -1168,8 +1171,11 @@ const modules = {
       speed: 100,
       xpValue: 24,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e',
+      projectileType: 'slime',
       sprites: {
         idle: 'poison_slime.png',
         walk1: 'poison_slime_walk1.png',
@@ -1191,6 +1197,8 @@ const modules = {
       speed: 108,
       xpValue: 28,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1203,9 +1211,13 @@ const modules = {
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 116,
       xpValue: 33,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1303,8 +1315,9 @@ const modules = {
       speed: 120,
       xpValue: 26,
       attackRange: 220,
-      projectileSpeed: 280,
       projectileColor: '#f97316',
+      projectileType: 'fireball',
+      projectileSpeed: 280,
       sprites: {
         idle: 'ghost.png',
         walk1: 'ghost_walk1.png',
@@ -1323,9 +1336,13 @@ const modules = {
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 128,
       xpValue: 31,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1341,6 +1358,8 @@ const modules = {
       speed: 136,
       xpValue: 36,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1351,6 +1370,8 @@ const modules = {
       radius: 15,
       baseHp: 78,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 115,
       xpValue: 30,
       sprites: {
@@ -1396,8 +1417,9 @@ const modules = {
       speed: 140,
       xpValue: 22,
       attackRange: 220,
-      projectileSpeed: 280,
       projectileColor: '#f97316',
+      projectileType: 'fireball',
+      projectileSpeed: 280,
       sprites: {
         idle: 'imp.png',
         walk1: 'imp_walk1.png',
@@ -1419,6 +1441,8 @@ const modules = {
       speed: 148,
       xpValue: 26,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1434,6 +1458,8 @@ const modules = {
       speed: 156,
       xpValue: 30,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1489,8 +1515,9 @@ const modules = {
       speed: 105,
       xpValue: 30,
       attackRange: 220,
-      projectileSpeed: 280,
       projectileColor: '#f97316',
+      projectileType: 'fireball',
+      projectileSpeed: 280,
       sprites: {
         idle: 'witch.png',
         walk1: 'witch_walk1.png',
@@ -1512,6 +1539,8 @@ const modules = {
       speed: 113,
       xpValue: 36,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1527,6 +1556,8 @@ const modules = {
       speed: 121,
       xpValue: 42,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1621,6 +1652,8 @@ const modules = {
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 160,
       xpValue: 30,
       sprites: {
@@ -1641,6 +1674,8 @@ const modules = {
       radius: 14,
       baseHp: 64,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 168,
       xpValue: 28
     },
@@ -1666,8 +1701,9 @@ const modules = {
       speed: 110,
       xpValue: 26,
       attackRange: 220,
-      projectileSpeed: 280,
       projectileColor: '#f97316',
+      projectileType: 'fireball',
+      projectileSpeed: 280,
       sprites: {
         idle: 'cultist.png',
         walk1: 'cultist_walk1.png',
@@ -1689,6 +1725,8 @@ const modules = {
       speed: 118,
       xpValue: 31,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1704,6 +1742,8 @@ const modules = {
       speed: 126,
       xpValue: 36,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1734,6 +1774,8 @@ const modules = {
       radius: 13,
       baseHp: 69,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 143,
       xpValue: 30
     },
@@ -1756,6 +1798,8 @@ const modules = {
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
+      projectileColor: '#a855f7',
+      projectileType: 'arrow',
       speed: 125,
       xpValue: 28,
       sprites: {
@@ -1801,8 +1845,9 @@ const modules = {
       speed: 130,
       xpValue: 34,
       attackRange: 220,
-      projectileSpeed: 280,
       projectileColor: '#f97316',
+      projectileType: 'fireball',
+      projectileSpeed: 280,
       sprites: {
         idle: 'wraith.png',
         walk1: 'wraith_walk1.png',
@@ -1824,6 +1869,8 @@ const modules = {
       speed: 138,
       xpValue: 40,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -1839,6 +1886,8 @@ const modules = {
       speed: 146,
       xpValue: 47,
       attackRange: 220,
+      projectileColor: '#f97316',
+      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
@@ -3255,6 +3304,7 @@ const modules = {
       this.attackRange = config.attackRange || 220;
       this.projectileSpeed = config.projectileSpeed || 280;
       this.projectileColor = config.projectileColor || '#f97316';
+      this.projectileType = config.projectileType || 'arrow';
     }
   }
   
@@ -5228,7 +5278,7 @@ const modules = {
           enemy.facing = dx >= 0 ? 1 : -1;
           enemy.attackCooldown = 1.4;
           enemy.attackAnimTimer = 0.22;
-          const proj = new Projectile(
+          const projectile = new Projectile(
             enemy.x,
             enemy.y,
             (dx / distance) * enemy.projectileSpeed,
@@ -5236,8 +5286,9 @@ const modules = {
             enemy.damage,
             enemy.projectileColor
           );
-          proj.fromEnemy = true;
-          this.state.projectiles.push(proj);
+          projectile.fromEnemy = true;
+          projectile.projectileType = enemy.projectileType || 'arrow';
+          this.state.projectiles.push(projectile);
         }
       } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
         enemy.isMoving = true;
@@ -6855,13 +6906,13 @@ const modules = {
   
       // Projectiles
       for (let i = 0; i < this.state.projectiles.length; i++) {
-        const proj = this.state.projectiles[i];
-        if (proj.fromEnemy) {
-          const angle = Math.atan2(proj.vy, proj.vx);
+        const projectile = this.state.projectiles[i];
+        if (projectile.fromEnemy) {
+          const angle = Math.atan2(projectile.vy, projectile.vx);
           ctx.save();
-          ctx.translate(proj.x, proj.y);
+          ctx.translate(projectile.x, projectile.y);
           ctx.rotate(angle);
-          if (proj.color === '#22c55e') {
+          if (projectile.projectileType === 'slime') {
             // Green slime glob
             ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
             ctx.beginPath();
@@ -6878,7 +6929,7 @@ const modules = {
             ctx.restore();
             continue;
           }
-          if (proj.color === '#f97316') {
+          if (projectile.projectileType === 'fireball') {
             // Fireball
             ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
             ctx.beginPath();
@@ -6924,9 +6975,9 @@ const modules = {
           ctx.stroke();
           ctx.restore();
         } else {
-          ctx.fillStyle = proj.color;
+          ctx.fillStyle = projectile.color;
           ctx.beginPath();
-          ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+          ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
           ctx.fill();
         }
       }
