@@ -27,7 +27,7 @@ ExistingArtworkMatch findExistingArtworkByName(
 ) {
   ExistingArtworkMatch match;
   std::vector<json::JsonElement> existing = db.find(
-    database::QueryFind("artworks", "userId", json::JsonElement(userId), 100)
+    database::QueryFind("artworks", "userId", json::JsonElement(userId), 200)
   );
   for (size_t i = 0; i < existing.size(); ++i) {
     if (existing[i].contains("name") && existing[i]["name"].isString() &&
@@ -196,7 +196,7 @@ bool ArtworksApiHandler::handleListArtworks(
   }
 
   std::vector<json::JsonElement> docs = db.find(
-    database::QueryFind("artworks", "userId", json::JsonElement(userId), 100)
+    database::QueryFind("artworks", "userId", json::JsonElement(userId), 200)
   );
   json::JsonArray artworksArray;
   for (size_t i = 0; i < docs.size(); ++i) {
