@@ -399,7 +399,7 @@ export const ENEMY_TYPES = {
     xpValue: 26,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#22c55e',
+    projectileColor: '#f97316',
     sprites: {
       idle: 'ghost.png',
       walk1: 'ghost_walk1.png',
@@ -492,7 +492,7 @@ export const ENEMY_TYPES = {
     xpValue: 22,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#22c55e',
+    projectileColor: '#f97316',
     sprites: {
       idle: 'imp.png',
       walk1: 'imp_walk1.png',
@@ -585,7 +585,7 @@ export const ENEMY_TYPES = {
     xpValue: 30,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#22c55e',
+    projectileColor: '#f97316',
     sprites: {
       idle: 'witch.png',
       walk1: 'witch_walk1.png',
@@ -762,7 +762,7 @@ export const ENEMY_TYPES = {
     xpValue: 26,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#22c55e',
+    projectileColor: '#f97316',
     sprites: {
       idle: 'cultist.png',
       walk1: 'cultist_walk1.png',
@@ -897,7 +897,7 @@ export const ENEMY_TYPES = {
     xpValue: 34,
     attackRange: 220,
     projectileSpeed: 280,
-    projectileColor: '#22c55e',
+    projectileColor: '#f97316',
     sprites: {
       idle: 'wraith.png',
       walk1: 'wraith_walk1.png',

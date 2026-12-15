@@ -176,6 +176,43 @@ export class Renderer {
         ctx.save();
         ctx.translate(proj.x, proj.y);
         ctx.rotate(angle);
+        if (proj.color === '#22c55e') {
+          // Green slime glob
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#bbf7d0';
+          ctx.beginPath();
+          ctx.arc(-1, -1, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+        if (proj.color === '#f97316') {
+          // Fireball
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.quadraticCurveTo(-4, -5, 4, -4);
+          ctx.arc(2, 0, 4, -Math.PI / 2, Math.PI / 2);
+          ctx.quadraticCurveTo(-4, 5, -10, 0);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
         // Shaft
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 2;
@@ -714,7 +751,7 @@ export class Renderer {
 
   drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
     const img = this.sprites.get(spriteName);
-    if (!img) {
+    if (!img || (img instanceof HTMLImageElement && (!img.complete || img.naturalWidth === 0))) {
       return;
     }
     const ctx = this.context;

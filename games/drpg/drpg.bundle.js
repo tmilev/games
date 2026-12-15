@@ -450,22 +450,22 @@ const modules = {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABL0lEQVR4nGNgGAWjYBSMAgqBkLfYf0r0s1BqqZib+EcGBgY4/93WV4ykmEWSYpjFUEuxgle7XvKT4hCiHYDNcjkbyd8w9qMjz1nJcQQTsQ5Atnx2XhPr7LwmVmQ5ORvJ3zAH4Qshshwg5C32H9lymHitUSYXAwMDwyqjaSInA0+KwBwCcwQxCZSsRIgMdOWUGZrf9L4xX29Oln6SokDORvJ387np32D8DW92wdm6csoo6og1k2AIIAc/DDSfm/4N2UJcAJZF8SVGgiHwbusrRliqJhW82vWSn1BOICkKkLPa5Ud3UeSQ+cjqCAGSHIAOLj+6y3D50V2GWpFieC4gFZBUEMHSAr5EBvM9McFPsgMYGKhfEg6dugCbQ2COQc4lpNaGFANK2wOjYBSMggEHAO/TkTyCqvD4AAAAAElFTkSuQmCC';
   },
   'rat_atk1.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGNgGAWjYBSMgpEOGCk1YMHEnv/oYgn5JUSbS7YDsFlMjkOYaGU5sepIdgCxlhOrnoVUB1y+cYOBgYGBoeb2AwYGBgaGFlUFDDX45NABSSFQnJmC4ht8FiDLoesj2wHkWE4IkO0AaoFRB5DkgN7pc8gquPDpG1ohwMBAeigQUk9WCBDrCGLUUVwbYitkyE0ro2AUjIIBAQDKWzG5I4+zogAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAsUlEQVR4nGNgGAWjYBSMglEwCkgA+3om/idHDh9gJNcx3o42cAvzHL0Z3OsqyTKLZE21eSk4fdo8aQ7J5jEhcw639/zHxoYBZF9jA8UpMf+fGRn9L06JITo68LoY2REduzYwMDAwMBjpauBU/+3bDxR+npwpg3xdPl47MCRhltpWlmDIeTva/CfkgOJz1xh6jbQYeucsISo6BjwNDHguIAsg53ly8/8oGAWjYBSMgkEDAIppQY8wbm3YAAAAAElFTkSuQmCC';
   },
   'rat_atk2.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGNgGAWjYBSMglEwwICRGoYsmNjzH10sIb+EKLMpcgA2i0l1CBMtLSdGHVkOINZyYtSzkOOAyzduMDAwMDDU3H7AwMDAwNCiqoChBp8cMiA5BIozU1B8g88CZDl0fWQ7gBzL8QGKHEANMOoAkh3QO30OWYUXLn1DLwQYGEgPBXzqyQ4BYh1BSB1VakNshQy5aWUUjIKRBwD0sTG5ipSWlQAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAtklEQVR4nGNgGAWjYBSMglEwCsgE+3om/idHDh0wUsMx3o42cAvzHL0Z3OsqiTaXIgfU5qXg9GnzpDlEmc2ELnC4vef/4fYegkGI7GtsoDgl5v8zI6P/xSkxeNXhdSU2h9hWljDCLDfS1cCp99u3Hyj8PDlTBvm6fAz7UAQOt/f8t60sYURnYwPejjb/CTmg+Nw1hl4jLYbeOUtwmjPgaWDAcwHFADnPk5L/R8EoGAWjYBQMGgAAzs5Gj1eaf9IAAAAASUVORK5CYII=';
   },
   'rat_corpse.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAgElEQVR4nO3TPQ5AQBCG4ZeTKjQqBaUjUKg0CnfSSDRusiqJv9hdIiL5nnIzuzP5MgsiIiIiHwueXM6S2OzPqqb1etN7gK4uDUA/DNZal2HCO80BinGy1p8ltOecwLo5uCWwuErCK4E3/GeAKM03MbrsANgX8V+/AI5JPGkuIgAzqngogkrMyqQAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAW0lEQVR4nGNgGAWjYBSMglEwCoYDSIkKukOuXkZaWjZn2ToVQmqYaGU5sepZkDlbapvwathw9wIp9hMFSIoCcuKaUDSQFAXExCkl6skGlOSCUTAKRsEoGAWjAAC5TBjPYdeH8AAAAABJRU5ErkJggg==';
   },
   'rat.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGNgGAWjYBSMgpEOGMnVuGBiz390sYT8EpLNI1kDNospcQgTtS0nRR1JDiDFUFLUsxBr4OUbNxgYGBgYam4/YGBgYGBoUVXAUINPDhcgKgSKM1NQfIPPAmQ5dH1kO4Acy4kFJDuA2mDUAUQ5oHf6HLJKTGL0DY0QYGAgPRSIVU9SCBBrKCmOJbs2xFbIkJtWRsEoGAUDCgBXUTG5wfQZHgAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAw0lEQVR4nGNgGAWjYBSMglEwCsgA+3om/idGjBjAQo4mp5J8RgYGBgZvRxu4pb+/fSPHKAZGcjTV5qXg9G3zpDkkmcmEzDnc3vMfGxsZIPsaGyhOifn/zMjof3FKDFFRgte16I7o2LWBgYGBgcFIVwOnnm/ffqDw8+RMGeTr8nHagyEBs9S2sgSrJm9Hm/+EHFB87hpDr5EWQ++cJQSjY8DTAFkOgAHk9JDn6M3gXldJkXlEA2qWA6NgFIyCUTAKBhwAAOlFQ2YbvzqzAAAAAElFTkSuQmCC';
   },
   'rat_walk1.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnElEQVR4nGNgGAWjYBSMggEGjORoWjCx5z+6WEJ+CVlmkaQJm8WUOoSJmpaToo4kB5BqKCnqWYhRdPnGDQYGBgaGmtsPGBgYGBhaVBUw1OCTwwcIhkBxZgqKb/BZgCyHro9sB5BjOSmAJAfQAow6gKADeqfPIauEI1bf4A8BBgbSQ4EU9USHALGGkupYsuIXWyFDbloZBaNgFIwCACz7MbnYg6S6AAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAsklEQVR4nGNgGAWjYBSMglEwCkgE+3om/idHDhdgpMQx3o42cAvzHL0Z3OsqSTaPLAfU5qXg9GnzpDkkmcmEzDnc3vMfGxsZIPsaGyhOifn/zMjof3FKDFHRgde16I7o2LWBgYGBgcFIVwOnnm/ffqDw8+RMGeTr8nHagyEBs9S2sgSrJm9Hm/+EHFB87hpDr5EWQ++cJQSjY8DTwIDnArIBcp4nJ/+PglEwCkbBKBg0AAC2PkGPWqkoQAAAAABJRU5ErkJggg==';
   },
   'rat_walk2.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGNgGAWjYBSMggEGjJRoXjCx5z+6WEJ+CUlmkuUAbBaT6xAmWlhOijqSHECsoaSoZyHFwMs3bjAwMDAw1Nx+wMDAwMDQoqqAoQafHDZAdAgUZ6ag+AafBchy6PrIdgA5lhMDyHIANcGoA4h2QO/0OWQVWoT0DZ0QYGAgPRSIUU9yCBDrCGLVUVQbYitkyE0ro2AUjIKRCwCgBTG5J/4LgQAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAuElEQVR4nGNgGAWjYBSMglEwCsgE+3om/sfGJhUwUuIIb0cbuMV5jt4M7nWVJJtHlgNq81Jw+rh50hySzGRCFzjc3vP/cHsPTguQfY0NFKfE/H9mZPS/OCWGqGjB61p0h3Ts2sDAwMDAYKSrgVPPt28/UPh5cqYM8nX5OO1BkTjc3vPftrKEEZ2NDLwdbf4TckDxuWsMvUZaDL1zlhCMjgFPAwOeC0gG+PI8JeXBKBgFo2AUjIIBAwCaAEWPkSz7HgAAAABJRU5ErkJggg==';
   },
   'skeleton_atk1.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvUlEQVR4nGNgGAUDDBipadijFx/+E6NOTkIAbi8TNR1ADhhwB7AQo+j01YdEBS0tHBBJimFyEgJROKSW49IzNKIAGeiqSuOU+/HrzzJkPgcbC64QgYOhFwKEgLisHknqBzwEBtwBVI+Cl48vwdkcbISNH/AQGHXAaDYccAcMeDakmgNevfuCIfboxYdlDAwMDHISAjirY5IdcPn2U6zi4sL8pBrFwMAwCNIAUa1iYptkptryVG1lj4JRMDIAAK3eIdXTv3fhAAAAAElFTkSuQmCC';
@@ -1304,7 +1304,7 @@ const modules = {
       xpValue: 26,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
+      projectileColor: '#f97316',
       sprites: {
         idle: 'ghost.png',
         walk1: 'ghost_walk1.png',
@@ -1397,7 +1397,7 @@ const modules = {
       xpValue: 22,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
+      projectileColor: '#f97316',
       sprites: {
         idle: 'imp.png',
         walk1: 'imp_walk1.png',
@@ -1490,7 +1490,7 @@ const modules = {
       xpValue: 30,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
+      projectileColor: '#f97316',
       sprites: {
         idle: 'witch.png',
         walk1: 'witch_walk1.png',
@@ -1667,7 +1667,7 @@ const modules = {
       xpValue: 26,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
+      projectileColor: '#f97316',
       sprites: {
         idle: 'cultist.png',
         walk1: 'cultist_walk1.png',
@@ -1802,7 +1802,7 @@ const modules = {
       xpValue: 34,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
+      projectileColor: '#f97316',
       sprites: {
         idle: 'wraith.png',
         walk1: 'wraith_walk1.png',
@@ -6861,6 +6861,43 @@ const modules = {
           ctx.save();
           ctx.translate(proj.x, proj.y);
           ctx.rotate(angle);
+          if (proj.color === '#22c55e') {
+            // Green slime glob
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#bbf7d0';
+            ctx.beginPath();
+            ctx.arc(-1, -1, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            continue;
+          }
+          if (proj.color === '#f97316') {
+            // Fireball
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.quadraticCurveTo(-4, -5, 4, -4);
+            ctx.arc(2, 0, 4, -Math.PI / 2, Math.PI / 2);
+            ctx.quadraticCurveTo(-4, 5, -10, 0);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            continue;
+          }
           // Shaft
           ctx.strokeStyle = '#d97706';
           ctx.lineWidth = 2;
@@ -7399,7 +7436,7 @@ const modules = {
   
     drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
       const img = this.sprites.get(spriteName);
-      if (!img) {
+      if (!img || (img instanceof HTMLImageElement && (!img.complete || img.naturalWidth === 0))) {
         return;
       }
       const ctx = this.context;
