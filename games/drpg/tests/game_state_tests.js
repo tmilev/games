@@ -104,6 +104,7 @@ function testDungeonGoldenJson() {
   buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
 
   const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
+  window.__actualGolden = actualObject;
   assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
 }
 
@@ -454,7 +455,7 @@ const GOLDEN_DUNGEON_STATE = {
             "repeat": 59
           }
         ],
-        "repeat": 5
+        "repeat": 15
       },
       {
         "row": [
@@ -464,7 +465,7 @@ const GOLDEN_DUNGEON_STATE = {
             "repeat": 119
           }
         ],
-        "repeat": 33
+        "repeat": 23
       }
     ],
     "rooms": [
@@ -488,9 +489,9 @@ const GOLDEN_DUNGEON_STATE = {
         "x": 50,
         "y": 50,
         "w": 10,
-        "h": 6,
+        "h": 16,
         "cx": 55,
-        "cy": 53
+        "cy": 58
       },
       {
         "x": 36,
@@ -869,6 +870,556 @@ const GOLDEN_DUNGEON_STATE = {
       "damage": 20,
       "speed": 95,
       "xpValue": 42
+    },
+    {
+      "x": 2520,
+      "y": 2568,
+      "kind": "tentacle",
+      "hp": 65,
+      "maxHp": 65,
+      "damage": 14,
+      "speed": 95,
+      "xpValue": 28
+    },
+    {
+      "x": 2568,
+      "y": 2568,
+      "kind": "azure_tentacle",
+      "hp": 78,
+      "maxHp": 78,
+      "damage": 16,
+      "speed": 103,
+      "xpValue": 33
+    },
+    {
+      "x": 2616,
+      "y": 2568,
+      "kind": "crimson_tentacle",
+      "hp": 91,
+      "maxHp": 91,
+      "damage": 19,
+      "speed": 111,
+      "xpValue": 39
+    },
+    {
+      "x": 2664,
+      "y": 2568,
+      "kind": "charging_beast",
+      "hp": 80,
+      "maxHp": 80,
+      "damage": 18,
+      "speed": 175,
+      "xpValue": 34
+    },
+    {
+      "x": 2712,
+      "y": 2568,
+      "kind": "azure_charging_beast",
+      "hp": 96,
+      "maxHp": 96,
+      "damage": 21,
+      "speed": 183,
+      "xpValue": 40
+    },
+    {
+      "x": 2760,
+      "y": 2568,
+      "kind": "crimson_charging_beast",
+      "hp": 112,
+      "maxHp": 112,
+      "damage": 25,
+      "speed": 191,
+      "xpValue": 47
+    },
+    {
+      "x": 2808,
+      "y": 2568,
+      "kind": "poison_slime",
+      "hp": 45,
+      "maxHp": 45,
+      "damage": 11,
+      "speed": 100,
+      "xpValue": 24
+    },
+    {
+      "x": 2472,
+      "y": 2664,
+      "kind": "azure_poison_slime",
+      "hp": 54,
+      "maxHp": 54,
+      "damage": 13,
+      "speed": 108,
+      "xpValue": 28
+    },
+    {
+      "x": 2520,
+      "y": 2664,
+      "kind": "crimson_poison_slime",
+      "hp": 62,
+      "maxHp": 62,
+      "damage": 15,
+      "speed": 116,
+      "xpValue": 33
+    },
+    {
+      "x": 2568,
+      "y": 2664,
+      "kind": "knight",
+      "hp": 95,
+      "maxHp": 95,
+      "damage": 16,
+      "speed": 105,
+      "xpValue": 36
+    },
+    {
+      "x": 2616,
+      "y": 2664,
+      "kind": "azure_knight",
+      "hp": 114,
+      "maxHp": 114,
+      "damage": 19,
+      "speed": 113,
+      "xpValue": 43
+    },
+    {
+      "x": 2664,
+      "y": 2664,
+      "kind": "crimson_knight",
+      "hp": 133,
+      "maxHp": 133,
+      "damage": 22,
+      "speed": 121,
+      "xpValue": 50
+    },
+    {
+      "x": 2712,
+      "y": 2664,
+      "kind": "bat",
+      "hp": 28,
+      "maxHp": 28,
+      "damage": 8,
+      "speed": 165,
+      "xpValue": 16
+    },
+    {
+      "x": 2760,
+      "y": 2664,
+      "kind": "azure_bat",
+      "hp": 33,
+      "maxHp": 33,
+      "damage": 9,
+      "speed": 173,
+      "xpValue": 19
+    },
+    {
+      "x": 2808,
+      "y": 2664,
+      "kind": "crimson_bat",
+      "hp": 39,
+      "maxHp": 39,
+      "damage": 11,
+      "speed": 181,
+      "xpValue": 22
+    },
+    {
+      "x": 2472,
+      "y": 2760,
+      "kind": "ghost",
+      "hp": 52,
+      "maxHp": 52,
+      "damage": 13,
+      "speed": 120,
+      "xpValue": 26
+    },
+    {
+      "x": 2520,
+      "y": 2760,
+      "kind": "azure_ghost",
+      "hp": 62,
+      "maxHp": 62,
+      "damage": 15,
+      "speed": 128,
+      "xpValue": 31
+    },
+    {
+      "x": 2568,
+      "y": 2760,
+      "kind": "crimson_ghost",
+      "hp": 72,
+      "maxHp": 72,
+      "damage": 18,
+      "speed": 136,
+      "xpValue": 36
+    },
+    {
+      "x": 2616,
+      "y": 2760,
+      "kind": "orc",
+      "hp": 78,
+      "maxHp": 78,
+      "damage": 15,
+      "speed": 115,
+      "xpValue": 30
+    },
+    {
+      "x": 2664,
+      "y": 2760,
+      "kind": "azure_orc",
+      "hp": 93,
+      "maxHp": 93,
+      "damage": 18,
+      "speed": 123,
+      "xpValue": 36
+    },
+    {
+      "x": 2712,
+      "y": 2760,
+      "kind": "crimson_orc",
+      "hp": 109,
+      "maxHp": 109,
+      "damage": 21,
+      "speed": 131,
+      "xpValue": 42
+    },
+    {
+      "x": 2760,
+      "y": 2760,
+      "kind": "imp",
+      "hp": 38,
+      "maxHp": 38,
+      "damage": 12,
+      "speed": 140,
+      "xpValue": 22
+    },
+    {
+      "x": 2808,
+      "y": 2760,
+      "kind": "azure_imp",
+      "hp": 45,
+      "maxHp": 45,
+      "damage": 14,
+      "speed": 148,
+      "xpValue": 26
+    },
+    {
+      "x": 2472,
+      "y": 2856,
+      "kind": "crimson_imp",
+      "hp": 53,
+      "maxHp": 53,
+      "damage": 16,
+      "speed": 156,
+      "xpValue": 30
+    },
+    {
+      "x": 2520,
+      "y": 2856,
+      "kind": "golem",
+      "hp": 120,
+      "maxHp": 120,
+      "damage": 20,
+      "speed": 75,
+      "xpValue": 42
+    },
+    {
+      "x": 2568,
+      "y": 2856,
+      "kind": "azure_golem",
+      "hp": 144,
+      "maxHp": 144,
+      "damage": 24,
+      "speed": 83,
+      "xpValue": 50
+    },
+    {
+      "x": 2616,
+      "y": 2856,
+      "kind": "crimson_golem",
+      "hp": 168,
+      "maxHp": 168,
+      "damage": 28,
+      "speed": 91,
+      "xpValue": 58
+    },
+    {
+      "x": 2664,
+      "y": 2856,
+      "kind": "witch",
+      "hp": 55,
+      "maxHp": 55,
+      "damage": 16,
+      "speed": 105,
+      "xpValue": 30
+    },
+    {
+      "x": 2712,
+      "y": 2856,
+      "kind": "azure_witch",
+      "hp": 66,
+      "maxHp": 66,
+      "damage": 19,
+      "speed": 113,
+      "xpValue": 36
+    },
+    {
+      "x": 2760,
+      "y": 2856,
+      "kind": "crimson_witch",
+      "hp": 77,
+      "maxHp": 77,
+      "damage": 22,
+      "speed": 121,
+      "xpValue": 42
+    },
+    {
+      "x": 2808,
+      "y": 2856,
+      "kind": "mimic",
+      "hp": 70,
+      "maxHp": 70,
+      "damage": 17,
+      "speed": 110,
+      "xpValue": 35
+    },
+    {
+      "x": 2472,
+      "y": 2952,
+      "kind": "azure_mimic",
+      "hp": 84,
+      "maxHp": 84,
+      "damage": 20,
+      "speed": 118,
+      "xpValue": 42
+    },
+    {
+      "x": 2520,
+      "y": 2952,
+      "kind": "crimson_mimic",
+      "hp": 98,
+      "maxHp": 98,
+      "damage": 23,
+      "speed": 126,
+      "xpValue": 49
+    },
+    {
+      "x": 2568,
+      "y": 2952,
+      "kind": "rat",
+      "hp": 24,
+      "maxHp": 24,
+      "damage": 7,
+      "speed": 155,
+      "xpValue": 14
+    },
+    {
+      "x": 2616,
+      "y": 2952,
+      "kind": "azure_rat",
+      "hp": 28,
+      "maxHp": 28,
+      "damage": 8,
+      "speed": 163,
+      "xpValue": 16
+    },
+    {
+      "x": 2664,
+      "y": 2952,
+      "kind": "crimson_rat",
+      "hp": 33,
+      "maxHp": 33,
+      "damage": 9,
+      "speed": 171,
+      "xpValue": 19
+    },
+    {
+      "x": 2712,
+      "y": 2952,
+      "kind": "wolf",
+      "hp": 68,
+      "maxHp": 68,
+      "damage": 15,
+      "speed": 160,
+      "xpValue": 30
+    },
+    {
+      "x": 2760,
+      "y": 2952,
+      "kind": "azure_wolf",
+      "hp": 64,
+      "maxHp": 64,
+      "damage": 15,
+      "speed": 168,
+      "xpValue": 28
+    },
+    {
+      "x": 2808,
+      "y": 2952,
+      "kind": "crimson_wolf",
+      "hp": 75,
+      "maxHp": 75,
+      "damage": 18,
+      "speed": 176,
+      "xpValue": 33
+    },
+    {
+      "x": 2472,
+      "y": 3048,
+      "kind": "cultist",
+      "hp": 50,
+      "maxHp": 50,
+      "damage": 14,
+      "speed": 110,
+      "xpValue": 26
+    },
+    {
+      "x": 2520,
+      "y": 3048,
+      "kind": "azure_cultist",
+      "hp": 60,
+      "maxHp": 60,
+      "damage": 16,
+      "speed": 118,
+      "xpValue": 31
+    },
+    {
+      "x": 2568,
+      "y": 3048,
+      "kind": "crimson_cultist",
+      "hp": 70,
+      "maxHp": 70,
+      "damage": 19,
+      "speed": 126,
+      "xpValue": 36
+    },
+    {
+      "x": 2616,
+      "y": 3048,
+      "kind": "bandit",
+      "hp": 58,
+      "maxHp": 58,
+      "damage": 13,
+      "speed": 135,
+      "xpValue": 25
+    },
+    {
+      "x": 2664,
+      "y": 3048,
+      "kind": "azure_bandit",
+      "hp": 69,
+      "maxHp": 69,
+      "damage": 15,
+      "speed": 143,
+      "xpValue": 30
+    },
+    {
+      "x": 2712,
+      "y": 3048,
+      "kind": "crimson_bandit",
+      "hp": 81,
+      "maxHp": 81,
+      "damage": 18,
+      "speed": 151,
+      "xpValue": 35
+    },
+    {
+      "x": 2760,
+      "y": 3048,
+      "kind": "lizardman",
+      "hp": 68,
+      "maxHp": 68,
+      "damage": 15,
+      "speed": 125,
+      "xpValue": 28
+    },
+    {
+      "x": 2808,
+      "y": 3048,
+      "kind": "azure_lizardman",
+      "hp": 81,
+      "maxHp": 81,
+      "damage": 18,
+      "speed": 133,
+      "xpValue": 33
+    },
+    {
+      "x": 2472,
+      "y": 3144,
+      "kind": "crimson_lizardman",
+      "hp": 95,
+      "maxHp": 95,
+      "damage": 21,
+      "speed": 141,
+      "xpValue": 39
+    },
+    {
+      "x": 2520,
+      "y": 3144,
+      "kind": "wraith",
+      "hp": 72,
+      "maxHp": 72,
+      "damage": 18,
+      "speed": 130,
+      "xpValue": 34
+    },
+    {
+      "x": 2568,
+      "y": 3144,
+      "kind": "azure_wraith",
+      "hp": 86,
+      "maxHp": 86,
+      "damage": 21,
+      "speed": 138,
+      "xpValue": 40
+    },
+    {
+      "x": 2616,
+      "y": 3144,
+      "kind": "crimson_wraith",
+      "hp": 100,
+      "maxHp": 100,
+      "damage": 25,
+      "speed": 146,
+      "xpValue": 47
+    },
+    {
+      "x": 2664,
+      "y": 3144,
+      "kind": "iron_golem",
+      "hp": 150,
+      "maxHp": 150,
+      "damage": 24,
+      "speed": 80,
+      "xpValue": 52
+    },
+    {
+      "x": 2712,
+      "y": 3144,
+      "kind": "azure_goblin",
+      "hp": 45,
+      "maxHp": 45,
+      "damage": 12,
+      "speed": 140,
+      "xpValue": 24
+    },
+    {
+      "x": 2760,
+      "y": 3144,
+      "kind": "azure_goblin_brute",
+      "hp": 102,
+      "maxHp": 102,
+      "damage": 20,
+      "speed": 113,
+      "xpValue": 41
+    },
+    {
+      "x": 2808,
+      "y": 3144,
+      "kind": "crimson_goblin_brute",
+      "hp": 119,
+      "maxHp": 119,
+      "damage": 24,
+      "speed": 121,
+      "xpValue": 48
     }
   ],
   "corpses": [],

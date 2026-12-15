@@ -4162,7 +4162,7 @@ const modules = {
   
     const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
-    const r3 = new Room(50, 50, 10, 6);
+    const r3 = new Room(50, 50, 10, 16);
     const r4 = new Room(36, 39, 8, 8);
     map.carveRoom(r1);
     map.carveRoom(r2);
