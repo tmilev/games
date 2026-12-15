@@ -187,8 +187,8 @@ export const ENEMY_TYPES = {
       corpse: 'tentacle_corpse.png'
     }
   },
-  tentacle_azure: {
-    kind: 'tentacle_azure',
+  azure_tentacle: {
+    kind: 'azure_tentacle',
     spriteBase: 'tentacle',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -199,8 +199,8 @@ export const ENEMY_TYPES = {
     speed: 103,
     xpValue: 33
   },
-  tentacle_crimson: {
-    kind: 'tentacle_crimson',
+  crimson_tentacle: {
+    kind: 'crimson_tentacle',
     spriteBase: 'tentacle',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -229,8 +229,8 @@ export const ENEMY_TYPES = {
       corpse: 'charging_beast_corpse.png'
     }
   },
-  charging_beast_azure: {
-    kind: 'charging_beast_azure',
+  azure_charging_beast: {
+    kind: 'azure_charging_beast',
     spriteBase: 'charging_beast',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -241,8 +241,8 @@ export const ENEMY_TYPES = {
     speed: 183,
     xpValue: 40
   },
-  charging_beast_crimson: {
-    kind: 'charging_beast_crimson',
+  crimson_charging_beast: {
+    kind: 'crimson_charging_beast',
     spriteBase: 'charging_beast',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -274,8 +274,8 @@ export const ENEMY_TYPES = {
       corpse: 'poison_slime_corpse.png'
     }
   },
-  poison_slime_azure: {
-    kind: 'poison_slime_azure',
+  azure_poison_slime: {
+    kind: 'azure_poison_slime',
     spriteBase: 'poison_slime',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -289,8 +289,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  poison_slime_crimson: {
-    kind: 'poison_slime_crimson',
+  crimson_poison_slime: {
+    kind: 'crimson_poison_slime',
     spriteBase: 'poison_slime',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -322,8 +322,8 @@ export const ENEMY_TYPES = {
       corpse: 'knight_corpse.png'
     }
   },
-  knight_azure: {
-    kind: 'knight_azure',
+  azure_knight: {
+    kind: 'azure_knight',
     spriteBase: 'knight',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -334,8 +334,8 @@ export const ENEMY_TYPES = {
     speed: 113,
     xpValue: 43
   },
-  knight_crimson: {
-    kind: 'knight_crimson',
+  crimson_knight: {
+    kind: 'crimson_knight',
     spriteBase: 'knight',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -364,8 +364,8 @@ export const ENEMY_TYPES = {
       corpse: 'bat_corpse.png'
     }
   },
-  bat_azure: {
-    kind: 'bat_azure',
+  azure_bat: {
+    kind: 'azure_bat',
     spriteBase: 'bat',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -376,8 +376,8 @@ export const ENEMY_TYPES = {
     speed: 173,
     xpValue: 19
   },
-  bat_crimson: {
-    kind: 'bat_crimson',
+  crimson_bat: {
+    kind: 'crimson_bat',
     spriteBase: 'bat',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -409,8 +409,8 @@ export const ENEMY_TYPES = {
       corpse: 'ghost_corpse.png'
     }
   },
-  ghost_azure: {
-    kind: 'ghost_azure',
+  azure_ghost: {
+    kind: 'azure_ghost',
     spriteBase: 'ghost',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -424,8 +424,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  ghost_crimson: {
-    kind: 'ghost_crimson',
+  crimson_ghost: {
+    kind: 'crimson_ghost',
     spriteBase: 'ghost',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -457,8 +457,8 @@ export const ENEMY_TYPES = {
       corpse: 'orc_corpse.png'
     }
   },
-  orc_azure: {
-    kind: 'orc_azure',
+  azure_orc: {
+    kind: 'azure_orc',
     spriteBase: 'orc',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -469,8 +469,8 @@ export const ENEMY_TYPES = {
     speed: 123,
     xpValue: 36
   },
-  orc_crimson: {
-    kind: 'orc_crimson',
+  crimson_orc: {
+    kind: 'crimson_orc',
     spriteBase: 'orc',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -502,8 +502,8 @@ export const ENEMY_TYPES = {
       corpse: 'imp_corpse.png'
     }
   },
-  imp_azure: {
-    kind: 'imp_azure',
+  azure_imp: {
+    kind: 'azure_imp',
     spriteBase: 'imp',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -517,8 +517,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  imp_crimson: {
-    kind: 'imp_crimson',
+  crimson_imp: {
+    kind: 'crimson_imp',
     spriteBase: 'imp',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -550,8 +550,8 @@ export const ENEMY_TYPES = {
       corpse: 'golem_corpse.png'
     }
   },
-  golem_azure: {
-    kind: 'golem_azure',
+  azure_golem: {
+    kind: 'azure_golem',
     spriteBase: 'golem',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -562,8 +562,8 @@ export const ENEMY_TYPES = {
     speed: 83,
     xpValue: 50
   },
-  golem_crimson: {
-    kind: 'golem_crimson',
+  crimson_golem: {
+    kind: 'crimson_golem',
     spriteBase: 'golem',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -595,8 +595,8 @@ export const ENEMY_TYPES = {
       corpse: 'witch_corpse.png'
     }
   },
-  witch_azure: {
-    kind: 'witch_azure',
+  azure_witch: {
+    kind: 'azure_witch',
     spriteBase: 'witch',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -610,8 +610,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  witch_crimson: {
-    kind: 'witch_crimson',
+  crimson_witch: {
+    kind: 'crimson_witch',
     spriteBase: 'witch',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -643,8 +643,8 @@ export const ENEMY_TYPES = {
       corpse: 'mimic_corpse.png'
     }
   },
-  mimic_azure: {
-    kind: 'mimic_azure',
+  azure_mimic: {
+    kind: 'azure_mimic',
     spriteBase: 'mimic',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -655,8 +655,8 @@ export const ENEMY_TYPES = {
     speed: 118,
     xpValue: 42
   },
-  mimic_crimson: {
-    kind: 'mimic_crimson',
+  crimson_mimic: {
+    kind: 'crimson_mimic',
     spriteBase: 'mimic',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -685,8 +685,8 @@ export const ENEMY_TYPES = {
       corpse: 'rat_corpse.png'
     }
   },
-  rat_azure: {
-    kind: 'rat_azure',
+  azure_rat: {
+    kind: 'azure_rat',
     spriteBase: 'rat',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -697,8 +697,8 @@ export const ENEMY_TYPES = {
     speed: 163,
     xpValue: 16
   },
-  rat_crimson: {
-    kind: 'rat_crimson',
+  crimson_rat: {
+    kind: 'crimson_rat',
     spriteBase: 'rat',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -727,8 +727,8 @@ export const ENEMY_TYPES = {
       corpse: 'wolf_corpse.png'
     }
   },
-  wolf_azure: {
-    kind: 'wolf_azure',
+  azure_wolf: {
+    kind: 'azure_wolf',
     spriteBase: 'wolf',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -739,8 +739,8 @@ export const ENEMY_TYPES = {
     speed: 168,
     xpValue: 28
   },
-  wolf_crimson: {
-    kind: 'wolf_crimson',
+  crimson_wolf: {
+    kind: 'crimson_wolf',
     spriteBase: 'wolf',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -772,8 +772,8 @@ export const ENEMY_TYPES = {
       corpse: 'cultist_corpse.png'
     }
   },
-  cultist_azure: {
-    kind: 'cultist_azure',
+  azure_cultist: {
+    kind: 'azure_cultist',
     spriteBase: 'cultist',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -787,8 +787,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  cultist_crimson: {
-    kind: 'cultist_crimson',
+  crimson_cultist: {
+    kind: 'crimson_cultist',
     spriteBase: 'cultist',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -820,8 +820,8 @@ export const ENEMY_TYPES = {
       corpse: 'bandit_corpse.png'
     }
   },
-  bandit_azure: {
-    kind: 'bandit_azure',
+  azure_bandit: {
+    kind: 'azure_bandit',
     spriteBase: 'bandit',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -832,8 +832,8 @@ export const ENEMY_TYPES = {
     speed: 143,
     xpValue: 30
   },
-  bandit_crimson: {
-    kind: 'bandit_crimson',
+  crimson_bandit: {
+    kind: 'crimson_bandit',
     spriteBase: 'bandit',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -862,8 +862,8 @@ export const ENEMY_TYPES = {
       corpse: 'lizardman_corpse.png'
     }
   },
-  lizardman_azure: {
-    kind: 'lizardman_azure',
+  azure_lizardman: {
+    kind: 'azure_lizardman',
     spriteBase: 'lizardman',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'melee',
@@ -874,8 +874,8 @@ export const ENEMY_TYPES = {
     speed: 133,
     xpValue: 33
   },
-  lizardman_crimson: {
-    kind: 'lizardman_crimson',
+  crimson_lizardman: {
+    kind: 'crimson_lizardman',
     spriteBase: 'lizardman',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'melee',
@@ -907,8 +907,8 @@ export const ENEMY_TYPES = {
       corpse: 'wraith_corpse.png'
     }
   },
-  wraith_azure: {
-    kind: 'wraith_azure',
+  azure_wraith: {
+    kind: 'azure_wraith',
     spriteBase: 'wraith',
     spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
     attackType: 'ranged',
@@ -922,8 +922,8 @@ export const ENEMY_TYPES = {
     projectileSpeed: 280,
     projectileColor: '#22c55e'
   },
-  wraith_crimson: {
-    kind: 'wraith_crimson',
+  crimson_wraith: {
+    kind: 'crimson_wraith',
     spriteBase: 'wraith',
     spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
     attackType: 'ranged',
@@ -948,5 +948,41 @@ export const ENEMY_TYPES = {
     baseDamage: 24,
     speed: 80,
     xpValue: 52
+  },
+  azure_goblin: {
+    kind: 'azure_goblin',
+    spriteBase: 'goblin',
+    spriteFilter: 'hue-rotate(170deg) saturate(1.5)',
+    attackType: 'melee',
+    minFloor: 2,
+    radius: 13,
+    baseHp: 45,
+    baseDamage: 12,
+    speed: 140,
+    xpValue: 24
+  },
+  azure_goblin_brute: {
+    kind: 'azure_goblin_brute',
+    spriteBase: 'goblin_brute',
+    spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
+    attackType: 'melee',
+    minFloor: 3,
+    radius: 16,
+    baseHp: 102,
+    baseDamage: 20,
+    speed: 113,
+    xpValue: 41
+  },
+  crimson_goblin_brute: {
+    kind: 'crimson_goblin_brute',
+    spriteBase: 'goblin_brute',
+    spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
+    attackType: 'melee',
+    minFloor: 4,
+    radius: 16,
+    baseHp: 119,
+    baseDamage: 24,
+    speed: 121,
+    xpValue: 48
   }
 };

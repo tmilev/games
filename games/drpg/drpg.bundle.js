@@ -278,6 +278,24 @@ const modules = {
   'goblin_atk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nGNgGAUjHTCSo0lssdd/ZP6r2G1kmcPAwMDARK5GaoEBdwALAfnIClP+ZeiC89D4Fab8/xkYGBg6Tn+MwmHOclwWDPoQwADz8qxxiokxMKCE1qvYbbhCBA6GXggQAjcX/oKzBYlQP/xCQD2eDcHZMwAOQAanrz6EJUqMrAwDAx4FA+4AmkaBqbY8rBwYRiUhITBaDpBaDgy9EEiadBSjRkyadJSBgQFvewAnGPAQGG2UDrgDRsEoAABJ1Sl5bfJUMwAAAABJRU5ErkJggg==';
   },
+  'goblin_brute_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvElEQVR4nGNgGAWjgATw6MWH/9TWw0S+c6gDRh0w4A5gpERzxc4onAmsw30ZUWaT5QB8FhNySLyb0X8GBgaGhbvOMTIwkBEFpFhOjHoWUgwLnej4/+6N56Rogetbnb8fa2iTnQiXWl9hWGp9hWQ5dEB0Ggid6EhyKYgOVufvZ6Q4DVAbjDqA6FzAtfUjTRww4CEwdBwAyzbkAlz6h04IMDCQHwr49JEcAqQ6gpB6iuIVVqySY/EoGAWjAAYAGqNC7+byK8EAAAAASUVORK5CYII=';
+  },
+  'goblin_brute_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAv0lEQVR4nGNgGAWjYKiBRy8+/KemHibKnEM5GHXAgDuAkVIDKnZG4UxgHe7LCJpPtgPwWUzIIfFuRv8ZGBgYFu46x0hWFJBiOSH1LKRaHjrR8f/dG89J1cYQOtHx/+r8/RghTlEiXGp9hWGp9RWS5ZABSWkgdKIjyaUgOlidv5+R4jRATTDqAJJyAdfWj1R3wICHwNBywMJd5yiqO7DpH1ohwMBAfijg0kdWCJDqCHzqKW4PwIpVUi0eBaNg0AAAU5hC73XeMg0AAAAASUVORK5CYII=';
+  },
+  'goblin_brute_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAmElEQVR4nGNgGAWjYBSMglEwCkY6YCRWYbyb0X9yLVm46xxOe5jINZRagOgQQAehEx1RQoRr60c4G5+PKXYAusXYHECKQ4h2QMXOqP8MDAwMd288xyqPzQHEOISsNLDU+go52sh3AMz3MBB9VIckS/DloAHPBUPTAXRPAx3uy1BSMalpgCq5AN0R1LCcgWEQlISjYBQMOAAA6kgwtirqR3AAAAAASUVORK5CYII=';
+  },
+  'goblin_brute.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAu0lEQVR4nGNgGAWjgAjw6MWH/7TSw0S6c6gLRh0w4A5gJEdTxc4onAmsw30ZSWaSpBifxYQcEu9m9J+BgYFh4a5zKOJERwEplpOinoUYRaETHf/fvfGcFPvh+lbn78cbyiQnwqXWVxiWWl8hWQ4XIJgGQic6klwKooPV+fsZKU4DtAKjDiCYC7i2fqSpAwY8BAa/A9CzDamAkP7BHwIMDOSHAjH6iA4BUh1BrHqyfAYrVimxeBSMglEAAwAw4ULv1CWDxAAAAABJRU5ErkJggg==';
+  },
+  'goblin_brute_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAu0lEQVR4nGNgGAWDHTx68eE/LfUwkWo4tcGoAwbcAYykaqjYGYUzgXW4LyPZPKI14LOYkEPi3Yz+MzAwMCzcdQ7DPqKigBTLSVXPQkhB6ETH/3dvPCfFfri+1fn7CYYwSYlwqfUVhqXWV0iWwwfwujB0oiPJpSA6WJ2/n5HiNEBLMOoAvLmAa+tHmjtgwENgcDsAW7YhBRCjf3CHAAMD+aFArD6iQoBUR5CinmTfwYpVSi0eBaNgFAwaAAD33ULviHV+yQAAAABJRU5ErkJggg==';
+  },
+  'goblin_brute_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAu0lEQVR4nGNgGAVDBTx68eE/LfQwkecc6oFRBwy4AxjJ1VixMwpnAutwX0a0uSQ7AJ/FhBwS72b0n4GBgWHhrnNwcZKigBTLiVXPQqxhoRMd/9+98ZwU++H6VufvxxnSZCXCpdZXGJZaXyFZDhsgKg2ETnQkuRREB6vz9zNSnAZoAUYdQFQu4Nr6kWYOGPAQGBoOQM425AB8+odGCDAwkB8KhPSRFAKkOoIY9WTHLaxYJdfiUTAKRsGgAQDhn0LvaLXohgAAAABJRU5ErkJggg==';
+  },
   'goblin_corpse.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEaUlEQVR4nO2Xy4tcRRTGf6fq9u2HPTOZZxKCQaPGoCZK0BCycGGQEbJyoSBxIKABMYqKKA7BjQ/IgChiQDCIQhbiRnAhiAQ3gaAGkwwxkyFiHiaSkOmZyUyne7r73qpyUXW7O39BB/Q0l7rV99TXX53vnHOr4b9uAnDo4AEAjDFo/xUAibXeyVmc899prXBoAJT2vgr/MNUKYxzVqAnAVOkXN0Q8luG9nWyby4tfky8Iz+2eJPJA3sGklsTYNgHr2ndYp/ydSZHgnxo/OvHPkkYLYviwfPQ0QJRq5qPGTIZys9kcjYo5v7alAvkeWwSAS/2gpXvb2CBB2jKoyLs2GoYoRIAgQWoSAFSsqKcrREY/BDBAPLp3bnMlw8vloV73YWuIH3segZ4TiADqIZucExydJEyNl8M4i2p5H9NKSEP4RHn+LkiSJCmfrJ22knhpdv+9oWKjjqQ1ZzDFmwD023IXAWkBoK3gbCcoaeq1dXXL2NnLCwC5SNxynQ0Ay/eNLAFIKfaEGglirOw/unoeQC/P9688WlzO8KbGfjvd3yrtBHh9Zct1uF0kmOr73QG8UX1YVEeBdr2PzV51okNFOCgV5QZA3+XKjeBpAFJth/VGR/+KGgbQyix9Ojht2j9mIj2xePd1AJMLTQ5g8OvxIJQg0umEQqdUnv/yVwAKNUOkfDNxoT1a66WyCOBIrcc4NTHOieFqG++dN2c58PEDAIy40tC5Pd8t3h4S7Lu2RQBSm7DpROWP7GEt5kGAK3/9jEt8s8IpUpfcAuLa7w/HkWe3c3GN185QRXf5ffbeJnA+9CZkuwJwzQTXTCiaAji1JruKiaOYOO6964ngqnDiyD60r8yEx78/3p4pudXrlXdnOnPja7znEvScgAAMHB6/BiDWdp0GYMBEqwGqkrIqZPYzB4/RLpQwOts1dw5T9sqvW7+L93fOt/FKTajFftH6eiSnXv3BJ6EYVnsA6UooWNK+DD84sgap1gEobHgKK74MVQigkYZf7jSTuxbZ/9MqAMotRZ+NOnglwwuV+wVgiAFOEQhkO3hraZtI2h0eT0aWLg3m48KC3y7kGjwGEEXqEkCiSjMARtsRBxTIA6AbsnXPj+XpDO+r8erAt6XZUYB9tR1zfhM9tghg8uYOAVAp4Lo6YYjMyvZ7FlcaDQHQCMvGv7zifAkApdUowJ0nz49a3OyBJxeGACbOrj+ZK7ePhLx4XS9mjUFF0iFQdKG1RmDTdutGxNd4FOcwQY7aP5XK069N5gDu6Cu3AHKRcgCHD02NvXR1ZPjzdWccwDcbL41O3Ng8l+FppyCcLbvbfE+t5wQigFLss7bRaJLPd8omKIBSEakOoVs7OHLuwp9bAQr5+ArAhYszFYA4jljlyvQbGQFYyLnKF/1nt2V4L9e2HM+HPed0rkMgH4eJCM51ciB7kaTWkit6kqI1V88cOwGQhtO0CXljxSBK2Lv0yDzAR0PTFCI5n+GVc0V0+A8Rh1N2zyX433pu/wIwwb1+KfPonwAAAABJRU5ErkJggg==';
   },
@@ -1049,8 +1067,8 @@ const modules = {
         corpse: 'tentacle_corpse.png'
       }
     },
-    tentacle_azure: {
-      kind: 'tentacle_azure',
+    azure_tentacle: {
+      kind: 'azure_tentacle',
       spriteBase: 'tentacle',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1061,8 +1079,8 @@ const modules = {
       speed: 103,
       xpValue: 33
     },
-    tentacle_crimson: {
-      kind: 'tentacle_crimson',
+    crimson_tentacle: {
+      kind: 'crimson_tentacle',
       spriteBase: 'tentacle',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1091,8 +1109,8 @@ const modules = {
         corpse: 'charging_beast_corpse.png'
       }
     },
-    charging_beast_azure: {
-      kind: 'charging_beast_azure',
+    azure_charging_beast: {
+      kind: 'azure_charging_beast',
       spriteBase: 'charging_beast',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1103,8 +1121,8 @@ const modules = {
       speed: 183,
       xpValue: 40
     },
-    charging_beast_crimson: {
-      kind: 'charging_beast_crimson',
+    crimson_charging_beast: {
+      kind: 'crimson_charging_beast',
       spriteBase: 'charging_beast',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1136,8 +1154,8 @@ const modules = {
         corpse: 'poison_slime_corpse.png'
       }
     },
-    poison_slime_azure: {
-      kind: 'poison_slime_azure',
+    azure_poison_slime: {
+      kind: 'azure_poison_slime',
       spriteBase: 'poison_slime',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1151,8 +1169,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    poison_slime_crimson: {
-      kind: 'poison_slime_crimson',
+    crimson_poison_slime: {
+      kind: 'crimson_poison_slime',
       spriteBase: 'poison_slime',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1184,8 +1202,8 @@ const modules = {
         corpse: 'knight_corpse.png'
       }
     },
-    knight_azure: {
-      kind: 'knight_azure',
+    azure_knight: {
+      kind: 'azure_knight',
       spriteBase: 'knight',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1196,8 +1214,8 @@ const modules = {
       speed: 113,
       xpValue: 43
     },
-    knight_crimson: {
-      kind: 'knight_crimson',
+    crimson_knight: {
+      kind: 'crimson_knight',
       spriteBase: 'knight',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1226,8 +1244,8 @@ const modules = {
         corpse: 'bat_corpse.png'
       }
     },
-    bat_azure: {
-      kind: 'bat_azure',
+    azure_bat: {
+      kind: 'azure_bat',
       spriteBase: 'bat',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1238,8 +1256,8 @@ const modules = {
       speed: 173,
       xpValue: 19
     },
-    bat_crimson: {
-      kind: 'bat_crimson',
+    crimson_bat: {
+      kind: 'crimson_bat',
       spriteBase: 'bat',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1271,8 +1289,8 @@ const modules = {
         corpse: 'ghost_corpse.png'
       }
     },
-    ghost_azure: {
-      kind: 'ghost_azure',
+    azure_ghost: {
+      kind: 'azure_ghost',
       spriteBase: 'ghost',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1286,8 +1304,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    ghost_crimson: {
-      kind: 'ghost_crimson',
+    crimson_ghost: {
+      kind: 'crimson_ghost',
       spriteBase: 'ghost',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1319,8 +1337,8 @@ const modules = {
         corpse: 'orc_corpse.png'
       }
     },
-    orc_azure: {
-      kind: 'orc_azure',
+    azure_orc: {
+      kind: 'azure_orc',
       spriteBase: 'orc',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1331,8 +1349,8 @@ const modules = {
       speed: 123,
       xpValue: 36
     },
-    orc_crimson: {
-      kind: 'orc_crimson',
+    crimson_orc: {
+      kind: 'crimson_orc',
       spriteBase: 'orc',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1364,8 +1382,8 @@ const modules = {
         corpse: 'imp_corpse.png'
       }
     },
-    imp_azure: {
-      kind: 'imp_azure',
+    azure_imp: {
+      kind: 'azure_imp',
       spriteBase: 'imp',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1379,8 +1397,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    imp_crimson: {
-      kind: 'imp_crimson',
+    crimson_imp: {
+      kind: 'crimson_imp',
       spriteBase: 'imp',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1412,8 +1430,8 @@ const modules = {
         corpse: 'golem_corpse.png'
       }
     },
-    golem_azure: {
-      kind: 'golem_azure',
+    azure_golem: {
+      kind: 'azure_golem',
       spriteBase: 'golem',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1424,8 +1442,8 @@ const modules = {
       speed: 83,
       xpValue: 50
     },
-    golem_crimson: {
-      kind: 'golem_crimson',
+    crimson_golem: {
+      kind: 'crimson_golem',
       spriteBase: 'golem',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1457,8 +1475,8 @@ const modules = {
         corpse: 'witch_corpse.png'
       }
     },
-    witch_azure: {
-      kind: 'witch_azure',
+    azure_witch: {
+      kind: 'azure_witch',
       spriteBase: 'witch',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1472,8 +1490,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    witch_crimson: {
-      kind: 'witch_crimson',
+    crimson_witch: {
+      kind: 'crimson_witch',
       spriteBase: 'witch',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1505,8 +1523,8 @@ const modules = {
         corpse: 'mimic_corpse.png'
       }
     },
-    mimic_azure: {
-      kind: 'mimic_azure',
+    azure_mimic: {
+      kind: 'azure_mimic',
       spriteBase: 'mimic',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1517,8 +1535,8 @@ const modules = {
       speed: 118,
       xpValue: 42
     },
-    mimic_crimson: {
-      kind: 'mimic_crimson',
+    crimson_mimic: {
+      kind: 'crimson_mimic',
       spriteBase: 'mimic',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1547,8 +1565,8 @@ const modules = {
         corpse: 'rat_corpse.png'
       }
     },
-    rat_azure: {
-      kind: 'rat_azure',
+    azure_rat: {
+      kind: 'azure_rat',
       spriteBase: 'rat',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1559,8 +1577,8 @@ const modules = {
       speed: 163,
       xpValue: 16
     },
-    rat_crimson: {
-      kind: 'rat_crimson',
+    crimson_rat: {
+      kind: 'crimson_rat',
       spriteBase: 'rat',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1589,8 +1607,8 @@ const modules = {
         corpse: 'wolf_corpse.png'
       }
     },
-    wolf_azure: {
-      kind: 'wolf_azure',
+    azure_wolf: {
+      kind: 'azure_wolf',
       spriteBase: 'wolf',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1601,8 +1619,8 @@ const modules = {
       speed: 168,
       xpValue: 28
     },
-    wolf_crimson: {
-      kind: 'wolf_crimson',
+    crimson_wolf: {
+      kind: 'crimson_wolf',
       spriteBase: 'wolf',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1634,8 +1652,8 @@ const modules = {
         corpse: 'cultist_corpse.png'
       }
     },
-    cultist_azure: {
-      kind: 'cultist_azure',
+    azure_cultist: {
+      kind: 'azure_cultist',
       spriteBase: 'cultist',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1649,8 +1667,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    cultist_crimson: {
-      kind: 'cultist_crimson',
+    crimson_cultist: {
+      kind: 'crimson_cultist',
       spriteBase: 'cultist',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1682,8 +1700,8 @@ const modules = {
         corpse: 'bandit_corpse.png'
       }
     },
-    bandit_azure: {
-      kind: 'bandit_azure',
+    azure_bandit: {
+      kind: 'azure_bandit',
       spriteBase: 'bandit',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1694,8 +1712,8 @@ const modules = {
       speed: 143,
       xpValue: 30
     },
-    bandit_crimson: {
-      kind: 'bandit_crimson',
+    crimson_bandit: {
+      kind: 'crimson_bandit',
       spriteBase: 'bandit',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1724,8 +1742,8 @@ const modules = {
         corpse: 'lizardman_corpse.png'
       }
     },
-    lizardman_azure: {
-      kind: 'lizardman_azure',
+    azure_lizardman: {
+      kind: 'azure_lizardman',
       spriteBase: 'lizardman',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1736,8 +1754,8 @@ const modules = {
       speed: 133,
       xpValue: 33
     },
-    lizardman_crimson: {
-      kind: 'lizardman_crimson',
+    crimson_lizardman: {
+      kind: 'crimson_lizardman',
       spriteBase: 'lizardman',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1769,8 +1787,8 @@ const modules = {
         corpse: 'wraith_corpse.png'
       }
     },
-    wraith_azure: {
-      kind: 'wraith_azure',
+    azure_wraith: {
+      kind: 'azure_wraith',
       spriteBase: 'wraith',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1784,8 +1802,8 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: '#22c55e'
     },
-    wraith_crimson: {
-      kind: 'wraith_crimson',
+    crimson_wraith: {
+      kind: 'crimson_wraith',
       spriteBase: 'wraith',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1810,6 +1828,42 @@ const modules = {
       baseDamage: 24,
       speed: 80,
       xpValue: 52
+    },
+    azure_goblin: {
+      kind: 'azure_goblin',
+      spriteBase: 'goblin',
+      spriteFilter: 'hue-rotate(170deg) saturate(1.5)',
+      attackType: 'melee',
+      minFloor: 2,
+      radius: 13,
+      baseHp: 45,
+      baseDamage: 12,
+      speed: 140,
+      xpValue: 24
+    },
+    azure_goblin_brute: {
+      kind: 'azure_goblin_brute',
+      spriteBase: 'goblin_brute',
+      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
+      attackType: 'melee',
+      minFloor: 3,
+      radius: 16,
+      baseHp: 102,
+      baseDamage: 20,
+      speed: 113,
+      xpValue: 41
+    },
+    crimson_goblin_brute: {
+      kind: 'crimson_goblin_brute',
+      spriteBase: 'goblin_brute',
+      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
+      attackType: 'melee',
+      minFloor: 4,
+      radius: 16,
+      baseHp: 119,
+      baseDamage: 24,
+      speed: 121,
+      xpValue: 48
     }
   };
   exports.ENEMY_TYPES = ENEMY_TYPES;
