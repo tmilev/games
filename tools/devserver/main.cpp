@@ -276,24 +276,12 @@ class Deployer {
       std::cerr << "[devserver] Git working tree is not clean. Commit or stash changes first.\n";
       return 1;
     }
-    if (ProcessUtilities::runCommand({"make"}) != 0 ||
-        ProcessUtilities::runCommand({"make", "-C", "games/drpg", "drpg_test.bundle.js"}) != 0 ||
-        ProcessUtilities::runCommand({"make", "test"}) != 0) {
+    // `make test` depends on `all` in the root Makefile, so this runs both the build and all unit tests once.
+    if (ProcessUtilities::runCommand({"make", "test"}) != 0) {
       std::cerr << "[devserver] Build or unit tests failed. Aborting deploy.\n";
       return 1;
     }
     if (!this->isGitWorkingTreeClean()) {
-      std::cerr << "[devserver] Build dirtied the git working tree (likely updated bundles). Commit changes before deploying.\n";
-      return 1;
-    }
-    if (ProcessUtilities::runCommand({"make"}) != 0 ||
-        ProcessUtilities::runCommand({"make", "-C", "games/drpg", "drpg_test.bundle.js"}) != 0 ||
-        ProcessUtilities::runCommand({"make", "test"}) != 0) {
-      std::cerr << "[devserver] Build or unit tests failed. Aborting deploy.\n";
-      return 1;
-    }
-    if (ProcessUtilities::runCommand({"git", "diff", "--quiet"}) != 0 ||
-        ProcessUtilities::runCommand({"git", "diff", "--cached", "--quiet"}) != 0) {
       std::cerr << "[devserver] Build dirtied the git working tree (likely updated bundles). Commit changes before deploying.\n";
       return 1;
     }
