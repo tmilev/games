@@ -5070,6 +5070,7 @@ const modules = {
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
+  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -5088,6 +5089,7 @@ const modules = {
    * @property {function(import('./entities.js').Player): void} [onGameOver]
    * @property {function(number): boolean} [restoreFloorState]
    * @property {function(): void} [initMinimap]
+   * @property {function(number, number, number): void} [revealMinimapTile]
    * @property {function(): void} [bakeTorchLights]
    * @property {function(): void} [clearEffects]
    * @property {function(): void} [saveGame]
@@ -6030,6 +6032,94 @@ const modules = {
      * @param {number} index
      * @return {boolean}
      */
+    consumeInventoryItem(player, index) {
+      if (!player || !player.inventory) {
+        return false;
+      }
+      const item = player.inventory[index];
+      if (!item) {
+        return false;
+      }
+      if (item.slot && player.equipped) {
+        const previous = player.equipped[item.slot] || null;
+        player.equipped[item.slot] = item;
+        player.inventory.splice(index, 1);
+        if (previous) {
+          player.inventory.push(previous);
+        }
+        this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
+        this.maybeRenderInventory();
+        this.maybeUpdateHeadsUpDisplay();
+        return true;
+      }
+      if (player.knownSpells.includes(item.spell)) {
+        this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+        return false;
+      }
+      player.knownSpells.push(item.spell);
+      if (!player.activeSpell) {
+        player.activeSpell = item.spell;
+      }
+      player.inventory.splice(index, 1);
+      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
+      this.maybeRenderInventory();
+      return true;
+    }
+  
+    findEnemyNear(wx, wy, maxDist) {
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        const e = this.state.enemies[i];
+        if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+          return e;
+        }
+      }
+      return null;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    cycleActiveSpell(player) {
+      if (!player || player.knownSpells.length < 2) {
+        return;
+      }
+      const idx = player.knownSpells.indexOf(player.activeSpell);
+      const nextIdx = (idx + 1) % player.knownSpells.length;
+      player.activeSpell = player.knownSpells[nextIdx];
+      const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {string} slot
+     * @return {boolean}
+     */
+    unequipSlot(player, slot) {
+      if (!player || !player.equipped || !player.equipped[slot]) {
+        return false;
+      }
+      if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+        this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+        return false;
+      }
+      const item = player.equipped[slot];
+      player.equipped[slot] = null;
+      player.inventory.push(item);
+      this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     * @return {boolean}
+     */
     destroyInventoryItem(player, index) {
       if (!player || !player.inventory) {
         return false;
@@ -6040,6 +6130,94 @@ const modules = {
       }
       player.inventory.splice(index, 1);
       this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     * @return {boolean}
+     */
+    consumeInventoryItem(player, index) {
+      if (!player || !player.inventory) {
+        return false;
+      }
+      const item = player.inventory[index];
+      if (!item) {
+        return false;
+      }
+      if (item.slot && player.equipped) {
+        const previous = player.equipped[item.slot] || null;
+        player.equipped[item.slot] = item;
+        player.inventory.splice(index, 1);
+        if (previous) {
+          player.inventory.push(previous);
+        }
+        this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
+        this.maybeRenderInventory();
+        this.maybeUpdateHeadsUpDisplay();
+        return true;
+      }
+      if (player.knownSpells.includes(item.spell)) {
+        this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+        return false;
+      }
+      player.knownSpells.push(item.spell);
+      if (!player.activeSpell) {
+        player.activeSpell = item.spell;
+      }
+      player.inventory.splice(index, 1);
+      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
+      this.maybeRenderInventory();
+      return true;
+    }
+  
+    findEnemyNear(wx, wy, maxDist) {
+      for (let i = 0; i < this.state.enemies.length; i++) {
+        const e = this.state.enemies[i];
+        if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+          return e;
+        }
+      }
+      return null;
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    cycleActiveSpell(player) {
+      if (!player || player.knownSpells.length < 2) {
+        return;
+      }
+      const idx = player.knownSpells.indexOf(player.activeSpell);
+      const nextIdx = (idx + 1) % player.knownSpells.length;
+      player.activeSpell = player.knownSpells[nextIdx];
+      const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {string} slot
+     * @return {boolean}
+     */
+    unequipSlot(player, slot) {
+      if (!player || !player.equipped || !player.equipped[slot]) {
+        return false;
+      }
+      if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+        this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+        return false;
+      }
+      const item = player.equipped[slot];
+      player.equipped[slot] = null;
+      player.inventory.push(item);
+      this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
@@ -6071,6 +6249,45 @@ const modules = {
       this.maybeUpdateHeadsUpDisplay();
       this.maybeSaveGame();
       return returnFloor;
+    }
+  
+    revealMinimap(player) {
+      if (!player || !this.state.map) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      if (!this.lastMinimapTile) {
+        this.lastMinimapTile = { c: -1, r: -1 };
+      }
+      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+        return;
+      }
+      this.lastMinimapTile.c = pc;
+      this.lastMinimapTile.r = pr;
+  
+      const radius = 8;
+      const r2 = radius * radius;
+      const minC = Math.max(0, pc - radius);
+      const maxC = Math.min(MAP_COLS - 1, pc + radius);
+      const minR = Math.max(0, pr - radius);
+      const maxR = Math.min(MAP_ROWS - 1, pr + radius);
+  
+      for (let r = minR; r <= maxR; r++) {
+        const dr = r - pr;
+        for (let c = minC; c <= maxC; c++) {
+          const dc = c - pc;
+          if (dc * dc + dr * dr <= r2) {
+            const tile = this.state.map.tiles[r][c];
+            if (tile && !tile.explored) {
+              tile.explored = true;
+              if (this.context.revealMinimapTile) {
+                this.context.revealMinimapTile(c, r, tile.type);
+              }
+            }
+          }
+        }
+      }
     }
   
     /**
@@ -7984,6 +8201,56 @@ const modules = {
       return poly;
     }
   
+    revealMinimapTile(c, r, tileType) {
+      if (!this.minimapCtx) {
+        return;
+      }
+      this.minimapCtx.fillStyle = tileType === 0 ? '#334155' : '#111827';
+      this.minimapCtx.fillRect(c, r, 1, 1);
+    }
+  
+    registerEnemySprites() {
+      for (const config of Object.values(ENEMY_TYPES)) {
+        this.registerEnemySpriteSet(config);
+      }
+    }
+  
+    registerEnemySpriteSet(config) {
+      if (config.sprites) {
+        this.loadEnemySpritesFromFiles(config);
+        return;
+      }
+      if (config.spriteBase) {
+        this.aliasEnemySpritesFromBase(config);
+      }
+    }
+  
+    loadEnemySpritesFromFiles(config) {
+      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2', 'corpse'];
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const src = config.sprites[key] || config.sprites.idle;
+        if (!src) {
+          continue;
+        }
+        const img = new Image();
+        img.src = `assets/enemies/${src}`;
+        const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+        this.sprites.sprites[spriteKey] = img;
+      }
+    }
+  
+    aliasEnemySpritesFromBase(config) {
+      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2', '_corpse'];
+      for (let i = 0; i < keys.length; i++) {
+        const suffix = keys[i];
+        const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
+        if (baseSprite) {
+          this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
+        }
+      }
+    }
+  
     /**
      * Recomputes visibility polygons for torches within `kTiles` of `(x, y)`.
      * @param {number} x
@@ -8138,8 +8405,6 @@ const modules = {
   
       /** @type {Array<Object>} */
       this.floatingTexts = [];
-      /** @type {Array<Object>} */
-      this.novaEffects = [];
       /** @type {Record<string, HTMLImageElement>} */
       this.iconImages = {};
       /** @type {number} */
@@ -8204,8 +8469,6 @@ const modules = {
     get minimapCanvas() { return this.renderer.minimapCanvas; }
     set minimapCanvas(value) { this.renderer.minimapCanvas = value; }
     get minimapCtx() { return this.renderer.minimapContext; }
-    get novaEffects() { return this.renderer.novaEffects; }
-    set novaEffects(value) { this.renderer.novaEffects = value; }
     get floatingTexts() { return this.renderer.floatingTexts; }
     set floatingTexts(value) { this.renderer.floatingTexts = value; }
     get lastTime() { return this.renderer.lastTime; }
@@ -8282,7 +8545,6 @@ const modules = {
       this.projectiles = [];
       this.loot = [];
       this.floatingTexts = [];
-      this.novaEffects = [];
   
       this.bindUI();
       inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
@@ -8400,45 +8662,7 @@ const modules = {
     }
   
     registerEnemySprites() {
-      for (const config of Object.values(ENEMY_TYPES)) {
-        this.registerEnemySpriteSet(config);
-      }
-    }
-  
-    registerEnemySpriteSet(config) {
-      if (config.sprites) {
-        this.loadEnemySpritesFromFiles(config);
-        return;
-      }
-      if (config.spriteBase) {
-        this.aliasEnemySpritesFromBase(config);
-      }
-    }
-  
-    loadEnemySpritesFromFiles(config) {
-      const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2', 'corpse'];
-      for (let i = 0; i < keys.length; i++) {
-        const key = keys[i];
-        const src = config.sprites[key] || config.sprites.idle;
-        if (!src) {
-          continue;
-        }
-        const img = new Image();
-        img.src = `assets/enemies/${src}`;
-        const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-        this.sprites.sprites[spriteKey] = img;
-      }
-    }
-  
-    aliasEnemySpritesFromBase(config) {
-      const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2', '_corpse'];
-      for (let i = 0; i < keys.length; i++) {
-        const suffix = keys[i];
-        const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
-        if (baseSprite) {
-          this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
-        }
-      }
+      this.renderer.registerEnemySprites();
     }
   
     bindUI() {
@@ -8680,7 +8904,6 @@ const modules = {
       this.state.loadSaveState(state, this.localPlayerId, (ld) => this.jsonToLootItem(ld));
       this.loadMapObjects(state.map.objects);
       this.floatingTexts = [];
-      this.novaEffects = [];
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
@@ -8756,13 +8979,11 @@ const modules = {
       }
       this.initMinimap();
       this.floatingTexts = [];
-      this.novaEffects = [];
       return true;
     }
   
     clearEffects() {
       this.floatingTexts = [];
-      this.novaEffects = [];
     }
   
     buildFloor() {
@@ -8770,25 +8991,11 @@ const modules = {
     }
   
     findEnemyNear(wx, wy, maxDist) {
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
-        if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
-          return e;
-        }
-      }
-      return null;
+      return this.engine.findEnemyNear(wx, wy, maxDist);
     }
   
     cycleActiveSpell() {
-      if (this.player.knownSpells.length < 2) {
-        return;
-      }
-      const idx = this.player.knownSpells.indexOf(this.player.activeSpell);
-      const nextIdx = (idx + 1) % this.player.knownSpells.length;
-      this.player.activeSpell = this.player.knownSpells[nextIdx];
-      const label = this.player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Active: ${label}`, '#38bdf8'));
-      this.updateHeadsUpDisplay();
+      this.engine.cycleActiveSpell(this.player);
     }
   
     toggleInventory(forceState = null) {
@@ -8829,19 +9036,7 @@ const modules = {
     }
   
     unequipSlot(slot) {
-      if (!this.player.equipped || !this.player.equipped[slot]) {
-        return;
-      }
-      if (this.player.inventory.length >= MAX_INVENTORY_SIZE) {
-        this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
-        return;
-      }
-      const item = this.player.equipped[slot];
-      this.player.equipped[slot] = null;
-      this.player.inventory.push(item);
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Unequipped ${item.name}`, '#94a3b8'));
-      this.renderInventory();
-      this.updateHeadsUpDisplay();
+      this.engine.unequipSlot(this.player, slot);
     }
   
     dropInventoryItem(index) {
@@ -8853,35 +9048,7 @@ const modules = {
     }
   
     consumeInventoryItem(index) {
-      const item = this.player.inventory[index];
-      if (!item) {
-        return;
-      }
-      if (item.slot && this.player.equipped) {
-        const previous = this.player.equipped[item.slot] || null;
-        this.player.equipped[item.slot] = item;
-        this.player.inventory.splice(index, 1);
-        if (previous) {
-          this.player.inventory.push(previous);
-        }
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `Equipped ${item.name}`, '#a78bfa'));
-        this.renderInventory();
-        this.updateHeadsUpDisplay();
-        return;
-      }
-      if (this.player.knownSpells.includes(item.spell)) {
-        this.heroQuoteToFloatingText(HERO_QUOTES.DUPLICATE_SPELLBOOK);
-        return;
-      }
-      this.player.knownSpells.push(item.spell);
-      if (!this.player.activeSpell) {
-        this.player.activeSpell = item.spell;
-      }
-      this.player.inventory.splice(index, 1);
-      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, `Learned ${label}!`, '#38bdf8'));
-      this.updateHeadsUpDisplay();
-      this.renderInventory();
+      this.engine.consumeInventoryItem(this.player, index);
     }
   
     drinkPotion() {
@@ -9090,43 +9257,12 @@ const modules = {
      */
     initMinimap() {
       this.renderer.initializeMinimap();
-      this.lastMinimapTile = { c: -1, r: -1 };
-      this.revealMinimap();
+      this.engine.lastMinimapTile = { c: -1, r: -1 };
+      this.engine.revealMinimap(this.state.player);
     }
   
-    revealMinimap() {
-      if (!this.player || !this.map) {
-        return;
-      }
-      const pc = Math.floor(this.player.x / TILE_SIZE);
-      const pr = Math.floor(this.player.y / TILE_SIZE);
-      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
-        return;
-      }
-      this.lastMinimapTile.c = pc;
-      this.lastMinimapTile.r = pr;
-  
-      const radius = 8;
-      const r2 = radius * radius;
-      const minC = Math.max(0, pc - radius);
-      const maxC = Math.min(MAP_COLS - 1, pc + radius);
-      const minR = Math.max(0, pr - radius);
-      const maxR = Math.min(MAP_ROWS - 1, pr + radius);
-  
-      for (let r = minR; r <= maxR; r++) {
-        const dr = r - pr;
-        for (let c = minC; c <= maxC; c++) {
-          const dc = c - pc;
-          if (dc * dc + dr * dr <= r2) {
-            const tile = this.map.tiles[r][c];
-            if (tile && !tile.explored) {
-              tile.explored = true;
-              this.minimapCtx.fillStyle = tile.type === 0 ? '#334155' : '#111827';
-              this.minimapCtx.fillRect(c, r, 1, 1);
-            }
-          }
-        }
-      }
+    revealMinimapTile(c, r, tileType) {
+      this.renderer.revealMinimapTile(c, r, tileType);
     }
   
     syncLocalPlayerState(ts) {
@@ -10969,7 +11105,9 @@ const modules = {
     const state = new GameState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
   
     const engine = new GameEngine(state, { player });
     assert(engine.state === state, 'engine stores state reference');
@@ -10985,7 +11123,9 @@ const modules = {
     const p2 = new Player(200, 200);
     state.players.set('p1', p1);
     state.players.set('p2', p2);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
   
     const engine = new GameEngine(state, { player: p1 });
     engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }), p2: new PlayerInput({ moveY: 1 }) });
@@ -11000,7 +11140,9 @@ const modules = {
     player.mp = 10;
     player.attackCooldown = 0.5;
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
   
     const engine = new GameEngine(state, { player });
     engine.update(0.25, { p1: new PlayerInput() });
@@ -11039,7 +11181,9 @@ const modules = {
     const state = new GameState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.findPath = () => [];
     const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
     state.enemies = [e1];
@@ -11054,7 +11198,9 @@ const modules = {
     const player = new Player(100, 100);
     const startHp = player.hp;
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.isSolidAtPixel = () => false;
     state.projectiles.push({
       x: 96,
@@ -11090,7 +11236,9 @@ const modules = {
     const player = new Player(100, 100);
     player.hp = 10;
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.isSolidAtPixel = () => false;
     state.projectiles.push({
       x: 96,
@@ -11114,7 +11262,9 @@ const modules = {
     const state = new GameState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.isSolidAtPixel = () => false;
     state.loot.push(new LootItem(105, 100, 'gold', 10));
   
@@ -11141,7 +11291,9 @@ const modules = {
     const state = new GameState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.findPath = () => [];
     const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
     state.enemies = [enemy];
@@ -11186,7 +11338,9 @@ const modules = {
     const state = new GameState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
     state.map.findPath = () => [];
     const enemy = createEnemy(260, 100, 'skeleton', 1);
     state.enemies = [enemy];
@@ -11233,7 +11387,9 @@ const modules = {
     state.floor = 0;
     const player = new Player(100, 100);
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
   
     let cameraCalls = 0;
     let hudCalls = 0;
@@ -11272,7 +11428,9 @@ const modules = {
     const player = new Player(100, 100);
     player.gold = 5;
     state.players.set('p1', player);
-    state.map = createMockMap();
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
   
     let floatingMessages = [];
     let cameraCalls = 0;
@@ -11356,6 +11514,105 @@ const modules = {
     assert(renderCalls === 1 && hudCalls === 1, 'destroyInventoryItem should refresh inventory and HUD');
   }
   
+  function testEngineConsumeInventoryItem() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
+    player.inventory = [
+      { name: 'Iron Sword', slot: 'weapon' },
+      { name: 'Fireball Tome', spell: 'fireball' }
+    ];
+    player.knownSpells = [];
+    player.activeSpell = null;
+    state.players.set('p1', player);
+  
+    let floatingMessages = [];
+    let renderCalls = 0;
+    let hudCalls = 0;
+    const engine = new GameEngine(state, {
+      player,
+      addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+      renderInventory() { renderCalls++; },
+      updateHeadsUpDisplay() { hudCalls++; }
+    });
+  
+    // Invalid index is a no-op.
+    assert(!engine.consumeInventoryItem(player, 9), 'consumeInventoryItem should return false for invalid index');
+  
+    // Equipping swaps with previous weapon.
+    assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should equip weapon');
+    assert(player.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
+    assert(player.inventory.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
+  
+    // Consuming spellbook learns spell and sets activeSpell.
+    assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
+    assert(player.knownSpells.includes('fireball') && player.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+  
+    // Duplicate spellbook returns false.
+    player.inventory.push({ name: 'Fireball Tome', spell: 'fireball' });
+    assert(!engine.consumeInventoryItem(player, player.inventory.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
+  }
+  
+  function testEngineUnequipSlot() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
+    player.inventory = [];
+    state.players.set('p1', player);
+  
+    const engine = new GameEngine(state, { player });
+    assert(!engine.unequipSlot(player, 'armor'), 'unequipSlot should return false for empty slot');
+    assert(engine.unequipSlot(player, 'weapon'), 'unequipSlot should return true for equipped slot');
+    assert(player.equipped.weapon === null && player.inventory.length === 1 && player.inventory[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
+  }
+  
+  function testEngineRevealMinimap() {
+    const state = new GameState();
+    const player = new Player(10 * 48 + 24, 10 * 48 + 24);
+    state.players.set('p1', player);
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
+  
+    let revealedCount = 0;
+    const engine = new GameEngine(state, {
+      player,
+      revealMinimapTile() { revealedCount++; }
+    });
+  
+    engine.revealMinimap(player);
+    assert(state.map.tiles[10][10].explored === true, 'revealMinimap should mark player tile explored');
+    assert(revealedCount > 0, 'revealMinimap should notify revealMinimapTile');
+  
+    const prevCount = revealedCount;
+    engine.revealMinimap(player);
+    assert(revealedCount === prevCount, 'revealMinimap should be a no-op on the same tile');
+  }
+  
+  function testEngineFindEnemyNear() {
+    const state = new GameState();
+    const enemy = { x: 100, y: 100, kind: 'goblin' };
+    state.enemies.push(enemy);
+    const engine = new GameEngine(state, {});
+  
+    assert(engine.findEnemyNear(110, 100, 20) === enemy, 'findEnemyNear should return enemy within maxDist');
+    assert(engine.findEnemyNear(200, 200, 20) === null, 'findEnemyNear should return null when out of range');
+  }
+  
+  function testEngineCycleActiveSpell() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.knownSpells = ['fireball', 'frost_nova'];
+    player.activeSpell = 'fireball';
+    state.players.set('p1', player);
+  
+    const engine = new GameEngine(state, { player });
+    engine.cycleActiveSpell(player);
+    assert(player.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+    engine.cycleActiveSpell(player);
+    assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+  }
+  
   function runEngineTests() {
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
@@ -11373,6 +11630,11 @@ const modules = {
     testEngineTeleportToTown();
     testEngineDropInventoryItem();
     testEngineDestroyInventoryItem();
+    testEngineConsumeInventoryItem();
+    testEngineUnequipSlot();
+    testEngineRevealMinimap();
+    testEngineFindEnemyNear();
+    testEngineCycleActiveSpell();
   }
   exports.runEngineTests = runEngineTests;
   },

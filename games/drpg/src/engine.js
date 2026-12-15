@@ -9,6 +9,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
+import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage } from './combat.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -27,6 +28,7 @@ const STUCK_EPSILON = 0.5;
  * @property {function(import('./entities.js').Player): void} [onGameOver]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
+ * @property {function(number, number, number): void} [revealMinimapTile]
  * @property {function(): void} [bakeTorchLights]
  * @property {function(): void} [clearEffects]
  * @property {function(): void} [saveGame]
@@ -969,6 +971,94 @@ export class GameEngine {
    * @param {number} index
    * @return {boolean}
    */
+  consumeInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    if (item.slot && player.equipped) {
+      const previous = player.equipped[item.slot] || null;
+      player.equipped[item.slot] = item;
+      player.inventory.splice(index, 1);
+      if (previous) {
+        player.inventory.push(previous);
+      }
+      this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+    if (player.knownSpells.includes(item.spell)) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+      return false;
+    }
+    player.knownSpells.push(item.spell);
+    if (!player.activeSpell) {
+      player.activeSpell = item.spell;
+    }
+    player.inventory.splice(index, 1);
+    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeRenderInventory();
+    return true;
+  }
+
+  findEnemyNear(wx, wy, maxDist) {
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
+      if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+        return e;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  cycleActiveSpell(player) {
+    if (!player || player.knownSpells.length < 2) {
+      return;
+    }
+    const idx = player.knownSpells.indexOf(player.activeSpell);
+    const nextIdx = (idx + 1) % player.knownSpells.length;
+    player.activeSpell = player.knownSpells[nextIdx];
+    const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {string} slot
+   * @return {boolean}
+   */
+  unequipSlot(player, slot) {
+    if (!player || !player.equipped || !player.equipped[slot]) {
+      return false;
+    }
+    if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+      return false;
+    }
+    const item = player.equipped[slot];
+    player.equipped[slot] = null;
+    player.inventory.push(item);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
   destroyInventoryItem(player, index) {
     if (!player || !player.inventory) {
       return false;
@@ -979,6 +1069,94 @@ export class GameEngine {
     }
     player.inventory.splice(index, 1);
     this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  consumeInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    if (item.slot && player.equipped) {
+      const previous = player.equipped[item.slot] || null;
+      player.equipped[item.slot] = item;
+      player.inventory.splice(index, 1);
+      if (previous) {
+        player.inventory.push(previous);
+      }
+      this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+    if (player.knownSpells.includes(item.spell)) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+      return false;
+    }
+    player.knownSpells.push(item.spell);
+    if (!player.activeSpell) {
+      player.activeSpell = item.spell;
+    }
+    player.inventory.splice(index, 1);
+    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeRenderInventory();
+    return true;
+  }
+
+  findEnemyNear(wx, wy, maxDist) {
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
+      if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+        return e;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  cycleActiveSpell(player) {
+    if (!player || player.knownSpells.length < 2) {
+      return;
+    }
+    const idx = player.knownSpells.indexOf(player.activeSpell);
+    const nextIdx = (idx + 1) % player.knownSpells.length;
+    player.activeSpell = player.knownSpells[nextIdx];
+    const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {string} slot
+   * @return {boolean}
+   */
+  unequipSlot(player, slot) {
+    if (!player || !player.equipped || !player.equipped[slot]) {
+      return false;
+    }
+    if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+      return false;
+    }
+    const item = player.equipped[slot];
+    player.equipped[slot] = null;
+    player.inventory.push(item);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
@@ -1010,6 +1188,45 @@ export class GameEngine {
     this.maybeUpdateHeadsUpDisplay();
     this.maybeSaveGame();
     return returnFloor;
+  }
+
+  revealMinimap(player) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    if (!this.lastMinimapTile) {
+      this.lastMinimapTile = { c: -1, r: -1 };
+    }
+    if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+      return;
+    }
+    this.lastMinimapTile.c = pc;
+    this.lastMinimapTile.r = pr;
+
+    const radius = 8;
+    const r2 = radius * radius;
+    const minC = Math.max(0, pc - radius);
+    const maxC = Math.min(MAP_COLS - 1, pc + radius);
+    const minR = Math.max(0, pr - radius);
+    const maxR = Math.min(MAP_ROWS - 1, pr + radius);
+
+    for (let r = minR; r <= maxR; r++) {
+      const dr = r - pr;
+      for (let c = minC; c <= maxC; c++) {
+        const dc = c - pc;
+        if (dc * dc + dr * dr <= r2) {
+          const tile = this.state.map.tiles[r][c];
+          if (tile && !tile.explored) {
+            tile.explored = true;
+            if (this.context.revealMinimapTile) {
+              this.context.revealMinimapTile(c, r, tile.type);
+            }
+          }
+        }
+      }
+    }
   }
 
   /**

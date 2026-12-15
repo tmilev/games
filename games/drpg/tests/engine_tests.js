@@ -23,7 +23,9 @@ function testEngineMovesPlayerWithAbstractInput() {
   const state = new GameState();
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
 
   const engine = new GameEngine(state, { player });
   assert(engine.state === state, 'engine stores state reference');
@@ -39,7 +41,9 @@ function testEngineUpdatesMultiplePlayersUniformly() {
   const p2 = new Player(200, 200);
   state.players.set('p1', p1);
   state.players.set('p2', p2);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
 
   const engine = new GameEngine(state, { player: p1 });
   engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }), p2: new PlayerInput({ moveY: 1 }) });
@@ -54,7 +58,9 @@ function testEngineRegensMpAndTicksCooldown() {
   player.mp = 10;
   player.attackCooldown = 0.5;
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
 
   const engine = new GameEngine(state, { player });
   engine.update(0.25, { p1: new PlayerInput() });
@@ -93,7 +99,9 @@ function testEngineUpdatesEnemies() {
   const state = new GameState();
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.findPath = () => [];
   const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
   state.enemies = [e1];
@@ -108,7 +116,9 @@ function testEngineEnemyProjectileDamagesPlayer() {
   const player = new Player(100, 100);
   const startHp = player.hp;
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.isSolidAtPixel = () => false;
   state.projectiles.push({
     x: 96,
@@ -144,7 +154,9 @@ function testEngineSetsIsGameOverOnLethalDamage() {
   const player = new Player(100, 100);
   player.hp = 10;
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.isSolidAtPixel = () => false;
   state.projectiles.push({
     x: 96,
@@ -168,7 +180,9 @@ function testEngineCollectsNearbyLoot() {
   const state = new GameState();
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.isSolidAtPixel = () => false;
   state.loot.push(new LootItem(105, 100, 'gold', 10));
 
@@ -195,7 +209,9 @@ function testEngineTriggersMeleeAttackOnSpace() {
   const state = new GameState();
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.findPath = () => [];
   const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
   state.enemies = [enemy];
@@ -240,7 +256,9 @@ function testEngineEnemyApproachesPlayer() {
   const state = new GameState();
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
   state.map.findPath = () => [];
   const enemy = createEnemy(260, 100, 'skeleton', 1);
   state.enemies = [enemy];
@@ -287,7 +305,9 @@ function testEngineAscendAndDescendStairs() {
   state.floor = 0;
   const player = new Player(100, 100);
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
 
   let cameraCalls = 0;
   let hudCalls = 0;
@@ -326,7 +346,9 @@ function testEngineTeleportToTown() {
   const player = new Player(100, 100);
   player.gold = 5;
   state.players.set('p1', player);
-  state.map = createMockMap();
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
 
   let floatingMessages = [];
   let cameraCalls = 0;
@@ -410,6 +432,105 @@ function testEngineDestroyInventoryItem() {
   assert(renderCalls === 1 && hudCalls === 1, 'destroyInventoryItem should refresh inventory and HUD');
 }
 
+function testEngineConsumeInventoryItem() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
+  player.inventory = [
+    { name: 'Iron Sword', slot: 'weapon' },
+    { name: 'Fireball Tome', spell: 'fireball' }
+  ];
+  player.knownSpells = [];
+  player.activeSpell = null;
+  state.players.set('p1', player);
+
+  let floatingMessages = [];
+  let renderCalls = 0;
+  let hudCalls = 0;
+  const engine = new GameEngine(state, {
+    player,
+    addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
+    renderInventory() { renderCalls++; },
+    updateHeadsUpDisplay() { hudCalls++; }
+  });
+
+  // Invalid index is a no-op.
+  assert(!engine.consumeInventoryItem(player, 9), 'consumeInventoryItem should return false for invalid index');
+
+  // Equipping swaps with previous weapon.
+  assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should equip weapon');
+  assert(player.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
+  assert(player.inventory.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
+
+  // Consuming spellbook learns spell and sets activeSpell.
+  assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
+  assert(player.knownSpells.includes('fireball') && player.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+
+  // Duplicate spellbook returns false.
+  player.inventory.push({ name: 'Fireball Tome', spell: 'fireball' });
+  assert(!engine.consumeInventoryItem(player, player.inventory.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
+}
+
+function testEngineUnequipSlot() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
+  player.inventory = [];
+  state.players.set('p1', player);
+
+  const engine = new GameEngine(state, { player });
+  assert(!engine.unequipSlot(player, 'armor'), 'unequipSlot should return false for empty slot');
+  assert(engine.unequipSlot(player, 'weapon'), 'unequipSlot should return true for equipped slot');
+  assert(player.equipped.weapon === null && player.inventory.length === 1 && player.inventory[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
+}
+
+function testEngineRevealMinimap() {
+  const state = new GameState();
+  const player = new Player(10 * 48 + 24, 10 * 48 + 24);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
+
+  let revealedCount = 0;
+  const engine = new GameEngine(state, {
+    player,
+    revealMinimapTile() { revealedCount++; }
+  });
+
+  engine.revealMinimap(player);
+  assert(state.map.tiles[10][10].explored === true, 'revealMinimap should mark player tile explored');
+  assert(revealedCount > 0, 'revealMinimap should notify revealMinimapTile');
+
+  const prevCount = revealedCount;
+  engine.revealMinimap(player);
+  assert(revealedCount === prevCount, 'revealMinimap should be a no-op on the same tile');
+}
+
+function testEngineFindEnemyNear() {
+  const state = new GameState();
+  const enemy = { x: 100, y: 100, kind: 'goblin' };
+  state.enemies.push(enemy);
+  const engine = new GameEngine(state, {});
+
+  assert(engine.findEnemyNear(110, 100, 20) === enemy, 'findEnemyNear should return enemy within maxDist');
+  assert(engine.findEnemyNear(200, 200, 20) === null, 'findEnemyNear should return null when out of range');
+}
+
+function testEngineCycleActiveSpell() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.knownSpells = ['fireball', 'frost_nova'];
+  player.activeSpell = 'fireball';
+  state.players.set('p1', player);
+
+  const engine = new GameEngine(state, { player });
+  engine.cycleActiveSpell(player);
+  assert(player.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+  engine.cycleActiveSpell(player);
+  assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -427,4 +548,9 @@ export function runEngineTests() {
   testEngineTeleportToTown();
   testEngineDropInventoryItem();
   testEngineDestroyInventoryItem();
+  testEngineConsumeInventoryItem();
+  testEngineUnequipSlot();
+  testEngineRevealMinimap();
+  testEngineFindEnemyNear();
+  testEngineCycleActiveSpell();
 }

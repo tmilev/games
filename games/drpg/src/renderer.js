@@ -1247,6 +1247,56 @@ export class Renderer {
     return poly;
   }
 
+  revealMinimapTile(c, r, tileType) {
+    if (!this.minimapCtx) {
+      return;
+    }
+    this.minimapCtx.fillStyle = tileType === 0 ? '#334155' : '#111827';
+    this.minimapCtx.fillRect(c, r, 1, 1);
+  }
+
+  registerEnemySprites() {
+    for (const config of Object.values(ENEMY_TYPES)) {
+      this.registerEnemySpriteSet(config);
+    }
+  }
+
+  registerEnemySpriteSet(config) {
+    if (config.sprites) {
+      this.loadEnemySpritesFromFiles(config);
+      return;
+    }
+    if (config.spriteBase) {
+      this.aliasEnemySpritesFromBase(config);
+    }
+  }
+
+  loadEnemySpritesFromFiles(config) {
+    const keys = ['idle', 'walk1', 'walk2', 'atk1', 'atk2', 'corpse'];
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const src = config.sprites[key] || config.sprites.idle;
+      if (!src) {
+        continue;
+      }
+      const img = new Image();
+      img.src = `assets/enemies/${src}`;
+      const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
+      this.sprites.sprites[spriteKey] = img;
+    }
+  }
+
+  aliasEnemySpritesFromBase(config) {
+    const keys = ['', '_walk1', '_walk2', '_atk1', '_atk2', '_corpse'];
+    for (let i = 0; i < keys.length; i++) {
+      const suffix = keys[i];
+      const baseSprite = this.sprites.get(`${config.spriteBase}${suffix}`);
+      if (baseSprite) {
+        this.sprites.sprites[`${config.kind}${suffix}`] = baseSprite;
+      }
+    }
+  }
+
   /**
    * Recomputes visibility polygons for torches within `kTiles` of `(x, y)`.
    * @param {number} x
