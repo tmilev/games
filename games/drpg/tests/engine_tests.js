@@ -531,6 +531,116 @@ function testEngineCycleActiveSpell() {
   assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
 }
 
+function testEngineEntityEffects() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.hp = 100;
+  player.applyEffect('poison', 1.2, 10);
+  state.players.set('p1', player);
+
+  const enemy = createEnemy(300, 300, 'goblin', 1);
+  enemy.hp = 50;
+  enemy.applyEffect('burning', 1.2, 20);
+  state.enemies.push(enemy);
+
+  const engine = new GameEngine(state, { player });
+  // Step 0.6s -> 1 tick (0.5s) of poison (5 dmg) and burning (10 dmg)
+  engine.update(0.6, { p1: new PlayerInput() });
+  assert(player.hp === 95, `Expected player hp 95 after poison tick, got ${player.hp}`);
+  assert(enemy.hp === 40, `Expected enemy hp 40 after burning tick, got ${enemy.hp}`);
+
+  // Step another 0.7s -> total 1.3s > 1.2s, both effects expire
+  engine.update(0.7, { p1: new PlayerInput() });
+  assert(player.effects.length === 0, 'poison effect should expire');
+  assert(enemy.effects.length === 0, 'burning effect should expire');
+}
+
+function testEngineApplyDamageAndKillEnemy() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  state.map = createMockMap();
+  const enemy = createEnemy(200, 200, 'goblin', 1);
+  enemy.hp = 20;
+  state.enemies.push(enemy);
+
+  const engine = new GameEngine(state, { player });
+
+  engine.applyEnemyDamage(enemy, 25);
+  assert(enemy.hp === -5, `Expected enemy hp -5, got ${enemy.hp}`);
+  assert(enemy.hitFlash === 0.14, 'applyEnemyDamage sets hitFlash');
+  assert(state.enemies.length === 1, 'applyEnemyDamage does not remove enemy');
+
+  engine.killEnemyIfDead(enemy, 0);
+  assert(state.enemies.length === 0, 'killEnemyIfDead removes dead enemy');
+  assert(state.corpses.length === 1, 'killEnemyIfDead spawns corpse');
+  assert(player.kills === 1, 'killEnemyIfDead increments player kills');
+
+  const enemy2 = createEnemy(220, 220, 'goblin', 1);
+  enemy2.hp = 10;
+  state.enemies.push(enemy2);
+  engine.damageEnemyAndKillIfDead(enemy2, 0, 10);
+  assert(state.enemies.length === 0, 'damageEnemyAndKillIfDead removes lethal enemy');
+  assert(player.kills === 2, 'damageEnemyAndKillIfDead increments player kills');
+}
+
+function testEngineEffectsLethalDamage() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  player.hp = 4;
+  player.applyEffect('poison', 2.0, 10);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  state.map = map;
+
+  const enemy = createEnemy(200, 200, 'goblin', 1);
+  enemy.hp = 4;
+  enemy.applyEffect('burning', 2.0, 10);
+  state.enemies.push(enemy);
+
+  let gameOverCalled = false;
+  const engine = new GameEngine(state, {
+    player,
+    onGameOver() {
+      gameOverCalled = true;
+    }
+  });
+
+  // Step 0.6s -> 1 tick (0.5s) of 5 dmg kills both enemy and player
+  engine.update(0.6, { p1: new PlayerInput() });
+  assert(state.enemies.length === 0, 'lethal effect kills and removes enemy');
+  assert(state.corpses.length === 1, 'lethal effect spawns enemy corpse');
+  assert(player.hp === 0, `Expected player hp 0, got ${player.hp}`);
+  assert(state.isGameOver === true, 'lethal effect sets isGameOver');
+  assert(gameOverCalled === true, 'lethal effect invokes onGameOver');
+}
+
+function testEngineImpFireballAppliesBurning() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  map.isSolidAtPixel = () => false;
+  state.map = map;
+
+  const imp = createEnemy(200, 100, 'imp', 1);
+  state.enemies.push(imp);
+
+  const engine = new GameEngine(state, { player });
+  // Step so imp fires a fireball toward the player
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(state.projectiles.length === 1, 'imp should fire a projectile');
+  assert(state.projectiles[0].projectileType === 'fireball', 'imp projectile should be fireball');
+
+  // Move fireball onto player and step
+  state.projectiles[0].x = player.x;
+  state.projectiles[0].y = player.y;
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(player.effects.some((e) => e.kind === 'burning'), 'imp fireball should apply burning to player');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -553,4 +663,8 @@ export function runEngineTests() {
   testEngineRevealMinimap();
   testEngineFindEnemyNear();
   testEngineCycleActiveSpell();
+  testEngineEntityEffects();
+  testEngineApplyDamageAndKillEnemy();
+  testEngineEffectsLethalDamage();
+  testEngineImpFireballAppliesBurning();
 }

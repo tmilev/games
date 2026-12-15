@@ -3086,6 +3086,24 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
   
+  class Effect {
+    /**
+     * @param {string} kind - e.g. 'poison' or 'burning'
+     * @param {number} duration - Seconds remaining
+     * @param {number} dps - Damage per second
+     */
+    constructor(kind, duration, dps) {
+      this.kind = kind;
+      this.remaining = duration;
+      this.dps = dps;
+      this.tickTimer = 0;
+    }
+  
+    get color() {
+      return this.kind === 'poison' ? '#22c55e' : '#f97316';
+    }
+  }
+  
   class Entity {
     constructor(x, y, radius, footOffsetY = 0) {
       this.x = x;
@@ -3096,6 +3114,23 @@ const modules = {
       this.vy = 0;
       this.facing = 1;
       this.hitFlash = 0;
+      this.effects = [];
+    }
+  
+    /**
+     * @param {string} kind - e.g. 'poison' or 'burning'
+     * @param {number} duration - Seconds remaining
+     * @param {number} dps - Damage per second
+     */
+    applyEffect(kind, duration, dps) {
+      for (let i = 0; i < this.effects.length; i++) {
+        if (this.effects[i].kind === kind) {
+          this.effects[i].remaining = Math.max(this.effects[i].remaining, duration);
+          this.effects[i].dps = Math.max(this.effects[i].dps, dps);
+          return;
+        }
+      }
+      this.effects.push(new Effect(kind, duration, dps));
     }
   
     /**
@@ -3338,6 +3373,7 @@ const modules = {
       this.life = 0.9;
     }
   }
+  exports.Effect = Effect;
   exports.Entity = Entity;
   exports.Player = Player;
   exports.Enemy = Enemy;
@@ -5196,15 +5232,50 @@ const modules = {
      */
     updateEnemies(dt, player, context) {
       for (let i = 0; i < this.state.enemies.length; i++) {
-        this.updateOneEnemy(this.state.enemies[i], dt);
+        this.updateOneEnemy(this.state.enemies[i], dt, i);
+      }
+    }
+  
+    /**
+     * @param {import('./entities.js').Entity} entity
+     * @param {number} dt
+     * @param {number} [yOffset=-18]
+     */
+    updateEntityEffects(entity, dt, yOffset = -18) {
+      if (!entity || !entity.effects || entity.effects.length === 0) {
+        return;
+      }
+      const tickInterval = 0.5;
+      for (let i = entity.effects.length - 1; i >= 0; i--) {
+        const effect = entity.effects[i];
+        effect.remaining -= dt;
+        effect.tickTimer += dt;
+        while (effect.tickTimer >= tickInterval) {
+          effect.tickTimer -= tickInterval;
+          const dmg = Math.max(1, Math.round(effect.dps * tickInterval));
+          entity.hp -= dmg;
+          entity.hitFlash = 0.14;
+          this.maybeAddFloatingText(entity.x, entity.y + yOffset, `-${dmg}`, effect.color);
+        }
+        if (effect.remaining <= 0) {
+          entity.effects.splice(i, 1);
+        }
       }
     }
   
     /**
      * @param {import('./entities.js').Enemy} enemy
      * @param {number} dt
+     * @param {number} [enemyIndex=-1]
      */
-    updateOneEnemy(enemy, dt) {
+    updateOneEnemy(enemy, dt, enemyIndex = -1) {
+      this.updateEntityEffects(enemy, dt, -18);
+      if (enemyIndex >= 0) {
+        this.killEnemyIfDead(enemy, enemyIndex);
+      }
+      if (enemy.hp <= 0) {
+        return;
+      }
       const p = this.context.player || this.state.player;
       if (!p || !this.state.map) {
         return;
@@ -5350,6 +5421,9 @@ const modules = {
         if (projectile.fromEnemy) {
           if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
             this.damagePlayer(player, projectile.damage, context);
+            if (projectile.projectileType === 'fireball') {
+              player.applyEffect('burning', 3.0, 5);
+            }
             this.state.projectiles.splice(i, 1);
           }
           continue;
@@ -5357,7 +5431,7 @@ const modules = {
         for (let j = this.state.enemies.length - 1; j >= 0; j--) {
           const enemy = this.state.enemies[j];
           if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-            this.damageEnemy(enemy, j, projectile.damage);
+            this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
             this.state.projectiles.splice(i, 1);
             break;
           }
@@ -5370,11 +5444,13 @@ const modules = {
      * @param {number} index
      * @param {number} amount
      */
-    damageEnemy(enemy, index, amount) {
+    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    }
   
+    killEnemyIfDead(enemy, index) {
       if (enemy.hp <= 0) {
         const random = Math.random() - 0.5;
         this.state.corpses.push({
@@ -5397,6 +5473,11 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
       }
+    }
+  
+    damageEnemyAndKillIfDead(enemy, index, amount) {
+      this.applyEnemyDamage(enemy, amount);
+      this.killEnemyIfDead(enemy, index);
     }
   
     /**
@@ -5532,7 +5613,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemy(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -5564,6 +5645,15 @@ const modules = {
      * @param {Object} context
      */
     updatePlayer(dt, p, input, context) {
+      this.updateEntityEffects(p, dt, -24);
+      if (p.hp <= 0) {
+        p.hp = 0;
+        this.state.isGameOver = true;
+        if (this.context.onGameOver) {
+          this.context.onGameOver(p);
+        }
+        return;
+      }
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
       if (p.attackCooldown > 0) {
         p.attackCooldown -= dt;
@@ -5650,7 +5740,7 @@ const modules = {
           const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
           if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
             const hit = computeDamage(player, dmg, e);
-            this.damageEnemy(e, i, hit.damage);
+            this.damageEnemyAndKillIfDead(e, i, hit.damage);
           }
         }
       }
@@ -5661,11 +5751,13 @@ const modules = {
      * @param {number} index
      * @param {number} amount
      */
-    damageEnemy(enemy, index, amount) {
+    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    }
   
+    killEnemyIfDead(enemy, index) {
       if (enemy.hp <= 0) {
         this.state.corpses.push({
           x: enemy.x,
@@ -5687,6 +5779,11 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
       }
+    }
+  
+    damageEnemyAndKillIfDead(enemy, index, amount) {
+      this.applyEnemyDamage(enemy, amount);
+      this.killEnemyIfDead(enemy, index);
     }
   
     /**
@@ -5822,7 +5919,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemy(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -6354,11 +6451,13 @@ const modules = {
      * @param {number} index
      * @param {number} amount
      */
-    damageEnemy(enemy, index, amount) {
+    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    }
   
+    killEnemyIfDead(enemy, index) {
       if (enemy.hp <= 0) {
         this.state.corpses.push({
           x: enemy.x,
@@ -6380,6 +6479,11 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
       }
+    }
+  
+    damageEnemyAndKillIfDead(enemy, index, amount) {
+      this.applyEnemyDamage(enemy, amount);
+      this.killEnemyIfDead(enemy, index);
     }
   
     /**
@@ -6515,7 +6619,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemy(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -6558,11 +6662,13 @@ const modules = {
      * @param {number} index
      * @param {number} amount
      */
-    damageEnemy(enemy, index, amount) {
+    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    }
   
+    killEnemyIfDead(enemy, index) {
       if (enemy.hp <= 0) {
         this.state.corpses.push({
           x: enemy.x,
@@ -6584,6 +6690,11 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
       }
+    }
+  
+    damageEnemyAndKillIfDead(enemy, index, amount) {
+      this.applyEnemyDamage(enemy, amount);
+      this.killEnemyIfDead(enemy, index);
     }
   
     /**
@@ -6719,7 +6830,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemy(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -6763,11 +6874,13 @@ const modules = {
      * @param {number} index
      * @param {number} amount
      */
-    damageEnemy(enemy, index, amount) {
+    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
       enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    }
   
+    killEnemyIfDead(enemy, index) {
       if (enemy.hp <= 0) {
         this.state.corpses.push({
           x: enemy.x,
@@ -6789,6 +6902,11 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
       }
+    }
+  
+    damageEnemyAndKillIfDead(enemy, index, amount) {
+      this.applyEnemyDamage(enemy, amount);
+      this.killEnemyIfDead(enemy, index);
     }
   
     /**
@@ -6924,7 +7042,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemy(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -11613,6 +11731,116 @@ const modules = {
     assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
   }
   
+  function testEngineEntityEffects() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.hp = 100;
+    player.applyEffect('poison', 1.2, 10);
+    state.players.set('p1', player);
+  
+    const enemy = createEnemy(300, 300, 'goblin', 1);
+    enemy.hp = 50;
+    enemy.applyEffect('burning', 1.2, 20);
+    state.enemies.push(enemy);
+  
+    const engine = new GameEngine(state, { player });
+    // Step 0.6s -> 1 tick (0.5s) of poison (5 dmg) and burning (10 dmg)
+    engine.update(0.6, { p1: new PlayerInput() });
+    assert(player.hp === 95, `Expected player hp 95 after poison tick, got ${player.hp}`);
+    assert(enemy.hp === 40, `Expected enemy hp 40 after burning tick, got ${enemy.hp}`);
+  
+    // Step another 0.7s -> total 1.3s > 1.2s, both effects expire
+    engine.update(0.7, { p1: new PlayerInput() });
+    assert(player.effects.length === 0, 'poison effect should expire');
+    assert(enemy.effects.length === 0, 'burning effect should expire');
+  }
+  
+  function testEngineApplyDamageAndKillEnemy() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    state.map = createMockMap();
+    const enemy = createEnemy(200, 200, 'goblin', 1);
+    enemy.hp = 20;
+    state.enemies.push(enemy);
+  
+    const engine = new GameEngine(state, { player });
+  
+    engine.applyEnemyDamage(enemy, 25);
+    assert(enemy.hp === -5, `Expected enemy hp -5, got ${enemy.hp}`);
+    assert(enemy.hitFlash === 0.14, 'applyEnemyDamage sets hitFlash');
+    assert(state.enemies.length === 1, 'applyEnemyDamage does not remove enemy');
+  
+    engine.killEnemyIfDead(enemy, 0);
+    assert(state.enemies.length === 0, 'killEnemyIfDead removes dead enemy');
+    assert(state.corpses.length === 1, 'killEnemyIfDead spawns corpse');
+    assert(player.kills === 1, 'killEnemyIfDead increments player kills');
+  
+    const enemy2 = createEnemy(220, 220, 'goblin', 1);
+    enemy2.hp = 10;
+    state.enemies.push(enemy2);
+    engine.damageEnemyAndKillIfDead(enemy2, 0, 10);
+    assert(state.enemies.length === 0, 'damageEnemyAndKillIfDead removes lethal enemy');
+    assert(player.kills === 2, 'damageEnemyAndKillIfDead increments player kills');
+  }
+  
+  function testEngineEffectsLethalDamage() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    player.hp = 4;
+    player.applyEffect('poison', 2.0, 10);
+    state.players.set('p1', player);
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    state.map = map;
+  
+    const enemy = createEnemy(200, 200, 'goblin', 1);
+    enemy.hp = 4;
+    enemy.applyEffect('burning', 2.0, 10);
+    state.enemies.push(enemy);
+  
+    let gameOverCalled = false;
+    const engine = new GameEngine(state, {
+      player,
+      onGameOver() {
+        gameOverCalled = true;
+      }
+    });
+  
+    // Step 0.6s -> 1 tick (0.5s) of 5 dmg kills both enemy and player
+    engine.update(0.6, { p1: new PlayerInput() });
+    assert(state.enemies.length === 0, 'lethal effect kills and removes enemy');
+    assert(state.corpses.length === 1, 'lethal effect spawns enemy corpse');
+    assert(player.hp === 0, `Expected player hp 0, got ${player.hp}`);
+    assert(state.isGameOver === true, 'lethal effect sets isGameOver');
+    assert(gameOverCalled === true, 'lethal effect invokes onGameOver');
+  }
+  
+  function testEngineImpFireballAppliesBurning() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    map.isSolidAtPixel = () => false;
+    state.map = map;
+  
+    const imp = createEnemy(200, 100, 'imp', 1);
+    state.enemies.push(imp);
+  
+    const engine = new GameEngine(state, { player });
+    // Step so imp fires a fireball toward the player
+    engine.update(0.016, { p1: new PlayerInput() });
+    assert(state.projectiles.length === 1, 'imp should fire a projectile');
+    assert(state.projectiles[0].projectileType === 'fireball', 'imp projectile should be fireball');
+  
+    // Move fireball onto player and step
+    state.projectiles[0].x = player.x;
+    state.projectiles[0].y = player.y;
+    engine.update(0.016, { p1: new PlayerInput() });
+    assert(player.effects.some((e) => e.kind === 'burning'), 'imp fireball should apply burning to player');
+  }
+  
   function runEngineTests() {
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
@@ -11635,6 +11863,10 @@ const modules = {
     testEngineRevealMinimap();
     testEngineFindEnemyNear();
     testEngineCycleActiveSpell();
+    testEngineEntityEffects();
+    testEngineApplyDamageAndKillEnemy();
+    testEngineEffectsLethalDamage();
+    testEngineImpFireballAppliesBurning();
   }
   exports.runEngineTests = runEngineTests;
   },

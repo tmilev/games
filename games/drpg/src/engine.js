@@ -135,15 +135,50 @@ export class GameEngine {
    */
   updateEnemies(dt, player, context) {
     for (let i = 0; i < this.state.enemies.length; i++) {
-      this.updateOneEnemy(this.state.enemies[i], dt);
+      this.updateOneEnemy(this.state.enemies[i], dt, i);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Entity} entity
+   * @param {number} dt
+   * @param {number} [yOffset=-18]
+   */
+  updateEntityEffects(entity, dt, yOffset = -18) {
+    if (!entity || !entity.effects || entity.effects.length === 0) {
+      return;
+    }
+    const tickInterval = 0.5;
+    for (let i = entity.effects.length - 1; i >= 0; i--) {
+      const effect = entity.effects[i];
+      effect.remaining -= dt;
+      effect.tickTimer += dt;
+      while (effect.tickTimer >= tickInterval) {
+        effect.tickTimer -= tickInterval;
+        const dmg = Math.max(1, Math.round(effect.dps * tickInterval));
+        entity.hp -= dmg;
+        entity.hitFlash = 0.14;
+        this.maybeAddFloatingText(entity.x, entity.y + yOffset, `-${dmg}`, effect.color);
+      }
+      if (effect.remaining <= 0) {
+        entity.effects.splice(i, 1);
+      }
     }
   }
 
   /**
    * @param {import('./entities.js').Enemy} enemy
    * @param {number} dt
+   * @param {number} [enemyIndex=-1]
    */
-  updateOneEnemy(enemy, dt) {
+  updateOneEnemy(enemy, dt, enemyIndex = -1) {
+    this.updateEntityEffects(enemy, dt, -18);
+    if (enemyIndex >= 0) {
+      this.killEnemyIfDead(enemy, enemyIndex);
+    }
+    if (enemy.hp <= 0) {
+      return;
+    }
     const p = this.context.player || this.state.player;
     if (!p || !this.state.map) {
       return;
@@ -289,6 +324,9 @@ export class GameEngine {
       if (projectile.fromEnemy) {
         if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
           this.damagePlayer(player, projectile.damage, context);
+          if (projectile.projectileType === 'fireball') {
+            player.applyEffect('burning', 3.0, 5);
+          }
           this.state.projectiles.splice(i, 1);
         }
         continue;
@@ -296,7 +334,7 @@ export class GameEngine {
       for (let j = this.state.enemies.length - 1; j >= 0; j--) {
         const enemy = this.state.enemies[j];
         if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-          this.damageEnemy(enemy, j, projectile.damage);
+          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
           this.state.projectiles.splice(i, 1);
           break;
         }
@@ -309,11 +347,13 @@ export class GameEngine {
    * @param {number} index
    * @param {number} amount
    */
-  damageEnemy(enemy, index, amount) {
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
+  killEnemyIfDead(enemy, index) {
     if (enemy.hp <= 0) {
       const random = Math.random() - 0.5;
       this.state.corpses.push({
@@ -336,6 +376,11 @@ export class GameEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
   }
 
   /**
@@ -471,7 +516,7 @@ export class GameEngine {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
         const hit = computeDamage(player, dmg, enemy);
-        this.damageEnemy(enemy, i, hit.damage);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
@@ -503,6 +548,15 @@ export class GameEngine {
    * @param {Object} context
    */
   updatePlayer(dt, p, input, context) {
+    this.updateEntityEffects(p, dt, -24);
+    if (p.hp <= 0) {
+      p.hp = 0;
+      this.state.isGameOver = true;
+      if (this.context.onGameOver) {
+        this.context.onGameOver(p);
+      }
+      return;
+    }
     p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
     if (p.attackCooldown > 0) {
       p.attackCooldown -= dt;
@@ -589,7 +643,7 @@ export class GameEngine {
         const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
         if (distance <= 32 || Math.abs(angleDiff) <= Math.PI / 2) {
           const hit = computeDamage(player, dmg, e);
-          this.damageEnemy(e, i, hit.damage);
+          this.damageEnemyAndKillIfDead(e, i, hit.damage);
         }
       }
     }
@@ -600,11 +654,13 @@ export class GameEngine {
    * @param {number} index
    * @param {number} amount
    */
-  damageEnemy(enemy, index, amount) {
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
+  killEnemyIfDead(enemy, index) {
     if (enemy.hp <= 0) {
       this.state.corpses.push({
         x: enemy.x,
@@ -626,6 +682,11 @@ export class GameEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
   }
 
   /**
@@ -761,7 +822,7 @@ export class GameEngine {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
         const hit = computeDamage(player, dmg, enemy);
-        this.damageEnemy(enemy, i, hit.damage);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
@@ -1293,11 +1354,13 @@ export class GameEngine {
    * @param {number} index
    * @param {number} amount
    */
-  damageEnemy(enemy, index, amount) {
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
+  killEnemyIfDead(enemy, index) {
     if (enemy.hp <= 0) {
       this.state.corpses.push({
         x: enemy.x,
@@ -1319,6 +1382,11 @@ export class GameEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
   }
 
   /**
@@ -1454,7 +1522,7 @@ export class GameEngine {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
         const hit = computeDamage(player, dmg, enemy);
-        this.damageEnemy(enemy, i, hit.damage);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
@@ -1497,11 +1565,13 @@ export class GameEngine {
    * @param {number} index
    * @param {number} amount
    */
-  damageEnemy(enemy, index, amount) {
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
+  killEnemyIfDead(enemy, index) {
     if (enemy.hp <= 0) {
       this.state.corpses.push({
         x: enemy.x,
@@ -1523,6 +1593,11 @@ export class GameEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
   }
 
   /**
@@ -1658,7 +1733,7 @@ export class GameEngine {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
         const hit = computeDamage(player, dmg, enemy);
-        this.damageEnemy(enemy, i, hit.damage);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
@@ -1702,11 +1777,13 @@ export class GameEngine {
    * @param {number} index
    * @param {number} amount
    */
-  damageEnemy(enemy, index, amount) {
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;
     enemy.hitFlash = 0.14;
-    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
+  killEnemyIfDead(enemy, index) {
     if (enemy.hp <= 0) {
       this.state.corpses.push({
         x: enemy.x,
@@ -1728,6 +1805,11 @@ export class GameEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
   }
 
   /**
@@ -1863,7 +1945,7 @@ export class GameEngine {
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
         const hit = computeDamage(player, dmg, enemy);
-        this.damageEnemy(enemy, i, hit.damage);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }
     this.maybeUpdateHeadsUpDisplay();

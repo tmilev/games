@@ -1,6 +1,24 @@
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 
+export class Effect {
+  /**
+   * @param {string} kind - e.g. 'poison' or 'burning'
+   * @param {number} duration - Seconds remaining
+   * @param {number} dps - Damage per second
+   */
+  constructor(kind, duration, dps) {
+    this.kind = kind;
+    this.remaining = duration;
+    this.dps = dps;
+    this.tickTimer = 0;
+  }
+
+  get color() {
+    return this.kind === 'poison' ? '#22c55e' : '#f97316';
+  }
+}
+
 export class Entity {
   constructor(x, y, radius, footOffsetY = 0) {
     this.x = x;
@@ -11,6 +29,23 @@ export class Entity {
     this.vy = 0;
     this.facing = 1;
     this.hitFlash = 0;
+    this.effects = [];
+  }
+
+  /**
+   * @param {string} kind - e.g. 'poison' or 'burning'
+   * @param {number} duration - Seconds remaining
+   * @param {number} dps - Damage per second
+   */
+  applyEffect(kind, duration, dps) {
+    for (let i = 0; i < this.effects.length; i++) {
+      if (this.effects[i].kind === kind) {
+        this.effects[i].remaining = Math.max(this.effects[i].remaining, duration);
+        this.effects[i].dps = Math.max(this.effects[i].dps, dps);
+        return;
+      }
+    }
+    this.effects.push(new Effect(kind, duration, dps));
   }
 
   /**
