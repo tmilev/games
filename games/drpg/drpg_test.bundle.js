@@ -8788,6 +8788,11 @@ const modules = {
         return;
       }
       this.isBound = true;
+      this.playerEffectsElement = document.getElementById('playerEffects');
+      this.effectElements = {
+        'burning': document.getElementById('effectBurning'),
+        'poison': document.getElementById('effectPoison')
+      };
       this.bindHelpTabs();
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
@@ -9318,6 +9323,31 @@ const modules = {
       }
     }
   
+    updatePlayerEffectsHud(p) {
+      if (!this.playerEffectsElement) {
+        return;
+      }
+      if (!p.effects || p.effects.length === 0) {
+        this.playerEffectsElement.style.display = 'none';
+        return;
+      }
+      this.playerEffectsElement.style.display = 'flex';
+      for (const kind in this.effectElements) {
+        if (this.effectElements[kind]) {
+          this.effectElements[kind].style.display = 'none';
+        }
+      }
+      for (let i = 0; i < p.effects.length; i++) {
+        const effect = p.effects[i];
+        const effectElement = this.effectElements[effect.kind];
+        if (effectElement) {
+          effectElement.style.display = 'inline';
+          effectElement.style.color = effect.color;
+          effectElement.textContent = `${effect.kind.toUpperCase()} ${Math.round(effect.remaining)}s`;
+        }
+      }
+    }
+  
     updateHeadsUpDisplay() {
       const p = this.player;
       statsPanel.update({
@@ -9345,6 +9375,7 @@ const modules = {
   
       document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
       document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+      this.updatePlayerEffectsHud(p);
       document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
       document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
       const manaOrb = document.querySelector('.mana-orb');
@@ -9628,12 +9659,36 @@ const modules = {
     assert(game.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
   }
   
+  function testPlayerEffectsHud() {
+    game.initialize();
+    game.startNewRun();
+    game.player.effects = [];
+    game.updateHeadsUpDisplay();
+  
+    const effectsEl = document.getElementById('playerEffects');
+    const burningEl = document.getElementById('effectBurning');
+    const poisonEl = document.getElementById('effectPoison');
+    assert(effectsEl.style.display === 'none', 'Expected playerEffects to be hidden when no effects are active');
+  
+    game.player.applyEffect('burning', 3.0, 5);
+    game.updateHeadsUpDisplay();
+    assert(effectsEl.style.display === 'flex', 'Expected playerEffects to be visible when burning is active');
+    assert(burningEl.style.display === 'inline', 'Expected effectBurning to be visible when burning is active');
+    assert(burningEl.textContent === 'BURNING 3s', `Expected burning text "BURNING 3s", got "${burningEl.textContent}"`);
+    assert(poisonEl.style.display === 'none', 'Expected effectPoison to remain hidden when only burning is active');
+  
+    game.player.effects = [];
+    game.updateHeadsUpDisplay();
+    assert(effectsEl.style.display === 'none', 'Expected playerEffects to hide again after effects clear');
+  }
+  
   async function runGameTests() {
     testStartingWithNoSpells();
     testLearnAndDuplicateSpellbook();
     testCycleActiveSpell();
     testDoorToggleAndLight();
     testMinimapInitialized();
+    testPlayerEffectsHud();
     await testWalkCharacter();
   }
   

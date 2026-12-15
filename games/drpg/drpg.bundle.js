@@ -8788,6 +8788,11 @@ const modules = {
         return;
       }
       this.isBound = true;
+      this.playerEffectsElement = document.getElementById('playerEffects');
+      this.effectElements = {
+        'burning': document.getElementById('effectBurning'),
+        'poison': document.getElementById('effectPoison')
+      };
       this.bindHelpTabs();
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
@@ -9318,6 +9323,31 @@ const modules = {
       }
     }
   
+    updatePlayerEffectsHud(p) {
+      if (!this.playerEffectsElement) {
+        return;
+      }
+      if (!p.effects || p.effects.length === 0) {
+        this.playerEffectsElement.style.display = 'none';
+        return;
+      }
+      this.playerEffectsElement.style.display = 'flex';
+      for (const kind in this.effectElements) {
+        if (this.effectElements[kind]) {
+          this.effectElements[kind].style.display = 'none';
+        }
+      }
+      for (let i = 0; i < p.effects.length; i++) {
+        const effect = p.effects[i];
+        const effectElement = this.effectElements[effect.kind];
+        if (effectElement) {
+          effectElement.style.display = 'inline';
+          effectElement.style.color = effect.color;
+          effectElement.textContent = `${effect.kind.toUpperCase()} ${Math.round(effect.remaining)}s`;
+        }
+      }
+    }
+  
     updateHeadsUpDisplay() {
       const p = this.player;
       statsPanel.update({
@@ -9345,6 +9375,7 @@ const modules = {
   
       document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
       document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+      this.updatePlayerEffectsHud(p);
       document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
       document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
       const manaOrb = document.querySelector('.mana-orb');

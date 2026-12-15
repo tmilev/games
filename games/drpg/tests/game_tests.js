@@ -129,12 +129,36 @@ function testMinimapInitialized() {
   assert(game.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
 }
 
+function testPlayerEffectsHud() {
+  game.initialize();
+  game.startNewRun();
+  game.player.effects = [];
+  game.updateHeadsUpDisplay();
+
+  const effectsEl = document.getElementById('playerEffects');
+  const burningEl = document.getElementById('effectBurning');
+  const poisonEl = document.getElementById('effectPoison');
+  assert(effectsEl.style.display === 'none', 'Expected playerEffects to be hidden when no effects are active');
+
+  game.player.applyEffect('burning', 3.0, 5);
+  game.updateHeadsUpDisplay();
+  assert(effectsEl.style.display === 'flex', 'Expected playerEffects to be visible when burning is active');
+  assert(burningEl.style.display === 'inline', 'Expected effectBurning to be visible when burning is active');
+  assert(burningEl.textContent === 'BURNING 3s', `Expected burning text "BURNING 3s", got "${burningEl.textContent}"`);
+  assert(poisonEl.style.display === 'none', 'Expected effectPoison to remain hidden when only burning is active');
+
+  game.player.effects = [];
+  game.updateHeadsUpDisplay();
+  assert(effectsEl.style.display === 'none', 'Expected playerEffects to hide again after effects clear');
+}
+
 async function runGameTests() {
   testStartingWithNoSpells();
   testLearnAndDuplicateSpellbook();
   testCycleActiveSpell();
   testDoorToggleAndLight();
   testMinimapInitialized();
+  testPlayerEffectsHud();
   await testWalkCharacter();
 }
 
