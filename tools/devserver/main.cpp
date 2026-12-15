@@ -263,13 +263,38 @@ class DevServer {
 
 class Deployer {
  public:
+  bool isGitWorkingTreeClean() {
+    return ProcessUtilities::runCommand({"git", "diff", "--quiet"}) == 0 &&
+           ProcessUtilities::runCommand({"git", "diff", "--cached", "--quiet"}) == 0;
+  }
+
   int deploy() {
     if (!this->loadConfig() || !this->checkRemoteConfiguration()) {
       return 1;
     }
+    if (!this->isGitWorkingTreeClean()) {
+      std::cerr << "[devserver] Git working tree is not clean. Commit or stash changes first.\n";
+      return 1;
+    }
+    if (ProcessUtilities::runCommand({"make"}) != 0 ||
+        ProcessUtilities::runCommand({"make", "-C", "games/drpg", "drpg_test.bundle.js"}) != 0 ||
+        ProcessUtilities::runCommand({"make", "test"}) != 0) {
+      std::cerr << "[devserver] Build or unit tests failed. Aborting deploy.\n";
+      return 1;
+    }
+    if (!this->isGitWorkingTreeClean()) {
+      std::cerr << "[devserver] Build dirtied the git working tree (likely updated bundles). Commit changes before deploying.\n";
+      return 1;
+    }
+    if (ProcessUtilities::runCommand({"make"}) != 0 ||
+        ProcessUtilities::runCommand({"make", "-C", "games/drpg", "drpg_test.bundle.js"}) != 0 ||
+        ProcessUtilities::runCommand({"make", "test"}) != 0) {
+      std::cerr << "[devserver] Build or unit tests failed. Aborting deploy.\n";
+      return 1;
+    }
     if (ProcessUtilities::runCommand({"git", "diff", "--quiet"}) != 0 ||
         ProcessUtilities::runCommand({"git", "diff", "--cached", "--quiet"}) != 0) {
-      std::cerr << "[devserver] Git working tree is not clean. Commit or stash changes first.\n";
+      std::cerr << "[devserver] Build dirtied the git working tree (likely updated bundles). Commit changes before deploying.\n";
       return 1;
     }
 

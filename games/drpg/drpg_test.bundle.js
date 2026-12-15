@@ -9492,6 +9492,7 @@ const modules = {
     buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
   
     const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
+    window.__actualGolden = actualObject;
     assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
   }
   
