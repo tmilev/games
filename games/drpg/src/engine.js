@@ -6,6 +6,7 @@ import { TILE_SIZE } from './room.js';
 import { Projectile, createEnemy } from './entities.js';
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage } from './combat.js';
@@ -910,14 +911,18 @@ export class GameEngine {
     this.state.saveCurrentFloorState();
     this.state.floor++;
     this.buildFloor(player);
+    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+    ];
+    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
     this.maybeSetCamera(player.x, player.y);
     this.maybeUpdateHeadsUpDisplay();
-    this.maybeSaveGame();
+    this.maybeSaveGame(true);
   }
 
-  maybeSaveGame() {
+  maybeSaveGame(silent = false) {
     if (this.context.saveGame) {
-      this.context.saveGame();
+      this.context.saveGame(silent);
     }
   }
 
@@ -995,6 +1000,10 @@ export class GameEngine {
     const returnFloor = this.state.floor;
     this.state.floor = 0;
     this.buildFloor(player);
+    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+    ];
+    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
     this.maybeSetCamera(player.x, player.y);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeSaveGame();

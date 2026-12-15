@@ -854,8 +854,18 @@ const modules = {
     WELCOME_TO_TOWN: {
       text: 'Welcome to Town!',
       offsetX: 0,
-      offsetY: -26,
+      offsetY: -48,
       color: '#38bdf8'
+    },
+    STEEP_STAIRS: {
+      offsetX: 0,
+      offsetY: -48,
+      color: '#facc15',
+      texts: [
+        'Who built these stairs, a mountain goat?',
+        'Why did the dungeon architect hate elevators?',
+        'If I trip here, I am skipping three floors.'
+      ]
     },
     DUPLICATE_SPELLBOOK: {
       offsetX: 0,
@@ -5007,6 +5017,7 @@ const modules = {
   const { Projectile, createEnemy } = require('entities.js');
   const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage } = require('combat.js');
@@ -5911,14 +5922,18 @@ const modules = {
       this.state.saveCurrentFloorState();
       this.state.floor++;
       this.buildFloor(player);
+      const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+        Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+      ];
+      this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
       this.maybeSetCamera(player.x, player.y);
       this.maybeUpdateHeadsUpDisplay();
-      this.maybeSaveGame();
+      this.maybeSaveGame(true);
     }
   
-    maybeSaveGame() {
+    maybeSaveGame(silent = false) {
       if (this.context.saveGame) {
-        this.context.saveGame();
+        this.context.saveGame(silent);
       }
     }
   
@@ -5996,6 +6011,10 @@ const modules = {
       const returnFloor = this.state.floor;
       this.state.floor = 0;
       this.buildFloor(player);
+      const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+        Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+      ];
+      this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
       this.maybeSetCamera(player.x, player.y);
       this.maybeUpdateHeadsUpDisplay();
       this.maybeSaveGame();
@@ -8504,22 +8523,26 @@ const modules = {
       return 'drpg_save_v1';
     }
   
-    saveGame() {
+    saveGame(silent = false) {
       const saveKey = this.getSaveKey();
       if (!saveKey) {
         return;
       }
       const now = Date.now();
       if (now - this.lastSaveTime < 1500) {
-        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+        if (!silent) {
+          this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+        }
         return;
       }
       this.lastSaveTime = now;
       const state = this.serializeSaveState();
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
-        const msg = 'Game Saved!';
-        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        if (!silent) {
+          const msg = 'Game Saved!';
+          this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        }
       } catch (e) {
         // Ignore storage quota errors
       }

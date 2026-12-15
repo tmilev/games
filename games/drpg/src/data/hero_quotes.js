@@ -25,8 +25,18 @@ export const HERO_QUOTES = {
   WELCOME_TO_TOWN: {
     text: 'Welcome to Town!',
     offsetX: 0,
-    offsetY: -26,
+    offsetY: -48,
     color: '#38bdf8'
+  },
+  STEEP_STAIRS: {
+    offsetX: 0,
+    offsetY: -48,
+    color: '#facc15',
+    texts: [
+      'Who built these stairs, a mountain goat?',
+      'Why did the dungeon architect hate elevators?',
+      'If I trip here, I am skipping three floors.'
+    ]
   },
   DUPLICATE_SPELLBOOK: {
     offsetX: 0,

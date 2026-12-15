@@ -20,9 +20,11 @@ std::string selectGameTabWebSocketUrl(const std::vector<cdp::TargetPage>& pages)
   for (size_t i = 0; i < pages.size(); ++i) {
     if (pages[i].url.find("localhost") != std::string::npos ||
         pages[i].url.find("127.0.0.1") != std::string::npos) {
+      std::cout << "[+] Selected tab ID: " << pages[i].id << "\n";
       return pages[i].webSocketDebuggerUrl;
     }
   }
+  std::cout << "[+] Selected tab ID: " << pages[0].id << "\n";
   return pages[0].webSocketDebuggerUrl;
 }
 
@@ -183,6 +185,7 @@ std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::Tar
   if (!this->args_.tabId.empty()) {
     for (size_t i = 0; i < pages.size(); ++i) {
       if (pages[i].id == this->args_.tabId) {
+        std::cout << "[+] Selected tab ID: " << pages[i].id << "\n";
         return pages[i].webSocketDebuggerUrl;
       }
     }
@@ -190,6 +193,7 @@ std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::Tar
     return "";
   }
   if (this->args_.tabIndex >= 0 && static_cast<size_t>(this->args_.tabIndex) < pages.size()) {
+    std::cout << "[+] Selected tab ID: " << pages[this->args_.tabIndex].id << "\n";
     return pages[this->args_.tabIndex].webSocketDebuggerUrl;
   }
   return selectGameTabWebSocketUrl(pages);

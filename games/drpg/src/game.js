@@ -596,22 +596,26 @@ class DRPGGame {
     return 'drpg_save_v1';
   }
 
-  saveGame() {
+  saveGame(silent = false) {
     const saveKey = this.getSaveKey();
     if (!saveKey) {
       return;
     }
     const now = Date.now();
     if (now - this.lastSaveTime < 1500) {
-      this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+      if (!silent) {
+        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+      }
       return;
     }
     this.lastSaveTime = now;
     const state = this.serializeSaveState();
     try {
       localStorage.setItem(saveKey, JSON.stringify(state));
-      const msg = 'Game Saved!';
-      this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+      if (!silent) {
+        const msg = 'Game Saved!';
+        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+      }
     } catch (e) {
       // Ignore storage quota errors
     }
