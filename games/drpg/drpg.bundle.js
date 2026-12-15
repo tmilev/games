@@ -8895,7 +8895,7 @@ const modules = {
         saveBtn.textContent = '💾 SAVE[TEST]';
       }
       controlPanel.initialize({
-        onSave: () => this.saveGame(true),
+        onSave: () => this.saveGame(),
         onNewRun: () => this.startNewRun()
       });
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
