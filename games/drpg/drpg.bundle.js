@@ -7576,14 +7576,18 @@ const modules = {
         } else if (obj.kind === 'bookshelf') {
           const sideSprite = this.sprites.get('bookshelf_side');
           const h = Math.max(2, y2 - ry2);
-          const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
-            const skewX = (x1 - rx1) / h;
-            ctx.save();
-            ctx.translate(rx1, ry2);
-            ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
-            ctx.restore();
+          if (sideSprite && rx2 > rx1) {
+            const steps = Math.max(4, Math.ceil(h));
+            for (let i = 0; i < steps; i++) {
+              const t = i / steps;
+              const sy = t * sideSprite.height;
+              const sh = sideSprite.height / steps;
+              const dx1 = rx1 + (x1 - rx1) * t;
+              const dx2 = rx2 + (x2 - rx2) * t;
+              const dy = ry2 + h * t;
+              const dh = h / steps + 0.5;
+              ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, dx1, dy, dx2 - dx1, dh);
+            }
           }
         }
       }
