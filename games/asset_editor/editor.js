@@ -908,7 +908,6 @@ class AssetEditor {
   }
 
   async loadCloudArtworks() {
-    const cloudList = document.getElementById('cloudList');
     const res = await fetch('/api/artworks');
     if (!res.ok) {
       return;
@@ -919,15 +918,31 @@ class AssetEditor {
     }
     data.artworks.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     this.cloudArtworks = data.artworks;
+    this.renderCloudArtworks();
+  }
+
+  renderCloudArtworks() {
+    const cloudList = document.getElementById('cloudList');
+    const filterInput = document.getElementById('cloudFilterInput');
+    if (filterInput) {
+      filterInput.hidden = false;
+    }
+    const query = filterInput ? filterInput.value.trim().toLowerCase() : '';
+    const artworks = this.cloudArtworks || [];
     cloudList.textContent = '';
-    for (let i = 0; i < data.artworks.length; i++) {
-      const art = data.artworks[i];
+    let shownCount = 0;
+    for (let i = 0; i < artworks.length; i++) {
+      const art = artworks[i];
+      const displayName = art.name || 'untitled.png';
+      if (query && !displayName.toLowerCase().includes(query)) {
+        continue;
+      }
+      shownCount++;
       const row = document.createElement('div');
       row.className = 'cloud-item';
 
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn cloud-load-btn';
-      const displayName = art.name || 'untitled.png';
       loadBtn.textContent = displayName;
       loadBtn.title = `${displayName} (${art.width || '?'}x${art.height || '?'})`;
 
@@ -958,6 +973,12 @@ class AssetEditor {
       row.appendChild(loadBtn);
       row.appendChild(delBtn);
       cloudList.appendChild(row);
+    }
+    const cloudSectionTitle = document.getElementById('cloudSectionTitle');
+    if (cloudSectionTitle) {
+      cloudSectionTitle.textContent = query
+        ? `My Artworks (${shownCount} / ${artworks.length})`
+        : `My Artworks (${artworks.length})`;
     }
   }
 
@@ -1081,6 +1102,12 @@ class AssetEditor {
     this.colorPicker.addEventListener('input', (e) => {
       this.setColor(e.target.value);
     });
+    const cloudFilterInput = document.getElementById('cloudFilterInput');
+    if (cloudFilterInput) {
+      cloudFilterInput.addEventListener('input', () => {
+        this.renderCloudArtworks();
+      });
+    }
     this.colorHex.addEventListener('input', (e) => {
       let raw = e.target.value.trim();
       if (!raw.startsWith('#')) {
