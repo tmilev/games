@@ -33,3 +33,4 @@ database/*
 # OAuth client secrets
 server/configuration/client_secret*.json
 logs/
+.vscode/
