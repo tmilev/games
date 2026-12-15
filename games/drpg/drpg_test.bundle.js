@@ -5374,11 +5374,12 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, '#fbbf24');
   
       if (enemy.hp <= 0) {
+        const random = Math.random();
         this.state.corpses.push({
           x: enemy.x,
           y: enemy.y,
           kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+          facingAngle: enemy.facingAngle + Math.PI * 0.85 + random * Math.PI * 0.3
         });
         this.state.enemies.splice(index, 1);
         const player = this.context.player || this.state.player;
