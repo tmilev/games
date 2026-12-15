@@ -28,6 +28,7 @@ SRCS := \
 	assets/enemies/goblin_corpse.png \
 	assets/enemies/archer_corpse.png \
 	assets/enemies/boss_corpse.png \
+	$(wildcard assets/enemies/*.png) \
 	src/data/weapons.js \
 	src/data/armor.js \
 	src/data/rings.js \
