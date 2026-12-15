@@ -43,6 +43,18 @@ export class Renderer {
     this.floatingTexts = [];
     /** @type {number} */
     this.lastTime = 0;
+    this.hoverScreenX = -9999;
+    this.hoverScreenY = -9999;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('mousemove', (e) => {
+        if (!this.canvas) {
+          return;
+        }
+        const rect = this.canvas.getBoundingClientRect();
+        this.hoverScreenX = e.clientX - rect.left;
+        this.hoverScreenY = e.clientY - rect.top;
+      });
+    }
   }
 
   /** @param {HTMLCanvasElement} canvas */
@@ -283,6 +295,8 @@ export class Renderer {
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
+    const mouseWorldX = this.hoverScreenX + this.camera.x;
+    const mouseWorldY = this.hoverScreenY + this.camera.y;
     for (let i = 0; i < this.state.enemies.length; i++) {
       const e = this.state.enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
@@ -290,6 +304,17 @@ export class Renderer {
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
       ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+      if (Math.hypot(mouseWorldX - e.x, mouseWorldY - e.y) <= size / 2 + 8) {
+        const label = e.kind.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(label).width;
+        const labelY = e.y - size / 2 - (e.aggro ? 28 : 16);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(e.x - tw / 2 - 6, labelY - 11, tw + 12, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(label, e.x, labelY + 1);
+      }
       if (e.aggro) {
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
