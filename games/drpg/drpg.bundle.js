@@ -522,22 +522,22 @@ const modules = {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGNgGAWjYBSMggEGjJRo7vHe+R9drGSrO0lmkuUAbBaT6xAmWlhOijqSHECsoaSoZyHFwHOPTjIwMDAwfNj4j4GBgYFBwB/T/fjksAGiQyBKtwnFN/gsQJZD10e2A8ixnBhAlgOoCUYdQLQDll2uI6vQIqRv6IQAAwPpoUCMepJDgFhHEKuOotoQWyFDbloZBaNgFIxcAAB9wTA3i0pCygAAAABJRU5ErkJggg==';
   },
   'wolf_atk1.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nO2VMQ5AQBBFP3FBJyARhUrrCFqVQiScwDm2cSValqyZWSJiXmn/7n8msgBFUZS/E/ge0AzTYj8r05h8rljgrFgiEj5VTs2xBajl1HzEFZiNAQB0WQ8AyPvskHGt2bAmkBTV7m1cBds1e59YQFJ+hVjgLlSAJTC2tejicu371gQA/hSu8qIJUCUoOe+/4dklI/1WFEV5hRVYbzSSfzHE1gAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA30lEQVR4nGNgGAWjYBSMglEwwIARn6Sbm99/GHvXrk0oam1sXP4fObKHkVj1ZDkA3UJCao4c2cPo7R36f+vW1USbS1BhRUUTQYvRQUdHHfkOcHT0gFv4+/cfBhsbO1LtZ/j48SPDtPj9DFkLHRkYGBgYpk/vxekgFAlHR4//RkamcP7Jk8fJdgAugO4YFmQfo1tObbBh9TIMMSYjI1MGGEYG5uaWVHdAQGgUhhjLuXOn4RwjI1MGZD4lgOw0sH//DhQxuucCXGDAygEGBuwlHHJJSE4JOApGwSgYBaMABgDk8V9jPNog+AAAAABJRU5ErkJggg==';
   },
   'wolf_atk2.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnklEQVR4nGNgGAWjYBSMglEwwICRGoZMXLD+P7pYfkIgUWZT5ABsFpPqECZaWk6MOrIcQKzlxKhnIccB506eZGBgYGCYnTyXgYGBgSF1bjKGGnxyyIDkEIjPrEDxDT4LkOXQ9ZHtAHIsxwcocgA1wKgDSHbAwukdZBVeuPQNvRBgYCA9FPCpJzsEiHUEIXVUqQ2xFTLkppVRMApGHgAAB/k0kuzU+SAAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA+ElEQVR4nO2UPwvCMBDFX8SpH6fgVoSCFKHg5uxc1y5ddHBycbWzi4uLCAUphS4BKYLfpbNCXNrQP9a0orjcDwKXXMJ7OS4BCIIgiD/D2myyrInI4zA81c4YxkhwHtXWVedaG3glqNrDecRseyqC4PBWozFpmmMRx+dS3vNWSuEq6/XyrYF+VTSPdX0AAHJ+vz+6agMAHMcV21mM+c4EAPj+pmSoNHHdReMNk+QCwxh2NpCmaWPO9zesVIHb7SrjrAJS/NscD3sAih6omvh5BYpkDdi56V7RugdU/OIV/P0f6H1iQNM0OfIfkPOIFdcBQCVOEARBAMATcohgCer2vvsAAAAASUVORK5CYII=';
   },
   'wolf_corpse.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAgUlEQVR4nO3TvQmAMBCG4Vc3dAIFKytbR7C1shBBJ3CONK6kleAfJlFEhO8pwyV3fFxARERE5GPBk8txVkz7s74uvd70HqDqhglgNMZa6zJMeKc5QJO21vqzhPacE1g3B7cEFldJeCXwhv8MkCfRJkaXHQD7Iv7rF8AxiSfNRQRgBgZFJydQwsltAAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAbklEQVR4nO3TPQqAMAyG4U/olHN4m25CN4/nVnDrbTxHZueIUDGNOHzPXvL2DyAiInIqZT0866foIbVu8+sA7+6ehNwGjBzcC0kAkPNiBqoqRCSqwUgA0NpuqiJP4Oqfb2BkSO8XuH15XUREFOIEqV4gtG+yPLgAAAAASUVORK5CYII=';
   },
   'wolf.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nO2VOwqAQAxER/GCnkBhsbCy9Qi2VhYi6Ak8h41X0tY/mSiImFduJslsWLKAYRjG3/G0iWXbT9uzLA7penTCUeM7RvynmzM6ygBTlNEH0oLjMAAAatcAAJLG7TRXsTNEE4jSfHWbqwbL2DZPbUDTXApt4GnMgMhAVxWqjSnJ+8YEAH4KUj01AWlRxqz6NzxaMtq3YhjGq8z8HjSS/GrQMQAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA00lEQVR4nGNgGAWjYBSMglEwwICRGEVubn7/YexduzbB9djYuPw/cmQPIyF1FDsA2UJCao4c2cPo7R36f+vW1dRzQEVFE0GL0UFHRx15DnB09ECx7PfvPww2Nnak2s/w8eNHhmnx+xmyFjoyMDAwMEyf3ovVQYzolhoZmaIoOHnyONkOwAWQHcOCzVJky6kNNqxehsJnYmBgYDh37jQcIwNzc0uqOyAgNAqFz8LAwMCwf/8O5PghOcHhAkSnAUKArrkAHxiwcoCWJeEoGAWjYBSMAgDBMFzThPhNfAAAAABJRU5ErkJggg==';
   },
   'wolf_walk1.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnElEQVR4nGNgGAWjYBSMggEGjORomrhg/X90sfyEQLLMIkkTNospdQgTNS0nRR1JDiDVUFLUsxCj6NzJkwwMDAwMs5PnMjAwMDCkzk3GUINPDh8gGALxmRUovsFnAbIcuj6yHUCO5aQAkhxACzDqAIIOWDi9g6wSjlh9gz8EGBhIDwVS1BMdAsQaSqpjyYpfbIUMuWllFIyCUTAKAEyjNJKY0ipFAAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA8klEQVR4nGNgGAWjYBSMglEwwIARn6Sbm99/GHvXrk0Yam1sXP4fObIHQ5yQPqIdgM1CQmqOHNnD6O0d+n/r1tVEmU2UooqKJoIWo4OOjjryHeDo6AG38PfvPww2Nnak2s/w8eNHhmnx+xmyFjoyMDAwMEyf3ovVLgxBR0eP/0ZGpnD+yZPHyXYALoDsGBaYpTABdMupDTasXobCZ4JZCsPIwNzckuoOCAiNQuGzMDAwMJw7dxouYGRkisKnBJCdBvbv34EiTvdcgAvQohxgIsUBXFxccAwrAY8c2cOILM7AwMBArOWjYBSMglEwChgYGBgAmLpauHSFaQEAAAAASUVORK5CYII=';
   },
   'wolf_walk2.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnklEQVR4nGNgGAWjYBSMggEGjJRonrhg/X90sfyEQJLMJMsB2Cwm1yFMtLCcFHUkOYBYQ0lRz0KKgedOnmRgYGBgmJ08l4GBgYEhdW4yhhp8ctgA0SEQn1mB4ht8FiDLoesj2wHkWE4MIMsB1ASjDiDaAQund5BVaBHSN3RCgIGB9FAgRj3JIUCsI4hVR1FtiK2QITetjIJRMApGLgAAqOU0khRld8EAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABBElEQVR4nO2UsYoCMRCGv4hPJFwXhIVFDhaus75a221stLCysT3ra66xEUE4RNhmQUTwXbbZRiE2ZoneqhtOsZkPAskkmfkzTAYEQRCEF6N8DrdaH8bOl8u50jo0abpSl3YfnzWfw3meF0Pr0ABoHRrXDhBFbXPTkcMftUHwbpLk98ze6w0rO7SMRoNKmajboNbQaLwBFOv9/uAbG4BOJzZfnwnd7wCAyWRcKkgBxHH/6gs3mzVaN70FZFl2dc8VUwfY7bbF5ikDRfBHM5v+nK1La+BSxNMz4HIqQO+iK6NyDdzjmb/Aq2nYv3+LNF2pKGqbxWL6fwH3OpzthL73BEEQBJcj7YlzYTqqhkwAAAAASUVORK5CYII=';
   },
   'wraith_atk1.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAo0lEQVR4nGNgGAWjYBSMgpEOGCk1ICCl5wO62IY5JQI0dwA2i8lxCBOtLCdWHckOINZyYtWzkOqAG+f2f2NgYGBoUF4jycDAwNBwN+Q5uhp8cuiApBDQMPJ+hmIRHguQ5dD1IQOSEiE+gwiBG+e2SmETJysRUhOMOoAkB+CKR0r0Da0QYGAgPRQIqScrBIh1BDHqKK4NsZUN5KaVUTAKRsGAAABkxTs8lxAf5wAAAABJRU5ErkJggg==';
@@ -1619,10 +1619,10 @@ const modules = {
       attackType: 'melee',
       minFloor: 1,
       radius: 14,
-      baseHp: 54,
-      baseDamage: 13,
+      baseHp: 68,
+      baseDamage: 15,
       speed: 160,
-      xpValue: 24,
+      xpValue: 30,
       sprites: {
         idle: 'wolf.png',
         walk1: 'wolf_walk1.png',

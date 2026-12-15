@@ -714,10 +714,10 @@ export const ENEMY_TYPES = {
     attackType: 'melee',
     minFloor: 1,
     radius: 14,
-    baseHp: 54,
-    baseDamage: 13,
+    baseHp: 68,
+    baseDamage: 15,
     speed: 160,
-    xpValue: 24,
+    xpValue: 30,
     sprites: {
       idle: 'wolf.png',
       walk1: 'wolf_walk1.png',
