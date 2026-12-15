@@ -296,7 +296,9 @@ class AssetEditor {
   setColor(hex) {
     this.color = hex;
     this.colorPicker.value = hex;
-    this.colorHex.textContent = hex;
+    if (document.activeElement !== this.colorHex) {
+      this.colorHex.value = hex;
+    }
   }
 
   setTool(tool) {
@@ -1078,6 +1080,30 @@ class AssetEditor {
   bindEvents() {
     this.colorPicker.addEventListener('input', (e) => {
       this.setColor(e.target.value);
+    });
+    this.colorHex.addEventListener('input', (e) => {
+      let raw = e.target.value.trim();
+      if (!raw.startsWith('#')) {
+        raw = '#' + raw;
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+        this.setColor(raw.toLowerCase());
+      }
+    });
+    this.colorHex.addEventListener('change', (e) => {
+      let raw = e.target.value.trim();
+      if (!raw.startsWith('#')) {
+        raw = '#' + raw;
+      }
+      if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+        raw = '#' + raw[1] + raw[1] + raw[2] + raw[2] + raw[3] + raw[3];
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+        this.colorHex.value = raw.toLowerCase();
+        this.setColor(raw.toLowerCase());
+      } else {
+        this.colorHex.value = this.color;
+      }
     });
 
     const toolButtons = document.querySelectorAll('.tool-btn');
