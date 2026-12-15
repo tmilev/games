@@ -8,6 +8,21 @@ const modules = {
   'character_silhouette.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAC0CAYAAAATiCegAAAC8ElEQVR4nO3awY1TURBFwcmOCAiCXAgaMVsshKXBx91dJfX+692zsz8+AAAAAAAAAAAAAI779v3Hz/obOOJ3bP969beyxDPRiZEv9RXxiZCnfWV4QuQp/zM+EfJXr4hPhDz0yvhEyB8ESKaIT4R8KuMTIQKkVccnwMPq8ER4XB2dAI+roxPgcXV0Ajyujk6Ah9XBiZC3irB+CwJ1dAI8ro5OgMfV0QnwuDo6AfIWEdZvQKiOT4DH1fEJEP+Ipic+UgIkJz5y4iMnPt6C8MiJj7chOt6O2AAA3scrf9V41dVvyhPqWAR4XB2LAI+rYxHgcPXYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/edJR6rI1XbzpKPdbGqzcdpR5r49WbjlKPtfHqTUepx9p49aaj1GNtvHrTUeqxNl696Sj1WBuv3nSUeqyNV286Sj3Wxqs3HaUea+PVm45Sj7Xx6k1HqcfaePWmo9Rjbbx601HqsTZeveko9Vgbr950lHqsjVdvOko91sarNx2lHmvj1ZuOUo+18epNR6nH2nj1pqPUY228etNR6rE2Xr3pKPVYG6/e9JR6bAEdV8ciwOPqWAR4XB2LAI+rYxHgcXUsAjyujkWAx9WxCJCHXhWA0HhIgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgKQESEqApARISoCkBEhKgAAAAAAAAAAAi/0CNVm9A2rOBDUAAAAASUVORK5CYII=';
   },
+  'hero_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABLUlEQVR4nGNgGGDASCuDH7348B+fvJyEACMDAwMDC60cwMDAwCArzo9V/PHLj3A2Ey0dQAygagh8nccND/a3DKg+JdsBsn438MYlKjAmXimxDiAXCG+TZgio+cGw+9lfvAkdnwMiqeQWmDnLiXaAnFUXItjfbGJgYGBgYNdMJGiTwdEHcLbCdgmiXDf0coGYPDde+VcPvzIwMDAw7H72N4omDiAEbjTPhzCau5YxMDAwMEuV4XUI2Q6IcGZH4a/Y+xOFL2S4gChzhl4aIBa8O5/AwMDAwMAsVYZX3YCHwKgDaJYGhn8uQM/36IDYXED1KNCohVRat+eK0qYohpX11AIDngbwtVYiGRgYGGT9biwj1dDHmzSwBT/xDRI0DSQ7AJdl2MCAR8EoGAUDDgBJzkE4dFHv1QAAAABJRU5ErkJggg==';
+  },
+  'hero_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABSUlEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEWUg0nBrhKMcMdvfvZX7yOweeASCq5B2bOcqIdIGfVhQj2N5sYGBgYGNg1E4m28YHnCwaF7RJEqWUi2lQaAZLTgJg8N175Vw+/MjAwMDDsfvY3iiYOIARuNM+HMJq7ljEwMDAwS5XhdQjZDohwZkfhr9j7E4UvZLiAKHOGXhogBvzY0cjwrB3G417GnfQVZzTQxAEw8NbrKQMDAwPDoxcMyxgYGJbR3QEMDAwMsuL8OOUev/w4TNMAh0c9g5DhAobLXhBf0t0BMKCrb8Xw8eU1WAIkvi4gBqDne3Tw7nwCAwMDAwOzVBledVQPAY1aSKV1e64obYpiWFlPLTDguQBfayWSgYGBQdbvBtYCBB94vEkDW/CTnAhhGkh2AC7LsIEBj4JRMAoGHAAAEPNI5tpJRiMAAAAASUVORK5CYII=';
+  },
+  'hero.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABAElEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEmUg2nNmDBIxdJgbnY9C7HphBrUMlZdWEEO7tmIkkuuD1XNIoYBwzqKMAKxOS58cq/eviVtg4gBG40z4cwmruWMTAwMDBLlaFHBXUcEOHMjsJfsfcnCl/IcAFR5gy9NEAseHc+gYGBgYGBWaoMr7oBD4FRB9AsDQz/XICe79EBsbmA6lGgUQuptLBURtRxAKllPdUdQCx49OLDMjQhdD6DnIQAI76mUyQDAwODrN8NDI3YwI0AYxT+W6+nDLLi/DjVP375kUFOQoARXy5YzoCjEUFNQLMoYGCA+HIUjIJBDwDRUzW8/kW7jgAAAABJRU5ErkJggg==';
+  },
+  'hero_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABG0lEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEWUg0nBrhKMcMdvfvZX7yOweeASCq5B2bOcqIdIGfVhQj2N5sYGBgYGNg1E4m28YHnCwaF7RJEqWUi2lQaAZLTgJg8N175Vw+/MjAwMDDsfvY3iiYOIARuNM+HMJq7ljEwMDAwS5XhdQjZDohwZkfhr9j7E4UvZLiAKHOGXhogFrw7n8DAwMDAwCxVhlfdgIfAqANolgaGfy5Az/fogNhcQPUo0KiFVFq354rSpiiGlfXUAjRLhDDw6MWHZVDmMmzy+ForkQwMDAyyfjewasQFbgQYo/Dfej1lkBXnx6keXy5YzoCjFUNNQPMoYGBgYHj88iM9rBkFo4A8AABdvDt+54paugAAAABJRU5ErkJggg==';
+  },
+  'hero_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEUlEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEmUg2nNmDBIxdJgbnY9C7HphBrUMlZdWEEO7tmIkkuuD1XNIoYBwzqKMAKxOS58cq/eviVtg4gBG40z4cwmruWMTAwMDBLlaFHBXUcEOHMjsJfsfcnCl/IcAFR5gy9NEAseHc+gYGBgYGBWaoMr7oBD4FRB9AsDQz/XICe79EBsbmA6lGgUQuptLBURtRxALFlvasU8zIGBgaG3c/+0qYoxgX2trJCGK1vYULL0GgGOQkBeDMAX9MpkoGBgUHW78YyPGoYbgQYo/Dfej1lkBXnx6n+8cuPKA7AlwuWM+BoRFAT0KQcePzyIy2MHQWjgDYAAMdyObsywX1AAAAAAElFTkSuQmCC';
+  },
   'amulet_arcane_talisman.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUZd0RKdzCMWrUKw2bRESyPm/UjiO+3mt9rGeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNd0UIb9l9d7YAAAAASUVORK5CYII=';
   },
@@ -2074,11 +2089,25 @@ const modules = {
           ctx.fillRect(23 + armOffset, 24, 7, 2);
         }
       };
-      this.sprites.hero = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 0));
-      this.sprites.hero_walk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 1));
-      this.sprites.hero_walk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, -1));
-      this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
-      this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
+      // Load 32x32 hero PNGs (with procedural fallback)
+      const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2'];
+      const heroPoses = [0, 1, -1, 10, 11];
+      for (let i = 0; i < heroFrames.length; i++) {
+        const key = heroFrames[i];
+        const pose = heroPoses[i];
+        const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
+        if (typeof Image !== 'undefined') {
+          const img = new Image();
+          const bundled = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS[`assets/hero/${key}.png`] : null;
+          img.src = bundled || `assets/hero/${key}.png`;
+          this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+          img.onload = () => {
+            this.sprites[key] = img;
+          };
+        } else {
+          this.sprites[key] = fallback;
+        }
+      }
   
       this.sprites.potion = this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';

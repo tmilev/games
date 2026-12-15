@@ -2,6 +2,7 @@ BUNDLER := ../../tools/bundler/bin/bundler
 
 SRCS := \
 	assets/ui/character_silhouette.png \
+	$(wildcard assets/hero/*.png) \
 	$(wildcard assets/items/*.png) \
 	$(wildcard assets/town/*.png) \
 	assets/enemies/archer.png \

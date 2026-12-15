@@ -89,11 +89,25 @@ export class SpriteCache {
         ctx.fillRect(23 + armOffset, 24, 7, 2);
       }
     };
-    this.sprites.hero = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 0));
-    this.sprites.hero_walk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 1));
-    this.sprites.hero_walk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, -1));
-    this.sprites.hero_atk1 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 10));
-    this.sprites.hero_atk2 = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, 11));
+    // Load 32x32 hero PNGs (with procedural fallback)
+    const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2'];
+    const heroPoses = [0, 1, -1, 10, 11];
+    for (let i = 0; i < heroFrames.length; i++) {
+      const key = heroFrames[i];
+      const pose = heroPoses[i];
+      const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
+      if (typeof Image !== 'undefined') {
+        const img = new Image();
+        const bundled = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS[`assets/hero/${key}.png`] : null;
+        img.src = bundled || `assets/hero/${key}.png`;
+        this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+        img.onload = () => {
+          this.sprites[key] = img;
+        };
+      } else {
+        this.sprites[key] = fallback;
+      }
+    }
 
     this.sprites.potion = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';
