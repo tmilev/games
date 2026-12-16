@@ -363,11 +363,7 @@ class DRPGGame {
         } else {
           this.engine.descendStairs(guestPlayer);
         }
-        const savedFloor = this.state.floor;
-        this.state.saveCurrentFloorState();
-        this.state.restoreFloorState(guestPlayer.floor, guestPlayer);
-        const floorState = this.serializeSaveState();
-        this.state.restoreFloorState(savedFloor, this.player);
+        const floorState = this.state.serializeSaveState(guestPlayer, false);
         multiplayer.send({
           type: 'floor_snapshot',
           playerId: msg.playerId,
@@ -694,11 +690,7 @@ class DRPGGame {
     if (!targetPlayerId) {
       return;
     }
-    const savedFloor = this.state.floor;
-    this.state.saveCurrentFloorState();
-    this.state.restoreFloorState(remotePlayer.floor, remotePlayer);
-    const floorState = this.serializeSaveState();
-    this.state.restoreFloorState(savedFloor, this.player);
+    const floorState = this.state.serializeSaveState(remotePlayer, false);
     multiplayer.send({
       type: 'floor_snapshot',
       playerId: targetPlayerId,
@@ -795,7 +787,7 @@ class DRPGGame {
     this.players.clear();
     this.floorStates.clear();
     const localPlayer = new Player(0, 0);
-    localPlayer.floor = this.state.floor;
+    localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
     this.players.set(this.localPlayerId, localPlayer);
     this.buildFloor();
     this.updateHeadsUpDisplay();

@@ -86,7 +86,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   const townMap = createWalkableMap(10, 10);
   townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
   hostState.getOrCreateFloorState(0).map = townMap;
-  const player1 = new Player(2 * TILE_SIZE, 2 * TILE_SIZE);
+  const player1 = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
   player1.floor = 0;
   hostState.players.set('host', player1);
 

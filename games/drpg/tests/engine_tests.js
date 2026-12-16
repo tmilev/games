@@ -343,30 +343,32 @@ function testEngineAscendAndDescendStairs() {
   });
 
   // Ascending from floor 0 is a no-op.
+  player.floor = 0;
   engine.ascendStairs(player);
-  assert(state.floor === 0 && saveCalls === 0, 'ascendStairs on floor 0 should be a no-op');
+  assert(player.floor === 0 && saveCalls === 0, 'ascendStairs on floor 0 should be a no-op');
 
   // Descending from floor 0 advances to floor 1 and builds the floor.
   engine.descendStairs(player);
-  assert(state.floor === 1, 'descendStairs should increment floor to 1');
+  assert(player.floor === 1, 'descendStairs should increment floor to 1');
   assert(state.map !== null, 'descendStairs should build a map');
   assert(cameraCalls === 1 && hudCalls === 1 && saveCalls === 1, 'descendStairs should update camera, HUD, and save');
 
   // Ascending from floor 1 returns to floor 0.
   engine.ascendStairs(player);
-  assert(state.floor === 0, 'ascendStairs should decrement floor to 0');
+  assert(player.floor === 0, 'ascendStairs should decrement floor to 0');
   assert(cameraCalls === 2 && hudCalls === 2 && saveCalls === 2, 'ascendStairs should update camera, HUD, and save');
 
   // When game is over, both are no-ops.
   state.isGameOver = true;
   engine.descendStairs(player);
-  assert(state.floor === 0 && saveCalls === 2, 'descendStairs should be a no-op when game is over');
+  assert(player.floor === 0 && saveCalls === 2, 'descendStairs should be a no-op when game is over');
 }
 
 function testEngineTeleportToTown() {
   const state = createFloorTestState();
   state.floor = 2;
   const player = new Player(100, 100);
+  player.floor = 2;
   player.gold = 5;
   state.players.set('p1', player);
   const map = createMockMap();
@@ -394,7 +396,7 @@ function testEngineTeleportToTown() {
   player.gold = 25;
   const returnFloor = engine.teleportToTown(player, 10);
   assert(returnFloor === 2, 'teleportToTown should return the previous floor');
-  assert(state.floor === 0 && player.gold === 15, 'teleportToTown should set floor to 0 and deduct gold');
+  assert(player.floor === 0 && player.gold === 15, 'teleportToTown should set floor to 0 and deduct gold');
   assert(state.floorStates.has(2), 'teleportToTown should save previous floor state');
   assert(cameraCalls === 1 && hudCalls === 1 && saveCalls === 1, 'teleportToTown should update camera, HUD, and save');
 
