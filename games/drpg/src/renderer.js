@@ -576,6 +576,9 @@ export class Renderer {
   }
 
   renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    if (!map) {
+      return;
+    }
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
     const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));

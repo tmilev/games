@@ -325,7 +325,7 @@ class DRPGGame {
         const spawnX = hostPlayer ? hostPlayer.x : 0;
         const spawnY = hostPlayer ? hostPlayer.y : 0;
         const guest = new Player(spawnX, spawnY);
-        guest.floor = this.state.floor;
+        guest.floor = this.floor;
         this.players.set(guestId, guest);
         multiplayer.guestCount = Math.max(0, this.players.size - 1);
         multiplayer.updateUiState();
@@ -399,7 +399,6 @@ class DRPGGame {
         this.applyLoadedState(msg.state);
       }
       this.players.clear();
-      this.floorStates.clear();
       if (Array.isArray(msg.players)) {
         for (const entry of msg.players) {
           const p = new Player(entry.x || 0, entry.y || 0);
@@ -410,7 +409,7 @@ class DRPGGame {
       }
       if (!this.players.has(this.localPlayerId)) {
         const localPlayer = new Player(0, 0);
-        localPlayer.floor = this.state.floor;
+        localPlayer.floor = this.floor;
         this.players.set(this.localPlayerId, localPlayer);
       }
       this.startMainLoop();

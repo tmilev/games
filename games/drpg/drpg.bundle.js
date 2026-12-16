@@ -8281,6 +8281,9 @@ const modules = {
     }
   
     renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+      if (!map) {
+        return;
+      }
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
       const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
       const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
@@ -9390,7 +9393,7 @@ const modules = {
           const spawnX = hostPlayer ? hostPlayer.x : 0;
           const spawnY = hostPlayer ? hostPlayer.y : 0;
           const guest = new Player(spawnX, spawnY);
-          guest.floor = this.state.floor;
+          guest.floor = this.floor;
           this.players.set(guestId, guest);
           multiplayer.guestCount = Math.max(0, this.players.size - 1);
           multiplayer.updateUiState();
@@ -9464,7 +9467,6 @@ const modules = {
           this.applyLoadedState(msg.state);
         }
         this.players.clear();
-        this.floorStates.clear();
         if (Array.isArray(msg.players)) {
           for (const entry of msg.players) {
             const p = new Player(entry.x || 0, entry.y || 0);
@@ -9475,7 +9477,7 @@ const modules = {
         }
         if (!this.players.has(this.localPlayerId)) {
           const localPlayer = new Player(0, 0);
-          localPlayer.floor = this.state.floor;
+          localPlayer.floor = this.floor;
           this.players.set(this.localPlayerId, localPlayer);
         }
         this.startMainLoop();
