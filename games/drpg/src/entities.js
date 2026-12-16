@@ -28,6 +28,8 @@ export class Entity {
     this.vx = 0;
     this.vy = 0;
     this.facing = 1;
+    /** @type {Array<Object>} Runtime-only list of adjacent map tiles (not serialized). */
+    this.adjacentTiles = [];
     this.hitFlash = 0;
     this.effects = [];
   }

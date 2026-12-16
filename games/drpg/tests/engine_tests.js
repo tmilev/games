@@ -16,6 +16,9 @@ function createMockMap() {
     isSolidTile() { return false; },
     isSolidAt() { return false; },
     findPath() { return []; },
+    clearEntityTileAdjacencies() {},
+    clearEntityCollectionTileAdjacencies() {},
+    updateEntityCollectionTileAdjacencies() {},
     revealAround() {}
   };
 }
@@ -691,6 +694,61 @@ function testEnginePoisonSlimeAppliesPoison() {
   assert(player.effects.some((e) => e.kind === 'poison'), 'poison_slime projectile should apply poison to player');
 }
 
+function testEngineEnemiesBumpIntoEachOther() {
+  const state = new GameState();
+  const player = new Player(500, 500);
+  state.players.set('p1', player);
+  const map = new DungeonMap(20, 20);
+  for (let r = 0; r < 20; r++) {
+    for (let c = 0; c < 20; c++) {
+      map.tiles[r][c].type = 0;
+    }
+  }
+  state.map = map;
+
+  const e1 = createEnemy(100, 100, 'goblin', 1);
+  const e2 = createEnemy(105, 100, 'goblin', 1);
+  state.enemies.push(e1, e2);
+
+  const engine = new GameEngine(state, { player });
+  engine.update(0.016, { p1: new PlayerInput() });
+
+  const dist = Math.hypot(e2.x - e1.x, e2.y - e1.y);
+  assert(dist > 5, `Expected overlapping enemies to separate, got dist=${dist}`);
+}
+
+function testEngineCleaveBlockedByClosedDoor() {
+  const state = new GameState();
+  const map = new DungeonMap(10, 10);
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      map.tiles[r][c].type = 0;
+    }
+  }
+  const door = { kind: 'door', x: 2 * TILE_SIZE + TILE_SIZE / 2, y: 2 * TILE_SIZE + TILE_SIZE / 2, isOpen: false, solid: true, blocksLight: true };
+  map.tiles[2][2].object = door;
+  state.map = map;
+
+  const player = new Player(1 * TILE_SIZE + TILE_SIZE - 8, 2 * TILE_SIZE + TILE_SIZE / 2);
+  player.moveAngle = 0;
+  state.players.set('p1', player);
+
+  const enemy = createEnemy(2 * TILE_SIZE + TILE_SIZE + 8, 2 * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1);
+  const initialHp = enemy.hp;
+  state.enemies.push(enemy);
+
+  const engine = new GameEngine(state, { player });
+  engine.performCleave(player);
+  assert(enemy.hp === initialHp, 'cleave should not hit enemy through a closed door');
+
+  door.isOpen = true;
+  door.solid = false;
+  player.attackCooldown = 0;
+  enemy.x = player.x + 30;
+  engine.performCleave(player);
+  assert(enemy.hp < initialHp, 'cleave should hit enemy once door is open');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -719,4 +777,6 @@ export function runEngineTests() {
   testEngineImpFireballAppliesBurning();
   testEngineEnemyCanOpenDoors();
   testEnginePoisonSlimeAppliesPoison();
+  testEngineEnemiesBumpIntoEachOther();
+  testEngineCleaveBlockedByClosedDoor();
 }

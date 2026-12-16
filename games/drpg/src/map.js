@@ -276,6 +276,73 @@ export class DungeonMap {
     }
   }
 
+  /**
+   * Clears runtime-only tile adjacency for a single entity.
+   * @param {import('./entities.js').Entity} entity
+   */
+  clearEntityTileAdjacencies(entity) {
+    if (!entity.adjacentTiles) {
+      entity.adjacentTiles = [];
+      return;
+    }
+    for (let i = 0; i < entity.adjacentTiles.length; i++) {
+      const tile = entity.adjacentTiles[i];
+      if (tile.adjacentEntities) {
+        tile.adjacentEntities.length = 0;
+      }
+    }
+    entity.adjacentTiles.length = 0;
+  }
+
+  /**
+   * Clears runtime-only tile adjacency for an iterable collection of entities.
+   * @param {Iterable<import('./entities.js').Entity>} entities
+   */
+  clearEntityCollectionTileAdjacencies(entities) {
+    for (const entity of entities) {
+      this.clearEntityTileAdjacencies(entity);
+    }
+  }
+
+  /**
+   * Populates bidirectional adjacency for a single entity's 3x3 surrounding tiles.
+   * @param {import('./entities.js').Entity} entity
+   */
+  updateOneEntityTileAdjacencies(entity) {
+    if (!entity.adjacentTiles) {
+      entity.adjacentTiles = [];
+    }
+    const centerCol = Math.floor(entity.x / TILE_SIZE);
+    const centerRow = Math.floor(entity.y / TILE_SIZE);
+    for (let dr = -1; dr <= 1; dr++) {
+      const row = this.tiles[centerRow + dr];
+      if (!row) {
+        continue;
+      }
+      for (let dc = -1; dc <= 1; dc++) {
+        const tile = row[centerCol + dc];
+        if (!tile) {
+          continue;
+        }
+        if (!tile.adjacentEntities) {
+          tile.adjacentEntities = [];
+        }
+        entity.adjacentTiles.push(tile);
+        tile.adjacentEntities.push(entity);
+      }
+    }
+  }
+
+  /**
+   * Populates bidirectional tile adjacency for an iterable collection of entities without copying.
+   * @param {Iterable<import('./entities.js').Entity>} entities
+   */
+  updateEntityCollectionTileAdjacencies(entities) {
+    for (const entity of entities) {
+      this.updateOneEntityTileAdjacencies(entity);
+    }
+  }
+
   hasClearLine(x1, y1, x2, y2) {
     const dx = x2 - x1;
     const dy = y2 - y1;
