@@ -80,6 +80,17 @@ function decodeTiles(encodedTiles) {
   return tiles;
 }
 
+export class FloorState {
+  constructor(map = null, enemies = [], corpses = [], loot = []) {
+    this.map = map;
+    this.enemies = enemies;
+    this.corpses = corpses;
+    this.loot = loot;
+    this.floatingTexts = [];
+    this.novaEffects = [];
+  }
+}
+
 export class GameState {
   constructor() {
     /** @type {number} */
@@ -118,12 +129,12 @@ export class GameState {
     if (!this.map) {
       return;
     }
-    this.floorStates.set(this.floor, {
-      map: this.map,
-      enemies: this.enemies,
-      corpses: this.corpses,
-      loot: this.loot
-    });
+    this.floorStates.set(this.floor, new FloorState(
+      this.map,
+      this.enemies,
+      this.corpses,
+      this.loot
+    ));
   }
 
   /**

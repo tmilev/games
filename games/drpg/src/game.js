@@ -312,16 +312,7 @@ class DRPGGame {
         multiplayer.guestCount = Math.max(0, this.players.size - 1);
         multiplayer.updateUiState();
       }
-      const playersList = [];
-      for (const [id, p] of this.players.entries()) {
-        playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
-      }
-      const snapshot = {
-        type: 'world_snapshot',
-        state: this.serializeSaveState(),
-        players: playersList
-      };
-      multiplayer.send(snapshot);
+      this.broadcastWorldSnapshot();
       return;
     }
 
@@ -581,6 +572,25 @@ class DRPGGame {
     } catch (e) {
       // Ignore storage quota errors
     }
+  }
+
+  broadcastWorldSnapshot() {
+    if (multiplayer.role !== 'host') {
+      return;
+    }
+    const playersList = [];
+    for (const [id, p] of this.players.entries()) {
+      playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
+    }
+    multiplayer.send({
+      type: 'world_snapshot',
+      state: this.serializeSaveState(),
+      players: playersList
+    });
+  }
+
+  onFloorChanged() {
+    this.broadcastWorldSnapshot();
   }
 
   serializeSaveState() {

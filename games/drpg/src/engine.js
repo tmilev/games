@@ -102,9 +102,18 @@ export class GameEngine {
    */
   update(dt, inputsByPlayerId) {
     const context = this.context;
-    this.updatePlayers(dt, inputsByPlayerId, context);
-
     const player = context.player;
+    this.updateFloors(dt, inputsByPlayerId, player, context);
+
+    this.checkStairTransitions(player, context);
+
+    if (player) {
+      this.maybeSetCamera(player.x, player.y);
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  updateOneFloor(dt, inputsByPlayerId, player, context) {
     if (this.state.map) {
       this.state.map.clearEntityCollectionTileAdjacencies(this.state.players.values());
       this.state.map.clearEntityCollectionTileAdjacencies(this.state.enemies);
@@ -113,15 +122,39 @@ export class GameEngine {
     }
     this.updateEnemies(dt, player, context);
     this.updateProjectiles(dt, player, context);
-
     this.updateFloatingTexts(dt, context.floatingTexts);
     this.updateNovaEffects(dt, context.novaEffects);
-    this.checkStairTransitions(player, context);
+  }
 
-    if (player) {
-      this.maybeSetCamera(player.x, player.y);
+  updateFloors(dt, inputsByPlayerId, player, context) {
+    this.updatePlayers(dt, inputsByPlayerId, context);
+    this.updateOneFloor(dt, inputsByPlayerId, player, context);
+
+    const visitedFloors = new Set([this.state.floor]);
+    for (const p of this.state.players.values()) {
+      const f = p.floor !== undefined ? p.floor : this.state.floor;
+      if (visitedFloors.has(f)) {
+        continue;
+      }
+      const floorState = this.state.floorStates.get(f);
+      if (!floorState || !floorState.map) {
+        continue;
+      }
+      visitedFloors.add(f);
+      const savedMap = this.state.map;
+      const savedEnemies = this.state.enemies;
+      const savedCorpses = this.state.corpses;
+      const savedLoot = this.state.loot;
+      this.state.map = floorState.map;
+      this.state.enemies = floorState.enemies;
+      this.state.corpses = floorState.corpses;
+      this.state.loot = floorState.loot;
+      this.updateOneFloor(dt, inputsByPlayerId, p, context);
+      this.state.map = savedMap;
+      this.state.enemies = savedEnemies;
+      this.state.corpses = savedCorpses;
+      this.state.loot = savedLoot;
     }
-    this.maybeUpdateHeadsUpDisplay();
   }
 
   /**
@@ -1056,7 +1089,11 @@ export class GameEngine {
     }
     this.maybeSetCamera(player.x, player.y);
     this.maybeUpdateHeadsUpDisplay();
+    player.floor = this.state.floor;
     this.maybeSaveGame();
+    if (this.context.onFloorChanged) {
+      this.context.onFloorChanged();
+    }
   }
 
   /**
