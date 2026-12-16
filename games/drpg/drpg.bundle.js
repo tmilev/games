@@ -3335,6 +3335,11 @@ const modules = {
       super(x, y, config.radius);
       this.kind = kind;
       this.attackType = config.attackType;
+      this.canOpenDoors = Boolean(config.canOpenDoors);
+      /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
+      this.actionCounter = 0;
+      /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
+      this.maxActionCounter = config.maxActionCounter || 15;
       this.maxHp = config.baseHp;
       this.damage = config.baseDamage;
       this.aggro = false;
@@ -3369,7 +3374,6 @@ const modules = {
       this.projectileSpeed = config.projectileSpeed || 280;
       this.projectileColor = config.projectileColor || '#f97316';
       this.projectileType = config.projectileType || 'arrow';
-      this.canOpenDoors = Boolean(config.canOpenDoors);
     }
   }
   
@@ -5297,9 +5301,16 @@ const modules = {
       if (!enemy.canOpenDoors || !this.state.map || !this.state.map.objects) {
         return;
       }
+      const actionCounterThreshold = enemy.maxActionCounter || 15;
+      enemy.actionCounter = (enemy.actionCounter || 0) + 1;
+      if (enemy.actionCounter < actionCounterThreshold) {
+        return;
+      }
+      enemy.actionCounter = 0;
+      const reachDistance = 42;
       for (let i = 0; i < this.state.map.objects.length; i++) {
         const obj = this.state.map.objects[i];
-        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < 42) {
+        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
           obj.isOpen = true;
           obj.solid = false;
           obj.blocksLight = false;
@@ -5469,6 +5480,8 @@ const modules = {
             this.damagePlayer(player, projectile.damage, context);
             if (projectile.projectileType === 'fireball') {
               player.applyEffect('burning', 3.0, 5);
+            } else if (projectile.projectileType === 'slime') {
+              player.applyEffect('poison', 4.0, 4);
             }
             this.state.projectiles.splice(i, 1);
           }
@@ -9494,6 +9507,8 @@ const modules = {
   }
   
   const game = new DRPGGame();
+  // Exposed for debugging live games only.
+  window.game = game;
   
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {

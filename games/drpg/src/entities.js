@@ -221,6 +221,11 @@ export class Enemy extends Entity {
     super(x, y, config.radius);
     this.kind = kind;
     this.attackType = config.attackType;
+    this.canOpenDoors = Boolean(config.canOpenDoors);
+    /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
+    this.actionCounter = 0;
+    /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
+    this.maxActionCounter = config.maxActionCounter || 15;
     this.maxHp = config.baseHp;
     this.damage = config.baseDamage;
     this.aggro = false;
@@ -255,7 +260,6 @@ export class RangedAttackEnemy extends Enemy {
     this.projectileSpeed = config.projectileSpeed || 280;
     this.projectileColor = config.projectileColor || '#f97316';
     this.projectileType = config.projectileType || 'arrow';
-    this.canOpenDoors = Boolean(config.canOpenDoors);
   }
 }
 

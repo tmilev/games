@@ -170,9 +170,16 @@ export class GameEngine {
     if (!enemy.canOpenDoors || !this.state.map || !this.state.map.objects) {
       return;
     }
+    const actionCounterThreshold = enemy.maxActionCounter || 15;
+    enemy.actionCounter = (enemy.actionCounter || 0) + 1;
+    if (enemy.actionCounter < actionCounterThreshold) {
+      return;
+    }
+    enemy.actionCounter = 0;
+    const reachDistance = 42;
     for (let i = 0; i < this.state.map.objects.length; i++) {
       const obj = this.state.map.objects[i];
-      if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < 42) {
+      if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
         obj.isOpen = true;
         obj.solid = false;
         obj.blocksLight = false;
@@ -342,6 +349,8 @@ export class GameEngine {
           this.damagePlayer(player, projectile.damage, context);
           if (projectile.projectileType === 'fireball') {
             player.applyEffect('burning', 3.0, 5);
+          } else if (projectile.projectileType === 'slime') {
+            player.applyEffect('poison', 4.0, 4);
           }
           this.state.projectiles.splice(i, 1);
         }

@@ -1043,6 +1043,8 @@ class DRPGGame {
 }
 
 export const game = new DRPGGame();
+// Exposed for debugging live games only.
+window.game = game;
 
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {

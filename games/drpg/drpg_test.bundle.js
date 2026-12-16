@@ -3335,6 +3335,11 @@ const modules = {
       super(x, y, config.radius);
       this.kind = kind;
       this.attackType = config.attackType;
+      this.canOpenDoors = Boolean(config.canOpenDoors);
+      /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
+      this.actionCounter = 0;
+      /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
+      this.maxActionCounter = config.maxActionCounter || 15;
       this.maxHp = config.baseHp;
       this.damage = config.baseDamage;
       this.aggro = false;
@@ -3369,7 +3374,6 @@ const modules = {
       this.projectileSpeed = config.projectileSpeed || 280;
       this.projectileColor = config.projectileColor || '#f97316';
       this.projectileType = config.projectileType || 'arrow';
-      this.canOpenDoors = Boolean(config.canOpenDoors);
     }
   }
   
@@ -5297,9 +5301,16 @@ const modules = {
       if (!enemy.canOpenDoors || !this.state.map || !this.state.map.objects) {
         return;
       }
+      const actionCounterThreshold = enemy.maxActionCounter || 15;
+      enemy.actionCounter = (enemy.actionCounter || 0) + 1;
+      if (enemy.actionCounter < actionCounterThreshold) {
+        return;
+      }
+      enemy.actionCounter = 0;
+      const reachDistance = 42;
       for (let i = 0; i < this.state.map.objects.length; i++) {
         const obj = this.state.map.objects[i];
-        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < 42) {
+        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
           obj.isOpen = true;
           obj.solid = false;
           obj.blocksLight = false;
@@ -5469,6 +5480,8 @@ const modules = {
             this.damagePlayer(player, projectile.damage, context);
             if (projectile.projectileType === 'fireball') {
               player.applyEffect('burning', 3.0, 5);
+            } else if (projectile.projectileType === 'slime') {
+              player.applyEffect('poison', 4.0, 4);
             }
             this.state.projectiles.splice(i, 1);
           }
@@ -9494,6 +9507,8 @@ const modules = {
   }
   
   const game = new DRPGGame();
+  // Exposed for debugging live games only.
+  window.game = game;
   
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
@@ -11949,11 +11964,11 @@ const modules = {
     state.players.set('p1', player);
     const map = createMockMap();
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
-    const door = { kind: 'door', x: 180, y: 100, isOpen: false, solid: true, blocksLight: true };
+    const door = { kind: 'door', x: 130, y: 100, isOpen: false, solid: true, blocksLight: true };
     map.objects = [door];
     state.map = map;
   
-    const enemyWithout = createEnemy(160, 100, 'goblin', 1);
+    const enemyWithout = createEnemy(150, 100, 'goblin', 1);
     enemyWithout.canOpenDoors = false;
     state.enemies.push(enemyWithout);
   
@@ -11962,8 +11977,34 @@ const modules = {
     assert(door.isOpen === false, 'enemy without canOpenDoors should not open door');
   
     enemyWithout.canOpenDoors = true;
-    engine.update(0.016, { p1: new PlayerInput() });
+    for (let i = 0; i < 15; i++) {
+      engine.update(0.016, { p1: new PlayerInput() });
+    }
     assert(door.isOpen === true && door.solid === false && door.blocksLight === false, 'enemy with canOpenDoors should open nearby closed door');
+    assert(enemyWithout.actionCounter === 0, 'actionCounter should reset after reaching threshold');
+  }
+  
+  function testEnginePoisonSlimeAppliesPoison() {
+    const state = new GameState();
+    const player = new Player(100, 100);
+    state.players.set('p1', player);
+    const map = createMockMap();
+    map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+    map.isSolidAtPixel = () => false;
+    state.map = map;
+  
+    const slime = createEnemy(200, 100, 'poison_slime', 1);
+    state.enemies.push(slime);
+  
+    const engine = new GameEngine(state, { player });
+    engine.update(0.016, { p1: new PlayerInput() });
+    assert(state.projectiles.length === 1, 'poison_slime should fire a projectile');
+    assert(state.projectiles[0].projectileType === 'slime', 'poison_slime projectile should be slime');
+  
+    state.projectiles[0].x = player.x;
+    state.projectiles[0].y = player.y;
+    engine.update(0.016, { p1: new PlayerInput() });
+    assert(player.effects.some((e) => e.kind === 'poison'), 'poison_slime projectile should apply poison to player');
   }
   
   function runEngineTests() {
@@ -11993,6 +12034,7 @@ const modules = {
     testEngineEffectsLethalDamage();
     testEngineImpFireballAppliesBurning();
     testEngineEnemyCanOpenDoors();
+    testEnginePoisonSlimeAppliesPoison();
   }
   exports.runEngineTests = runEngineTests;
   },

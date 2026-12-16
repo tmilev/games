@@ -648,11 +648,11 @@ function testEngineEnemyCanOpenDoors() {
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
-  const door = { kind: 'door', x: 180, y: 100, isOpen: false, solid: true, blocksLight: true };
+  const door = { kind: 'door', x: 130, y: 100, isOpen: false, solid: true, blocksLight: true };
   map.objects = [door];
   state.map = map;
 
-  const enemyWithout = createEnemy(160, 100, 'goblin', 1);
+  const enemyWithout = createEnemy(150, 100, 'goblin', 1);
   enemyWithout.canOpenDoors = false;
   state.enemies.push(enemyWithout);
 
@@ -661,8 +661,34 @@ function testEngineEnemyCanOpenDoors() {
   assert(door.isOpen === false, 'enemy without canOpenDoors should not open door');
 
   enemyWithout.canOpenDoors = true;
-  engine.update(0.016, { p1: new PlayerInput() });
+  for (let i = 0; i < 15; i++) {
+    engine.update(0.016, { p1: new PlayerInput() });
+  }
   assert(door.isOpen === true && door.solid === false && door.blocksLight === false, 'enemy with canOpenDoors should open nearby closed door');
+  assert(enemyWithout.actionCounter === 0, 'actionCounter should reset after reaching threshold');
+}
+
+function testEnginePoisonSlimeAppliesPoison() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  map.isSolidAtPixel = () => false;
+  state.map = map;
+
+  const slime = createEnemy(200, 100, 'poison_slime', 1);
+  state.enemies.push(slime);
+
+  const engine = new GameEngine(state, { player });
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(state.projectiles.length === 1, 'poison_slime should fire a projectile');
+  assert(state.projectiles[0].projectileType === 'slime', 'poison_slime projectile should be slime');
+
+  state.projectiles[0].x = player.x;
+  state.projectiles[0].y = player.y;
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(player.effects.some((e) => e.kind === 'poison'), 'poison_slime projectile should apply poison to player');
 }
 
 export function runEngineTests() {
@@ -692,4 +718,5 @@ export function runEngineTests() {
   testEngineEffectsLethalDamage();
   testEngineImpFireballAppliesBurning();
   testEngineEnemyCanOpenDoors();
+  testEnginePoisonSlimeAppliesPoison();
 }
