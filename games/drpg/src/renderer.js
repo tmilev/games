@@ -369,7 +369,7 @@ export class Renderer {
       ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
       if (Math.hypot(mouseWorldX - e.x, mouseWorldY - e.y) <= size / 2 + 8) {
-        const label = e.kind.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        const label = (e.kind || 'enemy').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         const tw = ctx.measureText(label).width;

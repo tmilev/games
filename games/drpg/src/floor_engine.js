@@ -164,7 +164,7 @@ export class FloorEngine {
    */
   updatePlayers(dt, inputsByPlayerId, context, floor = this.state.floor) {
     for (const [playerId, player] of this.state.players) {
-      const pf = player.floor !== undefined ? player.floor : this.state.floor;
+      const pf = player.floor ?? this.state.floor;
       if (pf !== floor) {
         continue;
       }
@@ -1074,7 +1074,8 @@ export class FloorEngine {
    * @param {import('./entities.js').Player} player
    */
   ascendStairs(player) {
-    if (this.state.isGameOver || this.state.floor <= 0 || !player) {
+    const currentFloor = player.floor ?? 0;
+    if (this.state.isGameOver || currentFloor <= 0 || !player) {
       return;
     }
     if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
@@ -1103,25 +1104,37 @@ export class FloorEngine {
       }
       return;
     }
-    const savedFloor = this.state.floor;
+    const savedFloor = currentFloor;
     this.state.saveCurrentFloorState();
-    this.state.floor--;
+    player.floor = Math.max(0, currentFloor - 1);
     player.stairCooldown = 1.0;
     this.buildFloor(player);
-    if (this.state.map && this.state.map.stairsPosition) {
-      const targetX = this.state.map.stairsPosition.x;
-      const targetY = this.state.map.stairsPosition.y - TILE_SIZE;
-      if (!this.state.map.isSolidAtPixel(targetX, targetY)) {
+    const targetMap = this.state.getFloorState ? this.state.getFloorState(player.floor)?.map : this.state.map;
+    if (targetMap && targetMap.upStairsPosition) {
+      const targetX = targetMap.upStairsPosition.x;
+      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
+      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
         player.x = targetX;
         player.y = targetY;
       } else {
-        player.x = this.state.map.stairsPosition.x;
-        player.y = this.state.map.stairsPosition.y;
+        player.x = targetMap.upStairsPosition.x;
+        player.y = targetMap.upStairsPosition.y;
+      }
+    }
+    const map = this.state.getFloorState ? this.state.getFloorState(player.floor)?.map : this.state.map;
+    if (map && map.stairsPosition) {
+      const targetX = map.stairsPosition.x;
+      const targetY = map.stairsPosition.y - TILE_SIZE;
+      if (!map.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = map.stairsPosition.x;
+        player.y = map.stairsPosition.y;
       }
     }
     this.maybeSetCamera(player.x, player.y);
     this.maybeUpdateHeadsUpDisplay();
-    player.floor = this.state.floor;
     if (!isLocalPlayer) {
       this.state.saveCurrentFloorState();
       this.state.restoreFloorState(savedFloor, this.context.player);
@@ -1170,12 +1183,24 @@ export class FloorEngine {
       }
       return;
     }
-    const savedFloor = this.state.floor;
+    const currentFloor = player.floor ?? 0;
+    const savedFloor = currentFloor;
     this.state.saveCurrentFloorState();
-    this.state.floor++;
-    player.floor = this.state.floor;
+    player.floor = Math.min(5, currentFloor + 1);
     player.stairCooldown = 1.0;
     this.buildFloor(player);
+    const targetMap = this.state.getFloorState ? this.state.getFloorState(player.floor)?.map : this.state.map;
+    if (targetMap && targetMap.upStairsPosition) {
+      const targetX = targetMap.upStairsPosition.x;
+      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
+      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = targetMap.upStairsPosition.x;
+        player.y = targetMap.upStairsPosition.y;
+      }
+    }
     const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
       Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
     ];
@@ -1429,7 +1454,8 @@ export class FloorEngine {
    * @return {number|null} The floor teleported from, or null if teleport did not occur.
    */
   teleportToTown(player, townTeleportCost) {
-    if (this.state.isGameOver || this.state.floor === 0 || !player) {
+    const currentFloor = player.floor ?? 0;
+    if (this.state.isGameOver || currentFloor === 0 || !player) {
       return null;
     }
     if (player.gold < townTeleportCost) {
@@ -1438,10 +1464,21 @@ export class FloorEngine {
     }
     this.state.saveCurrentFloorState();
     player.gold -= townTeleportCost;
-    const returnFloor = this.state.floor;
-    this.state.floor = 0;
+    const returnFloor = currentFloor;
     player.floor = 0;
     this.buildFloor(player);
+    const targetMap = this.state.getFloorState ? this.state.getFloorState(player.floor)?.map : this.state.map;
+    if (targetMap && targetMap.upStairsPosition) {
+      const targetX = targetMap.upStairsPosition.x;
+      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
+      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = targetMap.upStairsPosition.x;
+        player.y = targetMap.upStairsPosition.y;
+      }
+    }
     const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
       Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
     ];

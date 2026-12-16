@@ -76,7 +76,7 @@ export class GameEngine {
         p.stairCooldown = Math.max(0, p.stairCooldown - dt);
         continue;
       }
-      const f = p.floor !== undefined ? p.floor : this.state.floor;
+      const f = p.floor ?? 0;
       if (visitedFloors.has(f)) {
         continue;
       }
@@ -93,7 +93,7 @@ export class GameEngine {
         p.stairCooldown = Math.max(0, p.stairCooldown - dt);
         continue;
       }
-      const f = p.floor !== undefined ? p.floor : this.state.floor;
+      const f = p.floor ?? 0;
       const engine = this.getFloorEngine(f);
       if (!engine || !engine.state.map) {
         continue;
@@ -190,7 +190,7 @@ export class GameEngine {
    */
   findEnemyNear(wx, wy, maxDist) {
     const p = this.context.player;
-    const engine = this.getFloorEngine(p && p.floor !== undefined ? p.floor : 0);
+    const engine = this.getFloorEngine(p ? (p.floor ?? 0) : 0);
     return engine ? engine.findEnemyNear(wx, wy, maxDist) : null;
   }
 

@@ -156,7 +156,10 @@ export class GameState {
    * @return {Object}
    */
   serializeSaveState(player, inventoryOpen) {
-    const floor = player.floor !== undefined ? player.floor : 0;
+    let floor = player.floor;
+    if (floor === undefined || floor === null) {
+      floor = 0;
+    }
     const fs = this.getOrCreateFloorState(floor);
     return {
       floor,
@@ -209,7 +212,10 @@ export class GameState {
    * @param {function(Object): LootItem} jsonToLootItem
    */
   loadSaveState(state, localPlayerId, jsonToLootItem) {
-    const floor = state.floor !== undefined ? state.floor : 1;
+    let floor = state.floor;
+    if (floor === undefined || floor === null) {
+      floor = 1;
+    }
     const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
     const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
     map.isTown = (floor === 0);
