@@ -3356,7 +3356,7 @@ const modules = {
     constructor(x, y) {
       super(x, y, 16, 0);
       this.isPlayer = true;
-      this.floor = 1;
+      this.floor = 0;
       this.knownSpells = [];
       this.activeSpell = null;
       this.inventory = [];
@@ -5009,28 +5009,39 @@ const modules = {
   
   class GameState {
     constructor() {
-      /** @type {number} */
-      this.floor = 0;
       /** @type {boolean} */
       this.isGameOver = false;
-      /** @type {DungeonMap | null} */
-      this.map = null;
       /** @type {Map<string, Player>} */
       this.players = new Map();
       /** @type {string} */
       this.localPlayerId = 'local';
-      /** @type {Array<import('./entities.js').Enemy>} */
-      this.enemies = [];
-      /** @type {Array<{ x: number, y: number, kind: string, facingAngle: number }>} */
-      this.corpses = [];
-      /** @type {Array<LootItem>} */
-      this.loot = [];
       /** @type {Array<Object>} */
       this.projectiles = [];
       /** @type {PseudoRandomGenerator} */
       this.lootRng = new PseudoRandomGenerator();
-      /** @type {Map<number, { map: DungeonMap, enemies: Array<import('./entities.js').Enemy>, corpses: Array<{ x: number, y: number, kind: string, facingAngle: number }>, loot: Array<LootItem> }>} */
+      /** @type {Map<number, FloorState>} */
       this.floorStates = new Map();
+    }
+  
+    /**
+     * @param {number} floor
+     * @returns {FloorState|null}
+     */
+    getFloorState(floor) {
+      return this.floorStates.get(floor) || null;
+    }
+  
+    /**
+     * @param {number} floor
+     * @returns {FloorState}
+     */
+    getOrCreateFloorState(floor) {
+      let fs = this.floorStates.get(floor);
+      if (!fs) {
+        fs = new FloorState();
+        this.floorStates.set(floor, fs);
+      }
+      return fs;
     }
   
     get player() {
@@ -5041,17 +5052,7 @@ const modules = {
       this.projectiles = [];
     }
   
-    saveCurrentFloorState() {
-      if (!this.map) {
-        return;
-      }
-      this.floorStates.set(this.floor, new FloorState(
-        this.map,
-        this.enemies,
-        this.corpses,
-        this.loot
-      ));
-    }
+    saveCurrentFloorState() {}
   
     /**
      * @param {number} floor
@@ -5060,17 +5061,15 @@ const modules = {
      */
     restoreFloorState(floor, player) {
       const saved = this.floorStates.get(floor);
-      if (!saved) {
+      if (!saved || !saved.map) {
         return false;
       }
-      this.map = saved.map;
-      this.enemies = saved.enemies;
-      this.corpses = saved.corpses || [];
-      this.loot = saved.loot;
-      const startRoom = this.map.rooms[0];
-      player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-      player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-      player.moveTarget = null;
+      if (player && saved.map.rooms && saved.map.rooms.length > 0) {
+        const startRoom = saved.map.rooms[0];
+        player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+        player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+        player.moveTarget = null;
+      }
       this.projectiles = [];
       return true;
     }
@@ -5081,8 +5080,10 @@ const modules = {
      * @return {Object}
      */
     serializeSaveState(player, inventoryOpen) {
+      const floor = player.floor !== undefined ? player.floor : 0;
+      const fs = this.getOrCreateFloorState(floor);
       return {
-        floor: this.floor,
+        floor,
         inventoryOpen,
         player: {
           x: player.x,
@@ -5103,23 +5104,23 @@ const modules = {
           equipped: player.equipped
         },
         map: {
-          seed: this.map.seed,
-          mapSeed: this.map.pseudoRandomGenerator.serialize(),
-          tiles: encodeTiles(this.map.tiles),
-          rooms: this.map.rooms,
-          stairsPosition: this.map.stairsPosition,
-          upStairsPosition: this.map.upStairsPosition || null,
-          houses: this.map.houses || [],
-          torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-          objects: this.map.objects
+          seed: fs.map.seed,
+          mapSeed: fs.map.pseudoRandomGenerator.serialize(),
+          tiles: encodeTiles(fs.map.tiles),
+          rooms: fs.map.rooms,
+          stairsPosition: fs.map.stairsPosition,
+          upStairsPosition: fs.map.upStairsPosition || null,
+          houses: fs.map.houses || [],
+          torches: fs.map.torches.map((t) => ({ x: t.x, y: t.y })),
+          objects: fs.map.objects
         },
         lootSeed: this.lootRng.serialize(),
-        enemies: this.enemies.map((e) => ({
+        enemies: fs.enemies.map((e) => ({
           x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
           damage: e.damage, speed: e.speed, xpValue: e.xpValue
         })),
-        corpses: this.corpses,
-        loot: this.loot.map((l) => ({
+        corpses: fs.corpses,
+        loot: fs.loot.map((l) => ({
           x: l.x, y: l.y, kind: l.kind, amount: l.amount,
           equipment: l.equipment || null
         }))
@@ -5132,36 +5133,39 @@ const modules = {
      * @param {function(Object): LootItem} jsonToLootItem
      */
     loadSaveState(state, localPlayerId, jsonToLootItem) {
+      const floor = state.floor !== undefined ? state.floor : 1;
       const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
-      this.map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
-      this.map.isTown = (this.floor === 0);
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+      map.isTown = (floor === 0);
       if (state.map.mapSeed) {
-        this.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
+        map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
       }
       this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-      this.map.tiles = decodeTiles(state.map.tiles);
-      this.map.rooms = state.map.rooms;
-      this.map.stairsPosition = state.map.stairsPosition || state.map.stairsPos || { x: 0, y: 0 };
-      this.map.upStairsPosition = state.map.upStairsPosition || null;
-      this.map.houses = state.map.houses || [];
+      map.tiles = decodeTiles(state.map.tiles);
+      map.rooms = state.map.rooms;
+      map.stairsPosition = state.map.stairsPosition || state.map.stairsPos || { x: 0, y: 0 };
+      map.upStairsPosition = state.map.upStairsPosition || null;
+      map.houses = state.map.houses || [];
       if (state.map.torches) {
-        this.map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
+        map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
       }
   
       this.players.clear();
       this.floorStates.clear();
       const player = new Player(state.player.x, state.player.y);
       Object.assign(player, state.player);
+      player.floor = floor;
       this.players.set(localPlayerId, player);
   
-      this.enemies = (state.enemies || []).map((ed) => {
-        const e = createEnemy(ed.x, ed.y, ed.kind, this.floor);
+      const enemies = (state.enemies || []).map((ed) => {
+        const e = createEnemy(ed.x, ed.y, ed.kind, floor);
         e.hp = ed.hp;
         e.maxHp = ed.maxHp;
         return e;
       });
-      this.corpses = state.corpses || [];
-      this.loot = (state.loot || []).map((ld) => jsonToLootItem(ld));
+      const corpses = state.corpses || [];
+      const loot = (state.loot || []).map((ld) => jsonToLootItem(ld));
+      this.floorStates.set(floor, new FloorState(map, enemies, corpses, loot));
       this.projectiles = [];
     }
   }
@@ -5210,9 +5214,9 @@ const modules = {
   }
   exports.PlayerInput = PlayerInput;
   },
-  'engine.js': (exports, require) => {
+  'floor_engine.js': (exports, require) => {
   /**
-   * DRPG — GameEngine (headless simulation & update loop operating on GameState)
+   * DRPG — FloorEngine (headless simulation & update loop operating on a floor's state)
    */
   const { PlayerInput } = require('player_input.js');
   const { TILE_SIZE } = require('room.js');
@@ -5249,7 +5253,7 @@ const modules = {
   
   const SWORD_REACH = 42;
   
-  class GameEngine {
+  class FloorEngine {
     /**
      * @param {import('./game_state.js').GameState} state
      * @param {EngineContext} [context]
@@ -5326,7 +5330,8 @@ const modules = {
       this.maybeUpdateHeadsUpDisplay();
     }
   
-    updateOneFloor(dt, inputsByPlayerId, player, context) {
+    updateOneFloor(dt, inputsByPlayerId, player, context, floor) {
+      this.updatePlayers(dt, inputsByPlayerId, context, floor);
       if (this.state.map) {
         this.state.map.clearEntityCollectionTileAdjacencies(this.state.players.values());
         this.state.map.clearEntityCollectionTileAdjacencies(this.state.enemies);
@@ -5340,8 +5345,7 @@ const modules = {
     }
   
     updateFloors(dt, inputsByPlayerId, player, context) {
-      this.updatePlayers(dt, inputsByPlayerId, context);
-      this.updateOneFloor(dt, inputsByPlayerId, player, context);
+      this.updateOneFloor(dt, inputsByPlayerId, player, context, this.state.floor);
   
       const visitedFloors = new Set([this.state.floor]);
       for (const p of this.state.players.values()) {
@@ -5362,7 +5366,7 @@ const modules = {
         this.state.enemies = floorState.enemies;
         this.state.corpses = floorState.corpses;
         this.state.loot = floorState.loot;
-        this.updateOneFloor(dt, inputsByPlayerId, p, context);
+        this.updateOneFloor(dt, inputsByPlayerId, p, context, f);
         this.state.map = savedMap;
         this.state.enemies = savedEnemies;
         this.state.corpses = savedCorpses;
@@ -5375,8 +5379,12 @@ const modules = {
      * @param {Record<string, PlayerInput>} inputsByPlayerId
      * @param {Object} context
      */
-    updatePlayers(dt, inputsByPlayerId, context) {
+    updatePlayers(dt, inputsByPlayerId, context, floor = this.state.floor) {
       for (const [playerId, player] of this.state.players) {
+        const pf = player.floor !== undefined ? player.floor : this.state.floor;
+        if (pf !== floor) {
+          continue;
+        }
         const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
         this.updatePlayer(dt, player, input, context);
       }
@@ -6286,8 +6294,36 @@ const modules = {
       if (this.state.isGameOver || this.state.floor <= 0 || !player) {
         return;
       }
+      if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
+        return;
+      }
+      const isLocalPlayer = !this.context.player || player === this.context.player;
+      if (!isLocalPlayer) {
+        const currentFloor = player.floor !== undefined ? player.floor : this.state.floor;
+        const targetFloor = Math.max(0, currentFloor - 1);
+        const targetMap = targetFloor === this.state.floor
+          ? this.state.map
+          : this.state.floorStates.get(targetFloor)?.map;
+        player.floor = targetFloor;
+        player.stairCooldown = 1.0;
+        if (targetMap) {
+          if (targetMap.stairsPosition) {
+            player.x = targetMap.stairsPosition.x;
+            player.y = targetMap.stairsPosition.y;
+          } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+            player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
+            player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
+          }
+        }
+        if (this.context.onRemotePlayerFloorChange) {
+          this.context.onRemotePlayerFloorChange(player);
+        }
+        return;
+      }
+      const savedFloor = this.state.floor;
       this.state.saveCurrentFloorState();
       this.state.floor--;
+      player.stairCooldown = 1.0;
       this.buildFloor(player);
       if (this.state.map && this.state.map.stairsPosition) {
         const targetX = this.state.map.stairsPosition.x;
@@ -6303,7 +6339,16 @@ const modules = {
       this.maybeSetCamera(player.x, player.y);
       this.maybeUpdateHeadsUpDisplay();
       player.floor = this.state.floor;
+      if (!isLocalPlayer) {
+        this.state.saveCurrentFloorState();
+        this.state.restoreFloorState(savedFloor, this.context.player);
+      }
       this.maybeSaveGame();
+      if (!isLocalPlayer) {
+        this.state.saveCurrentFloorState();
+        this.state.restoreFloorState(savedFloor, this.context.player);
+        return;
+      }
       if (this.context.onFloorChanged) {
         this.context.onFloorChanged();
       }
@@ -6316,8 +6361,37 @@ const modules = {
       if (this.state.isGameOver || !player) {
         return;
       }
+      if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
+        return;
+      }
+      const isLocalPlayer = !this.context.player || player === this.context.player;
+      if (!isLocalPlayer) {
+        const currentFloor = player.floor !== undefined ? player.floor : this.state.floor;
+        const targetFloor = Math.min(5, currentFloor + 1);
+        const targetMap = targetFloor === this.state.floor
+          ? this.state.map
+          : this.state.floorStates.get(targetFloor)?.map;
+        player.floor = targetFloor;
+        player.stairCooldown = 1.0;
+        if (targetMap) {
+          if (targetMap.upStairsPosition) {
+            player.x = targetMap.upStairsPosition.x;
+            player.y = targetMap.upStairsPosition.y;
+          } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+            player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
+            player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
+          }
+        }
+        if (this.context.onRemotePlayerFloorChange) {
+          this.context.onRemotePlayerFloorChange(player);
+        }
+        return;
+      }
+      const savedFloor = this.state.floor;
       this.state.saveCurrentFloorState();
       this.state.floor++;
+      player.floor = this.state.floor;
+      player.stairCooldown = 1.0;
       this.buildFloor(player);
       const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
         Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
@@ -6583,6 +6657,7 @@ const modules = {
       player.gold -= townTeleportCost;
       const returnFloor = this.state.floor;
       this.state.floor = 0;
+      player.floor = 0;
       this.buildFloor(player);
       const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
         Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
@@ -7311,6 +7386,250 @@ const modules = {
       player.hp = Math.min(player.maxHp, player.hp + heal);
       this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
       this.maybeUpdateHeadsUpDisplay();
+    }
+  }
+  exports.SWORD_REACH = SWORD_REACH;
+  exports.FloorEngine = FloorEngine;
+  },
+  'game_engine.js': (exports, require) => {
+  /**
+   * DRPG — GameEngine (coordinates multi-floor simulation via FloorEngine)
+   */
+  const { FloorEngine, SWORD_REACH } = require('floor_engine.js');
+  
+  { SWORD_REACH };
+  
+  class GameEngine {
+    /**
+     * @param {import('./game_state.js').GameState} state
+     * @param {import('./floor_engine.js').EngineContext} [context]
+     */
+    constructor(state, context = {}) {
+      /** @type {import('./game_state.js').GameState} */
+      this.state = state;
+      /** @type {import('./floor_engine.js').EngineContext} */
+      this.context = context;
+      /** @type {FloorEngine} */
+      this.floorEngine = new FloorEngine(state, context);
+      /** @type {Map<number, FloorEngine>} */
+      this.floorEngines = new Map();
+    }
+  
+    /**
+     * @param {number} [floor]
+     * @returns {FloorEngine|null}
+     */
+    getFloorEngine(floor) {
+      const floorState = this.state.getFloorState(floor);
+      if (!floorState || !floorState.map) {
+        return null;
+      }
+      floorState.players = this.state.players;
+      floorState.floor = floor;
+      floorState.lootRng = this.state.lootRng;
+      floorState.isGameOver = this.state.isGameOver;
+      if (!floorState.projectiles) {
+        floorState.projectiles = [];
+      }
+      let engine = this.floorEngines.get(floor);
+      if (!engine) {
+        engine = new FloorEngine(floorState, this.context);
+        this.floorEngines.set(floor, engine);
+      } else {
+        engine.state = floorState;
+      }
+      return engine;
+    }
+  
+    /**
+     * @returns {{ c: number, r: number }|undefined}
+     */
+    get lastMinimapTile() {
+      return this.floorEngine.lastMinimapTile;
+    }
+  
+    /**
+     * @param {{ c: number, r: number }} tile
+     */
+    set lastMinimapTile(tile) {
+      this.floorEngine.lastMinimapTile = tile;
+    }
+  
+    /**
+     * @param {number} dt
+     * @param {Object<string, import('./player_input.js').PlayerInput>} [inputsByPlayerId]
+     */
+    update(dt, inputsByPlayerId) {
+      const context = this.context;
+      const player = context.player;
+  
+      const visitedFloors = new Set();
+      for (const p of this.state.players.values()) {
+        if ((p.stairCooldown || 0) > 0) {
+          p.stairCooldown = Math.max(0, p.stairCooldown - dt);
+          continue;
+        }
+        const f = p.floor !== undefined ? p.floor : this.state.floor;
+        if (visitedFloors.has(f)) {
+          continue;
+        }
+        const engine = this.getFloorEngine(f);
+        if (!engine) {
+          continue;
+        }
+        visitedFloors.add(f);
+        engine.updateOneFloor(dt, inputsByPlayerId, p, context, f);
+      }
+  
+      for (const p of this.state.players.values()) {
+        if ((p.stairCooldown || 0) > 0) {
+          p.stairCooldown = Math.max(0, p.stairCooldown - dt);
+          continue;
+        }
+        const f = p.floor !== undefined ? p.floor : this.state.floor;
+        const engine = this.getFloorEngine(f);
+        if (!engine || !engine.state.map) {
+          continue;
+        }
+        const map = engine.state.map;
+        if (map.upStairsPosition && f > 0) {
+          const dist = Math.hypot(p.x - map.upStairsPosition.x, p.y - map.upStairsPosition.y);
+          if (dist < 20) {
+            this.floorEngine.ascendStairs(p);
+            continue;
+          }
+        }
+        if (map.stairsPosition) {
+          const dist = Math.hypot(p.x - map.stairsPosition.x, p.y - map.stairsPosition.y);
+          if (dist < 20) {
+            this.floorEngine.descendStairs(p);
+          }
+        }
+      }
+  
+      if (player) {
+        this.floorEngine.maybeSetCamera(player.x, player.y);
+      }
+      this.floorEngine.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    buildFloor(player) {
+      const floor = player && player.floor !== undefined ? player.floor : 0;
+      const fs = this.state.getOrCreateFloorState(floor);
+      fs.players = this.state.players;
+      fs.floor = floor;
+      fs.lootRng = this.state.lootRng;
+      fs.isGameOver = this.state.isGameOver;
+      if (!fs.projectiles) {
+        fs.projectiles = [];
+      }
+      const engine = new FloorEngine(fs, this.context);
+      engine.buildFloor(player);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    ascendStairs(player) {
+      this.floorEngine.ascendStairs(player);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    descendStairs(player) {
+      this.floorEngine.descendStairs(player);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} townTeleportCost
+     * @returns {number|null}
+     */
+    teleportToTown(player, townTeleportCost) {
+      return this.floorEngine.teleportToTown(player, townTeleportCost);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} [targetX]
+     * @param {number} [targetY]
+     */
+    performCleave(player, targetX, targetY) {
+      this.floorEngine.performCleave(player, targetX, targetY);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    closeNearbyDoors(player) {
+      this.floorEngine.closeNearbyDoors(player);
+    }
+  
+    /**
+     * @param {number} wx
+     * @param {number} wy
+     * @param {number} maxDist
+     * @returns {import('./entities.js').Enemy|null}
+     */
+    findEnemyNear(wx, wy, maxDist) {
+      return this.floorEngine.findEnemyNear(wx, wy, maxDist);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    cycleActiveSpell(player) {
+      this.floorEngine.cycleActiveSpell(player);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {string} slot
+     */
+    unequipSlot(player, slot) {
+      this.floorEngine.unequipSlot(player, slot);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     */
+    dropInventoryItem(player, index) {
+      this.floorEngine.dropInventoryItem(player, index);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     */
+    destroyInventoryItem(player, index) {
+      this.floorEngine.destroyInventoryItem(player, index);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {number} index
+     */
+    consumeInventoryItem(player, index) {
+      this.floorEngine.consumeInventoryItem(player, index);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    drinkPotion(player) {
+      this.floorEngine.drinkPotion(player);
+    }
+  
+    /**
+     * @param {import('./entities.js').Player} player
+     */
+    revealMinimap(player) {
+      this.floorEngine.revealMinimap(player);
     }
   }
   exports.SWORD_REACH = SWORD_REACH;
@@ -8670,7 +8989,7 @@ const modules = {
   const { multiplayer } = require('multiplayer.js');
   const { GameState } = require('game_state.js');
   const { PlayerInput } = require('player_input.js');
-  const { GameEngine, SWORD_REACH } = require('engine.js');
+  const { GameEngine, SWORD_REACH } = require('game_engine.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
@@ -8784,20 +9103,36 @@ const modules = {
       this.user = new User();
     }
   
-    get floor() { return this.state.floor; }
-    set floor(v) { this.state.floor = v; }
+    get floor() { return this.player && this.player.floor !== undefined ? this.player.floor : 0; }
+    set floor(v) {
+      if (this.player) {
+        this.player.floor = v;
+      }
+    }
     get isGameOver() { return this.state.isGameOver; }
     set isGameOver(v) { this.state.isGameOver = v; }
-    get map() { return this.state.map; }
-    set map(v) { this.state.map = v; }
+    get map() {
+      const fs = this.state.getFloorState(this.floor);
+      return fs ? fs.map : null;
+    }
+    set map(v) { this.state.getOrCreateFloorState(this.floor).map = v; }
     get players() { return this.state.players; }
     set players(v) { this.state.players = v; }
-    get enemies() { return this.state.enemies; }
-    set enemies(v) { this.state.enemies = v; }
-    get corpses() { return this.state.corpses; }
-    set corpses(v) { this.state.corpses = v; }
-    get loot() { return this.state.loot; }
-    set loot(v) { this.state.loot = v; }
+    get enemies() {
+      const fs = this.state.getFloorState(this.floor);
+      return fs ? fs.enemies : [];
+    }
+    set enemies(v) { this.state.getOrCreateFloorState(this.floor).enemies = v; }
+    get corpses() {
+      const fs = this.state.getFloorState(this.floor);
+      return fs ? fs.corpses : [];
+    }
+    set corpses(v) { this.state.getOrCreateFloorState(this.floor).corpses = v; }
+    get loot() {
+      const fs = this.state.getFloorState(this.floor);
+      return fs ? fs.loot : [];
+    }
+    set loot(v) { this.state.getOrCreateFloorState(this.floor).loot = v; }
     get projectiles() { return this.state.projectiles; }
     set projectiles(v) { this.state.projectiles = v; }
     get lootRng() { return this.state.lootRng; }
@@ -8960,11 +9295,73 @@ const modules = {
           const hostPlayer = this.player;
           const spawnX = hostPlayer ? hostPlayer.x : 0;
           const spawnY = hostPlayer ? hostPlayer.y : 0;
-          this.players.set(guestId, new Player(spawnX, spawnY));
+          const guest = new Player(spawnX, spawnY);
+          guest.floor = this.state.floor;
+          this.players.set(guestId, guest);
           multiplayer.guestCount = Math.max(0, this.players.size - 1);
           multiplayer.updateUiState();
         }
         this.broadcastWorldSnapshot();
+        return;
+      }
+  
+      if (msg.type === 'player_input' && multiplayer.role === 'host' && msg.id && msg.input) {
+        this.remoteInputs = this.remoteInputs || {};
+        this.remoteInputs[msg.id] = new PlayerInput(msg.input);
+        return;
+      }
+  
+      if (msg.type === 'players_state' && multiplayer.role === 'guest' && Array.isArray(msg.players)) {
+        for (const entry of msg.players) {
+          const p = this.players.get(entry.id);
+          if (p) {
+            p.x = entry.x;
+            p.y = entry.y;
+            p.facing = entry.facing;
+            p.isMoving = entry.isMoving;
+            p.hp = entry.hp;
+            p.maxHp = entry.maxHp;
+          }
+        }
+        return;
+      }
+  
+      if (msg.type === 'floor_change_request' && multiplayer.role === 'host') {
+        const guestPlayer = this.players.get(msg.playerId);
+        if (guestPlayer) {
+          if (msg.direction === 'up') {
+            this.engine.ascendStairs(guestPlayer);
+          } else {
+            this.engine.descendStairs(guestPlayer);
+          }
+          const savedFloor = this.state.floor;
+          this.state.saveCurrentFloorState();
+          this.state.restoreFloorState(guestPlayer.floor, guestPlayer);
+          const floorState = this.serializeSaveState();
+          this.state.restoreFloorState(savedFloor, this.player);
+          multiplayer.send({
+            type: 'floor_snapshot',
+            playerId: msg.playerId,
+            floor: guestPlayer.floor,
+            x: guestPlayer.x,
+            y: guestPlayer.y,
+            state: floorState
+          });
+        }
+        return;
+      }
+  
+      if (msg.type === 'floor_snapshot' && multiplayer.role === 'guest' && msg.playerId === this.localPlayerId) {
+        if (msg.state) {
+          this.applyLoadedState(msg.state);
+        }
+        if (this.player) {
+          this.player.floor = msg.floor;
+          this.player.x = msg.x;
+          this.player.y = msg.y;
+          this.player.moveTarget = null;
+        }
+        this.updateHeadsUpDisplay();
         return;
       }
   
@@ -8983,7 +9380,9 @@ const modules = {
           }
         }
         if (!this.players.has(this.localPlayerId)) {
-          this.players.set(this.localPlayerId, new Player(0, 0));
+          const localPlayer = new Player(0, 0);
+          localPlayer.floor = this.state.floor;
+          this.players.set(this.localPlayerId, localPlayer);
         }
         this.startMainLoop();
       }
@@ -9241,6 +9640,47 @@ const modules = {
       });
     }
   
+    onRequestFloorChange(direction) {
+      if (multiplayer.role !== 'guest') {
+        return false;
+      }
+      multiplayer.send({
+        type: 'floor_change_request',
+        playerId: this.localPlayerId,
+        direction
+      });
+      return true;
+    }
+  
+    onRemotePlayerFloorChange(remotePlayer) {
+      if (multiplayer.role !== 'host' || !remotePlayer) {
+        return;
+      }
+      let targetPlayerId = null;
+      for (const [id, p] of this.players.entries()) {
+        if (p === remotePlayer) {
+          targetPlayerId = id;
+          break;
+        }
+      }
+      if (!targetPlayerId) {
+        return;
+      }
+      const savedFloor = this.state.floor;
+      this.state.saveCurrentFloorState();
+      this.state.restoreFloorState(remotePlayer.floor, remotePlayer);
+      const floorState = this.serializeSaveState();
+      this.state.restoreFloorState(savedFloor, this.player);
+      multiplayer.send({
+        type: 'floor_snapshot',
+        playerId: targetPlayerId,
+        floor: remotePlayer.floor,
+        x: remotePlayer.x,
+        y: remotePlayer.y,
+        state: floorState
+      });
+    }
+  
     onFloorChanged() {
       this.broadcastWorldSnapshot();
     }
@@ -9282,6 +9722,9 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
       this.state.loadSaveState(state, this.localPlayerId, (ld) => this.jsonToLootItem(ld));
+      if (this.player) {
+        this.player.floor = this.state.floor;
+      }
       this.loadMapObjects(state.map.objects);
       this.floatingTexts = [];
       this.bakeTorchLights();
@@ -9326,7 +9769,9 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.players.clear();
       this.floorStates.clear();
-      this.players.set(this.localPlayerId, new Player(0, 0));
+      const localPlayer = new Player(0, 0);
+      localPlayer.floor = this.state.floor;
+      this.players.set(this.localPlayerId, localPlayer);
       this.buildFloor();
       this.updateHeadsUpDisplay();
     }
@@ -9537,7 +9982,20 @@ const modules = {
     }
   
     update(dt) {
-      this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() });
+      if (multiplayer.role !== 'guest') {
+        const inputs = Object.assign({ [this.localPlayerId]: this.buildEngineInput() }, this.remoteInputs || {});
+        this.engine.update(dt, inputs);
+        if (multiplayer.role === 'host') {
+          const playersList = [];
+          for (const [id, p] of this.players.entries()) {
+            playersList.push({ id, x: p.x, y: p.y, facing: p.facing, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+          }
+          multiplayer.send({ type: 'players_state', players: playersList });
+        }
+      } else if (this.player) {
+        multiplayer.send({ type: 'player_input', id: this.localPlayerId, input: this.buildEngineInput() });
+        this.setCamera(this.player.x, this.player.y);
+      }
       if (this.isGameOver) {
         this.onGameOver(this.player);
       }
@@ -9753,6 +10211,74 @@ const modules = {
   exports.assert = assert;
   exports.assertJsonEquals = assertJsonEquals;
   },
+  'mock_multiplayer_client.js': (exports, require) => {
+  /**
+   * DRPG — MockMultiplayerClient (for unit tests only, no WebSocket/DOM)
+   */
+  class MockMultiplayerClient {
+    /**
+     * @param {string} [role='host']
+     * @param {string} [localPlayerId='host']
+     */
+    constructor(role = 'host', localPlayerId = role) {
+      this.role = role;
+      this.localPlayerId = localPlayerId;
+      this.isJoiningOnline = false;
+      this.sessionCode = 'TEST';
+      this.guestCount = role === 'host' ? 1 : 0;
+      this.onOpen = null;
+      this.onMessage = null;
+      /** @type {Array<Object>} */
+      this.sentMessages = [];
+      /** @type {MockMultiplayerClient|null} */
+      this.peer = null;
+    }
+  
+    /**
+     * @param {{ onOpen?: function(string): void, onMessage?: function(Object): void, playerId?: string }} handlers
+     */
+    setHandlers(handlers) {
+      this.onOpen = handlers.onOpen || null;
+      this.onMessage = handlers.onMessage || null;
+      if (handlers.playerId) {
+        this.localPlayerId = handlers.playerId;
+      }
+    }
+  
+    initialize() {}
+  
+    /**
+     * @param {Object} message
+     */
+    send(message) {
+      this.sentMessages.push(message);
+      if (this.peer && this.peer.onMessage) {
+        this.peer.onMessage(JSON.parse(JSON.stringify(message)));
+      }
+    }
+  
+    /**
+     * @returns {boolean}
+     */
+    isConnected() {
+      return true;
+    }
+  }
+  
+  /**
+   * Creates a linked { host, guest } pair of MockMultiplayerClient instances.
+   * @returns {{ host: MockMultiplayerClient, guest: MockMultiplayerClient }}
+   */
+  function createMockMultiplayerPair() {
+    const host = new MockMultiplayerClient('host', 'host');
+    const guest = new MockMultiplayerClient('guest', 'guest');
+    host.peer = guest;
+    guest.peer = host;
+    return { host, guest };
+  }
+  exports.MockMultiplayerClient = MockMultiplayerClient;
+  exports.createMockMultiplayerPair = createMockMultiplayerPair;
+  },
   'asset_tests.js': (exports, require) => {
   /**
    * DRPG — Asset & Icon Bundle Tests
@@ -9958,7 +10484,7 @@ const modules = {
   /**
    * DRPG — GameState Unit Tests
    */
-  const { GameState } = require('game_state.js');
+  const { GameState, FloorState } = require('game_state.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
   const { Player, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -9968,16 +10494,16 @@ const modules = {
   
   function createGoldenState() {
     const gs = new GameState();
-    gs.floor = 3;
-    gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
-    gs.map.tiles = Array.from({ length: MAP_ROWS }, () =>
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
+    map.tiles = Array.from({ length: MAP_ROWS }, () =>
       Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
     );
-    gs.map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
-    gs.map.stairsPosition = { x: 4, y: 4 };
-    gs.map.torches = [{ x: 3, y: 3 }];
+    map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
+    map.stairsPosition = { x: 4, y: 4 };
+    map.torches = [{ x: 3, y: 3 }];
   
     const player = new Player(160, 160);
+    player.floor = 3;
     player.hp = 75;
     player.gold = 250;
     player.kills = 7;
@@ -9985,9 +10511,9 @@ const modules = {
   
     const skel = createEnemy(200, 220, 'skeleton', 3);
     skel.hp = 20;
-    gs.enemies = [skel];
-    gs.corpses = [{ x: 180, y: 190, kind: 'goblin', facingAngle: 2.1 }];
-    gs.loot = [new LootItem(140, 150, 'gold', 42)];
+    const corpses = [{ x: 180, y: 190, kind: 'goblin', facingAngle: 2.1 }];
+    const loot = [new LootItem(140, 150, 'gold', 42)];
+    gs.floorStates.set(3, new FloorState(map, [skel], corpses, loot));
     gs.projectiles = [{ x: 10, y: 10 }];
     return gs;
   }
@@ -9995,19 +10521,15 @@ const modules = {
   function testFloorStateSaveAndRestore() {
     const gs = createGoldenState();
     const player = gs.players.get('p1');
-    gs.saveCurrentFloorState();
   
-    gs.floor = 4;
-    gs.enemies = [];
-    gs.corpses = [];
-    gs.loot = [];
     gs.projectiles = [{ x: 99, y: 99 }];
   
     const restored = gs.restoreFloorState(3, player);
     assert(restored === true, 'restoreFloorState should return true for saved floor');
-    assert(gs.enemies.length === 1 && gs.enemies[0].kind === 'skeleton', 'enemies restored');
-    assert(gs.corpses.length === 1 && gs.corpses[0].kind === 'goblin', 'corpses restored');
-    assert(gs.loot.length === 1 && gs.loot[0].amount === 42, 'loot restored');
+    const fs3 = gs.getFloorState(3);
+    assert(fs3 && fs3.enemies.length === 1 && fs3.enemies[0].kind === 'skeleton', 'enemies stored on floor 3');
+    assert(fs3.corpses.length === 1 && fs3.corpses[0].kind === 'goblin', 'corpses stored on floor 3');
+    assert(fs3.loot.length === 1 && fs3.loot[0].amount === 42, 'loot stored on floor 3');
     assert(gs.projectiles.length === 0, 'projectiles cleared on restore');
     assert(gs.restoreFloorState(99, player) === false, 'missing floor returns false');
   }
@@ -10021,20 +10543,21 @@ const modules = {
     assert(serialized.corpses.length === 1, 'serialized corpses');
   
     const gs2 = new GameState();
-    gs2.floor = serialized.floor;
     gs2.loadSaveState(serialized, 'p1', (ld) => new LootItem(ld.x, ld.y, ld.kind, ld.amount));
     const p2 = gs2.players.get('p1');
     assert(p2 && p2.hp === 75 && p2.gold === 250 && p2.kills === 7, 'player restored');
-    assert(gs2.enemies.length === 1 && gs2.enemies[0].hp === 20, 'enemies restored');
-    assert(gs2.corpses.length === 1 && gs2.corpses[0].facingAngle === 2.1, 'corpses restored');
-    assert(gs2.loot.length === 1 && gs2.loot[0].amount === 42, 'loot restored');
-    assert(gs2.map.rooms.length === 1 && gs2.map.stairsPosition.x === 4, 'map restored');
+    const fs2 = gs2.getFloorState(3);
+    assert(fs2 && fs2.enemies.length === 1 && fs2.enemies[0].hp === 20, 'enemies restored');
+    assert(fs2.corpses.length === 1 && fs2.corpses[0].facingAngle === 2.1, 'corpses restored');
+    assert(fs2.loot.length === 1 && fs2.loot[0].amount === 42, 'loot restored');
+    assert(fs2.map.rooms.length === 1 && fs2.map.stairsPosition.x === 4, 'map restored');
   }
   
   function testFullMapJsonRoundTrip() {
     const gs = createGoldenState();
-    gs.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
-    gs.map.objects = [{ type: 'chest', x: 5, y: 5 }];
+    const fs3 = gs.getFloorState(3);
+    fs3.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
+    fs3.map.objects = [{ type: 'chest', x: 5, y: 5 }];
     const player = gs.players.get('p1');
     const json = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
     const m = json.map;
@@ -10052,13 +10575,14 @@ const modules = {
   
   function testDungeonGoldenJson() {
     const gs = new GameState();
-    gs.floor = 1;
-    gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
-    gs.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
+    const fs1 = gs.getOrCreateFloorState(1);
+    fs1.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
+    fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
     gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
     const player = new Player(0, 0);
+    player.floor = 1;
     gs.players.set('p1', player);
-    buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
+    buildTestDungeon(fs1.map, player, fs1.enemies, fs1.loot);
   
     const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
     window.__actualGolden = actualObject;
@@ -11513,16 +12037,35 @@ const modules = {
   },
   'engine_tests.js': (exports, require) => {
   /**
-   * DRPG — GameEngine Unit Tests
+   * DRPG — FloorEngine Unit Tests
    */
   const { GameState } = require('game_state.js');
   const { PlayerInput } = require('player_input.js');
-  const { GameEngine } = require('engine.js');
+  const { FloorEngine } = require('floor_engine.js');
+  const GameEngine = FloorEngine;
   const { TILE_SIZE } = require('room.js');
   const { Player, createEnemy } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { LootItem } = require('loot_item.js');
   const { assert } = require('test_utilities.js');
+  
+  function createFloorTestState() {
+    const gs = new GameState();
+    const fs = gs.getOrCreateFloorState(0);
+    fs.floor = 0;
+    fs.isGameOver = false;
+    fs.players = gs.players;
+    fs.projectiles = gs.projectiles;
+    fs.lootRng = gs.lootRng;
+    fs.floorStates = gs.floorStates;
+    fs.saveCurrentFloorState = () => {
+      if (fs.map) {
+        gs.floorStates.set(fs.floor, fs);
+      }
+    };
+    fs.restoreFloorState = (f, p) => gs.restoreFloorState(f, p);
+    return fs;
+  }
   
   function createMockMap() {
     return {
@@ -11538,7 +12081,7 @@ const modules = {
   }
   
   function testEngineMovesPlayerWithAbstractInput() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11554,7 +12097,7 @@ const modules = {
   }
   
   function testEngineUpdatesMultiplePlayersUniformly() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const p1 = new Player(100, 100);
     const p2 = new Player(200, 200);
     state.players.set('p1', p1);
@@ -11571,7 +12114,7 @@ const modules = {
   }
   
   function testEngineRegensMpAndTicksCooldown() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.mp = 10;
     player.attackCooldown = 0.5;
@@ -11588,7 +12131,7 @@ const modules = {
   }
   
   function testEngineStairTransitions() {
-    const state = new GameState();
+    const state = createFloorTestState();
     state.floor = 2;
     const player = new Player(100, 100);
     state.players.set('p1', player);
@@ -11614,7 +12157,7 @@ const modules = {
   }
   
   function testEngineUpdatesEnemies() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11630,7 +12173,7 @@ const modules = {
   }
   
   function testEngineEnemyProjectileDamagesPlayer() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     const startHp = player.hp;
     state.players.set('p1', player);
@@ -11668,7 +12211,7 @@ const modules = {
   }
   
   function testEngineSetsIsGameOverOnLethalDamage() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.hp = 10;
     state.players.set('p1', player);
@@ -11695,7 +12238,7 @@ const modules = {
   }
   
   function testEngineCollectsNearbyLoot() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11724,7 +12267,7 @@ const modules = {
   }
   
   function testEngineTriggersMeleeAttackOnSpace() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11742,7 +12285,7 @@ const modules = {
   }
   
   function testEngineTogglesNearbyDoor() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(80, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11771,7 +12314,7 @@ const modules = {
   }
   
   function testEngineEnemyApproachesPlayer() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -11792,7 +12335,7 @@ const modules = {
   }
   
   function testEngineEnemyNavigatesAroundWall() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const map = new DungeonMap(12, 12);
     for (let r = 0; r < 12; r++) {
       for (let c = 0; c < 12; c++) {
@@ -11819,7 +12362,7 @@ const modules = {
   }
   
   function testEngineAscendAndDescendStairs() {
-    const state = new GameState();
+    const state = createFloorTestState();
     state.floor = 0;
     const player = new Player(100, 100);
     state.players.set('p1', player);
@@ -11859,7 +12402,7 @@ const modules = {
   }
   
   function testEngineTeleportToTown() {
-    const state = new GameState();
+    const state = createFloorTestState();
     state.floor = 2;
     const player = new Player(100, 100);
     player.gold = 5;
@@ -11899,7 +12442,7 @@ const modules = {
   }
   
   function testEngineDropInventoryItem() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.inventory = [
       { name: 'Iron Sword', slot: 'weapon' }
@@ -11925,7 +12468,7 @@ const modules = {
   }
   
   function testEngineDestroyInventoryItem() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.inventory = [
       { name: 'Health Potion', kind: 'potion' }
@@ -11951,7 +12494,7 @@ const modules = {
   }
   
   function testEngineConsumeInventoryItem() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
     player.inventory = [
@@ -11990,7 +12533,7 @@ const modules = {
   }
   
   function testEngineUnequipSlot() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
     player.inventory = [];
@@ -12003,7 +12546,7 @@ const modules = {
   }
   
   function testEngineRevealMinimap() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(10 * 48 + 24, 10 * 48 + 24);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -12026,7 +12569,7 @@ const modules = {
   }
   
   function testEngineFindEnemyNear() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const enemy = { x: 100, y: 100, kind: 'goblin' };
     state.enemies.push(enemy);
     const engine = new GameEngine(state, {});
@@ -12036,7 +12579,7 @@ const modules = {
   }
   
   function testEngineCycleActiveSpell() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.knownSpells = ['fireball', 'frost_nova'];
     player.activeSpell = 'fireball';
@@ -12050,7 +12593,7 @@ const modules = {
   }
   
   function testEngineEntityEffects() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.hp = 100;
     player.applyEffect('poison', 1.2, 10);
@@ -12074,7 +12617,7 @@ const modules = {
   }
   
   function testEngineApplyDamageAndKillEnemy() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     state.map = createMockMap();
@@ -12103,7 +12646,7 @@ const modules = {
   }
   
   function testEngineEffectsLethalDamage() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     player.hp = 4;
     player.applyEffect('poison', 2.0, 10);
@@ -12135,7 +12678,7 @@ const modules = {
   }
   
   function testEngineImpFireballAppliesBurning() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -12160,7 +12703,7 @@ const modules = {
   }
   
   function testEngineEnemyCanOpenDoors() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -12186,7 +12729,7 @@ const modules = {
   }
   
   function testEnginePoisonSlimeAppliesPoison() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(100, 100);
     state.players.set('p1', player);
     const map = createMockMap();
@@ -12209,7 +12752,7 @@ const modules = {
   }
   
   function testEngineEnemiesBumpIntoEachOther() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const player = new Player(500, 500);
     state.players.set('p1', player);
     const map = new DungeonMap(20, 20);
@@ -12232,7 +12775,7 @@ const modules = {
   }
   
   function testEngineCleaveBlockedByClosedDoor() {
-    const state = new GameState();
+    const state = createFloorTestState();
     const map = new DungeonMap(10, 10);
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 10; c++) {
@@ -12295,6 +12838,235 @@ const modules = {
     testEngineCleaveBlockedByClosedDoor();
   }
   exports.runEngineTests = runEngineTests;
+  },
+  'game_engine_tests.js': (exports, require) => {
+  /**
+   * DRPG — GameEngine Unit Tests
+   */
+  const { assert } = require('test_utilities.js');
+  const { GameEngine } = require('game_engine.js');
+  const { GameState } = require('game_state.js');
+  const { Player } = require('entities.js');
+  const { DungeonMap, Tile } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
+  
+  function createWalkableMap(cols = 10, rows = 10) {
+    const map = new DungeonMap(cols, rows);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        map.tiles[r][c] = new Tile(1, false);
+      }
+    }
+    return map;
+  }
+  
+  function testGameEngineGuestStairTransitionWithoutPingPong() {
+    const state = new GameState();
+    const townMap = createWalkableMap(10, 10);
+    townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
+    state.getOrCreateFloorState(0).map = townMap;
+  
+    const floor1Map = createWalkableMap(10, 10);
+    floor1Map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
+    floor1Map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
+    state.getOrCreateFloorState(1).map = floor1Map;
+  
+    const host = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
+    host.floor = 1;
+    const guest = new Player(5 * TILE_SIZE, 5 * TILE_SIZE);
+    guest.floor = 0;
+    state.players.set('host', host);
+    state.players.set('guest', guest);
+  
+    let remoteFloorChanges = 0;
+    const engine = new GameEngine(state, {
+      player: host,
+      onRemotePlayerFloorChange: (p) => {
+        if (p === guest) {
+          remoteFloorChanges++;
+        }
+      }
+    });
+  
+    engine.update(0.016, {});
+    assert(host.floor === 1, 'host floor should remain 1 when guest descends');
+    assert(guest.floor === 1, 'guest should descend to floor 1');
+    assert(remoteFloorChanges === 1, 'onRemotePlayerFloorChange should fire once for guest');
+  
+    engine.update(0.016, {});
+    assert(guest.floor === 1, 'guest should not ping-pong back to floor 0 on next frame');
+    assert(remoteFloorChanges === 1, 'onRemotePlayerFloorChange should not fire again during cooldown');
+  }
+  
+  function runGameEngineTests() {
+    testGameEngineGuestStairTransitionWithoutPingPong();
+  }
+  exports.runGameEngineTests = runGameEngineTests;
+  },
+  'multiplayer_tests.js': (exports, require) => {
+  /**
+   * DRPG — Multiplayer Unit Tests
+   */
+  const { assert } = require('test_utilities.js');
+  const { createMockMultiplayerPair } = require('mock_multiplayer_client.js');
+  const { GameEngine } = require('game_engine.js');
+  const { GameState } = require('game_state.js');
+  const { Player } = require('entities.js');
+  const { DungeonMap, Tile } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
+  
+  function createWalkableMap(cols = 10, rows = 10) {
+    const map = new DungeonMap(cols, rows);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        map.tiles[r][c] = new Tile(1, false);
+      }
+    }
+    return map;
+  }
+  
+  function testMockMultiplayerPairMessageDelivery() {
+    const { host, guest } = createMockMultiplayerPair();
+    const hostInbox = [];
+    const guestInbox = [];
+    host.setHandlers({ onMessage: (msg) => hostInbox.push(msg) });
+    guest.setHandlers({ onMessage: (msg) => guestInbox.push(msg) });
+  
+    host.send({ type: 'ping', value: 42 });
+    guest.send({ type: 'pong', value: 99 });
+  
+    assert(guestInbox.length === 1 && guestInbox[0].type === 'ping' && guestInbox[0].value === 42,
+      'guest should receive message sent by host');
+    assert(hostInbox.length === 1 && hostInbox[0].type === 'pong' && hostInbox[0].value === 99,
+      'host should receive message sent by guest');
+  }
+  
+  function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
+    const { host: hostClient, guest: guestClient } = createMockMultiplayerPair();
+    const guestInbox = [];
+    guestClient.setHandlers({ onMessage: (msg) => guestInbox.push(msg) });
+  
+    const state = new GameState();
+    const townMap = createWalkableMap(10, 10);
+    townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
+    state.getOrCreateFloorState(0).map = townMap;
+  
+    const floor1Map = createWalkableMap(10, 10);
+    floor1Map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
+    floor1Map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
+    state.getOrCreateFloorState(1).map = floor1Map;
+  
+    const hostPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
+    hostPlayer.floor = 1;
+    const guestPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE);
+    guestPlayer.floor = 0;
+    state.players.set('host', hostPlayer);
+    state.players.set('guest', guestPlayer);
+  
+    const engine = new GameEngine(state, {
+      player: hostPlayer,
+      onRemotePlayerFloorChange: (remotePlayer) => {
+        hostClient.send({
+          type: 'floor_snapshot',
+          playerId: remotePlayer === guestPlayer ? 'guest' : 'unknown',
+          floor: remotePlayer.floor,
+          x: remotePlayer.x,
+          y: remotePlayer.y
+        });
+      }
+    });
+  
+    engine.update(0.016, {});
+  
+    assert(guestInbox.length === 1, 'guest should receive 1 floor_snapshot message');
+    assert(guestInbox[0].type === 'floor_snapshot', 'message type should be floor_snapshot');
+    assert(guestInbox[0].playerId === 'guest', 'floor_snapshot should target guest');
+    assert(guestInbox[0].floor === 1, 'floor_snapshot should report floor 1');
+  }
+  
+  function testMultiplayerE2EBothPlayersDescendToSameMap() {
+    const { host: hostClient, guest: guestClient } = createMockMultiplayerPair();
+  
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const townMap = createWalkableMap(10, 10);
+    townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
+    hostState.getOrCreateFloorState(0).map = townMap;
+    const player1 = new Player(2 * TILE_SIZE, 2 * TILE_SIZE);
+    player1.floor = 0;
+    hostState.players.set('host', player1);
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    guestClient.setHandlers({
+      onMessage: (msg) => {
+        if (msg.type === 'floor_snapshot' && msg.playerId === 'guest') {
+          guestState.floor = msg.state.floor ?? msg.floor;
+          guestState.loadSaveState(msg.state, 'guest', (x) => x);
+          const guestLocal = guestState.player;
+          if (guestLocal) {
+            guestLocal.floor = msg.floor;
+            guestLocal.x = msg.x;
+            guestLocal.y = msg.y;
+          }
+        }
+      }
+    });
+  
+    // Player 2 connects in town.
+    const player2 = new Player(3 * TILE_SIZE, 3 * TILE_SIZE);
+    player2.floor = 0;
+    hostState.players.set('guest', player2);
+  
+    const hostEngine = new GameEngine(hostState, {
+      player: player1,
+      onRemotePlayerFloorChange: (remotePlayer) => {
+        if (remotePlayer !== player2) {
+          return;
+        }
+        const snapshot = hostState.serializeSaveState(remotePlayer, false);
+        hostClient.send({
+          type: 'floor_snapshot',
+          playerId: 'guest',
+          floor: remotePlayer.floor,
+          x: remotePlayer.x,
+          y: remotePlayer.y,
+          state: snapshot
+        });
+      }
+    });
+  
+    // Player 1 descends to floor 1.
+    player1.floor = 1;
+    hostState.getOrCreateFloorState(1).map = createWalkableMap(10, 10);
+    hostState.getOrCreateFloorState(1).map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
+    hostState.getOrCreateFloorState(1).map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
+    assert(player1.floor === 1, 'player1 should be on floor 1');
+    assert(player2.floor === 0, 'player2 should still be in town (floor 0)');
+  
+    // Player 2 walks onto town's down staircase and descends.
+    player2.x = townMap.stairsPosition.x;
+    player2.y = townMap.stairsPosition.y;
+    hostEngine.update(0.016, {});
+  
+    assert(player2.floor === 1, 'player2 on host should now be on floor 1');
+    assert(guestState.player && guestState.player.floor === 1, 'guest client player should now be on floor 1');
+    const guestFloor1Map = guestState.getFloorState(1)?.map;
+    const hostFloor1Map = hostState.getFloorState(1)?.map;
+    assert(
+      guestFloor1Map && hostFloor1Map &&
+      guestFloor1Map.stairsPosition?.x === hostFloor1Map.stairsPosition?.x &&
+      guestFloor1Map.stairsPosition?.y === hostFloor1Map.stairsPosition?.y,
+      'player1 and player2 should be on the same floor 1 map'
+    );
+  }
+  
+  function runMultiplayerTests() {
+    testMockMultiplayerPairMessageDelivery();
+    testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
+    testMultiplayerE2EBothPlayersDescendToSameMap();
+  }
+  exports.runMultiplayerTests = runMultiplayerTests;
   },
   'pseudo_random_generator_tests.js': (exports, require) => {
   /**
@@ -12388,6 +13160,8 @@ const modules = {
   const { runGameTests } = require('game_tests.js');
   const { runGameStateTests } = require('game_state_tests.js');
   const { runEngineTests } = require('engine_tests.js');
+  const { runGameEngineTests } = require('game_engine_tests.js');
+  const { runMultiplayerTests } = require('multiplayer_tests.js');
   const { runPseudoRandomGeneratorTests } = require('pseudo_random_generator_tests.js');
   const { runLootTests } = require('loot_tests.js');
   const { runAssetTests } = require('asset_tests.js');
@@ -12398,6 +13172,8 @@ const modules = {
     runLootTests();
     runGameStateTests();
     runEngineTests();
+    runGameEngineTests();
+    runMultiplayerTests();
     await runGameTests();
     return 'DRPG_TEST_PASS';
   }

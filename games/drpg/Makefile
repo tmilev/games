@@ -57,9 +57,11 @@ SRCS := \
 	src/test_dungeon.js \
 	../authentication/authentication.js \
 	src/multiplayer.js \
+	src/floor_state.js \
 	src/game_state.js \
 	src/player_input.js \
-	src/engine.js \
+	src/floor_engine.js \
+	src/game_engine.js \
 	src/renderer.js \
 	src/game.js
 
@@ -85,10 +87,13 @@ drpg.bundle.js: $(BUNDLER) $(SRCS)
 TEST_SRCS := \
 	$(wildcard tests/data/reference/*.png) \
 	tests/test_utilities.js \
+	tests/mock_multiplayer_client.js \
 	tests/asset_tests.js \
 	tests/game_tests.js \
 	tests/game_state_tests.js \
 	tests/engine_tests.js \
+	tests/game_engine_tests.js \
+	tests/multiplayer_tests.js \
 	tests/pseudo_random_generator_tests.js \
 	tests/loot_tests.js \
 	tests/run_tests.js

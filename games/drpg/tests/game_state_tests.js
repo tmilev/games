@@ -1,7 +1,7 @@
 /**
  * DRPG — GameState Unit Tests
  */
-import { GameState } from '../src/game_state.js';
+import { GameState, FloorState } from '../src/game_state.js';
 import { DungeonMap, Tile, MAP_COLS, MAP_ROWS } from '../src/map.js';
 import { Player, createEnemy } from '../src/entities.js';
 import { LootItem } from '../src/loot_item.js';
@@ -11,16 +11,16 @@ import { assert, assertJsonEquals } from './test_utilities.js';
 
 function createGoldenState() {
   const gs = new GameState();
-  gs.floor = 3;
-  gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
-  gs.map.tiles = Array.from({ length: MAP_ROWS }, () =>
+  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
+  map.tiles = Array.from({ length: MAP_ROWS }, () =>
     Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
   );
-  gs.map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
-  gs.map.stairsPosition = { x: 4, y: 4 };
-  gs.map.torches = [{ x: 3, y: 3 }];
+  map.rooms = [{ x: 2, y: 2, w: 6, h: 6, cx: 5, cy: 5 }];
+  map.stairsPosition = { x: 4, y: 4 };
+  map.torches = [{ x: 3, y: 3 }];
 
   const player = new Player(160, 160);
+  player.floor = 3;
   player.hp = 75;
   player.gold = 250;
   player.kills = 7;
@@ -28,9 +28,9 @@ function createGoldenState() {
 
   const skel = createEnemy(200, 220, 'skeleton', 3);
   skel.hp = 20;
-  gs.enemies = [skel];
-  gs.corpses = [{ x: 180, y: 190, kind: 'goblin', facingAngle: 2.1 }];
-  gs.loot = [new LootItem(140, 150, 'gold', 42)];
+  const corpses = [{ x: 180, y: 190, kind: 'goblin', facingAngle: 2.1 }];
+  const loot = [new LootItem(140, 150, 'gold', 42)];
+  gs.floorStates.set(3, new FloorState(map, [skel], corpses, loot));
   gs.projectiles = [{ x: 10, y: 10 }];
   return gs;
 }
@@ -38,19 +38,15 @@ function createGoldenState() {
 function testFloorStateSaveAndRestore() {
   const gs = createGoldenState();
   const player = gs.players.get('p1');
-  gs.saveCurrentFloorState();
 
-  gs.floor = 4;
-  gs.enemies = [];
-  gs.corpses = [];
-  gs.loot = [];
   gs.projectiles = [{ x: 99, y: 99 }];
 
   const restored = gs.restoreFloorState(3, player);
   assert(restored === true, 'restoreFloorState should return true for saved floor');
-  assert(gs.enemies.length === 1 && gs.enemies[0].kind === 'skeleton', 'enemies restored');
-  assert(gs.corpses.length === 1 && gs.corpses[0].kind === 'goblin', 'corpses restored');
-  assert(gs.loot.length === 1 && gs.loot[0].amount === 42, 'loot restored');
+  const fs3 = gs.getFloorState(3);
+  assert(fs3 && fs3.enemies.length === 1 && fs3.enemies[0].kind === 'skeleton', 'enemies stored on floor 3');
+  assert(fs3.corpses.length === 1 && fs3.corpses[0].kind === 'goblin', 'corpses stored on floor 3');
+  assert(fs3.loot.length === 1 && fs3.loot[0].amount === 42, 'loot stored on floor 3');
   assert(gs.projectiles.length === 0, 'projectiles cleared on restore');
   assert(gs.restoreFloorState(99, player) === false, 'missing floor returns false');
 }
@@ -64,20 +60,21 @@ function testSerializeAndLoadGoldenState() {
   assert(serialized.corpses.length === 1, 'serialized corpses');
 
   const gs2 = new GameState();
-  gs2.floor = serialized.floor;
   gs2.loadSaveState(serialized, 'p1', (ld) => new LootItem(ld.x, ld.y, ld.kind, ld.amount));
   const p2 = gs2.players.get('p1');
   assert(p2 && p2.hp === 75 && p2.gold === 250 && p2.kills === 7, 'player restored');
-  assert(gs2.enemies.length === 1 && gs2.enemies[0].hp === 20, 'enemies restored');
-  assert(gs2.corpses.length === 1 && gs2.corpses[0].facingAngle === 2.1, 'corpses restored');
-  assert(gs2.loot.length === 1 && gs2.loot[0].amount === 42, 'loot restored');
-  assert(gs2.map.rooms.length === 1 && gs2.map.stairsPosition.x === 4, 'map restored');
+  const fs2 = gs2.getFloorState(3);
+  assert(fs2 && fs2.enemies.length === 1 && fs2.enemies[0].hp === 20, 'enemies restored');
+  assert(fs2.corpses.length === 1 && fs2.corpses[0].facingAngle === 2.1, 'corpses restored');
+  assert(fs2.loot.length === 1 && fs2.loot[0].amount === 42, 'loot restored');
+  assert(fs2.map.rooms.length === 1 && fs2.map.stairsPosition.x === 4, 'map restored');
 }
 
 function testFullMapJsonRoundTrip() {
   const gs = createGoldenState();
-  gs.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
-  gs.map.objects = [{ type: 'chest', x: 5, y: 5 }];
+  const fs3 = gs.getFloorState(3);
+  fs3.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
+  fs3.map.objects = [{ type: 'chest', x: 5, y: 5 }];
   const player = gs.players.get('p1');
   const json = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
   const m = json.map;
@@ -95,13 +92,14 @@ function testFullMapJsonRoundTrip() {
 
 function testDungeonGoldenJson() {
   const gs = new GameState();
-  gs.floor = 1;
-  gs.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
-  gs.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
+  const fs1 = gs.getOrCreateFloorState(1);
+  fs1.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
+  fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
   gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
   const player = new Player(0, 0);
+  player.floor = 1;
   gs.players.set('p1', player);
-  buildTestDungeon(gs.map, player, gs.enemies, gs.loot);
+  buildTestDungeon(fs1.map, player, fs1.enemies, fs1.loot);
 
   const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(player, false)));
   window.__actualGolden = actualObject;

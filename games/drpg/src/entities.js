@@ -175,7 +175,7 @@ export class Player extends Entity {
   constructor(x, y) {
     super(x, y, 16, 0);
     this.isPlayer = true;
-    this.floor = 1;
+    this.floor = 0;
     this.knownSpells = [];
     this.activeSpell = null;
     this.inventory = [];

@@ -1,5 +1,5 @@
 /**
- * DRPG — GameEngine (headless simulation & update loop operating on GameState)
+ * DRPG — FloorEngine (headless simulation & update loop operating on a floor's state)
  */
 import { PlayerInput } from './player_input.js';
 import { TILE_SIZE } from './room.js';
@@ -36,7 +36,7 @@ const STUCK_EPSILON = 0.5;
 
 export const SWORD_REACH = 42;
 
-export class GameEngine {
+export class FloorEngine {
   /**
    * @param {import('./game_state.js').GameState} state
    * @param {EngineContext} [context]
@@ -113,7 +113,8 @@ export class GameEngine {
     this.maybeUpdateHeadsUpDisplay();
   }
 
-  updateOneFloor(dt, inputsByPlayerId, player, context) {
+  updateOneFloor(dt, inputsByPlayerId, player, context, floor) {
+    this.updatePlayers(dt, inputsByPlayerId, context, floor);
     if (this.state.map) {
       this.state.map.clearEntityCollectionTileAdjacencies(this.state.players.values());
       this.state.map.clearEntityCollectionTileAdjacencies(this.state.enemies);
@@ -127,8 +128,7 @@ export class GameEngine {
   }
 
   updateFloors(dt, inputsByPlayerId, player, context) {
-    this.updatePlayers(dt, inputsByPlayerId, context);
-    this.updateOneFloor(dt, inputsByPlayerId, player, context);
+    this.updateOneFloor(dt, inputsByPlayerId, player, context, this.state.floor);
 
     const visitedFloors = new Set([this.state.floor]);
     for (const p of this.state.players.values()) {
@@ -149,7 +149,7 @@ export class GameEngine {
       this.state.enemies = floorState.enemies;
       this.state.corpses = floorState.corpses;
       this.state.loot = floorState.loot;
-      this.updateOneFloor(dt, inputsByPlayerId, p, context);
+      this.updateOneFloor(dt, inputsByPlayerId, p, context, f);
       this.state.map = savedMap;
       this.state.enemies = savedEnemies;
       this.state.corpses = savedCorpses;
@@ -162,8 +162,12 @@ export class GameEngine {
    * @param {Record<string, PlayerInput>} inputsByPlayerId
    * @param {Object} context
    */
-  updatePlayers(dt, inputsByPlayerId, context) {
+  updatePlayers(dt, inputsByPlayerId, context, floor = this.state.floor) {
     for (const [playerId, player] of this.state.players) {
+      const pf = player.floor !== undefined ? player.floor : this.state.floor;
+      if (pf !== floor) {
+        continue;
+      }
       const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
       this.updatePlayer(dt, player, input, context);
     }
@@ -1073,8 +1077,36 @@ export class GameEngine {
     if (this.state.isGameOver || this.state.floor <= 0 || !player) {
       return;
     }
+    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
+      return;
+    }
+    const isLocalPlayer = !this.context.player || player === this.context.player;
+    if (!isLocalPlayer) {
+      const currentFloor = player.floor !== undefined ? player.floor : this.state.floor;
+      const targetFloor = Math.max(0, currentFloor - 1);
+      const targetMap = targetFloor === this.state.floor
+        ? this.state.map
+        : this.state.floorStates.get(targetFloor)?.map;
+      player.floor = targetFloor;
+      player.stairCooldown = 1.0;
+      if (targetMap) {
+        if (targetMap.stairsPosition) {
+          player.x = targetMap.stairsPosition.x;
+          player.y = targetMap.stairsPosition.y;
+        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+          player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
+          player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
+        }
+      }
+      if (this.context.onRemotePlayerFloorChange) {
+        this.context.onRemotePlayerFloorChange(player);
+      }
+      return;
+    }
+    const savedFloor = this.state.floor;
     this.state.saveCurrentFloorState();
     this.state.floor--;
+    player.stairCooldown = 1.0;
     this.buildFloor(player);
     if (this.state.map && this.state.map.stairsPosition) {
       const targetX = this.state.map.stairsPosition.x;
@@ -1090,7 +1122,16 @@ export class GameEngine {
     this.maybeSetCamera(player.x, player.y);
     this.maybeUpdateHeadsUpDisplay();
     player.floor = this.state.floor;
+    if (!isLocalPlayer) {
+      this.state.saveCurrentFloorState();
+      this.state.restoreFloorState(savedFloor, this.context.player);
+    }
     this.maybeSaveGame();
+    if (!isLocalPlayer) {
+      this.state.saveCurrentFloorState();
+      this.state.restoreFloorState(savedFloor, this.context.player);
+      return;
+    }
     if (this.context.onFloorChanged) {
       this.context.onFloorChanged();
     }
@@ -1103,8 +1144,37 @@ export class GameEngine {
     if (this.state.isGameOver || !player) {
       return;
     }
+    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
+      return;
+    }
+    const isLocalPlayer = !this.context.player || player === this.context.player;
+    if (!isLocalPlayer) {
+      const currentFloor = player.floor !== undefined ? player.floor : this.state.floor;
+      const targetFloor = Math.min(5, currentFloor + 1);
+      const targetMap = targetFloor === this.state.floor
+        ? this.state.map
+        : this.state.floorStates.get(targetFloor)?.map;
+      player.floor = targetFloor;
+      player.stairCooldown = 1.0;
+      if (targetMap) {
+        if (targetMap.upStairsPosition) {
+          player.x = targetMap.upStairsPosition.x;
+          player.y = targetMap.upStairsPosition.y;
+        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+          player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
+          player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
+        }
+      }
+      if (this.context.onRemotePlayerFloorChange) {
+        this.context.onRemotePlayerFloorChange(player);
+      }
+      return;
+    }
+    const savedFloor = this.state.floor;
     this.state.saveCurrentFloorState();
     this.state.floor++;
+    player.floor = this.state.floor;
+    player.stairCooldown = 1.0;
     this.buildFloor(player);
     const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
       Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
@@ -1370,6 +1440,7 @@ export class GameEngine {
     player.gold -= townTeleportCost;
     const returnFloor = this.state.floor;
     this.state.floor = 0;
+    player.floor = 0;
     this.buildFloor(player);
     const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
       Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
@@ -1424,6 +1495,10 @@ export class GameEngine {
    * @param {import('./entities.js').Player} player
    */
   buildFloor(player) {
+    if (this.onBuildFloor && this.state.getOrCreateFloorState) {
+      this.onBuildFloor(player);
+      return;
+    }
     const maxFloor = 5;
     if (this.state.floor > maxFloor) {
       this.state.floor = maxFloor;

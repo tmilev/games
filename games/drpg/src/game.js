@@ -18,7 +18,7 @@ import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
 import { GameState } from './game_state.js';
 import { PlayerInput } from './player_input.js';
-import { GameEngine, SWORD_REACH } from './engine.js';
+import { GameEngine, SWORD_REACH } from './game_engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
@@ -132,20 +132,36 @@ class DRPGGame {
     this.user = new User();
   }
 
-  get floor() { return this.state.floor; }
-  set floor(v) { this.state.floor = v; }
+  get floor() { return this.player && this.player.floor !== undefined ? this.player.floor : 0; }
+  set floor(v) {
+    if (this.player) {
+      this.player.floor = v;
+    }
+  }
   get isGameOver() { return this.state.isGameOver; }
   set isGameOver(v) { this.state.isGameOver = v; }
-  get map() { return this.state.map; }
-  set map(v) { this.state.map = v; }
+  get map() {
+    const fs = this.state.getFloorState(this.floor);
+    return fs ? fs.map : null;
+  }
+  set map(v) { this.state.getOrCreateFloorState(this.floor).map = v; }
   get players() { return this.state.players; }
   set players(v) { this.state.players = v; }
-  get enemies() { return this.state.enemies; }
-  set enemies(v) { this.state.enemies = v; }
-  get corpses() { return this.state.corpses; }
-  set corpses(v) { this.state.corpses = v; }
-  get loot() { return this.state.loot; }
-  set loot(v) { this.state.loot = v; }
+  get enemies() {
+    const fs = this.state.getFloorState(this.floor);
+    return fs ? fs.enemies : [];
+  }
+  set enemies(v) { this.state.getOrCreateFloorState(this.floor).enemies = v; }
+  get corpses() {
+    const fs = this.state.getFloorState(this.floor);
+    return fs ? fs.corpses : [];
+  }
+  set corpses(v) { this.state.getOrCreateFloorState(this.floor).corpses = v; }
+  get loot() {
+    const fs = this.state.getFloorState(this.floor);
+    return fs ? fs.loot : [];
+  }
+  set loot(v) { this.state.getOrCreateFloorState(this.floor).loot = v; }
   get projectiles() { return this.state.projectiles; }
   set projectiles(v) { this.state.projectiles = v; }
   get lootRng() { return this.state.lootRng; }
@@ -308,11 +324,73 @@ class DRPGGame {
         const hostPlayer = this.player;
         const spawnX = hostPlayer ? hostPlayer.x : 0;
         const spawnY = hostPlayer ? hostPlayer.y : 0;
-        this.players.set(guestId, new Player(spawnX, spawnY));
+        const guest = new Player(spawnX, spawnY);
+        guest.floor = this.state.floor;
+        this.players.set(guestId, guest);
         multiplayer.guestCount = Math.max(0, this.players.size - 1);
         multiplayer.updateUiState();
       }
       this.broadcastWorldSnapshot();
+      return;
+    }
+
+    if (msg.type === 'player_input' && multiplayer.role === 'host' && msg.id && msg.input) {
+      this.remoteInputs = this.remoteInputs || {};
+      this.remoteInputs[msg.id] = new PlayerInput(msg.input);
+      return;
+    }
+
+    if (msg.type === 'players_state' && multiplayer.role === 'guest' && Array.isArray(msg.players)) {
+      for (const entry of msg.players) {
+        const p = this.players.get(entry.id);
+        if (p) {
+          p.x = entry.x;
+          p.y = entry.y;
+          p.facing = entry.facing;
+          p.isMoving = entry.isMoving;
+          p.hp = entry.hp;
+          p.maxHp = entry.maxHp;
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'floor_change_request' && multiplayer.role === 'host') {
+      const guestPlayer = this.players.get(msg.playerId);
+      if (guestPlayer) {
+        if (msg.direction === 'up') {
+          this.engine.ascendStairs(guestPlayer);
+        } else {
+          this.engine.descendStairs(guestPlayer);
+        }
+        const savedFloor = this.state.floor;
+        this.state.saveCurrentFloorState();
+        this.state.restoreFloorState(guestPlayer.floor, guestPlayer);
+        const floorState = this.serializeSaveState();
+        this.state.restoreFloorState(savedFloor, this.player);
+        multiplayer.send({
+          type: 'floor_snapshot',
+          playerId: msg.playerId,
+          floor: guestPlayer.floor,
+          x: guestPlayer.x,
+          y: guestPlayer.y,
+          state: floorState
+        });
+      }
+      return;
+    }
+
+    if (msg.type === 'floor_snapshot' && multiplayer.role === 'guest' && msg.playerId === this.localPlayerId) {
+      if (msg.state) {
+        this.applyLoadedState(msg.state);
+      }
+      if (this.player) {
+        this.player.floor = msg.floor;
+        this.player.x = msg.x;
+        this.player.y = msg.y;
+        this.player.moveTarget = null;
+      }
+      this.updateHeadsUpDisplay();
       return;
     }
 
@@ -331,7 +409,9 @@ class DRPGGame {
         }
       }
       if (!this.players.has(this.localPlayerId)) {
-        this.players.set(this.localPlayerId, new Player(0, 0));
+        const localPlayer = new Player(0, 0);
+        localPlayer.floor = this.state.floor;
+        this.players.set(this.localPlayerId, localPlayer);
       }
       this.startMainLoop();
     }
@@ -589,6 +669,47 @@ class DRPGGame {
     });
   }
 
+  onRequestFloorChange(direction) {
+    if (multiplayer.role !== 'guest') {
+      return false;
+    }
+    multiplayer.send({
+      type: 'floor_change_request',
+      playerId: this.localPlayerId,
+      direction
+    });
+    return true;
+  }
+
+  onRemotePlayerFloorChange(remotePlayer) {
+    if (multiplayer.role !== 'host' || !remotePlayer) {
+      return;
+    }
+    let targetPlayerId = null;
+    for (const [id, p] of this.players.entries()) {
+      if (p === remotePlayer) {
+        targetPlayerId = id;
+        break;
+      }
+    }
+    if (!targetPlayerId) {
+      return;
+    }
+    const savedFloor = this.state.floor;
+    this.state.saveCurrentFloorState();
+    this.state.restoreFloorState(remotePlayer.floor, remotePlayer);
+    const floorState = this.serializeSaveState();
+    this.state.restoreFloorState(savedFloor, this.player);
+    multiplayer.send({
+      type: 'floor_snapshot',
+      playerId: targetPlayerId,
+      floor: remotePlayer.floor,
+      x: remotePlayer.x,
+      y: remotePlayer.y,
+      state: floorState
+    });
+  }
+
   onFloorChanged() {
     this.broadcastWorldSnapshot();
   }
@@ -674,7 +795,9 @@ class DRPGGame {
     document.getElementById('gameOverOverlay').classList.add('hidden');
     this.players.clear();
     this.floorStates.clear();
-    this.players.set(this.localPlayerId, new Player(0, 0));
+    const localPlayer = new Player(0, 0);
+    localPlayer.floor = this.state.floor;
+    this.players.set(this.localPlayerId, localPlayer);
     this.buildFloor();
     this.updateHeadsUpDisplay();
   }
@@ -885,7 +1008,20 @@ class DRPGGame {
   }
 
   update(dt) {
-    this.engine.update(dt, { [this.localPlayerId]: this.buildEngineInput() });
+    if (multiplayer.role !== 'guest') {
+      const inputs = Object.assign({ [this.localPlayerId]: this.buildEngineInput() }, this.remoteInputs || {});
+      this.engine.update(dt, inputs);
+      if (multiplayer.role === 'host') {
+        const playersList = [];
+        for (const [id, p] of this.players.entries()) {
+          playersList.push({ id, x: p.x, y: p.y, facing: p.facing, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+        }
+        multiplayer.send({ type: 'players_state', players: playersList });
+      }
+    } else if (this.player) {
+      multiplayer.send({ type: 'player_input', id: this.localPlayerId, input: this.buildEngineInput() });
+      this.setCamera(this.player.x, this.player.y);
+    }
     if (this.isGameOver) {
       this.onGameOver(this.player);
     }
