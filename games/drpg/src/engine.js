@@ -34,6 +34,8 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [saveGame]
  */
 
+export const SWORD_REACH = 42;
+
 export class GameEngine {
   /**
    * @param {import('./game_state.js').GameState} state
@@ -694,1371 +696,1370 @@ export class GameEngine {
    * @param {number} angle
    */
   cleaveOneEnemy(player, enemy, enemyIndex, angle) {
-      const swordReach = 42;
-      const pointBlankReach = 32;
-      const dmg = 22;
-      const dx = enemy.x - player.x;
-      const dy = enemy.y - player.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance > swordReach) {
-        return;
-      }
-      const enemyAngle = Math.atan2(dy, dx);
-      const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-      if (distance > pointBlankReach && Math.abs(angleDiff) > Math.PI / 2) {
-        return;
-      }
-      if (
-        this.state.map &&
-        this.state.map.hasClearLine &&
-        !this.state.map.hasClearLine(player.x, player.y, enemy.x, enemy.y)
-      ) {
-        return;
-      }
-      const hit = computeDamage(player, dmg, enemy);
-      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
+    const pointBlankReach = 32;
+    const dmg = 22;
+    const dx = enemy.x - player.x;
+    const dy = enemy.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > SWORD_REACH) {
+      return;
     }
-
-    performCleave(player, targetX = null, targetY = null) {
-      if (this.state.isGameOver || !player || player.attackCooldown > 0) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      const angle = (targetX !== null && targetY !== null)
-        ? Math.atan2(targetY - player.y, targetX - player.x)
-        : player.moveAngle;
-      player.moveAngle = angle;
-      player.facing = Math.cos(angle) >= 0 ? 1 : -1;
-      player.slashAngle = angle;
-      player.slashTimer = 0.18;
-      player.attackCooldown = 0.35;
-
-      const dmg = 22;
-      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
-        this.cleaveOneEnemy(player, this.state.enemies[i], i, angle, dmg);
-        this.cleaveOneEnemy(player, this.state.enemies[i], i, angle);
-      }
+    const enemyAngle = Math.atan2(dy, dx);
+    const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
+    if (distance > pointBlankReach && Math.abs(angleDiff) > Math.PI / 2) {
+      return;
     }
-
-    /**
-     * @param {Object} enemy
-     * @param {number} index
-     * @param {number} amount
-     */
-    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
-      enemy.hp -= amount;
-      enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+    if (
+      this.state.map &&
+      this.state.map.hasClearLine &&
+      !this.state.map.hasClearLine(player.x, player.y, enemy.x, enemy.y)
+    ) {
+      return;
     }
+    const hit = computeDamage(player, dmg, enemy);
+    this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
+  }
 
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.state.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.state.enemies.splice(index, 1);
-        const player = this.context.player || this.state.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.state.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
+  performCleave(player, targetX = null, targetY = null) {
+    if (this.state.isGameOver || !player || player.attackCooldown > 0) {
+      return;
     }
+    player.moveTarget = null;
+    player.isMoving = false;
+    const angle = (targetX !== null && targetY !== null)
+      ? Math.atan2(targetY - player.y, targetX - player.x)
+      : player.moveAngle;
+    player.moveAngle = angle;
+    player.facing = Math.cos(angle) >= 0 ? 1 : -1;
+    player.slashAngle = angle;
+    player.slashTimer = 0.18;
+    player.attackCooldown = 0.35;
 
-    damageEnemyAndKillIfDead(enemy, index, amount) {
-      this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
+    const dmg = 22;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      this.cleaveOneEnemy(player, this.state.enemies[i], i, angle, dmg);
+      this.cleaveOneEnemy(player, this.state.enemies[i], i, angle);
     }
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} r
-     * @param {number} c
-     */
-    holdsReachableDoor(player, r, c) {
-      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
-      const obj = tile ? tile.object : null;
-      const hasDoor = Boolean(obj && obj.kind === 'door');
-      if (!hasDoor) {
-        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      const isBlockedByPlayer = r === pr && c === pc;
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-      const dx = tx - player.x;
-      const dy = ty - player.y;
-      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-      return {
-        holdsDoor: true,
-        isBlockedByPlayer: isBlockedByPlayer,
-        inReach: inReach,
-        door: obj
-      };
-    }
+  /**
+   * @param {Object} enemy
+   * @param {number} index
+   * @param {number} amount
+   */
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
+    enemy.hp -= amount;
+    enemy.hitFlash = 0.14;
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    closeNearbyDoors(player) {
-      if (!player || !this.state.map) {
-        return;
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      let toggled = false;
-      let blockedByPlayer = false;
-      for (let dr = -1; dr <= 1 && !toggled; dr++) {
-        for (let dc = -1; dc <= 1 && !toggled; dc++) {
-          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
-          if (!info.holdsDoor) {
-            continue;
-          }
-          if (info.isBlockedByPlayer) {
-            blockedByPlayer = true;
-            continue;
-          }
-          if (info.inReach) {
-            info.door.isOpen = !info.door.isOpen;
-            info.door.solid = !info.door.isOpen;
-            info.door.blocksLight = !info.door.isOpen;
-            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
-            toggled = true;
-          }
+  killEnemyIfDead(enemy, index) {
+    if (enemy.hp <= 0) {
+      this.state.corpses.push({
+        x: enemy.x,
+        y: enemy.y,
+        kind: enemy.kind,
+        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+      });
+      this.state.enemies.splice(index, 1);
+      const player = this.context.player || this.state.player;
+      if (player) {
+        player.kills++;
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      if (!toggled && blockedByPlayer) {
-        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
-      }
-    }
-
-    /**
-     * @param {number} x
-     * @param {number} y
-     */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castActiveSpell(player, targetX, targetY) {
-      if (!player || !player.activeSpell) {
-        return;
-      }
-      if (player.activeSpell === 'fireball') {
-        this.castFireball(player, targetX, targetY);
-      } else if (player.activeSpell === 'frostnova') {
-        this.castFrostNova(player);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castFireball(player, targetX, targetY) {
-      if (this.state.isGameOver || !player || player.mp < 15) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 15;
-      const angle = Math.atan2(targetY - player.y, targetX - player.x);
-      const speed = 420;
-      const dmg = 34 + (player.level - 1) * 8;
-      this.state.projectiles.push(new Projectile(
-        player.x,
-        player.y,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        dmg,
-        '#f97316'
-      ));
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    castFrostNova(player) {
-      if (this.state.isGameOver || !player || player.mp < 25) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 25;
-      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = 26;
-      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
-        const enemy = this.state.enemies[i];
-        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
-          enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
-        }
+      const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+      for (let i = 0; i < drops.length; i++) {
+        this.state.loot.push(drops[i]);
       }
       this.maybeUpdateHeadsUpDisplay();
     }
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    drinkPotion(player) {
-      if (
-        this.state.isGameOver ||
-        !player ||
-        player.potions <= 0 ||
-        player.hp >= player.maxHp
-      ) {
-        return;
-      }
-      player.potions--;
-      const heal = 45;
-      player.hp = Math.min(player.maxHp, player.hp + heal);
-      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} r
+   * @param {number} c
+   */
+  holdsReachableDoor(player, r, c) {
+    const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+    const obj = tile ? tile.object : null;
+    const hasDoor = Boolean(obj && obj.kind === 'door');
+    if (!hasDoor) {
+      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
     }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    const isBlockedByPlayer = r === pr && c === pc;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+    const dx = tx - player.x;
+    const dy = ty - player.y;
+    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+    return {
+      holdsDoor: true,
+      isBlockedByPlayer: isBlockedByPlayer,
+      inReach: inReach,
+      door: obj
+    };
+  }
 
-    /**
-     * @param {number} dt
-     * @param {import('./entities.js').Player} player
-     * @param {PlayerInput} input
-     */
-    updatePlayerMovement(dt, player, input) {
-      player.isMoving = false;
-      if (input.attackMelee || input.castSpell || player.slashTimer > 0) {
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  closeNearbyDoors(player) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    let toggled = false;
+    let blockedByPlayer = false;
+    for (let dr = -1; dr <= 1 && !toggled; dr++) {
+      for (let dc = -1; dc <= 1 && !toggled; dc++) {
+        const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+        if (!info.holdsDoor) {
+          continue;
+        }
+        if (info.isBlockedByPlayer) {
+          blockedByPlayer = true;
+          continue;
+        }
+        if (info.inReach) {
+          info.door.isOpen = !info.door.isOpen;
+          info.door.solid = !info.door.isOpen;
+          info.door.blocksLight = !info.door.isOpen;
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
+          toggled = true;
+        }
+      }
+    }
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {number} dt
+   * @param {import('./entities.js').Player} player
+   * @param {PlayerInput} input
+   */
+  updatePlayerMovement(dt, player, input) {
+    player.isMoving = false;
+    if (input.attackMelee || input.castSpell || player.slashTimer > 0) {
+      player.moveTarget = null;
+      return;
+    }
+    if (input.moveX !== 0 || input.moveY !== 0) {
+      this.movePlayerByDirection(dt, player, input.moveX, input.moveY);
+      return;
+    }
+    if (player.moveTarget) {
+      this.movePlayerTowardTarget(dt, player, input);
+    }
+  }
+
+  /**
+   * @param {number} dt
+   * @param {import('./entities.js').Player} player
+   * @param {number} moveX
+   * @param {number} moveY
+   */
+  movePlayerByDirection(dt, player, moveX, moveY) {
+    player.moveTarget = null;
+    player.isMoving = true;
+    player.moveAngle = Math.atan2(moveY, moveX);
+    const len = Math.hypot(moveX, moveY);
+    player.moveWithCollision((moveX / len) * player.speed * dt, (moveY / len) * player.speed * dt, this.state.map);
+    if (moveX !== 0) {
+      player.facing = moveX > 0 ? 1 : -1;
+    }
+  }
+
+  /**
+   * @param {number} dt
+   * @param {import('./entities.js').Player} player
+   * @param {PlayerInput} input
+   */
+  movePlayerTowardTarget(dt, player, input) {
+    const dx = player.moveTarget.x - player.x;
+    const dy = player.moveTarget.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 6) {
+      player.moveTarget = null;
+      return;
+    }
+    const prevX = player.x;
+    const prevY = player.y;
+    player.isMoving = true;
+    player.moveAngle = Math.atan2(dy, dx);
+    player.moveWithCollision((dx / distance) * player.speed * dt, (dy / distance) * player.speed * dt, this.state.map);
+    player.facing = dx >= 0 ? 1 : -1;
+
+    const moved = Math.hypot(player.x - prevX, player.y - prevY);
+    if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+      this.stuckFrames++;
+      if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
         player.moveTarget = null;
-        return;
-      }
-      if (input.moveX !== 0 || input.moveY !== 0) {
-        this.movePlayerByDirection(dt, player, input.moveX, input.moveY);
-        return;
-      }
-      if (player.moveTarget) {
-        this.movePlayerTowardTarget(dt, player, input);
-      }
-    }
-
-    /**
-     * @param {number} dt
-     * @param {import('./entities.js').Player} player
-     * @param {number} moveX
-     * @param {number} moveY
-     */
-    movePlayerByDirection(dt, player, moveX, moveY) {
-      player.moveTarget = null;
-      player.isMoving = true;
-      player.moveAngle = Math.atan2(moveY, moveX);
-      const len = Math.hypot(moveX, moveY);
-      player.moveWithCollision((moveX / len) * player.speed * dt, (moveY / len) * player.speed * dt, this.state.map);
-      if (moveX !== 0) {
-        player.facing = moveX > 0 ? 1 : -1;
-      }
-    }
-
-    /**
-     * @param {number} dt
-     * @param {import('./entities.js').Player} player
-     * @param {PlayerInput} input
-     */
-    movePlayerTowardTarget(dt, player, input) {
-      const dx = player.moveTarget.x - player.x;
-      const dy = player.moveTarget.y - player.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance < 6) {
-        player.moveTarget = null;
-        return;
-      }
-      const prevX = player.x;
-      const prevY = player.y;
-      player.isMoving = true;
-      player.moveAngle = Math.atan2(dy, dx);
-      player.moveWithCollision((dx / distance) * player.speed * dt, (dy / distance) * player.speed * dt, this.state.map);
-      player.facing = dx >= 0 ? 1 : -1;
-
-      const moved = Math.hypot(player.x - prevX, player.y - prevY);
-      if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
-        this.stuckFrames++;
-        if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
-          player.moveTarget = null;
-          player.isMoving = false;
-          this.stuckFrames = 0;
-        }
-      } else {
+        player.isMoving = false;
         this.stuckFrames = 0;
       }
+    } else {
+      this.stuckFrames = 0;
     }
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {Object} context
-     */
-    checkStairTransitions(player, context) {
-      if (!player || !this.state.map) {
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {Object} context
+   */
+  checkStairTransitions(player, context) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    if (this.state.map.upStairsPosition && this.state.floor > 0) {
+      const dist = Math.hypot(player.x - this.state.map.upStairsPosition.x, player.y - this.state.map.upStairsPosition.y);
+      if (dist < 20) {
+        this.ascendStairs(player);
         return;
       }
-      if (this.state.map.upStairsPosition && this.state.floor > 0) {
-        const dist = Math.hypot(player.x - this.state.map.upStairsPosition.x, player.y - this.state.map.upStairsPosition.y);
-        if (dist < 20) {
-          this.ascendStairs(player);
-          return;
-        }
-      }
-      if (this.state.map.stairsPosition) {
-        const dist = Math.hypot(player.x - this.state.map.stairsPosition.x, player.y - this.state.map.stairsPosition.y);
-        if (dist < 20) {
-          this.descendStairs(player);
-        }
+    }
+    if (this.state.map.stairsPosition) {
+      const dist = Math.hypot(player.x - this.state.map.stairsPosition.x, player.y - this.state.map.stairsPosition.y);
+      if (dist < 20) {
+        this.descendStairs(player);
       }
     }
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    ascendStairs(player) {
-      if (this.state.isGameOver || this.state.floor <= 0 || !player) {
-        return;
-      }
-      this.state.saveCurrentFloorState();
-      this.state.floor--;
-      this.buildFloor(player);
-      if (this.state.map && this.state.map.stairsPosition) {
-        const targetX = this.state.map.stairsPosition.x;
-        const targetY = this.state.map.stairsPosition.y - TILE_SIZE;
-        if (!this.state.map.isSolidAtPixel(targetX, targetY)) {
-          player.x = targetX;
-          player.y = targetY;
-        } else {
-          player.x = this.state.map.stairsPosition.x;
-          player.y = this.state.map.stairsPosition.y;
-        }
-      }
-      this.maybeSetCamera(player.x, player.y);
-      this.maybeUpdateHeadsUpDisplay();
-      this.maybeSaveGame();
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  ascendStairs(player) {
+    if (this.state.isGameOver || this.state.floor <= 0 || !player) {
+      return;
     }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    descendStairs(player) {
-      if (this.state.isGameOver || !player) {
-        return;
-      }
-      this.state.saveCurrentFloorState();
-      this.state.floor++;
-      this.buildFloor(player);
-      const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
-        Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
-      ];
-      this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
-      this.maybeSetCamera(player.x, player.y);
-      this.maybeUpdateHeadsUpDisplay();
-      this.maybeSaveGame(true);
-    }
-
-    maybeSaveGame(silent = false) {
-      if (this.context.saveGame) {
-        this.context.saveGame(silent);
+    this.state.saveCurrentFloorState();
+    this.state.floor--;
+    this.buildFloor(player);
+    if (this.state.map && this.state.map.stairsPosition) {
+      const targetX = this.state.map.stairsPosition.x;
+      const targetY = this.state.map.stairsPosition.y - TILE_SIZE;
+      if (!this.state.map.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = this.state.map.stairsPosition.x;
+        player.y = this.state.map.stairsPosition.y;
       }
     }
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame();
+  }
 
-    maybeRenderInventory() {
-      if (this.context.renderInventory) {
-        this.context.renderInventory();
-      }
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  descendStairs(player) {
+    if (this.state.isGameOver || !player) {
+      return;
     }
+    this.state.saveCurrentFloorState();
+    this.state.floor++;
+    this.buildFloor(player);
+    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+    ];
+    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame(true);
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} index
-     * @return {boolean}
-     */
-    dropInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
-      if (!item) {
-        return false;
-      }
+  maybeSaveGame(silent = false) {
+    if (this.context.saveGame) {
+      this.context.saveGame(silent);
+    }
+  }
+
+  maybeRenderInventory() {
+    if (this.context.renderInventory) {
+      this.context.renderInventory();
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  dropInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    player.inventory.splice(index, 1);
+    const angle = Math.random() * Math.PI * 2;
+    const dropDist = 44;
+    const dx = player.x + Math.cos(angle) * dropDist;
+    const dy = player.y + Math.sin(angle) * dropDist;
+    const kind = item.slot ? 'equipment' : item.kind;
+    const lootDrop = new LootItem(dx, dy, kind, 1);
+    if (item.slot) {
+      lootDrop.equipment = item;
+    }
+    this.state.loot.push(lootDrop);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Dropped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  consumeInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    if (item.slot && player.equipped) {
+      const previous = player.equipped[item.slot] || null;
+      player.equipped[item.slot] = item;
       player.inventory.splice(index, 1);
-      const angle = Math.random() * Math.PI * 2;
-      const dropDist = 44;
-      const dx = player.x + Math.cos(angle) * dropDist;
-      const dy = player.y + Math.sin(angle) * dropDist;
-      const kind = item.slot ? 'equipment' : item.kind;
-      const lootDrop = new LootItem(dx, dy, kind, 1);
-      if (item.slot) {
-        lootDrop.equipment = item;
+      if (previous) {
+        player.inventory.push(previous);
       }
-      this.state.loot.push(lootDrop);
-      this.maybeAddFloatingTextAboveLocalPlayer(`Dropped ${item.name}`, '#94a3b8', 1.0);
+      this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
     }
+    if (player.knownSpells.includes(item.spell)) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+      return false;
+    }
+    player.knownSpells.push(item.spell);
+    if (!player.activeSpell) {
+      player.activeSpell = item.spell;
+    }
+    player.inventory.splice(index, 1);
+    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeRenderInventory();
+    return true;
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} index
-     * @return {boolean}
-     */
-    consumeInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
+  findEnemyNear(wx, wy, maxDist) {
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
+      if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+        return e;
       }
-      const item = player.inventory[index];
-      if (!item) {
-        return false;
-      }
-      if (item.slot && player.equipped) {
-        const previous = player.equipped[item.slot] || null;
-        player.equipped[item.slot] = item;
-        player.inventory.splice(index, 1);
-        if (previous) {
-          player.inventory.push(previous);
-        }
-        this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
-        this.maybeRenderInventory();
-        this.maybeUpdateHeadsUpDisplay();
-        return true;
-      }
-      if (player.knownSpells.includes(item.spell)) {
-        this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
-        return false;
-      }
-      player.knownSpells.push(item.spell);
-      if (!player.activeSpell) {
-        player.activeSpell = item.spell;
-      }
+    }
+    return null;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  cycleActiveSpell(player) {
+    if (!player || player.knownSpells.length < 2) {
+      return;
+    }
+    const idx = player.knownSpells.indexOf(player.activeSpell);
+    const nextIdx = (idx + 1) % player.knownSpells.length;
+    player.activeSpell = player.knownSpells[nextIdx];
+    const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {string} slot
+   * @return {boolean}
+   */
+  unequipSlot(player, slot) {
+    if (!player || !player.equipped || !player.equipped[slot]) {
+      return false;
+    }
+    if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+      return false;
+    }
+    const item = player.equipped[slot];
+    player.equipped[slot] = null;
+    player.inventory.push(item);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  destroyInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    player.inventory.splice(index, 1);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  consumeInventoryItem(player, index) {
+    if (!player || !player.inventory) {
+      return false;
+    }
+    const item = player.inventory[index];
+    if (!item) {
+      return false;
+    }
+    if (item.slot && player.equipped) {
+      const previous = player.equipped[item.slot] || null;
+      player.equipped[item.slot] = item;
       player.inventory.splice(index, 1);
-      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
+      if (previous) {
+        player.inventory.push(previous);
+      }
+      this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
       this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
       return true;
     }
+    if (player.knownSpells.includes(item.spell)) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+      return false;
+    }
+    player.knownSpells.push(item.spell);
+    if (!player.activeSpell) {
+      player.activeSpell = item.spell;
+    }
+    player.inventory.splice(index, 1);
+    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeRenderInventory();
+    return true;
+  }
 
-    findEnemyNear(wx, wy, maxDist) {
-      for (let i = 0; i < this.state.enemies.length; i++) {
-        const e = this.state.enemies[i];
-        if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
-          return e;
-        }
+  findEnemyNear(wx, wy, maxDist) {
+    for (let i = 0; i < this.state.enemies.length; i++) {
+      const e = this.state.enemies[i];
+      if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
+        return e;
       }
+    }
+    return null;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  cycleActiveSpell(player) {
+    if (!player || player.knownSpells.length < 2) {
+      return;
+    }
+    const idx = player.knownSpells.indexOf(player.activeSpell);
+    const nextIdx = (idx + 1) % player.knownSpells.length;
+    player.activeSpell = player.knownSpells[nextIdx];
+    const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {string} slot
+   * @return {boolean}
+   */
+  unequipSlot(player, slot) {
+    if (!player || !player.equipped || !player.equipped[slot]) {
+      return false;
+    }
+    if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+      this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+      return false;
+    }
+    const item = player.equipped[slot];
+    player.equipped[slot] = null;
+    player.inventory.push(item);
+    this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} townTeleportCost
+   * @return {number|null} The floor teleported from, or null if teleport did not occur.
+   */
+  teleportToTown(player, townTeleportCost) {
+    if (this.state.isGameOver || this.state.floor === 0 || !player) {
       return null;
     }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    cycleActiveSpell(player) {
-      if (!player || player.knownSpells.length < 2) {
-        return;
-      }
-      const idx = player.knownSpells.indexOf(player.activeSpell);
-      const nextIdx = (idx + 1) % player.knownSpells.length;
-      player.activeSpell = player.knownSpells[nextIdx];
-      const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {string} slot
-     * @return {boolean}
-     */
-    unequipSlot(player, slot) {
-      if (!player || !player.equipped || !player.equipped[slot]) {
-        return false;
-      }
-      if (player.inventory.length >= MAX_INVENTORY_SIZE) {
-        this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
-        return false;
-      }
-      const item = player.equipped[slot];
-      player.equipped[slot] = null;
-      player.inventory.push(item);
-      this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
-      this.maybeRenderInventory();
-      this.maybeUpdateHeadsUpDisplay();
-      return true;
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} index
-     * @return {boolean}
-     */
-    destroyInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
-      if (!item) {
-        return false;
-      }
-      player.inventory.splice(index, 1);
-      this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
-      this.maybeRenderInventory();
-      this.maybeUpdateHeadsUpDisplay();
-      return true;
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} index
-     * @return {boolean}
-     */
-    consumeInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
-      if (!item) {
-        return false;
-      }
-      if (item.slot && player.equipped) {
-        const previous = player.equipped[item.slot] || null;
-        player.equipped[item.slot] = item;
-        player.inventory.splice(index, 1);
-        if (previous) {
-          player.inventory.push(previous);
-        }
-        this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
-        this.maybeRenderInventory();
-        this.maybeUpdateHeadsUpDisplay();
-        return true;
-      }
-      if (player.knownSpells.includes(item.spell)) {
-        this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
-        return false;
-      }
-      player.knownSpells.push(item.spell);
-      if (!player.activeSpell) {
-        player.activeSpell = item.spell;
-      }
-      player.inventory.splice(index, 1);
-      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
-      this.maybeRenderInventory();
-      return true;
-    }
-
-    findEnemyNear(wx, wy, maxDist) {
-      for (let i = 0; i < this.state.enemies.length; i++) {
-        const e = this.state.enemies[i];
-        if (Math.hypot(e.x - wx, e.y - wy) <= maxDist) {
-          return e;
-        }
-      }
+    if (player.gold < townTeleportCost) {
+      this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
       return null;
     }
+    this.state.saveCurrentFloorState();
+    player.gold -= townTeleportCost;
+    const returnFloor = this.state.floor;
+    this.state.floor = 0;
+    this.buildFloor(player);
+    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
+      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
+    ];
+    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
+    this.maybeSetCamera(player.x, player.y);
+    this.maybeUpdateHeadsUpDisplay();
+    this.maybeSaveGame();
+    return returnFloor;
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    cycleActiveSpell(player) {
-      if (!player || player.knownSpells.length < 2) {
-        return;
-      }
-      const idx = player.knownSpells.indexOf(player.activeSpell);
-      const nextIdx = (idx + 1) % player.knownSpells.length;
-      player.activeSpell = player.knownSpells[nextIdx];
-      const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
-      this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
+  revealMinimap(player) {
+    if (!player || !this.state.map) {
+      return;
     }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {string} slot
-     * @return {boolean}
-     */
-    unequipSlot(player, slot) {
-      if (!player || !player.equipped || !player.equipped[slot]) {
-        return false;
-      }
-      if (player.inventory.length >= MAX_INVENTORY_SIZE) {
-        this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
-        return false;
-      }
-      const item = player.equipped[slot];
-      player.equipped[slot] = null;
-      player.inventory.push(item);
-      this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
-      this.maybeRenderInventory();
-      this.maybeUpdateHeadsUpDisplay();
-      return true;
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    if (!this.lastMinimapTile) {
+      this.lastMinimapTile = { c: -1, r: -1 };
     }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} townTeleportCost
-     * @return {number|null} The floor teleported from, or null if teleport did not occur.
-     */
-    teleportToTown(player, townTeleportCost) {
-      if (this.state.isGameOver || this.state.floor === 0 || !player) {
-        return null;
-      }
-      if (player.gold < townTeleportCost) {
-        this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
-        return null;
-      }
-      this.state.saveCurrentFloorState();
-      player.gold -= townTeleportCost;
-      const returnFloor = this.state.floor;
-      this.state.floor = 0;
-      this.buildFloor(player);
-      const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
-        Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
-      ];
-      this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
-      this.maybeSetCamera(player.x, player.y);
-      this.maybeUpdateHeadsUpDisplay();
-      this.maybeSaveGame();
-      return returnFloor;
+    if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+      return;
     }
+    this.lastMinimapTile.c = pc;
+    this.lastMinimapTile.r = pr;
 
-    revealMinimap(player) {
-      if (!player || !this.state.map) {
-        return;
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      if (!this.lastMinimapTile) {
-        this.lastMinimapTile = { c: -1, r: -1 };
-      }
-      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
-        return;
-      }
-      this.lastMinimapTile.c = pc;
-      this.lastMinimapTile.r = pr;
+    const radius = 8;
+    const r2 = radius * radius;
+    const minC = Math.max(0, pc - radius);
+    const maxC = Math.min(MAP_COLS - 1, pc + radius);
+    const minR = Math.max(0, pr - radius);
+    const maxR = Math.min(MAP_ROWS - 1, pr + radius);
 
-      const radius = 8;
-      const r2 = radius * radius;
-      const minC = Math.max(0, pc - radius);
-      const maxC = Math.min(MAP_COLS - 1, pc + radius);
-      const minR = Math.max(0, pr - radius);
-      const maxR = Math.min(MAP_ROWS - 1, pr + radius);
-
-      for (let r = minR; r <= maxR; r++) {
-        const dr = r - pr;
-        for (let c = minC; c <= maxC; c++) {
-          const dc = c - pc;
-          if (dc * dc + dr * dr <= r2) {
-            const tile = this.state.map.tiles[r][c];
-            if (tile && !tile.explored) {
-              tile.explored = true;
-              if (this.context.revealMinimapTile) {
-                this.context.revealMinimapTile(c, r, tile.type);
-              }
+    for (let r = minR; r <= maxR; r++) {
+      const dr = r - pr;
+      for (let c = minC; c <= maxC; c++) {
+        const dc = c - pc;
+        if (dc * dc + dr * dr <= r2) {
+          const tile = this.state.map.tiles[r][c];
+          if (tile && !tile.explored) {
+            tile.explored = true;
+            if (this.context.revealMinimapTile) {
+              this.context.revealMinimapTile(c, r, tile.type);
             }
           }
         }
       }
     }
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    buildFloor(player) {
-      const maxFloor = 5;
-      if (this.state.floor > maxFloor) {
-        this.state.floor = maxFloor;
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  buildFloor(player) {
+    const maxFloor = 5;
+    if (this.state.floor > maxFloor) {
+      this.state.floor = maxFloor;
+    }
+    if (this.context.restoreFloorState && this.context.restoreFloorState(this.state.floor)) {
+      return;
+    }
+    this.state.map = new DungeonMap(MAP_COLS, MAP_ROWS);
+    this.state.map.generate(this.state.floor === 0);
+    if (this.context.initMinimap) {
+      this.context.initMinimap();
+    }
+    if (player && this.state.map.rooms.length > 0) {
+      const startRoom = this.state.map.rooms[0];
+      player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      player.moveTarget = null;
+    }
+
+    this.state.enemies = [];
+    this.state.corpses = [];
+    this.state.projectiles = [];
+    this.state.loot = [];
+    if (this.context.clearEffects) {
+      this.context.clearEffects();
+    }
+
+    if (this.state.floor === 1 && USE_TEST_DUNGEON) {
+      buildTestDungeon(this.state.map, player, this.state.enemies, this.state.loot);
+      if (this.context.bakeTorchLights) {
+        this.context.bakeTorchLights();
       }
-      if (this.context.restoreFloorState && this.context.restoreFloorState(this.state.floor)) {
-        return;
-      }
-      this.state.map = new DungeonMap(MAP_COLS, MAP_ROWS);
-      this.state.map.generate(this.state.floor === 0);
       if (this.context.initMinimap) {
         this.context.initMinimap();
       }
-      if (player && this.state.map.rooms.length > 0) {
-        const startRoom = this.state.map.rooms[0];
-        player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-        player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-        player.moveTarget = null;
-      }
-
-      this.state.enemies = [];
-      this.state.corpses = [];
-      this.state.projectiles = [];
-      this.state.loot = [];
-      if (this.context.clearEffects) {
-        this.context.clearEffects();
-      }
-
-      if (this.state.floor === 1 && USE_TEST_DUNGEON) {
-        buildTestDungeon(this.state.map, player, this.state.enemies, this.state.loot);
-        if (this.context.bakeTorchLights) {
-          this.context.bakeTorchLights();
-        }
-        if (this.context.initMinimap) {
-          this.context.initMinimap();
-        }
-        return;
-      }
-
-      const pool = Object.values(ENEMY_TYPES)
-        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.state.floor)
-        .map((c) => c.kind);
-      for (let i = 1; i < this.state.map.rooms.length; i++) {
-        const room = this.state.map.rooms[i];
-        const count = 2 + Math.floor(Math.random() * 5);
-        for (let j = 0; j < count; j++) {
-          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const kind = (i === this.state.map.rooms.length - 1 && j === 0)
-            ? 'boss'
-            : pool[Math.floor(Math.random() * pool.length)];
-          this.state.enemies.push(createEnemy(ex, ey, kind, this.state.floor));
-        }
-      }
+      return;
     }
 
-    /**
-     * @param {Object} enemy
-     * @param {number} index
-     * @param {number} amount
-     */
-    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
-      enemy.hp -= amount;
-      enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
-    }
-
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.state.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.state.enemies.splice(index, 1);
-        const player = this.context.player || this.state.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.state.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
+    const pool = Object.values(ENEMY_TYPES)
+      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.state.floor)
+      .map((c) => c.kind);
+    for (let i = 1; i < this.state.map.rooms.length; i++) {
+      const room = this.state.map.rooms[i];
+      const count = 2 + Math.floor(Math.random() * 5);
+      for (let j = 0; j < count; j++) {
+        const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
+        const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+        const kind = (i === this.state.map.rooms.length - 1 && j === 0)
+          ? 'boss'
+          : pool[Math.floor(Math.random() * pool.length)];
+        this.state.enemies.push(createEnemy(ex, ey, kind, this.state.floor));
       }
     }
+  }
 
-    damageEnemyAndKillIfDead(enemy, index, amount) {
-      this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
-    }
+  /**
+   * @param {Object} enemy
+   * @param {number} index
+   * @param {number} amount
+   */
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
+    enemy.hp -= amount;
+    enemy.hitFlash = 0.14;
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
 
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} r
-     * @param {number} c
-     */
-    holdsReachableDoor(player, r, c) {
-      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
-      const obj = tile ? tile.object : null;
-      const hasDoor = Boolean(obj && obj.kind === 'door');
-      if (!hasDoor) {
-        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      const isBlockedByPlayer = r === pr && c === pc;
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-      const dx = tx - player.x;
-      const dy = ty - player.y;
-      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-      return {
-        holdsDoor: true,
-        isBlockedByPlayer: isBlockedByPlayer,
-        inReach: inReach,
-        door: obj
-      };
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    closeNearbyDoors(player) {
-      if (!player || !this.state.map) {
-        return;
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      let toggled = false;
-      let blockedByPlayer = false;
-      for (let dr = -1; dr <= 1 && !toggled; dr++) {
-        for (let dc = -1; dc <= 1 && !toggled; dc++) {
-          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
-          if (!info.holdsDoor) {
-            continue;
-          }
-          if (info.isBlockedByPlayer) {
-            blockedByPlayer = true;
-            continue;
-          }
-          if (info.inReach) {
-            info.door.isOpen = !info.door.isOpen;
-            info.door.solid = !info.door.isOpen;
-            info.door.blocksLight = !info.door.isOpen;
-            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
-            toggled = true;
-          }
+  killEnemyIfDead(enemy, index) {
+    if (enemy.hp <= 0) {
+      this.state.corpses.push({
+        x: enemy.x,
+        y: enemy.y,
+        kind: enemy.kind,
+        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+      });
+      this.state.enemies.splice(index, 1);
+      const player = this.context.player || this.state.player;
+      if (player) {
+        player.kills++;
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      if (!toggled && blockedByPlayer) {
-        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+      for (let i = 0; i < drops.length; i++) {
+        this.state.loot.push(drops[i]);
       }
-    }
-
-    /**
-     * @param {number} x
-     * @param {number} y
-     */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castActiveSpell(player, targetX, targetY) {
-      if (!player || !player.activeSpell) {
-        return;
-      }
-      if (player.activeSpell === 'fireball') {
-        this.castFireball(player, targetX, targetY);
-      } else if (player.activeSpell === 'frostnova') {
-        this.castFrostNova(player);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castFireball(player, targetX, targetY) {
-      if (this.state.isGameOver || !player || player.mp < 15) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 15;
-      const angle = Math.atan2(targetY - player.y, targetX - player.x);
-      const speed = 420;
-      const dmg = 34 + (player.level - 1) * 8;
-      this.state.projectiles.push(new Projectile(
-        player.x,
-        player.y,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        dmg,
-        '#f97316'
-      ));
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    castFrostNova(player) {
-      if (this.state.isGameOver || !player || player.mp < 25) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 25;
-      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = 26;
-      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
-        const enemy = this.state.enemies[i];
-        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
-          enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
-        }
-      }
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    drinkPotion(player) {
-      if (
-        this.state.isGameOver ||
-        !player ||
-        player.potions <= 0 ||
-        player.hp >= player.maxHp
-      ) {
-        return;
-      }
-      player.potions--;
-      const heal = 45;
-      player.hp = Math.min(player.maxHp, player.hp + heal);
-      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    updateFloatingTexts(dt, floatingTexts) {
-      if (!floatingTexts) {
-        return;
-      }
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        floatingTexts[i].y -= 28 * dt;
-        floatingTexts[i].life -= dt;
-        if (floatingTexts[i].life <= 0) {
-          floatingTexts.splice(i, 1);
-        }
-      }
-    }
-
-    /**
-     * @param {Object} enemy
-     * @param {number} index
-     * @param {number} amount
-     */
-    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
-      enemy.hp -= amount;
-      enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
-    }
-
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.state.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.state.enemies.splice(index, 1);
-        const player = this.context.player || this.state.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.state.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-
-    damageEnemyAndKillIfDead(enemy, index, amount) {
-      this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} r
-     * @param {number} c
-     */
-    holdsReachableDoor(player, r, c) {
-      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
-      const obj = tile ? tile.object : null;
-      const hasDoor = Boolean(obj && obj.kind === 'door');
-      if (!hasDoor) {
-        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      const isBlockedByPlayer = r === pr && c === pc;
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-      const dx = tx - player.x;
-      const dy = ty - player.y;
-      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-      return {
-        holdsDoor: true,
-        isBlockedByPlayer: isBlockedByPlayer,
-        inReach: inReach,
-        door: obj
-      };
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    closeNearbyDoors(player) {
-      if (!player || !this.state.map) {
-        return;
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      let toggled = false;
-      let blockedByPlayer = false;
-      for (let dr = -1; dr <= 1 && !toggled; dr++) {
-        for (let dc = -1; dc <= 1 && !toggled; dc++) {
-          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
-          if (!info.holdsDoor) {
-            continue;
-          }
-          if (info.isBlockedByPlayer) {
-            blockedByPlayer = true;
-            continue;
-          }
-          if (info.inReach) {
-            info.door.isOpen = !info.door.isOpen;
-            info.door.solid = !info.door.isOpen;
-            info.door.blocksLight = !info.door.isOpen;
-            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
-            toggled = true;
-          }
-        }
-      }
-      if (!toggled && blockedByPlayer) {
-        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
-      }
-    }
-
-    /**
-     * @param {number} x
-     * @param {number} y
-     */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castActiveSpell(player, targetX, targetY) {
-      if (!player || !player.activeSpell) {
-        return;
-      }
-      if (player.activeSpell === 'fireball') {
-        this.castFireball(player, targetX, targetY);
-      } else if (player.activeSpell === 'frostnova') {
-        this.castFrostNova(player);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castFireball(player, targetX, targetY) {
-      if (this.state.isGameOver || !player || player.mp < 15) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 15;
-      const angle = Math.atan2(targetY - player.y, targetX - player.x);
-      const speed = 420;
-      const dmg = 34 + (player.level - 1) * 8;
-      this.state.projectiles.push(new Projectile(
-        player.x,
-        player.y,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        dmg,
-        '#f97316'
-      ));
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    castFrostNova(player) {
-      if (this.state.isGameOver || !player || player.mp < 25) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 25;
-      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = 26;
-      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
-        const enemy = this.state.enemies[i];
-        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
-          enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
-        }
-      }
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    drinkPotion(player) {
-      if (
-        this.state.isGameOver ||
-        !player ||
-        player.potions <= 0 ||
-        player.hp >= player.maxHp
-      ) {
-        return;
-      }
-      player.potions--;
-      const heal = 45;
-      player.hp = Math.min(player.maxHp, player.hp + heal);
-      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    updateNovaEffects(dt, novaEffects) {
-      if (!novaEffects) {
-        return;
-      }
-      for (let i = novaEffects.length - 1; i >= 0; i--) {
-        const n = novaEffects[i];
-        n.life -= dt;
-        n.radius = n.maxRadius * (1 - n.life / 0.35);
-        if (n.life <= 0) {
-          novaEffects.splice(i, 1);
-        }
-      }
-    }
-
-    /**
-     * @param {Object} enemy
-     * @param {number} index
-     * @param {number} amount
-     */
-    applyEnemyDamage(enemy, amount, color = '#fbbf24') {
-      enemy.hp -= amount;
-      enemy.hitFlash = 0.14;
-      this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
-    }
-
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.state.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.state.enemies.splice(index, 1);
-        const player = this.context.player || this.state.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.state.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-
-    damageEnemyAndKillIfDead(enemy, index, amount) {
-      this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} r
-     * @param {number} c
-     */
-    holdsReachableDoor(player, r, c) {
-      const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
-      const obj = tile ? tile.object : null;
-      const hasDoor = Boolean(obj && obj.kind === 'door');
-      if (!hasDoor) {
-        return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      const isBlockedByPlayer = r === pr && c === pc;
-      const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
-      const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
-      const dx = tx - player.x;
-      const dy = ty - player.y;
-      const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
-      return {
-        holdsDoor: true,
-        isBlockedByPlayer: isBlockedByPlayer,
-        inReach: inReach,
-        door: obj
-      };
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    closeNearbyDoors(player) {
-      if (!player || !this.state.map) {
-        return;
-      }
-      const pc = Math.floor(player.x / TILE_SIZE);
-      const pr = Math.floor(player.y / TILE_SIZE);
-      let toggled = false;
-      let blockedByPlayer = false;
-      for (let dr = -1; dr <= 1 && !toggled; dr++) {
-        for (let dc = -1; dc <= 1 && !toggled; dc++) {
-          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
-          if (!info.holdsDoor) {
-            continue;
-          }
-          if (info.isBlockedByPlayer) {
-            blockedByPlayer = true;
-            continue;
-          }
-          if (info.inReach) {
-            info.door.isOpen = !info.door.isOpen;
-            info.door.solid = !info.door.isOpen;
-            info.door.blocksLight = !info.door.isOpen;
-            this.maybeRebakeTorchesNear(info.door.x, info.door.y);
-            toggled = true;
-          }
-        }
-      }
-      if (!toggled && blockedByPlayer) {
-        this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
-      }
-    }
-
-    /**
-     * @param {number} x
-     * @param {number} y
-     */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castActiveSpell(player, targetX, targetY) {
-      if (!player || !player.activeSpell) {
-        return;
-      }
-      if (player.activeSpell === 'fireball') {
-        this.castFireball(player, targetX, targetY);
-      } else if (player.activeSpell === 'frostnova') {
-        this.castFrostNova(player);
-      }
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} targetX
-     * @param {number} targetY
-     */
-    castFireball(player, targetX, targetY) {
-      if (this.state.isGameOver || !player || player.mp < 15) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 15;
-      const angle = Math.atan2(targetY - player.y, targetX - player.x);
-      const speed = 420;
-      const dmg = 34 + (player.level - 1) * 8;
-      this.state.projectiles.push(new Projectile(
-        player.x,
-        player.y,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        dmg,
-        '#f97316'
-      ));
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    castFrostNova(player) {
-      if (this.state.isGameOver || !player || player.mp < 25) {
-        return;
-      }
-      player.moveTarget = null;
-      player.isMoving = false;
-      player.mp -= 25;
-      this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = 26;
-      for (let i = this.state.enemies.length - 1; i >= 0; i--) {
-        const enemy = this.state.enemies[i];
-        if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
-          enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy);
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
-        }
-      }
-      this.maybeUpdateHeadsUpDisplay();
-    }
-
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    drinkPotion(player) {
-      if (
-        this.state.isGameOver ||
-        !player ||
-        player.potions <= 0 ||
-        player.hp >= player.maxHp
-      ) {
-        return;
-      }
-      player.potions--;
-      const heal = 45;
-      player.hp = Math.min(player.maxHp, player.hp + heal);
-      this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
   }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} r
+   * @param {number} c
+   */
+  holdsReachableDoor(player, r, c) {
+    const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+    const obj = tile ? tile.object : null;
+    const hasDoor = Boolean(obj && obj.kind === 'door');
+    if (!hasDoor) {
+      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    const isBlockedByPlayer = r === pr && c === pc;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+    const dx = tx - player.x;
+    const dy = ty - player.y;
+    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+    return {
+      holdsDoor: true,
+      isBlockedByPlayer: isBlockedByPlayer,
+      inReach: inReach,
+      door: obj
+    };
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  closeNearbyDoors(player) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    let toggled = false;
+    let blockedByPlayer = false;
+    for (let dr = -1; dr <= 1 && !toggled; dr++) {
+      for (let dc = -1; dc <= 1 && !toggled; dc++) {
+        const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+        if (!info.holdsDoor) {
+          continue;
+        }
+        if (info.isBlockedByPlayer) {
+          blockedByPlayer = true;
+          continue;
+        }
+        if (info.inReach) {
+          info.door.isOpen = !info.door.isOpen;
+          info.door.solid = !info.door.isOpen;
+          info.door.blocksLight = !info.door.isOpen;
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
+          toggled = true;
+        }
+      }
+    }
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  updateFloatingTexts(dt, floatingTexts) {
+    if (!floatingTexts) {
+      return;
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= 28 * dt;
+      floatingTexts[i].life -= dt;
+      if (floatingTexts[i].life <= 0) {
+        floatingTexts.splice(i, 1);
+      }
+    }
+  }
+
+  /**
+   * @param {Object} enemy
+   * @param {number} index
+   * @param {number} amount
+   */
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
+    enemy.hp -= amount;
+    enemy.hitFlash = 0.14;
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
+
+  killEnemyIfDead(enemy, index) {
+    if (enemy.hp <= 0) {
+      this.state.corpses.push({
+        x: enemy.x,
+        y: enemy.y,
+        kind: enemy.kind,
+        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+      });
+      this.state.enemies.splice(index, 1);
+      const player = this.context.player || this.state.player;
+      if (player) {
+        player.kills++;
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        }
+      }
+      const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+      for (let i = 0; i < drops.length; i++) {
+        this.state.loot.push(drops[i]);
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} r
+   * @param {number} c
+   */
+  holdsReachableDoor(player, r, c) {
+    const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+    const obj = tile ? tile.object : null;
+    const hasDoor = Boolean(obj && obj.kind === 'door');
+    if (!hasDoor) {
+      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    const isBlockedByPlayer = r === pr && c === pc;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+    const dx = tx - player.x;
+    const dy = ty - player.y;
+    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+    return {
+      holdsDoor: true,
+      isBlockedByPlayer: isBlockedByPlayer,
+      inReach: inReach,
+      door: obj
+    };
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  closeNearbyDoors(player) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    let toggled = false;
+    let blockedByPlayer = false;
+    for (let dr = -1; dr <= 1 && !toggled; dr++) {
+      for (let dc = -1; dc <= 1 && !toggled; dc++) {
+        const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+        if (!info.holdsDoor) {
+          continue;
+        }
+        if (info.isBlockedByPlayer) {
+          blockedByPlayer = true;
+          continue;
+        }
+        if (info.inReach) {
+          info.door.isOpen = !info.door.isOpen;
+          info.door.solid = !info.door.isOpen;
+          info.door.blocksLight = !info.door.isOpen;
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
+          toggled = true;
+        }
+      }
+    }
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  updateNovaEffects(dt, novaEffects) {
+    if (!novaEffects) {
+      return;
+    }
+    for (let i = novaEffects.length - 1; i >= 0; i--) {
+      const n = novaEffects[i];
+      n.life -= dt;
+      n.radius = n.maxRadius * (1 - n.life / 0.35);
+      if (n.life <= 0) {
+        novaEffects.splice(i, 1);
+      }
+    }
+  }
+
+  /**
+   * @param {Object} enemy
+   * @param {number} index
+   * @param {number} amount
+   */
+  applyEnemyDamage(enemy, amount, color = '#fbbf24') {
+    enemy.hp -= amount;
+    enemy.hitFlash = 0.14;
+    this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
+  }
+
+  killEnemyIfDead(enemy, index) {
+    if (enemy.hp <= 0) {
+      this.state.corpses.push({
+        x: enemy.x,
+        y: enemy.y,
+        kind: enemy.kind,
+        facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
+      });
+      this.state.enemies.splice(index, 1);
+      const player = this.context.player || this.state.player;
+      if (player) {
+        player.kills++;
+        if (player.gainXp(enemy.xpValue)) {
+          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        }
+      }
+      const drops = rollEnemyLoot(enemy, this.state.lootRng, this.state.floor);
+      for (let i = 0; i < drops.length; i++) {
+        this.state.loot.push(drops[i]);
+      }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  }
+
+  damageEnemyAndKillIfDead(enemy, index, amount) {
+    this.applyEnemyDamage(enemy, amount);
+    this.killEnemyIfDead(enemy, index);
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} r
+   * @param {number} c
+   */
+  holdsReachableDoor(player, r, c) {
+    const tile = this.state.map.tiles[r] && this.state.map.tiles[r][c];
+    const obj = tile ? tile.object : null;
+    const hasDoor = Boolean(obj && obj.kind === 'door');
+    if (!hasDoor) {
+      return { holdsDoor: false, isBlockedByPlayer: false, inReach: false, door: null };
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    const isBlockedByPlayer = r === pr && c === pc;
+    const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
+    const tx = obj.isOpen ? obj.x + (rotated ? TILE_SIZE / 2 - 4 : -TILE_SIZE / 2 + 4) : obj.x;
+    const ty = obj.isOpen ? obj.y + (rotated ? -TILE_SIZE / 2 + 4 : TILE_SIZE / 2 - 4) : obj.y;
+    const dx = tx - player.x;
+    const dy = ty - player.y;
+    const inReach = dx * dx + dy * dy <= (TILE_SIZE * 1.5) * (TILE_SIZE * 1.5);
+    return {
+      holdsDoor: true,
+      isBlockedByPlayer: isBlockedByPlayer,
+      inReach: inReach,
+      door: obj
+    };
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  closeNearbyDoors(player) {
+    if (!player || !this.state.map) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    let toggled = false;
+    let blockedByPlayer = false;
+    for (let dr = -1; dr <= 1 && !toggled; dr++) {
+      for (let dc = -1; dc <= 1 && !toggled; dc++) {
+        const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+        if (!info.holdsDoor) {
+          continue;
+        }
+        if (info.isBlockedByPlayer) {
+          blockedByPlayer = true;
+          continue;
+        }
+        if (info.inReach) {
+          info.door.isOpen = !info.door.isOpen;
+          info.door.solid = !info.door.isOpen;
+          info.door.blocksLight = !info.door.isOpen;
+          this.maybeRebakeTorchesNear(info.door.x, info.door.y);
+          toggled = true;
+        }
+      }
+    }
+    if (!toggled && blockedByPlayer) {
+      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+    }
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  maybeRebakeTorchesNear(x, y) {
+    if (this.context.rebakeTorchesNear) {
+      this.context.rebakeTorchesNear(x, y);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castActiveSpell(player, targetX, targetY) {
+    if (!player || !player.activeSpell) {
+      return;
+    }
+    if (player.activeSpell === 'fireball') {
+      this.castFireball(player, targetX, targetY);
+    } else if (player.activeSpell === 'frostnova') {
+      this.castFrostNova(player);
+    }
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  castFireball(player, targetX, targetY) {
+    if (this.state.isGameOver || !player || player.mp < 15) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 15;
+    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const speed = 420;
+    const dmg = 34 + (player.level - 1) * 8;
+    this.state.projectiles.push(new Projectile(
+      player.x,
+      player.y,
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      dmg,
+      '#f97316'
+    ));
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  castFrostNova(player) {
+    if (this.state.isGameOver || !player || player.mp < 25) {
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= 25;
+    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
+    const dmg = 26;
+    for (let i = this.state.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.state.enemies[i];
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
+        enemy.chillTimer = 2.5;
+        const hit = computeDamage(player, dmg, enemy);
+        this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+      }
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {import('./entities.js').Player} player
+   */
+  drinkPotion(player) {
+    if (
+      this.state.isGameOver ||
+      !player ||
+      player.potions <= 0 ||
+      player.hp >= player.maxHp
+    ) {
+      return;
+    }
+    player.potions--;
+    const heal = 45;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+}

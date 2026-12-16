@@ -18,7 +18,7 @@ import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayer } from './multiplayer.js';
 import { GameState } from './game_state.js';
 import { PlayerInput } from './player_input.js';
-import { GameEngine } from './engine.js';
+import { GameEngine, SWORD_REACH } from './engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
@@ -450,7 +450,7 @@ class DRPGGame {
       if (e.button === 0) {
         const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
         const inRange = clickedEnemy &&
-          Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
+          Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= SWORD_REACH;
         if (inRange) {
           this.engine.performCleave(this.player, worldX, worldY);
         } else {

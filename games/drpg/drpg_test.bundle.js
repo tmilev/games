@@ -5234,6 +5234,8 @@ const modules = {
    * @property {function(): void} [saveGame]
    */
   
+  const SWORD_REACH = 42;
+  
   class GameEngine {
     /**
      * @param {import('./game_state.js').GameState} state
@@ -5894,13 +5896,12 @@ const modules = {
      * @param {number} angle
      */
     cleaveOneEnemy(player, enemy, enemyIndex, angle) {
-        const swordReach = 42;
         const pointBlankReach = 32;
         const dmg = 22;
         const dx = enemy.x - player.x;
         const dy = enemy.y - player.y;
         const distance = Math.hypot(dx, dy);
-        if (distance > swordReach) {
+        if (distance > SWORD_REACH) {
           return;
         }
         const enemyAngle = Math.atan2(dy, dx);
@@ -7262,6 +7263,7 @@ const modules = {
         this.maybeUpdateHeadsUpDisplay();
       }
     }
+  exports.SWORD_REACH = SWORD_REACH;
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
@@ -8618,7 +8620,7 @@ const modules = {
   const { multiplayer } = require('multiplayer.js');
   const { GameState } = require('game_state.js');
   const { PlayerInput } = require('player_input.js');
-  const { GameEngine } = require('engine.js');
+  const { GameEngine, SWORD_REACH } = require('engine.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
@@ -9050,7 +9052,7 @@ const modules = {
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
           const inRange = clickedEnemy &&
-            Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= 68;
+            Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= SWORD_REACH;
           if (inRange) {
             this.engine.performCleave(this.player, worldX, worldY);
           } else {
