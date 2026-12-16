@@ -263,5 +263,14 @@ static const char kDragElement[] =
     "  return true;\n"
     "})";
 
+static const char* WAIT_FOR_PAGE_LOAD_SCRIPT =
+    "new Promise((resolve) => {\n"
+    "  if (document.readyState === 'complete') {\n"
+    "    resolve(true);\n"
+    "  } else {\n"
+    "    window.addEventListener('load', () => resolve(true), { once: true });\n"
+    "  }\n"
+    "})";
+
 } // namespace js_snippets
 } // namespace cdp

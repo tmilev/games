@@ -288,11 +288,15 @@ bool ChromeDriver::navigate(const std::string& url) {
   if (res.empty()) {
     return false;
   }
-  json::JsonElement resElem;
-  if (!json::JsonElement::parse(res, resElem)) {
+  json::JsonElement responseElement;
+  if (!json::JsonElement::parse(res, responseElement)) {
     return false;
   }
-  return !resElem.contains("error");
+  if (responseElement.contains("error")) {
+    return false;
+  }
+  this->evaluate(js_snippets::WAIT_FOR_PAGE_LOAD_SCRIPT, true);
+  return true;
 }
 
 std::string ChromeDriver::evaluate(const std::string& expression, bool awaitPromise) {
