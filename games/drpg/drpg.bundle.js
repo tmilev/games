@@ -955,6 +955,7 @@ const modules = {
     },
     goblin: {
       kind: 'goblin',
+      canOpenDoors: true,
       attackType: 'melee',
       radius: 13,
       baseHp: 35,
@@ -989,6 +990,7 @@ const modules = {
     },
     archer: {
       kind: 'archer',
+      canOpenDoors: true,
       attackType: 'ranged',
       radius: 13,
       baseHp: 32,
@@ -1010,6 +1012,7 @@ const modules = {
     },
     goblin_brute: {
       kind: 'goblin_brute',
+      canOpenDoors: true,
       spriteBase: 'goblin',
       spriteFilter: 'hue-rotate(300deg) saturate(1.5)',
       attackType: 'melee',
@@ -1034,6 +1037,7 @@ const modules = {
     },
     dark_archer: {
       kind: 'dark_archer',
+      canOpenDoors: true,
       spriteBase: 'archer',
       spriteFilter: 'hue-rotate(250deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1051,6 +1055,7 @@ const modules = {
     },
     orc_berserker: {
       kind: 'orc_berserker',
+      canOpenDoors: true,
       spriteBase: 'goblin',
       spriteFilter: 'hue-rotate(330deg) saturate(1.8) brightness(0.85)',
       attackType: 'melee',
@@ -1223,6 +1228,7 @@ const modules = {
     },
     knight: {
       kind: 'knight',
+      canOpenDoors: true,
       attackType: 'melee',
       minFloor: 3,
       radius: 15,
@@ -1241,6 +1247,7 @@ const modules = {
     },
     azure_knight: {
       kind: 'azure_knight',
+      canOpenDoors: true,
       spriteBase: 'knight',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1253,6 +1260,7 @@ const modules = {
     },
     crimson_knight: {
       kind: 'crimson_knight',
+      canOpenDoors: true,
       spriteBase: 'knight',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1365,6 +1373,7 @@ const modules = {
     },
     orc: {
       kind: 'orc',
+      canOpenDoors: true,
       attackType: 'melee',
       minFloor: 2,
       radius: 15,
@@ -1385,6 +1394,7 @@ const modules = {
     },
     azure_orc: {
       kind: 'azure_orc',
+      canOpenDoors: true,
       spriteBase: 'orc',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1397,6 +1407,7 @@ const modules = {
     },
     crimson_orc: {
       kind: 'crimson_orc',
+      canOpenDoors: true,
       spriteBase: 'orc',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1409,6 +1420,7 @@ const modules = {
     },
     imp: {
       kind: 'imp',
+      canOpenDoors: true,
       attackType: 'ranged',
       minFloor: 1,
       radius: 12,
@@ -1431,6 +1443,7 @@ const modules = {
     },
     azure_imp: {
       kind: 'azure_imp',
+      canOpenDoors: true,
       spriteBase: 'imp',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1448,6 +1461,7 @@ const modules = {
     },
     crimson_imp: {
       kind: 'crimson_imp',
+      canOpenDoors: true,
       spriteBase: 'imp',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1507,6 +1521,7 @@ const modules = {
     },
     witch: {
       kind: 'witch',
+      canOpenDoors: true,
       attackType: 'ranged',
       minFloor: 2,
       radius: 13,
@@ -1529,6 +1544,7 @@ const modules = {
     },
     azure_witch: {
       kind: 'azure_witch',
+      canOpenDoors: true,
       spriteBase: 'witch',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1546,6 +1562,7 @@ const modules = {
     },
     crimson_witch: {
       kind: 'crimson_witch',
+      canOpenDoors: true,
       spriteBase: 'witch',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1693,6 +1710,7 @@ const modules = {
     },
     cultist: {
       kind: 'cultist',
+      canOpenDoors: true,
       attackType: 'ranged',
       minFloor: 2,
       radius: 13,
@@ -1715,6 +1733,7 @@ const modules = {
     },
     azure_cultist: {
       kind: 'azure_cultist',
+      canOpenDoors: true,
       spriteBase: 'cultist',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'ranged',
@@ -1732,6 +1751,7 @@ const modules = {
     },
     crimson_cultist: {
       kind: 'crimson_cultist',
+      canOpenDoors: true,
       spriteBase: 'cultist',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'ranged',
@@ -1749,6 +1769,7 @@ const modules = {
     },
     bandit: {
       kind: 'bandit',
+      canOpenDoors: true,
       attackType: 'melee',
       minFloor: 1,
       radius: 13,
@@ -1767,6 +1788,7 @@ const modules = {
     },
     azure_bandit: {
       kind: 'azure_bandit',
+      canOpenDoors: true,
       spriteBase: 'bandit',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1781,6 +1803,7 @@ const modules = {
     },
     crimson_bandit: {
       kind: 'crimson_bandit',
+      canOpenDoors: true,
       spriteBase: 'bandit',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1793,6 +1816,7 @@ const modules = {
     },
     lizardman: {
       kind: 'lizardman',
+      canOpenDoors: true,
       attackType: 'melee',
       minFloor: 2,
       radius: 14,
@@ -1813,6 +1837,7 @@ const modules = {
     },
     azure_lizardman: {
       kind: 'azure_lizardman',
+      canOpenDoors: true,
       spriteBase: 'lizardman',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1825,6 +1850,7 @@ const modules = {
     },
     crimson_lizardman: {
       kind: 'crimson_lizardman',
+      canOpenDoors: true,
       spriteBase: 'lizardman',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -1905,6 +1931,7 @@ const modules = {
     },
     azure_goblin: {
       kind: 'azure_goblin',
+      canOpenDoors: true,
       spriteBase: 'goblin',
       spriteFilter: 'hue-rotate(170deg) saturate(1.5)',
       attackType: 'melee',
@@ -1917,6 +1944,7 @@ const modules = {
     },
     azure_goblin_brute: {
       kind: 'azure_goblin_brute',
+      canOpenDoors: true,
       spriteBase: 'goblin_brute',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
       attackType: 'melee',
@@ -1929,6 +1957,7 @@ const modules = {
     },
     crimson_goblin_brute: {
       kind: 'crimson_goblin_brute',
+      canOpenDoors: true,
       spriteBase: 'goblin_brute',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
       attackType: 'melee',
@@ -3340,6 +3369,7 @@ const modules = {
       this.projectileSpeed = config.projectileSpeed || 280;
       this.projectileColor = config.projectileColor || '#f97316';
       this.projectileType = config.projectileType || 'arrow';
+      this.canOpenDoors = Boolean(config.canOpenDoors);
     }
   }
   
@@ -5263,6 +5293,21 @@ const modules = {
       }
     }
   
+    openNearbyDoorsForEnemy(enemy) {
+      if (!enemy.canOpenDoors || !this.state.map || !this.state.map.objects) {
+        return;
+      }
+      for (let i = 0; i < this.state.map.objects.length; i++) {
+        const obj = this.state.map.objects[i];
+        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < 42) {
+          obj.isOpen = true;
+          obj.solid = false;
+          obj.blocksLight = false;
+          this.maybeRebakeTorchesNear(obj.x, obj.y);
+        }
+      }
+    }
+  
     /**
      * @param {import('./entities.js').Enemy} enemy
      * @param {number} dt
@@ -5280,6 +5325,7 @@ const modules = {
       if (!p || !this.state.map) {
         return;
       }
+      this.openNearbyDoorsForEnemy(enemy);
       if (enemy.hitFlash > 0) {
         enemy.hitFlash -= dt;
       }

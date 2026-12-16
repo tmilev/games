@@ -166,6 +166,21 @@ export class GameEngine {
     }
   }
 
+  openNearbyDoorsForEnemy(enemy) {
+    if (!enemy.canOpenDoors || !this.state.map || !this.state.map.objects) {
+      return;
+    }
+    for (let i = 0; i < this.state.map.objects.length; i++) {
+      const obj = this.state.map.objects[i];
+      if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < 42) {
+        obj.isOpen = true;
+        obj.solid = false;
+        obj.blocksLight = false;
+        this.maybeRebakeTorchesNear(obj.x, obj.y);
+      }
+    }
+  }
+
   /**
    * @param {import('./entities.js').Enemy} enemy
    * @param {number} dt
@@ -183,6 +198,7 @@ export class GameEngine {
     if (!p || !this.state.map) {
       return;
     }
+    this.openNearbyDoorsForEnemy(enemy);
     if (enemy.hitFlash > 0) {
       enemy.hitFlash -= dt;
     }

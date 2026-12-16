@@ -15,6 +15,7 @@ function createMockMap() {
     objects: [],
     isSolidTile() { return false; },
     isSolidAt() { return false; },
+    findPath() { return []; },
     revealAround() {}
   };
 }
@@ -641,6 +642,29 @@ function testEngineImpFireballAppliesBurning() {
   assert(player.effects.some((e) => e.kind === 'burning'), 'imp fireball should apply burning to player');
 }
 
+function testEngineEnemyCanOpenDoors() {
+  const state = new GameState();
+  const player = new Player(100, 100);
+  state.players.set('p1', player);
+  const map = createMockMap();
+  map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
+  const door = { kind: 'door', x: 180, y: 100, isOpen: false, solid: true, blocksLight: true };
+  map.objects = [door];
+  state.map = map;
+
+  const enemyWithout = createEnemy(160, 100, 'goblin', 1);
+  enemyWithout.canOpenDoors = false;
+  state.enemies.push(enemyWithout);
+
+  const engine = new GameEngine(state, { player });
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(door.isOpen === false, 'enemy without canOpenDoors should not open door');
+
+  enemyWithout.canOpenDoors = true;
+  engine.update(0.016, { p1: new PlayerInput() });
+  assert(door.isOpen === true && door.solid === false && door.blocksLight === false, 'enemy with canOpenDoors should open nearby closed door');
+}
+
 export function runEngineTests() {
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
@@ -667,4 +691,5 @@ export function runEngineTests() {
   testEngineApplyDamageAndKillEnemy();
   testEngineEffectsLethalDamage();
   testEngineImpFireballAppliesBurning();
+  testEngineEnemyCanOpenDoors();
 }
