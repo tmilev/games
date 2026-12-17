@@ -181,7 +181,11 @@ export class Renderer {
     }
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
+    const localFloor = this.state.player ? (this.state.player.floor ?? 0) : 0;
     for (const [id, p] of this.state.players.entries()) {
+      if ((p.floor ?? 0) !== localFloor) {
+        continue;
+      }
       this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
     }
 

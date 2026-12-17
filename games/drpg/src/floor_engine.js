@@ -1590,6 +1590,13 @@ export class FloorEngine {
       for (let j = 0; j < count; j++) {
         const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
         const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+        const downStairs = this.state.map.stairsPosition;
+        const upStairs = this.state.map.upStairsPosition;
+        const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
+        const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
+        if (nearDown || nearUp) {
+          continue;
+        }
         const kind = (i === this.state.map.rooms.length - 1 && j === 0)
           ? 'boss'
           : pool[Math.floor(Math.random() * pool.length)];

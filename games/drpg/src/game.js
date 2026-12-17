@@ -439,18 +439,23 @@ class DRPGGame {
 
   handlePlayersState(msg) {
     for (const entry of msg.players) {
-      const p = this.state.players.get(entry.id);
-      if (p) {
-        p.x = entry.x;
-        p.y = entry.y;
-        p.facing = entry.facing;
-        if (entry.moveAngle !== undefined) {
-          p.moveAngle = entry.moveAngle;
-        }
-        p.isMoving = entry.isMoving;
-        p.hp = entry.hp;
-        p.maxHp = entry.maxHp;
+      let p = this.state.players.get(entry.id);
+      if (!p) {
+        p = new Player(entry.x || 0, entry.y || 0);
+        this.state.players.set(entry.id, p);
       }
+      p.x = entry.x;
+      p.y = entry.y;
+      p.facing = entry.facing;
+      if (entry.moveAngle !== undefined) {
+        p.moveAngle = entry.moveAngle;
+      }
+      if (entry.floor !== undefined) {
+        p.floor = entry.floor;
+      }
+      p.isMoving = entry.isMoving;
+      p.hp = entry.hp;
+      p.maxHp = entry.maxHp;
     }
   }
 
@@ -1151,7 +1156,7 @@ class DRPGGame {
       if (multiplayerClient.role === 'host') {
         const playersList = [];
         for (const [id, p] of this.state.players.entries()) {
-          playersList.push({ id, x: p.x, y: p.y, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+          playersList.push({ id, x: p.x, y: p.y, floor: p.floor ?? 0, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
         }
         multiplayerClient.send({ type: 'players_state', players: playersList });
       }

@@ -141,14 +141,26 @@ export class GameEngine {
    * @param {import('./entities.js').Player} player
    */
   ascendStairs(player) {
-    this.floorEngine.ascendStairs(player);
+    if (!player || player.floor === undefined) {
+      console.error('[GameEngine] ascendStairs: player.floor is undefined', player);
+    }
+    const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
+    if (engine) {
+      engine.ascendStairs(player);
+    }
   }
 
   /**
    * @param {import('./entities.js').Player} player
    */
   descendStairs(player) {
-    this.floorEngine.descendStairs(player);
+    if (!player || player.floor === undefined) {
+      console.error('[GameEngine] descendStairs: player.floor is undefined', player);
+    }
+    const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
+    if (engine) {
+      engine.descendStairs(player);
+    }
   }
 
   /**

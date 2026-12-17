@@ -6985,6 +6985,13 @@ const modules = {
         for (let j = 0; j < count; j++) {
           const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
           const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+          const downStairs = this.state.map.stairsPosition;
+          const upStairs = this.state.map.upStairsPosition;
+          const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
+          const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
+          if (nearDown || nearUp) {
+            continue;
+          }
           const kind = (i === this.state.map.rooms.length - 1 && j === 0)
             ? 'boss'
             : pool[Math.floor(Math.random() * pool.length)];
@@ -7761,14 +7768,26 @@ const modules = {
      * @param {import('./entities.js').Player} player
      */
     ascendStairs(player) {
-      this.floorEngine.ascendStairs(player);
+      if (!player || player.floor === undefined) {
+        console.error('[GameEngine] ascendStairs: player.floor is undefined', player);
+      }
+      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
+      if (engine) {
+        engine.ascendStairs(player);
+      }
     }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     descendStairs(player) {
-      this.floorEngine.descendStairs(player);
+      if (!player || player.floor === undefined) {
+        console.error('[GameEngine] descendStairs: player.floor is undefined', player);
+      }
+      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
+      if (engine) {
+        engine.descendStairs(player);
+      }
     }
   
     /**
@@ -8057,7 +8076,11 @@ const modules = {
       }
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
+      const localFloor = this.state.player ? (this.state.player.floor ?? 0) : 0;
       for (const [id, p] of this.state.players.entries()) {
+        if ((p.floor ?? 0) !== localFloor) {
+          continue;
+        }
         this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
       }
   
@@ -9678,18 +9701,23 @@ const modules = {
   
     handlePlayersState(msg) {
       for (const entry of msg.players) {
-        const p = this.state.players.get(entry.id);
-        if (p) {
-          p.x = entry.x;
-          p.y = entry.y;
-          p.facing = entry.facing;
-          if (entry.moveAngle !== undefined) {
-            p.moveAngle = entry.moveAngle;
-          }
-          p.isMoving = entry.isMoving;
-          p.hp = entry.hp;
-          p.maxHp = entry.maxHp;
+        let p = this.state.players.get(entry.id);
+        if (!p) {
+          p = new Player(entry.x || 0, entry.y || 0);
+          this.state.players.set(entry.id, p);
         }
+        p.x = entry.x;
+        p.y = entry.y;
+        p.facing = entry.facing;
+        if (entry.moveAngle !== undefined) {
+          p.moveAngle = entry.moveAngle;
+        }
+        if (entry.floor !== undefined) {
+          p.floor = entry.floor;
+        }
+        p.isMoving = entry.isMoving;
+        p.hp = entry.hp;
+        p.maxHp = entry.maxHp;
       }
     }
   
@@ -10390,7 +10418,7 @@ const modules = {
         if (multiplayerClient.role === 'host') {
           const playersList = [];
           for (const [id, p] of this.state.players.entries()) {
-            playersList.push({ id, x: p.x, y: p.y, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+            playersList.push({ id, x: p.x, y: p.y, floor: p.floor ?? 0, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
           }
           multiplayerClient.send({ type: 'players_state', players: playersList });
         }
