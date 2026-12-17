@@ -113,7 +113,12 @@ export class FloorEngine {
     this.maybeUpdateHeadsUpDisplay();
   }
 
-  updateOneFloor(dt, inputsByPlayerId, player, context, floor) {
+  /**
+   * @param {number} dt
+   * @param {Record<string, PlayerInput>} inputsByPlayerId
+   * @param {import('./entities.js').Player[]} playersInFloor
+   */
+  updateFloor(dt, inputsByPlayerId, playersInFloor) {
     this.updatePlayers(dt, inputsByPlayerId, context, floor);
     if (this.floorState.map) {
       this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.players.values());
@@ -125,35 +130,40 @@ export class FloorEngine {
     this.updateProjectiles(dt, player, context);
     this.updateFloatingTexts(dt, context.floatingTexts);
     this.updateNovaEffects(dt, context.novaEffects);
+    this.updateStaircaseTransitions(playersInFloor);
   }
 
-  updateFloors(dt, inputsByPlayerId, player, context) {
-    this.updateOneFloor(dt, inputsByPlayerId, player, context, this.floorState.floor);
+  /**
+   * @param {import('./entities.js').Player} player
+   * @param {import('./map.js').DungeonMap|null} map
+   */
+  updatePlayerStaircaseTransition(player) {
+    player.onStaircaseUp = false;
+    player.onStaircaseDown = false;
+    const map = this.floorState.map;
+    if (!map) {
+      throw new Error("Map is not initialized");
+    }
+    if (map.upStairsPosition && this.floorState.floor > 0) {
+      const distanceUp = Math.hypot(player.x - map.upStairsPosition.x, player.y - map.upStairsPosition.y);
+      if (distanceUp < 20) {
+        player.onStaircaseUp = true;
+      }
+    }
+    if (map.stairsPosition) {
+      const distanceDown = Math.hypot(player.x - map.stairsPosition.x, player.y - map.stairsPosition.y);
+      if (distanceDown < 20) {
+        player.onStaircaseDown = true;
+      }
+    }
+  }
 
-    const visitedFloors = new Set([this.floorState.floor]);
-    for (const p of this.floorState.players.values()) {
-      const f = p.floor !== undefined ? p.floor : this.floorState.floor;
-      if (visitedFloors.has(f)) {
-        continue;
-      }
-      const floorState = this.floorState.floorStates.get(f);
-      if (!floorState || !floorState.map) {
-        continue;
-      }
-      visitedFloors.add(f);
-      const savedMap = this.floorState.map;
-      const savedEnemies = this.floorState.enemies;
-      const savedCorpses = this.floorState.corpses;
-      const savedLoot = this.floorState.loot;
-      this.floorState.map = floorState.map;
-      this.floorState.enemies = floorState.enemies;
-      this.floorState.corpses = floorState.corpses;
-      this.floorState.loot = floorState.loot;
-      this.updateOneFloor(dt, inputsByPlayerId, p, context, f);
-      this.floorState.map = savedMap;
-      this.floorState.enemies = savedEnemies;
-      this.floorState.corpses = savedCorpses;
-      this.floorState.loot = savedLoot;
+  /**
+   * @param {import('./entities.js').Player[]} playersInFloor
+   */
+  updateStaircaseTransitions(playersInFloor) {
+    for (const player of playersInFloor) {
+      this.updatePlayerStaircaseTransition(player);
     }
   }
 
@@ -1388,76 +1398,6 @@ export class FloorEngine {
             }
           }
         }
-      }
-    }
-  }
-
-  /**
-   * @param {import('./entities.js').Player} player
-   */
-  buildFloor(player) {
-    if (this.onBuildFloor && this.floorState.getOrCreateFloorState) {
-      this.onBuildFloor(player);
-      return;
-    }
-    const maxFloor = 5;
-    if (this.floorState.floor > maxFloor) {
-      this.floorState.floor = maxFloor;
-    }
-    if (this.context.restoreFloorState && this.context.restoreFloorState(this.floorState.floor)) {
-      return;
-    }
-    this.floorState.map = new DungeonMap(MAP_COLS, MAP_ROWS);
-    this.floorState.map.generate(this.floorState.floor === 0);
-    if (this.context.initMinimap) {
-      this.context.initMinimap();
-    }
-    if (player && this.floorState.map.rooms.length > 0) {
-      const startRoom = this.floorState.map.rooms[0];
-      player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-      player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-      player.moveTarget = null;
-    }
-
-    this.floorState.enemies = [];
-    this.floorState.corpses = [];
-    this.floorState.projectiles = [];
-    this.floorState.loot = [];
-    if (this.context.clearEffects) {
-      this.context.clearEffects();
-    }
-
-    if (this.floorState.floor === 1 && USE_TEST_DUNGEON) {
-      buildTestDungeon(this.floorState.map, player, this.floorState.enemies, this.floorState.loot);
-      if (this.context.bakeTorchLights) {
-        this.context.bakeTorchLights();
-      }
-      if (this.context.initMinimap) {
-        this.context.initMinimap();
-      }
-      return;
-    }
-
-    const pool = Object.values(ENEMY_TYPES)
-      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floorState.floor)
-      .map((c) => c.kind);
-    for (let i = 1; i < this.floorState.map.rooms.length; i++) {
-      const room = this.floorState.map.rooms[i];
-      const count = 2 + Math.floor(Math.random() * 5);
-      for (let j = 0; j < count; j++) {
-        const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-        const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-        const downStairs = this.floorState.map.stairsPosition;
-        const upStairs = this.floorState.map.upStairsPosition;
-        const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
-        const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
-        if (nearDown || nearUp) {
-          continue;
-        }
-        const kind = (i === this.floorState.map.rooms.length - 1 && j === 0)
-          ? 'boss'
-          : pool[Math.floor(Math.random() * pool.length)];
-        this.floorState.enemies.push(createEnemy(ex, ey, kind, this.floorState.floor));
       }
     }
   }

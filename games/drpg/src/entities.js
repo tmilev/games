@@ -199,6 +199,8 @@ export class Player extends Entity {
     this.moveAngle = 0;
     this.walkTimer = 0;
     this.isMoving = false;
+    this.onStaircaseUp = false;
+    this.onStaircaseDown = false;
   }
 
   gainXp(amount) {

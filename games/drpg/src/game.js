@@ -330,7 +330,7 @@ class DRPGGame {
       this.state.localPlayerId = chosenId;
       try {
         sessionStorage.setItem('drpg_tab_player_id', chosenId);
-      } catch (e) {}
+      } catch (e) { }
       multiplayerClient.hideModal();
       multiplayerClient.send({ type: 'join_request', playerId: chosenId });
     });
@@ -1237,8 +1237,6 @@ class DRPGGame {
    */
   initMinimap() {
     this.renderer.initializeMinimap();
-    this.engine.lastMinimapTile = { c: -1, r: -1 };
-    this.engine.revealMinimap(this.state.player);
   }
 
   revealMinimapTile(c, r, tileType) {

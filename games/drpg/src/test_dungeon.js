@@ -4,7 +4,8 @@
  * Enable via USE_TEST_DUNGEON = true or ?test=1 in the URL.
  */
 
-import { Tile } from './map.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS, Tile } from './map.js';
+import { FloorState } from './floor_state.js';
 import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
@@ -21,7 +22,10 @@ export const USE_TEST_DUNGEON = new URLSearchParams(
   window.location.search
 ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
 
-export function buildTestDungeon(map, player, enemies, loot) {
+export function buildTestDungeon() {
+  const map = new DungeonMap(MAP_COLS, MAP_ROWS);
+  const enemies = [];
+  const loot = [];
   for (let r = 0; r < map.rows; r++) {
     for (let c = 0; c < map.cols; c++) {
       map.tiles[r][c] = new Tile(1);
@@ -104,4 +108,6 @@ export function buildTestDungeon(map, player, enemies, loot) {
     const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
     enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
   }
+
+  return new FloorState(map, enemies, [], loot);
 }

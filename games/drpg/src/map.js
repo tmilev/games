@@ -47,7 +47,9 @@ export class DungeonMap {
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
     this.objects = [];
+    /** @type {{ x: number, y: number }} */
     this.stairsPosition = { x: 0, y: 0 };
+    /** @type {{ x: number, y: number }|null} */
     this.upStairsPosition = null;
     this.generate();
   }

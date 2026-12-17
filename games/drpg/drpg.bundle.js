@@ -2527,7 +2527,9 @@ const modules = {
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
       this.objects = [];
+      /** @type {{ x: number, y: number }} */
       this.stairsPosition = { x: 0, y: 0 };
+      /** @type {{ x: number, y: number }|null} */
       this.upStairsPosition = null;
       this.generate();
     }
@@ -3380,6 +3382,8 @@ const modules = {
       this.moveAngle = 0;
       this.walkTimer = 0;
       this.isMoving = false;
+      this.onStaircaseUp = false;
+      this.onStaircaseDown = false;
     }
   
     gainXp(amount) {
@@ -4273,7 +4277,8 @@ const modules = {
    * Enable via USE_TEST_DUNGEON = true or ?test=1 in the URL.
    */
   
-  const { Tile } = require('map.js');
+  const { DungeonMap, MAP_COLS, MAP_ROWS, Tile } = require('map.js');
+  const { FloorState } = require('floor_state.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
@@ -4290,7 +4295,10 @@ const modules = {
     window.location.search
   ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
   
-  function buildTestDungeon(map, player, enemies, loot) {
+  function buildTestDungeon() {
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS);
+    const enemies = [];
+    const loot = [];
     for (let r = 0; r < map.rows; r++) {
       for (let c = 0; c < map.cols; c++) {
         map.tiles[r][c] = new Tile(1);
@@ -4373,6 +4381,8 @@ const modules = {
       const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
       enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
     }
+  
+    return new FloorState(map, enemies, [], loot);
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
@@ -5079,7 +5089,14 @@ const modules = {
    * DRPG — FloorState (pure per-floor state)
    */
   class FloorState {
-    constructor(map = null, enemies = [], corpses = [], loot = []) {
+    /**
+     * @param {import('./map.js').DungeonMap} map
+     * @param {import('./entities.js').Enemy[]} [enemies]
+     * @param {Object[]} [corpses]
+     * @param {import('./loot_item.js').LootItem[]} [loot]
+     */
+    constructor(map, enemies = [], corpses = [], loot = []) {
+      /** @type {import('./map.js').DungeonMap} */
       this.map = map;
       this.enemies = enemies;
       this.corpses = corpses;
@@ -5508,7 +5525,12 @@ const modules = {
       this.maybeUpdateHeadsUpDisplay();
     }
   
-    updateOneFloor(dt, inputsByPlayerId, player, context, floor) {
+    /**
+     * @param {number} dt
+     * @param {Record<string, PlayerInput>} inputsByPlayerId
+     * @param {import('./entities.js').Player[]} playersInFloor
+     */
+    updateFloor(dt, inputsByPlayerId, playersInFloor) {
       this.updatePlayers(dt, inputsByPlayerId, context, floor);
       if (this.floorState.map) {
         this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.players.values());
@@ -5520,35 +5542,40 @@ const modules = {
       this.updateProjectiles(dt, player, context);
       this.updateFloatingTexts(dt, context.floatingTexts);
       this.updateNovaEffects(dt, context.novaEffects);
+      this.updateStaircaseTransitions(playersInFloor);
     }
   
-    updateFloors(dt, inputsByPlayerId, player, context) {
-      this.updateOneFloor(dt, inputsByPlayerId, player, context, this.floorState.floor);
+    /**
+     * @param {import('./entities.js').Player} player
+     * @param {import('./map.js').DungeonMap|null} map
+     */
+    updatePlayerStaircaseTransition(player) {
+      player.onStaircaseUp = false;
+      player.onStaircaseDown = false;
+      const map = this.floorState.map;
+      if (!map) {
+        throw new Error("Map is not initialized");
+      }
+      if (map.upStairsPosition && this.floorState.floor > 0) {
+        const distanceUp = Math.hypot(player.x - map.upStairsPosition.x, player.y - map.upStairsPosition.y);
+        if (distanceUp < 20) {
+          player.onStaircaseUp = true;
+        }
+      }
+      if (map.stairsPosition) {
+        const distanceDown = Math.hypot(player.x - map.stairsPosition.x, player.y - map.stairsPosition.y);
+        if (distanceDown < 20) {
+          player.onStaircaseDown = true;
+        }
+      }
+    }
   
-      const visitedFloors = new Set([this.floorState.floor]);
-      for (const p of this.floorState.players.values()) {
-        const f = p.floor !== undefined ? p.floor : this.floorState.floor;
-        if (visitedFloors.has(f)) {
-          continue;
-        }
-        const floorState = this.floorState.floorStates.get(f);
-        if (!floorState || !floorState.map) {
-          continue;
-        }
-        visitedFloors.add(f);
-        const savedMap = this.floorState.map;
-        const savedEnemies = this.floorState.enemies;
-        const savedCorpses = this.floorState.corpses;
-        const savedLoot = this.floorState.loot;
-        this.floorState.map = floorState.map;
-        this.floorState.enemies = floorState.enemies;
-        this.floorState.corpses = floorState.corpses;
-        this.floorState.loot = floorState.loot;
-        this.updateOneFloor(dt, inputsByPlayerId, p, context, f);
-        this.floorState.map = savedMap;
-        this.floorState.enemies = savedEnemies;
-        this.floorState.corpses = savedCorpses;
-        this.floorState.loot = savedLoot;
+    /**
+     * @param {import('./entities.js').Player[]} playersInFloor
+     */
+    updateStaircaseTransitions(playersInFloor) {
+      for (const player of playersInFloor) {
+        this.updatePlayerStaircaseTransition(player);
       }
     }
   
@@ -6788,76 +6815,6 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
-     */
-    buildFloor(player) {
-      if (this.onBuildFloor && this.floorState.getOrCreateFloorState) {
-        this.onBuildFloor(player);
-        return;
-      }
-      const maxFloor = 5;
-      if (this.floorState.floor > maxFloor) {
-        this.floorState.floor = maxFloor;
-      }
-      if (this.context.restoreFloorState && this.context.restoreFloorState(this.floorState.floor)) {
-        return;
-      }
-      this.floorState.map = new DungeonMap(MAP_COLS, MAP_ROWS);
-      this.floorState.map.generate(this.floorState.floor === 0);
-      if (this.context.initMinimap) {
-        this.context.initMinimap();
-      }
-      if (player && this.floorState.map.rooms.length > 0) {
-        const startRoom = this.floorState.map.rooms[0];
-        player.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-        player.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
-        player.moveTarget = null;
-      }
-  
-      this.floorState.enemies = [];
-      this.floorState.corpses = [];
-      this.floorState.projectiles = [];
-      this.floorState.loot = [];
-      if (this.context.clearEffects) {
-        this.context.clearEffects();
-      }
-  
-      if (this.floorState.floor === 1 && USE_TEST_DUNGEON) {
-        buildTestDungeon(this.floorState.map, player, this.floorState.enemies, this.floorState.loot);
-        if (this.context.bakeTorchLights) {
-          this.context.bakeTorchLights();
-        }
-        if (this.context.initMinimap) {
-          this.context.initMinimap();
-        }
-        return;
-      }
-  
-      const pool = Object.values(ENEMY_TYPES)
-        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= this.floorState.floor)
-        .map((c) => c.kind);
-      for (let i = 1; i < this.floorState.map.rooms.length; i++) {
-        const room = this.floorState.map.rooms[i];
-        const count = 2 + Math.floor(Math.random() * 5);
-        for (let j = 0; j < count; j++) {
-          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const downStairs = this.floorState.map.stairsPosition;
-          const upStairs = this.floorState.map.upStairsPosition;
-          const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
-          const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
-          if (nearDown || nearUp) {
-            continue;
-          }
-          const kind = (i === this.floorState.map.rooms.length - 1 && j === 0)
-            ? 'boss'
-            : pool[Math.floor(Math.random() * pool.length)];
-          this.floorState.enemies.push(createEnemy(ex, ey, kind, this.floorState.floor));
-        }
-      }
-    }
-  
-    /**
      * @param {Object} enemy
      * @param {number} index
      * @param {number} amount
@@ -7486,8 +7443,16 @@ const modules = {
    * DRPG — GameEngine (coordinates multi-floor simulation via FloorEngine)
    */
   const { FloorEngine, SWORD_REACH } = require('floor_engine.js');
+  const { FloorState } = require('floor_state.js');
+  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
+  const { createEnemy } = require('entities.js');
+  const { ENEMY_TYPES } = require('enemies.js');
+  const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   
   { SWORD_REACH };
+  
+  const MAX_FLOOR_NUMBER = 10;
   
   class GameEngine {
     /**
@@ -7499,51 +7464,39 @@ const modules = {
       this.state = state;
       /** @type {import('./floor_engine.js').EngineContext} */
       this.context = context;
-      /** @type {FloorEngine} */
-      this.floorEngine = new FloorEngine(state, context);
-      this.floorEngine.onBuildFloor = (p) => this.buildFloor(p);
       /** @type {Map<number, FloorEngine>} */
       this.floorEngines = new Map();
     }
   
     /**
-     * @param {number} [floor]
-     * @returns {FloorEngine|null}
+     * @param {number} floorNumber
+     * @returns {FloorEngine}
      */
-    getFloorEngine(floor) {
-      const floorState = this.state.getFloorState(floor);
-      if (!floorState || !floorState.map) {
-        return null;
+    getExistingFloorEngine(floorNumber) {
+      if (
+        !this.floorEngines.has(floorNumber) ||
+        floorNumber < 0 ||
+        floorNumber === null ||
+        floorNumber === undefined
+      ) {
+        throw new Error(`Invalid floor number: ${floorNumber}`);
       }
-      floorState.players = this.state.players;
-      floorState.floor = floor;
-      floorState.lootRng = this.state.lootRng;
-      floorState.isGameOver = this.state.isGameOver;
-      if (!floorState.projectiles) {
-        floorState.projectiles = [];
-      }
-      let engine = this.floorEngines.get(floor);
-      if (!engine) {
-        engine = new FloorEngine(floorState, this.context);
-        this.floorEngines.set(floor, engine);
-      } else {
-        engine.state = floorState;
-      }
-      return engine;
+      return this.floorEngines.get(floorNumber);
     }
   
-    /**
-     * @returns {{ c: number, r: number }|undefined}
-     */
-    get lastMinimapTile() {
-      return this.floorEngine.lastMinimapTile;
-    }
   
     /**
-     * @param {{ c: number, r: number }} tile
+     * @returns {Map<number, import('./entities.js').Player[]>}
      */
-    set lastMinimapTile(tile) {
-      this.floorEngine.lastMinimapTile = tile;
+    floorsWithPlayers() {
+      const result = new Map();
+      for (const p of this.state.players.values()) {
+        if (!result.has(p.floor)) {
+          result.set(p.floor, []);
+        }
+        result.get(p.floor).push(p);
+      }
+      return result;
     }
   
     /**
@@ -7551,50 +7504,18 @@ const modules = {
      * @param {Object<string, import('./player_input.js').PlayerInput>} [inputsByPlayerId]
      */
     update(dt, inputsByPlayerId) {
-      const context = this.context;
-      const player = context.player;
-  
-      const visitedFloors = new Set();
-      for (const p of this.state.players.values()) {
-        if ((p.stairCooldown || 0) > 0) {
-          p.stairCooldown = Math.max(0, p.stairCooldown - dt);
-          continue;
-        }
-        const f = p.floor ?? 0;
-        if (visitedFloors.has(f)) {
-          continue;
-        }
-        const engine = this.getFloorEngine(f);
-        if (!engine) {
-          continue;
-        }
-        visitedFloors.add(f);
-        engine.updateOneFloor(dt, inputsByPlayerId, p, context, f);
+      const floorsToUpdate = this.floorsWithPlayers();
+      for (const [floor, playersOnFloor] of floorsToUpdate) {
+        const floorEngine = this.getExistingFloorEngine(floor);
+        floorEngine.updateFloor(dt, inputsByPlayerId, playersOnFloor);
       }
   
       for (const p of this.state.players.values()) {
-        if ((p.stairCooldown || 0) > 0) {
-          p.stairCooldown = Math.max(0, p.stairCooldown - dt);
-          continue;
+        if (p.onStaircaseUp) {
+          this.ascendStairs(p);
         }
-        const f = p.floor ?? 0;
-        const engine = this.getFloorEngine(f);
-        if (!engine || !engine.state.map) {
-          continue;
-        }
-        const map = engine.state.map;
-        if (map.upStairsPosition && f > 0) {
-          const dist = Math.hypot(p.x - map.upStairsPosition.x, p.y - map.upStairsPosition.y);
-          if (dist < 20) {
-            this.ascendStairs(p);
-            continue;
-          }
-        }
-        if (map.stairsPosition) {
-          const dist = Math.hypot(p.x - map.stairsPosition.x, p.y - map.stairsPosition.y);
-          if (dist < 20) {
-            this.descendStairs(p);
-          }
+        if (p.onStaircaseDown) {
+          this.descendStairs(p);
         }
       }
   
@@ -7604,11 +7525,71 @@ const modules = {
       this.floorEngine.maybeUpdateHeadsUpDisplay();
     }
   
+    maybeBuildFloor(floorNumber) {
+      if (this.floorEngines.has(floorNumber)) {
+        return;
+      }
+      return this.buildFloor(floorNumber);
+    }
+  
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {number} floorNumber
+     * @returns {FloorState}
      */
-    buildFloor(player) {
-      const floor = player && player.floor !== undefined ? player.floor : 0;
+    buildFloorState(floorNumber) {
+      if (floorNumber === 1 && USE_TEST_DUNGEON) {
+        return buildTestDungeon();
+      }
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS);
+      map.generate(floorNumber === 0);
+      const enemies = [];
+      const pool = Object.values(ENEMY_TYPES)
+        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= floorNumber)
+        .map((c) => c.kind);
+      for (let i = 1; i < map.rooms.length; i++) {
+        const room = map.rooms[i];
+        const count = 2 + Math.floor(Math.random() * 5);
+        for (let j = 0; j < count; j++) {
+          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
+          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
+          const downStairs = map.stairsPosition;
+          const upStairs = map.upStairsPosition;
+          const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
+          const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
+          if (nearDown || nearUp) {
+            continue;
+          }
+          const kind = (i === map.rooms.length - 1 && j === 0)
+            ? 'boss'
+            : pool[Math.floor(Math.random() * pool.length)];
+          enemies.push(createEnemy(ex, ey, kind, floorNumber));
+        }
+      }
+      return new FloorState(map, enemies);
+    }
+  
+    /**
+     * @param {number} floorNumber
+     * @returns {FloorEngine}
+     */
+    buildFloor(floorNumber) {
+      const floorState = this.buildFloorState(floorNumber);
+      floorState.floor = floorNumber;
+      floorState.players = this.state.players;
+      floorState.lootRng = this.state.lootRng;
+      floorState.isGameOver = this.state.isGameOver;
+      floorState.projectiles = [];
+  
+      this.state.floorStates.set(floorNumber, floorState);
+      let result = new FloorEngine(floorState, this.context);
+      this.floorEngines.set(floorNumber, result);
+      return result;
+    }
+  
+  
+  
+    movePlayerToFloor(player, floorNumber) {
+   /*   const floor = player && player.floor !== undefined ? player.floor : 0;
       const fs = this.state.getOrCreateFloorState(floor);
       fs.players = this.state.players;
       fs.floor = floor;
@@ -7619,56 +7600,49 @@ const modules = {
       }
       const engine = new FloorEngine(fs, this.context);
       engine.buildFloor(player);
-    }
+  */  }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     ascendStairs(player) {
-      if (!player || this.state.isGameOver) {
+      if (!player || player.floor === undefined) {
+        throw new Exception('[GameEngine] ascendStairs: player.floor is undefined', player);
+      }
+      const targetFloor = player.floor - 1;
+      if (targetFloor < 0) {
+        console.log("Unexpected ascendStairs at town level.");
         return;
       }
-      if (player.floor === undefined) {
-        console.error('[GameEngine] ascendStairs: player.floor is undefined', player);
-      }
-      const currentFloor = player.floor !== undefined ? player.floor : 0;
-      if (currentFloor <= 0) {
+      const targetEngine = this.maybeBuildFloor(targetFloor);
+      const targetMap = targetEngine.floorState.map;
+      const stairsPosition = targetMap;
+      if (!stairsPosition) {
+        console.log("Map is missing stairs position.");
         return;
       }
-      if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
-        return;
-      }
-      player.floor = Math.max(0, currentFloor - 1);
+  
+      player.floor = targetFloor;
       player.stairCooldown = 1.0;
-      this.buildFloor(player);
-      const targetEngine = this.getFloorEngine(player.floor);
-      const targetMap = targetEngine ? targetEngine.floorState.map : null;
-      if (targetMap) {
-        if (targetMap.stairsPosition) {
-          const targetX = targetMap.stairsPosition.x;
-          const targetY = targetMap.stairsPosition.y - 32;
-          if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-            player.x = targetX;
-            player.y = targetY;
-          } else {
-            player.x = targetMap.stairsPosition.x;
-            player.y = targetMap.stairsPosition.y;
-          }
-        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
-          player.x = targetMap.rooms[0].cx * 32 + 16;
-          player.y = targetMap.rooms[0].cy * 32 + 16;
-        }
-        player.moveTarget = null;
+      const targetX = targetMap.stairsPosition.x;
+      const targetY = targetMap.stairsPosition.y - 32;
+      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = targetMap.stairsPosition.x;
+        player.y = targetMap.stairsPosition.y;
       }
+      player.moveTarget = null;
       const isLocalPlayer = !this.context.player || player === this.context.player;
-      if (isLocalPlayer && targetEngine) {
+      if (isLocalPlayer) {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
         targetEngine.maybeSaveGame();
         if (this.context.onFloorChanged) {
           this.context.onFloorChanged();
         }
-      } else if (!isLocalPlayer && this.context.onRemotePlayerFloorChange) {
+      } else {
         this.context.onRemotePlayerFloorChange(player);
       }
       console.log('[DO_NOT_SUBMIT] ascendStairs:', { floor: player.floor, x: player.x, y: player.y });
@@ -7678,56 +7652,42 @@ const modules = {
      * @param {import('./entities.js').Player} player
      */
     descendStairs(player) {
-      if (!player || this.state.isGameOver) {
+      const targetFloor = player.floor + 1;
+      if (targetFloor > MAX_FLOOR_NUMBER) {
+        console.log('Unexpected descendStairs at bottom floor.');
         return;
       }
-      if (player.floor === undefined) {
-        console.error('[GameEngine] descendStairs: player.floor is undefined', player);
-      }
-      if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
+      const targetEngine = this.maybeBuildFloor(targetFloor);
+      const targetMap = targetEngine.floorState.map;
+      const upStairsPosition = targetMap.upStairsPosition;
+      if (!upStairsPosition) {
+        console.log('Map is missing upStairsPosition.');
         return;
       }
-      const currentFloor = player.floor !== undefined ? player.floor : 0;
-      player.floor = Math.min(5, currentFloor + 1);
+  
+      player.floor = targetFloor;
       player.stairCooldown = 1.0;
-      this.buildFloor(player);
-      const targetEngine = this.getFloorEngine(player.floor);
-      const targetMap = targetEngine ? targetEngine.floorState.map : null;
-      if (targetMap) {
-        if (targetMap.upStairsPosition) {
-          const targetX = targetMap.upStairsPosition.x;
-          const targetY = targetMap.upStairsPosition.y + 32;
-          if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-            player.x = targetX;
-            player.y = targetY;
-          } else {
-            player.x = targetMap.upStairsPosition.x;
-            player.y = targetMap.upStairsPosition.y;
-          }
-        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
-          player.x = targetMap.rooms[0].cx * 32 + 16;
-          player.y = targetMap.rooms[0].cy * 32 + 16;
-        }
-        player.moveTarget = null;
+      const targetX = upStairsPosition.x;
+      const targetY = upStairsPosition.y + 32;
+      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+        player.x = targetX;
+        player.y = targetY;
+      } else {
+        player.x = upStairsPosition.x;
+        player.y = upStairsPosition.y;
       }
+      player.moveTarget = null;
       const isLocalPlayer = !this.context.player || player === this.context.player;
-      if (isLocalPlayer && targetEngine) {
+      if (isLocalPlayer) {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
-      } else if (!isLocalPlayer && this.context.onRemotePlayerFloorChange) {
+      } else {
         this.context.onRemotePlayerFloorChange(player);
       }
       console.log('[DO_NOT_SUBMIT] descendStairs:', { floor: player.floor, x: player.x, y: player.y });
     }
   
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} townTeleportCost
-     * @returns {number|null}
-     */
-    teleportToTown(player, townTeleportCost) {
-      return this.floorEngine.teleportToTown(player, townTeleportCost);
-    }
+  
   
     /**
      * @param {import('./entities.js').Player} player
@@ -7735,20 +7695,14 @@ const modules = {
      * @param {number} [targetY]
      */
     performCleave(player, targetX, targetY) {
-      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-      if (engine) {
-        engine.performCleave(player, targetX, targetY);
-      }
+      this.getExistingFloorEngine(player.floor).performCleave(player, targetX, targetY);
     }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     closeNearbyDoors(player) {
-      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-      if (engine) {
-        engine.closeNearbyDoors(player);
-      }
+      this.getExistingFloorEngine(player.floor).closeNearbyDoors(player);
     }
   
     /**
@@ -7758,16 +7712,14 @@ const modules = {
      * @returns {import('./entities.js').Enemy|null}
      */
     findEnemyNear(wx, wy, maxDist) {
-      const p = this.context.player;
-      const engine = this.getFloorEngine(p ? (p.floor ?? 0) : 0);
-      return engine ? engine.findEnemyNear(wx, wy, maxDist) : null;
+      return this.getExistingFloorEngine(this.context.player.floor).findEnemyNear(wx, wy, maxDist);
     }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     cycleActiveSpell(player) {
-      this.floorEngine.cycleActiveSpell(player);
+      this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
     }
   
     /**
@@ -7775,7 +7727,7 @@ const modules = {
      * @param {string} slot
      */
     unequipSlot(player, slot) {
-      this.floorEngine.unequipSlot(player, slot);
+      this.getExistingFloorEngine(player.floor).unequipSlot(player, slot);
     }
   
     /**
@@ -7783,7 +7735,7 @@ const modules = {
      * @param {number} index
      */
     dropInventoryItem(player, index) {
-      this.floorEngine.dropInventoryItem(player, index);
+      this.getExistingFloorEngine(player.floor).dropInventoryItem(player, index);
     }
   
     /**
@@ -7791,7 +7743,7 @@ const modules = {
      * @param {number} index
      */
     destroyInventoryItem(player, index) {
-      this.floorEngine.destroyInventoryItem(player, index);
+      this.getExistingFloorEngine(player.floor).destroyInventoryItem(player, index);
     }
   
     /**
@@ -7799,24 +7751,14 @@ const modules = {
      * @param {number} index
      */
     consumeInventoryItem(player, index) {
-      this.floorEngine.consumeInventoryItem(player, index);
+      this.getExistingFloorEngine(player.floor).consumeInventoryItem(player, index);
     }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     drinkPotion(player) {
-      this.floorEngine.drinkPotion(player);
-    }
-  
-    /**
-     * @param {import('./entities.js').Player} player
-     */
-    revealMinimap(player) {
-      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-      if (engine) {
-        engine.revealMinimap(player);
-      }
+      this.getExistingFloorEngine(player.floor).drinkPotion(player);
     }
   }
   exports.SWORD_REACH = SWORD_REACH;
@@ -9522,7 +9464,7 @@ const modules = {
         this.state.localPlayerId = chosenId;
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
-        } catch (e) {}
+        } catch (e) { }
         multiplayerClient.hideModal();
         multiplayerClient.send({ type: 'join_request', playerId: chosenId });
       });
@@ -10429,8 +10371,6 @@ const modules = {
      */
     initMinimap() {
       this.renderer.initializeMinimap();
-      this.engine.lastMinimapTile = { c: -1, r: -1 };
-      this.engine.revealMinimap(this.state.player);
     }
   
     revealMinimapTile(c, r, tileType) {
