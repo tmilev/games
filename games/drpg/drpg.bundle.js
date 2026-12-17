@@ -3355,8 +3355,18 @@ const modules = {
   }
   
   class Player extends Entity {
-    constructor(x, y) {
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {string} id
+     */
+    constructor(x, y, id) {
+      if (!id) {
+        throw new Error('Player id is required');
+      }
       super(x, y, 16, 0);
+      /** @type {string} */
+      this.id = id;
       this.isPlayer = true;
       this.floor = 0;
       this.knownSpells = [];
@@ -5232,7 +5242,7 @@ const modules = {
       return fs;
     }
   
-    get player() {
+    getPlayer() {
       return this.players.get(this.localPlayerId) || null;
     }
   
@@ -5240,7 +5250,7 @@ const modules = {
       this.projectiles = [];
     }
   
-    saveCurrentFloorState() {}
+    saveCurrentFloorState() { }
   
     /**
      * @param {number} floor
@@ -5347,9 +5357,10 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
-      const player = new Player(state.player.x, state.player.y);
+      const player = new Player(state.player.x, state.player.y, localPlayerId);
       Object.assign(player, state.player);
       player.floor = floor;
+      player.id = localPlayerId;
       this.players.set(localPlayerId, player);
   
       const enemies = (state.enemies || []).map((ed) => {
@@ -5531,7 +5542,7 @@ const modules = {
      * @param {import('./entities.js').Player[]} playersInFloor
      */
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
-      this.updatePlayers(dt, inputsByPlayerId, context, floor);
+      this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
       if (this.floorState.map) {
         this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.players.values());
         this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.enemies);
@@ -5582,16 +5593,11 @@ const modules = {
     /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {Object} context
+     * @param {import('./entities.js').Player[]} playersInFloor
      */
-    updatePlayers(dt, inputsByPlayerId, context, floor = this.floorState.floor) {
-      for (const [playerId, player] of this.floorState.players) {
-        const pf = player.floor ?? this.floorState.floor;
-        if (pf !== floor) {
-          continue;
-        }
-        const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
-        this.updatePlayer(dt, player, input, context);
+    updatePlayers(dt, inputsByPlayerId, playersInFloor) {
+      for (const player of playersInFloor) {
+        this.updatePlayer(dt, player, inputsByPlayerId[player.id]);
       }
     }
   
@@ -7525,7 +7531,7 @@ const modules = {
       this.floorEngine.maybeUpdateHeadsUpDisplay();
     }
   
-    maybeBuildFloor(floorNumber) {
+    maybeBuildFloorEngine(floorNumber) {
       if (this.floorEngines.has(floorNumber)) {
         return;
       }
@@ -7614,7 +7620,7 @@ const modules = {
         console.log("Unexpected ascendStairs at town level.");
         return;
       }
-      const targetEngine = this.maybeBuildFloor(targetFloor);
+      const targetEngine = this.maybeBuildFloorEngine(targetFloor);
       const targetMap = targetEngine.floorState.map;
       const stairsPosition = targetMap;
       if (!stairsPosition) {
@@ -7657,7 +7663,7 @@ const modules = {
         console.log('Unexpected descendStairs at bottom floor.');
         return;
       }
-      const targetEngine = this.maybeBuildFloor(targetFloor);
+      const targetEngine = this.maybeBuildFloorEngine(targetFloor);
       const targetMap = targetEngine.floorState.map;
       const upStairsPosition = targetMap.upStairsPosition;
       if (!upStairsPosition) {
@@ -9327,10 +9333,11 @@ const modules = {
       if (!email || email === this.state.localPlayerId) {
         return;
       }
-      const current = this.state.player;
+      const current = this.state.getPlayer();
       this.state.players.delete(this.state.localPlayerId);
       this.state.localPlayerId = email;
       if (current) {
+        current.id = this.state.localPlayerId;
         this.state.players.set(this.state.localPlayerId, current);
       }
     }
@@ -9341,8 +9348,8 @@ const modules = {
         this.registerEnemySprites();
       }
   
-      if (this.state.player) {
-        this.state.player.floor = 0;
+      if (this.state.getPlayer()) {
+        this.state.getPlayer().floor = 0;
       }
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
@@ -9365,7 +9372,7 @@ const modules = {
       this.renderer.floatingTexts = [];
   
       this.bindUI();
-      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.player);
+      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.getPlayer());
       inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
     }
   
@@ -9478,6 +9485,7 @@ const modules = {
       if (guestId && this.state.disconnectedPlayers.has(guestId)) {
         const rejoining = this.state.disconnectedPlayers.get(guestId);
         this.state.disconnectedPlayers.delete(guestId);
+        rejoining.id = guestId;
         this.state.players.set(guestId, rejoining);
       }
       if (guestId && this.state.players.has(guestId)) {
@@ -9497,11 +9505,11 @@ const modules = {
         return;
       }
       if (guestId && !this.state.players.has(guestId)) {
-        const hostPlayer = this.state.player;
+        const hostPlayer = this.state.getPlayer();
         const spawnX = hostPlayer ? hostPlayer.x : 0;
         const spawnY = hostPlayer ? hostPlayer.y : 0;
-        const guest = new Player(spawnX, spawnY);
-        guest.floor = (this.state.player ? this.state.player.floor : 0);
+        const guest = new Player(spawnX, spawnY, guestId);
+        guest.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
         this.state.players.set(guestId, guest);
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
@@ -9519,7 +9527,7 @@ const modules = {
       for (const entry of msg.players) {
         let p = this.state.players.get(entry.id);
         if (!p) {
-          p = new Player(entry.x || 0, entry.y || 0);
+          p = new Player(entry.x || 0, entry.y || 0, entry.id);
           this.state.players.set(entry.id, p);
         }
         p.x = entry.x;
@@ -9562,11 +9570,11 @@ const modules = {
       if (msg.state) {
         this.applyLoadedState(msg.state);
       }
-      if (this.state.player) {
-        this.state.player.floor = msg.floor;
-        this.state.player.x = msg.x;
-        this.state.player.y = msg.y;
-        this.state.player.moveTarget = null;
+      if (this.state.getPlayer()) {
+        this.state.getPlayer().floor = msg.floor;
+        this.state.getPlayer().x = msg.x;
+        this.state.getPlayer().y = msg.y;
+        this.state.getPlayer().moveTarget = null;
       }
       this.updateHeadsUpDisplay();
     }
@@ -9578,15 +9586,15 @@ const modules = {
       this.state.players.clear();
       if (Array.isArray(msg.players)) {
         for (const entry of msg.players) {
-          const p = new Player(entry.x || 0, entry.y || 0);
+          const p = new Player(entry.x || 0, entry.y || 0, entry.id);
           p.hp = entry.hp || p.hp;
           p.maxHp = entry.maxHp || p.maxHp;
           this.state.players.set(entry.id, p);
         }
       }
       if (!this.state.players.has(this.state.localPlayerId)) {
-        const localPlayer = new Player(0, 0);
-        localPlayer.floor = (this.state.player ? this.state.player.floor : 0);
+        const localPlayer = new Player(0, 0, this.state.localPlayerId);
+        localPlayer.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
         this.state.players.set(this.state.localPlayerId, localPlayer);
       }
       this.startMainLoop();
@@ -9694,9 +9702,9 @@ const modules = {
         this.keys[k] = true;
         if (e.code === 'Space' || k === ' ') {
           e.preventDefault();
-          this.engine.performCleave(this.state.player);
+          this.engine.performCleave(this.state.getPlayer());
         } else if (k === '1') {
-          this.engine.performCleave(this.state.player);
+          this.engine.performCleave(this.state.getPlayer());
         } else if (k === '2') {
           this.castActiveSpell();
         } else if (e.code === 'Tab') {
@@ -9745,17 +9753,17 @@ const modules = {
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
           const inRange = clickedEnemy &&
-            Math.hypot(clickedEnemy.x - this.state.player.x, clickedEnemy.y - this.state.player.y) <= SWORD_REACH;
+            Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= SWORD_REACH;
           if (inRange) {
-            this.engine.performCleave(this.state.player, worldX, worldY);
+            this.engine.performCleave(this.state.getPlayer(), worldX, worldY);
           } else {
             this.mouse.leftDown = true;
             this.framesSinceMoveInput = 0;
             this.stuckFrames = 0;
-            if (!this.state.player) {
+            if (!this.state.getPlayer()) {
               return;
             }
-            this.state.player.moveTarget = { x: worldX, y: worldY };
+            this.state.getPlayer().moveTarget = { x: worldX, y: worldY };
           }
         }
       });
@@ -9812,7 +9820,7 @@ const modules = {
     }
   
     closeNearbyDoors() {
-      this.engine.closeNearbyDoors(this.state.player);
+      this.engine.closeNearbyDoors(this.state.getPlayer());
     }
   
     bindHelpTabs() {
@@ -9871,7 +9879,7 @@ const modules = {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
           const msg = 'Game Saved!';
-          this.renderer.floatingTexts.push(new FloatingText(this.state.player.x, this.state.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+          this.renderer.floatingTexts.push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
         }
       } catch (e) {
         // Ignore storage quota errors
@@ -9937,7 +9945,7 @@ const modules = {
     serializeSaveState() {
       const inventoryBody = document.getElementById('inventoryBody');
       const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-      return this.state.serializeSaveState(this.state.player, inventoryOpen);
+      return this.state.serializeSaveState(this.state.getPlayer(), inventoryOpen);
     }
   
     loadGame() {
@@ -9963,8 +9971,8 @@ const modules = {
     }
   
     applyLoadedState(state) {
-      if (this.state.player) {
-        this.state.player.floor = state.floor ?? 1;
+      if (this.state.getPlayer()) {
+        this.state.getPlayer().floor = state.floor ?? 1;
       }
       this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
@@ -10007,9 +10015,7 @@ const modules = {
     }
   
     startNewRun() {
-      if (this.state.player) {
-        this.state.player.floor = USE_TEST_DUNGEON ? 1 : 0;
-      }
+      let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.state.isGameOver = false;
@@ -10019,15 +10025,15 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.state.players.clear();
       this.state.floorStates.clear();
-      const localPlayer = new Player(0, 0);
+      const localPlayer = new Player(0, 0, this.state.localPlayerId);
       localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
       this.state.players.set(this.state.localPlayerId, localPlayer);
-      this.buildFloor();
+      this.engine.maybeBuildFloorEngine(startingFloorNumber);
       this.updateHeadsUpDisplay();
     }
   
     teleportToTown() {
-      const returnFloor = this.engine.teleportToTown(this.state.player, this.townTeleportCost);
+      const returnFloor = this.engine.teleportToTown(this.state.getPlayer(), this.townTeleportCost);
       if (returnFloor === null) {
         return;
       }
@@ -10049,7 +10055,7 @@ const modules = {
     }
   
     restoreFloorState(floor) {
-      if (!this.state.restoreFloorState(floor, this.state.player)) {
+      if (!this.state.restoreFloorState(floor, this.state.getPlayer())) {
         return false;
       }
       this.initMinimap();
@@ -10061,42 +10067,39 @@ const modules = {
       this.renderer.floatingTexts = [];
     }
   
-    buildFloor() {
-      this.engine.buildFloor(this.state.player);
-    }
   
     findEnemyNear(wx, wy, maxDist) {
       return this.engine.findEnemyNear(wx, wy, maxDist);
     }
   
     cycleActiveSpell() {
-      this.engine.cycleActiveSpell(this.state.player);
+      this.engine.cycleActiveSpell(this.state.getPlayer());
     }
   
     toggleInventory(forceState = null) {
       inventory.configure(
-        this.state.player.inventory,
-        this.state.player.knownSpells,
+        this.state.getPlayer().inventory,
+        this.state.getPlayer().knownSpells,
         (i) => this.consumeInventoryItem(i),
         (i) => this.dropInventoryItem(i),
         (i) => this.destroyInventoryItem(i)
       );
       inventory.toggle(forceState);
       this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.state.player);
+      heroStatsPanel.syncWithInventory(this.state.getPlayer());
     }
   
     renderInventory() {
       inventory.configure(
-        this.state.player.inventory,
-        this.state.player.knownSpells,
+        this.state.getPlayer().inventory,
+        this.state.getPlayer().knownSpells,
         (i) => this.consumeInventoryItem(i),
         (i) => this.dropInventoryItem(i),
         (i) => this.destroyInventoryItem(i)
       );
-      inventory.render(this.state.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.render(this.state.getPlayer().knownSpells, (i) => this.consumeInventoryItem(i));
       this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.state.player);
+      heroStatsPanel.syncWithInventory(this.state.getPlayer());
     }
   
     renderEquippedSlots() {
@@ -10105,29 +10108,29 @@ const modules = {
       for (let i = 0; i < slots.length; i++) {
         const el = slots[i];
         const slot = el.dataset.slot;
-        const item = this.state.player.equipped ? this.state.player.equipped[slot] : null;
+        const item = this.state.getPlayer().equipped ? this.state.getPlayer().equipped[slot] : null;
         el.textContent = item ? item.name : labels[slot];
       }
     }
   
     unequipSlot(slot) {
-      this.engine.unequipSlot(this.state.player, slot);
+      this.engine.unequipSlot(this.state.getPlayer(), slot);
     }
   
     dropInventoryItem(index) {
-      this.engine.dropInventoryItem(this.state.player, index);
+      this.engine.dropInventoryItem(this.state.getPlayer(), index);
     }
   
     destroyInventoryItem(index) {
-      this.engine.destroyInventoryItem(this.state.player, index);
+      this.engine.destroyInventoryItem(this.state.getPlayer(), index);
     }
   
     consumeInventoryItem(index) {
-      this.engine.consumeInventoryItem(this.state.player, index);
+      this.engine.consumeInventoryItem(this.state.getPlayer(), index);
     }
   
     drinkPotion() {
-      this.engine.drinkPotion(this.state.player);
+      this.engine.drinkPotion(this.state.getPlayer());
     }
   
     loop(timestamp) {
@@ -10197,7 +10200,7 @@ const modules = {
   
     onGameOver(player) {
       this.state.isGameOver = true;
-      document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.player ? this.state.player.floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
+      document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.getPlayer() ? this.state.getPlayer().floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
       document.getElementById('gameOverOverlay').classList.remove('hidden');
     }
   
@@ -10242,12 +10245,12 @@ const modules = {
           }
           multiplayerClient.send({ type: 'players_state', players: playersList });
         }
-      } else if (this.state.player) {
+      } else if (this.state.getPlayer()) {
         multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
-        this.setCamera(this.state.player.x, this.state.player.y);
+        this.setCamera(this.state.getPlayer().x, this.state.getPlayer().y);
       }
       if (this.state.isGameOver) {
-        this.onGameOver(this.state.player);
+        this.onGameOver(this.state.getPlayer());
       }
     }
   
@@ -10255,10 +10258,10 @@ const modules = {
     heroQuoteToFloatingText(quote) {
       if (quote.requireMoveToRepeat) {
         const lastPosition = this.lastQuotePositions.get(quote);
-        if (lastPosition && Math.hypot(this.state.player.x - lastPosition.x, this.state.player.y - lastPosition.y) < 1) {
+        if (lastPosition && Math.hypot(this.state.getPlayer().x - lastPosition.x, this.state.getPlayer().y - lastPosition.y) < 1) {
           return;
         }
-        this.lastQuotePositions.set(quote, { x: this.state.player.x, y: this.state.player.y });
+        this.lastQuotePositions.set(quote, { x: this.state.getPlayer().x, y: this.state.getPlayer().y });
       }
       if (quote.cooldownMs > 0) {
         const now = Date.now();
@@ -10274,8 +10277,8 @@ const modules = {
       const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
       const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
       this.renderer.floatingTexts.push(new FloatingText(
-        this.state.player.x + offsetX,
-        this.state.player.y + offsetY,
+        this.state.getPlayer().x + offsetX,
+        this.state.getPlayer().y + offsetY,
         msg,
         quote.color
       ));
@@ -10314,9 +10317,9 @@ const modules = {
     }
   
     updateHeadsUpDisplay() {
-      const p = this.state.player;
+      const p = this.state.getPlayer();
       statsPanel.update({
-        floor: (this.state.player ? this.state.player.floor : 0),
+        floor: p.floor,
         level: p.level,
         gold: p.gold,
         kills: p.kills
@@ -10378,14 +10381,14 @@ const modules = {
     }
   
     syncLocalPlayerState(ts) {
-      if (!multiplayerClient.role || !this.state.player) {
+      if (!multiplayerClient.role || !this.state.getPlayer()) {
         return;
       }
       if (this.lastSyncSentAt && (ts - this.lastSyncSentAt) < 66) {
         return;
       }
       this.lastSyncSentAt = ts;
-      const p = this.state.player;
+      const p = this.state.getPlayer();
       multiplayerClient.send({
         type: 'player_state',
         playerId: this.state.localPlayerId,

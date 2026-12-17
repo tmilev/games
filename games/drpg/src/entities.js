@@ -172,8 +172,18 @@ export class Entity {
 }
 
 export class Player extends Entity {
-  constructor(x, y) {
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {string} id
+   */
+  constructor(x, y, id) {
+    if (!id) {
+      throw new Error('Player id is required');
+    }
     super(x, y, 16, 0);
+    /** @type {string} */
+    this.id = id;
     this.isPlayer = true;
     this.floor = 0;
     this.knownSpells = [];

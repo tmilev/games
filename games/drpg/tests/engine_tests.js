@@ -44,7 +44,7 @@ function createMockMap() {
 
 function testEngineMovesPlayerWithAbstractInput() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -60,8 +60,8 @@ function testEngineMovesPlayerWithAbstractInput() {
 
 function testEngineUpdatesMultiplePlayersUniformly() {
   const state = createFloorTestState();
-  const p1 = new Player(100, 100);
-  const p2 = new Player(200, 200);
+  const p1 = new Player(100, 100, 'p1');
+  const p2 = new Player(200, 200, 'p1');
   state.players.set('p1', p1);
   state.players.set('p2', p2);
   const map = createMockMap();
@@ -77,7 +77,7 @@ function testEngineUpdatesMultiplePlayersUniformly() {
 
 function testEngineRegensMpAndTicksCooldown() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.mp = 10;
   player.attackCooldown = 0.5;
   state.players.set('p1', player);
@@ -94,7 +94,7 @@ function testEngineRegensMpAndTicksCooldown() {
 
 function testEngineStairTransitions() {
   const gameState = new GameState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   gameState.localPlayerId = 'p1';
   gameState.players.set('p1', player);
 
@@ -120,7 +120,7 @@ function testEngineStairTransitions() {
 
 function testEngineUpdatesEnemies() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -136,7 +136,7 @@ function testEngineUpdatesEnemies() {
 
 function testEngineEnemyProjectileDamagesPlayer() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   const startHp = player.hp;
   state.players.set('p1', player);
   const map = createMockMap();
@@ -174,7 +174,7 @@ function testEngineEnemyProjectileDamagesPlayer() {
 
 function testEngineSetsIsGameOverOnLethalDamage() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.hp = 10;
   state.players.set('p1', player);
   const map = createMockMap();
@@ -201,7 +201,7 @@ function testEngineSetsIsGameOverOnLethalDamage() {
 
 function testEngineCollectsNearbyLoot() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -230,7 +230,7 @@ function testEngineCollectsNearbyLoot() {
 
 function testEngineTriggersMeleeAttackOnSpace() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -248,7 +248,7 @@ function testEngineTriggersMeleeAttackOnSpace() {
 
 function testEngineTogglesNearbyDoor() {
   const state = createFloorTestState();
-  const player = new Player(80, 100);
+  const player = new Player(80, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   const door = { kind: 'door', x: 100, y: 100, isOpen: false, solid: true, blocksLight: true, angle: 0 };
@@ -277,7 +277,7 @@ function testEngineTogglesNearbyDoor() {
 
 function testEngineEnemyApproachesPlayer() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -307,7 +307,7 @@ function testEngineEnemyNavigatesAroundWall() {
   for (let r = 2; r <= 7; r++) {
     map.tiles[r][5] = new Tile(1);
   }
-  const player = new Player(3 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2);
+  const player = new Player(3 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'p1');
   const enemy = createEnemy(7 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
   state.players.set('p1', player);
   state.map = map;
@@ -326,7 +326,7 @@ function testEngineEnemyNavigatesAroundWall() {
 function testEngineAscendAndDescendStairs() {
   const state = createFloorTestState();
   state.floor = 0;
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -367,7 +367,7 @@ function testEngineAscendAndDescendStairs() {
 function testEngineTeleportToTown() {
   const state = createFloorTestState();
   state.floor = 2;
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.floor = 2;
   player.gold = 5;
   state.players.set('p1', player);
@@ -407,7 +407,7 @@ function testEngineTeleportToTown() {
 
 function testEngineDropInventoryItem() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.inventory = [
     { name: 'Iron Sword', slot: 'weapon' }
   ];
@@ -433,7 +433,7 @@ function testEngineDropInventoryItem() {
 
 function testEngineDestroyInventoryItem() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.inventory = [
     { name: 'Health Potion', kind: 'potion' }
   ];
@@ -459,7 +459,7 @@ function testEngineDestroyInventoryItem() {
 
 function testEngineConsumeInventoryItem() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
   player.inventory = [
     { name: 'Iron Sword', slot: 'weapon' },
@@ -498,7 +498,7 @@ function testEngineConsumeInventoryItem() {
 
 function testEngineUnequipSlot() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
   player.inventory = [];
   state.players.set('p1', player);
@@ -511,7 +511,7 @@ function testEngineUnequipSlot() {
 
 function testEngineRevealMinimap() {
   const state = createFloorTestState();
-  const player = new Player(10 * 48 + 24, 10 * 48 + 24);
+  const player = new Player(10 * 48 + 24, 10 * 48 + 24, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -544,7 +544,7 @@ function testEngineFindEnemyNear() {
 
 function testEngineCycleActiveSpell() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.knownSpells = ['fireball', 'frost_nova'];
   player.activeSpell = 'fireball';
   state.players.set('p1', player);
@@ -558,7 +558,7 @@ function testEngineCycleActiveSpell() {
 
 function testEngineEntityEffects() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.hp = 100;
   player.applyEffect('poison', 1.2, 10);
   state.players.set('p1', player);
@@ -582,7 +582,7 @@ function testEngineEntityEffects() {
 
 function testEngineApplyDamageAndKillEnemy() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   state.map = createMockMap();
   const enemy = createEnemy(200, 200, 'goblin', 1);
@@ -611,7 +611,7 @@ function testEngineApplyDamageAndKillEnemy() {
 
 function testEngineEffectsLethalDamage() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   player.hp = 4;
   player.applyEffect('poison', 2.0, 10);
   state.players.set('p1', player);
@@ -643,7 +643,7 @@ function testEngineEffectsLethalDamage() {
 
 function testEngineImpFireballAppliesBurning() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -668,7 +668,7 @@ function testEngineImpFireballAppliesBurning() {
 
 function testEngineEnemyCanOpenDoors() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -694,7 +694,7 @@ function testEngineEnemyCanOpenDoors() {
 
 function testEnginePoisonSlimeAppliesPoison() {
   const state = createFloorTestState();
-  const player = new Player(100, 100);
+  const player = new Player(100, 100, 'p1');
   state.players.set('p1', player);
   const map = createMockMap();
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
@@ -717,7 +717,7 @@ function testEnginePoisonSlimeAppliesPoison() {
 
 function testEngineEnemiesBumpIntoEachOther() {
   const state = createFloorTestState();
-  const player = new Player(500, 500);
+  const player = new Player(500, 500, 'p1');
   state.players.set('p1', player);
   const map = new DungeonMap(20, 20);
   for (let r = 0; r < 20; r++) {
@@ -750,7 +750,7 @@ function testEngineCleaveBlockedByClosedDoor() {
   map.tiles[2][2].object = door;
   state.map = map;
 
-  const player = new Player(1 * TILE_SIZE + TILE_SIZE - 8, 2 * TILE_SIZE + TILE_SIZE / 2);
+  const player = new Player(1 * TILE_SIZE + TILE_SIZE - 8, 2 * TILE_SIZE + TILE_SIZE / 2, 'p1');
   player.moveAngle = 0;
   state.players.set('p1', player);
 

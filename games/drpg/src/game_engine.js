@@ -84,7 +84,7 @@ export class GameEngine {
     this.floorEngine.maybeUpdateHeadsUpDisplay();
   }
 
-  maybeBuildFloor(floorNumber) {
+  maybeBuildFloorEngine(floorNumber) {
     if (this.floorEngines.has(floorNumber)) {
       return;
     }
@@ -173,7 +173,7 @@ export class GameEngine {
       console.log("Unexpected ascendStairs at town level.");
       return;
     }
-    const targetEngine = this.maybeBuildFloor(targetFloor);
+    const targetEngine = this.maybeBuildFloorEngine(targetFloor);
     const targetMap = targetEngine.floorState.map;
     const stairsPosition = targetMap;
     if (!stairsPosition) {
@@ -216,7 +216,7 @@ export class GameEngine {
       console.log('Unexpected descendStairs at bottom floor.');
       return;
     }
-    const targetEngine = this.maybeBuildFloor(targetFloor);
+    const targetEngine = this.maybeBuildFloorEngine(targetFloor);
     const targetMap = targetEngine.floorState.map;
     const upStairsPosition = targetMap.upStairsPosition;
     if (!upStairsPosition) {

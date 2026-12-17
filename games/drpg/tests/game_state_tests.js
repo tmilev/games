@@ -19,7 +19,7 @@ function createGoldenState() {
   map.stairsPosition = { x: 4, y: 4 };
   map.torches = [{ x: 3, y: 3 }];
 
-  const player = new Player(160, 160);
+  const player = new Player(160, 160, 'p1');
   player.floor = 3;
   player.hp = 75;
   player.gold = 250;
@@ -96,7 +96,7 @@ function testDungeonGoldenJson() {
   fs1.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
   fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
   gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
-  const player = new Player(0, 0);
+  const player = new Player(0, 0, 'p1');
   player.floor = 1;
   gs.players.set('p1', player);
   buildTestDungeon(fs1.map, player, fs1.enemies, fs1.loot);

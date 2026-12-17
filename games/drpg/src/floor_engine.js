@@ -119,7 +119,7 @@ export class FloorEngine {
    * @param {import('./entities.js').Player[]} playersInFloor
    */
   updateFloor(dt, inputsByPlayerId, playersInFloor) {
-    this.updatePlayers(dt, inputsByPlayerId, context, floor);
+    this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
     if (this.floorState.map) {
       this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.players.values());
       this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.enemies);
@@ -170,16 +170,11 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {Object} context
+   * @param {import('./entities.js').Player[]} playersInFloor
    */
-  updatePlayers(dt, inputsByPlayerId, context, floor = this.floorState.floor) {
-    for (const [playerId, player] of this.floorState.players) {
-      const pf = player.floor ?? this.floorState.floor;
-      if (pf !== floor) {
-        continue;
-      }
-      const input = (inputsByPlayerId && inputsByPlayerId[playerId]) || new PlayerInput();
-      this.updatePlayer(dt, player, input, context);
+  updatePlayers(dt, inputsByPlayerId, playersInFloor) {
+    for (const player of playersInFloor) {
+      this.updatePlayer(dt, player, inputsByPlayerId[player.id]);
     }
   }
 

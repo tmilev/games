@@ -50,9 +50,9 @@ function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
   floor1Map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
   state.getOrCreateFloorState(1).map = floor1Map;
 
-  const hostPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
+  const hostPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'p1');
   hostPlayer.floor = 1;
-  const guestPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE);
+  const guestPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'p1');
   guestPlayer.floor = 0;
   state.players.set('host', hostPlayer);
   state.players.set('guest', guestPlayer);
@@ -86,7 +86,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   const townMap = createWalkableMap(10, 10);
   townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
   hostState.getOrCreateFloorState(0).map = townMap;
-  const player1 = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
+  const player1 = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'p1');
   player1.floor = 0;
   hostState.players.set('host', player1);
 
@@ -108,7 +108,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   });
 
   // Player 2 connects in town.
-  const player2 = new Player(3 * TILE_SIZE, 3 * TILE_SIZE);
+  const player2 = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'p1');
   player2.floor = 0;
   hostState.players.set('guest', player2);
 

@@ -122,7 +122,7 @@ export class GameState {
     return fs;
   }
 
-  get player() {
+  getPlayer() {
     return this.players.get(this.localPlayerId) || null;
   }
 
@@ -130,7 +130,7 @@ export class GameState {
     this.projectiles = [];
   }
 
-  saveCurrentFloorState() {}
+  saveCurrentFloorState() { }
 
   /**
    * @param {number} floor
@@ -237,9 +237,10 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
-    const player = new Player(state.player.x, state.player.y);
+    const player = new Player(state.player.x, state.player.y, localPlayerId);
     Object.assign(player, state.player);
     player.floor = floor;
+    player.id = localPlayerId;
     this.players.set(localPlayerId, player);
 
     const enemies = (state.enemies || []).map((ed) => {

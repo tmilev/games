@@ -29,9 +29,9 @@ function testGameEngineGuestStairTransitionWithoutPingPong() {
   floor1Map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
   state.getOrCreateFloorState(1).map = floor1Map;
 
-  const host = new Player(4 * TILE_SIZE, 4 * TILE_SIZE);
+  const host = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'p1');
   host.floor = 1;
-  const guest = new Player(5 * TILE_SIZE, 5 * TILE_SIZE);
+  const guest = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'p1');
   guest.floor = 0;
   state.players.set('host', host);
   state.players.set('guest', guest);

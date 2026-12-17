@@ -193,10 +193,11 @@ class DRPGGame {
     if (!email || email === this.state.localPlayerId) {
       return;
     }
-    const current = this.state.player;
+    const current = this.state.getPlayer();
     this.state.players.delete(this.state.localPlayerId);
     this.state.localPlayerId = email;
     if (current) {
+      current.id = this.state.localPlayerId;
       this.state.players.set(this.state.localPlayerId, current);
     }
   }
@@ -207,8 +208,8 @@ class DRPGGame {
       this.registerEnemySprites();
     }
 
-    if (this.state.player) {
-      this.state.player.floor = 0;
+    if (this.state.getPlayer()) {
+      this.state.getPlayer().floor = 0;
     }
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
@@ -231,7 +232,7 @@ class DRPGGame {
     this.renderer.floatingTexts = [];
 
     this.bindUI();
-    inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.player);
+    inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.getPlayer());
     inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
   }
 
@@ -344,6 +345,7 @@ class DRPGGame {
     if (guestId && this.state.disconnectedPlayers.has(guestId)) {
       const rejoining = this.state.disconnectedPlayers.get(guestId);
       this.state.disconnectedPlayers.delete(guestId);
+      rejoining.id = guestId;
       this.state.players.set(guestId, rejoining);
     }
     if (guestId && this.state.players.has(guestId)) {
@@ -363,11 +365,11 @@ class DRPGGame {
       return;
     }
     if (guestId && !this.state.players.has(guestId)) {
-      const hostPlayer = this.state.player;
+      const hostPlayer = this.state.getPlayer();
       const spawnX = hostPlayer ? hostPlayer.x : 0;
       const spawnY = hostPlayer ? hostPlayer.y : 0;
-      const guest = new Player(spawnX, spawnY);
-      guest.floor = (this.state.player ? this.state.player.floor : 0);
+      const guest = new Player(spawnX, spawnY, guestId);
+      guest.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
       this.state.players.set(guestId, guest);
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
@@ -385,7 +387,7 @@ class DRPGGame {
     for (const entry of msg.players) {
       let p = this.state.players.get(entry.id);
       if (!p) {
-        p = new Player(entry.x || 0, entry.y || 0);
+        p = new Player(entry.x || 0, entry.y || 0, entry.id);
         this.state.players.set(entry.id, p);
       }
       p.x = entry.x;
@@ -428,11 +430,11 @@ class DRPGGame {
     if (msg.state) {
       this.applyLoadedState(msg.state);
     }
-    if (this.state.player) {
-      this.state.player.floor = msg.floor;
-      this.state.player.x = msg.x;
-      this.state.player.y = msg.y;
-      this.state.player.moveTarget = null;
+    if (this.state.getPlayer()) {
+      this.state.getPlayer().floor = msg.floor;
+      this.state.getPlayer().x = msg.x;
+      this.state.getPlayer().y = msg.y;
+      this.state.getPlayer().moveTarget = null;
     }
     this.updateHeadsUpDisplay();
   }
@@ -444,15 +446,15 @@ class DRPGGame {
     this.state.players.clear();
     if (Array.isArray(msg.players)) {
       for (const entry of msg.players) {
-        const p = new Player(entry.x || 0, entry.y || 0);
+        const p = new Player(entry.x || 0, entry.y || 0, entry.id);
         p.hp = entry.hp || p.hp;
         p.maxHp = entry.maxHp || p.maxHp;
         this.state.players.set(entry.id, p);
       }
     }
     if (!this.state.players.has(this.state.localPlayerId)) {
-      const localPlayer = new Player(0, 0);
-      localPlayer.floor = (this.state.player ? this.state.player.floor : 0);
+      const localPlayer = new Player(0, 0, this.state.localPlayerId);
+      localPlayer.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
       this.state.players.set(this.state.localPlayerId, localPlayer);
     }
     this.startMainLoop();
@@ -560,9 +562,9 @@ class DRPGGame {
       this.keys[k] = true;
       if (e.code === 'Space' || k === ' ') {
         e.preventDefault();
-        this.engine.performCleave(this.state.player);
+        this.engine.performCleave(this.state.getPlayer());
       } else if (k === '1') {
-        this.engine.performCleave(this.state.player);
+        this.engine.performCleave(this.state.getPlayer());
       } else if (k === '2') {
         this.castActiveSpell();
       } else if (e.code === 'Tab') {
@@ -611,17 +613,17 @@ class DRPGGame {
       if (e.button === 0) {
         const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
         const inRange = clickedEnemy &&
-          Math.hypot(clickedEnemy.x - this.state.player.x, clickedEnemy.y - this.state.player.y) <= SWORD_REACH;
+          Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= SWORD_REACH;
         if (inRange) {
-          this.engine.performCleave(this.state.player, worldX, worldY);
+          this.engine.performCleave(this.state.getPlayer(), worldX, worldY);
         } else {
           this.mouse.leftDown = true;
           this.framesSinceMoveInput = 0;
           this.stuckFrames = 0;
-          if (!this.state.player) {
+          if (!this.state.getPlayer()) {
             return;
           }
-          this.state.player.moveTarget = { x: worldX, y: worldY };
+          this.state.getPlayer().moveTarget = { x: worldX, y: worldY };
         }
       }
     });
@@ -678,7 +680,7 @@ class DRPGGame {
   }
 
   closeNearbyDoors() {
-    this.engine.closeNearbyDoors(this.state.player);
+    this.engine.closeNearbyDoors(this.state.getPlayer());
   }
 
   bindHelpTabs() {
@@ -737,7 +739,7 @@ class DRPGGame {
       localStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
         const msg = 'Game Saved!';
-        this.renderer.floatingTexts.push(new FloatingText(this.state.player.x, this.state.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        this.renderer.floatingTexts.push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       }
     } catch (e) {
       // Ignore storage quota errors
@@ -803,7 +805,7 @@ class DRPGGame {
   serializeSaveState() {
     const inventoryBody = document.getElementById('inventoryBody');
     const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-    return this.state.serializeSaveState(this.state.player, inventoryOpen);
+    return this.state.serializeSaveState(this.state.getPlayer(), inventoryOpen);
   }
 
   loadGame() {
@@ -829,8 +831,8 @@ class DRPGGame {
   }
 
   applyLoadedState(state) {
-    if (this.state.player) {
-      this.state.player.floor = state.floor ?? 1;
+    if (this.state.getPlayer()) {
+      this.state.getPlayer().floor = state.floor ?? 1;
     }
     this.state.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
@@ -873,9 +875,7 @@ class DRPGGame {
   }
 
   startNewRun() {
-    if (this.state.player) {
-      this.state.player.floor = USE_TEST_DUNGEON ? 1 : 0;
-    }
+    let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
     this.state.isGameOver = false;
@@ -885,15 +885,15 @@ class DRPGGame {
     document.getElementById('gameOverOverlay').classList.add('hidden');
     this.state.players.clear();
     this.state.floorStates.clear();
-    const localPlayer = new Player(0, 0);
+    const localPlayer = new Player(0, 0, this.state.localPlayerId);
     localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
     this.state.players.set(this.state.localPlayerId, localPlayer);
-    this.buildFloor();
+    this.engine.maybeBuildFloorEngine(startingFloorNumber);
     this.updateHeadsUpDisplay();
   }
 
   teleportToTown() {
-    const returnFloor = this.engine.teleportToTown(this.state.player, this.townTeleportCost);
+    const returnFloor = this.engine.teleportToTown(this.state.getPlayer(), this.townTeleportCost);
     if (returnFloor === null) {
       return;
     }
@@ -915,7 +915,7 @@ class DRPGGame {
   }
 
   restoreFloorState(floor) {
-    if (!this.state.restoreFloorState(floor, this.state.player)) {
+    if (!this.state.restoreFloorState(floor, this.state.getPlayer())) {
       return false;
     }
     this.initMinimap();
@@ -927,42 +927,39 @@ class DRPGGame {
     this.renderer.floatingTexts = [];
   }
 
-  buildFloor() {
-    this.engine.buildFloor(this.state.player);
-  }
 
   findEnemyNear(wx, wy, maxDist) {
     return this.engine.findEnemyNear(wx, wy, maxDist);
   }
 
   cycleActiveSpell() {
-    this.engine.cycleActiveSpell(this.state.player);
+    this.engine.cycleActiveSpell(this.state.getPlayer());
   }
 
   toggleInventory(forceState = null) {
     inventory.configure(
-      this.state.player.inventory,
-      this.state.player.knownSpells,
+      this.state.getPlayer().inventory,
+      this.state.getPlayer().knownSpells,
       (i) => this.consumeInventoryItem(i),
       (i) => this.dropInventoryItem(i),
       (i) => this.destroyInventoryItem(i)
     );
     inventory.toggle(forceState);
     this.renderEquippedSlots();
-    heroStatsPanel.syncWithInventory(this.state.player);
+    heroStatsPanel.syncWithInventory(this.state.getPlayer());
   }
 
   renderInventory() {
     inventory.configure(
-      this.state.player.inventory,
-      this.state.player.knownSpells,
+      this.state.getPlayer().inventory,
+      this.state.getPlayer().knownSpells,
       (i) => this.consumeInventoryItem(i),
       (i) => this.dropInventoryItem(i),
       (i) => this.destroyInventoryItem(i)
     );
-    inventory.render(this.state.player.knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.render(this.state.getPlayer().knownSpells, (i) => this.consumeInventoryItem(i));
     this.renderEquippedSlots();
-    heroStatsPanel.syncWithInventory(this.state.player);
+    heroStatsPanel.syncWithInventory(this.state.getPlayer());
   }
 
   renderEquippedSlots() {
@@ -971,29 +968,29 @@ class DRPGGame {
     for (let i = 0; i < slots.length; i++) {
       const el = slots[i];
       const slot = el.dataset.slot;
-      const item = this.state.player.equipped ? this.state.player.equipped[slot] : null;
+      const item = this.state.getPlayer().equipped ? this.state.getPlayer().equipped[slot] : null;
       el.textContent = item ? item.name : labels[slot];
     }
   }
 
   unequipSlot(slot) {
-    this.engine.unequipSlot(this.state.player, slot);
+    this.engine.unequipSlot(this.state.getPlayer(), slot);
   }
 
   dropInventoryItem(index) {
-    this.engine.dropInventoryItem(this.state.player, index);
+    this.engine.dropInventoryItem(this.state.getPlayer(), index);
   }
 
   destroyInventoryItem(index) {
-    this.engine.destroyInventoryItem(this.state.player, index);
+    this.engine.destroyInventoryItem(this.state.getPlayer(), index);
   }
 
   consumeInventoryItem(index) {
-    this.engine.consumeInventoryItem(this.state.player, index);
+    this.engine.consumeInventoryItem(this.state.getPlayer(), index);
   }
 
   drinkPotion() {
-    this.engine.drinkPotion(this.state.player);
+    this.engine.drinkPotion(this.state.getPlayer());
   }
 
   loop(timestamp) {
@@ -1063,7 +1060,7 @@ class DRPGGame {
 
   onGameOver(player) {
     this.state.isGameOver = true;
-    document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.player ? this.state.player.floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
+    document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.getPlayer() ? this.state.getPlayer().floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
     document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
 
@@ -1108,12 +1105,12 @@ class DRPGGame {
         }
         multiplayerClient.send({ type: 'players_state', players: playersList });
       }
-    } else if (this.state.player) {
+    } else if (this.state.getPlayer()) {
       multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
-      this.setCamera(this.state.player.x, this.state.player.y);
+      this.setCamera(this.state.getPlayer().x, this.state.getPlayer().y);
     }
     if (this.state.isGameOver) {
-      this.onGameOver(this.state.player);
+      this.onGameOver(this.state.getPlayer());
     }
   }
 
@@ -1121,10 +1118,10 @@ class DRPGGame {
   heroQuoteToFloatingText(quote) {
     if (quote.requireMoveToRepeat) {
       const lastPosition = this.lastQuotePositions.get(quote);
-      if (lastPosition && Math.hypot(this.state.player.x - lastPosition.x, this.state.player.y - lastPosition.y) < 1) {
+      if (lastPosition && Math.hypot(this.state.getPlayer().x - lastPosition.x, this.state.getPlayer().y - lastPosition.y) < 1) {
         return;
       }
-      this.lastQuotePositions.set(quote, { x: this.state.player.x, y: this.state.player.y });
+      this.lastQuotePositions.set(quote, { x: this.state.getPlayer().x, y: this.state.getPlayer().y });
     }
     if (quote.cooldownMs > 0) {
       const now = Date.now();
@@ -1140,8 +1137,8 @@ class DRPGGame {
     const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
     const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
     this.renderer.floatingTexts.push(new FloatingText(
-      this.state.player.x + offsetX,
-      this.state.player.y + offsetY,
+      this.state.getPlayer().x + offsetX,
+      this.state.getPlayer().y + offsetY,
       msg,
       quote.color
     ));
@@ -1180,9 +1177,9 @@ class DRPGGame {
   }
 
   updateHeadsUpDisplay() {
-    const p = this.state.player;
+    const p = this.state.getPlayer();
     statsPanel.update({
-      floor: (this.state.player ? this.state.player.floor : 0),
+      floor: p.floor,
       level: p.level,
       gold: p.gold,
       kills: p.kills
@@ -1244,14 +1241,14 @@ class DRPGGame {
   }
 
   syncLocalPlayerState(ts) {
-    if (!multiplayerClient.role || !this.state.player) {
+    if (!multiplayerClient.role || !this.state.getPlayer()) {
       return;
     }
     if (this.lastSyncSentAt && (ts - this.lastSyncSentAt) < 66) {
       return;
     }
     this.lastSyncSentAt = ts;
-    const p = this.state.player;
+    const p = this.state.getPlayer();
     multiplayerClient.send({
       type: 'player_state',
       playerId: this.state.localPlayerId,
