@@ -88,7 +88,7 @@ export class GameEngine {
     if (this.floorEngines.has(floorNumber)) {
       return;
     }
-    return this.buildFloor(floorNumber);
+    return this.buildFloorEngine(floorNumber);
   }
 
   /**
@@ -129,17 +129,29 @@ export class GameEngine {
 
   /**
    * @param {number} floorNumber
-   * @returns {FloorEngine}
+   * @returns {FloorState}
    */
-  buildFloor(floorNumber) {
+  maybeBuildFloorState(floorNumber) {
+    if (this.state.floorStates.has(floorNumber)) {
+      return this.state.floorStates.get(floorNumber);
+    }
     const floorState = this.buildFloorState(floorNumber);
     floorState.floor = floorNumber;
     floorState.players = this.state.players;
     floorState.lootRng = this.state.lootRng;
     floorState.isGameOver = this.state.isGameOver;
     floorState.projectiles = [];
-
     this.state.floorStates.set(floorNumber, floorState);
+    return floorState;
+  }
+
+  /**
+   * @param {number} floorNumber
+   * @returns {FloorEngine}
+   */
+  buildFloorEngine(floorNumber) {
+    const floorState = this.maybeBuildFloorState(floorNumber);
+
     let result = new FloorEngine(floorState, this.context);
     this.floorEngines.set(floorNumber, result);
     return result;
