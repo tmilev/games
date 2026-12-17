@@ -296,6 +296,7 @@ class DevServer {
       if (rc != 0) {
         std::cerr << "[devserver] drpg rebuild failed with status " << rc << "\n";
       }
+      std::cout << "Continuing to watch for changes ..." << std::endl;
     }
   }
 

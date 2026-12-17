@@ -423,6 +423,9 @@ class DRPGGame {
           p.x = entry.x;
           p.y = entry.y;
           p.facing = entry.facing;
+          if (entry.moveAngle !== undefined) {
+            p.moveAngle = entry.moveAngle;
+          }
           p.isMoving = entry.isMoving;
           p.hp = entry.hp;
           p.maxHp = entry.maxHp;
@@ -1081,7 +1084,7 @@ class DRPGGame {
       if (multiplayerClient.role === 'host') {
         const playersList = [];
         for (const [id, p] of this.players.entries()) {
-          playersList.push({ id, x: p.x, y: p.y, facing: p.facing, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+          playersList.push({ id, x: p.x, y: p.y, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
         }
         multiplayerClient.send({ type: 'players_state', players: playersList });
       }

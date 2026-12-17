@@ -86,12 +86,15 @@ export class MultiplayerClient {
     heading.style.color = '#94a3b8';
     container.appendChild(heading);
 
-    const newBtn = document.createElement('button');
-    newBtn.type = 'button';
-    newBtn.className = 'mp-btn mp-btn-primary';
-    newBtn.textContent = `Join as ${currentId}`;
-    newBtn.onclick = () => onSelectPlayer(currentId);
-    container.appendChild(newBtn);
+    const hasCurrentPlayer = players.some((p) => !p.isHost && p.id === currentId);
+    if (!hasCurrentPlayer) {
+      const newBtn = document.createElement('button');
+      newBtn.type = 'button';
+      newBtn.className = 'mp-btn mp-btn-primary';
+      newBtn.textContent = `Join as ${currentId}`;
+      newBtn.onclick = () => onSelectPlayer(currentId);
+      container.appendChild(newBtn);
+    }
 
     for (const p of players) {
       if (p.isHost) {

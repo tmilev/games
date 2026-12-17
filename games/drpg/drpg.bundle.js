@@ -4554,12 +4554,15 @@ const modules = {
       heading.style.color = '#94a3b8';
       container.appendChild(heading);
   
-      const newBtn = document.createElement('button');
-      newBtn.type = 'button';
-      newBtn.className = 'mp-btn mp-btn-primary';
-      newBtn.textContent = `Join as ${currentId}`;
-      newBtn.onclick = () => onSelectPlayer(currentId);
-      container.appendChild(newBtn);
+      const hasCurrentPlayer = players.some((p) => !p.isHost && p.id === currentId);
+      if (!hasCurrentPlayer) {
+        const newBtn = document.createElement('button');
+        newBtn.type = 'button';
+        newBtn.className = 'mp-btn mp-btn-primary';
+        newBtn.textContent = `Join as ${currentId}`;
+        newBtn.onclick = () => onSelectPlayer(currentId);
+        container.appendChild(newBtn);
+      }
   
       for (const p of players) {
         if (p.isHost) {
@@ -9627,6 +9630,9 @@ const modules = {
             p.x = entry.x;
             p.y = entry.y;
             p.facing = entry.facing;
+            if (entry.moveAngle !== undefined) {
+              p.moveAngle = entry.moveAngle;
+            }
             p.isMoving = entry.isMoving;
             p.hp = entry.hp;
             p.maxHp = entry.maxHp;
@@ -10285,7 +10291,7 @@ const modules = {
         if (multiplayerClient.role === 'host') {
           const playersList = [];
           for (const [id, p] of this.players.entries()) {
-            playersList.push({ id, x: p.x, y: p.y, facing: p.facing, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
+            playersList.push({ id, x: p.x, y: p.y, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
           }
           multiplayerClient.send({ type: 'players_state', players: playersList });
         }
