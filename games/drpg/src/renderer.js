@@ -88,7 +88,7 @@ export class Renderer {
   }
 
   addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
-    const player = this.state.player;
+    const player = this.state.getPlayer();
     if (!player) {
       return;
     }
@@ -119,12 +119,12 @@ export class Renderer {
     return fs ? fs.loot : [];
   }
   get floor() {
-    const p = this.state.player;
+    const p = this.state.getPlayer();
     return p && p.floor !== undefined ? p.floor : 0;
   }
 
   getFloorState() {
-    const p = this.state.player;
+    const p = this.state.getPlayer();
     const f = p && p.floor !== undefined ? p.floor : 0;
     return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
   }
@@ -181,7 +181,7 @@ export class Renderer {
     }
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
-    const localFloor = this.state.player ? (this.state.player.floor ?? 0) : 0;
+    const localFloor = this.state.getPlayer() ? (this.state.getPlayer().floor ?? 0) : 0;
     for (const [id, p] of this.state.players.entries()) {
       if ((p.floor ?? 0) !== localFloor) {
         continue;
@@ -359,7 +359,7 @@ export class Renderer {
     }
 
     if (this.floor === 0) {
-      this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.player.x / TILE_SIZE), Math.floor(this.state.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+      this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
@@ -484,7 +484,7 @@ export class Renderer {
   }
 
   renderMinimap() {
-    if (!this.state.player || !this.map) {
+    if (!this.state.getPlayer() || !this.map) {
       return;
     }
     if (!this.minimapCanvas) {
@@ -530,8 +530,8 @@ export class Renderer {
     }
 
     // Player indicator
-    const px = x + (this.state.player.x / TILE_SIZE) * scale;
-    const py = y + (this.state.player.y / TILE_SIZE) * scale;
+    const px = x + (this.state.getPlayer().x / TILE_SIZE) * scale;
+    const py = y + (this.state.getPlayer().y / TILE_SIZE) * scale;
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(px, py, 2.5, 0, Math.PI * 2);
@@ -1019,8 +1019,8 @@ export class Renderer {
 
   carvePlayerLight(lctx, scale, w, h) {
     const maxDist = 440;
-    const px = this.state.player.x;
-    const py = this.state.player.y;
+    const px = this.state.getPlayer().x;
+    const py = this.state.getPlayer().y;
     const screenPx = (px - this.camera.x) * scale;
     const screenPy = (py - this.camera.y) * scale;
 

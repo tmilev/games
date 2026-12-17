@@ -5243,7 +5243,11 @@ const modules = {
     }
   
     getPlayer() {
-      return this.players.get(this.localPlayerId) || null;
+      const player = this.players.get(this.localPlayerId);
+      if (!player) {
+        throw new Error(`Local player not found: ${this.localPlayerId}`);
+      }
+      return player;
     }
   
     clearTransient() {
@@ -7545,10 +7549,10 @@ const modules = {
         }
       }
   
-      if (player) {
-        this.floorEngine.maybeSetCamera(player.x, player.y);
-      }
-      this.floorEngine.maybeUpdateHeadsUpDisplay();
+      const localPlayer = this.state.getPlayer();
+      const localFloorEngine = this.getExistingFloorEngine(localPlayer.floor);
+      localFloorEngine.maybeSetCamera(localPlayer.x, localPlayer.y);
+      localFloorEngine.maybeUpdateHeadsUpDisplay();
     }
   
     maybeBuildFloorEngine(floorNumber) {
@@ -7612,22 +7616,6 @@ const modules = {
       return result;
     }
   
-  
-  
-    movePlayerToFloor(player, floorNumber) {
-   /*   const floor = player && player.floor !== undefined ? player.floor : 0;
-      const fs = this.state.getOrCreateFloorState(floor);
-      fs.players = this.state.players;
-      fs.floor = floor;
-      fs.lootRng = this.state.lootRng;
-      fs.isGameOver = this.state.isGameOver;
-      if (!fs.projectiles) {
-        fs.projectiles = [];
-      }
-      const engine = new FloorEngine(fs, this.context);
-      engine.buildFloor(player);
-  */  }
-  
     /**
      * @param {import('./entities.js').Player} player
      */
@@ -7660,7 +7648,7 @@ const modules = {
         player.y = targetMap.stairsPosition.y;
       }
       player.moveTarget = null;
-      const isLocalPlayer = !this.context.player || player === this.context.player;
+      const isLocalPlayer = player.id === this.state.localPlayerId;
       if (isLocalPlayer) {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
@@ -7703,7 +7691,7 @@ const modules = {
         player.y = upStairsPosition.y;
       }
       player.moveTarget = null;
-      const isLocalPlayer = !this.context.player || player === this.context.player;
+      const isLocalPlayer = player.id === this.state.localPlayerId;
       if (isLocalPlayer) {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
@@ -7738,7 +7726,7 @@ const modules = {
      * @returns {import('./entities.js').Enemy|null}
      */
     findEnemyNear(wx, wy, maxDist) {
-      return this.getExistingFloorEngine(this.context.player.floor).findEnemyNear(wx, wy, maxDist);
+      return this.getExistingFloorEngine(this.state.getPlayer().floor).findEnemyNear(wx, wy, maxDist);
     }
   
     /**
@@ -7881,7 +7869,7 @@ const modules = {
     }
   
     addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
-      const player = this.state.player;
+      const player = this.state.getPlayer();
       if (!player) {
         return;
       }
@@ -7912,12 +7900,12 @@ const modules = {
       return fs ? fs.loot : [];
     }
     get floor() {
-      const p = this.state.player;
+      const p = this.state.getPlayer();
       return p && p.floor !== undefined ? p.floor : 0;
     }
   
     getFloorState() {
-      const p = this.state.player;
+      const p = this.state.getPlayer();
       const f = p && p.floor !== undefined ? p.floor : 0;
       return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
     }
@@ -7974,7 +7962,7 @@ const modules = {
       }
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
-      const localFloor = this.state.player ? (this.state.player.floor ?? 0) : 0;
+      const localFloor = this.state.getPlayer() ? (this.state.getPlayer().floor ?? 0) : 0;
       for (const [id, p] of this.state.players.entries()) {
         if ((p.floor ?? 0) !== localFloor) {
           continue;
@@ -8152,7 +8140,7 @@ const modules = {
       }
   
       if (this.floor === 0) {
-        this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.player.x / TILE_SIZE), Math.floor(this.state.player.y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+        this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
       }
   
       // Draw enemy health bars and floating combat text on top of everything in the world
@@ -8277,7 +8265,7 @@ const modules = {
     }
   
     renderMinimap() {
-      if (!this.state.player || !this.map) {
+      if (!this.state.getPlayer() || !this.map) {
         return;
       }
       if (!this.minimapCanvas) {
@@ -8323,8 +8311,8 @@ const modules = {
       }
   
       // Player indicator
-      const px = x + (this.state.player.x / TILE_SIZE) * scale;
-      const py = y + (this.state.player.y / TILE_SIZE) * scale;
+      const px = x + (this.state.getPlayer().x / TILE_SIZE) * scale;
+      const py = y + (this.state.getPlayer().y / TILE_SIZE) * scale;
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
       ctx.arc(px, py, 2.5, 0, Math.PI * 2);
@@ -8812,8 +8800,8 @@ const modules = {
   
     carvePlayerLight(lctx, scale, w, h) {
       const maxDist = 440;
-      const px = this.state.player.x;
-      const py = this.state.player.y;
+      const px = this.state.getPlayer().x;
+      const py = this.state.getPlayer().y;
       const screenPx = (px - this.camera.x) * scale;
       const screenPy = (py - this.camera.y) * scale;
   
@@ -9331,10 +9319,10 @@ const modules = {
   
     async initialize() {
       await this.resolveLocalPlayerIdentity();
-      this.initializeUi();
       this.initializeMultiplayer();
       if (!multiplayerClient.isJoiningOnline) {
         this.initializeGameState();
+        this.initializeUi();
       }
     }
   
@@ -9367,10 +9355,6 @@ const modules = {
         this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
         this.registerEnemySprites();
       }
-  
-      if (this.state.getPlayer()) {
-        this.state.getPlayer().floor = 0;
-      }
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.keys = {};
@@ -9392,7 +9376,9 @@ const modules = {
       this.renderer.floatingTexts = [];
   
       this.bindUI();
-      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.getPlayer());
+      inventory.onToggle = () => {
+        heroStatsPanel.syncWithInventory(this.state.getPlayer());
+      };
       inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
     }
   

@@ -78,10 +78,10 @@ export class GameEngine {
       }
     }
 
-    if (player) {
-      this.floorEngine.maybeSetCamera(player.x, player.y);
-    }
-    this.floorEngine.maybeUpdateHeadsUpDisplay();
+    const localPlayer = this.state.getPlayer();
+    const localFloorEngine = this.getExistingFloorEngine(localPlayer.floor);
+    localFloorEngine.maybeSetCamera(localPlayer.x, localPlayer.y);
+    localFloorEngine.maybeUpdateHeadsUpDisplay();
   }
 
   maybeBuildFloorEngine(floorNumber) {
@@ -145,22 +145,6 @@ export class GameEngine {
     return result;
   }
 
-
-
-  movePlayerToFloor(player, floorNumber) {
- /*   const floor = player && player.floor !== undefined ? player.floor : 0;
-    const fs = this.state.getOrCreateFloorState(floor);
-    fs.players = this.state.players;
-    fs.floor = floor;
-    fs.lootRng = this.state.lootRng;
-    fs.isGameOver = this.state.isGameOver;
-    if (!fs.projectiles) {
-      fs.projectiles = [];
-    }
-    const engine = new FloorEngine(fs, this.context);
-    engine.buildFloor(player);
-*/  }
-
   /**
    * @param {import('./entities.js').Player} player
    */
@@ -193,7 +177,7 @@ export class GameEngine {
       player.y = targetMap.stairsPosition.y;
     }
     player.moveTarget = null;
-    const isLocalPlayer = !this.context.player || player === this.context.player;
+    const isLocalPlayer = player.id === this.state.localPlayerId;
     if (isLocalPlayer) {
       targetEngine.maybeSetCamera(player.x, player.y);
       targetEngine.maybeUpdateHeadsUpDisplay();
@@ -236,7 +220,7 @@ export class GameEngine {
       player.y = upStairsPosition.y;
     }
     player.moveTarget = null;
-    const isLocalPlayer = !this.context.player || player === this.context.player;
+    const isLocalPlayer = player.id === this.state.localPlayerId;
     if (isLocalPlayer) {
       targetEngine.maybeSetCamera(player.x, player.y);
       targetEngine.maybeUpdateHeadsUpDisplay();
@@ -271,7 +255,7 @@ export class GameEngine {
    * @returns {import('./entities.js').Enemy|null}
    */
   findEnemyNear(wx, wy, maxDist) {
-    return this.getExistingFloorEngine(this.context.player.floor).findEnemyNear(wx, wy, maxDist);
+    return this.getExistingFloorEngine(this.state.getPlayer().floor).findEnemyNear(wx, wy, maxDist);
   }
 
   /**

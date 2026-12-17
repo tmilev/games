@@ -171,10 +171,10 @@ class DRPGGame {
 
   async initialize() {
     await this.resolveLocalPlayerIdentity();
-    this.initializeUi();
     this.initializeMultiplayer();
     if (!multiplayerClient.isJoiningOnline) {
       this.initializeGameState();
+      this.initializeUi();
     }
   }
 
@@ -207,10 +207,6 @@ class DRPGGame {
       this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
       this.registerEnemySprites();
     }
-
-    if (this.state.getPlayer()) {
-      this.state.getPlayer().floor = 0;
-    }
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
     this.keys = {};
@@ -232,7 +228,9 @@ class DRPGGame {
     this.renderer.floatingTexts = [];
 
     this.bindUI();
-    inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.getPlayer());
+    inventory.onToggle = () => {
+      heroStatsPanel.syncWithInventory(this.state.getPlayer());
+    };
     inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
   }
 

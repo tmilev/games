@@ -123,7 +123,11 @@ export class GameState {
   }
 
   getPlayer() {
-    return this.players.get(this.localPlayerId) || null;
+    const player = this.players.get(this.localPlayerId);
+    if (!player) {
+      throw new Error(`Local player not found: ${this.localPlayerId}`);
+    }
+    return player;
   }
 
   clearTransient() {
