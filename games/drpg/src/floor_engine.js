@@ -1171,8 +1171,15 @@ export class FloorEngine {
       player.stairCooldown = 1.0;
       if (targetMap) {
         if (targetMap.upStairsPosition) {
-          player.x = targetMap.upStairsPosition.x;
-          player.y = targetMap.upStairsPosition.y;
+          const targetX = targetMap.upStairsPosition.x;
+          const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
+          if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+            player.x = targetX;
+            player.y = targetY;
+          } else {
+            player.x = targetMap.upStairsPosition.x;
+            player.y = targetMap.upStairsPosition.y;
+          }
         } else if (targetMap.rooms && targetMap.rooms.length > 0) {
           player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
           player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
