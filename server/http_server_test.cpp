@@ -154,19 +154,19 @@ void sendMaskedTextFrame(int fd, const std::string& payload) {
 void testWebSocketMultiplayerSession(uint16_t port) {
   int hostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=test1&role=host");
   websocket::Frame hostWelcome = websocket::readFrame(hostFd);
-  assert(hostWelcome.ok && hostWelcome.payload == "{\"type\":\"welcome\",\"playerId\":0,\"isHost\":true}");
+  assert(hostWelcome.ok && hostWelcome.payload == "{\"type\":\"welcome\",\"connectionId\":0,\"isHost\":true}");
 
   int guestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=test1&role=guest");
   websocket::Frame guestWelcome = websocket::readFrame(guestFd);
-  assert(guestWelcome.ok && guestWelcome.payload == "{\"type\":\"welcome\",\"playerId\":1,\"isHost\":false}");
+  assert(guestWelcome.ok && guestWelcome.payload == "{\"type\":\"welcome\",\"connectionId\":1,\"isHost\":false}");
 
   websocket::Frame joinedMsg = websocket::readFrame(hostFd);
-  assert(joinedMsg.ok && joinedMsg.payload == "{\"type\":\"player_joined\",\"playerId\":1}");
+  assert(joinedMsg.ok && joinedMsg.payload == "{\"type\":\"guest_connected\",\"connectionId\":1}");
 
   sendMaskedTextFrame(guestFd, "{\"x\":10,\"y\":20}");
   websocket::Frame fromGuest = websocket::readFrame(hostFd);
   assert(fromGuest.ok &&
-         fromGuest.payload == "{\"type\":\"guest_message\",\"playerId\":1,\"payload\":{\"x\":10,\"y\":20}}");
+         fromGuest.payload == "{\"type\":\"guest_message\",\"connectionId\":1,\"payload\":{\"x\":10,\"y\":20}}");
 
   sendMaskedTextFrame(hostFd, "{\"state\":\"ok\"}");
   websocket::Frame fromHost = websocket::readFrame(guestFd);
@@ -179,7 +179,7 @@ void testWebSocketMultiplayerSession(uint16_t port) {
   ::close(guestFd);
 
   websocket::Frame leftMsg = websocket::readFrame(hostFd);
-  assert(leftMsg.ok && leftMsg.payload == "{\"type\":\"player_left\",\"playerId\":1}");
+  assert(leftMsg.ok && leftMsg.payload == "{\"type\":\"guest_disconnected\",\"connectionId\":1}");
 
   assert(::send(hostFd, closeFrame.data(), closeFrame.size(), 0) == static_cast<ssize_t>(closeFrame.size()));
   websocket::Frame hostClose = websocket::readFrame(hostFd);
@@ -320,7 +320,7 @@ void testWebSocketLimits() {
   // 1. Host joins session "s1".
   int hostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=host");
   websocket::Frame hostWelcome = websocket::readFrame(hostFd);
-  assert(hostWelcome.ok && hostWelcome.payload.find("\"playerId\":0") != std::string::npos);
+  assert(hostWelcome.ok && hostWelcome.payload.find("\"connectionId\":0") != std::string::npos);
 
   // 2. Second host on "s1" is rejected.
   int dupHostFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=host");
@@ -337,7 +337,7 @@ void testWebSocketLimits() {
   // 4. First guest joins "s1".
   int guestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=guest");
   websocket::Frame guestWelcome = websocket::readFrame(guestFd);
-  assert(guestWelcome.ok && guestWelcome.payload.find("\"playerId\":1") != std::string::npos);
+  assert(guestWelcome.ok && guestWelcome.payload.find("\"connectionId\":1") != std::string::npos);
 
   // 5. Second guest on "s1" is rejected because maxGuestsPerSession == 1.
   int extraGuestFd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=s1&role=guest");

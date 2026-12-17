@@ -89,6 +89,8 @@ export class GameState {
     this.isGameOver = false;
     /** @type {Map<string, Player>} */
     this.players = new Map();
+    /** @type {Map<string, Player>} */
+    this.disconnectedPlayers = new Map();
     /** @type {string} */
     this.localPlayerId = 'local';
     /** @type {Array<Object>} */
@@ -233,6 +235,7 @@ export class GameState {
     }
 
     this.players.clear();
+    this.disconnectedPlayers.clear();
     this.floorStates.clear();
     const player = new Player(state.player.x, state.player.y);
     Object.assign(player, state.player);

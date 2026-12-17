@@ -145,7 +145,6 @@ class DRPGGame {
     return fs ? fs.map : null;
   }
   set map(v) { this.state.getOrCreateFloorState(this.floor).map = v; }
-  get players() { return this.state.players; }
   set players(v) { this.state.players = v; }
   get enemies() {
     const fs = this.state.getFloorState(this.floor);
@@ -251,10 +250,10 @@ class DRPGGame {
       return;
     }
     const current = this.player;
-    this.players.delete(this.localPlayerId);
+    this.state.players.delete(this.localPlayerId);
     this.localPlayerId = email;
     if (current) {
-      this.players.set(this.localPlayerId, current);
+      this.state.players.set(this.localPlayerId, current);
     }
   }
 
@@ -307,15 +306,23 @@ class DRPGGame {
     if (multiplayerClient.role !== 'host') {
       return;
     }
-    const list = Array.from(this.players.entries()).map(([id, p]) => ({
+    const connectedList = Array.from(this.state.players.entries()).map(([id, p]) => ({
       id,
       floor: p.floor ?? 0,
       level: p.level,
       hp: p.hp,
       maxHp: p.maxHp,
-      connected: p.connected !== false
+      connected: true
     }));
-    multiplayerClient.renderHostPlayersTable(list);
+    const disconnectedList = Array.from(this.state.disconnectedPlayers.entries()).map(([id, p]) => ({
+      id,
+      floor: p.floor ?? 0,
+      level: p.level,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      connected: false
+    }));
+    multiplayerClient.renderHostPlayersTable(connectedList.concat(disconnectedList));
   }
 
   handleMultiplayerMessage(msg) {
@@ -327,10 +334,9 @@ class DRPGGame {
       msg = msg.payload;
     }
     if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.localPlayerId) {
-      let remote = this.players.get(msg.playerId);
+      const remote = this.state.players.get(msg.playerId);
       if (!remote) {
-        remote = new Player(msg.x || 0, msg.y || 0);
-        this.players.set(msg.playerId, remote);
+        return;
       }
       remote.x = msg.x;
       remote.y = msg.y;
@@ -349,14 +355,16 @@ class DRPGGame {
     }
 
     if (msg.type === 'list_players' && multiplayerClient.role === 'host') {
-      const players = Array.from(this.players.entries()).map(([id, p]) => ({
+      const mapEntry = ([id, p]) => ({
         id,
         floor: p.floor ?? 0,
         level: p.level,
         hp: p.hp,
         maxHp: p.maxHp,
         isHost: id === this.localPlayerId
-      }));
+      });
+      const players = Array.from(this.state.players.entries()).map(mapEntry)
+        .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
       multiplayerClient.send({ type: 'player_list', players });
       return;
     }
@@ -375,15 +383,28 @@ class DRPGGame {
     }
 
     if (msg.type === 'player_left' && multiplayerClient.role === 'host') {
+      const leftPlayer = this.state.players.get(msg.playerId);
+      if (leftPlayer) {
+        this.state.players.delete(msg.playerId);
+        this.state.disconnectedPlayers.set(msg.playerId, leftPlayer);
+        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+        multiplayerClient.updateUiState();
+      }
       this.updateHostPlayersTable();
       return;
     }
 
     if (msg.type === 'join_request' && multiplayerClient.role === 'host') {
       const guestId = msg.playerId;
-      if (guestId && this.players.has(guestId)) {
-        const existing = this.players.get(guestId);
-        existing.connected = true;
+      if (guestId && this.state.disconnectedPlayers.has(guestId)) {
+        const rejoining = this.state.disconnectedPlayers.get(guestId);
+        this.state.disconnectedPlayers.delete(guestId);
+        this.state.players.set(guestId, rejoining);
+      }
+      if (guestId && this.state.players.has(guestId)) {
+        const existing = this.state.players.get(guestId);
+        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+        multiplayerClient.updateUiState();
         this.updateHostPlayersTable();
         const floorState = this.state.serializeSaveState(existing, false);
         multiplayerClient.send({
@@ -396,14 +417,14 @@ class DRPGGame {
         });
         return;
       }
-      if (guestId && !this.players.has(guestId)) {
+      if (guestId && !this.state.players.has(guestId)) {
         const hostPlayer = this.player;
         const spawnX = hostPlayer ? hostPlayer.x : 0;
         const spawnY = hostPlayer ? hostPlayer.y : 0;
         const guest = new Player(spawnX, spawnY);
         guest.floor = this.floor;
-        this.players.set(guestId, guest);
-        multiplayerClient.guestCount = Math.max(0, this.players.size - 1);
+        this.state.players.set(guestId, guest);
+        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
       }
       this.broadcastWorldSnapshot();
@@ -418,7 +439,7 @@ class DRPGGame {
 
     if (msg.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(msg.players)) {
       for (const entry of msg.players) {
-        const p = this.players.get(entry.id);
+        const p = this.state.players.get(entry.id);
         if (p) {
           p.x = entry.x;
           p.y = entry.y;
@@ -435,7 +456,7 @@ class DRPGGame {
     }
 
     if (msg.type === 'floor_change_request' && multiplayerClient.role === 'host') {
-      const guestPlayer = this.players.get(msg.playerId);
+      const guestPlayer = this.state.players.get(msg.playerId);
       if (guestPlayer) {
         if (msg.direction === 'up') {
           this.engine.ascendStairs(guestPlayer);
@@ -473,19 +494,19 @@ class DRPGGame {
       if (msg.state) {
         this.applyLoadedState(msg.state);
       }
-      this.players.clear();
+      this.state.players.clear();
       if (Array.isArray(msg.players)) {
         for (const entry of msg.players) {
           const p = new Player(entry.x || 0, entry.y || 0);
           p.hp = entry.hp || p.hp;
           p.maxHp = entry.maxHp || p.maxHp;
-          this.players.set(entry.id, p);
+          this.state.players.set(entry.id, p);
         }
       }
-      if (!this.players.has(this.localPlayerId)) {
+      if (!this.state.players.has(this.localPlayerId)) {
         const localPlayer = new Player(0, 0);
         localPlayer.floor = this.floor;
-        this.players.set(this.localPlayerId, localPlayer);
+        this.state.players.set(this.localPlayerId, localPlayer);
       }
       this.startMainLoop();
     }
@@ -733,7 +754,7 @@ class DRPGGame {
       return;
     }
     const playersList = [];
-    for (const [id, p] of this.players.entries()) {
+    for (const [id, p] of this.state.players.entries()) {
       playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
     }
     multiplayerClient.send({
@@ -760,7 +781,7 @@ class DRPGGame {
       return;
     }
     let targetPlayerId = null;
-    for (const [id, p] of this.players.entries()) {
+    for (const [id, p] of this.state.players.entries()) {
       if (p === remotePlayer) {
         targetPlayerId = id;
         break;
@@ -863,11 +884,11 @@ class DRPGGame {
     this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
     document.getElementById('gameOverOverlay').classList.add('hidden');
-    this.players.clear();
+    this.state.players.clear();
     this.floorStates.clear();
     const localPlayer = new Player(0, 0);
     localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
-    this.players.set(this.localPlayerId, localPlayer);
+    this.state.players.set(this.localPlayerId, localPlayer);
     this.buildFloor();
     this.updateHeadsUpDisplay();
   }
@@ -1083,7 +1104,7 @@ class DRPGGame {
       this.engine.update(dt, inputs);
       if (multiplayerClient.role === 'host') {
         const playersList = [];
-        for (const [id, p] of this.players.entries()) {
+        for (const [id, p] of this.state.players.entries()) {
           playersList.push({ id, x: p.x, y: p.y, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
         }
         multiplayerClient.send({ type: 'players_state', players: playersList });

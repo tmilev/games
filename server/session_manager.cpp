@@ -92,8 +92,13 @@ bool WebSocketPeer::sendControlFrame(const std::string& payload, int opcode) {
 SessionManager::SessionManager(size_t maxSessions, size_t maxGuestsPerSession)
     : maxSessions_(maxSessions), maxGuestsPerSession_(maxGuestsPerSession) {}
 
-void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) {
+void SessionManager::runConnection(
+  std::unique_ptr<ClientConnection> connection,
+  const Url& url,
+  const std::string& authenticatedEmail
+) {
   auto peer = std::make_shared<WebSocketPeer>(std::move(connection));
+  peer->email = authenticatedEmail;
   peer->startWriter();
 
   std::string sessionId = url.queryParameter("session");
@@ -107,16 +112,16 @@ void SessionManager::runConnection(std::unique_ptr<ClientConnection> connection,
 
   bool requestedToBeHost = (role == "host");
   std::string errorMessage;
-  int playerId = this->joinSession(sessionId, requestedToBeHost, peer, errorMessage);
-  if (playerId < 0) {
+  int connectionId = this->joinSession(sessionId, requestedToBeHost, peer, errorMessage);
+  if (connectionId < 0) {
     peer->sendText("{\"type\":\"error\",\"message\":\"" + errorMessage + "\"}");
     peer->sendControlFrame("", static_cast<int>(websocket::Opcode::Close));
     return;
   }
 
   peer->sessionId = sessionId;
-  peer->playerId = playerId;
-  peer->sendText("{\"type\":\"welcome\",\"playerId\":" + std::to_string(playerId) +
+  peer->connectionId = connectionId;
+  peer->sendText("{\"type\":\"welcome\",\"connectionId\":" + std::to_string(connectionId) +
                  ",\"isHost\":" + std::string(requestedToBeHost ? "true" : "false") + "}");
 
   std::unique_ptr<websocket::FrameReader> reader = peer->connection->createFrameReader();
@@ -157,7 +162,7 @@ bool SessionManager::processNextFrame(WebSocketPeer& peer, websocket::FrameReade
     if (peer.isHost()) {
       this->relayFromHost(peer.sessionId, frame.payload);
     } else {
-      this->relayFromGuest(peer.sessionId, peer.playerId, frame.payload);
+      this->relayFromGuest(peer.sessionId, peer.connectionId, peer.email, frame.payload);
     }
     return true;
   }
@@ -171,7 +176,7 @@ bool SessionManager::processNextFrame(WebSocketPeer& peer, websocket::FrameReade
     if (peer.isHost()) {
       this->relayFromHost(peer.sessionId, fullPayload);
     } else {
-      this->relayFromGuest(peer.sessionId, peer.playerId, fullPayload);
+      this->relayFromGuest(peer.sessionId, peer.connectionId, peer.email, fullPayload);
     }
     return true;
   }
@@ -241,7 +246,10 @@ int SessionManager::joinSession(
   }
 
   if (hostToNotify) {
-    hostToNotify->sendText("{\"type\":\"player_joined\",\"playerId\":" + std::to_string(assignedId) + "}");
+    std::string emailField = peer->email.empty() ? "" : ",\"email\":\"" + peer->email + "\"";
+    hostToNotify->sendText(
+      "{\"type\":\"guest_connected\",\"connectionId\":" + std::to_string(assignedId) + emailField + "}"
+    );
   }
   return assignedId;
 }
@@ -263,13 +271,13 @@ void SessionManager::removePeerLockGuarded(
     }
     this->sessions_.erase(it);
   } else {
-    it->second.guests.erase(peer.playerId);
+    it->second.guests.erase(peer.connectionId);
     hostToNotifyOut = it->second.host;
   }
 }
 
 void SessionManager::leaveSession(const WebSocketPeer& peer) {
-  if (peer.sessionId.empty() || peer.playerId < 0) {
+  if (peer.sessionId.empty() || peer.connectionId < 0) {
     return;
   }
 
@@ -281,7 +289,10 @@ void SessionManager::leaveSession(const WebSocketPeer& peer) {
     guest->sendText("{\"type\":\"host_left\"}");
   }
   if (hostToNotify) {
-    hostToNotify->sendText("{\"type\":\"player_left\",\"playerId\":" + std::to_string(peer.playerId) + "}");
+    std::string emailField = peer.email.empty() ? "" : ",\"email\":\"" + peer.email + "\"";
+    hostToNotify->sendText(
+      "{\"type\":\"guest_disconnected\",\"connectionId\":" + std::to_string(peer.connectionId) + emailField + "}"
+    );
   }
 }
 
@@ -316,19 +327,21 @@ void SessionManager::relayFromHost(const std::string& sessionId, const std::stri
   // so this loop is non-blocking and all guests perform socket I/O in parallel.
   for (const auto& guest : targets) {
     if (!guest->sendText(payload)) {
-      std::cerr << "[WS sendText failed] playerId=" << guest->playerId << " bytes=" << payload.size() << std::endl;
+      std::cerr << "[WS sendText failed] connectionId=" << guest->connectionId << " bytes=" << payload.size() << std::endl;
     }
   }
 }
 
 void SessionManager::relayFromGuest(
   const std::string& sessionId,
-  int playerId,
+  int connectionId,
+  const std::string& email,
   const std::string& payload
 ) {
   std::shared_ptr<WebSocketPeer> host = this->getHostLockGuarded(sessionId);
   if (host) {
-    host->sendText("{\"type\":\"guest_message\",\"playerId\":" + std::to_string(playerId) +
-                   ",\"payload\":" + payload + "}");
+    std::string emailField = email.empty() ? "" : ",\"email\":\"" + email + "\"";
+    host->sendText("{\"type\":\"guest_message\",\"connectionId\":" + std::to_string(connectionId) +
+                   emailField + ",\"payload\":" + payload + "}");
   }
 }

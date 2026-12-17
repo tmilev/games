@@ -59,6 +59,7 @@ public:
   bool isServerRunning() const { return this->serverRunning_.load(); }
   WebSocketHandler* upgradedWebSocketHandler() const { return this->upgradedWebSocketHandler_; }
   const Url& upgradedUrl() const { return this->upgradedUrl_; }
+  const std::string& upgradedEmail() const { return this->upgradedEmail_; }
 
 private:
   int clientFileDescriptor_;
@@ -77,6 +78,7 @@ private:
   bool keepAlive_ = true;
   WebSocketHandler* upgradedWebSocketHandler_ = nullptr;
   Url upgradedUrl_;
+  std::string upgradedEmail_;
   bool handleApiRequest(const IncomingRequest& request, const std::string& decodedPath);
   bool handlePluginApiRequest(
     const IncomingRequest& request,

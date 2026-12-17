@@ -15,5 +15,9 @@ class WebSocketHandler {
 
   // Takes ownership of an upgraded ClientConnection and runs its WebSocket
   // message loop on the caller's thread until the connection closes.
-  virtual void runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) = 0;
+  virtual void runConnection(
+    std::unique_ptr<ClientConnection> connection,
+    const Url& url,
+    const std::string& authenticatedEmail = ""
+  ) = 0;
 };

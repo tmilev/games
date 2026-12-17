@@ -381,10 +381,11 @@ void HttpServer::handleClient(int clientFd, const std::string& clientAddr, SSL_C
     // The HTTP connection has been upgraded to a WebSocket connection.
     // Continue processing on the same thread.
     Url url = connection->upgradedUrl();
+    std::string email = connection->upgradedEmail();
     ClientConnection* rawConnection = connection.release();
-    std::thread([handler, rawConnection, url]() {
+    std::thread([handler, rawConnection, url, email]() {
       std::unique_ptr<ClientConnection> upgradedConnection(rawConnection);
-      handler->runConnection(std::move(upgradedConnection), url);
+      handler->runConnection(std::move(upgradedConnection), url, email);
     }).detach();
   }
 }

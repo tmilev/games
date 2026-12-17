@@ -374,6 +374,10 @@ bool ClientConnection::handleWebSocketUpgrade(const IncomingRequest& request, co
 
   this->upgradedWebSocketHandler_ = handler;
   this->upgradedUrl_ = url;
+  if (this->database_ != nullptr) {
+    Auth::AuthApiHandler authHelper(*this->database_, this->configuration_, this->ssl_ != nullptr);
+    this->upgradedEmail_ = authHelper.authenticatedEmail(request.headers());
+  }
   return true;
 }
 

@@ -23,7 +23,7 @@ struct WebSocketPeer {
 
   bool sendText(const std::string& payload);
   bool sendControlFrame(const std::string& payload, int opcode);
-  bool isHost() const { return this->playerId == 0; }
+  bool isHost() const { return this->connectionId == 0; }
   void startWriter();
   void stopWriter();
 
@@ -34,7 +34,8 @@ struct WebSocketPeer {
   std::thread writerThread;
   bool sendQueueClosed = false;
   std::string sessionId;
-  int playerId = -1;
+  int connectionId = -1;
+  std::string email;
   std::string fragmentedPayload;
   websocket::Opcode fragmentedOpcode = websocket::Opcode::Text;
 
@@ -50,13 +51,17 @@ struct WebSocketPeer {
 // A single SessionManager instance is shared by all "/ws/multiplayer" connections.
 // SessionManager owns each upgraded ClientConnection (via WebSocketPeer) and runs its
 // receive loop on the caller's thread.
-// The host (playerId 0) runs all game logic; guests (playerId >= 1) send inputs to the host,
+// The host (connectionId 0) runs all game logic; guests (connectionId >= 1) send inputs to the host,
 // and the host broadcasts authoritative state to all guests.
 class SessionManager : public WebSocketHandler {
  public:
   explicit SessionManager(size_t maxSessions = 64, size_t maxGuestsPerSession = 16);
 
-  void runConnection(std::unique_ptr<ClientConnection> connection, const Url& url) override;
+  void runConnection(
+    std::unique_ptr<ClientConnection> connection,
+    const Url& url,
+    const std::string& authenticatedEmail = ""
+  ) override;
 
   int joinSession(
     const std::string& sessionId,
@@ -66,7 +71,12 @@ class SessionManager : public WebSocketHandler {
   );
   void leaveSession(const WebSocketPeer& peer);
   void relayFromHost(const std::string& sessionId, const std::string& payload);
-  void relayFromGuest(const std::string& sessionId, int playerId, const std::string& payload);
+  void relayFromGuest(
+    const std::string& sessionId,
+    int connectionId,
+    const std::string& email,
+    const std::string& payload
+  );
 
  private:
   struct Session {
