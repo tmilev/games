@@ -20,7 +20,7 @@ export class MultiplayerClient {
     this.sessionCode = '';
     this.guestCount = 0;
     this.heartbeatTimer = null;
-    this.els = {};
+    this.elements = {};
   }
 
   /**
@@ -40,26 +40,150 @@ export class MultiplayerClient {
    */
   initialize() {
     this.cacheElements();
-    if (!this.els.overlay) {
+    if (!this.elements.overlay) {
       return;
     }
     this.bindEvents();
-    this.els.hostCodeInput.value = this.generateSessionCode();
+    this.elements.hostCodeInput.value = this.generateSessionCode();
 
     const params = new URLSearchParams(window.location.search);
     const joinCode = (params.get('join') || '').trim();
     if (joinCode) {
       this.openModal('join');
-      this.els.joinCodeInput.value = joinCode;
+      this.elements.joinCodeInput.value = joinCode;
       this.joinGame(joinCode);
     }
   }
 
   /**
-   * Caches modal and HUD DOM elements.
+   * Renders the player selection list in the Join tab.
+   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost?: boolean }>} players
+   * @param {string} currentId
+   * @param {function(string): void} onSelectPlayer
    */
+  renderPlayerList(players, currentId, onSelectPlayer) {
+    const parent = this.elements.joinActivePanel || this.elements.tabJoin;
+    if (!parent) {
+      return;
+    }
+    let container = document.getElementById('mpPlayerListContainer');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'mpPlayerListContainer';
+      container.style.marginTop = '12px';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.gap = '6px';
+      parent.appendChild(container);
+    }
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    const heading = document.createElement('div');
+    heading.textContent = `Current ID: ${currentId}`;
+    heading.style.fontSize = '12px';
+    heading.style.color = '#94a3b8';
+    container.appendChild(heading);
+
+    const newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'mp-btn mp-btn-primary';
+    newBtn.textContent = `Join as ${currentId}`;
+    newBtn.onclick = () => onSelectPlayer(currentId);
+    container.appendChild(newBtn);
+
+    for (const p of players) {
+      if (p.isHost) {
+        continue;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mp-btn';
+      btn.textContent = `${p.id} — Floor ${p.floor}, Lv ${p.level} (${Math.round(p.hp)}/${p.maxHp} HP)`;
+      btn.onclick = () => onSelectPlayer(p.id);
+      container.appendChild(btn);
+    }
+  }
+
+  /**
+   * Renders the host's players table in the Host Active panel.
+   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
+   */
+  renderHostPlayersTable(players) {
+    const parent = this.elements.hostActivePanel;
+    if (!parent) {
+      return;
+    }
+    let table = document.getElementById('mpHostPlayersTable');
+    if (!table) {
+      table = document.createElement('table');
+      table.id = 'mpHostPlayersTable';
+      table.style.width = '100%';
+      table.style.marginTop = '10px';
+      table.style.borderCollapse = 'collapse';
+      table.style.fontSize = '12px';
+      parent.appendChild(table);
+    }
+    while (table.firstChild) {
+      table.removeChild(table.firstChild);
+    }
+
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    for (const label of ['Player ID', 'Floor', 'Lv', 'HP', 'Status']) {
+      const th = document.createElement('th');
+      th.textContent = label;
+      th.style.textAlign = 'left';
+      th.style.padding = '4px';
+      th.style.borderBottom = '1px solid #334155';
+      th.style.color = '#94a3b8';
+      headerRow.appendChild(th);
+    }
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const p of players) {
+      tbody.appendChild(this.makePlayerRow(p));
+    }
+    table.appendChild(tbody);
+  }
+
+  /** @param {Object} p */
+  makePlayerRow(p) {
+    const row = document.createElement('tr');
+    const cells = [
+      p.id,
+      String(p.floor),
+      String(p.level),
+      `${Math.round(p.hp)}/${p.maxHp}`,
+      p.connected ? 'Connected' : 'Disconnected'
+    ];
+    for (let i = 0; i < cells.length; i++) {
+      const cell = document.createElement('td');
+      cell.textContent = cells[i];
+      cell.style.padding = '4px';
+      cell.style.borderBottom = '1px solid #1e293b';
+      if (i === 4) {
+        cell.style.color = p.connected ? '#4ade80' : '#f87171';
+      }
+      if (i == 0 && p.id === this.localPlayerId) {
+        cell.style.fontWeight = 'bold';
+      }
+      row.appendChild(cell);
+    }
+    return row;
+  }
+
+  hideModal() {
+    if (this.elements.overlay) {
+      this.elements.overlay.classList.add('hidden');
+    }
+  }
+
   cacheElements() {
-    this.els = {
+    this.elements = {
       hostBtn: document.getElementById('hostBtn'),
       joinBtn: document.getElementById('joinBtn'),
       overlay: document.getElementById('multiplayerOverlay'),
@@ -89,38 +213,38 @@ export class MultiplayerClient {
    * Attaches UI event listeners.
    */
   bindEvents() {
-    if (this.els.hostBtn) {
-      this.els.hostBtn.addEventListener('click', () => {
+    if (this.elements.hostBtn) {
+      this.elements.hostBtn.addEventListener('click', () => {
         this.openModal('open');
       });
     }
-    if (this.els.joinBtn) {
-      this.els.joinBtn.addEventListener('click', () => {
+    if (this.elements.joinBtn) {
+      this.elements.joinBtn.addEventListener('click', () => {
         this.openModal('join');
       });
     }
-    this.els.closeBtn.addEventListener('click', () => {
+    this.elements.closeBtn.addEventListener('click', () => {
       this.closeModal();
     });
-    this.els.overlay.addEventListener('click', (e) => {
-      if (e.target === this.els.overlay) {
+    this.elements.overlay.addEventListener('click', (e) => {
+      if (e.target === this.elements.overlay) {
         this.closeModal();
       }
     });
-    this.els.startHostBtn.addEventListener('click', () => {
+    this.elements.startHostBtn.addEventListener('click', () => {
       if (this.role === 'host') {
         this.disconnect();
       } else {
-        this.openGame(this.els.hostCodeInput.value);
+        this.openGame(this.elements.hostCodeInput.value);
       }
     });
-    this.els.joinBtn.addEventListener('click', () => {
-      this.joinGame(this.els.joinCodeInput.value);
+    this.elements.joinBtn.addEventListener('click', () => {
+      this.joinGame(this.elements.joinCodeInput.value);
     });
-    this.els.copyLinkBtn.addEventListener('click', () => {
+    this.elements.copyLinkBtn.addEventListener('click', () => {
       this.copyInviteLink();
     });
-    this.els.leaveBtn.addEventListener('click', () => {
+    this.elements.leaveBtn.addEventListener('click', () => {
       this.disconnect();
     });
   }
@@ -144,14 +268,14 @@ export class MultiplayerClient {
    */
   openModal(tab) {
     this.switchTab(tab);
-    this.els.overlay.classList.remove('hidden');
+    this.elements.overlay.classList.remove('hidden');
   }
 
   /**
    * Closes the multiplayer modal.
    */
   closeModal() {
-    this.els.overlay.classList.add('hidden');
+    this.elements.overlay.classList.add('hidden');
   }
 
   /**
@@ -160,11 +284,11 @@ export class MultiplayerClient {
    */
   switchTab(tab) {
     const isOpen = tab === 'open';
-    if (this.els.modalTitle) {
-      this.els.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
+    if (this.elements.modalTitle) {
+      this.elements.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
     }
-    this.els.tabOpen.classList.toggle('hidden', !isOpen);
-    this.els.tabJoin.classList.toggle('hidden', isOpen);
+    this.elements.tabOpen.classList.toggle('hidden', !isOpen);
+    this.elements.tabJoin.classList.toggle('hidden', isOpen);
   }
 
   /**
@@ -278,14 +402,18 @@ export class MultiplayerClient {
     }
     if (msg.type === 'pong' && typeof msg.ts === 'number') {
       const rttMs = Math.max(0, Math.round(performance.now() - msg.ts));
-      if (this.els.pingLatency) {
-        this.els.pingLatency.textContent = `Ping: ${rttMs} ms`;
+      if (this.elements.pingLatency) {
+        this.elements.pingLatency.textContent = `Ping: ${rttMs} ms`;
       }
       return;
     }
     if (msg.type === 'error' && msg.message) {
       this.setStatus(msg.message, true);
       return;
+    }
+    if (msg.type === 'player_left') {
+      this.guestCount = Math.max(0, this.guestCount - 1);
+      this.updateUiState();
     }
     if (msg.type === 'world_snapshot') {
       this.stopJoinRetry();
@@ -402,28 +530,28 @@ export class MultiplayerClient {
     const isHost = this.role === 'host';
     const isGuest = this.role === 'guest';
 
-    this.els.hostCodeInput.disabled = isHost;
-    this.els.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
-    this.els.startHostBtn.classList.toggle('primary', !isHost);
-    this.els.hostActivePanel.classList.toggle('hidden', !isHost);
-    this.els.joinSetupPanel.classList.toggle('hidden', isGuest);
-    this.els.joinActivePanel.classList.toggle('hidden', !isGuest);
+    this.elements.hostCodeInput.disabled = isHost;
+    this.elements.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
+    this.elements.startHostBtn.classList.toggle('primary', !isHost);
+    this.elements.hostActivePanel.classList.toggle('hidden', !isHost);
+    this.elements.joinSetupPanel.classList.toggle('hidden', isGuest);
+    this.elements.joinActivePanel.classList.toggle('hidden', !isGuest);
 
     if (isHost) {
-      this.els.hostCodeDisplay.textContent = this.sessionCode;
-      this.els.guestCount.textContent = `Guests connected: ${this.guestCount}`;
+      this.elements.hostCodeDisplay.textContent = this.sessionCode;
+      this.elements.guestCount.textContent = `Guests connected: ${this.guestCount}`;
     }
     if (isGuest) {
-      this.els.joinCodeDisplay.textContent = this.sessionCode;
+      this.elements.joinCodeDisplay.textContent = this.sessionCode;
     }
-    if (this.els.hostBtn) {
-      this.els.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+    if (this.elements.hostBtn) {
+      this.elements.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
     }
-    if (this.els.pingLatency && !isHost) {
-      this.els.pingLatency.textContent = 'Ping: --';
+    if (this.elements.pingLatency && !isHost) {
+      this.elements.pingLatency.textContent = 'Ping: --';
     }
-    if (this.els.joinBtn) {
-      this.els.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+    if (this.elements.joinBtn) {
+      this.elements.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
     }
   }
 
@@ -433,13 +561,13 @@ export class MultiplayerClient {
    * @param {boolean} isError
    */
   setStatus(text, isError) {
-    if (!this.els.statusText) {
+    if (!this.elements.statusText) {
       return;
     }
-    this.els.statusText.textContent = text;
-    this.els.statusText.classList.toggle('error', Boolean(isError));
+    this.elements.statusText.textContent = text;
+    this.elements.statusText.classList.toggle('error', Boolean(isError));
   }
 }
 
 
-export const multiplayer = new MultiplayerClient();
+export const multiplayerClient = new MultiplayerClient();

@@ -59,6 +59,9 @@ class DevServer {
       std::cerr << "[devserver] Could not stat " << this->serverBin_ << "\n";
       return 1;
     }
+    this->lastDrpgJsMtime_ = this->getLatestDrpgJsMtime();
+    std::cout << "[devserver] Watching games/drpg (initial mtime="
+              << this->lastDrpgJsMtime_.time_since_epoch().count() << ")" << std::endl;
 
     sigset_t stopSignals;
     sigemptyset(&stopSignals);
@@ -88,6 +91,7 @@ class DevServer {
       if (!this->checkAndRestart()) {
         return 1;
       }
+      this->checkAndRebuildDrpg();
     }
 
     std::cout << "[devserver] Shutting down...\n";
@@ -255,9 +259,50 @@ class DevServer {
     return true;
   }
 
+  std::filesystem::file_time_type getLatestDrpgJsMtime() const {
+    std::filesystem::file_time_type latest = std::filesystem::file_time_type::min();
+    std::error_code errorCode;
+    if (!std::filesystem::exists("games/drpg", errorCode)) {
+      return latest;
+    }
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::recursive_directory_iterator("games/drpg", errorCode)) {
+      if (errorCode || !entry.is_regular_file(errorCode)) {
+        continue;
+      }
+      std::string filename = entry.path().filename().string();
+      if (filename.size() < 3 || filename.compare(filename.size() - 3, 3, ".js") != 0) {
+        continue;
+      }
+      const std::string bundleSuffix = ".bundle.js";
+      if (filename.size() >= bundleSuffix.size() &&
+          filename.compare(filename.size() - bundleSuffix.size(), bundleSuffix.size(), bundleSuffix) == 0) {
+        continue;
+      }
+      std::filesystem::file_time_type mtime = entry.last_write_time(errorCode);
+      if (!errorCode && mtime > latest) {
+        latest = mtime;
+      }
+    }
+    return latest;
+  }
+
+  void checkAndRebuildDrpg() {
+    std::filesystem::file_time_type latest = this->getLatestDrpgJsMtime();
+    if (latest > this->lastDrpgJsMtime_) {
+      this->lastDrpgJsMtime_ = latest;
+      std::cout << "[devserver] Detected .js change in games/drpg; rebuilding..." << std::endl;
+      int rc = ProcessUtilities::runCommand({"make", "-C", "games/drpg"});
+      if (rc != 0) {
+        std::cerr << "[devserver] drpg rebuild failed with status " << rc << "\n";
+      }
+    }
+  }
+
   std::string serverBin_;
   pid_t childPid_ = -1;
   struct timespec lastMtime_ {};
+  std::filesystem::file_time_type lastDrpgJsMtime_ = std::filesystem::file_time_type::min();
 };
 
 }  // namespace

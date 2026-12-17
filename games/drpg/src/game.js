@@ -15,7 +15,7 @@ import { HERO_QUOTES } from './data/hero_quotes.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
-import { multiplayer } from './multiplayer.js';
+import { multiplayerClient } from './multiplayer.js';
 import { GameState } from './game_state.js';
 import { PlayerInput } from './player_input.js';
 import { GameEngine, SWORD_REACH } from './game_engine.js';
@@ -173,7 +173,17 @@ class DRPGGame {
    * @return {string}
    */
   generatePlayerId() {
-    return `player_${Math.random().toString(36).slice(2, 10)}`;
+    try {
+      const existing = sessionStorage.getItem('drpg_tab_player_id');
+      if (existing) {
+        return existing;
+      }
+      const created = `player_${Math.random().toString(36).slice(2, 10)}`;
+      sessionStorage.setItem('drpg_tab_player_id', created);
+      return created;
+    } catch (e) {
+      return `player_${Math.random().toString(36).slice(2, 10)}`;
+    }
   }
 
   /**
@@ -211,7 +221,7 @@ class DRPGGame {
 
   async initializeAndStartMainLoop() {
     await this.initialize();
-    if (!multiplayer.isJoiningOnline) {
+    if (!multiplayerClient.isJoiningOnline) {
       this.startMainLoop();
     }
   }
@@ -220,7 +230,7 @@ class DRPGGame {
     await this.resolveLocalPlayerIdentity();
     this.initializeUi();
     this.initializeMultiplayer();
-    if (!multiplayer.isJoiningOnline) {
+    if (!multiplayerClient.isJoiningOnline) {
       this.initializeGameState();
     }
   }
@@ -281,17 +291,37 @@ class DRPGGame {
   }
 
   initializeMultiplayer() {
-    multiplayer.setHandlers({
+    multiplayerClient.setHandlers({
       playerId: this.localPlayerId,
+      onOpen: (role) => {
+        if (role === 'guest') {
+          multiplayerClient.send({ type: 'list_players' });
+        }
+      },
       onMessage: (msg) => this.handleMultiplayerMessage(msg)
     });
-    multiplayer.initialize();
+    multiplayerClient.initialize();
+  }
+
+  updateHostPlayersTable() {
+    if (multiplayerClient.role !== 'host') {
+      return;
+    }
+    const list = Array.from(this.players.entries()).map(([id, p]) => ({
+      id,
+      floor: p.floor ?? 0,
+      level: p.level,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      connected: p.connected !== false
+    }));
+    multiplayerClient.renderHostPlayersTable(list);
   }
 
   handleMultiplayerMessage(msg) {
-    if (multiplayer.role && msg.type !== 'player_state') {
+    if (multiplayerClient.role && msg.type !== 'player_state') {
     }
-    if (multiplayer.role) {
+    if (multiplayerClient.role) {
     }
     if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
       msg = msg.payload;
@@ -318,8 +348,54 @@ class DRPGGame {
       return;
     }
 
-    if (msg.type === 'join_request' && multiplayer.role === 'host') {
+    if (msg.type === 'list_players' && multiplayerClient.role === 'host') {
+      const players = Array.from(this.players.entries()).map(([id, p]) => ({
+        id,
+        floor: p.floor ?? 0,
+        level: p.level,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        isHost: id === this.localPlayerId
+      }));
+      multiplayerClient.send({ type: 'player_list', players });
+      return;
+    }
+
+    if (msg.type === 'player_list' && multiplayerClient.role === 'guest') {
+      multiplayerClient.renderPlayerList(msg.players || [], this.localPlayerId, (chosenId) => {
+        this.localPlayerId = chosenId;
+        this.state.localPlayerId = chosenId;
+        try {
+          sessionStorage.setItem('drpg_tab_player_id', chosenId);
+        } catch (e) {}
+        multiplayerClient.hideModal();
+        multiplayerClient.send({ type: 'join_request', playerId: chosenId });
+      });
+      return;
+    }
+
+    if (msg.type === 'player_left' && multiplayerClient.role === 'host') {
+      this.updateHostPlayersTable();
+      return;
+    }
+
+    if (msg.type === 'join_request' && multiplayerClient.role === 'host') {
       const guestId = msg.playerId;
+      if (guestId && this.players.has(guestId)) {
+        const existing = this.players.get(guestId);
+        existing.connected = true;
+        this.updateHostPlayersTable();
+        const floorState = this.state.serializeSaveState(existing, false);
+        multiplayerClient.send({
+          type: 'floor_snapshot',
+          playerId: guestId,
+          floor: existing.floor ?? 0,
+          x: existing.x,
+          y: existing.y,
+          state: floorState
+        });
+        return;
+      }
       if (guestId && !this.players.has(guestId)) {
         const hostPlayer = this.player;
         const spawnX = hostPlayer ? hostPlayer.x : 0;
@@ -327,20 +403,20 @@ class DRPGGame {
         const guest = new Player(spawnX, spawnY);
         guest.floor = this.floor;
         this.players.set(guestId, guest);
-        multiplayer.guestCount = Math.max(0, this.players.size - 1);
-        multiplayer.updateUiState();
+        multiplayerClient.guestCount = Math.max(0, this.players.size - 1);
+        multiplayerClient.updateUiState();
       }
       this.broadcastWorldSnapshot();
       return;
     }
 
-    if (msg.type === 'player_input' && multiplayer.role === 'host' && msg.id && msg.input) {
+    if (msg.type === 'player_input' && multiplayerClient.role === 'host' && msg.id && msg.input) {
       this.remoteInputs = this.remoteInputs || {};
       this.remoteInputs[msg.id] = new PlayerInput(msg.input);
       return;
     }
 
-    if (msg.type === 'players_state' && multiplayer.role === 'guest' && Array.isArray(msg.players)) {
+    if (msg.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(msg.players)) {
       for (const entry of msg.players) {
         const p = this.players.get(entry.id);
         if (p) {
@@ -355,7 +431,7 @@ class DRPGGame {
       return;
     }
 
-    if (msg.type === 'floor_change_request' && multiplayer.role === 'host') {
+    if (msg.type === 'floor_change_request' && multiplayerClient.role === 'host') {
       const guestPlayer = this.players.get(msg.playerId);
       if (guestPlayer) {
         if (msg.direction === 'up') {
@@ -364,7 +440,7 @@ class DRPGGame {
           this.engine.descendStairs(guestPlayer);
         }
         const floorState = this.state.serializeSaveState(guestPlayer, false);
-        multiplayer.send({
+        multiplayerClient.send({
           type: 'floor_snapshot',
           playerId: msg.playerId,
           floor: guestPlayer.floor,
@@ -376,7 +452,7 @@ class DRPGGame {
       return;
     }
 
-    if (msg.type === 'floor_snapshot' && multiplayer.role === 'guest' && msg.playerId === this.localPlayerId) {
+    if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.localPlayerId) {
       if (msg.state) {
         this.applyLoadedState(msg.state);
       }
@@ -390,7 +466,7 @@ class DRPGGame {
       return;
     }
 
-    if (msg.type === 'world_snapshot' && multiplayer.role === 'guest') {
+    if (msg.type === 'world_snapshot' && multiplayerClient.role === 'guest') {
       if (msg.state) {
         this.applyLoadedState(msg.state);
       }
@@ -650,14 +726,14 @@ class DRPGGame {
   }
 
   broadcastWorldSnapshot() {
-    if (multiplayer.role !== 'host') {
+    if (multiplayerClient.role !== 'host') {
       return;
     }
     const playersList = [];
     for (const [id, p] of this.players.entries()) {
       playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
     }
-    multiplayer.send({
+    multiplayerClient.send({
       type: 'world_snapshot',
       state: this.serializeSaveState(),
       players: playersList
@@ -665,10 +741,10 @@ class DRPGGame {
   }
 
   onRequestFloorChange(direction) {
-    if (multiplayer.role !== 'guest') {
+    if (multiplayerClient.role !== 'guest') {
       return false;
     }
-    multiplayer.send({
+    multiplayerClient.send({
       type: 'floor_change_request',
       playerId: this.localPlayerId,
       direction
@@ -677,7 +753,7 @@ class DRPGGame {
   }
 
   onRemotePlayerFloorChange(remotePlayer) {
-    if (multiplayer.role !== 'host' || !remotePlayer) {
+    if (multiplayerClient.role !== 'host' || !remotePlayer) {
       return;
     }
     let targetPlayerId = null;
@@ -691,7 +767,7 @@ class DRPGGame {
       return;
     }
     const floorState = this.state.serializeSaveState(remotePlayer, false);
-    multiplayer.send({
+    multiplayerClient.send({
       type: 'floor_snapshot',
       playerId: targetPlayerId,
       floor: remotePlayer.floor,
@@ -999,18 +1075,18 @@ class DRPGGame {
   }
 
   update(dt) {
-    if (multiplayer.role !== 'guest') {
+    if (multiplayerClient.role !== 'guest') {
       const inputs = Object.assign({ [this.localPlayerId]: this.buildEngineInput() }, this.remoteInputs || {});
       this.engine.update(dt, inputs);
-      if (multiplayer.role === 'host') {
+      if (multiplayerClient.role === 'host') {
         const playersList = [];
         for (const [id, p] of this.players.entries()) {
           playersList.push({ id, x: p.x, y: p.y, facing: p.facing, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
         }
-        multiplayer.send({ type: 'players_state', players: playersList });
+        multiplayerClient.send({ type: 'players_state', players: playersList });
       }
     } else if (this.player) {
-      multiplayer.send({ type: 'player_input', id: this.localPlayerId, input: this.buildEngineInput() });
+      multiplayerClient.send({ type: 'player_input', id: this.localPlayerId, input: this.buildEngineInput() });
       this.setCamera(this.player.x, this.player.y);
     }
     if (this.isGameOver) {
@@ -1147,7 +1223,7 @@ class DRPGGame {
   }
 
   syncLocalPlayerState(ts) {
-    if (!multiplayer.role || !this.player) {
+    if (!multiplayerClient.role || !this.player) {
       return;
     }
     if (this.lastSyncSentAt && (ts - this.lastSyncSentAt) < 66) {
@@ -1155,7 +1231,7 @@ class DRPGGame {
     }
     this.lastSyncSentAt = ts;
     const p = this.player;
-    multiplayer.send({
+    multiplayerClient.send({
       type: 'player_state',
       playerId: this.localPlayerId,
       x: p.x,
