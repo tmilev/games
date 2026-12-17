@@ -5519,24 +5519,6 @@ const modules = {
     }
   
     /**
-     * Advance the game simulation by dt seconds.
-     * @param {number} dt
-     * @param {Record<string, PlayerInput>} inputsByPlayerId
-     */
-    update(dt, inputsByPlayerId) {
-      const context = this.context;
-      const player = context.player;
-      this.updateFloors(dt, inputsByPlayerId, player, context);
-  
-      this.checkStairTransitions(player);
-  
-      if (player) {
-        this.maybeSetCamera(player.x, player.y);
-      }
-      this.maybeUpdateHeadsUpDisplay();
-    }
-  
-    /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
      * @param {import('./entities.js').Player[]} playersInFloor
@@ -5549,10 +5531,10 @@ const modules = {
         this.floorState.map.updateEntityCollectionTileAdjacencies(this.floorState.players.values());
         this.floorState.map.updateEntityCollectionTileAdjacencies(this.floorState.enemies);
       }
-      this.updateEnemies(dt, player, context);
-      this.updateProjectiles(dt, player, context);
-      this.updateFloatingTexts(dt, context.floatingTexts);
-      this.updateNovaEffects(dt, context.novaEffects);
+      this.updateEnemies(dt, playersInFloor);
+      this.updateProjectiles(dt, playersInFloor);
+      this.updateFloatingTexts(dt, this.context.floatingTexts);
+      this.updateNovaEffects(dt, this.context.novaEffects);
       this.updateStaircaseTransitions(playersInFloor);
     }
   
@@ -5603,12 +5585,11 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} player
-     * @param {Object} context
+     * @param {import('./entities.js').Player[]} playersInFloor
      */
-    updateEnemies(dt, player, context) {
+    updateEnemies(dt, playersInFloor) {
       for (let i = 0; i < this.floorState.enemies.length; i++) {
-        this.updateOneEnemy(this.floorState.enemies[i], dt, i);
+        this.updateOneEnemy(this.floorState.enemies[i], dt, i, playersInFloor);
       }
     }
   
@@ -5667,19 +5648,19 @@ const modules = {
       }
       const dx = enemy.x - other.x;
       const dy = enemy.y - other.y;
-      const dist = Math.hypot(dx, dy);
+      const distance = Math.hypot(dx, dy);
       const minDist = enemy.radius + other.radius;
-      if (dist >= minDist) {
+      if (distance >= minDist) {
         return;
       }
-      const nx = dist > 0.001 ? dx / dist : 1;
-      const ny = dist > 0.001 ? dy / dist : 0;
+      const nx = distance > 0.001 ? dx / distance : 1;
+      const ny = distance > 0.001 ? dy / distance : 0;
       if (other.isPlayer) {
-        const overlap = minDist - dist;
+        const overlap = minDist - distance;
         enemy.moveWithCollision(nx * overlap, ny * overlap, this.floorState.map);
         return;
       }
-      const overlap = (minDist - dist) * 0.5;
+      const overlap = (minDist - distance) * 0.5;
       enemy.moveWithCollision(nx * overlap, ny * overlap, this.floorState.map);
       other.moveWithCollision(-nx * overlap, -ny * overlap, this.floorState.map);
     }
@@ -5699,11 +5680,37 @@ const modules = {
     }
   
     /**
+     * @param {number} x
+     * @param {number} y
+     * @param {import('./entities.js').Player[]} playersInFloor
+     * @returns {import('./entities.js').Player|null}
+     */
+    findNearestPlayer(x, y, playersInFloor) {
+      if (playersInFloor.length === 0) {
+        return null;
+      }
+      let nearest = null;
+      let bestDistance = Infinity;
+      for (const candidate of playersInFloor) {
+        if (candidate.hp <= 0) {
+          continue;
+        }
+        const distance = Math.hypot(candidate.x - x, candidate.y - y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          nearest = candidate;
+        }
+      }
+      return nearest;
+    }
+  
+    /**
      * @param {import('./entities.js').Enemy} enemy
      * @param {number} dt
-     * @param {number} [enemyIndex=-1]
+     * @param {number}
+     * @param {import('./entities.js').Player[]} playersInFloor
      */
-    updateOneEnemy(enemy, dt, enemyIndex = -1) {
+    updateOneEnemy(enemy, dt, enemyIndex, playersInFloor) {
       this.updateEntityEffects(enemy, dt, -18);
       if (enemyIndex >= 0) {
         this.killEnemyIfDead(enemy, enemyIndex);
@@ -5711,8 +5718,8 @@ const modules = {
       if (enemy.hp <= 0) {
         return;
       }
-      const p = this.context.player || this.floorState.player;
-      if (!p || !this.floorState.map) {
+      const p = this.findNearestPlayer(enemy.x, enemy.y, playersInFloor);
+      if (!p) {
         return;
       }
       this.openNearbyDoorsForEnemy(enemy);
@@ -5845,35 +5852,48 @@ const modules = {
       }
     }
   
-    updateProjectiles(dt, player, context) {
+    handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
+      for (const player of playersInFloor) {
+        if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
+          this.damagePlayer(player, projectile.damage, this.context);
+          if (projectile.projectileType === 'fireball') {
+            player.applyEffect('burning', 3.0, 5);
+          } else if (projectile.projectileType === 'slime') {
+            player.applyEffect('poison', 4.0, 4);
+          }
+          this.floorState.projectiles.splice(projectileIndex, 1);
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    handlePlayerProjectileHit(projectile, projectileIndex) {
+      for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
+        const enemy = this.floorState.enemies[j];
+        if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
+          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
+          this.floorState.projectiles.splice(projectileIndex, 1);
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    updateProjectiles(dt, playersInFloor) {
       for (let i = this.floorState.projectiles.length - 1; i >= 0; i--) {
         const projectile = this.floorState.projectiles[i];
         projectile.x += projectile.vx * dt;
         projectile.y += projectile.vy * dt;
         projectile.life -= dt;
-        if (projectile.life <= 0 || (this.floorState.map && this.floorState.map.isSolidAtPixel(projectile.x, projectile.y))) {
+        if (projectile.life <= 0 || this.floorState.map.isSolidAtPixel(projectile.x, projectile.y)) {
           this.floorState.projectiles.splice(i, 1);
           continue;
         }
         if (projectile.fromEnemy) {
-          if (player && Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-            this.damagePlayer(player, projectile.damage, context);
-            if (projectile.projectileType === 'fireball') {
-              player.applyEffect('burning', 3.0, 5);
-            } else if (projectile.projectileType === 'slime') {
-              player.applyEffect('poison', 4.0, 4);
-            }
-            this.floorState.projectiles.splice(i, 1);
-          }
-          continue;
-        }
-        for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
-          const enemy = this.floorState.enemies[j];
-          if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-            this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
-            this.floorState.projectiles.splice(i, 1);
-            break;
-          }
+          this.handleEnemyProjectileHit(projectile, i, playersInFloor);
+        } else {
+          this.handlePlayerProjectileHit(projectile, i);
         }
       }
     }
@@ -6133,8 +6153,8 @@ const modules = {
       for (let i = this.floorState.loot.length - 1; i >= 0; i--) {
         const item = this.floorState.loot[i];
         item.bobPhase += dt * 3;
-        const dist = Math.hypot(item.x - p.x, item.y - p.y);
-        if (dist < 28) {
+        const distance = Math.hypot(item.x - p.x, item.y - p.y);
+        if (distance < 28) {
           const collected = collectLootItem(p, item);
           if (collected) {
             this.floorState.loot.splice(i, 1);
@@ -6488,15 +6508,15 @@ const modules = {
         return;
       }
       if (this.floorState.map.upStairsPosition && this.floorState.floor > 0) {
-        const dist = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
-        if (dist < 20) {
+        const distance = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
+        if (distance < 20) {
           this.context.engine.ascendStairs(player);
           return;
         }
       }
       if (this.floorState.map.stairsPosition) {
-        const dist = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
-        if (dist < 20) {
+        const distance = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
+        if (distance < 20) {
           this.context.engine.descendStairs(player);
         }
       }
