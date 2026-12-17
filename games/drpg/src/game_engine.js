@@ -27,6 +27,10 @@ export class GameEngine {
     this.floorEngines = new Map();
   }
 
+  clear() {
+    this.floorEngines.clear();
+  }
+
   /**
    * @param {number} floorNumber
    * @returns {FloorEngine}

@@ -103,10 +103,14 @@ export class GameState {
 
   /**
    * @param {number} floor
-   * @returns {FloorState|null}
+   * @returns {FloorState}
    */
   getFloorState(floor) {
-    return this.floorStates.get(floor) || null;
+    const floorState = this.floorStates.get(floor);
+    if (!floorState) {
+      throw new Error(`Floor state not found: ${floor}`);
+    }
+    return floorState;
   }
 
   /**
@@ -120,6 +124,13 @@ export class GameState {
       this.floorStates.set(floor, fs);
     }
     return fs;
+  }
+
+  clear() {
+    this.players.clear();
+    this.disconnectedPlayers.clear();
+    this.floorStates.clear();
+    this.isGameOver = false;
   }
 
   getPlayer() {

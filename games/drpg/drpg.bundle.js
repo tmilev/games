@@ -5223,10 +5223,14 @@ const modules = {
   
     /**
      * @param {number} floor
-     * @returns {FloorState|null}
+     * @returns {FloorState}
      */
     getFloorState(floor) {
-      return this.floorStates.get(floor) || null;
+      const floorState = this.floorStates.get(floor);
+      if (!floorState) {
+        throw new Error(`Floor state not found: ${floor}`);
+      }
+      return floorState;
     }
   
     /**
@@ -5240,6 +5244,13 @@ const modules = {
         this.floorStates.set(floor, fs);
       }
       return fs;
+    }
+  
+    clear() {
+      this.players.clear();
+      this.disconnectedPlayers.clear();
+      this.floorStates.clear();
+      this.isGameOver = false;
     }
   
     getPlayer() {
@@ -7498,6 +7509,10 @@ const modules = {
       this.floorEngines = new Map();
     }
   
+    clear() {
+      this.floorEngines.clear();
+    }
+  
     /**
      * @param {number} floorNumber
      * @returns {FloorEngine}
@@ -9332,9 +9347,10 @@ const modules = {
     async initialize() {
       await this.resolveLocalPlayerIdentity();
       this.initializeMultiplayer();
+      this.initializeGameUi();
       if (!multiplayerClient.isJoiningOnline) {
         this.initializeGameState();
-        this.initializeUi();
+        this.initializeRunUi();
       }
     }
   
@@ -9362,17 +9378,25 @@ const modules = {
       }
     }
   
-    initializeUi() {
+    initializeGameUi() {
       if (!this.renderer.canvas) {
         this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
         this.registerEnemySprites();
       }
-      this.returnFloor = 1;
-      this.townTeleportCost = TOWN_TELEPORT_COST;
       this.keys = {};
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
       this.stuckFrames = 0;
+      this.bindUI();
+    }
+  
+    initializeRunUi() {
+      if (this.runUiInitialized) {
+        return;
+      }
+      this.runUiInitialized = true;
+      this.returnFloor = 1;
+      this.townTeleportCost = TOWN_TELEPORT_COST;
       this.renderer.camera.x = 0;
       this.renderer.camera.y = 0;
       this.state.isGameOver = false;
@@ -9380,14 +9404,8 @@ const modules = {
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       this.renderer.lastTime = 0;
-  
-      this.enemies = [];
-      this.corpses = [];
-      this.state.projectiles = [];
-      this.loot = [];
       this.renderer.floatingTexts = [];
   
-      this.bindUI();
       inventory.onToggle = () => {
         heroStatsPanel.syncWithInventory(this.state.getPlayer());
       };
@@ -10032,21 +10050,28 @@ const modules = {
       }
     }
   
-    startNewRun() {
-      let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
-      this.returnFloor = 1;
-      this.townTeleportCost = TOWN_TELEPORT_COST;
-      this.state.isGameOver = false;
+    resetUiForNewRun() {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
-      this.state.players.clear();
-      this.state.floorStates.clear();
+    }
+  
+    startNewRun() {
+      let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
+      this.returnFloor = 1;
+      this.townTeleportCost = TOWN_TELEPORT_COST;
+      this.resetUiForNewRun();
+      this.state.clear();
+      this.engine.clear();
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
       localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.engine.maybeBuildFloorEngine(startingFloorNumber);
+      const startFloorState = this.state.getFloorState(startingFloorNumber);
+      const startRoom = startFloorState.map.rooms[0];
+      localPlayer.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
       this.updateHeadsUpDisplay();
     }
   
