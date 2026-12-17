@@ -102,14 +102,14 @@ export class GameEngine {
       if (map.upStairsPosition && f > 0) {
         const dist = Math.hypot(p.x - map.upStairsPosition.x, p.y - map.upStairsPosition.y);
         if (dist < 20) {
-          this.floorEngine.ascendStairs(p);
+          this.ascendStairs(p);
           continue;
         }
       }
       if (map.stairsPosition) {
         const dist = Math.hypot(p.x - map.stairsPosition.x, p.y - map.stairsPosition.y);
         if (dist < 20) {
-          this.floorEngine.descendStairs(p);
+          this.descendStairs(p);
         }
       }
     }
@@ -141,26 +141,99 @@ export class GameEngine {
    * @param {import('./entities.js').Player} player
    */
   ascendStairs(player) {
-    if (!player || player.floor === undefined) {
+    if (!player || this.state.isGameOver) {
+      return;
+    }
+    if (player.floor === undefined) {
       console.error('[GameEngine] ascendStairs: player.floor is undefined', player);
     }
-    const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-    if (engine) {
-      engine.ascendStairs(player);
+    const currentFloor = player.floor !== undefined ? player.floor : 0;
+    if (currentFloor <= 0) {
+      return;
     }
+    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
+      return;
+    }
+    player.floor = Math.max(0, currentFloor - 1);
+    player.stairCooldown = 1.0;
+    this.buildFloor(player);
+    const targetEngine = this.getFloorEngine(player.floor);
+    const targetMap = targetEngine ? targetEngine.floorState.map : null;
+    if (targetMap) {
+      if (targetMap.stairsPosition) {
+        const targetX = targetMap.stairsPosition.x;
+        const targetY = targetMap.stairsPosition.y - 32;
+        if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+          player.x = targetX;
+          player.y = targetY;
+        } else {
+          player.x = targetMap.stairsPosition.x;
+          player.y = targetMap.stairsPosition.y;
+        }
+      } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+        player.x = targetMap.rooms[0].cx * 32 + 16;
+        player.y = targetMap.rooms[0].cy * 32 + 16;
+      }
+      player.moveTarget = null;
+    }
+    const isLocalPlayer = !this.context.player || player === this.context.player;
+    if (isLocalPlayer && targetEngine) {
+      targetEngine.maybeSetCamera(player.x, player.y);
+      targetEngine.maybeUpdateHeadsUpDisplay();
+      targetEngine.maybeSaveGame();
+      if (this.context.onFloorChanged) {
+        this.context.onFloorChanged();
+      }
+    } else if (!isLocalPlayer && this.context.onRemotePlayerFloorChange) {
+      this.context.onRemotePlayerFloorChange(player);
+    }
+    console.log('[DO_NOT_SUBMIT] ascendStairs:', { floor: player.floor, x: player.x, y: player.y });
   }
 
   /**
    * @param {import('./entities.js').Player} player
    */
   descendStairs(player) {
-    if (!player || player.floor === undefined) {
+    if (!player || this.state.isGameOver) {
+      return;
+    }
+    if (player.floor === undefined) {
       console.error('[GameEngine] descendStairs: player.floor is undefined', player);
     }
-    const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-    if (engine) {
-      engine.descendStairs(player);
+    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
+      return;
     }
+    const currentFloor = player.floor !== undefined ? player.floor : 0;
+    player.floor = Math.min(5, currentFloor + 1);
+    player.stairCooldown = 1.0;
+    this.buildFloor(player);
+    const targetEngine = this.getFloorEngine(player.floor);
+    const targetMap = targetEngine ? targetEngine.floorState.map : null;
+    if (targetMap) {
+      if (targetMap.upStairsPosition) {
+        const targetX = targetMap.upStairsPosition.x;
+        const targetY = targetMap.upStairsPosition.y + 32;
+        if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+          player.x = targetX;
+          player.y = targetY;
+        } else {
+          player.x = targetMap.upStairsPosition.x;
+          player.y = targetMap.upStairsPosition.y;
+        }
+      } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+        player.x = targetMap.rooms[0].cx * 32 + 16;
+        player.y = targetMap.rooms[0].cy * 32 + 16;
+      }
+      player.moveTarget = null;
+    }
+    const isLocalPlayer = !this.context.player || player === this.context.player;
+    if (isLocalPlayer && targetEngine) {
+      targetEngine.maybeSetCamera(player.x, player.y);
+      targetEngine.maybeUpdateHeadsUpDisplay();
+    } else if (!isLocalPlayer && this.context.onRemotePlayerFloorChange) {
+      this.context.onRemotePlayerFloorChange(player);
+    }
+    console.log('[DO_NOT_SUBMIT] descendStairs:', { floor: player.floor, x: player.x, y: player.y });
   }
 
   /**

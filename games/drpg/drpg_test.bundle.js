@@ -6460,7 +6460,11 @@ const modules = {
       if (this.floorState.map.stairsPosition) {
         const dist = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
         if (dist < 20) {
-          this.descendStairs(player);
+          if (this.context.engine && this.context.engine.descendStairs) {
+            this.context.engine.descendStairs(player);
+          } else {
+            this.descendStairs(player);
+          }
         }
       }
     }
@@ -6564,6 +6568,21 @@ const modules = {
         player.stairCooldown = 1.0;
         if (this.context.buildFloor) {
           this.context.buildFloor(player);
+        }
+        const targetEngine = this.context.engine && this.context.engine.getFloorEngine
+          ? this.context.engine.getFloorEngine(player.floor)
+          : null;
+        const targetMap = targetEngine ? targetEngine.floorState.map : null;
+        if (targetMap && targetMap.upStairsPosition) {
+          const targetX = targetMap.upStairsPosition.x;
+          const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
+          if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+            player.x = targetX;
+            player.y = targetY;
+          } else {
+            player.x = targetMap.upStairsPosition.x;
+            player.y = targetMap.upStairsPosition.y;
+          }
         }
         if (this.context.onRemotePlayerFloorChange) {
           this.context.onRemotePlayerFloorChange(player);
@@ -7760,19 +7779,55 @@ const modules = {
       if (engine) {
         engine.ascendStairs(player);
       }
+      if (player) {
+        console.log('[DO_NOT_SUBMIT] ascendStairs:', { floor: player.floor, x: player.x, y: player.y });
+      }
     }
   
     /**
      * @param {import('./entities.js').Player} player
      */
     descendStairs(player) {
-      if (!player || player.floor === undefined) {
+      if (!player || this.state.isGameOver) {
+        return;
+      }
+      if (player.floor === undefined) {
         console.error('[GameEngine] descendStairs: player.floor is undefined', player);
       }
-      const engine = this.getFloorEngine(player && player.floor !== undefined ? player.floor : 0);
-      if (engine) {
-        engine.descendStairs(player);
+      if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
+        return;
       }
+      const currentFloor = player.floor !== undefined ? player.floor : 0;
+      player.floor = Math.min(5, currentFloor + 1);
+      player.stairCooldown = 1.0;
+      this.buildFloor(player);
+      const targetEngine = this.getFloorEngine(player.floor);
+      const targetMap = targetEngine ? targetEngine.floorState.map : null;
+      if (targetMap) {
+        if (targetMap.upStairsPosition) {
+          const targetX = targetMap.upStairsPosition.x;
+          const targetY = targetMap.upStairsPosition.y + 32;
+          if (!targetMap.isSolidAtPixel(targetX, targetY)) {
+            player.x = targetX;
+            player.y = targetY;
+          } else {
+            player.x = targetMap.upStairsPosition.x;
+            player.y = targetMap.upStairsPosition.y;
+          }
+        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
+          player.x = targetMap.rooms[0].cx * 32 + 16;
+          player.y = targetMap.rooms[0].cy * 32 + 16;
+        }
+        player.moveTarget = null;
+      }
+      const isLocalPlayer = !this.context.player || player === this.context.player;
+      if (isLocalPlayer && targetEngine) {
+        targetEngine.maybeSetCamera(player.x, player.y);
+        targetEngine.maybeUpdateHeadsUpDisplay();
+      } else if (!isLocalPlayer && this.context.onRemotePlayerFloorChange) {
+        this.context.onRemotePlayerFloorChange(player);
+      }
+      console.log('[DO_NOT_SUBMIT] descendStairs:', { floor: player.floor, x: player.x, y: player.y });
     }
   
     /**

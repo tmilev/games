@@ -105,7 +105,7 @@ export class FloorEngine {
     const player = context.player;
     this.updateFloors(dt, inputsByPlayerId, player, context);
 
-    this.checkStairTransitions(player, context);
+    this.checkStairTransitions(player);
 
     if (player) {
       this.maybeSetCamera(player.x, player.y);
@@ -1049,157 +1049,29 @@ export class FloorEngine {
 
   /**
    * @param {import('./entities.js').Player} player
-   * @param {Object} context
    */
-  checkStairTransitions(player, context) {
-    if (!player || !this.floorState.map) {
+  checkStairTransitions(player) {
+    if (!player || !this.floorState.map || !this.context.engine) {
+      console.error('[FloorEngine] checkStairTransitions: missing required state', {
+        player: Boolean(player),
+        map: Boolean(this.floorState.map),
+        engine: Boolean(this.context.engine)
+      });
       return;
     }
     if (this.floorState.map.upStairsPosition && this.floorState.floor > 0) {
       const dist = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
       if (dist < 20) {
-        this.ascendStairs(player);
+        this.context.engine.ascendStairs(player);
         return;
       }
     }
     if (this.floorState.map.stairsPosition) {
       const dist = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
       if (dist < 20) {
-        this.descendStairs(player);
+        this.context.engine.descendStairs(player);
       }
     }
-  }
-
-  /**
-   * @param {import('./entities.js').Player} player
-   */
-  ascendStairs(player) {
-    const currentFloor = player.floor ?? 0;
-    if (this.floorState.isGameOver || currentFloor <= 0 || !player) {
-      return;
-    }
-    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('up')) {
-      return;
-    }
-    const isLocalPlayer = !this.context.player || player === this.context.player;
-    if (!isLocalPlayer) {
-      /** @type {number} */
-      const currentFloor = player.floor !== undefined ? player.floor : this.floorState.floor;
-      const targetFloor = Math.max(0, currentFloor - 1);
-      const targetMap = targetFloor === this.floorState.floor
-        ? this.floorState.map
-        : this.floorState.floorStates.get(targetFloor)?.map;
-      player.floor = targetFloor;
-      player.stairCooldown = 1.0;
-      if (targetMap) {
-        if (targetMap.stairsPosition) {
-          player.x = targetMap.stairsPosition.x;
-          player.y = targetMap.stairsPosition.y;
-        } else if (targetMap.rooms && targetMap.rooms.length > 0) {
-          player.x = targetMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2;
-          player.y = targetMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2;
-        }
-      }
-      if (this.context.onRemotePlayerFloorChange) {
-        this.context.onRemotePlayerFloorChange(player);
-      }
-      return;
-    }
-    const savedFloor = currentFloor;
-    this.floorState.saveCurrentFloorState();
-    player.floor = Math.max(0, currentFloor - 1);
-    player.stairCooldown = 1.0;
-    this.buildFloor(player);
-    const targetMap = this.floorState.getFloorState ? this.floorState.getFloorState(player.floor)?.map : this.floorState.map;
-    if (targetMap && targetMap.upStairsPosition) {
-      const targetX = targetMap.upStairsPosition.x;
-      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
-      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-        player.x = targetX;
-        player.y = targetY;
-      } else {
-        player.x = targetMap.upStairsPosition.x;
-        player.y = targetMap.upStairsPosition.y;
-      }
-    }
-    const map = this.floorState.getFloorState ? this.floorState.getFloorState(player.floor)?.map : this.floorState.map;
-    if (map && map.stairsPosition) {
-      const targetX = map.stairsPosition.x;
-      const targetY = map.stairsPosition.y - TILE_SIZE;
-      if (!map.isSolidAtPixel(targetX, targetY)) {
-        player.x = targetX;
-        player.y = targetY;
-      } else {
-        player.x = map.stairsPosition.x;
-        player.y = map.stairsPosition.y;
-      }
-    }
-    this.maybeSetCamera(player.x, player.y);
-    this.maybeUpdateHeadsUpDisplay();
-    if (!isLocalPlayer) {
-      this.floorState.saveCurrentFloorState();
-      this.floorState.restoreFloorState(savedFloor, this.context.player);
-    }
-    this.maybeSaveGame();
-    if (!isLocalPlayer) {
-      this.floorState.saveCurrentFloorState();
-      this.floorState.restoreFloorState(savedFloor, this.context.player);
-      return;
-    }
-    if (this.context.onFloorChanged) {
-      this.context.onFloorChanged();
-    }
-  }
-
-  /**
-   * @param {import('./entities.js').Player} player
-   */
-  descendStairs(player) {
-    if (this.floorState.isGameOver || !player) {
-      return;
-    }
-    if (this.context.onRequestFloorChange && this.context.onRequestFloorChange('down')) {
-      return;
-    }
-    const isLocalPlayer = !this.context.player || player === this.context.player;
-    if (!isLocalPlayer) {
-      /** @type {number} */
-      const currentFloor = player.floor !== undefined ? player.floor : this.floorState.floor;
-      player.floor = Math.min(5, currentFloor + 1);
-      player.stairCooldown = 1.0;
-      if (this.context.buildFloor) {
-        this.context.buildFloor(player);
-      }
-      if (this.context.onRemotePlayerFloorChange) {
-        this.context.onRemotePlayerFloorChange(player);
-      }
-      return;
-    }
-    const currentFloor = player.floor ?? 0;
-    const savedFloor = currentFloor;
-    this.floorState.saveCurrentFloorState();
-    player.floor = Math.min(5, currentFloor + 1);
-    player.stairCooldown = 1.0;
-    this.buildFloor(player);
-    const targetMap = this.floorState.getFloorState ? this.floorState.getFloorState(player.floor)?.map : this.floorState.map;
-    if (targetMap && targetMap.upStairsPosition) {
-      const targetX = targetMap.upStairsPosition.x;
-      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
-      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-        player.x = targetX;
-        player.y = targetY;
-      } else {
-        player.x = targetMap.upStairsPosition.x;
-        player.y = targetMap.upStairsPosition.y;
-      }
-    }
-    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
-      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
-    ];
-    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
-    this.maybeSetCamera(player.x, player.y);
-    this.maybeUpdateHeadsUpDisplay();
-    this.maybeSaveGame(true);
   }
 
   maybeSaveGame(silent = false) {
