@@ -51,7 +51,7 @@ function testEngineMovesPlayerWithAbstractInput() {
   state.map = map;
 
   const engine = new GameEngine(state, { player });
-  assert(engine.state === state, 'engine stores state reference');
+  assert(engine.floorState === state, 'engine stores state reference');
 
   engine.update(0.1, { p1: new PlayerInput({ moveX: 1 }) });
   assert(player.x > 100 && player.y === 100, 'player moved right with abstract input');
