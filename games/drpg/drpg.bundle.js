@@ -9301,17 +9301,17 @@ const modules = {
       this.renderer.camera.x = 0;
       this.renderer.camera.y = 0;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       /** @type {number} */
-      this.lastTime = 0;
+      this.renderer.lastTime = 0;
       /** @type {boolean} */
       this.isBound = false;
       /** @type {boolean} */
       this.isLoopRunning = false;
   
       /** @type {Array<Object>} */
-      this.floatingTexts = [];
+      this.renderer.floatingTexts = [];
       /** @type {Record<string, HTMLImageElement>} */
       this.iconImages = {};
       /** @type {number} */
@@ -9321,46 +9321,10 @@ const modules = {
       /** @type {Map<Object, { x: number, y: number }>} */
       this.lastQuotePositions = new Map();
       /** @type {string} */
-      this.localPlayerId = this.generatePlayerId();
+      this.state.localPlayerId = this.generatePlayerId();
       /** @type {User} */
       this.user = new User();
     }
-  
-    get floor() { return this.player && this.player.floor !== undefined ? this.player.floor : 0; }
-    set floor(v) {
-      if (this.player) {
-        this.player.floor = v;
-      }
-    }
-    get isGameOver() { return this.state.isGameOver; }
-    set isGameOver(v) { this.state.isGameOver = v; }
-    get map() {
-      const fs = this.state.getFloorState(this.floor);
-      return fs ? fs.map : null;
-    }
-    set map(v) { this.state.getOrCreateFloorState(this.floor).map = v; }
-    set players(v) { this.state.players = v; }
-    get enemies() {
-      const fs = this.state.getFloorState(this.floor);
-      return fs ? fs.enemies : [];
-    }
-    set enemies(v) { this.state.getOrCreateFloorState(this.floor).enemies = v; }
-    get corpses() {
-      const fs = this.state.getFloorState(this.floor);
-      return fs ? fs.corpses : [];
-    }
-    set corpses(v) { this.state.getOrCreateFloorState(this.floor).corpses = v; }
-    get loot() {
-      const fs = this.state.getFloorState(this.floor);
-      return fs ? fs.loot : [];
-    }
-    set loot(v) { this.state.getOrCreateFloorState(this.floor).loot = v; }
-    get projectiles() { return this.state.projectiles; }
-    set projectiles(v) { this.state.projectiles = v; }
-    get lootRng() { return this.state.lootRng; }
-    set lootRng(v) { this.state.lootRng = v; }
-    get floorStates() { return this.state.floorStates; }
-    set floorStates(v) { this.state.floorStates = v; }
   
     /**
      * @return {string}
@@ -9379,11 +9343,6 @@ const modules = {
       }
     }
   
-    /**
-     * @return {Player|null}
-     */
-    get canvas() { return this.renderer.canvas; }
-    get ctx() { return this.renderer.context; }
     setCamera(x, y) {
       this.renderer.setCamera(x, y);
     }
@@ -9395,23 +9354,6 @@ const modules = {
     addNovaEffect(x, y, radius, maxRadius, life) {
       this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
     }
-    get showEnemyPaths() { return this.renderer.showEnemyPaths; }
-    set showEnemyPaths(value) { this.renderer.showEnemyPaths = value; }
-    get sprites() { return this.renderer.sprites; }
-    get minimapCanvas() { return this.renderer.minimapCanvas; }
-    set minimapCanvas(value) { this.renderer.minimapCanvas = value; }
-    get minimapCtx() { return this.renderer.minimapContext; }
-    get floatingTexts() { return this.renderer.floatingTexts; }
-    set floatingTexts(value) { this.renderer.floatingTexts = value; }
-    get lastTime() { return this.renderer.lastTime; }
-    set lastTime(value) { this.renderer.lastTime = value; }
-  
-    get localPlayerId() { return this.state.localPlayerId; }
-    set localPlayerId(value) { this.state.localPlayerId = value; }
-    get player() {
-      return this.state.player;
-    }
-  
     async initializeAndStartMainLoop() {
       await this.initialize();
       if (!multiplayerClient.isJoiningOnline) {
@@ -9440,24 +9382,26 @@ const modules = {
           userBadge.classList.add('hidden');
         }
       }
-      if (!email || email === this.localPlayerId) {
+      if (!email || email === this.state.localPlayerId) {
         return;
       }
-      const current = this.player;
-      this.state.players.delete(this.localPlayerId);
-      this.localPlayerId = email;
+      const current = this.state.player;
+      this.state.players.delete(this.state.localPlayerId);
+      this.state.localPlayerId = email;
       if (current) {
-        this.state.players.set(this.localPlayerId, current);
+        this.state.players.set(this.state.localPlayerId, current);
       }
     }
   
     initializeUi() {
-      if (!this.canvas) {
+      if (!this.renderer.canvas) {
         this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
         this.registerEnemySprites();
       }
   
-      this.floor = 0;
+      if (this.state.player) {
+        this.state.player.floor = 0;
+      }
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.keys = {};
@@ -9466,26 +9410,26 @@ const modules = {
       this.stuckFrames = 0;
       this.renderer.camera.x = 0;
       this.renderer.camera.y = 0;
-      this.isGameOver = false;
+      this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
-      this.lastTime = 0;
+      this.renderer.lastTime = 0;
   
       this.enemies = [];
       this.corpses = [];
-      this.projectiles = [];
+      this.state.projectiles = [];
       this.loot = [];
-      this.floatingTexts = [];
+      this.renderer.floatingTexts = [];
   
       this.bindUI();
-      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.player);
+      inventory.onToggle = () => heroStatsPanel.syncWithInventory(this.state.player);
       inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
     }
   
     initializeMultiplayer() {
       multiplayerClient.setHandlers({
-        playerId: this.localPlayerId,
+        playerId: this.state.localPlayerId,
         onOpen: (role) => {
           if (role === 'guest') {
             multiplayerClient.send({ type: 'list_players' });
@@ -9506,7 +9450,7 @@ const modules = {
       }
       const connectedList = Array.from(this.state.players.entries()).map(([id, p]) => ({
         id,
-        connectionId: id === this.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
+        connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
         floor: p.floor ?? 0,
         level: p.level,
         hp: p.hp,
@@ -9565,7 +9509,7 @@ const modules = {
         level: p.level,
         hp: p.hp,
         maxHp: p.maxHp,
-        isHost: id === this.localPlayerId
+        isHost: id === this.state.localPlayerId
       });
       const players = Array.from(this.state.players.entries()).map(mapEntry)
         .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
@@ -9573,8 +9517,8 @@ const modules = {
     }
   
     handlePlayerList(msg) {
-      multiplayerClient.renderPlayerList(msg.players || [], this.localPlayerId, (chosenId) => {
-        this.localPlayerId = chosenId;
+      multiplayerClient.renderPlayerList(msg.players || [], this.state.localPlayerId, (chosenId) => {
+        this.state.localPlayerId = chosenId;
         this.state.localPlayerId = chosenId;
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
@@ -9611,11 +9555,11 @@ const modules = {
         return;
       }
       if (guestId && !this.state.players.has(guestId)) {
-        const hostPlayer = this.player;
+        const hostPlayer = this.state.player;
         const spawnX = hostPlayer ? hostPlayer.x : 0;
         const spawnY = hostPlayer ? hostPlayer.y : 0;
         const guest = new Player(spawnX, spawnY);
-        guest.floor = this.floor;
+        guest.floor = (this.state.player ? this.state.player.floor : 0);
         this.state.players.set(guestId, guest);
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
@@ -9676,11 +9620,11 @@ const modules = {
       if (msg.state) {
         this.applyLoadedState(msg.state);
       }
-      if (this.player) {
-        this.player.floor = msg.floor;
-        this.player.x = msg.x;
-        this.player.y = msg.y;
-        this.player.moveTarget = null;
+      if (this.state.player) {
+        this.state.player.floor = msg.floor;
+        this.state.player.x = msg.x;
+        this.state.player.y = msg.y;
+        this.state.player.moveTarget = null;
       }
       this.updateHeadsUpDisplay();
     }
@@ -9698,10 +9642,10 @@ const modules = {
           this.state.players.set(entry.id, p);
         }
       }
-      if (!this.state.players.has(this.localPlayerId)) {
+      if (!this.state.players.has(this.state.localPlayerId)) {
         const localPlayer = new Player(0, 0);
-        localPlayer.floor = this.floor;
-        this.state.players.set(this.localPlayerId, localPlayer);
+        localPlayer.floor = (this.state.player ? this.state.player.floor : 0);
+        this.state.players.set(this.state.localPlayerId, localPlayer);
       }
       this.startMainLoop();
     }
@@ -9714,7 +9658,7 @@ const modules = {
           msg._connectionId = connectionId;
         }
       }
-      if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.localPlayerId) {
+      if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.state.localPlayerId) {
         this.handlePlayerState(msg);
         return;
       }
@@ -9746,7 +9690,7 @@ const modules = {
         this.handleFloorChangeRequest(msg);
         return;
       }
-      if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.localPlayerId) {
+      if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.state.localPlayerId) {
         this.handleFloorSnapshot(msg);
         return;
       }
@@ -9808,9 +9752,9 @@ const modules = {
         this.keys[k] = true;
         if (e.code === 'Space' || k === ' ') {
           e.preventDefault();
-          this.engine.performCleave(this.player);
+          this.engine.performCleave(this.state.player);
         } else if (k === '1') {
-          this.engine.performCleave(this.player);
+          this.engine.performCleave(this.state.player);
         } else if (k === '2') {
           this.castActiveSpell();
         } else if (e.code === 'Tab') {
@@ -9835,8 +9779,8 @@ const modules = {
         this.keys[e.key.toLowerCase()] = false;
       });
   
-      this.canvas.addEventListener('mousemove', (e) => {
-        const rect = this.canvas.getBoundingClientRect();
+      this.renderer.canvas.addEventListener('mousemove', (e) => {
+        const rect = this.renderer.canvas.getBoundingClientRect();
         this.mouse.x = e.clientX - rect.left;
         this.mouse.y = e.clientY - rect.top;
         if (this.mouse.leftDown) {
@@ -9845,8 +9789,8 @@ const modules = {
         }
       });
   
-      this.canvas.addEventListener('mousedown', (e) => {
-        if (this.isGameOver) {
+      this.renderer.canvas.addEventListener('mousedown', (e) => {
+        if (this.state.isGameOver) {
           return;
         }
         const worldX = this.mouse.x + this.renderer.camera.x;
@@ -9859,17 +9803,17 @@ const modules = {
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
           const inRange = clickedEnemy &&
-            Math.hypot(clickedEnemy.x - this.player.x, clickedEnemy.y - this.player.y) <= SWORD_REACH;
+            Math.hypot(clickedEnemy.x - this.state.player.x, clickedEnemy.y - this.state.player.y) <= SWORD_REACH;
           if (inRange) {
-            this.engine.performCleave(this.player, worldX, worldY);
+            this.engine.performCleave(this.state.player, worldX, worldY);
           } else {
             this.mouse.leftDown = true;
             this.framesSinceMoveInput = 0;
             this.stuckFrames = 0;
-            if (!this.player) {
+            if (!this.state.player) {
               return;
             }
-            this.player.moveTarget = { x: worldX, y: worldY };
+            this.state.player.moveTarget = { x: worldX, y: worldY };
           }
         }
       });
@@ -9882,7 +9826,7 @@ const modules = {
         }
       });
   
-      this.canvas.addEventListener('contextmenu', (e) => {
+      this.renderer.canvas.addEventListener('contextmenu', (e) => {
         e.preventDefault();
       });
   
@@ -9926,7 +9870,7 @@ const modules = {
     }
   
     closeNearbyDoors() {
-      this.engine.closeNearbyDoors(this.player);
+      this.engine.closeNearbyDoors(this.state.player);
     }
   
     bindHelpTabs() {
@@ -9985,7 +9929,7 @@ const modules = {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
           const msg = 'Game Saved!';
-          this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+          this.renderer.floatingTexts.push(new FloatingText(this.state.player.x, this.state.player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
         }
       } catch (e) {
         // Ignore storage quota errors
@@ -10013,7 +9957,7 @@ const modules = {
       }
       multiplayerClient.send({
         type: 'floor_change_request',
-        playerId: this.localPlayerId,
+        playerId: this.state.localPlayerId,
         direction
       });
       return true;
@@ -10051,7 +9995,7 @@ const modules = {
     serializeSaveState() {
       const inventoryBody = document.getElementById('inventoryBody');
       const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-      return this.state.serializeSaveState(this.player, inventoryOpen);
+      return this.state.serializeSaveState(this.state.player, inventoryOpen);
     }
   
     loadGame() {
@@ -10077,16 +10021,18 @@ const modules = {
     }
   
     applyLoadedState(state) {
-      this.floor = state.floor ?? 1;
-      this.isGameOver = false;
+      if (this.state.player) {
+        this.state.player.floor = state.floor ?? 1;
+      }
+      this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
-      this.state.loadSaveState(state, this.localPlayerId, (ld) => this.jsonToLootItem(ld));
+      this.state.loadSaveState(state, this.state.localPlayerId, (ld) => this.jsonToLootItem(ld));
       this.loadMapObjects(state.map.objects);
-      this.floatingTexts = [];
+      this.renderer.floatingTexts = [];
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
@@ -10119,25 +10065,27 @@ const modules = {
     }
   
     startNewRun() {
-      this.floor = USE_TEST_DUNGEON ? 1 : 0;
+      if (this.state.player) {
+        this.state.player.floor = USE_TEST_DUNGEON ? 1 : 0;
+      }
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
-      this.isGameOver = false;
+      this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-      this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.state.players.clear();
-      this.floorStates.clear();
+      this.state.floorStates.clear();
       const localPlayer = new Player(0, 0);
       localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
-      this.state.players.set(this.localPlayerId, localPlayer);
+      this.state.players.set(this.state.localPlayerId, localPlayer);
       this.buildFloor();
       this.updateHeadsUpDisplay();
     }
   
     teleportToTown() {
-      const returnFloor = this.engine.teleportToTown(this.player, this.townTeleportCost);
+      const returnFloor = this.engine.teleportToTown(this.state.player, this.townTeleportCost);
       if (returnFloor === null) {
         return;
       }
@@ -10159,20 +10107,20 @@ const modules = {
     }
   
     restoreFloorState(floor) {
-      if (!this.state.restoreFloorState(floor, this.player)) {
+      if (!this.state.restoreFloorState(floor, this.state.player)) {
         return false;
       }
       this.initMinimap();
-      this.floatingTexts = [];
+      this.renderer.floatingTexts = [];
       return true;
     }
   
     clearEffects() {
-      this.floatingTexts = [];
+      this.renderer.floatingTexts = [];
     }
   
     buildFloor() {
-      this.engine.buildFloor(this.player);
+      this.engine.buildFloor(this.state.player);
     }
   
     findEnemyNear(wx, wy, maxDist) {
@@ -10180,33 +10128,33 @@ const modules = {
     }
   
     cycleActiveSpell() {
-      this.engine.cycleActiveSpell(this.player);
+      this.engine.cycleActiveSpell(this.state.player);
     }
   
     toggleInventory(forceState = null) {
       inventory.configure(
-        this.player.inventory,
-        this.player.knownSpells,
+        this.state.player.inventory,
+        this.state.player.knownSpells,
         (i) => this.consumeInventoryItem(i),
         (i) => this.dropInventoryItem(i),
         (i) => this.destroyInventoryItem(i)
       );
       inventory.toggle(forceState);
       this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.player);
+      heroStatsPanel.syncWithInventory(this.state.player);
     }
   
     renderInventory() {
       inventory.configure(
-        this.player.inventory,
-        this.player.knownSpells,
+        this.state.player.inventory,
+        this.state.player.knownSpells,
         (i) => this.consumeInventoryItem(i),
         (i) => this.dropInventoryItem(i),
         (i) => this.destroyInventoryItem(i)
       );
-      inventory.render(this.player.knownSpells, (i) => this.consumeInventoryItem(i));
+      inventory.render(this.state.player.knownSpells, (i) => this.consumeInventoryItem(i));
       this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.player);
+      heroStatsPanel.syncWithInventory(this.state.player);
     }
   
     renderEquippedSlots() {
@@ -10215,37 +10163,37 @@ const modules = {
       for (let i = 0; i < slots.length; i++) {
         const el = slots[i];
         const slot = el.dataset.slot;
-        const item = this.player.equipped ? this.player.equipped[slot] : null;
+        const item = this.state.player.equipped ? this.state.player.equipped[slot] : null;
         el.textContent = item ? item.name : labels[slot];
       }
     }
   
     unequipSlot(slot) {
-      this.engine.unequipSlot(this.player, slot);
+      this.engine.unequipSlot(this.state.player, slot);
     }
   
     dropInventoryItem(index) {
-      this.engine.dropInventoryItem(this.player, index);
+      this.engine.dropInventoryItem(this.state.player, index);
     }
   
     destroyInventoryItem(index) {
-      this.engine.destroyInventoryItem(this.player, index);
+      this.engine.destroyInventoryItem(this.state.player, index);
     }
   
     consumeInventoryItem(index) {
-      this.engine.consumeInventoryItem(this.player, index);
+      this.engine.consumeInventoryItem(this.state.player, index);
     }
   
     drinkPotion() {
-      this.engine.drinkPotion(this.player);
+      this.engine.drinkPotion(this.state.player);
     }
   
     loop(timestamp) {
-      const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
-      this.lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - this.renderer.lastTime) / 1000 || 0.016);
+      this.renderer.lastTime = timestamp;
   
       this.profiler.recordStart();
-      if (!this.isGameOver) {
+      if (!this.state.isGameOver) {
         this.update(dt);
       }
       this.profiler.recordAfterUpdate();
@@ -10292,7 +10240,7 @@ const modules = {
       checkbox.checked = this.wantEnemyPaths;
       checkbox.addEventListener('change', () => {
         this.wantEnemyPaths = checkbox.checked;
-        this.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+        this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
         localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
       });
   
@@ -10306,8 +10254,8 @@ const modules = {
     }
   
     onGameOver(player) {
-      this.isGameOver = true;
-      document.getElementById('gameOverStats').textContent = `Reached Floor ${this.floor} • Level ${player.level} • Kills: ${player.kills}`;
+      this.state.isGameOver = true;
+      document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.player ? this.state.player.floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
       document.getElementById('gameOverOverlay').classList.remove('hidden');
     }
   
@@ -10343,7 +10291,7 @@ const modules = {
   
     update(dt) {
       if (multiplayerClient.role !== 'guest') {
-        const inputs = Object.assign({ [this.localPlayerId]: this.buildEngineInput() }, this.remoteInputs || {});
+        const inputs = Object.assign({ [this.state.localPlayerId]: this.buildEngineInput() }, this.remoteInputs || {});
         this.engine.update(dt, inputs);
         if (multiplayerClient.role === 'host') {
           const playersList = [];
@@ -10352,12 +10300,12 @@ const modules = {
           }
           multiplayerClient.send({ type: 'players_state', players: playersList });
         }
-      } else if (this.player) {
-        multiplayerClient.send({ type: 'player_input', id: this.localPlayerId, input: this.buildEngineInput() });
-        this.setCamera(this.player.x, this.player.y);
+      } else if (this.state.player) {
+        multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
+        this.setCamera(this.state.player.x, this.state.player.y);
       }
-      if (this.isGameOver) {
-        this.onGameOver(this.player);
+      if (this.state.isGameOver) {
+        this.onGameOver(this.state.player);
       }
     }
   
@@ -10365,10 +10313,10 @@ const modules = {
     heroQuoteToFloatingText(quote) {
       if (quote.requireMoveToRepeat) {
         const lastPosition = this.lastQuotePositions.get(quote);
-        if (lastPosition && Math.hypot(this.player.x - lastPosition.x, this.player.y - lastPosition.y) < 1) {
+        if (lastPosition && Math.hypot(this.state.player.x - lastPosition.x, this.state.player.y - lastPosition.y) < 1) {
           return;
         }
-        this.lastQuotePositions.set(quote, { x: this.player.x, y: this.player.y });
+        this.lastQuotePositions.set(quote, { x: this.state.player.x, y: this.state.player.y });
       }
       if (quote.cooldownMs > 0) {
         const now = Date.now();
@@ -10383,9 +10331,9 @@ const modules = {
         : quote.text;
       const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
       const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
-      this.floatingTexts.push(new FloatingText(
-        this.player.x + offsetX,
-        this.player.y + offsetY,
+      this.renderer.floatingTexts.push(new FloatingText(
+        this.state.player.x + offsetX,
+        this.state.player.y + offsetY,
         msg,
         quote.color
       ));
@@ -10424,9 +10372,9 @@ const modules = {
     }
   
     updateHeadsUpDisplay() {
-      const p = this.player;
+      const p = this.state.player;
       statsPanel.update({
-        floor: this.floor,
+        floor: (this.state.player ? this.state.player.floor : 0),
         level: p.level,
         gold: p.gold,
         kills: p.kills
@@ -10490,17 +10438,17 @@ const modules = {
     }
   
     syncLocalPlayerState(ts) {
-      if (!multiplayerClient.role || !this.player) {
+      if (!multiplayerClient.role || !this.state.player) {
         return;
       }
       if (this.lastSyncSentAt && (ts - this.lastSyncSentAt) < 66) {
         return;
       }
       this.lastSyncSentAt = ts;
-      const p = this.player;
+      const p = this.state.player;
       multiplayerClient.send({
         type: 'player_state',
-        playerId: this.localPlayerId,
+        playerId: this.state.localPlayerId,
         x: p.x,
         y: p.y,
         moveAngle: p.moveAngle,

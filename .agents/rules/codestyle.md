@@ -46,6 +46,9 @@ if (x > 0) return true;
 ### Portability & Isolation
 - Each game or module should remain self-contained, portable, and runnable via a static local web server without external network access.
 
+### No JavaScript Getters (`get`)
+- **Never** use JavaScript `get` (or `set`) property accessors on classes or objects. Use explicit methods (e.g., `getPlayer()`) or direct field access (e.g., `this.state.players`) so data ownership and computation are obvious.
+
 ---
 
 ## 3. JavaScript Code Style
