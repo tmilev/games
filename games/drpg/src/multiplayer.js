@@ -18,6 +18,8 @@ export class MultiplayerClient {
     this.socket = null;
     this.role = null;
     this.sessionCode = '';
+    this.connectionId = null;
+    this.connectedGuests = new Map();
     this.guestCount = 0;
     this.heartbeatTimer = null;
     this.elements = {};
@@ -134,7 +136,7 @@ export class MultiplayerClient {
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    for (const label of ['Player ID', 'Floor', 'Lv', 'HP', 'Status']) {
+    for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Status']) {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.textAlign = 'left';
@@ -156,22 +158,36 @@ export class MultiplayerClient {
   /** @param {Object} p */
   makePlayerRow(p) {
     const row = document.createElement('tr');
+    let connectionStatus = "";
+    let connectionColor = '#4ade80';
+    if (p.id === this.localPlayerId) {
+      connectionStatus = '(You)';
+    } else if (p.connected) {
+      connectionStatus = 'Connected';
+    } else {
+      connectionStatus = 'Disconnected';
+      connectionColor = '#f87171';
+    }
+    const connText = (p.connectionId !== null && p.connectionId !== undefined)
+      ? String(p.connectionId)
+      : '-';
     const cells = [
       p.id,
+      connText,
       String(p.floor),
       String(p.level),
       `${Math.round(p.hp)}/${p.maxHp}`,
-      p.connected ? 'Connected' : 'Disconnected'
+      connectionStatus,
     ];
     for (let i = 0; i < cells.length; i++) {
       const cell = document.createElement('td');
       cell.textContent = cells[i];
       cell.style.padding = '4px';
       cell.style.borderBottom = '1px solid #1e293b';
-      if (i === 4) {
-        cell.style.color = p.connected ? '#4ade80' : '#f87171';
+      if (i === 5) {
+        cell.style.color = connectionColor;
       }
-      if (i == 0 && p.id === this.localPlayerId) {
+      if (i === 0) {
         cell.style.fontWeight = 'bold';
       }
       row.appendChild(cell);
@@ -414,11 +430,23 @@ export class MultiplayerClient {
       this.setStatus(msg.message, true);
       return;
     }
-    if (msg.type === 'player_left') {
+    if (msg.type === 'welcome' && typeof msg.connectionId === 'number') {
+      this.connectionId = msg.connectionId;
+    }
+    if (msg.type === 'guest_connected' && typeof msg.connectionId === 'number') {
+      this.connectedGuests.set(msg.connectionId, {
+        connectionId: msg.connectionId,
+        email: msg.email || ''
+      });
+    }
+    if (msg.type === 'guest_disconnected') {
+      if (typeof msg.connectionId === 'number') {
+        this.connectedGuests.delete(msg.connectionId);
+      }
       this.guestCount = Math.max(0, this.guestCount - 1);
       this.updateUiState();
     }
-    if (msg.type === 'world_snapshot') {
+    if (msg.type === 'world_snapshot' || msg.type === 'player_list') {
       this.stopJoinRetry();
     }
     if (this.onMessage) {
@@ -464,6 +492,8 @@ export class MultiplayerClient {
     this.socket = null;
     this.role = null;
     this.sessionCode = '';
+    this.connectionId = null;
+    this.connectedGuests.clear();
     this.guestCount = 0;
     this.updateUiState();
   }
@@ -479,7 +509,7 @@ export class MultiplayerClient {
         return;
       }
       attempts += 1;
-      this.send({ type: 'join_request', playerId: this.localPlayerId });
+      this.send({ type: 'list_players' });
     };
     sendJoin();
     this.joinRetryTimer = window.setInterval(sendJoin, 1000);

@@ -85,6 +85,8 @@ class DRPGGame {
     this.profiler = new Profiler();
     /** @type {GameState} */
     this.state = new GameState();
+    /** @type {Map<number, string>} */
+    this.connectionToPlayer = new Map();
     /** @type {GameEngine} */
     this.engine = new GameEngine(this.state, this);
     /** @type {Renderer} */
@@ -306,8 +308,13 @@ class DRPGGame {
     if (multiplayerClient.role !== 'host') {
       return;
     }
+    const playerToConn = new Map();
+    for (const [connId, playerId] of this.connectionToPlayer.entries()) {
+      playerToConn.set(playerId, connId);
+    }
     const connectedList = Array.from(this.state.players.entries()).map(([id, p]) => ({
       id,
+      connectionId: id === this.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
       floor: p.floor ?? 0,
       level: p.level,
       hp: p.hp,
@@ -316,6 +323,7 @@ class DRPGGame {
     }));
     const disconnectedList = Array.from(this.state.disconnectedPlayers.entries()).map(([id, p]) => ({
       id,
+      connectionId: null,
       floor: p.floor ?? 0,
       level: p.level,
       hp: p.hp,
@@ -325,190 +333,228 @@ class DRPGGame {
     multiplayerClient.renderHostPlayersTable(connectedList.concat(disconnectedList));
   }
 
+  handleGuestDisconnected(connectionId) {
+    const playerId = this.connectionToPlayer.get(connectionId);
+    this.connectionToPlayer.delete(connectionId);
+    const leftPlayer = playerId ? this.state.players.get(playerId) : null;
+    if (leftPlayer) {
+      this.state.players.delete(playerId);
+      this.state.disconnectedPlayers.set(playerId, leftPlayer);
+      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+      multiplayerClient.updateUiState();
+    }
+    this.updateHostPlayersTable();
+  }
+
+  handlePlayerState(msg) {
+    const remote = this.state.players.get(msg.playerId);
+    if (!remote) {
+      return;
+    }
+    remote.x = msg.x;
+    remote.y = msg.y;
+    remote.moveAngle = msg.moveAngle || 0;
+    remote.isMoving = Boolean(msg.isMoving);
+    remote.walkTimer = msg.walkTimer || 0;
+    remote.slashTimer = msg.slashTimer || 0;
+    remote.slashAngle = msg.slashAngle || 0;
+    if (typeof msg.hp === 'number') {
+      remote.hp = msg.hp;
+    }
+    if (typeof msg.maxHp === 'number') {
+      remote.maxHp = msg.maxHp;
+    }
+  }
+
+  handleListPlayers() {
+    const mapEntry = ([id, p]) => ({
+      id,
+      floor: p.floor ?? 0,
+      level: p.level,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      isHost: id === this.localPlayerId
+    });
+    const players = Array.from(this.state.players.entries()).map(mapEntry)
+      .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
+    multiplayerClient.send({ type: 'player_list', players });
+  }
+
+  handlePlayerList(msg) {
+    multiplayerClient.renderPlayerList(msg.players || [], this.localPlayerId, (chosenId) => {
+      this.localPlayerId = chosenId;
+      this.state.localPlayerId = chosenId;
+      try {
+        sessionStorage.setItem('drpg_tab_player_id', chosenId);
+      } catch (e) {}
+      multiplayerClient.hideModal();
+      multiplayerClient.send({ type: 'join_request', playerId: chosenId });
+    });
+  }
+
+  handleJoinRequest(msg) {
+    const guestId = msg.playerId;
+    if (guestId && typeof msg._connectionId === 'number') {
+      this.connectionToPlayer.set(msg._connectionId, guestId);
+    }
+    if (guestId && this.state.disconnectedPlayers.has(guestId)) {
+      const rejoining = this.state.disconnectedPlayers.get(guestId);
+      this.state.disconnectedPlayers.delete(guestId);
+      this.state.players.set(guestId, rejoining);
+    }
+    if (guestId && this.state.players.has(guestId)) {
+      const existing = this.state.players.get(guestId);
+      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+      multiplayerClient.updateUiState();
+      this.updateHostPlayersTable();
+      const floorState = this.state.serializeSaveState(existing, false);
+      multiplayerClient.send({
+        type: 'floor_snapshot',
+        playerId: guestId,
+        floor: existing.floor ?? 0,
+        x: existing.x,
+        y: existing.y,
+        state: floorState
+      });
+      return;
+    }
+    if (guestId && !this.state.players.has(guestId)) {
+      const hostPlayer = this.player;
+      const spawnX = hostPlayer ? hostPlayer.x : 0;
+      const spawnY = hostPlayer ? hostPlayer.y : 0;
+      const guest = new Player(spawnX, spawnY);
+      guest.floor = this.floor;
+      this.state.players.set(guestId, guest);
+      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+      multiplayerClient.updateUiState();
+      this.updateHostPlayersTable();
+    }
+    this.broadcastWorldSnapshot();
+  }
+
+  handlePlayerInput(msg) {
+    this.remoteInputs = this.remoteInputs || {};
+    this.remoteInputs[msg.id] = new PlayerInput(msg.input);
+  }
+
+  handlePlayersState(msg) {
+    for (const entry of msg.players) {
+      const p = this.state.players.get(entry.id);
+      if (p) {
+        p.x = entry.x;
+        p.y = entry.y;
+        p.facing = entry.facing;
+        if (entry.moveAngle !== undefined) {
+          p.moveAngle = entry.moveAngle;
+        }
+        p.isMoving = entry.isMoving;
+        p.hp = entry.hp;
+        p.maxHp = entry.maxHp;
+      }
+    }
+  }
+
+  handleFloorChangeRequest(msg) {
+    const guestPlayer = this.state.players.get(msg.playerId);
+    if (!guestPlayer) {
+      return;
+    }
+    if (msg.direction === 'up') {
+      this.engine.ascendStairs(guestPlayer);
+    } else {
+      this.engine.descendStairs(guestPlayer);
+    }
+    const floorState = this.state.serializeSaveState(guestPlayer, false);
+    multiplayerClient.send({
+      type: 'floor_snapshot',
+      playerId: msg.playerId,
+      floor: guestPlayer.floor,
+      x: guestPlayer.x,
+      y: guestPlayer.y,
+      state: floorState
+    });
+  }
+
+  handleFloorSnapshot(msg) {
+    if (msg.state) {
+      this.applyLoadedState(msg.state);
+    }
+    if (this.player) {
+      this.player.floor = msg.floor;
+      this.player.x = msg.x;
+      this.player.y = msg.y;
+      this.player.moveTarget = null;
+    }
+    this.updateHeadsUpDisplay();
+  }
+
+  handleWorldSnapshot(msg) {
+    if (msg.state) {
+      this.applyLoadedState(msg.state);
+    }
+    this.state.players.clear();
+    if (Array.isArray(msg.players)) {
+      for (const entry of msg.players) {
+        const p = new Player(entry.x || 0, entry.y || 0);
+        p.hp = entry.hp || p.hp;
+        p.maxHp = entry.maxHp || p.maxHp;
+        this.state.players.set(entry.id, p);
+      }
+    }
+    if (!this.state.players.has(this.localPlayerId)) {
+      const localPlayer = new Player(0, 0);
+      localPlayer.floor = this.floor;
+      this.state.players.set(this.localPlayerId, localPlayer);
+    }
+    this.startMainLoop();
+  }
+
   handleMultiplayerMessage(msg) {
-    if (multiplayerClient.role && msg.type !== 'player_state') {
-    }
-    if (multiplayerClient.role) {
-    }
     if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
+      const connectionId = msg.connectionId;
       msg = msg.payload;
+      if (typeof connectionId === 'number') {
+        msg._connectionId = connectionId;
+      }
     }
     if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.localPlayerId) {
-      const remote = this.state.players.get(msg.playerId);
-      if (!remote) {
-        return;
-      }
-      remote.x = msg.x;
-      remote.y = msg.y;
-      remote.moveAngle = msg.moveAngle || 0;
-      remote.isMoving = Boolean(msg.isMoving);
-      remote.walkTimer = msg.walkTimer || 0;
-      remote.slashTimer = msg.slashTimer || 0;
-      remote.slashAngle = msg.slashAngle || 0;
-      if (typeof msg.hp === 'number') {
-        remote.hp = msg.hp;
-      }
-      if (typeof msg.maxHp === 'number') {
-        remote.maxHp = msg.maxHp;
-      }
+      this.handlePlayerState(msg);
       return;
     }
-
     if (msg.type === 'list_players' && multiplayerClient.role === 'host') {
-      const mapEntry = ([id, p]) => ({
-        id,
-        floor: p.floor ?? 0,
-        level: p.level,
-        hp: p.hp,
-        maxHp: p.maxHp,
-        isHost: id === this.localPlayerId
-      });
-      const players = Array.from(this.state.players.entries()).map(mapEntry)
-        .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
-      multiplayerClient.send({ type: 'player_list', players });
+      this.handleListPlayers();
       return;
     }
-
     if (msg.type === 'player_list' && multiplayerClient.role === 'guest') {
-      multiplayerClient.renderPlayerList(msg.players || [], this.localPlayerId, (chosenId) => {
-        this.localPlayerId = chosenId;
-        this.state.localPlayerId = chosenId;
-        try {
-          sessionStorage.setItem('drpg_tab_player_id', chosenId);
-        } catch (e) {}
-        multiplayerClient.hideModal();
-        multiplayerClient.send({ type: 'join_request', playerId: chosenId });
-      });
+      this.handlePlayerList(msg);
       return;
     }
-
-    if (msg.type === 'player_left' && multiplayerClient.role === 'host') {
-      const leftPlayer = this.state.players.get(msg.playerId);
-      if (leftPlayer) {
-        this.state.players.delete(msg.playerId);
-        this.state.disconnectedPlayers.set(msg.playerId, leftPlayer);
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
-      }
-      this.updateHostPlayersTable();
+    if (msg.type === 'guest_disconnected' && multiplayerClient.role === 'host') {
+      this.handleGuestDisconnected(msg.connectionId);
       return;
     }
-
     if (msg.type === 'join_request' && multiplayerClient.role === 'host') {
-      const guestId = msg.playerId;
-      if (guestId && this.state.disconnectedPlayers.has(guestId)) {
-        const rejoining = this.state.disconnectedPlayers.get(guestId);
-        this.state.disconnectedPlayers.delete(guestId);
-        this.state.players.set(guestId, rejoining);
-      }
-      if (guestId && this.state.players.has(guestId)) {
-        const existing = this.state.players.get(guestId);
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
-        this.updateHostPlayersTable();
-        const floorState = this.state.serializeSaveState(existing, false);
-        multiplayerClient.send({
-          type: 'floor_snapshot',
-          playerId: guestId,
-          floor: existing.floor ?? 0,
-          x: existing.x,
-          y: existing.y,
-          state: floorState
-        });
-        return;
-      }
-      if (guestId && !this.state.players.has(guestId)) {
-        const hostPlayer = this.player;
-        const spawnX = hostPlayer ? hostPlayer.x : 0;
-        const spawnY = hostPlayer ? hostPlayer.y : 0;
-        const guest = new Player(spawnX, spawnY);
-        guest.floor = this.floor;
-        this.state.players.set(guestId, guest);
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
-      }
-      this.broadcastWorldSnapshot();
+      this.handleJoinRequest(msg);
       return;
     }
-
     if (msg.type === 'player_input' && multiplayerClient.role === 'host' && msg.id && msg.input) {
-      this.remoteInputs = this.remoteInputs || {};
-      this.remoteInputs[msg.id] = new PlayerInput(msg.input);
+      this.handlePlayerInput(msg);
       return;
     }
-
     if (msg.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(msg.players)) {
-      for (const entry of msg.players) {
-        const p = this.state.players.get(entry.id);
-        if (p) {
-          p.x = entry.x;
-          p.y = entry.y;
-          p.facing = entry.facing;
-          if (entry.moveAngle !== undefined) {
-            p.moveAngle = entry.moveAngle;
-          }
-          p.isMoving = entry.isMoving;
-          p.hp = entry.hp;
-          p.maxHp = entry.maxHp;
-        }
-      }
+      this.handlePlayersState(msg);
       return;
     }
-
     if (msg.type === 'floor_change_request' && multiplayerClient.role === 'host') {
-      const guestPlayer = this.state.players.get(msg.playerId);
-      if (guestPlayer) {
-        if (msg.direction === 'up') {
-          this.engine.ascendStairs(guestPlayer);
-        } else {
-          this.engine.descendStairs(guestPlayer);
-        }
-        const floorState = this.state.serializeSaveState(guestPlayer, false);
-        multiplayerClient.send({
-          type: 'floor_snapshot',
-          playerId: msg.playerId,
-          floor: guestPlayer.floor,
-          x: guestPlayer.x,
-          y: guestPlayer.y,
-          state: floorState
-        });
-      }
+      this.handleFloorChangeRequest(msg);
       return;
     }
-
     if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.localPlayerId) {
-      if (msg.state) {
-        this.applyLoadedState(msg.state);
-      }
-      if (this.player) {
-        this.player.floor = msg.floor;
-        this.player.x = msg.x;
-        this.player.y = msg.y;
-        this.player.moveTarget = null;
-      }
-      this.updateHeadsUpDisplay();
+      this.handleFloorSnapshot(msg);
       return;
     }
-
     if (msg.type === 'world_snapshot' && multiplayerClient.role === 'guest') {
-      if (msg.state) {
-        this.applyLoadedState(msg.state);
-      }
-      this.state.players.clear();
-      if (Array.isArray(msg.players)) {
-        for (const entry of msg.players) {
-          const p = new Player(entry.x || 0, entry.y || 0);
-          p.hp = entry.hp || p.hp;
-          p.maxHp = entry.maxHp || p.maxHp;
-          this.state.players.set(entry.id, p);
-        }
-      }
-      if (!this.state.players.has(this.localPlayerId)) {
-        const localPlayer = new Player(0, 0);
-        localPlayer.floor = this.floor;
-        this.state.players.set(this.localPlayerId, localPlayer);
-      }
-      this.startMainLoop();
+      this.handleWorldSnapshot(msg);
     }
   }
 
