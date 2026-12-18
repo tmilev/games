@@ -8136,8 +8136,9 @@ const modules = {
       }
   
       // Projectiles
-      for (let i = 0; i < this.state.projectiles.length; i++) {
-        const projectile = this.state.projectiles[i];
+      const projectiles = this.getFloorState().projectiles;
+      for (let i = 0; i < projectiles.length; i++) {
+        const projectile = projectiles[i];
         if (projectile.fromEnemy) {
           const angle = Math.atan2(projectile.vy, projectile.vx);
           ctx.save();
@@ -9904,8 +9905,9 @@ const modules = {
         }
         if (e.button === 0) {
           const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
+          const desiredDistance = SWORD_REACH - 10;
           const inRange = clickedEnemy &&
-            Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= SWORD_REACH;
+            Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
           if (inRange) {
             this.engine.performCleave(this.state.getPlayer(), worldX, worldY);
           } else {

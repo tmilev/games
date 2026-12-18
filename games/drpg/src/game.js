@@ -623,8 +623,9 @@ class DRPGGame {
       }
       if (e.button === 0) {
         const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
+        const desiredDistance = SWORD_REACH - 10;
         const inRange = clickedEnemy &&
-          Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= SWORD_REACH;
+          Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
         if (inRange) {
           this.engine.performCleave(this.state.getPlayer(), worldX, worldY);
         } else {

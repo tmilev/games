@@ -235,8 +235,9 @@ export class Renderer {
     }
 
     // Projectiles
-    for (let i = 0; i < this.state.projectiles.length; i++) {
-      const projectile = this.state.projectiles[i];
+    const projectiles = this.getFloorState().projectiles;
+    for (let i = 0; i < projectiles.length; i++) {
+      const projectile = projectiles[i];
       if (projectile.fromEnemy) {
         const angle = Math.atan2(projectile.vy, projectile.vx);
         ctx.save();
