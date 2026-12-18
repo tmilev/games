@@ -3,10 +3,12 @@
  * Pure functions for computing derived stats, critical hits, and damage mitigation.
  */
 
+import { Player, Enemy } from './entities.js';
+
 /**
  * Sums an entity's base stats with any equipped item bonuses.
- * @param {import('./entities.js').Player | import('./entities.js').Enemy} entity
- * @returns {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
+ * @param {!Player|!Enemy} entity
+ * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
  */
 export function getEffectiveStats(entity) {
   const totals = {
@@ -36,11 +38,11 @@ export function getEffectiveStats(entity) {
 
 /**
  * Computes final damage dealt by an attacker's hit against a defender.
- * @param {import('./entities.js').Player | import('./entities.js').Enemy} attacker
+ * @param {!Player|!Enemy} attacker
  * @param {number} attackPower - Base or skill damage before stat/crit scaling
- * @param {import('./entities.js').Player | import('./entities.js').Enemy} defender
- * @param {{ canCrit?: boolean, critMultiplier?: number }} [options]
- * @returns {{ damage: number, isCrit: boolean }}
+ * @param {!Player|!Enemy} defender
+ * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
+ * @return {{ damage: number, isCrit: boolean }}
  */
 export function computeDamage(attacker, attackPower, defender, options = {}) {
   const attackStats = getEffectiveStats(attacker);
