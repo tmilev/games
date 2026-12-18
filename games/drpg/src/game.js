@@ -567,7 +567,7 @@ class DRPGGame {
       } else if (k === '1') {
         this.engine.performCleave(this.state.getPlayer());
       } else if (k === '2') {
-        this.castActiveSpell();
+        this.engine.castActiveSpell();
       } else if (e.code === 'Tab') {
         e.preventDefault();
         this.cycleActiveSpell();
@@ -608,7 +608,7 @@ class DRPGGame {
       const worldY = this.mouse.y + this.renderer.camera.y;
       if (e.button === 2) {
         this.mouse.rightDown = true;
-        this.castActiveSpell();
+        this.engine.castActiveSpell();
         return;
       }
       if (e.button === 0) {
@@ -668,7 +668,7 @@ class DRPGGame {
       this.startNewRun();
     };
     document.getElementById('spellBtn').onclick = () => {
-      this.castActiveSpell();
+      this.engine.castActiveSpell();
       document.getElementById('spellBtn').blur();
     };
     document.getElementById('cycleSpellBtn').onclick = () => {

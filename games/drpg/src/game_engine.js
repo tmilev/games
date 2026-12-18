@@ -282,6 +282,15 @@ export class GameEngine {
   }
 
   /**
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   */
+  castActiveSpell(targetX = null, targetY = null) {
+    const player = this.state.getPlayer();
+    this.getExistingFloorEngine(player.floor).castActiveSpell(player, targetX, targetY);
+  }
+
+  /**
    * @param {Player} player
    * @param {string} slot
    */
