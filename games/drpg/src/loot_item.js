@@ -35,6 +35,18 @@ export class LootItem {
       equipment: this.equipment || null
     };
   }
+
+  /**
+   * @param {!Object} data
+   * @return {!LootItem}
+   */
+  static deserialize(data) {
+    const item = new LootItem(data.x, data.y, data.kind, data.amount);
+    if (data.equipment) {
+      item.equipment = data.equipment;
+    }
+    return item;
+  }
 }
 
 /**

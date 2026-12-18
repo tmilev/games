@@ -827,6 +827,7 @@ class DRPGGame {
     try {
       return this.loadGameOrThrow(saveKey);
     } catch (e) {
+      console.error('[loadGame]', e);
       return false;
     }
   }
@@ -848,12 +849,11 @@ class DRPGGame {
     this.initDebugPanel();
     document.getElementById('gameOverOverlay').classList.add('hidden');
 
-    this.state.loadSaveState(state, this.state.localPlayerId, (ld) => this.jsonToLootItem(ld));
-    this.loadMapObjects(state.map.objects);
+    this.state.loadSaveState(state, this.state.localPlayerId);
     this.renderer.floatingTexts.clear();
     this.bakeTorchLights();
     this.toggleInventory(Boolean(state.inventoryOpen));
-    this.initMinimap();
+    this.renderer.minimapDirty = true;
     this.updateHeadsUpDisplay();
   }
 
@@ -863,24 +863,6 @@ class DRPGGame {
       item.equipment = data.equipment;
     }
     return item;
-  }
-
-  loadMapObjects(serializedObjects) {
-    const map = this.state.getFloorState(this.state.getPlayer().floor).map;
-    map.objects = [];
-    if (!serializedObjects) {
-      return;
-    }
-    for (let i = 0; i < serializedObjects.length; i++) {
-      const o = serializedObjects[i];
-      const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
-      if (obj.kind === 'door') {
-        obj.isOpen = Boolean(o.isOpen);
-        obj.solid = !obj.isOpen;
-        obj.blocksLight = !obj.isOpen;
-      }
-      map.placeTileObject(obj);
-    }
   }
 
   resetUiForNewRun() {
@@ -934,7 +916,7 @@ class DRPGGame {
     if (!this.state.restoreFloorState(floor, this.state.getPlayer())) {
       return false;
     }
-    this.initMinimap();
+    this.renderer.minimapDirty = true;
     this.renderer.floatingTexts.clear();
     return true;
   }

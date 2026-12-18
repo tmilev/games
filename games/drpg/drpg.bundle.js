@@ -3650,6 +3650,18 @@ const modules = {
         equipment: this.equipment || null
       };
     }
+  
+    /**
+     * @param {!Object} data
+     * @return {!LootItem}
+     */
+    static deserialize(data) {
+      const item = new LootItem(data.x, data.y, data.kind, data.amount);
+      if (data.equipment) {
+        item.equipment = data.equipment;
+      }
+      return item;
+    }
   }
   
   /**
@@ -5169,6 +5181,7 @@ const modules = {
    * DRPG — FloorState (pure per-floor state)
    */
   const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
@@ -5216,10 +5229,9 @@ const modules = {
      * @param {number} floor
      * @param {!Object} fd
      * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
-     * @param {function(!Object): !LootItem} jsonToLootItem
      * @return {!FloorState}
      */
-    static deserialize(floor, fd, decodeTiles, jsonToLootItem) {
+    static deserialize(floor, fd, decodeTiles) {
       const initialMapSeed = fd.map.mapSeed ? fd.map.mapSeed.state : fd.map.seed;
       const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
       map.isTown = (floor === 0);
@@ -5241,8 +5253,30 @@ const modules = {
         return e;
       });
       const corpses = fd.corpses || [];
-      const loot = (fd.loot || []).map((ld) => jsonToLootItem(ld));
+      const loot = (fd.loot || []).map((ld) => LootItem.deserialize(ld));
+      FloorState.loadMapObjects(map, fd.map.objects);
       return new FloorState(map, enemies, corpses, loot);
+    }
+  
+    /**
+     * @param {!DungeonMap} map
+     * @param {?Array<!Object>} serializedObjects
+     */
+    static loadMapObjects(map, serializedObjects) {
+      map.objects = [];
+      if (!serializedObjects) {
+        return;
+      }
+      for (let i = 0; i < serializedObjects.length; i++) {
+        const o = serializedObjects[i];
+        const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+        if (obj.kind === 'door') {
+          obj.isOpen = Boolean(o.isOpen);
+          obj.solid = !obj.isOpen;
+          obj.blocksLight = !obj.isOpen;
+        }
+        map.placeTileObject(obj);
+      }
     }
   }
   exports.FloorState = FloorState;
@@ -5442,9 +5476,8 @@ const modules = {
     /**
      * @param {!Object} state
      * @param {string} localPlayerId
-     * @param {function(!Object): !LootItem} jsonToLootItem
      */
-    loadSaveState(state, localPlayerId, jsonToLootItem) {
+    loadSaveState(state, localPlayerId) {
       this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
       this.players.clear();
       this.disconnectedPlayers.clear();
@@ -5460,7 +5493,7 @@ const modules = {
   
       for (const [floorKey, fd] of Object.entries(state.floors || {})) {
         const floor = Number(floorKey);
-        this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles, jsonToLootItem));
+        this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles));
       }
     }
   }
@@ -7605,9 +7638,13 @@ const modules = {
       localFloorEngine.maybeUpdateHeadsUpDisplay();
     }
   
+    /**
+     * @param {number} floorNumber
+     * @return {!FloorEngine}
+     */
     maybeBuildFloorEngine(floorNumber) {
       if (this.floorEngines.has(floorNumber)) {
-        return;
+        return /** @type {!FloorEngine} */ (this.floorEngines.get(floorNumber));
       }
       return this.buildFloorEngine(floorNumber);
     }
@@ -7732,7 +7769,8 @@ const modules = {
         console.log('Unexpected descendStairs at bottom floor.');
         return;
       }
-      const targetEngine = this.maybeBuildFloorEngine(targetFloor);
+      this.maybeBuildFloorEngine(targetFloor);
+      const targetEngine = this.getExistingFloorEngine(targetFloor);
       const targetMap = targetEngine.floorState.map;
       const upStairsPosition = targetMap.upStairsPosition;
       if (!upStairsPosition) {
@@ -10057,6 +10095,7 @@ const modules = {
       try {
         return this.loadGameOrThrow(saveKey);
       } catch (e) {
+        console.error('[loadGame]', e);
         return false;
       }
     }
@@ -10072,21 +10111,17 @@ const modules = {
     }
   
     applyLoadedState(state) {
-      if (this.state.getPlayer()) {
-        this.state.getPlayer().floor = state.floor ?? 1;
-      }
       this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
-      this.state.loadSaveState(state, this.state.localPlayerId, (ld) => this.jsonToLootItem(ld));
-      this.loadMapObjects(state.map.objects);
+      this.state.loadSaveState(state, this.state.localPlayerId);
       this.renderer.floatingTexts.clear();
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));
-      this.initMinimap();
+      this.renderer.minimapDirty = true;
       this.updateHeadsUpDisplay();
     }
   
@@ -10096,24 +10131,6 @@ const modules = {
         item.equipment = data.equipment;
       }
       return item;
-    }
-  
-    loadMapObjects(serializedObjects) {
-      const map = this.state.getFloorState(this.state.getPlayer().floor).map;
-      map.objects = [];
-      if (!serializedObjects) {
-        return;
-      }
-      for (let i = 0; i < serializedObjects.length; i++) {
-        const o = serializedObjects[i];
-        const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
-        if (obj.kind === 'door') {
-          obj.isOpen = Boolean(o.isOpen);
-          obj.solid = !obj.isOpen;
-          obj.blocksLight = !obj.isOpen;
-        }
-        map.placeTileObject(obj);
-      }
     }
   
     resetUiForNewRun() {
@@ -10167,7 +10184,7 @@ const modules = {
       if (!this.state.restoreFloorState(floor, this.state.getPlayer())) {
         return false;
       }
-      this.initMinimap();
+      this.renderer.minimapDirty = true;
       this.renderer.floatingTexts.clear();
       return true;
     }

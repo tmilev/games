@@ -2,6 +2,7 @@
  * DRPG — FloorState (pure per-floor state)
  */
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
+import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
@@ -49,10 +50,9 @@ export class FloorState {
    * @param {number} floor
    * @param {!Object} fd
    * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
-   * @param {function(!Object): !LootItem} jsonToLootItem
    * @return {!FloorState}
    */
-  static deserialize(floor, fd, decodeTiles, jsonToLootItem) {
+  static deserialize(floor, fd, decodeTiles) {
     const initialMapSeed = fd.map.mapSeed ? fd.map.mapSeed.state : fd.map.seed;
     const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
     map.isTown = (floor === 0);
@@ -74,7 +74,29 @@ export class FloorState {
       return e;
     });
     const corpses = fd.corpses || [];
-    const loot = (fd.loot || []).map((ld) => jsonToLootItem(ld));
+    const loot = (fd.loot || []).map((ld) => LootItem.deserialize(ld));
+    FloorState.loadMapObjects(map, fd.map.objects);
     return new FloorState(map, enemies, corpses, loot);
+  }
+
+  /**
+   * @param {!DungeonMap} map
+   * @param {?Array<!Object>} serializedObjects
+   */
+  static loadMapObjects(map, serializedObjects) {
+    map.objects = [];
+    if (!serializedObjects) {
+      return;
+    }
+    for (let i = 0; i < serializedObjects.length; i++) {
+      const o = serializedObjects[i];
+      const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+      if (obj.kind === 'door') {
+        obj.isOpen = Boolean(o.isOpen);
+        obj.solid = !obj.isOpen;
+        obj.blocksLight = !obj.isOpen;
+      }
+      map.placeTileObject(obj);
+    }
   }
 }

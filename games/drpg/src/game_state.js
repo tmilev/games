@@ -192,9 +192,8 @@ export class GameState {
   /**
    * @param {!Object} state
    * @param {string} localPlayerId
-   * @param {function(!Object): !LootItem} jsonToLootItem
    */
-  loadSaveState(state, localPlayerId, jsonToLootItem) {
+  loadSaveState(state, localPlayerId) {
     this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
     this.players.clear();
     this.disconnectedPlayers.clear();
@@ -210,7 +209,7 @@ export class GameState {
 
     for (const [floorKey, fd] of Object.entries(state.floors || {})) {
       const floor = Number(floorKey);
-      this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles, jsonToLootItem));
+      this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles));
     }
   }
 }
