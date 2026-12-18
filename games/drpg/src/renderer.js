@@ -17,6 +17,8 @@ export class Renderer {
     this.canvas = null;
     /** @type {CanvasRenderingContext2D|null} */
     this.context = null;
+    /** @type {CanvasRenderingContext2D|null} */
+    this.minimapCtx = null;
     /**
      * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
      * (carved with destination-out for player/torch light, then drawn scaled up).

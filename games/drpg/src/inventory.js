@@ -15,6 +15,12 @@ class Inventory {
     this.data = new InventoryData();
     /** @type {?function(number): void} */
     this.onConsume = null;
+    /** @type {?function(number): void} */
+    this.onDrop = null;
+    /** @type {?function(number): void} */
+    this.onDestroy = null;
+    /** @type {?function(boolean): void} */
+    this.onToggle = null;
     /** @type {boolean} */
     this.isBound = false;
   }
