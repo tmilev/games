@@ -4358,14 +4358,13 @@ const modules = {
   
     map.stairsPosition = r2.centerPixel();
     map.upStairsPosition = null;
-    player.x = r1.cx * TILE_SIZE + TILE_SIZE / 2;
-    player.y = r1.cy * TILE_SIZE + TILE_SIZE / 2;
-    player.moveTarget = null;
+    const spawnX = r1.cx * TILE_SIZE + TILE_SIZE / 2;
+    const spawnY = r1.cy * TILE_SIZE + TILE_SIZE / 2;
   
     // Test spellbooks & enemies
-    loot.push(new LootItem(player.x - 48, player.y + 32, 'spellbook_fireball', 1));
-    loot.push(new LootItem(player.x - 48, player.y - 32, 'spellbook_fireball', 1));
-    loot.push(new LootItem(player.x + 48, player.y + 32, 'spellbook_frostnova', 1));
+    loot.push(new LootItem(spawnX - 48, spawnY + 32, 'spellbook_fireball', 1));
+    loot.push(new LootItem(spawnX - 48, spawnY - 32, 'spellbook_fireball', 1));
+    loot.push(new LootItem(spawnX + 48, spawnY + 32, 'spellbook_frostnova', 1));
   
     // Test starting equipment drops
     const starterEquipment = [
@@ -4377,7 +4376,7 @@ const modules = {
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
-      const drop = new LootItem(player.x - 64 + i * 42, player.y + 72, 'equipment', 1);
+      const drop = new LootItem(spawnX - 64 + i * 42, spawnY + 72, 'equipment', 1);
       drop.equipment = eq;
       loot.push(drop);
     }
@@ -7647,7 +7646,7 @@ const modules = {
      */
     ascendStairs(player) {
       if (!player || player.floor === undefined) {
-        throw new Exception('[GameEngine] ascendStairs: player.floor is undefined', player);
+        throw new Error('[GameEngine] ascendStairs: player.floor is undefined', player);
       }
       const targetFloor = player.floor - 1;
       if (targetFloor < 0) {

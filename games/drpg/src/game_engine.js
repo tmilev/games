@@ -166,7 +166,7 @@ export class GameEngine {
    */
   ascendStairs(player) {
     if (!player || player.floor === undefined) {
-      throw new Exception('[GameEngine] ascendStairs: player.floor is undefined', player);
+      throw new Error('[GameEngine] ascendStairs: player.floor is undefined', player);
     }
     const targetFloor = player.floor - 1;
     if (targetFloor < 0) {
