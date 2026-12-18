@@ -34,7 +34,7 @@ const STUCK_EPSILON = 0.5;
  * @property {!Object} [renderer]
  */
 
-export const SWORD_REACH = 42;
+export const SWORD_REACH = 52;
 
 export class FloorEngine {
   /**
@@ -506,7 +506,7 @@ export class FloorEngine {
           this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      const drops = rollEnemyLoot(enemy, this.floorState.lootRng, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }
@@ -834,7 +834,7 @@ export class FloorEngine {
           this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      const drops = rollEnemyLoot(enemy, this.floorState.lootRng, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }
@@ -1404,7 +1404,7 @@ export class FloorEngine {
           this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      const drops = rollEnemyLoot(enemy, this.floorState.lootRng, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }
@@ -1615,7 +1615,7 @@ export class FloorEngine {
           this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      const drops = rollEnemyLoot(enemy, this.floorState.lootRng, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }
@@ -1827,7 +1827,7 @@ export class FloorEngine {
           this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
         }
       }
-      const drops = rollEnemyLoot(enemy, this.floorState.lootRng, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }
