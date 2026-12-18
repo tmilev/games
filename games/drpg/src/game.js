@@ -1122,7 +1122,7 @@ class DRPGGame {
     }
   }
 
-  /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
+  /** @param {!Object} quote */
   heroQuoteToFloatingText(quote) {
     if (quote.requireMoveToRepeat) {
       const lastPosition = this.lastQuotePositions.get(quote);

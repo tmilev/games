@@ -25,8 +25,8 @@ export class LootItem {
 /**
  * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
  * @param {Object<string, number>} tierWeights
- * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
- * @returns {string}
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @return {string}
  */
 export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
   const entries = Object.entries(tierWeights);
@@ -47,10 +47,10 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
 
 /**
  * Rolls a basic drop (potion or gold) for an enemy.
- * @param {{ x: number, y: number, kind?: string }} enemy
- * @param {import('./data/loot_tables.js').LootTable} table
- * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
- * @returns {LootItem}
+ * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+ * @param {LootTable} table
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @return {LootItem}
  */
 export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
   if (pseudoRandomGenerator.chance(table.potionChance)) {
@@ -62,10 +62,10 @@ export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
 
 /**
  * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
- * @param {{ x: number, y: number, kind?: string }} enemy
- * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @param {number} floor
- * @returns {LootItem | null}
+ * @return {LootItem | null}
  */
 export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
   const allEquipment = [
@@ -94,16 +94,16 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
 
 /**
  * Rolls loot drops for a defeated enemy using LOOT_TABLES.
- * @param {{ x: number, y: number, kind?: string }} enemy
- * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @param {number} [floor]
- * @returns {LootItem[]}
+ * @return {Array<LootItem>}
  */
 export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
     throw new Error('pseudoRandomGenerator is required');
   }
-  /** @type {import('./data/loot_tables.js').LootTable} */
+  /** @type {LootTable} */
   const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
   const drops = [];
 
@@ -132,9 +132,9 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
 
 /**
  * Applies a collected LootItem to the player and returns floating text info.
- * @param {import('./entities.js').Player} player
+ * @param {Player} player
  * @param {LootItem} item
- * @returns {{ text: string, color: string }}
+ * @return {{ text: string, color: string }}
  */
 export function collectLootItem(player, item) {
   if (item.kind === 'potion') {

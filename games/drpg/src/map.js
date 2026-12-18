@@ -117,7 +117,7 @@ export class DungeonMap {
 
   generate(isTown = false) {
     this.isTown = isTown;
-    /** @type {Tile[][]} */
+    /** @type {Array<Array<!Tile>>} */
     this.tiles = [];
     for (let r = 0; r < this.rows; r++) {
       const row = [];
@@ -280,7 +280,7 @@ export class DungeonMap {
 
   /**
    * Clears runtime-only tile adjacency for a single entity.
-   * @param {import('./entities.js').Entity} entity
+   * @param {!Object} entity
    */
   clearEntityTileAdjacencies(entity) {
     if (!entity.adjacentTiles) {
@@ -298,7 +298,7 @@ export class DungeonMap {
 
   /**
    * Clears runtime-only tile adjacency for an iterable collection of entities.
-   * @param {Iterable<import('./entities.js').Entity>} entities
+   * @param {!Iterable<!Object>} entities
    */
   clearEntityCollectionTileAdjacencies(entities) {
     for (const entity of entities) {
@@ -308,7 +308,7 @@ export class DungeonMap {
 
   /**
    * Populates bidirectional adjacency for a single entity's 3x3 surrounding tiles.
-   * @param {import('./entities.js').Entity} entity
+   * @param {!Object} entity
    */
   updateOneEntityTileAdjacencies(entity) {
     if (!entity.adjacentTiles) {
@@ -337,7 +337,7 @@ export class DungeonMap {
 
   /**
    * Populates bidirectional tile adjacency for an iterable collection of entities without copying.
-   * @param {Iterable<import('./entities.js').Entity>} entities
+   * @param {!Iterable<!Object>} entities
    */
   updateEntityCollectionTileAdjacencies(entities) {
     for (const entity of entities) {

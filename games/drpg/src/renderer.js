@@ -8,10 +8,10 @@ import { SpriteCache } from './sprites.js';
  */
 export class Renderer {
   /**
-   * @param {import('./game_state.js').GameState} state
+   * @param {!Object} state
    */
   constructor(state) {
-    /** @type {import('./game_state.js').GameState} */
+    /** @type {!Object} */
     this.state = state;
     /** @type {HTMLCanvasElement|null} */
     this.canvas = null;
@@ -1221,7 +1221,8 @@ export class Renderer {
    * @param {number} px
    * @param {number} py
    * @param {number} maxDist
-   * @param {number[]} angles
+   * @param {Array<number>} angles
+   * @param {boolean=} includeAllSolid
    */
   collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
     const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));

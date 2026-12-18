@@ -15,13 +15,13 @@ const MAX_FLOOR_NUMBER = 10;
 
 export class GameEngine {
   /**
-   * @param {import('./game_state.js').GameState} state
-   * @param {import('./floor_engine.js').EngineContext} [context]
+   * @param {GameState} state
+   * @param {EngineContext} [context]
    */
   constructor(state, context = {}) {
-    /** @type {import('./game_state.js').GameState} */
+    /** @type {GameState} */
     this.state = state;
-    /** @type {import('./floor_engine.js').EngineContext} */
+    /** @type {EngineContext} */
     this.context = context;
     /** @type {Map<number, FloorEngine>} */
     this.floorEngines = new Map();
@@ -33,7 +33,7 @@ export class GameEngine {
 
   /**
    * @param {number} floorNumber
-   * @returns {FloorEngine}
+   * @return {FloorEngine}
    */
   getExistingFloorEngine(floorNumber) {
     if (
@@ -49,7 +49,7 @@ export class GameEngine {
 
 
   /**
-   * @returns {Map<number, import('./entities.js').Player[]>}
+   * @return {Map<number, Array<Player>>}
    */
   floorsWithPlayers() {
     const result = new Map();
@@ -64,7 +64,7 @@ export class GameEngine {
 
   /**
    * @param {number} dt
-   * @param {Object<string, import('./player_input.js').PlayerInput>} [inputsByPlayerId]
+   * @param {Object<string, PlayerInput>} [inputsByPlayerId]
    */
   update(dt, inputsByPlayerId) {
     const floorsToUpdate = this.floorsWithPlayers();
@@ -97,7 +97,7 @@ export class GameEngine {
 
   /**
    * @param {number} floorNumber
-   * @returns {FloorState}
+   * @return {FloorState}
    */
   buildFloorState(floorNumber) {
     if (floorNumber === 1 && USE_TEST_DUNGEON) {
@@ -133,7 +133,7 @@ export class GameEngine {
 
   /**
    * @param {number} floorNumber
-   * @returns {FloorState}
+   * @return {FloorState}
    */
   maybeBuildFloorState(floorNumber) {
     if (this.state.floorStates.has(floorNumber)) {
@@ -151,7 +151,7 @@ export class GameEngine {
 
   /**
    * @param {number} floorNumber
-   * @returns {FloorEngine}
+   * @return {FloorEngine}
    */
   buildFloorEngine(floorNumber) {
     const floorState = this.maybeBuildFloorState(floorNumber);
@@ -162,7 +162,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   ascendStairs(player) {
     if (!player || player.floor === undefined) {
@@ -208,7 +208,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   descendStairs(player) {
     const targetFloor = player.floor + 1;
@@ -249,7 +249,7 @@ export class GameEngine {
 
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} [targetX]
    * @param {number} [targetY]
    */
@@ -258,7 +258,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     this.getExistingFloorEngine(player.floor).closeNearbyDoors(player);
@@ -268,21 +268,21 @@ export class GameEngine {
    * @param {number} wx
    * @param {number} wy
    * @param {number} maxDist
-   * @returns {import('./entities.js').Enemy|null}
+   * @return {Enemy|null}
    */
   findEnemyNear(wx, wy, maxDist) {
     return this.getExistingFloorEngine(this.state.getPlayer().floor).findEnemyNear(wx, wy, maxDist);
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   cycleActiveSpell(player) {
     this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {string} slot
    */
   unequipSlot(player, slot) {
@@ -290,7 +290,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    */
   dropInventoryItem(player, index) {
@@ -298,7 +298,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    */
   destroyInventoryItem(player, index) {
@@ -306,7 +306,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    */
   consumeInventoryItem(player, index) {
@@ -314,7 +314,7 @@ export class GameEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     this.getExistingFloorEngine(player.floor).drinkPotion(player);

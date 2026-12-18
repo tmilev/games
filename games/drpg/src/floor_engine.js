@@ -17,7 +17,7 @@ const STUCK_EPSILON = 0.5;
 
 /**
  * @typedef {Object} EngineContext
- * @property {import('./entities.js').Player|null} [player]
+ * @property {Player|null} [player]
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
  * @property {function(number, number, number, number, number): void} [addNovaEffect]
@@ -25,7 +25,7 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
- * @property {function(import('./entities.js').Player): void} [onGameOver]
+ * @property {function(Player): void} [onGameOver]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
  * @property {function(number, number, number): void} [revealMinimapTile]
@@ -38,11 +38,11 @@ export const SWORD_REACH = 42;
 
 export class FloorEngine {
   /**
-   * @param {import('./floor_state.js').FloorState} floorState
+   * @param {FloorState} floorState
    * @param {EngineContext} [context]
    */
   constructor(floorState, context = {}) {
-    /** @type {import('./floor_state.js').FloorState} */
+    /** @type {FloorState} */
     this.floorState = floorState;
     /** @type {EngineContext} */
     this.context = context;
@@ -98,7 +98,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {import('./entities.js').Player[]} playersInFloor
+   * @param {Array<Player>} playersInFloor
    */
   updateFloor(dt, inputsByPlayerId, playersInFloor) {
     this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
@@ -116,8 +116,8 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
-   * @param {import('./map.js').DungeonMap|null} map
+   * @param {Player} player
+   * @param {DungeonMap|null} map
    */
   updatePlayerStaircaseTransition(player) {
     player.onStaircaseUp = false;
@@ -141,7 +141,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player[]} playersInFloor
+   * @param {Array<Player>} playersInFloor
    */
   updateStaircaseTransitions(playersInFloor) {
     for (const player of playersInFloor) {
@@ -152,7 +152,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {import('./entities.js').Player[]} playersInFloor
+   * @param {Array<Player>} playersInFloor
    */
   updatePlayers(dt, inputsByPlayerId, playersInFloor) {
     for (const player of playersInFloor) {
@@ -162,7 +162,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player[]} playersInFloor
+   * @param {Array<Player>} playersInFloor
    */
   updateEnemies(dt, playersInFloor) {
     for (let i = 0; i < this.floorState.enemies.length; i++) {
@@ -171,7 +171,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Entity} entity
+   * @param {Entity} entity
    * @param {number} dt
    * @param {number} [yOffset=-18]
    */
@@ -259,8 +259,8 @@ export class FloorEngine {
   /**
    * @param {number} x
    * @param {number} y
-   * @param {import('./entities.js').Player[]} playersInFloor
-   * @returns {import('./entities.js').Player|null}
+   * @param {Array<Player>} playersInFloor
+   * @return {Player|null}
    */
   findNearestPlayer(x, y, playersInFloor) {
     if (playersInFloor.length === 0) {
@@ -282,10 +282,10 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Enemy} enemy
+   * @param {Enemy} enemy
    * @param {number} dt
-   * @param {number}
-   * @param {import('./entities.js').Player[]} playersInFloor
+   * @param {number} enemyIndex
+   * @param {Array<Player>} playersInFloor
    */
   updateOneEnemy(enemy, dt, enemyIndex, playersInFloor) {
     this.updateEntityEffects(enemy, dt, -18);
@@ -411,7 +411,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {Object} context
    */
   damagePlayer(player, amount, context = {}) {
@@ -517,7 +517,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -546,7 +546,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -591,7 +591,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -607,7 +607,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -633,7 +633,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -656,7 +656,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     if (
@@ -676,7 +676,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player} p
+   * @param {Player} p
    * @param {PlayerInput} input
    */
   updatePlayer(dt, p, input) {
@@ -745,14 +745,14 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number|null} [targetX]
    * @param {number|null} [targetY]
    */
   /**
    * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
-   * @param {import('./entities.js').Player} player
-   * @param {import('./entities.js').Enemy} enemy
+   * @param {Player} player
+   * @param {Enemy} enemy
    * @param {number} enemyIndex
    * @param {number} angle
    */
@@ -844,7 +844,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -873,7 +873,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -918,7 +918,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -934,7 +934,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -960,7 +960,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -983,7 +983,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     if (
@@ -1003,7 +1003,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {PlayerInput} input
    */
   updatePlayerMovement(dt, player, input) {
@@ -1023,7 +1023,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} moveX
    * @param {number} moveY
    */
@@ -1040,7 +1040,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {PlayerInput} input
    */
   movePlayerTowardTarget(dt, player, input) {
@@ -1072,7 +1072,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   checkStairTransitions(player) {
     if (!player || !this.floorState.map || !this.context.engine) {
@@ -1111,7 +1111,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1141,7 +1141,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1192,7 +1192,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   cycleActiveSpell(player) {
     if (!player || player.knownSpells.length < 2) {
@@ -1207,7 +1207,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {string} slot
    * @return {boolean}
    */
@@ -1229,7 +1229,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1249,7 +1249,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1300,7 +1300,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   cycleActiveSpell(player) {
     if (!player || player.knownSpells.length < 2) {
@@ -1315,7 +1315,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {string} slot
    * @return {boolean}
    */
@@ -1337,7 +1337,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} townTeleportCost
    * @return {number|null} The floor teleported from, or null if teleport did not occur.
    */
@@ -1457,7 +1457,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1486,7 +1486,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1531,7 +1531,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1547,7 +1547,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1573,7 +1573,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -1596,7 +1596,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     if (
@@ -1668,7 +1668,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1697,7 +1697,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1742,7 +1742,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1758,7 +1758,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1784,7 +1784,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -1807,7 +1807,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     if (
@@ -1880,7 +1880,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1909,7 +1909,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1954,7 +1954,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1970,7 +1970,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1996,7 +1996,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -2019,7 +2019,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    */
   drinkPotion(player) {
     if (
