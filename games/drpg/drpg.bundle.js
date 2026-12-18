@@ -4192,13 +4192,13 @@ const modules = {
   
   class StatsPanel {
     constructor() {
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.floorBadge = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.levelBadge = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.goldBadge = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.killsBadge = null;
     }
   
@@ -4245,26 +4245,26 @@ const modules = {
   
   class HeroStatsPanel {
     constructor() {
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.panel = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.levelValue = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.hpValue = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.mpValue = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.attackValue = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.defenseValue = null;
-      /** @type {!HTMLElement|null} */
+      /** @type {!Element|null} */
       this.critValue = null;
     }
   
     /**
-     * @param {!HTMLElement} container
+     * @param {!Element} container
      * @param {string} labelText
-     * @returns {!HTMLElement}
+     * @returns {!Element}
      */
     createRow(container, labelText) {
       const row = document.createElement('div');
@@ -5694,7 +5694,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {!Object<string, PlayerInput>} inputsByPlayerId
+     * @param {!Object<string, !PlayerInput>} inputsByPlayerId
      * @param {!Array<!Player>} playersInFloor
      */
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
@@ -5749,7 +5749,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {!Object<string, PlayerInput>} inputsByPlayerId
+     * @param {!Object<string, !PlayerInput>} inputsByPlayerId
      * @param {!Array<!Player>} playersInFloor
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
@@ -6630,8 +6630,8 @@ const modules = {
   
     /**
      * @param {!Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castFireball(player, targetX, targetY) {
       if (this.floorState.isGameOver || !player || player.mp < 15) {
@@ -6770,12 +6770,14 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {!Object<string, PlayerInput>} [inputsByPlayerId]
+     * @param {!Object<string, !PlayerInput>} inputsByPlayerId
      */
     update(dt, inputsByPlayerId) {
       /** @type {!Map<number, !Array<!Player>>} */
       const floorsToUpdate = this.floorsWithPlayers();
-      for (const [floor, playersOnFloor] of floorsToUpdate) {
+      for (const entry of floorsToUpdate.entries()) {
+        const floor = /** @type {number} */ (entry[0]);
+        const playersOnFloor = /** @type {!Array<!Player>} */ (entry[1]);
         const floorEngine = this.getExistingFloorEngine(floor);
         floorEngine.updateFloor(dt, inputsByPlayerId, playersOnFloor);
       }
@@ -7161,8 +7163,8 @@ const modules = {
     initializeCanvas(canvas) {
       this.canvas = canvas;
       this.context = canvas.getContext('2d');
-      this.lightCanvas = document.createElement('canvas');
-      this.lightContext = this.lightCanvas.getContext('2d');
+      this.lightCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
+      this.lightContext = /** @type {?CanvasRenderingContext2D} */ (this.lightCanvas.getContext('2d'));
       this.sprites = new SpriteCache();
     }
   
@@ -7577,10 +7579,10 @@ const modules = {
       if (this.minimapCanvas) {
         return;
       }
-      this.minimapCanvas = document.createElement('canvas');
+      this.minimapCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
       this.minimapCanvas.width = this.getMap().cols;
       this.minimapCanvas.height = this.getMap().rows;
-      this.minimapContext = this.minimapCanvas.getContext('2d');
+      this.minimapContext = /** @type {?CanvasRenderingContext2D} */ (this.minimapCanvas.getContext('2d'));
     }
   
     renderMinimapTiles() {

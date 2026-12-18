@@ -67,12 +67,14 @@ export class GameEngine {
 
   /**
    * @param {number} dt
-   * @param {!Object<string, PlayerInput>} [inputsByPlayerId]
+   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
    */
   update(dt, inputsByPlayerId) {
     /** @type {!Map<number, !Array<!Player>>} */
     const floorsToUpdate = this.floorsWithPlayers();
-    for (const [floor, playersOnFloor] of floorsToUpdate) {
+    for (const entry of floorsToUpdate.entries()) {
+      const floor = /** @type {number} */ (entry[0]);
+      const playersOnFloor = /** @type {!Array<!Player>} */ (entry[1]);
       const floorEngine = this.getExistingFloorEngine(floor);
       floorEngine.updateFloor(dt, inputsByPlayerId, playersOnFloor);
     }

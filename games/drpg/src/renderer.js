@@ -92,8 +92,8 @@ export class Renderer {
   initializeCanvas(canvas) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
-    this.lightCanvas = document.createElement('canvas');
-    this.lightContext = this.lightCanvas.getContext('2d');
+    this.lightCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
+    this.lightContext = /** @type {?CanvasRenderingContext2D} */ (this.lightCanvas.getContext('2d'));
     this.sprites = new SpriteCache();
   }
 
@@ -508,10 +508,10 @@ export class Renderer {
     if (this.minimapCanvas) {
       return;
     }
-    this.minimapCanvas = document.createElement('canvas');
+    this.minimapCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
     this.minimapCanvas.width = this.getMap().cols;
     this.minimapCanvas.height = this.getMap().rows;
-    this.minimapContext = this.minimapCanvas.getContext('2d');
+    this.minimapContext = /** @type {?CanvasRenderingContext2D} */ (this.minimapCanvas.getContext('2d'));
   }
 
   renderMinimapTiles() {

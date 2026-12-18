@@ -97,7 +97,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Object<string, PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
   updateFloor(dt, inputsByPlayerId, playersInFloor) {
@@ -152,7 +152,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Object<string, PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
   updatePlayers(dt, inputsByPlayerId, playersInFloor) {
@@ -1033,8 +1033,8 @@ export class FloorEngine {
 
   /**
    * @param {!Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castFireball(player, targetX, targetY) {
     if (this.floorState.isGameOver || !player || player.mp < 15) {

@@ -8,26 +8,26 @@ import { Player } from './entities.js';
 
 class HeroStatsPanel {
   constructor() {
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.panel = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.levelValue = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.hpValue = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.mpValue = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.attackValue = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.defenseValue = null;
-    /** @type {!HTMLElement|null} */
+    /** @type {!Element|null} */
     this.critValue = null;
   }
 
   /**
-   * @param {!HTMLElement} container
+   * @param {!Element} container
    * @param {string} labelText
-   * @returns {!HTMLElement}
+   * @returns {!Element}
    */
   createRow(container, labelText) {
     const row = document.createElement('div');
