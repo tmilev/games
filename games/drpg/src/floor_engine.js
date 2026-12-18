@@ -411,11 +411,10 @@ export class FloorEngine {
   }
 
   /**
-   * @param {number} dt
    * @param {!Player} player
-   * @param {!Object} context
+   * @param {number} amount
    */
-  damagePlayer(player, amount, context = {}) {
+  damagePlayer(player, amount) {
     if (!player || player.hp <= 0) {
       return;
     }
@@ -433,7 +432,7 @@ export class FloorEngine {
   handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-        this.damagePlayer(player, projectile.damage, this.gameContext);
+        this.damagePlayer(player, projectile.damage);
         if (projectile.projectileType === 'fireball') {
           player.applyEffect('burning', 3.0, 5);
         } else if (projectile.projectileType === 'slime') {
@@ -869,8 +868,8 @@ export class FloorEngine {
   }
 
   /**
-   * @param {number} x
-   * @param {number} y
+   * @param {number} dt
+   * @param {!Array<!Object>} floatingTexts
    */
   updateFloatingTexts(dt, floatingTexts) {
     if (!floatingTexts) {
@@ -886,8 +885,8 @@ export class FloorEngine {
   }
 
   /**
-   * @param {number} x
-   * @param {number} y
+   * @param {number} dt
+   * @param {!Array<!Object>} novaEffects
    */
   updateNovaEffects(dt, novaEffects) {
     if (!novaEffects) {
@@ -904,9 +903,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {!Object} enemy
-   * @param {number} index
+   * @param {!Enemy} enemy
    * @param {number} amount
+   * @param {string=} color
    */
   applyEnemyDamage(enemy, amount, color = '#fbbf24') {
     enemy.hp -= amount;

@@ -89,7 +89,7 @@ export function buildTestDungeon() {
     new Armor(ARMOR[0]),
     new Ring(RINGS[0]),
     new Amulet(AMULETS[0]),
-    new Weapon({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } })
+    new Weapon(/** @type {*} */ ({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } }))
   ];
   for (let i = 0; i < starterEquipment.length; i++) {
     const eq = starterEquipment[i];

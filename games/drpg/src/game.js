@@ -123,7 +123,6 @@ export class DRPGGame {
     /** @type {number} */
     this.lastSyncSentAt = 0;
 
-    /** @type {!Array<!Object>} */
     this.renderer.floatingTexts.clear();
     /** @type {!Object<string, !HTMLImageElement>} */
     this.iconImages = {};

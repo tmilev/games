@@ -35,7 +35,7 @@ function getTokenColor(token) {
  * Converts a function object into a syntax-highlighted <pre> DOM element.
  * @param {Function} fn
  * @param {string} [className]
- * @returns {HTMLPreElement}
+ * @return {?Element}
  */
 export function functionToDomElement(fn, className = '') {
   const pre = document.createElement('pre');

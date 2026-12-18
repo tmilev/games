@@ -203,7 +203,6 @@ export class MultiplayerClient {
   cacheElements() {
     this.elements = {
       hostBtn: document.getElementById('hostBtn'),
-      joinBtn: document.getElementById('joinBtn'),
       overlay: document.getElementById('multiplayerOverlay'),
       closeBtn: document.getElementById('closeMultiplayerBtn'),
       modalTitle: document.getElementById('mpModalTitle'),

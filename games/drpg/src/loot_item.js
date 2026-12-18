@@ -4,7 +4,7 @@
  * generation/collection functions separated from game loop state.
  */
 
-import { LOOT_TABLES, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } from './data/loot_tables.js';
+import { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } from './data/loot_tables.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
 import { RINGS } from './data/rings.js';
@@ -12,7 +12,7 @@ import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
 import { Armor, Ring, Amulet } from './equipment.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
-import { Enemy, Entity, Player } from './entities.js';
+import { Player } from './entities.js';
 
 export class LootItem {
   constructor(x, y, kind, amount) {
@@ -63,15 +63,15 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
   for (let i = 0; i < entries.length; i++) {
     totalWeight += entries[i][1];
   }
-  const roll = pseudoRandomGenerator.int(1, totalWeight);
+  const roll = pseudoRandomGenerator.int(1, Number(totalWeight));
   let cumulative = 0;
   for (let i = 0; i < entries.length; i++) {
     cumulative += entries[i][1];
     if (roll <= cumulative) {
-      return entries[i][0];
+      return String(entries[i][0]);
     }
   }
-  return entries[entries.length - 1][0];
+  return String(entries[entries.length - 1][0]);
 }
 
 /**
@@ -108,7 +108,7 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     return null;
   }
 
-  const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind] || RARITY_TIER_WEIGHTS.default;
+  const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS.default;
   const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
   const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
   const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -132,8 +132,8 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
     throw new Error('pseudoRandomGenerator is required');
   }
-  /** @type {!Object} */
-  const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
+  /** @type {!LootTable} */
+  const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES.default;
   const drops = [];
 
   if (pseudoRandomGenerator.chance(table.basicDropChance)) {

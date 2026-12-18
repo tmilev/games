@@ -3679,7 +3679,7 @@ const modules = {
    * generation/collection functions separated from game loop state.
    */
   
-  const { LOOT_TABLES, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } = require('loot_tables.js');
+  const { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } = require('loot_tables.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
   const { RINGS } = require('rings.js');
@@ -3687,7 +3687,7 @@ const modules = {
   const { Weapon } = require('weapon.js');
   const { Armor, Ring, Amulet } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
-  const { Enemy, Entity, Player } = require('entities.js');
+  const { Player } = require('entities.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -3738,15 +3738,15 @@ const modules = {
     for (let i = 0; i < entries.length; i++) {
       totalWeight += entries[i][1];
     }
-    const roll = pseudoRandomGenerator.int(1, totalWeight);
+    const roll = pseudoRandomGenerator.int(1, Number(totalWeight));
     let cumulative = 0;
     for (let i = 0; i < entries.length; i++) {
       cumulative += entries[i][1];
       if (roll <= cumulative) {
-        return entries[i][0];
+        return String(entries[i][0]);
       }
     }
-    return entries[entries.length - 1][0];
+    return String(entries[entries.length - 1][0]);
   }
   
   /**
@@ -3783,7 +3783,7 @@ const modules = {
       return null;
     }
   
-    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind] || RARITY_TIER_WEIGHTS.default;
+    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS.default;
     const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
     const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
     const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -3807,8 +3807,8 @@ const modules = {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
-    /** @type {!Object} */
-    const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
+    /** @type {!LootTable} */
+    const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES.default;
     const drops = [];
   
     if (pseudoRandomGenerator.chance(table.basicDropChance)) {
@@ -4388,7 +4388,7 @@ const modules = {
    * Converts a function object into a syntax-highlighted <pre> DOM element.
    * @param {Function} fn
    * @param {string} [className]
-   * @returns {HTMLPreElement}
+   * @return {?Element}
    */
   function functionToDomElement(fn, className = '') {
     const pre = document.createElement('pre');
@@ -4516,7 +4516,7 @@ const modules = {
       new Armor(ARMOR[0]),
       new Ring(RINGS[0]),
       new Amulet(AMULETS[0]),
-      new Weapon({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } })
+      new Weapon(/** @type {*} */ ({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } }))
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
@@ -4833,7 +4833,6 @@ const modules = {
     cacheElements() {
       this.elements = {
         hostBtn: document.getElementById('hostBtn'),
-        joinBtn: document.getElementById('joinBtn'),
         overlay: document.getElementById('multiplayerOverlay'),
         closeBtn: document.getElementById('closeMultiplayerBtn'),
         modalTitle: document.getElementById('mpModalTitle'),
@@ -6008,11 +6007,10 @@ const modules = {
     }
   
     /**
-     * @param {number} dt
      * @param {!Player} player
-     * @param {!Object} context
+     * @param {number} amount
      */
-    damagePlayer(player, amount, context = {}) {
+    damagePlayer(player, amount) {
       if (!player || player.hp <= 0) {
         return;
       }
@@ -6030,7 +6028,7 @@ const modules = {
     handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
       for (const player of playersInFloor) {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-          this.damagePlayer(player, projectile.damage, this.gameContext);
+          this.damagePlayer(player, projectile.damage);
           if (projectile.projectileType === 'fireball') {
             player.applyEffect('burning', 3.0, 5);
           } else if (projectile.projectileType === 'slime') {
@@ -6466,8 +6464,8 @@ const modules = {
     }
   
     /**
-     * @param {number} x
-     * @param {number} y
+     * @param {number} dt
+     * @param {!Array<!Object>} floatingTexts
      */
     updateFloatingTexts(dt, floatingTexts) {
       if (!floatingTexts) {
@@ -6483,8 +6481,8 @@ const modules = {
     }
   
     /**
-     * @param {number} x
-     * @param {number} y
+     * @param {number} dt
+     * @param {!Array<!Object>} novaEffects
      */
     updateNovaEffects(dt, novaEffects) {
       if (!novaEffects) {
@@ -6501,9 +6499,9 @@ const modules = {
     }
   
     /**
-     * @param {!Object} enemy
-     * @param {number} index
+     * @param {!Enemy} enemy
      * @param {number} amount
+     * @param {string=} color
      */
     applyEnemyDamage(enemy, amount, color = '#fbbf24') {
       enemy.hp -= amount;
@@ -8575,7 +8573,6 @@ const modules = {
       /** @type {number} */
       this.lastSyncSentAt = 0;
   
-      /** @type {!Array<!Object>} */
       this.renderer.floatingTexts.clear();
       /** @type {!Object<string, !HTMLImageElement>} */
       this.iconImages = {};
