@@ -51,40 +51,42 @@ export class FloorState {
 
   /**
    * @param {number} floor
-   * @param {!Object} fd
+   * @param {*} fd
    * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
    * @return {!FloorState}
    */
   static deserialize(floor, fd, decodeTiles) {
-    const initialMapSeed = fd.map.mapSeed ? fd.map.mapSeed.state : fd.map.seed;
+    const mapData = fd['map'];
+    const mapSeed = mapData['mapSeed'];
+    const initialMapSeed = mapSeed ? mapSeed['state'] : mapData['seed'];
     const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
     map.isTown = (floor === 0);
-    if (fd.map.mapSeed) {
-      map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(fd.map.mapSeed);
+    if (mapSeed) {
+      map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(mapSeed);
     }
-    map.tiles = decodeTiles(fd.map.tiles);
-    map.rooms = fd.map.rooms;
-    map.stairsPosition = fd.map.stairsPosition || fd.map.stairsPos || { x: 0, y: 0 };
-    map.upStairsPosition = fd.map.upStairsPosition || null;
-    map.houses = fd.map.houses || [];
-    if (fd.map.torches) {
-      map.torches = fd.map.torches.map((t) => ({ x: t.x, y: t.y }));
+    map.tiles = decodeTiles(mapData['tiles']);
+    map.rooms = mapData['rooms'];
+    map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
+    map.upStairsPosition = mapData['upStairsPosition'] || null;
+    map.houses = mapData['houses'] || [];
+    if (mapData['torches']) {
+      map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
     }
-    const enemies = (fd.enemies || []).map((ed) => {
-      const e = createEnemy(ed.x, ed.y, ed.kind, floor);
-      e.hp = ed.hp;
-      e.maxHp = ed.maxHp;
+    const enemies = (fd['enemies'] || []).map((ed) => {
+      const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
+      e.hp = ed['hp'];
+      e.maxHp = ed['maxHp'];
       return e;
     });
-    const corpses = fd.corpses || [];
-    const loot = (fd.loot || []).map((ld) => LootItem.deserialize(ld));
-    FloorState.loadMapObjects(map, fd.map.objects);
+    const corpses = fd['corpses'] || [];
+    const loot = (fd['loot'] || []).map((ld) => LootItem.deserialize(ld));
+    FloorState.loadMapObjects(map, mapData['objects']);
     return new FloorState(map, enemies, corpses, loot);
   }
 
   /**
    * @param {!DungeonMap} map
-   * @param {?Array<!Object>} serializedObjects
+   * @param {?Array<*>} serializedObjects
    */
   static loadMapObjects(map, serializedObjects) {
     map.objects = [];
@@ -93,9 +95,9 @@ export class FloorState {
     }
     for (let i = 0; i < serializedObjects.length; i++) {
       const o = serializedObjects[i];
-      const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+      const obj = new TileObject(o['kind'], o['x'], o['y'], o['tileIndices'], o['angle']);
       if (obj.kind === 'door') {
-        obj.isOpen = Boolean(o.isOpen);
+        obj.isOpen = Boolean(o['isOpen']);
         obj.solid = !obj.isOpen;
         obj.blocksLight = !obj.isOpen;
       }

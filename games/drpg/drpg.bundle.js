@@ -780,23 +780,23 @@ const modules = {
   
   class LootTable {
     /**
-     * @param {!Object} config
+     * @param {*} config
      */
     constructor(config) {
       /** @type {number} */
-      this.basicDropChance = config.basicDropChance;
+      this.basicDropChance = config['basicDropChance'];
       /** @type {number} */
-      this.potionChance = config.potionChance;
+      this.potionChance = config['potionChance'];
       /** @type {number} */
-      this.goldMin = config.goldMin;
+      this.goldMin = config['goldMin'];
       /** @type {number} */
-      this.goldRange = config.goldRange;
+      this.goldRange = config['goldRange'];
       /** @type {number} */
-      this.spellbookChance = config.spellbookChance;
+      this.spellbookChance = config['spellbookChance'];
       /** @type {!Array<string>} */
-      this.spellbooks = config.spellbooks;
+      this.spellbooks = config['spellbooks'];
       /** @type {number} */
-      this.itemDropChance = config.itemDropChance;
+      this.itemDropChance = config['itemDropChance'];
     }
   }
   
@@ -845,23 +845,23 @@ const modules = {
   
   class HeroQuote {
     /**
-     * @param {!Object} config
+     * @param {*} config
      */
     constructor(config) {
       /** @type {?string} */
-      this.text = config.text || null;
+      this.text = config['text'] || null;
       /** @type {?Array<string>} */
-      this.texts = config.texts || null;
+      this.texts = config['texts'] || null;
       /** @type {number} */
-      this.offsetX = config.offsetX || 0;
+      this.offsetX = config['offsetX'] || 0;
       /** @type {number} */
-      this.offsetY = config.offsetY !== undefined ? config.offsetY : -28;
+      this.offsetY = config['offsetY'] !== undefined ? config['offsetY'] : -28;
       /** @type {string} */
-      this.color = config.color;
+      this.color = config['color'];
       /** @type {number} */
-      this.cooldownMs = config.cooldownMs || 0;
+      this.cooldownMs = config['cooldownMs'] || 0;
       /** @type {boolean} */
-      this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
+      this.requireMoveToRepeat = Boolean(config['requireMoveToRepeat']);
     }
   }
   
@@ -933,43 +933,43 @@ const modules = {
   
   class EnemyConfig {
     /**
-     * @param {!Object} config
+     * @param {*} config
      */
     constructor(config) {
       /** @type {string} */
-      this.kind = config.kind;
+      this.kind = config['kind'];
       /** @type {boolean} */
-      this.canOpenDoors = Boolean(config.canOpenDoors);
+      this.canOpenDoors = Boolean(config['canOpenDoors']);
       /** @type {string} */
-      this.attackType = config.attackType;
+      this.attackType = config['attackType'];
       /** @type {number} */
-      this.radius = config.radius;
+      this.radius = config['radius'];
       /** @type {number} */
-      this.baseHp = config.baseHp;
+      this.baseHp = config['baseHp'];
       /** @type {number} */
-      this.baseDamage = config.baseDamage;
+      this.baseDamage = config['baseDamage'];
       /** @type {number} */
-      this.speed = config.speed;
+      this.speed = config['speed'];
       /** @type {number} */
-      this.xpValue = config.xpValue;
+      this.xpValue = config['xpValue'];
       /** @type {number} */
-      this.maxActionCounter = config.maxActionCounter || 15;
+      this.maxActionCounter = config['maxActionCounter'] || 15;
       /** @type {number} */
-      this.minFloor = config.minFloor || 1;
+      this.minFloor = config['minFloor'] || 1;
       /** @type {?string} */
-      this.spriteBase = config.spriteBase || null;
+      this.spriteBase = config['spriteBase'] || null;
       /** @type {?string} */
-      this.spriteFilter = config.spriteFilter || null;
+      this.spriteFilter = config['spriteFilter'] || null;
       /** @type {number} */
-      this.attackRange = config.attackRange || 0;
+      this.attackRange = config['attackRange'] || 0;
       /** @type {number} */
-      this.projectileSpeed = config.projectileSpeed || 0;
+      this.projectileSpeed = config['projectileSpeed'] || 0;
       /** @type {?string} */
-      this.projectileColor = config.projectileColor || null;
+      this.projectileColor = config['projectileColor'] || null;
       /** @type {?string} */
-      this.projectileType = config.projectileType || null;
+      this.projectileType = config['projectileType'] || null;
       /** @type {?Object} */
-      this.sprites = config.sprites || null;
+      this.sprites = config['sprites'] || null;
     }
   }
   
@@ -3159,14 +3159,14 @@ const modules = {
       this.rarity = config.rarity || 'common';
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
-      const stats = /** @type {!Object} */ (config.stats || {});
+      const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
       this.stats = {
-        attack: stats.attack || 0,
-        defense: stats.defense || 0,
-        maxHp: stats.maxHp || 0,
-        maxMp: stats.maxMp || 0,
-        critChance: stats.critChance || 0
+        attack: stats['attack'] || 0,
+        defense: stats['defense'] || 0,
+        maxHp: stats['maxHp'] || 0,
+        maxMp: stats['maxMp'] || 0,
+        critChance: stats['critChance'] || 0
       };
     }
   }
@@ -3203,14 +3203,14 @@ const modules = {
       this.rarity = config.rarity || 'common';
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
-      const stats = /** @type {!Object} */ (config.stats || {});
+      const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
       this.stats = {
-        attack: stats.attack || 0,
-        defense: stats.defense || 0,
-        maxHp: stats.maxHp || 0,
-        maxMp: stats.maxMp || 0,
-        critChance: stats.critChance || 0
+        attack: stats['attack'] || 0,
+        defense: stats['defense'] || 0,
+        maxHp: stats['maxHp'] || 0,
+        maxMp: stats['maxMp'] || 0,
+        critChance: stats['critChance'] || 0
       };
     }
   }
@@ -3733,13 +3733,13 @@ const modules = {
     }
   
     /**
-     * @param {!Object} data
+     * @param {*} data
      * @return {!LootItem}
      */
     static deserialize(data) {
-      const item = new LootItem(data.x, data.y, data.kind, data.amount);
-      if (data.equipment) {
-        item.equipment = data.equipment;
+      const item = new LootItem(data['x'], data['y'], data['kind'], data['amount']);
+      if (data['equipment']) {
+        item.equipment = data['equipment'];
       }
       return item;
     }
@@ -4670,7 +4670,7 @@ const modules = {
       this.connectedGuests = new Map();
       this.guestCount = 0;
       this.heartbeatTimer = null;
-      /** @type {!Object<string, ?HTMLElement>} */
+      /** @type {*} */
       this.elements = {};
     }
   
@@ -5312,40 +5312,42 @@ const modules = {
   
     /**
      * @param {number} floor
-     * @param {!Object} fd
+     * @param {*} fd
      * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
      * @return {!FloorState}
      */
     static deserialize(floor, fd, decodeTiles) {
-      const initialMapSeed = fd.map.mapSeed ? fd.map.mapSeed.state : fd.map.seed;
+      const mapData = fd['map'];
+      const mapSeed = mapData['mapSeed'];
+      const initialMapSeed = mapSeed ? mapSeed['state'] : mapData['seed'];
       const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
       map.isTown = (floor === 0);
-      if (fd.map.mapSeed) {
-        map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(fd.map.mapSeed);
+      if (mapSeed) {
+        map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(mapSeed);
       }
-      map.tiles = decodeTiles(fd.map.tiles);
-      map.rooms = fd.map.rooms;
-      map.stairsPosition = fd.map.stairsPosition || fd.map.stairsPos || { x: 0, y: 0 };
-      map.upStairsPosition = fd.map.upStairsPosition || null;
-      map.houses = fd.map.houses || [];
-      if (fd.map.torches) {
-        map.torches = fd.map.torches.map((t) => ({ x: t.x, y: t.y }));
+      map.tiles = decodeTiles(mapData['tiles']);
+      map.rooms = mapData['rooms'];
+      map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
+      map.upStairsPosition = mapData['upStairsPosition'] || null;
+      map.houses = mapData['houses'] || [];
+      if (mapData['torches']) {
+        map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
       }
-      const enemies = (fd.enemies || []).map((ed) => {
-        const e = createEnemy(ed.x, ed.y, ed.kind, floor);
-        e.hp = ed.hp;
-        e.maxHp = ed.maxHp;
+      const enemies = (fd['enemies'] || []).map((ed) => {
+        const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
+        e.hp = ed['hp'];
+        e.maxHp = ed['maxHp'];
         return e;
       });
-      const corpses = fd.corpses || [];
-      const loot = (fd.loot || []).map((ld) => LootItem.deserialize(ld));
-      FloorState.loadMapObjects(map, fd.map.objects);
+      const corpses = fd['corpses'] || [];
+      const loot = (fd['loot'] || []).map((ld) => LootItem.deserialize(ld));
+      FloorState.loadMapObjects(map, mapData['objects']);
       return new FloorState(map, enemies, corpses, loot);
     }
   
     /**
      * @param {!DungeonMap} map
-     * @param {?Array<!Object>} serializedObjects
+     * @param {?Array<*>} serializedObjects
      */
     static loadMapObjects(map, serializedObjects) {
       map.objects = [];
@@ -5354,9 +5356,9 @@ const modules = {
       }
       for (let i = 0; i < serializedObjects.length; i++) {
         const o = serializedObjects[i];
-        const obj = new TileObject(o.kind, o.x, o.y, o.tileIndices, o.angle);
+        const obj = new TileObject(o['kind'], o['x'], o['y'], o['tileIndices'], o['angle']);
         if (obj.kind === 'door') {
-          obj.isOpen = Boolean(o.isOpen);
+          obj.isOpen = Boolean(o['isOpen']);
           obj.solid = !obj.isOpen;
           obj.blocksLight = !obj.isOpen;
         }

@@ -4,23 +4,23 @@
 
 export class HeroQuote {
   /**
-   * @param {!Object} config
+   * @param {*} config
    */
   constructor(config) {
     /** @type {?string} */
-    this.text = config.text || null;
+    this.text = config['text'] || null;
     /** @type {?Array<string>} */
-    this.texts = config.texts || null;
+    this.texts = config['texts'] || null;
     /** @type {number} */
-    this.offsetX = config.offsetX || 0;
+    this.offsetX = config['offsetX'] || 0;
     /** @type {number} */
-    this.offsetY = config.offsetY !== undefined ? config.offsetY : -28;
+    this.offsetY = config['offsetY'] !== undefined ? config['offsetY'] : -28;
     /** @type {string} */
-    this.color = config.color;
+    this.color = config['color'];
     /** @type {number} */
-    this.cooldownMs = config.cooldownMs || 0;
+    this.cooldownMs = config['cooldownMs'] || 0;
     /** @type {boolean} */
-    this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
+    this.requireMoveToRepeat = Boolean(config['requireMoveToRepeat']);
   }
 }
 

@@ -27,14 +27,14 @@ export class Weapon {
     this.rarity = config.rarity || 'common';
     /** @type {number} */
     this.minFloor = config.minFloor || 1;
-    const stats = /** @type {!Object} */ (config.stats || {});
+    const stats = /** @type {*} */ (config.stats || {});
     /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
     this.stats = {
-      attack: stats.attack || 0,
-      defense: stats.defense || 0,
-      maxHp: stats.maxHp || 0,
-      maxMp: stats.maxMp || 0,
-      critChance: stats.critChance || 0
+      attack: stats['attack'] || 0,
+      defense: stats['defense'] || 0,
+      maxHp: stats['maxHp'] || 0,
+      maxMp: stats['maxMp'] || 0,
+      critChance: stats['critChance'] || 0
     };
   }
 }

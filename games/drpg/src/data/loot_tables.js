@@ -4,23 +4,23 @@
 
 export class LootTable {
   /**
-   * @param {!Object} config
+   * @param {*} config
    */
   constructor(config) {
     /** @type {number} */
-    this.basicDropChance = config.basicDropChance;
+    this.basicDropChance = config['basicDropChance'];
     /** @type {number} */
-    this.potionChance = config.potionChance;
+    this.potionChance = config['potionChance'];
     /** @type {number} */
-    this.goldMin = config.goldMin;
+    this.goldMin = config['goldMin'];
     /** @type {number} */
-    this.goldRange = config.goldRange;
+    this.goldRange = config['goldRange'];
     /** @type {number} */
-    this.spellbookChance = config.spellbookChance;
+    this.spellbookChance = config['spellbookChance'];
     /** @type {!Array<string>} */
-    this.spellbooks = config.spellbooks;
+    this.spellbooks = config['spellbooks'];
     /** @type {number} */
-    this.itemDropChance = config.itemDropChance;
+    this.itemDropChance = config['itemDropChance'];
   }
 }
 

@@ -4,43 +4,43 @@
 
 export class EnemyConfig {
   /**
-   * @param {!Object} config
+   * @param {*} config
    */
   constructor(config) {
     /** @type {string} */
-    this.kind = config.kind;
+    this.kind = config['kind'];
     /** @type {boolean} */
-    this.canOpenDoors = Boolean(config.canOpenDoors);
+    this.canOpenDoors = Boolean(config['canOpenDoors']);
     /** @type {string} */
-    this.attackType = config.attackType;
+    this.attackType = config['attackType'];
     /** @type {number} */
-    this.radius = config.radius;
+    this.radius = config['radius'];
     /** @type {number} */
-    this.baseHp = config.baseHp;
+    this.baseHp = config['baseHp'];
     /** @type {number} */
-    this.baseDamage = config.baseDamage;
+    this.baseDamage = config['baseDamage'];
     /** @type {number} */
-    this.speed = config.speed;
+    this.speed = config['speed'];
     /** @type {number} */
-    this.xpValue = config.xpValue;
+    this.xpValue = config['xpValue'];
     /** @type {number} */
-    this.maxActionCounter = config.maxActionCounter || 15;
+    this.maxActionCounter = config['maxActionCounter'] || 15;
     /** @type {number} */
-    this.minFloor = config.minFloor || 1;
+    this.minFloor = config['minFloor'] || 1;
     /** @type {?string} */
-    this.spriteBase = config.spriteBase || null;
+    this.spriteBase = config['spriteBase'] || null;
     /** @type {?string} */
-    this.spriteFilter = config.spriteFilter || null;
+    this.spriteFilter = config['spriteFilter'] || null;
     /** @type {number} */
-    this.attackRange = config.attackRange || 0;
+    this.attackRange = config['attackRange'] || 0;
     /** @type {number} */
-    this.projectileSpeed = config.projectileSpeed || 0;
+    this.projectileSpeed = config['projectileSpeed'] || 0;
     /** @type {?string} */
-    this.projectileColor = config.projectileColor || null;
+    this.projectileColor = config['projectileColor'] || null;
     /** @type {?string} */
-    this.projectileType = config.projectileType || null;
+    this.projectileType = config['projectileType'] || null;
     /** @type {?Object} */
-    this.sprites = config.sprites || null;
+    this.sprites = config['sprites'] || null;
   }
 }
 
