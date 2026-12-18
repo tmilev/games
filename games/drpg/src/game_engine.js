@@ -1,7 +1,7 @@
 /**
  * DRPG — GameEngine (coordinates multi-floor simulation via FloorEngine)
  */
-import { FloorEngine, SWORD_REACH } from './floor_engine.js';
+import { FloorEngine, SWORD_REACH, STAIRCASE_TRIGGER_RADIUS } from './floor_engine.js';
 import { FloorState } from './floor_state.js';
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
@@ -170,6 +170,33 @@ export class GameEngine {
   }
 
   /**
+   * Places a player outside the staircase trigger radius (5px past it) on an open adjacent tile.
+   * @param {!Player} player
+   * @param {!Object} targetMap
+   * @param {{x: number, y: number}} stairsPos
+   * @param {number} preferYDir
+   */
+  placePlayerNearStairs(player, targetMap, stairsPos, preferYDir) {
+    const offset = STAIRCASE_TRIGGER_RADIUS + 5;
+    const candidates = [
+      { x: stairsPos.x, y: stairsPos.y + preferYDir * offset },
+      { x: stairsPos.x, y: stairsPos.y - preferYDir * offset },
+      { x: stairsPos.x + offset, y: stairsPos.y },
+      { x: stairsPos.x - offset, y: stairsPos.y }
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      if (!targetMap.isSolidAtPixel(c.x, c.y)) {
+        player.x = c.x;
+        player.y = c.y;
+        return;
+      }
+    }
+    player.x = stairsPos.x;
+    player.y = stairsPos.y;
+  }
+
+  /**
    * @param {!Player} player
    */
   ascendStairs(player) {
@@ -191,15 +218,7 @@ export class GameEngine {
 
     player.floor = targetFloor;
     player.stairCooldown = 1.0;
-    const targetX = targetMap.stairsPosition.x;
-    const targetY = targetMap.stairsPosition.y - 32;
-    if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-      player.x = targetX;
-      player.y = targetY;
-    } else {
-      player.x = targetMap.stairsPosition.x;
-      player.y = targetMap.stairsPosition.y;
-    }
+    this.placePlayerNearStairs(player, targetMap, targetMap.stairsPosition, -1);
     player.moveTarget = null;
     const isLocalPlayer = player.id === this.state.localPlayerId;
     if (isLocalPlayer) {
@@ -234,15 +253,7 @@ export class GameEngine {
 
     player.floor = targetFloor;
     player.stairCooldown = 1.0;
-    const targetX = upStairsPosition.x;
-    const targetY = upStairsPosition.y + 32;
-    if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-      player.x = targetX;
-      player.y = targetY;
-    } else {
-      player.x = upStairsPosition.x;
-      player.y = upStairsPosition.y;
-    }
+    this.placePlayerNearStairs(player, targetMap, upStairsPosition, 1);
     player.moveTarget = null;
     const isLocalPlayer = player.id === this.state.localPlayerId;
     if (isLocalPlayer) {

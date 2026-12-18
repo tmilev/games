@@ -208,6 +208,7 @@ export class Player extends Entity {
     this.attackCooldown = 0;
     this.moveTarget = null;
     this.slashTimer = 0;
+    this.stairCooldown = 0;
     this.slashAngle = 0;
     this.moveAngle = 0;
     this.walkTimer = 0;

@@ -560,8 +560,30 @@ export class DungeonMap {
     this.tiles[cy][cx].type = 0;
   }
 
+  /**
+   * @param {number} r
+   * @param {number} c
+   * @return {boolean}
+   */
+  isStairsTile(r, c) {
+    if (this.stairsPosition &&
+        Math.floor(this.stairsPosition.y / TILE_SIZE) === r &&
+        Math.floor(this.stairsPosition.x / TILE_SIZE) === c) {
+      return true;
+    }
+    if (this.upStairsPosition &&
+        Math.floor(this.upStairsPosition.y / TILE_SIZE) === r &&
+        Math.floor(this.upStairsPosition.x / TILE_SIZE) === c) {
+      return true;
+    }
+    return false;
+  }
+
   isSolidTile(r, c) {
     if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
+      return true;
+    }
+    if (this.isStairsTile(r, c)) {
       return true;
     }
     return !this.tiles[r][c] || this.tiles[r][c].isSolid();
