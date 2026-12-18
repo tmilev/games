@@ -168,58 +168,24 @@ export class GameState {
   }
 
   /**
-   * @param {!Player} player
    * @param {boolean} inventoryOpen
    * @return {!Object}
    */
-  serializeSaveState(player, inventoryOpen) {
-    let floor = player.floor;
-    if (floor === undefined || floor === null) {
-      floor = 0;
+  serializeSaveState(inventoryOpen) {
+    const players = [];
+    for (const p of this.players.values()) {
+      players.push(p.serialize());
     }
-    const fs = this.getOrCreateFloorState(floor);
+    const floors = {};
+    for (const [floorIndex, floor] of this.floorStates.entries()) {
+      floors[floorIndex] = floor.serialize(encodeTiles);
+    }
     return {
-      floor,
       inventoryOpen,
-      player: {
-        x: player.x,
-        y: player.y,
-        hp: player.hp,
-        maxHp: player.maxHp,
-        mp: player.mp,
-        maxMp: player.maxMp,
-        level: player.level,
-        xp: player.xp,
-        xpToNext: player.xpToNext,
-        gold: player.gold,
-        kills: player.kills,
-        potions: player.potions,
-        knownSpells: player.knownSpells,
-        activeSpell: player.activeSpell,
-        inventory: player.inventory,
-        equipped: player.equipped
-      },
-      map: {
-        seed: fs.map.seed,
-        mapSeed: fs.map.pseudoRandomGenerator.serialize(),
-        tiles: encodeTiles(fs.map.tiles),
-        rooms: fs.map.rooms,
-        stairsPosition: fs.map.stairsPosition,
-        upStairsPosition: fs.map.upStairsPosition || null,
-        houses: fs.map.houses || [],
-        torches: fs.map.torches.map((t) => ({ x: t.x, y: t.y })),
-        objects: fs.map.objects
-      },
+      localPlayerId: this.localPlayerId,
+      players,
       lootSeed: this.lootRng.serialize(),
-      enemies: fs.enemies.map((e) => ({
-        x: e.x, y: e.y, kind: e.kind, hp: e.hp, maxHp: e.maxHp,
-        damage: e.damage, speed: e.speed, xpValue: e.xpValue
-      })),
-      corpses: fs.corpses,
-      loot: fs.loot.map((l) => ({
-        x: l.x, y: l.y, kind: l.kind, amount: l.amount,
-        equipment: l.equipment || null
-      }))
+      floors
     };
   }
 
@@ -229,44 +195,22 @@ export class GameState {
    * @param {function(!Object): !LootItem} jsonToLootItem
    */
   loadSaveState(state, localPlayerId, jsonToLootItem) {
-    let floor = state.floor;
-    if (floor === undefined || floor === null) {
-      floor = 1;
-    }
-    const initialMapSeed = state.map.mapSeed ? state.map.mapSeed.state : state.map.seed;
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
-    map.isTown = (floor === 0);
-    if (state.map.mapSeed) {
-      map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(state.map.mapSeed);
-    }
     this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
-    map.tiles = decodeTiles(state.map.tiles);
-    map.rooms = state.map.rooms;
-    map.stairsPosition = state.map.stairsPosition || state.map.stairsPos || { x: 0, y: 0 };
-    map.upStairsPosition = state.map.upStairsPosition || null;
-    map.houses = state.map.houses || [];
-    if (state.map.torches) {
-      map.torches = state.map.torches.map((t) => ({ x: t.x, y: t.y }));
-    }
-
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
-    const player = new Player(state.player.x, state.player.y, localPlayerId);
-    Object.assign(player, state.player);
-    player.floor = floor;
-    player.id = localPlayerId;
-    this.players.set(localPlayerId, player);
-
-    const enemies = (state.enemies || []).map((ed) => {
-      const e = createEnemy(ed.x, ed.y, ed.kind, floor);
-      e.hp = ed.hp;
-      e.maxHp = ed.maxHp;
-      return e;
-    });
-    const corpses = state.corpses || [];
-    const loot = (state.loot || []).map((ld) => jsonToLootItem(ld));
-    this.floorStates.set(floor, new FloorState(map, enemies, corpses, loot));
     this.projectiles = [];
+    this.localPlayerId = state.localPlayerId || localPlayerId;
+
+    for (const pd of (state.players || [])) {
+      const p = new Player(pd.x, pd.y, pd.id);
+      Object.assign(p, pd);
+      this.players.set(p.id, p);
+    }
+
+    for (const [floorKey, fd] of Object.entries(state.floors || {})) {
+      const floor = Number(floorKey);
+      this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles, jsonToLootItem));
+    }
   }
 }

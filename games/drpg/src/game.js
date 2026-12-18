@@ -219,7 +219,7 @@ class DRPGGame {
 
   initializeGameUi() {
     if (!this.renderer.canvas) {
-      this.renderer.initializeCanvas(/** @type {!HTMLCanvasElement} */ (document.getElementById('gameCanvas')));
+      this.renderer.initializeCanvas(/** @type {!HTMLCanvasElement} */(document.getElementById('gameCanvas')));
       this.registerEnemySprites();
     }
     this.keys = {};
@@ -753,7 +753,7 @@ class DRPGGame {
         this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       }
     } catch (e) {
-      // Ignore storage quota errors
+      console.error('[saveGame]', e);
     }
   }
 
@@ -798,7 +798,7 @@ class DRPGGame {
     if (!targetPlayerId) {
       return;
     }
-    const floorState = this.state.serializeSaveState(remotePlayer, false);
+    const floorState = this.state.serializeSaveState(false);
     multiplayerClient.send({
       type: 'floor_snapshot',
       playerId: targetPlayerId,
@@ -816,7 +816,7 @@ class DRPGGame {
   serializeSaveState() {
     const inventoryBody = document.getElementById('inventoryBody');
     const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-    return this.state.serializeSaveState(this.state.getPlayer(), inventoryOpen);
+    return this.state.serializeSaveState(inventoryOpen);
   }
 
   loadGame() {

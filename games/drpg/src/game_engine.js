@@ -205,7 +205,6 @@ export class GameEngine {
     } else {
       this.context.onRemotePlayerFloorChange(player);
     }
-    console.log('[DO_NOT_SUBMIT] ascendStairs:', { floor: player.floor, x: player.x, y: player.y });
   }
 
   /**
@@ -244,7 +243,6 @@ export class GameEngine {
     } else {
       this.context.onRemotePlayerFloorChange(player);
     }
-    console.log('[DO_NOT_SUBMIT] descendStairs:', { floor: player.floor, x: player.x, y: player.y });
   }
 
 

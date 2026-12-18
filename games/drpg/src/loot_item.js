@@ -22,6 +22,19 @@ export class LootItem {
     this.equipment = null;
     this.equipmentItem = null;
   }
+
+  /**
+   * @return {!Object}
+   */
+  serialize() {
+    return {
+      x: this.x,
+      y: this.y,
+      kind: this.kind,
+      amount: this.amount,
+      equipment: this.equipment || null
+    };
+  }
 }
 
 /**

@@ -231,6 +231,32 @@ export class Player extends Entity {
     }
     return leveledUp;
   }
+
+  /**
+   * @return {!Object}
+   */
+  serialize() {
+    return {
+      id: this.id,
+      floor: this.floor ?? 0,
+      x: this.x,
+      y: this.y,
+      hp: this.hp,
+      maxHp: this.maxHp,
+      mp: this.mp,
+      maxMp: this.maxMp,
+      level: this.level,
+      xp: this.xp,
+      xpToNext: this.xpToNext,
+      gold: this.gold,
+      kills: this.kills,
+      potions: this.potions,
+      knownSpells: this.knownSpells,
+      activeSpell: this.activeSpell,
+      inventory: this.inventory,
+      equipped: this.equipped
+    };
+  }
 }
 
 export class Enemy extends Entity {
@@ -259,6 +285,21 @@ export class Enemy extends Entity {
     this.chillTimer = 0;
     this.walkTimer = 0;
     this.isMoving = false;
+  }
+  /**
+   * @return {!Object}
+   */
+  serialize() {
+    return {
+      x: this.x,
+      y: this.y,
+      kind: this.kind,
+      hp: this.hp,
+      maxHp: this.maxHp,
+      damage: this.damage,
+      speed: this.speed,
+      xpValue: this.xpValue
+    };
   }
 }
 

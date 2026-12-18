@@ -1,9 +1,10 @@
 /**
  * DRPG — FloorState (pure per-floor state)
  */
-import { DungeonMap } from './map.js';
-import { Enemy } from './entities.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
+import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
+import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 
 export class FloorState {
   /**
@@ -19,5 +20,61 @@ export class FloorState {
     this.corpses = corpses;
     this.loot = loot;
     this.novaEffects = [];
+  }
+
+  /**
+   * @param {function(!Array<!Array<!Object>>): !Array} encodeTiles
+   * @return {!Object}
+   */
+  serialize(encodeTiles) {
+    return {
+      map: {
+        seed: this.map.seed,
+        mapSeed: this.map.pseudoRandomGenerator.serialize(),
+        tiles: encodeTiles(this.map.tiles),
+        rooms: this.map.rooms,
+        stairsPosition: this.map.stairsPosition,
+        upStairsPosition: this.map.upStairsPosition || null,
+        houses: this.map.houses || [],
+        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
+        objects: this.map.objects
+      },
+      enemies: this.enemies.map((e) => e.serialize()),
+      corpses: this.corpses,
+      loot: this.loot.map((l) => l.serialize())
+    };
+  }
+
+  /**
+   * @param {number} floor
+   * @param {!Object} fd
+   * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
+   * @param {function(!Object): !LootItem} jsonToLootItem
+   * @return {!FloorState}
+   */
+  static deserialize(floor, fd, decodeTiles, jsonToLootItem) {
+    const initialMapSeed = fd.map.mapSeed ? fd.map.mapSeed.state : fd.map.seed;
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+    map.isTown = (floor === 0);
+    if (fd.map.mapSeed) {
+      map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(fd.map.mapSeed);
+    }
+    map.tiles = decodeTiles(fd.map.tiles);
+    map.rooms = fd.map.rooms;
+    map.stairsPosition = fd.map.stairsPosition || fd.map.stairsPos || { x: 0, y: 0 };
+    map.upStairsPosition = fd.map.upStairsPosition || null;
+    map.houses = fd.map.houses || [];
+    if (fd.map.torches) {
+      map.torches = fd.map.torches.map((t) => ({ x: t.x, y: t.y }));
+    }
+    const enemies = (fd.enemies || []).map((ed) => {
+      const e = createEnemy(ed.x, ed.y, ed.kind, floor);
+      e.hp = ed.hp;
+      e.maxHp = ed.maxHp;
+      return e;
+    });
+    const corpses = fd.corpses || [];
+    const loot = (fd.loot || []).map((ld) => jsonToLootItem(ld));
+    return new FloorState(map, enemies, corpses, loot);
   }
 }
