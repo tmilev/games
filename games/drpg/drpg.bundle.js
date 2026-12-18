@@ -5638,9 +5638,7 @@ const modules = {
      * @param {string} color
      */
     maybeAddFloatingText(x, y, text, color) {
-      if (this.gameContext.addFloatingText) {
-        this.gameContext.addFloatingText(x, y, text, color);
-      }
+      this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
     }
   
     /**
