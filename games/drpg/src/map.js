@@ -42,6 +42,9 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+    this.isTown = false;
+    /** @type {?function(!Object): void} */
+    this.onDoorToggle = null;
     this.houses = [];
     this.isTown = false;
     this.houses = [];
@@ -57,6 +60,9 @@ export class DungeonMap {
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
     this.objects = [];
+    this.isTown = false;
+    /** @type {?function(!Object): void} */
+    this.onDoorToggle = null;
     /** @type {{ x: number, y: number }} */
     this.stairsPosition = { x: 0, y: 0 };
     /** @type {{ x: number, y: number }|null} */
@@ -69,7 +75,7 @@ export class DungeonMap {
   }
 
   /**
-   * @param {Room} room
+   * @param {!Room} room
    * @returns {boolean}
    */
   roomOverlapsAny(room) {
@@ -82,8 +88,8 @@ export class DungeonMap {
   }
 
   /**
-   * @param {Room} room
-   * @returns {Room}
+   * @param {!Room} room
+   * @returns {!Room}
    */
   findNearestRoom(room) {
     let nearest = this.rooms[0];
@@ -139,6 +145,9 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+    this.isTown = false;
+    /** @type {?function(!Object): void} */
+    this.onDoorToggle = null;
     this.houses = [];
 
     if (isTown) {

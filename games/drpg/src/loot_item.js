@@ -58,20 +58,20 @@ export class LootItem {
  * @return {string}
  */
 export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
-  const entries = Object.entries(tierWeights);
+  const tiers = Object.keys(tierWeights);
   let totalWeight = 0;
-  for (let i = 0; i < entries.length; i++) {
-    totalWeight += entries[i][1];
+  for (let i = 0; i < tiers.length; i++) {
+    totalWeight += tierWeights[tiers[i]];
   }
-  const roll = pseudoRandomGenerator.int(1, Number(totalWeight));
+  const roll = pseudoRandomGenerator.int(1, totalWeight);
   let cumulative = 0;
-  for (let i = 0; i < entries.length; i++) {
-    cumulative += entries[i][1];
+  for (let i = 0; i < tiers.length; i++) {
+    cumulative += tierWeights[tiers[i]];
     if (roll <= cumulative) {
-      return String(entries[i][0]);
+      return tiers[i];
     }
   }
-  return String(entries[entries.length - 1][0]);
+  return tiers[tiers.length - 1];
 }
 
 /**

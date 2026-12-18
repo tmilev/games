@@ -2543,6 +2543,9 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+      this.isTown = false;
+      /** @type {?function(!Object): void} */
+      this.onDoorToggle = null;
       this.houses = [];
       this.isTown = false;
       this.houses = [];
@@ -2558,6 +2561,9 @@ const modules = {
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
       this.objects = [];
+      this.isTown = false;
+      /** @type {?function(!Object): void} */
+      this.onDoorToggle = null;
       /** @type {{ x: number, y: number }} */
       this.stairsPosition = { x: 0, y: 0 };
       /** @type {{ x: number, y: number }|null} */
@@ -2570,7 +2576,7 @@ const modules = {
     }
   
     /**
-     * @param {Room} room
+     * @param {!Room} room
      * @returns {boolean}
      */
     roomOverlapsAny(room) {
@@ -2583,8 +2589,8 @@ const modules = {
     }
   
     /**
-     * @param {Room} room
-     * @returns {Room}
+     * @param {!Room} room
+     * @returns {!Room}
      */
     findNearestRoom(room) {
       let nearest = this.rooms[0];
@@ -2640,6 +2646,9 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+      this.isTown = false;
+      /** @type {?function(!Object): void} */
+      this.onDoorToggle = null;
       this.houses = [];
   
       if (isTown) {
@@ -3272,6 +3281,7 @@ const modules = {
       /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
       this.adjacentTiles = [];
       this.hitFlash = 0;
+      this.hp = 0;
       this.effects = [];
     }
   
@@ -3518,6 +3528,7 @@ const modules = {
       this.facingAngle = Math.random() * Math.PI * 2;
       this.path = [];
       this.pathTimer = Math.random() * 0.45;
+      this.pathExpiryTimer = 0;
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
@@ -3584,6 +3595,8 @@ const modules = {
       this.damage = damage;
       this.color = color;
       this.radius = 7;
+      this.fromEnemy = false;
+      this.projectileType = 'arrow';
       this.life = 1.6;
     }
   }
@@ -3733,20 +3746,20 @@ const modules = {
    * @return {string}
    */
   function rollRarityTier(tierWeights, pseudoRandomGenerator) {
-    const entries = Object.entries(tierWeights);
+    const tiers = Object.keys(tierWeights);
     let totalWeight = 0;
-    for (let i = 0; i < entries.length; i++) {
-      totalWeight += entries[i][1];
+    for (let i = 0; i < tiers.length; i++) {
+      totalWeight += tierWeights[tiers[i]];
     }
-    const roll = pseudoRandomGenerator.int(1, Number(totalWeight));
+    const roll = pseudoRandomGenerator.int(1, totalWeight);
     let cumulative = 0;
-    for (let i = 0; i < entries.length; i++) {
-      cumulative += entries[i][1];
+    for (let i = 0; i < tiers.length; i++) {
+      cumulative += tierWeights[tiers[i]];
       if (roll <= cumulative) {
-        return String(entries[i][0]);
+        return tiers[i];
       }
     }
-    return String(entries[entries.length - 1][0]);
+    return tiers[tiers.length - 1];
   }
   
   /**
@@ -4386,7 +4399,7 @@ const modules = {
   
   /**
    * Converts a function object into a syntax-highlighted <pre> DOM element.
-   * @param {Function} fn
+   * @param {!Function} fn
    * @param {string} [className]
    * @return {?Element}
    */
@@ -6078,7 +6091,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {!Player} p
-     * @param {PlayerInput} input
+     * @param {!PlayerInput} input
      */
     updatePlayer(dt, p, input) {
       this.updateEntityEffects(p, dt, -24);
@@ -6209,7 +6222,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {!Player} player
-     * @param {PlayerInput} input
+     * @param {!PlayerInput} input
      */
     updatePlayerMovement(dt, player, input) {
       player.isMoving = false;
@@ -6246,7 +6259,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {!Player} player
-     * @param {PlayerInput} input
+     * @param {!PlayerInput} input
      */
     movePlayerTowardTarget(dt, player, input) {
       const dx = player.moveTarget.x - player.x;
@@ -6638,7 +6651,9 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= 15;
-      const angle = Math.atan2(targetY - player.y, targetX - player.x);
+      const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
+        ? Math.atan2(targetY - player.y, targetX - player.x)
+        : player.moveAngle;
       const speed = 420;
       const dmg = 34 + (player.level - 1) * 8;
       this.floorState.projectiles.push(new Projectile(
@@ -7107,7 +7122,7 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.showEnemyPaths = false;
-      /** @type {SpriteCache|null} */
+      /** @type {!SpriteCache|null} */
       this.sprites = null;
       /** @type {!HTMLCanvasElement|null} */
       this.minimapCanvas = null;

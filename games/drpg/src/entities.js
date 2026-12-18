@@ -36,6 +36,7 @@ export class Entity {
     /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
     this.adjacentTiles = [];
     this.hitFlash = 0;
+    this.hp = 0;
     this.effects = [];
   }
 
@@ -282,6 +283,7 @@ export class Enemy extends Entity {
     this.facingAngle = Math.random() * Math.PI * 2;
     this.path = [];
     this.pathTimer = Math.random() * 0.45;
+    this.pathExpiryTimer = 0;
     this.speed = config.speed;
     this.xpValue = config.xpValue;
     this.hp = this.maxHp;
@@ -348,6 +350,8 @@ export class Projectile {
     this.damage = damage;
     this.color = color;
     this.radius = 7;
+    this.fromEnemy = false;
+    this.projectileType = 'arrow';
     this.life = 1.6;
   }
 }

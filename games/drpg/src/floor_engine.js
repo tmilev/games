@@ -482,7 +482,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} p
-   * @param {PlayerInput} input
+   * @param {!PlayerInput} input
    */
   updatePlayer(dt, p, input) {
     this.updateEntityEffects(p, dt, -24);
@@ -613,7 +613,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} player
-   * @param {PlayerInput} input
+   * @param {!PlayerInput} input
    */
   updatePlayerMovement(dt, player, input) {
     player.isMoving = false;
@@ -650,7 +650,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} player
-   * @param {PlayerInput} input
+   * @param {!PlayerInput} input
    */
   movePlayerTowardTarget(dt, player, input) {
     const dx = player.moveTarget.x - player.x;
@@ -1042,7 +1042,9 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= 15;
-    const angle = Math.atan2(targetY - player.y, targetX - player.x);
+    const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
+      ? Math.atan2(targetY - player.y, targetX - player.x)
+      : player.moveAngle;
     const speed = 420;
     const dmg = 34 + (player.level - 1) * 8;
     this.floorState.projectiles.push(new Projectile(

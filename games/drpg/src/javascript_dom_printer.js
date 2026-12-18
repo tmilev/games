@@ -33,7 +33,7 @@ function getTokenColor(token) {
 
 /**
  * Converts a function object into a syntax-highlighted <pre> DOM element.
- * @param {Function} fn
+ * @param {!Function} fn
  * @param {string} [className]
  * @return {?Element}
  */

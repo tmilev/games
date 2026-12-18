@@ -38,7 +38,7 @@ export class Renderer {
     this.camera = { x: 0, y: 0 };
     /** @type {boolean} */
     this.showEnemyPaths = false;
-    /** @type {SpriteCache|null} */
+    /** @type {!SpriteCache|null} */
     this.sprites = null;
     /** @type {!HTMLCanvasElement|null} */
     this.minimapCanvas = null;
