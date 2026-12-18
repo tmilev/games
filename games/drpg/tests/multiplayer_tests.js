@@ -4,13 +4,14 @@
 import { assert } from './test_utilities.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
-import { GameState } from '../src/game_state.js';
+import { GameState, FloorState } from '../src/game_state.js';
+import { PlayerInput } from '../src/player_input.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
-  const map = new DungeonMap(cols, rows);
+  const map = new DungeonMap(cols, rows, 1);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       map.tiles[r][c] = new Tile(1, false);
@@ -43,19 +44,20 @@ function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
   const state = new GameState();
   const townMap = createWalkableMap(10, 10);
   townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
-  state.getOrCreateFloorState(0).map = townMap;
+  state.floorStates.set(0, new FloorState(townMap));
 
   const floor1Map = createWalkableMap(10, 10);
   floor1Map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
   floor1Map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
-  state.getOrCreateFloorState(1).map = floor1Map;
+  state.floorStates.set(1, new FloorState(floor1Map));
 
-  const hostPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'p1');
+  const hostPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'host');
   hostPlayer.floor = 1;
-  const guestPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'p1');
+  const guestPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
   guestPlayer.floor = 0;
   state.players.set('host', hostPlayer);
   state.players.set('guest', guestPlayer);
+  state.localPlayerId = 'host';
 
   const engine = new GameEngine(state, {
     player: hostPlayer,
@@ -69,8 +71,10 @@ function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
       });
     }
   });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
 
-  engine.update(0.016, {});
+  engine.update(0.016, { host: new PlayerInput(), guest: new PlayerInput() });
 
   assert(guestInbox.length === 1, 'guest should receive 1 floor_snapshot message');
   assert(guestInbox[0].type === 'floor_snapshot', 'message type should be floor_snapshot');
@@ -85,8 +89,8 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   hostState.localPlayerId = 'host';
   const townMap = createWalkableMap(10, 10);
   townMap.stairsPosition = { x: 5 * TILE_SIZE, y: 5 * TILE_SIZE };
-  hostState.getOrCreateFloorState(0).map = townMap;
-  const player1 = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'p1');
+  hostState.floorStates.set(0, new FloorState(townMap));
+  const player1 = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'host');
   player1.floor = 0;
   hostState.players.set('host', player1);
 
@@ -95,9 +99,9 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   guestClient.setHandlers({
     onMessage: (msg) => {
       if (msg.type === 'floor_snapshot' && msg.playerId === 'guest') {
-        guestState.floor = msg.state.floor ?? msg.floor;
-        guestState.loadSaveState(msg.state, 'guest', (x) => x);
-        const guestLocal = guestState.player;
+        guestState.loadSaveState(msg.state, 'guest');
+        guestState.localPlayerId = 'guest';
+        const guestLocal = guestState.getPlayer();
         if (guestLocal) {
           guestLocal.floor = msg.floor;
           guestLocal.x = msg.x;
@@ -108,7 +112,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   });
 
   // Player 2 connects in town.
-  const player2 = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'p1');
+  const player2 = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
   player2.floor = 0;
   hostState.players.set('guest', player2);
 
@@ -118,7 +122,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
       if (remotePlayer !== player2) {
         return;
       }
-      const snapshot = hostState.serializeSaveState(remotePlayer, false);
+      const snapshot = hostState.serializeSaveState(false);
       hostClient.send({
         type: 'floor_snapshot',
         playerId: 'guest',
@@ -129,22 +133,25 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
       });
     }
   });
+  hostEngine.maybeBuildFloorEngine(0);
 
   // Player 1 descends to floor 1.
   player1.floor = 1;
-  hostState.getOrCreateFloorState(1).map = createWalkableMap(10, 10);
-  hostState.getOrCreateFloorState(1).map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
-  hostState.getOrCreateFloorState(1).map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
+  const floor1State = new FloorState(createWalkableMap(10, 10));
+  hostState.floorStates.set(1, floor1State);
+  floor1State.map.upStairsPosition = { x: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
+  floor1State.map.stairsPosition = { x: 8 * TILE_SIZE, y: 8 * TILE_SIZE };
+  hostEngine.maybeBuildFloorEngine(1);
   assert(player1.floor === 1, 'player1 should be on floor 1');
   assert(player2.floor === 0, 'player2 should still be in town (floor 0)');
 
   // Player 2 walks onto town's down staircase and descends.
   player2.x = townMap.stairsPosition.x;
   player2.y = townMap.stairsPosition.y;
-  hostEngine.update(0.016, {});
+  hostEngine.update(0.016, { host: new PlayerInput(), guest: new PlayerInput() });
 
   assert(player2.floor === 1, 'player2 on host should now be on floor 1');
-  assert(guestState.player && guestState.player.floor === 1, 'guest client player should now be on floor 1');
+  assert(guestState.getPlayer().floor === 1, 'guest client player should now be on floor 1');
   const guestFloor1Map = guestState.getFloorState(1)?.map;
   const hostFloor1Map = hostState.getFloorState(1)?.map;
   assert(

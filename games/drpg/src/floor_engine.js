@@ -7,7 +7,6 @@ import { Projectile, Player, Enemy, Entity } from './entities.js';
 import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
-import { MAP_COLS, MAP_ROWS } from './map.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage, DamageOptions } from './combat.js';
@@ -93,7 +92,9 @@ export class FloorEngine {
    * @param {string} color
    */
   maybeAddFloatingText(x, y, text, color) {
-    this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
+    if (this.gameContext.renderer && this.gameContext.state) {
+      this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
+    }
   }
 
   /**
@@ -111,10 +112,12 @@ export class FloorEngine {
     }
     this.updateEnemies(dt, playersInFloor);
     this.updateProjectiles(dt, playersInFloor);
-    if (playersInFloor.length > 0) {
-      this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+    if (this.gameContext.renderer) {
+      if (playersInFloor.length > 0) {
+        this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+      }
+      this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
     }
-    this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
     this.updateStaircaseTransitions(playersInFloor);
   }
 
@@ -832,7 +835,7 @@ export class FloorEngine {
   }
 
   revealMinimap(player) {
-    if (!player || !this.floorState.map) {
+    if (!player || !this.floorState.map || !this.floorState.map.tiles || this.floorState.map.tiles.length === 0) {
       return;
     }
     const pc = Math.floor(player.x / TILE_SIZE);
@@ -848,10 +851,12 @@ export class FloorEngine {
 
     const radius = 8;
     const r2 = radius * radius;
+    const cols = this.floorState.map.cols || (this.floorState.map.tiles[0] ? this.floorState.map.tiles[0].length : 0);
+    const rows = this.floorState.map.rows || this.floorState.map.tiles.length;
     const minC = Math.max(0, pc - radius);
-    const maxC = Math.min(MAP_COLS - 1, pc + radius);
+    const maxC = Math.min(cols - 1, pc + radius);
     const minR = Math.max(0, pr - radius);
-    const maxR = Math.min(MAP_ROWS - 1, pr + radius);
+    const maxR = Math.min(rows - 1, pr + radius);
 
     for (let r = minR; r <= maxR; r++) {
       const dr = r - pr;
@@ -861,7 +866,9 @@ export class FloorEngine {
           const tile = this.floorState.map.tiles[r][c];
           if (!tile.explored) {
             tile.explored = true;
-            this.gameContext.renderer.minimapDirty = true;
+            if (this.gameContext.renderer) {
+              this.gameContext.renderer.minimapDirty = true;
+            }
           }
         }
       }
@@ -975,7 +982,7 @@ export class FloorEngine {
    * @param {!Player} player
    */
   closeNearbyDoors(player) {
-    if (!player || !this.floorState.map) {
+    if (!player || !this.floorState.map || !this.floorState.map.tiles || this.floorState.map.tiles.length === 0) {
       return;
     }
     const pc = Math.floor(player.x / TILE_SIZE);

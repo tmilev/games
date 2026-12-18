@@ -532,6 +532,7 @@ export class Renderer {
   }
 
   renderMinimap() {
+    this.initializeMinimap();
     const ctx = this.context;
     const scale = 1.5;
     const cols = this.getMap().cols;

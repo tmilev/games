@@ -9,7 +9,7 @@ function testStartingWithNoSpells() {
   game.initialize();
   game.startNewRun();
   const g = game;
-  assert(g.player.knownSpells.length === 0, 'Expected 0 starting spells');
+  assert(g.state.getPlayer().knownSpells.length === 0, 'Expected 0 starting spells');
   assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
 }
 
@@ -17,37 +17,41 @@ function testLearnAndDuplicateSpellbook() {
   game.initialize();
   game.startNewRun();
   const g = game;
-  g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  const player = g.state.getPlayer();
+  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(g.player.activeSpell === 'fireball', 'Expected fireball active');
+  assert(player.activeSpell === 'fireball', 'Expected fireball active');
   assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
 
-  g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(g.player.inventory.length === 1, 'Duplicate spellbook should stay in inventory');
+  assert(player.inventory.length === 1, 'Duplicate spellbook should stay in inventory');
 }
 
 function testCycleActiveSpell() {
   game.initialize();
   game.startNewRun();
   const g = game;
-  g.player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  const player = g.state.getPlayer();
+  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  g.player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
+  player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
   g.consumeInventoryItem(0);
   assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
   g.cycleActiveSpell();
-  assert(g.player.activeSpell === 'frostnova', 'Expected frostnova after cycle');
+  assert(player.activeSpell === 'frostnova', 'Expected frostnova after cycle');
 }
 
 function testDoorToggleAndLight() {
   game.initialize();
   game.startNewRun();
   const g = game;
-  const door = g.map.objects.find((o) => o.kind === 'door');
+  const player = g.state.getPlayer();
+  const map = g.state.getFloorState(player.floor).map;
+  const door = map.objects.find((o) => o.kind === 'door');
   assert(door && !door.isOpen, 'Expected closed door in test dungeon');
-  g.player.x = door.x - 48;
-  g.player.y = door.y;
+  player.x = door.x - 48;
+  player.y = door.y;
   g.closeNearbyDoors();
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected door to open');
 }
@@ -56,26 +60,28 @@ async function testWalkCharacter() {
   game.initialize();
   game.startNewRun();
   const g = game;
-  const door = g.map.objects.find((o) => o.kind === 'door');
+  const player = g.state.getPlayer();
+  const map = g.state.getFloorState(player.floor).map;
+  const door = map.objects.find((o) => o.kind === 'door');
   assert(door && !door.isOpen, 'Expected closed door in test dungeon');
-  const startX = g.player.x;
+  const startX = player.x;
   g.keys['d'] = true;
   for (let frame = 0; frame < 180; frame += 1) {
     g.update(0.016);
-    if (Math.hypot(door.x - g.player.x, door.y - g.player.y) < 56) {
+    if (Math.hypot(door.x - player.x, door.y - player.y) < 56) {
       break;
     }
   }
   g.keys['d'] = false;
-  assert(g.player.x > startX, `Expected player.x (${g.player.x}) to increase from ${startX}`);
+  assert(player.x > startX, `Expected player.x (${player.x}) to increase from ${startX}`);
   g.closeNearbyDoors();
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 
   g.resizeTo(1024, 768);
-  g.setCamera(g.player.x, g.player.y);
+  g.setCamera(player.x, player.y);
   g.lastTime = 0;
   g.render();
-  const actualDataUrl = g.canvas.toDataURL('image/png');
+  const actualDataUrl = g.renderer.canvas.toDataURL('image/png');
   let refUrl = null;
   try {
     refUrl = require('final_frame_test_walk_character.png').default;
@@ -93,14 +99,14 @@ async function testWalkCharacter() {
     img.onerror = reject;
     img.src = refUrl;
   });
-  const w = g.canvas.width;
-  const h = g.canvas.height;
+  const w = g.renderer.canvas.width;
+  const h = g.renderer.canvas.height;
   const refCanvas = document.createElement('canvas');
   refCanvas.width = w;
   refCanvas.height = h;
   const refCtx = refCanvas.getContext('2d');
   refCtx.drawImage(refImg, 0, 0, w, h);
-  const actualData = g.ctx.getImageData(0, 0, w, h).data;
+  const actualData = g.renderer.context.getImageData(0, 0, w, h).data;
   const refData = refCtx.getImageData(0, 0, w, h).data;
   const tolerance = 5;
   let diffPixels = 0;
@@ -124,15 +130,16 @@ async function testWalkCharacter() {
 function testMinimapInitialized() {
   game.initialize();
   game.startNewRun();
-  game.minimapCanvas = null;
-  game.renderMinimap();
-  assert(game.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
+  game.renderer.minimapCanvas = null;
+  game.renderer.renderMinimap();
+  assert(game.renderer.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
 }
 
 function testPlayerEffectsHud() {
   game.initialize();
   game.startNewRun();
-  game.player.effects = [];
+  const player = game.state.getPlayer();
+  player.effects = [];
   game.updateHeadsUpDisplay();
 
   const effectsEl = document.getElementById('playerEffects');
@@ -140,14 +147,14 @@ function testPlayerEffectsHud() {
   const poisonEl = document.getElementById('effectPoison');
   assert(effectsEl.style.display === 'none', 'Expected playerEffects to be hidden when no effects are active');
 
-  game.player.applyEffect('burning', 3.0, 5);
+  player.applyEffect('burning', 3.0, 5);
   game.updateHeadsUpDisplay();
   assert(effectsEl.style.display === 'flex', 'Expected playerEffects to be visible when burning is active');
   assert(burningEl.style.display === 'inline', 'Expected effectBurning to be visible when burning is active');
   assert(burningEl.textContent === 'BURNING 3s', `Expected burning text "BURNING 3s", got "${burningEl.textContent}"`);
   assert(poisonEl.style.display === 'none', 'Expected effectPoison to remain hidden when only burning is active');
 
-  game.player.effects = [];
+  player.effects = [];
   game.updateHeadsUpDisplay();
   assert(effectsEl.style.display === 'none', 'Expected playerEffects to hide again after effects clear');
 }

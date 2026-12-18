@@ -5674,7 +5674,6 @@ const modules = {
   const { FloorState } = require('floor_state.js');
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
-  const { MAP_COLS, MAP_ROWS } = require('map.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage, DamageOptions } = require('combat.js');
@@ -5760,7 +5759,9 @@ const modules = {
      * @param {string} color
      */
     maybeAddFloatingText(x, y, text, color) {
-      this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
+      if (this.gameContext.renderer && this.gameContext.state) {
+        this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
+      }
     }
   
     /**
@@ -5778,10 +5779,12 @@ const modules = {
       }
       this.updateEnemies(dt, playersInFloor);
       this.updateProjectiles(dt, playersInFloor);
-      if (playersInFloor.length > 0) {
-        this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+      if (this.gameContext.renderer) {
+        if (playersInFloor.length > 0) {
+          this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+        }
+        this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
       }
-      this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
       this.updateStaircaseTransitions(playersInFloor);
     }
   
@@ -6499,7 +6502,7 @@ const modules = {
     }
   
     revealMinimap(player) {
-      if (!player || !this.floorState.map) {
+      if (!player || !this.floorState.map || !this.floorState.map.tiles || this.floorState.map.tiles.length === 0) {
         return;
       }
       const pc = Math.floor(player.x / TILE_SIZE);
@@ -6515,10 +6518,12 @@ const modules = {
   
       const radius = 8;
       const r2 = radius * radius;
+      const cols = this.floorState.map.cols || (this.floorState.map.tiles[0] ? this.floorState.map.tiles[0].length : 0);
+      const rows = this.floorState.map.rows || this.floorState.map.tiles.length;
       const minC = Math.max(0, pc - radius);
-      const maxC = Math.min(MAP_COLS - 1, pc + radius);
+      const maxC = Math.min(cols - 1, pc + radius);
       const minR = Math.max(0, pr - radius);
-      const maxR = Math.min(MAP_ROWS - 1, pr + radius);
+      const maxR = Math.min(rows - 1, pr + radius);
   
       for (let r = minR; r <= maxR; r++) {
         const dr = r - pr;
@@ -6528,7 +6533,9 @@ const modules = {
             const tile = this.floorState.map.tiles[r][c];
             if (!tile.explored) {
               tile.explored = true;
-              this.gameContext.renderer.minimapDirty = true;
+              if (this.gameContext.renderer) {
+                this.gameContext.renderer.minimapDirty = true;
+              }
             }
           }
         }
@@ -6642,7 +6649,7 @@ const modules = {
      * @param {!Player} player
      */
     closeNearbyDoors(player) {
-      if (!player || !this.floorState.map) {
+      if (!player || !this.floorState.map || !this.floorState.map.tiles || this.floorState.map.tiles.length === 0) {
         return;
       }
       const pc = Math.floor(player.x / TILE_SIZE);
@@ -7674,6 +7681,7 @@ const modules = {
     }
   
     renderMinimap() {
+      this.initializeMinimap();
       const ctx = this.context;
       const scale = 1.5;
       const cols = this.getMap().cols;
