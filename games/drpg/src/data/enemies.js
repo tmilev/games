@@ -24,6 +24,8 @@ export class EnemyConfig {
     /** @type {number} */
     this.xpValue = config.xpValue;
     /** @type {number} */
+    this.maxActionCounter = config.maxActionCounter || 15;
+    /** @type {number} */
     this.minFloor = config.minFloor || 1;
     /** @type {?string} */
     this.spriteBase = config.spriteBase || null;

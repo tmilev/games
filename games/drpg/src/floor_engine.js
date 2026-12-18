@@ -113,7 +113,7 @@ export class FloorEngine {
     if (playersInFloor.length > 0) {
       this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
     }
-    this.updateNovaEffects(dt, this.gameContext.novaEffects);
+    this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
     this.updateStaircaseTransitions(playersInFloor);
   }
 
@@ -530,10 +530,6 @@ export class FloorEngine {
       this.castActiveSpell(p, targetX, targetY);
     }
 
-    if (this.floorState.map && this.floorState.map.revealAround) {
-      this.floorState.map.revealAround(p.x, p.y, 7);
-    }
-
     let lootPickedUp = false;
     for (let i = this.floorState.loot.length - 1; i >= 0; i--) {
       const item = this.floorState.loot[i];
@@ -682,33 +678,6 @@ export class FloorEngine {
       }
     } else {
       this.stuckFrames = 0;
-    }
-  }
-
-  /**
-   * @param {!Player} player
-   */
-  checkStairTransitions(player) {
-    if (!player || !this.floorState.map || !this.gameContext.engine) {
-      console.error('[FloorEngine] checkStairTransitions: missing required state', {
-        player: Boolean(player),
-        map: Boolean(this.floorState.map),
-        engine: Boolean(this.gameContext.engine)
-      });
-      return;
-    }
-    if (this.floorState.map.upStairsPosition && this.floorState.floor > 0) {
-      const distance = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
-      if (distance < 20) {
-        this.gameContext.engine.ascendStairs(player);
-        return;
-      }
-    }
-    if (this.floorState.map.stairsPosition) {
-      const distance = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
-      if (distance < 20) {
-        this.gameContext.engine.descendStairs(player);
-      }
     }
   }
 
@@ -954,14 +923,12 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.gameContext.player || this.floorState.player;
-      if (player) {
-        player.kills++;
-        if (player.gainXp(enemy.xpValue)) {
-          this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-        }
+      const player = this.gameContext.state.getPlayer();
+      player.kills++;
+      if (player.gainXp(enemy.xpValue)) {
+        this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
       }
-      const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, this.floorState.floor);
+      const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, enemy.floor);
       for (let i = 0; i < drops.length; i++) {
         this.floorState.loot.push(drops[i]);
       }

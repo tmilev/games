@@ -266,6 +266,10 @@ export class Enemy extends Entity {
     super(x, y, config.radius);
     this.kind = kind;
     this.attackType = config.attackType;
+    this.attackRange = 0;
+    this.projectileSpeed = 0;
+    this.projectileColor = '#f97316';
+    this.projectileType = 'arrow';
     this.canOpenDoors = Boolean(config.canOpenDoors);
     /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
     this.actionCounter = 0;
@@ -308,6 +312,10 @@ export class MeleeEnemy extends Enemy {
   constructor(x, y, kind, floor) {
     super(x, y, kind, floor);
     this.attackType = 'melee';
+    this.attackRange = 0;
+    this.projectileSpeed = 0;
+    this.projectileColor = '#f97316';
+    this.projectileType = 'arrow';
   }
 }
 
