@@ -182,7 +182,9 @@ export class GameState {
       players.push(p.serialize());
     }
     const floors = {};
-    for (const [floorIndex, floor] of this.floorStates.entries()) {
+    for (const entry of this.floorStates.entries()) {
+      const floorIndex = /** @type {number} */ (entry[0]);
+      const floor = /** @type {!FloorState} */ (entry[1]);
       floors[floorIndex] = floor.serialize(encodeTiles);
     }
     return {

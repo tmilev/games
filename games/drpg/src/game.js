@@ -755,7 +755,9 @@ export class DRPGGame {
       return;
     }
     const playersList = [];
-    for (const [id, p] of this.state.players.entries()) {
+    for (const entry of this.state.players.entries()) {
+      const id = /** @type {string} */ (entry[0]);
+      const p = /** @type {!Player} */ (entry[1]);
       playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
     }
     multiplayerClient.send({
@@ -1093,7 +1095,9 @@ export class DRPGGame {
       this.engine.update(dt, inputs);
       if (multiplayerClient.role === 'host') {
         const playersList = [];
-        for (const [id, p] of this.state.players.entries()) {
+        for (const entry of this.state.players.entries()) {
+          const id = /** @type {string} */ (entry[0]);
+          const p = /** @type {!Player} */ (entry[1]);
           playersList.push({ id, x: p.x, y: p.y, floor: p.floor ?? 0, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
         }
         multiplayerClient.send({ type: 'players_state', players: playersList });

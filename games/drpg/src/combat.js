@@ -44,7 +44,7 @@ export function getEffectiveStats(entity) {
  * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
  * @return {{ damage: number, isCrit: boolean }}
  */
-export function computeDamage(attacker, attackPower, defender, options = {}) {
+export function computeDamage(attacker, attackPower, defender, options = /** @type {*} */ ({})) {
   const attackStats = getEffectiveStats(attacker);
   const defenseStats = getEffectiveStats(defender);
 

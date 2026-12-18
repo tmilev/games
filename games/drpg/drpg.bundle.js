@@ -3159,7 +3159,7 @@ const modules = {
       this.rarity = config.rarity || 'common';
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
-      const stats = config.stats || {};
+      const stats = /** @type {!Object} */ (config.stats || {});
       /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
       this.stats = {
         attack: stats.attack || 0,
@@ -3203,7 +3203,7 @@ const modules = {
       this.rarity = config.rarity || 'common';
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
-      const stats = config.stats || {};
+      const stats = /** @type {!Object} */ (config.stats || {});
       /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
       this.stats = {
         attack: stats.attack || 0,
@@ -3277,6 +3277,9 @@ const modules = {
       this.adjacentTiles = [];
       this.hitFlash = 0;
       this.hp = 0;
+      this.maxMp = 0;
+      /** @type {?Object} */
+      this.equipped = null;
       this.effects = [];
     }
   
@@ -3670,7 +3673,7 @@ const modules = {
    * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
    * @return {{ damage: number, isCrit: boolean }}
    */
-  function computeDamage(attacker, attackPower, defender, options = {}) {
+  function computeDamage(attacker, attackPower, defender, options = /** @type {*} */ ({})) {
     const attackStats = getEffectiveStats(attacker);
     const defenseStats = getEffectiveStats(defender);
   
@@ -4142,7 +4145,7 @@ const modules = {
     /**
      * @param {{ onSave: (function(): void|undefined), onNewRun: (function(): void|undefined) }=} callbacks
      */
-    initialize(callbacks = {}) {
+    initialize(callbacks = /** @type {*} */ ({})) {
       this.onSave = callbacks.onSave || null;
       this.onNewRun = callbacks.onNewRun || null;
       if (this.isBound) {
@@ -4654,7 +4657,7 @@ const modules = {
     /**
      * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
      */
-    constructor(options = {}) {
+    constructor(options = /** @type {*} */ ({})) {
       this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
       this.onMessage = options.onMessage || null;
       this.onOpen = options.onOpen || null;
@@ -5548,7 +5551,9 @@ const modules = {
         players.push(p.serialize());
       }
       const floors = {};
-      for (const [floorIndex, floor] of this.floorStates.entries()) {
+      for (const entry of this.floorStates.entries()) {
+        const floorIndex = /** @type {number} */ (entry[0]);
+        const floor = /** @type {!FloorState} */ (entry[1]);
         floors[floorIndex] = floor.serialize(encodeTiles);
       }
       return {
@@ -9251,7 +9256,9 @@ const modules = {
         return;
       }
       const playersList = [];
-      for (const [id, p] of this.state.players.entries()) {
+      for (const entry of this.state.players.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
         playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
       }
       multiplayerClient.send({
@@ -9589,7 +9596,9 @@ const modules = {
         this.engine.update(dt, inputs);
         if (multiplayerClient.role === 'host') {
           const playersList = [];
-          for (const [id, p] of this.state.players.entries()) {
+          for (const entry of this.state.players.entries()) {
+            const id = /** @type {string} */ (entry[0]);
+            const p = /** @type {!Player} */ (entry[1]);
             playersList.push({ id, x: p.x, y: p.y, floor: p.floor ?? 0, facing: p.facing, moveAngle: p.moveAngle, isMoving: p.isMoving, hp: p.hp, maxHp: p.maxHp });
           }
           multiplayerClient.send({ type: 'players_state', players: playersList });

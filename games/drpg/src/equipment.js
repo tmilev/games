@@ -28,7 +28,7 @@ export class EquipmentItem {
     this.rarity = config.rarity || 'common';
     /** @type {number} */
     this.minFloor = config.minFloor || 1;
-    const stats = config.stats || {};
+    const stats = /** @type {!Object} */ (config.stats || {});
     /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
     this.stats = {
       attack: stats.attack || 0,

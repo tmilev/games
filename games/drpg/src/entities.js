@@ -37,6 +37,9 @@ export class Entity {
     this.adjacentTiles = [];
     this.hitFlash = 0;
     this.hp = 0;
+    this.maxMp = 0;
+    /** @type {?Object} */
+    this.equipped = null;
     this.effects = [];
   }
 

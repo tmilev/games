@@ -16,7 +16,7 @@ class ControlPanel {
   /**
    * @param {{ onSave: (function(): void|undefined), onNewRun: (function(): void|undefined) }=} callbacks
    */
-  initialize(callbacks = {}) {
+  initialize(callbacks = /** @type {*} */ ({})) {
     this.onSave = callbacks.onSave || null;
     this.onNewRun = callbacks.onNewRun || null;
     if (this.isBound) {
