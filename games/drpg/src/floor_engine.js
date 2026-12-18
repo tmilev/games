@@ -6,6 +6,7 @@ import { TILE_SIZE } from './room.js';
 import { Projectile, Player, Enemy, Entity } from './entities.js';
 import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
+import { TileObject } from './tile_object.js';
 import { MAP_COLS, MAP_ROWS } from './map.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -48,7 +49,7 @@ export class FloorEngine {
     this.gameContext = gameContext;
     /** @type {number} */
     this.stuckFrames = 0;
-    /** @type {?Object} */
+    /** @type {?{ c: number, r: number }} */
     this.lastMinimapTile = null;
   }
 
@@ -869,7 +870,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Array<!Object>} floatingTexts
+   * @param {!Array<{ x: number, y: number, text: string, color: string, life: number }>} floatingTexts
    */
   updateFloatingTexts(dt, floatingTexts) {
     if (!floatingTexts) {
@@ -886,7 +887,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Array<!Object>} novaEffects
+   * @param {!Array<{ x: number, y: number, radius: number, maxRadius: number, life: number }>} novaEffects
    */
   updateNovaEffects(dt, novaEffects) {
     if (!novaEffects) {
@@ -944,7 +945,7 @@ export class FloorEngine {
    * @param {!Player} player
    * @param {number} r
    * @param {number} c
-   * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?Object }}
+   * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?TileObject }}
    */
   holdsReachableDoor(player, r, c) {
     const tile = this.floorState.map.tiles[r] && this.floorState.map.tiles[r][c];

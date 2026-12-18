@@ -1,4 +1,5 @@
 import { TILE_SIZE } from './room.js';
+import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 
 export class Effect {
@@ -33,7 +34,7 @@ export class Entity {
     this.attack = 0;
     this.defense = 0;
     this.critChance = 0;
-    /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
+    /** @type {!Array<!Tile>} Runtime-only list of adjacent map tiles (not serialized). */
     this.adjacentTiles = [];
     this.hitFlash = 0;
     this.hp = 0;
@@ -345,7 +346,7 @@ export class RangedAttackEnemy extends Enemy {
  * @return {!Enemy}
  */
 export function createEnemy(x, y, kind, floor) {
-  const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+  const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
   if (config.attackType === 'ranged') {
     return new RangedAttackEnemy(x, y, kind, floor);
   }

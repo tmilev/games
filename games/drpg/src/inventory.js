@@ -114,7 +114,7 @@ class Inventory {
   }
 
   createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
-    const card = document.createElement('div');
+    const card = /** @type {!HTMLElement} */ (document.createElement('div'));
     card.className = 'inventory-item';
     const info = document.createElement('div');
     info.className = 'inventory-item-info';
@@ -123,7 +123,7 @@ class Inventory {
     title.className = 'inventory-item-name';
     title.textContent = item.name;
     if (item.icon) {
-      const iconImg = document.createElement('img');
+      const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
       iconImg.className = 'inventory-item-icon';
       iconImg.alt = item.name;
       try {
@@ -161,7 +161,7 @@ class Inventory {
       const actions = document.createElement('div');
       actions.className = 'inventory-item-actions';
       if (onDrop) {
-        const dropBtn = document.createElement('button');
+        const dropBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         dropBtn.type = 'button';
         dropBtn.className = 'inventory-action-btn';
         dropBtn.textContent = '⤵️';
@@ -173,7 +173,7 @@ class Inventory {
         actions.appendChild(dropBtn);
       }
       if (onDestroy) {
-        const destroyBtn = document.createElement('button');
+        const destroyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         destroyBtn.type = 'button';
         destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
         destroyBtn.textContent = '🗑️';

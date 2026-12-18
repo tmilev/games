@@ -22,7 +22,7 @@ export class SpriteCache {
     const c = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
     c.width = size;
     c.height = size;
-    const ctx = c.getContext('2d');
+    const ctx = /** @type {!CanvasRenderingContext2D} */ (c.getContext('2d'));
     ctx.imageSmoothingEnabled = false;
     drawFn(ctx, size);
     return c;

@@ -153,9 +153,7 @@ export class GameEngine {
       return this.state.floorStates.get(floorNumber);
     }
     const floorState = this.buildFloorState(floorNumber);
-    floorState.floor = floorNumber;
     floorState.isGameOver = this.state.isGameOver;
-    floorState.projectiles = [];
     this.state.floorStates.set(floorNumber, floorState);
     return floorState;
   }

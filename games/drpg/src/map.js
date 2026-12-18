@@ -5,6 +5,7 @@
 
 import { TileObject } from './tile_object.js';
 import { Room, TILE_SIZE } from './room.js';
+import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
@@ -44,6 +45,8 @@ export class DungeonMap {
     this.objects = [];
     /** @type {boolean} */
     this.isTown = false;
+    /** @type {?{x: number, y: number}} */
+    this.spawnPos = null;
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
     this.houses = [];
@@ -51,11 +54,11 @@ export class DungeonMap {
     this.houseRoofImage = null;
     if (typeof Image !== 'undefined') {
       this.grassTileImage = new Image();
-      const bundledGrass = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/grass_tile.png'] : null;
+      const bundledGrass = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/grass_tile.png'] : null;
       this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
 
       this.houseRoofImage = new Image();
-      const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
+      const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
     /** @type {{ x: number, y: number }} */
@@ -141,6 +144,8 @@ export class DungeonMap {
     this.torches = [];
     this.objects = [];
     this.isTown = false;
+    /** @type {?{x: number, y: number}} */
+    this.spawnPos = null;
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
     this.houses = [];
@@ -294,7 +299,7 @@ export class DungeonMap {
 
   /**
    * Clears runtime-only tile adjacency for a single entity.
-   * @param {!Object} entity
+   * @param {!Entity} entity
    */
   clearEntityTileAdjacencies(entity) {
     if (!entity.adjacentTiles) {
@@ -312,7 +317,7 @@ export class DungeonMap {
 
   /**
    * Clears runtime-only tile adjacency for an iterable collection of entities.
-   * @param {!Iterable<!Object>} entities
+   * @param {!Iterable<!Entity>} entities
    */
   clearEntityCollectionTileAdjacencies(entities) {
     for (const entity of entities) {
@@ -322,7 +327,7 @@ export class DungeonMap {
 
   /**
    * Populates bidirectional adjacency for a single entity's 3x3 surrounding tiles.
-   * @param {!Object} entity
+   * @param {!Entity} entity
    */
   updateOneEntityTileAdjacencies(entity) {
     if (!entity.adjacentTiles) {
@@ -351,7 +356,7 @@ export class DungeonMap {
 
   /**
    * Populates bidirectional tile adjacency for an iterable collection of entities without copying.
-   * @param {!Iterable<!Object>} entities
+   * @param {!Iterable<!Entity>} entities
    */
   updateEntityCollectionTileAdjacencies(entities) {
     for (const entity of entities) {

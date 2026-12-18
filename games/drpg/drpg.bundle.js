@@ -2131,7 +2131,7 @@ const modules = {
       const c = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
       c.width = size;
       c.height = size;
-      const ctx = c.getContext('2d');
+      const ctx = /** @type {!CanvasRenderingContext2D} */ (c.getContext('2d'));
       ctx.imageSmoothingEnabled = false;
       drawFn(ctx, size);
       return c;
@@ -2506,6 +2506,7 @@ const modules = {
   
   const { TileObject } = require('tile_object.js');
   const { Room, TILE_SIZE } = require('room.js');
+  const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
@@ -2545,6 +2546,8 @@ const modules = {
       this.objects = [];
       /** @type {boolean} */
       this.isTown = false;
+      /** @type {?{x: number, y: number}} */
+      this.spawnPos = null;
       /** @type {?function(!Object): void} */
       this.onDoorToggle = null;
       this.houses = [];
@@ -2552,11 +2555,11 @@ const modules = {
       this.houseRoofImage = null;
       if (typeof Image !== 'undefined') {
         this.grassTileImage = new Image();
-        const bundledGrass = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/grass_tile.png'] : null;
+        const bundledGrass = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/grass_tile.png'] : null;
         this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
   
         this.houseRoofImage = new Image();
-        const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
+        const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
       /** @type {{ x: number, y: number }} */
@@ -2642,6 +2645,8 @@ const modules = {
       this.torches = [];
       this.objects = [];
       this.isTown = false;
+      /** @type {?{x: number, y: number}} */
+      this.spawnPos = null;
       /** @type {?function(!Object): void} */
       this.onDoorToggle = null;
       this.houses = [];
@@ -2795,7 +2800,7 @@ const modules = {
   
     /**
      * Clears runtime-only tile adjacency for a single entity.
-     * @param {!Object} entity
+     * @param {!Entity} entity
      */
     clearEntityTileAdjacencies(entity) {
       if (!entity.adjacentTiles) {
@@ -2813,7 +2818,7 @@ const modules = {
   
     /**
      * Clears runtime-only tile adjacency for an iterable collection of entities.
-     * @param {!Iterable<!Object>} entities
+     * @param {!Iterable<!Entity>} entities
      */
     clearEntityCollectionTileAdjacencies(entities) {
       for (const entity of entities) {
@@ -2823,7 +2828,7 @@ const modules = {
   
     /**
      * Populates bidirectional adjacency for a single entity's 3x3 surrounding tiles.
-     * @param {!Object} entity
+     * @param {!Entity} entity
      */
     updateOneEntityTileAdjacencies(entity) {
       if (!entity.adjacentTiles) {
@@ -2852,7 +2857,7 @@ const modules = {
   
     /**
      * Populates bidirectional tile adjacency for an iterable collection of entities without copying.
-     * @param {!Iterable<!Object>} entities
+     * @param {!Iterable<!Entity>} entities
      */
     updateEntityCollectionTileAdjacencies(entities) {
       for (const entity of entities) {
@@ -3239,6 +3244,7 @@ const modules = {
   },
   'entities.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
+  const { Tile } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
   
   class Effect {
@@ -3273,7 +3279,7 @@ const modules = {
       this.attack = 0;
       this.defense = 0;
       this.critChance = 0;
-      /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
+      /** @type {!Array<!Tile>} Runtime-only list of adjacent map tiles (not serialized). */
       this.adjacentTiles = [];
       this.hitFlash = 0;
       this.hp = 0;
@@ -3585,7 +3591,7 @@ const modules = {
    * @return {!Enemy}
    */
   function createEnemy(x, y, kind, floor) {
-    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
     if (config.attackType === 'ranged') {
       return new RangedAttackEnemy(x, y, kind, floor);
     }
@@ -4060,7 +4066,7 @@ const modules = {
     }
   
     createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
-      const card = document.createElement('div');
+      const card = /** @type {!HTMLElement} */ (document.createElement('div'));
       card.className = 'inventory-item';
       const info = document.createElement('div');
       info.className = 'inventory-item-info';
@@ -4069,7 +4075,7 @@ const modules = {
       title.className = 'inventory-item-name';
       title.textContent = item.name;
       if (item.icon) {
-        const iconImg = document.createElement('img');
+        const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
         iconImg.className = 'inventory-item-icon';
         iconImg.alt = item.name;
         try {
@@ -4107,7 +4113,7 @@ const modules = {
         const actions = document.createElement('div');
         actions.className = 'inventory-item-actions';
         if (onDrop) {
-          const dropBtn = document.createElement('button');
+          const dropBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           dropBtn.type = 'button';
           dropBtn.className = 'inventory-action-btn';
           dropBtn.textContent = '⤵️';
@@ -4119,7 +4125,7 @@ const modules = {
           actions.appendChild(dropBtn);
         }
         if (onDestroy) {
-          const destroyBtn = document.createElement('button');
+          const destroyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           destroyBtn.type = 'button';
           destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
           destroyBtn.textContent = '🗑️';
@@ -5667,6 +5673,7 @@ const modules = {
   const { Projectile, Player, Enemy, Entity } = require('entities.js');
   const { FloorState } = require('floor_state.js');
   const { DRPGGame } = require('game.js');
+  const { TileObject } = require('tile_object.js');
   const { MAP_COLS, MAP_ROWS } = require('map.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
@@ -5709,7 +5716,7 @@ const modules = {
       this.gameContext = gameContext;
       /** @type {number} */
       this.stuckFrames = 0;
-      /** @type {?Object} */
+      /** @type {?{ c: number, r: number }} */
       this.lastMinimapTile = null;
     }
   
@@ -6530,7 +6537,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {!Array<!Object>} floatingTexts
+     * @param {!Array<{ x: number, y: number, text: string, color: string, life: number }>} floatingTexts
      */
     updateFloatingTexts(dt, floatingTexts) {
       if (!floatingTexts) {
@@ -6547,7 +6554,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {!Array<!Object>} novaEffects
+     * @param {!Array<{ x: number, y: number, radius: number, maxRadius: number, life: number }>} novaEffects
      */
     updateNovaEffects(dt, novaEffects) {
       if (!novaEffects) {
@@ -6605,7 +6612,7 @@ const modules = {
      * @param {!Player} player
      * @param {number} r
      * @param {number} c
-     * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?Object }}
+     * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?TileObject }}
      */
     holdsReachableDoor(player, r, c) {
       const tile = this.floorState.map.tiles[r] && this.floorState.map.tiles[r][c];
@@ -6922,9 +6929,7 @@ const modules = {
         return this.state.floorStates.get(floorNumber);
       }
       const floorState = this.buildFloorState(floorNumber);
-      floorState.floor = floorNumber;
       floorState.isGameOver = this.state.isGameOver;
-      floorState.projectiles = [];
       this.state.floorStates.set(floorNumber, floorState);
       return floorState;
     }
