@@ -2128,7 +2128,7 @@ const modules = {
     }
   
     createPixelSprite(size, drawFn) {
-      const c = document.createElement('canvas');
+      const c = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
       c.width = size;
       c.height = size;
       const ctx = c.getContext('2d');
@@ -2207,7 +2207,7 @@ const modules = {
         const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
         if (typeof Image !== 'undefined') {
           const img = new Image();
-          const bundled = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS[`assets/hero/${key}.png`] : null;
+          const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
           img.src = bundled || `assets/hero/${key}.png`;
           this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
           img.onload = () => {
@@ -3507,7 +3507,7 @@ const modules = {
   
   class Enemy extends Entity {
     constructor(x, y, kind, floor) {
-      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
       super(x, y, config.radius);
       this.kind = kind;
       this.attackType = config.attackType;
@@ -3568,7 +3568,7 @@ const modules = {
   class RangedAttackEnemy extends Enemy {
     constructor(x, y, kind, floor) {
       super(x, y, kind, floor);
-      const config = ENEMY_TYPES[kind] || ENEMY_TYPES.archer;
+      const config = ENEMY_TYPES[kind] || ENEMY_TYPES['archer'];
       this.attackType = 'ranged';
       this.attackRange = config.attackRange || 220;
       this.projectileSpeed = config.projectileSpeed || 280;
@@ -3665,15 +3665,28 @@ const modules = {
     return totals;
   }
   
+  class DamageOptions {
+    /**
+     * @param {boolean} canCrit
+     * @param {number} critMultiplier
+     */
+    constructor(canCrit, critMultiplier) {
+      /** @type {boolean} */
+      this.canCrit = canCrit;
+      /** @type {number} */
+      this.critMultiplier = critMultiplier;
+    }
+  }
+  
   /**
    * Computes final damage dealt by an attacker's hit against a defender.
    * @param {!Player|!Enemy} attacker
    * @param {number} attackPower - Base or skill damage before stat/crit scaling
    * @param {!Player|!Enemy} defender
-   * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
+   * @param {!DamageOptions} options
    * @return {{ damage: number, isCrit: boolean }}
    */
-  function computeDamage(attacker, attackPower, defender, options = /** @type {*} */ ({})) {
+  function computeDamage(attacker, attackPower, defender, options) {
     const attackStats = getEffectiveStats(attacker);
     const defenseStats = getEffectiveStats(defender);
   
@@ -3689,6 +3702,7 @@ const modules = {
     return { damage: mitigated, isCrit };
   }
   exports.getEffectiveStats = getEffectiveStats;
+  exports.DamageOptions = DamageOptions;
   exports.computeDamage = computeDamage;
   },
   'loot_item.js': (exports, require) => {
@@ -3771,7 +3785,7 @@ const modules = {
   /**
    * Rolls a basic drop (potion or gold) for an enemy.
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
-   * @param {!Object} table
+   * @param {!LootTable} table
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @return {!LootItem}
    */
@@ -3802,7 +3816,7 @@ const modules = {
       return null;
     }
   
-    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS.default;
+    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS['default'];
     const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
     const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
     const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -3827,7 +3841,7 @@ const modules = {
       throw new Error('pseudoRandomGenerator is required');
     }
     /** @type {!LootTable} */
-    const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES.default;
+    const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES['default'];
     const drops = [];
   
     if (pseudoRandomGenerator.chance(table.basicDropChance)) {
@@ -4145,9 +4159,9 @@ const modules = {
     /**
      * @param {{ onSave: (function(): void|undefined), onNewRun: (function(): void|undefined) }=} callbacks
      */
-    initialize(callbacks = /** @type {*} */ ({})) {
-      this.onSave = callbacks.onSave || null;
-      this.onNewRun = callbacks.onNewRun || null;
+    initialize(callbacks = {}) {
+      this.onSave = callbacks['onSave'] || null;
+      this.onNewRun = callbacks['onNewRun'] || null;
       if (this.isBound) {
         return;
       }
@@ -4536,7 +4550,14 @@ const modules = {
       new Armor(ARMOR[0]),
       new Ring(RINGS[0]),
       new Amulet(AMULETS[0]),
-      new Weapon(/** @type {*} */ ({ ...WEAPONS[1], id: 'rare_iron_sword', name: 'Fine Iron Sword', rarity: 'rare', stats: { ...WEAPONS[1].stats, attack: 10 } }))
+      new Weapon({
+        id: 'rare_iron_sword',
+        name: 'Fine Iron Sword',
+        icon: WEAPONS[1].icon,
+        rarity: 'rare',
+        minFloor: WEAPONS[1].minFloor,
+        stats: { ...WEAPONS[1].stats, attack: 10 }
+      })
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
@@ -4657,10 +4678,10 @@ const modules = {
     /**
      * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
      */
-    constructor(options = /** @type {*} */ ({})) {
+    constructor(options = {}) {
       this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
-      this.onMessage = options.onMessage || null;
-      this.onOpen = options.onOpen || null;
+      this.onMessage = options['onMessage'] || null;
+      this.onOpen = options['onOpen'] || null;
       this.localPlayerId = '';
       this.joinRetryTimer = null;
       this.socket = null;
@@ -4676,7 +4697,7 @@ const modules = {
   
     /**
      * Registers lifecycle callbacks for the game engine.
-     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined) }} handlers
+     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), playerId: (string|undefined) }} handlers
      */
     setHandlers(handlers) {
       this.onOpen = handlers.onOpen || null;
@@ -4691,17 +4712,17 @@ const modules = {
      */
     initialize() {
       this.cacheElements();
-      if (!this.elements.overlay) {
+      if (!this.elements['overlay']) {
         return;
       }
       this.bindEvents();
-      this.elements.hostCodeInput.value = this.generateSessionCode();
+      this.elements['hostCodeInput'].value = this.generateSessionCode();
   
       const params = new URLSearchParams(window.location.search);
       const joinCode = (params.get('join') || '').trim();
       if (joinCode) {
         this.openModal('join');
-        this.elements.joinCodeInput.value = joinCode;
+        this.elements['joinCodeInput'].value = joinCode;
         this.joinGame(joinCode);
       }
     }
@@ -4713,7 +4734,7 @@ const modules = {
      * @param {function(string): void} onSelectPlayer
      */
     renderPlayerList(players, currentId, onSelectPlayer) {
-      const parent = this.elements.joinActivePanel || this.elements.tabJoin;
+      const parent = this.elements['joinActivePanel'] || this.elements['tabJoin'];
       if (!parent) {
         return;
       }
@@ -4737,9 +4758,9 @@ const modules = {
       heading.style.color = '#94a3b8';
       container.appendChild(heading);
   
-      const hasCurrentPlayer = players.some((p) => !p.isHost && p.id === currentId);
+      const hasCurrentPlayer = players.some((p) => !p['isHost'] && p['id'] === currentId);
       if (!hasCurrentPlayer) {
-        const newBtn = document.createElement('button');
+        const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         newBtn.type = 'button';
         newBtn.className = 'mp-btn mp-btn-primary';
         newBtn.textContent = `Join as ${currentId}`;
@@ -4748,14 +4769,14 @@ const modules = {
       }
   
       for (const p of players) {
-        if (p.isHost) {
+        if (p['isHost']) {
           continue;
         }
-        const btn = document.createElement('button');
+        const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
         btn.className = 'mp-btn';
-        btn.textContent = `${p.id} — Floor ${p.floor}, Lv ${p.level} (${Math.round(p.hp)}/${p.maxHp} HP)`;
-        btn.onclick = () => onSelectPlayer(p.id);
+        btn.textContent = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
+        btn.onclick = () => onSelectPlayer(p['id']);
         container.appendChild(btn);
       }
     }
@@ -4765,7 +4786,7 @@ const modules = {
      * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
      */
     renderHostPlayersTable(players) {
-      const parent = this.elements.hostActivePanel;
+      const parent = this.elements['hostActivePanel'];
       if (!parent) {
         return;
       }
@@ -4812,23 +4833,23 @@ const modules = {
       const row = document.createElement('tr');
       let connectionStatus = "";
       let connectionColor = '#4ade80';
-      if (p.id === this.localPlayerId) {
+      if (p['id'] === this.localPlayerId) {
         connectionStatus = '(You)';
-      } else if (p.connected) {
+      } else if (p['connected']) {
         connectionStatus = 'Connected';
       } else {
         connectionStatus = 'Disconnected';
         connectionColor = '#f87171';
       }
-      const connText = (p.connectionId !== null && p.connectionId !== undefined)
-        ? String(p.connectionId)
+      const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
+        ? String(p['connectionId'])
         : '-';
       const cells = [
-        p.id,
+        p['id'],
         connText,
-        String(p.floor),
-        String(p.level),
-        `${Math.round(p.hp)}/${p.maxHp}`,
+        String(p['floor']),
+        String(p['level']),
+        `${Math.round(p['hp'])}/${p['maxHp']}`,
         connectionStatus,
       ];
       for (let i = 0; i < cells.length; i++) {
@@ -4848,8 +4869,8 @@ const modules = {
     }
   
     hideModal() {
-      if (this.elements.overlay) {
-        this.elements.overlay.classList.add('hidden');
+      if (this.elements['overlay']) {
+        this.elements['overlay'].classList.add('hidden');
       }
     }
   
@@ -4883,38 +4904,38 @@ const modules = {
      * Attaches UI event listeners.
      */
     bindEvents() {
-      if (this.elements.hostBtn) {
-        this.elements.hostBtn.addEventListener('click', () => {
+      if (this.elements['hostBtn']) {
+        this.elements['hostBtn'].addEventListener('click', () => {
           this.openModal('open');
         });
       }
-      if (this.elements.joinBtn) {
-        this.elements.joinBtn.addEventListener('click', () => {
+      if (this.elements['joinBtn']) {
+        this.elements['joinBtn'].addEventListener('click', () => {
           this.openModal('join');
         });
       }
-      this.elements.closeBtn.addEventListener('click', () => {
+      this.elements['closeBtn'].addEventListener('click', () => {
         this.closeModal();
       });
-      this.elements.overlay.addEventListener('click', (e) => {
-        if (e.target === this.elements.overlay) {
+      this.elements['overlay'].addEventListener('click', (e) => {
+        if (e.target === this.elements['overlay']) {
           this.closeModal();
         }
       });
-      this.elements.startHostBtn.addEventListener('click', () => {
+      this.elements['startHostBtn'].addEventListener('click', () => {
         if (this.role === 'host') {
           this.disconnect();
         } else {
-          this.openGame(this.elements.hostCodeInput.value);
+          this.openGame(this.elements['hostCodeInput'].value);
         }
       });
-      this.elements.joinBtn.addEventListener('click', () => {
-        this.joinGame(this.elements.joinCodeInput.value);
+      this.elements['joinBtn'].addEventListener('click', () => {
+        this.joinGame(this.elements['joinCodeInput'].value);
       });
-      this.elements.copyLinkBtn.addEventListener('click', () => {
+      this.elements['copyLinkBtn'].addEventListener('click', () => {
         this.copyInviteLink();
       });
-      this.elements.leaveBtn.addEventListener('click', () => {
+      this.elements['leaveBtn'].addEventListener('click', () => {
         this.disconnect();
       });
     }
@@ -4938,14 +4959,14 @@ const modules = {
      */
     openModal(tab) {
       this.switchTab(tab);
-      this.elements.overlay.classList.remove('hidden');
+      this.elements['overlay'].classList.remove('hidden');
     }
   
     /**
      * Closes the multiplayer modal.
      */
     closeModal() {
-      this.elements.overlay.classList.add('hidden');
+      this.elements['overlay'].classList.add('hidden');
     }
   
     /**
@@ -4954,11 +4975,11 @@ const modules = {
      */
     switchTab(tab) {
       const isOpen = tab === 'open';
-      if (this.elements.modalTitle) {
-        this.elements.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
+      if (this.elements['modalTitle']) {
+        this.elements['modalTitle'].textContent = isOpen ? 'Game Host' : 'Join Online Game';
       }
-      this.elements.tabOpen.classList.toggle('hidden', !isOpen);
-      this.elements.tabJoin.classList.toggle('hidden', isOpen);
+      this.elements['tabOpen'].classList.toggle('hidden', !isOpen);
+      this.elements['tabJoin'].classList.toggle('hidden', isOpen);
     }
   
     /**
@@ -5036,7 +5057,7 @@ const modules = {
         if (this.socket !== socket) {
           return;
         }
-        this.handleIncomingMessage(event.data);
+        this.handleIncomingMessage(/** @type {!MessageEvent} */ (event).data);
       });
   
       socket.addEventListener('close', (event) => {
@@ -5070,34 +5091,34 @@ const modules = {
       if (!msg || typeof msg !== 'object') {
         return;
       }
-      if (msg.type === 'pong' && typeof msg.ts === 'number') {
-        const rttMs = Math.max(0, Math.round(performance.now() - msg.ts));
-        if (this.elements.pingLatency) {
-          this.elements.pingLatency.textContent = `Ping: ${rttMs} ms`;
+      if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
+        const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
+        if (this.elements['pingLatency']) {
+          this.elements['pingLatency'].textContent = `Ping: ${rttMs} ms`;
         }
         return;
       }
-      if (msg.type === 'error' && msg.message) {
-        this.setStatus(msg.message, true);
+      if (msg['type'] === 'error' && msg['message']) {
+        this.setStatus(msg['message'], true);
         return;
       }
-      if (msg.type === 'welcome' && typeof msg.connectionId === 'number') {
-        this.connectionId = msg.connectionId;
+      if (msg['type'] === 'welcome' && typeof msg['connectionId'] === 'number') {
+        this.connectionId = msg['connectionId'];
       }
-      if (msg.type === 'guest_connected' && typeof msg.connectionId === 'number') {
-        this.connectedGuests.set(msg.connectionId, {
-          connectionId: msg.connectionId,
-          email: msg.email || ''
+      if (msg['type'] === 'guest_connected' && typeof msg['connectionId'] === 'number') {
+        this.connectedGuests.set(msg['connectionId'], {
+          connectionId: msg['connectionId'],
+          email: msg['email'] || ''
         });
       }
-      if (msg.type === 'guest_disconnected') {
-        if (typeof msg.connectionId === 'number') {
-          this.connectedGuests.delete(msg.connectionId);
+      if (msg['type'] === 'guest_disconnected') {
+        if (typeof msg['connectionId'] === 'number') {
+          this.connectedGuests.delete(msg['connectionId']);
         }
         this.guestCount = Math.max(0, this.guestCount - 1);
         this.updateUiState();
       }
-      if (msg.type === 'world_snapshot' || msg.type === 'player_list') {
+      if (msg['type'] === 'world_snapshot' || msg['type'] === 'player_list') {
         this.stopJoinRetry();
       }
       if (this.onMessage) {
@@ -5214,28 +5235,28 @@ const modules = {
       const isHost = this.role === 'host';
       const isGuest = this.role === 'guest';
   
-      this.elements.hostCodeInput.disabled = isHost;
-      this.elements.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
-      this.elements.startHostBtn.classList.toggle('primary', !isHost);
-      this.elements.hostActivePanel.classList.toggle('hidden', !isHost);
-      this.elements.joinSetupPanel.classList.toggle('hidden', isGuest);
-      this.elements.joinActivePanel.classList.toggle('hidden', !isGuest);
+      this.elements['hostCodeInput'].disabled = isHost;
+      this.elements['startHostBtn'].textContent = isHost ? 'Close Game' : 'Open Game';
+      this.elements['startHostBtn'].classList.toggle('primary', !isHost);
+      this.elements['hostActivePanel'].classList.toggle('hidden', !isHost);
+      this.elements['joinSetupPanel'].classList.toggle('hidden', isGuest);
+      this.elements['joinActivePanel'].classList.toggle('hidden', !isGuest);
   
       if (isHost) {
-        this.elements.hostCodeDisplay.textContent = this.sessionCode;
-        this.elements.guestCount.textContent = `Guests connected: ${this.guestCount}`;
+        this.elements['hostCodeDisplay'].textContent = this.sessionCode;
+        this.elements['guestCount'].textContent = `Guests connected: ${this.guestCount}`;
       }
       if (isGuest) {
-        this.elements.joinCodeDisplay.textContent = this.sessionCode;
+        this.elements['joinCodeDisplay'].textContent = this.sessionCode;
       }
-      if (this.elements.hostBtn) {
-        this.elements.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+      if (this.elements['hostBtn']) {
+        this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
       }
-      if (this.elements.pingLatency && !isHost) {
-        this.elements.pingLatency.textContent = 'Ping: --';
+      if (this.elements['pingLatency'] && !isHost) {
+        this.elements['pingLatency'].textContent = 'Ping: --';
       }
-      if (this.elements.joinBtn) {
-        this.elements.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+      if (this.elements['joinBtn']) {
+        this.elements['joinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
       }
     }
   
@@ -5245,11 +5266,11 @@ const modules = {
      * @param {boolean} isError
      */
     setStatus(text, isError) {
-      if (!this.elements.statusText) {
+      if (!this.elements['statusText']) {
         return;
       }
-      this.elements.statusText.textContent = text;
-      this.elements.statusText.classList.toggle('error', Boolean(isError));
+      this.elements['statusText'].textContent = text;
+      this.elements['statusText'].classList.toggle('error', Boolean(isError));
     }
   }
   
@@ -5416,9 +5437,9 @@ const modules = {
     const decoded = [];
     for (let i = 0; i < row.length; i++) {
       const entry = row[i];
-      const count = 1 + (entry.repeat || 0);
+      const count = 1 + (entry['repeat'] || 0);
       for (let k = 0; k < count; k++) {
-        decoded.push(new Tile(entry.type, Boolean(entry.explored)));
+        decoded.push(new Tile(entry['type'], Boolean(entry['explored'])));
       }
     }
     return decoded;
@@ -5572,20 +5593,20 @@ const modules = {
      * @param {string} localPlayerId
      */
     loadSaveState(state, localPlayerId) {
-      this.randomGenerator = PseudoRandomGenerator.deserialize(state.lootSeed);
+      this.randomGenerator = PseudoRandomGenerator.deserialize(state['lootSeed']);
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
       this.projectiles = [];
-      this.localPlayerId = state.localPlayerId || localPlayerId;
+      this.localPlayerId = state['localPlayerId'] || localPlayerId;
   
-      for (const pd of (state.players || [])) {
-        const p = new Player(pd.x, pd.y, pd.id);
+      for (const pd of (state['players'] || [])) {
+        const p = new Player(pd['x'], pd['y'], pd['id']);
         Object.assign(p, pd);
         this.players.set(p.id, p);
       }
   
-      for (const [floorKey, fd] of Object.entries(state.floors || {})) {
+      for (const [floorKey, fd] of Object.entries(state['floors'] || {})) {
         const floor = Number(floorKey);
         this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles));
       }
@@ -5649,7 +5670,7 @@ const modules = {
   const { MAP_COLS, MAP_ROWS } = require('map.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
-  const { computeDamage } = require('combat.js');
+  const { computeDamage, DamageOptions } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -6034,7 +6055,7 @@ const modules = {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);
         }
       } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
-        const hit = computeDamage(enemy, enemy.damage, p, { canCrit: false });
+        const hit = computeDamage(enemy, enemy.damage, p, new DamageOptions(false, 1.75));
         p.hp -= hit.damage;
         p.hitFlash = 0.16;
         enemy.attackCooldown = 1.0;
@@ -6222,7 +6243,7 @@ const modules = {
       ) {
         return;
       }
-      const hit = computeDamage(player, dmg, enemy);
+      const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
       this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
     }
   
@@ -6715,7 +6736,7 @@ const modules = {
         const enemy = this.floorState.enemies[i];
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy);
+          const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
           this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
         }
       }
@@ -6923,7 +6944,7 @@ const modules = {
     /**
      * Places a player outside the staircase trigger radius (5px past it) on an open adjacent tile.
      * @param {!Player} player
-     * @param {!Object} targetMap
+     * @param {!DungeonMap} targetMap
      * @param {{x: number, y: number}} stairsPos
      * @param {number} preferYDir
      */

@@ -19,7 +19,7 @@ export class SpriteCache {
   }
 
   createPixelSprite(size, drawFn) {
-    const c = document.createElement('canvas');
+    const c = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
@@ -98,7 +98,7 @@ export class SpriteCache {
       const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
       if (typeof Image !== 'undefined') {
         const img = new Image();
-        const bundled = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS[`assets/hero/${key}.png`] : null;
+        const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
         img.src = bundled || `assets/hero/${key}.png`;
         this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
         img.onload = () => {

@@ -7,10 +7,10 @@ export class MultiplayerClient {
   /**
    * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
    */
-  constructor(options = /** @type {*} */ ({})) {
+  constructor(options = {}) {
     this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
-    this.onMessage = options.onMessage || null;
-    this.onOpen = options.onOpen || null;
+    this.onMessage = options['onMessage'] || null;
+    this.onOpen = options['onOpen'] || null;
     this.localPlayerId = '';
     this.joinRetryTimer = null;
     this.socket = null;
@@ -26,7 +26,7 @@ export class MultiplayerClient {
 
   /**
    * Registers lifecycle callbacks for the game engine.
-   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined) }} handlers
+   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), playerId: (string|undefined) }} handlers
    */
   setHandlers(handlers) {
     this.onOpen = handlers.onOpen || null;
@@ -41,17 +41,17 @@ export class MultiplayerClient {
    */
   initialize() {
     this.cacheElements();
-    if (!this.elements.overlay) {
+    if (!this.elements['overlay']) {
       return;
     }
     this.bindEvents();
-    this.elements.hostCodeInput.value = this.generateSessionCode();
+    this.elements['hostCodeInput'].value = this.generateSessionCode();
 
     const params = new URLSearchParams(window.location.search);
     const joinCode = (params.get('join') || '').trim();
     if (joinCode) {
       this.openModal('join');
-      this.elements.joinCodeInput.value = joinCode;
+      this.elements['joinCodeInput'].value = joinCode;
       this.joinGame(joinCode);
     }
   }
@@ -63,7 +63,7 @@ export class MultiplayerClient {
    * @param {function(string): void} onSelectPlayer
    */
   renderPlayerList(players, currentId, onSelectPlayer) {
-    const parent = this.elements.joinActivePanel || this.elements.tabJoin;
+    const parent = this.elements['joinActivePanel'] || this.elements['tabJoin'];
     if (!parent) {
       return;
     }
@@ -87,9 +87,9 @@ export class MultiplayerClient {
     heading.style.color = '#94a3b8';
     container.appendChild(heading);
 
-    const hasCurrentPlayer = players.some((p) => !p.isHost && p.id === currentId);
+    const hasCurrentPlayer = players.some((p) => !p['isHost'] && p['id'] === currentId);
     if (!hasCurrentPlayer) {
-      const newBtn = document.createElement('button');
+      const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       newBtn.type = 'button';
       newBtn.className = 'mp-btn mp-btn-primary';
       newBtn.textContent = `Join as ${currentId}`;
@@ -98,14 +98,14 @@ export class MultiplayerClient {
     }
 
     for (const p of players) {
-      if (p.isHost) {
+      if (p['isHost']) {
         continue;
       }
-      const btn = document.createElement('button');
+      const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       btn.type = 'button';
       btn.className = 'mp-btn';
-      btn.textContent = `${p.id} — Floor ${p.floor}, Lv ${p.level} (${Math.round(p.hp)}/${p.maxHp} HP)`;
-      btn.onclick = () => onSelectPlayer(p.id);
+      btn.textContent = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
+      btn.onclick = () => onSelectPlayer(p['id']);
       container.appendChild(btn);
     }
   }
@@ -115,7 +115,7 @@ export class MultiplayerClient {
    * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
    */
   renderHostPlayersTable(players) {
-    const parent = this.elements.hostActivePanel;
+    const parent = this.elements['hostActivePanel'];
     if (!parent) {
       return;
     }
@@ -162,23 +162,23 @@ export class MultiplayerClient {
     const row = document.createElement('tr');
     let connectionStatus = "";
     let connectionColor = '#4ade80';
-    if (p.id === this.localPlayerId) {
+    if (p['id'] === this.localPlayerId) {
       connectionStatus = '(You)';
-    } else if (p.connected) {
+    } else if (p['connected']) {
       connectionStatus = 'Connected';
     } else {
       connectionStatus = 'Disconnected';
       connectionColor = '#f87171';
     }
-    const connText = (p.connectionId !== null && p.connectionId !== undefined)
-      ? String(p.connectionId)
+    const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
+      ? String(p['connectionId'])
       : '-';
     const cells = [
-      p.id,
+      p['id'],
       connText,
-      String(p.floor),
-      String(p.level),
-      `${Math.round(p.hp)}/${p.maxHp}`,
+      String(p['floor']),
+      String(p['level']),
+      `${Math.round(p['hp'])}/${p['maxHp']}`,
       connectionStatus,
     ];
     for (let i = 0; i < cells.length; i++) {
@@ -198,8 +198,8 @@ export class MultiplayerClient {
   }
 
   hideModal() {
-    if (this.elements.overlay) {
-      this.elements.overlay.classList.add('hidden');
+    if (this.elements['overlay']) {
+      this.elements['overlay'].classList.add('hidden');
     }
   }
 
@@ -233,38 +233,38 @@ export class MultiplayerClient {
    * Attaches UI event listeners.
    */
   bindEvents() {
-    if (this.elements.hostBtn) {
-      this.elements.hostBtn.addEventListener('click', () => {
+    if (this.elements['hostBtn']) {
+      this.elements['hostBtn'].addEventListener('click', () => {
         this.openModal('open');
       });
     }
-    if (this.elements.joinBtn) {
-      this.elements.joinBtn.addEventListener('click', () => {
+    if (this.elements['joinBtn']) {
+      this.elements['joinBtn'].addEventListener('click', () => {
         this.openModal('join');
       });
     }
-    this.elements.closeBtn.addEventListener('click', () => {
+    this.elements['closeBtn'].addEventListener('click', () => {
       this.closeModal();
     });
-    this.elements.overlay.addEventListener('click', (e) => {
-      if (e.target === this.elements.overlay) {
+    this.elements['overlay'].addEventListener('click', (e) => {
+      if (e.target === this.elements['overlay']) {
         this.closeModal();
       }
     });
-    this.elements.startHostBtn.addEventListener('click', () => {
+    this.elements['startHostBtn'].addEventListener('click', () => {
       if (this.role === 'host') {
         this.disconnect();
       } else {
-        this.openGame(this.elements.hostCodeInput.value);
+        this.openGame(this.elements['hostCodeInput'].value);
       }
     });
-    this.elements.joinBtn.addEventListener('click', () => {
-      this.joinGame(this.elements.joinCodeInput.value);
+    this.elements['joinBtn'].addEventListener('click', () => {
+      this.joinGame(this.elements['joinCodeInput'].value);
     });
-    this.elements.copyLinkBtn.addEventListener('click', () => {
+    this.elements['copyLinkBtn'].addEventListener('click', () => {
       this.copyInviteLink();
     });
-    this.elements.leaveBtn.addEventListener('click', () => {
+    this.elements['leaveBtn'].addEventListener('click', () => {
       this.disconnect();
     });
   }
@@ -288,14 +288,14 @@ export class MultiplayerClient {
    */
   openModal(tab) {
     this.switchTab(tab);
-    this.elements.overlay.classList.remove('hidden');
+    this.elements['overlay'].classList.remove('hidden');
   }
 
   /**
    * Closes the multiplayer modal.
    */
   closeModal() {
-    this.elements.overlay.classList.add('hidden');
+    this.elements['overlay'].classList.add('hidden');
   }
 
   /**
@@ -304,11 +304,11 @@ export class MultiplayerClient {
    */
   switchTab(tab) {
     const isOpen = tab === 'open';
-    if (this.elements.modalTitle) {
-      this.elements.modalTitle.textContent = isOpen ? 'Game Host' : 'Join Online Game';
+    if (this.elements['modalTitle']) {
+      this.elements['modalTitle'].textContent = isOpen ? 'Game Host' : 'Join Online Game';
     }
-    this.elements.tabOpen.classList.toggle('hidden', !isOpen);
-    this.elements.tabJoin.classList.toggle('hidden', isOpen);
+    this.elements['tabOpen'].classList.toggle('hidden', !isOpen);
+    this.elements['tabJoin'].classList.toggle('hidden', isOpen);
   }
 
   /**
@@ -386,7 +386,7 @@ export class MultiplayerClient {
       if (this.socket !== socket) {
         return;
       }
-      this.handleIncomingMessage(event.data);
+      this.handleIncomingMessage(/** @type {!MessageEvent} */ (event).data);
     });
 
     socket.addEventListener('close', (event) => {
@@ -420,34 +420,34 @@ export class MultiplayerClient {
     if (!msg || typeof msg !== 'object') {
       return;
     }
-    if (msg.type === 'pong' && typeof msg.ts === 'number') {
-      const rttMs = Math.max(0, Math.round(performance.now() - msg.ts));
-      if (this.elements.pingLatency) {
-        this.elements.pingLatency.textContent = `Ping: ${rttMs} ms`;
+    if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
+      const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
+      if (this.elements['pingLatency']) {
+        this.elements['pingLatency'].textContent = `Ping: ${rttMs} ms`;
       }
       return;
     }
-    if (msg.type === 'error' && msg.message) {
-      this.setStatus(msg.message, true);
+    if (msg['type'] === 'error' && msg['message']) {
+      this.setStatus(msg['message'], true);
       return;
     }
-    if (msg.type === 'welcome' && typeof msg.connectionId === 'number') {
-      this.connectionId = msg.connectionId;
+    if (msg['type'] === 'welcome' && typeof msg['connectionId'] === 'number') {
+      this.connectionId = msg['connectionId'];
     }
-    if (msg.type === 'guest_connected' && typeof msg.connectionId === 'number') {
-      this.connectedGuests.set(msg.connectionId, {
-        connectionId: msg.connectionId,
-        email: msg.email || ''
+    if (msg['type'] === 'guest_connected' && typeof msg['connectionId'] === 'number') {
+      this.connectedGuests.set(msg['connectionId'], {
+        connectionId: msg['connectionId'],
+        email: msg['email'] || ''
       });
     }
-    if (msg.type === 'guest_disconnected') {
-      if (typeof msg.connectionId === 'number') {
-        this.connectedGuests.delete(msg.connectionId);
+    if (msg['type'] === 'guest_disconnected') {
+      if (typeof msg['connectionId'] === 'number') {
+        this.connectedGuests.delete(msg['connectionId']);
       }
       this.guestCount = Math.max(0, this.guestCount - 1);
       this.updateUiState();
     }
-    if (msg.type === 'world_snapshot' || msg.type === 'player_list') {
+    if (msg['type'] === 'world_snapshot' || msg['type'] === 'player_list') {
       this.stopJoinRetry();
     }
     if (this.onMessage) {
@@ -564,28 +564,28 @@ export class MultiplayerClient {
     const isHost = this.role === 'host';
     const isGuest = this.role === 'guest';
 
-    this.elements.hostCodeInput.disabled = isHost;
-    this.elements.startHostBtn.textContent = isHost ? 'Close Game' : 'Open Game';
-    this.elements.startHostBtn.classList.toggle('primary', !isHost);
-    this.elements.hostActivePanel.classList.toggle('hidden', !isHost);
-    this.elements.joinSetupPanel.classList.toggle('hidden', isGuest);
-    this.elements.joinActivePanel.classList.toggle('hidden', !isGuest);
+    this.elements['hostCodeInput'].disabled = isHost;
+    this.elements['startHostBtn'].textContent = isHost ? 'Close Game' : 'Open Game';
+    this.elements['startHostBtn'].classList.toggle('primary', !isHost);
+    this.elements['hostActivePanel'].classList.toggle('hidden', !isHost);
+    this.elements['joinSetupPanel'].classList.toggle('hidden', isGuest);
+    this.elements['joinActivePanel'].classList.toggle('hidden', !isGuest);
 
     if (isHost) {
-      this.elements.hostCodeDisplay.textContent = this.sessionCode;
-      this.elements.guestCount.textContent = `Guests connected: ${this.guestCount}`;
+      this.elements['hostCodeDisplay'].textContent = this.sessionCode;
+      this.elements['guestCount'].textContent = `Guests connected: ${this.guestCount}`;
     }
     if (isGuest) {
-      this.elements.joinCodeDisplay.textContent = this.sessionCode;
+      this.elements['joinCodeDisplay'].textContent = this.sessionCode;
     }
-    if (this.elements.hostBtn) {
-      this.elements.hostBtn.textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+    if (this.elements['hostBtn']) {
+      this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
     }
-    if (this.elements.pingLatency && !isHost) {
-      this.elements.pingLatency.textContent = 'Ping: --';
+    if (this.elements['pingLatency'] && !isHost) {
+      this.elements['pingLatency'].textContent = 'Ping: --';
     }
-    if (this.elements.joinBtn) {
-      this.elements.joinBtn.textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+    if (this.elements['joinBtn']) {
+      this.elements['joinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
     }
   }
 
@@ -595,11 +595,11 @@ export class MultiplayerClient {
    * @param {boolean} isError
    */
   setStatus(text, isError) {
-    if (!this.elements.statusText) {
+    if (!this.elements['statusText']) {
       return;
     }
-    this.elements.statusText.textContent = text;
-    this.elements.statusText.classList.toggle('error', Boolean(isError));
+    this.elements['statusText'].textContent = text;
+    this.elements['statusText'].classList.toggle('error', Boolean(isError));
   }
 }
 

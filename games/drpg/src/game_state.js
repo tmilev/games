@@ -45,9 +45,9 @@ function decodeTileRow(row) {
   const decoded = [];
   for (let i = 0; i < row.length; i++) {
     const entry = row[i];
-    const count = 1 + (entry.repeat || 0);
+    const count = 1 + (entry['repeat'] || 0);
     for (let k = 0; k < count; k++) {
-      decoded.push(new Tile(entry.type, Boolean(entry.explored)));
+      decoded.push(new Tile(entry['type'], Boolean(entry['explored'])));
     }
   }
   return decoded;
@@ -201,20 +201,20 @@ export class GameState {
    * @param {string} localPlayerId
    */
   loadSaveState(state, localPlayerId) {
-    this.randomGenerator = PseudoRandomGenerator.deserialize(state.lootSeed);
+    this.randomGenerator = PseudoRandomGenerator.deserialize(state['lootSeed']);
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
     this.projectiles = [];
-    this.localPlayerId = state.localPlayerId || localPlayerId;
+    this.localPlayerId = state['localPlayerId'] || localPlayerId;
 
-    for (const pd of (state.players || [])) {
-      const p = new Player(pd.x, pd.y, pd.id);
+    for (const pd of (state['players'] || [])) {
+      const p = new Player(pd['x'], pd['y'], pd['id']);
       Object.assign(p, pd);
       this.players.set(p.id, p);
     }
 
-    for (const [floorKey, fd] of Object.entries(state.floors || {})) {
+    for (const [floorKey, fd] of Object.entries(state['floors'] || {})) {
       const floor = Number(floorKey);
       this.floorStates.set(floor, FloorState.deserialize(floor, fd, decodeTiles));
     }

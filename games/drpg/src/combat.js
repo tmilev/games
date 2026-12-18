@@ -36,15 +36,28 @@ export function getEffectiveStats(entity) {
   return totals;
 }
 
+export class DamageOptions {
+  /**
+   * @param {boolean} canCrit
+   * @param {number} critMultiplier
+   */
+  constructor(canCrit, critMultiplier) {
+    /** @type {boolean} */
+    this.canCrit = canCrit;
+    /** @type {number} */
+    this.critMultiplier = critMultiplier;
+  }
+}
+
 /**
  * Computes final damage dealt by an attacker's hit against a defender.
  * @param {!Player|!Enemy} attacker
  * @param {number} attackPower - Base or skill damage before stat/crit scaling
  * @param {!Player|!Enemy} defender
- * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
+ * @param {!DamageOptions} options
  * @return {{ damage: number, isCrit: boolean }}
  */
-export function computeDamage(attacker, attackPower, defender, options = /** @type {*} */ ({})) {
+export function computeDamage(attacker, attackPower, defender, options) {
   const attackStats = getEffectiveStats(attacker);
   const defenseStats = getEffectiveStats(defender);
 

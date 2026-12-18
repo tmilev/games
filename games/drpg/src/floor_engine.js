@@ -9,7 +9,7 @@ import { DRPGGame } from './game.js';
 import { MAP_COLS, MAP_ROWS } from './map.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
-import { computeDamage } from './combat.js';
+import { computeDamage, DamageOptions } from './combat.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -394,7 +394,7 @@ export class FloorEngine {
         enemy.facingAngle = Math.atan2(moveDy, moveDx);
       }
     } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
-      const hit = computeDamage(enemy, enemy.damage, p, { canCrit: false });
+      const hit = computeDamage(enemy, enemy.damage, p, new DamageOptions(false, 1.75));
       p.hp -= hit.damage;
       p.hitFlash = 0.16;
       enemy.attackCooldown = 1.0;
@@ -582,7 +582,7 @@ export class FloorEngine {
     ) {
       return;
     }
-    const hit = computeDamage(player, dmg, enemy);
+    const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
     this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
   }
 
@@ -1075,7 +1075,7 @@ export class FloorEngine {
       const enemy = this.floorState.enemies[i];
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
-        const hit = computeDamage(player, dmg, enemy);
+        const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
         this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
       }
     }

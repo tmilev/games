@@ -175,7 +175,7 @@ export class GameEngine {
   /**
    * Places a player outside the staircase trigger radius (5px past it) on an open adjacent tile.
    * @param {!Player} player
-   * @param {!Object} targetMap
+   * @param {!DungeonMap} targetMap
    * @param {{x: number, y: number}} stairsPos
    * @param {number} preferYDir
    */

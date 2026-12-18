@@ -77,7 +77,7 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
 /**
  * Rolls a basic drop (potion or gold) for an enemy.
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
- * @param {!Object} table
+ * @param {!LootTable} table
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @return {!LootItem}
  */
@@ -108,7 +108,7 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     return null;
   }
 
-  const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS.default;
+  const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS['default'];
   const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
   const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
   const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -133,7 +133,7 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
     throw new Error('pseudoRandomGenerator is required');
   }
   /** @type {!LootTable} */
-  const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES.default;
+  const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES['default'];
   const drops = [];
 
   if (pseudoRandomGenerator.chance(table.basicDropChance)) {

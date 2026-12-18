@@ -267,7 +267,7 @@ export class Player extends Entity {
 
 export class Enemy extends Entity {
   constructor(x, y, kind, floor) {
-    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
     super(x, y, config.radius);
     this.kind = kind;
     this.attackType = config.attackType;
@@ -328,7 +328,7 @@ export class MeleeEnemy extends Enemy {
 export class RangedAttackEnemy extends Enemy {
   constructor(x, y, kind, floor) {
     super(x, y, kind, floor);
-    const config = ENEMY_TYPES[kind] || ENEMY_TYPES.archer;
+    const config = ENEMY_TYPES[kind] || ENEMY_TYPES['archer'];
     this.attackType = 'ranged';
     this.attackRange = config.attackRange || 220;
     this.projectileSpeed = config.projectileSpeed || 280;
