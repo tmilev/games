@@ -133,7 +133,7 @@ class DRPGGame {
     this.lastSyncSentAt = 0;
 
     /** @type {!Array<!Object>} */
-    this.renderer.floatingTexts = [];
+    this.renderer.floatingTexts.clear();
     /** @type {Record<string, !HTMLImageElement>} */
     this.iconImages = {};
     /** @type {number} */
@@ -236,14 +236,10 @@ class DRPGGame {
     this.runUiInitialized = true;
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
-    this.renderer.camera.x = 0;
-    this.renderer.camera.y = 0;
     this.state.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-    this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+    this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
-    this.renderer.lastTime = 0;
-    this.renderer.floatingTexts = [];
 
     inventory.onToggle = () => {
       heroStatsPanel.syncWithInventory(this.state.getPlayer());
@@ -754,7 +750,7 @@ class DRPGGame {
       localStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
         const msg = 'Game Saved!';
-        this.renderer.floatingTexts.push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
       }
     } catch (e) {
       // Ignore storage quota errors
@@ -857,7 +853,7 @@ class DRPGGame {
 
     this.state.loadSaveState(state, this.state.localPlayerId, (ld) => this.jsonToLootItem(ld));
     this.loadMapObjects(state.map.objects);
-    this.renderer.floatingTexts = [];
+    this.renderer.floatingTexts.clear();
     this.bakeTorchLights();
     this.toggleInventory(Boolean(state.inventoryOpen));
     this.initMinimap();
@@ -942,12 +938,12 @@ class DRPGGame {
       return false;
     }
     this.initMinimap();
-    this.renderer.floatingTexts = [];
+    this.renderer.floatingTexts.clear();
     return true;
   }
 
   clearEffects() {
-    this.renderer.floatingTexts = [];
+    this.renderer.floatingTexts.clear();
   }
 
 
@@ -1159,7 +1155,7 @@ class DRPGGame {
       : quote.text;
     const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
     const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
-    this.renderer.floatingTexts.push(new FloatingText(
+    this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(
       this.state.getPlayer().x + offsetX,
       this.state.getPlayer().y + offsetY,
       msg,

@@ -18,7 +18,6 @@ export class FloorState {
     this.enemies = enemies;
     this.corpses = corpses;
     this.loot = loot;
-    this.floatingTexts = [];
     this.novaEffects = [];
   }
 }

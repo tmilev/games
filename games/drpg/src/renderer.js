@@ -46,8 +46,8 @@ export class Renderer {
     this.minimapContext = null;
     /** @type {!Array} */
     this.novaEffects = [];
-    /** @type {!Array} */
-    this.floatingTexts = [];
+    /** @type {!Map<number, !Array<!Object>>} */
+    this.floatingTexts = new Map();
     /** @type {number} */
     this.lastTime = 0;
     this.hoverScreenX = -9999;
@@ -65,6 +65,30 @@ export class Renderer {
   }
 
   /** @param {!HTMLCanvasElement} canvas */
+  /**
+   * @param {boolean} showEnemyPaths
+   */
+  initializeRun(showEnemyPaths) {
+    this.camera.x = 0;
+    this.camera.y = 0;
+    this.showEnemyPaths = showEnemyPaths;
+    this.lastTime = 0;
+    this.floatingTexts.clear();
+  }
+
+  /**
+   * @param {number} floor
+   * @return {!Array<!Object>}
+   */
+  getFloatingTexts(floor) {
+    let list = this.floatingTexts.get(floor);
+    if (!list) {
+      list = [];
+      this.floatingTexts.set(floor, list);
+    }
+    return list;
+  }
+
   initializeCanvas(canvas) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
@@ -99,7 +123,7 @@ export class Renderer {
     if (!player) {
       return;
     }
-    this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
+    this.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 24, text, color, life });
   }
 
   addNovaEffect(x, y, radius, maxRadius, life) {
@@ -423,8 +447,9 @@ export class Renderer {
 
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    for (let i = 0; i < this.floatingTexts.length; i++) {
-      const ft = this.floatingTexts[i];
+    const floatingTexts = this.getFloatingTexts(this.getFloor());
+    for (let i = 0; i < floatingTexts.length; i++) {
+      const ft = floatingTexts[i];
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
     }

@@ -112,7 +112,9 @@ export class FloorEngine {
     }
     this.updateEnemies(dt, playersInFloor);
     this.updateProjectiles(dt, playersInFloor);
-    this.updateFloatingTexts(dt, this.gameContext.floatingTexts);
+    if (playersInFloor.length > 0) {
+      this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+    }
     this.updateNovaEffects(dt, this.gameContext.novaEffects);
     this.updateStaircaseTransitions(playersInFloor);
   }

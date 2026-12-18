@@ -779,7 +779,7 @@ const modules = {
    */
   
   /**
-   * @typedef {Object} LootTable
+   * @typedef {!Object} LootTable
    * @property {number} basicDropChance
    * @property {number} potionChance
    * @property {number} goldMin
@@ -789,19 +789,19 @@ const modules = {
    * @property {number} itemDropChance
    */
   
-  /** @type {Object<string, string>} */
+  /** @type {!Object<string, string>} */
   const SPELLBOOK_NAMES = {
     fireball: 'Tome of Fireball',
     frostnova: 'Tome of Frost Nova'
   };
   
-  /** @type {Object<string, Object<string, number>>} */
+  /** @type {!Object<string, !Object<string, number>>} */
   const RARITY_TIER_WEIGHTS = {
     default: { common: 70, uncommon: 22, rare: 7, legendary: 1 },
     boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
   };
   
-  /** @type {Object<string, LootTable>} */
+  /** @type {!Object<string, LootTable>} */
   const LOOT_TABLES = {
     default: {
       basicDropChance: 0.65,
@@ -832,7 +832,7 @@ const modules = {
    */
   
   /**
-   * @typedef {Object} HeroQuote
+   * @typedef {!Object} HeroQuote
    * @property {string} [text] - Single quote text.
    * @property {string[]} [texts] - Pool of random quote texts.
    * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
@@ -842,7 +842,7 @@ const modules = {
    * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
    */
   
-  /** @type {Object<string, HeroQuote>} */
+  /** @type {!Object<string, HeroQuote>} */
   const HERO_QUOTES = {
     SAVE_SPAM: {
       text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
@@ -908,7 +908,7 @@ const modules = {
    */
   
   /**
-   * @typedef {Object} EnemySprites
+   * @typedef {!Object} EnemySprites
    * @property {string} idle
    * @property {string} [walk1]
    * @property {string} [walk2]
@@ -917,7 +917,7 @@ const modules = {
    */
   
   /**
-   * @typedef {Object} EnemyConfig
+   * @typedef {!Object} EnemyConfig
    * @property {string} kind
    * @property {'melee' | 'ranged'} attackType
    * @property {number} radius
@@ -934,7 +934,7 @@ const modules = {
    * @property {EnemySprites} [sprites]
    */
   
-  /** @type {Object<string, EnemyConfig>} */
+  /** @type {!Object<string, EnemyConfig>} */
   const ENEMY_TYPES = {
     boss: {
       kind: 'boss',
@@ -1981,9 +1981,6 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
-    floorBevelLight: 'rgba(255,255,255,0.04)',
-    floorBevelDark: 'rgba(0,0,0,0.18)',
-    floorShadow: 'rgba(0,0,0,0.32)',
     wallTop: '#0d111a',
     wallTopBorder: '#161e2e',
     wallSideNS: '#1a2434',
@@ -2053,7 +2050,7 @@ const modules = {
     /**
      * Picks a random element from a non-empty array.
      * @template T
-     * @param {Array<T>} array
+     * @param {!Array<T>} array
      * @return {T|undefined}
      */
     pick(array) {
@@ -2077,7 +2074,7 @@ const modules = {
     /**
      * Restores a PseudoRandomGenerator from serialized data.
      * @param {?{ state: (number|undefined), increment: (number|undefined) }=} data
-     * @returns {PseudoRandomGenerator}
+     * @returns {!PseudoRandomGenerator}
      */
     static deserialize(data) {
       if (!data) {
@@ -2602,7 +2599,7 @@ const modules = {
   
     generate(isTown = false) {
       this.isTown = isTown;
-      /** @type {Array<Array<!Tile>>} */
+      /** @type {!Array<!Array<!Tile>>} */
       this.tiles = [];
       for (let r = 0; r < this.rows; r++) {
         const row = [];
@@ -2856,7 +2853,7 @@ const modules = {
      * @param {number} goalX
      * @param {number} goalY
      * @param {number} [maxRadiusTiles=8]
-     * @returns {Array<{x: number, y: number}>}
+     * @returns {!Array<{x: number, y: number}>}
      */
     findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
       const sr = Math.floor(startY / TILE_SIZE);
@@ -3221,7 +3218,7 @@ const modules = {
       this.attack = 0;
       this.defense = 0;
       this.critChance = 0;
-      /** @type {Array<Object>} Runtime-only list of adjacent map tiles (not serialized). */
+      /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
       this.adjacentTiles = [];
       this.hitFlash = 0;
       this.effects = [];
@@ -3603,7 +3600,7 @@ const modules = {
   
   /**
    * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
-   * @param {Object<string, number>} tierWeights
+   * @param {!Object<string, number>} tierWeights
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @return {string}
    */
@@ -3629,7 +3626,7 @@ const modules = {
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
    * @param {LootTable} table
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
-   * @return {LootItem}
+   * @return {!LootItem}
    */
   function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
     if (pseudoRandomGenerator.chance(table.potionChance)) {
@@ -3644,7 +3641,7 @@ const modules = {
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @param {number} floor
-   * @return {LootItem | null}
+   * @return {!LootItem | null}
    */
   function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     const allEquipment = [
@@ -3676,7 +3673,7 @@ const modules = {
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @param {number} [floor]
-   * @return {Array<LootItem>}
+   * @return {!Array<!LootItem>}
    */
   function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
     if (!pseudoRandomGenerator) {
@@ -3711,8 +3708,8 @@ const modules = {
   
   /**
    * Applies a collected LootItem to the player and returns floating text info.
-   * @param {Player} player
-   * @param {LootItem} item
+   * @param {!Player} player
+   * @param {!LootItem} item
    * @return {{ text: string, color: string }}
    */
   function collectLootItem(player, item) {
@@ -3754,18 +3751,18 @@ const modules = {
   
   class InventoryData {
     /**
-     * @param {Array<Object>=} items
-     * @param {Array<string>=} knownSpells
+     * @param {!Array<!Object>=} items
+     * @param {!Array<string>=} knownSpells
      */
     constructor(items = [], knownSpells = []) {
-      /** @type {Array<Object>} */
+      /** @type {!Array<!Object>} */
       this.items = items;
-      /** @type {Array<string>} */
+      /** @type {!Array<string>} */
       this.knownSpells = knownSpells;
     }
   
     /**
-     * @param {Object} item
+     * @param {!Object} item
      */
     add(item) {
       this.items.push(item);
@@ -3773,7 +3770,7 @@ const modules = {
   
     /**
      * @param {number} index
-     * @return {Object|null}
+     * @return {!Object|null}
      */
     removeAt(index) {
       if (index < 0 || index >= this.items.length) {
@@ -3799,7 +3796,7 @@ const modules = {
   class Inventory {
   
     constructor() {
-      /** @type {InventoryData} */
+      /** @type {!InventoryData} */
       this.data = new InventoryData();
       /** @type {?function(number): void} */
       this.onConsume = null;
@@ -4067,13 +4064,13 @@ const modules = {
   
   class StatsPanel {
     constructor() {
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.floorBadge = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.levelBadge = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.goldBadge = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.killsBadge = null;
     }
   
@@ -4120,26 +4117,26 @@ const modules = {
   
   class HeroStatsPanel {
     constructor() {
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.panel = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.levelValue = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.hpValue = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.mpValue = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.attackValue = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.defenseValue = null;
-      /** @type {HTMLElement|null} */
+      /** @type {!HTMLElement|null} */
       this.critValue = null;
     }
   
     /**
-     * @param {HTMLElement} container
+     * @param {!HTMLElement} container
      * @param {string} labelText
-     * @returns {HTMLElement}
+     * @returns {!HTMLElement}
      */
     createRow(container, labelText) {
       const row = document.createElement('div');
@@ -4511,8 +4508,8 @@ const modules = {
    */
   class MultiplayerClient {
     /**
-     * @param {Object=} options Optional callbacks for game integration.
-     * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
+     * @param {!Object=} options Optional callbacks for game integration.
+     * @param {function(!Object): void=} options.onMessage Called on parsed JSON messages.
      */
     constructor(options = {}) {
       this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
@@ -4533,7 +4530,7 @@ const modules = {
   
     /**
      * Registers lifecycle callbacks for the game engine.
-     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(Object): void|undefined) }} handlers
+     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined) }} handlers
      */
     setHandlers(handlers) {
       this.onOpen = handlers.onOpen || null;
@@ -4565,7 +4562,7 @@ const modules = {
   
     /**
      * Renders the player selection list in the Join tab.
-     * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
+     * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
      * @param {string} currentId
      * @param {function(string): void} onSelectPlayer
      */
@@ -4619,7 +4616,7 @@ const modules = {
   
     /**
      * Renders the host's players table in the Host Active panel.
-     * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
+     * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
      */
     renderHostPlayersTable(players) {
       const parent = this.elements.hostActivePanel;
@@ -4661,7 +4658,7 @@ const modules = {
       table.appendChild(tbody);
     }
   
-    /** @param {Object} p */
+    /** @param {!Object} p */
     makePlayerRow(p) {
       const row = document.createElement('tr');
       let connectionStatus = "";
@@ -4962,7 +4959,7 @@ const modules = {
   
     /**
      * Sends a JSON-serializable payload over the active WebSocket.
-     * @param {Object} payload
+     * @param {!Object} payload
      * @return {boolean}
      */
     send(payload) {
@@ -5124,9 +5121,9 @@ const modules = {
   class FloorState {
     /**
      * @param {!DungeonMap} map
-     * @param {Array<!Enemy>=} enemies
-     * @param {Array<!Object>=} corpses
-     * @param {Array<!LootItem>=} loot
+     * @param {!Array<!Enemy>=} enemies
+     * @param {!Array<!Object>=} corpses
+     * @param {!Array<!LootItem>=} loot
      */
     constructor(map, enemies = [], corpses = [], loot = []) {
       /** @type {!DungeonMap} */
@@ -5134,7 +5131,6 @@ const modules = {
       this.enemies = enemies;
       this.corpses = corpses;
       this.loot = loot;
-      this.floatingTexts = [];
       this.novaEffects = [];
     }
   }
@@ -5230,23 +5226,23 @@ const modules = {
     constructor() {
       /** @type {boolean} */
       this.isGameOver = false;
-      /** @type {Map<string, Player>} */
+      /** @type {!Map<string, !Player>} */
       this.players = new Map();
-      /** @type {Map<string, Player>} */
+      /** @type {!Map<string, !Player>} */
       this.disconnectedPlayers = new Map();
       /** @type {string} */
       this.localPlayerId = 'local';
-      /** @type {Array<Object>} */
+      /** @type {!Array<!Object>} */
       this.projectiles = [];
-      /** @type {PseudoRandomGenerator} */
+      /** @type {!PseudoRandomGenerator} */
       this.lootRng = new PseudoRandomGenerator();
-      /** @type {Map<number, FloorState>} */
+      /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
     }
   
     /**
      * @param {number} floor
-     * @returns {FloorState}
+     * @returns {!FloorState}
      */
     getFloorState(floor) {
       const floorState = this.floorStates.get(floor);
@@ -5258,7 +5254,7 @@ const modules = {
   
     /**
      * @param {number} floor
-     * @returns {FloorState}
+     * @returns {!FloorState}
      */
     getOrCreateFloorState(floor) {
       let fs = this.floorStates.get(floor);
@@ -5292,7 +5288,7 @@ const modules = {
   
     /**
      * @param {number} floor
-     * @param {Player} player
+     * @param {!Player} player
      * @return {boolean}
      */
     restoreFloorState(floor, player) {
@@ -5311,9 +5307,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {boolean} inventoryOpen
-     * @return {Object}
+     * @return {!Object}
      */
     serializeSaveState(player, inventoryOpen) {
       let floor = player.floor;
@@ -5367,9 +5363,9 @@ const modules = {
     }
   
     /**
-     * @param {Object} state
+     * @param {!Object} state
      * @param {string} localPlayerId
-     * @param {function(Object): LootItem} jsonToLootItem
+     * @param {function(!Object): !LootItem} jsonToLootItem
      */
     loadSaveState(state, localPlayerId, jsonToLootItem) {
       let floor = state.floor;
@@ -5422,7 +5418,7 @@ const modules = {
    */
   class PlayerInput {
     /**
-     * @param {Object} [opts]
+     * @param {!Object} [opts]
      * @param {number} [opts.moveX]
      * @param {number} [opts.moveY]
      * @param {boolean} [opts.attackMelee]
@@ -5477,8 +5473,8 @@ const modules = {
   const STUCK_EPSILON = 0.5;
   
   /**
-   * @typedef {Object} DRPGGame
-   * @property {Player|null} [player]
+   * @typedef {!Object} DRPGGame
+   * @property {!Player|null} [player]
    * @property {function(number, number): void} [setCamera]
    * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
    * @property {function(number, number, number, number, number): void} [addNovaEffect]
@@ -5486,26 +5482,26 @@ const modules = {
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
-   * @property {function(Player): void} [onGameOver]
+   * @property {function(!Player): void} [onGameOver]
    * @property {function(number): boolean} [restoreFloorState]
    * @property {function(): void} [initMinimap]
    * @property {function(): void} [bakeTorchLights]
    * @property {function(): void} [clearEffects]
    * @property {function(): void} [saveGame]
-   * @property {Object} [renderer]
+   * @property {!Object} [renderer]
    */
   
   const SWORD_REACH = 42;
   
   class FloorEngine {
     /**
-     * @param {FloorState} floorState
-     * @param {DRPGGame} [gameContext]
+     * @param {!FloorState} floorState
+     * @param {!DRPGGame} [gameContext]
      */
     constructor(floorState, gameContext = {}) {
-      /** @type {FloorState} */
+      /** @type {!FloorState} */
       this.floorState = floorState;
-      /** @type {DRPGGame} */
+      /** @type {!DRPGGame} */
       this.gameContext = gameContext;
       /** @type {number} */
       this.stuckFrames = 0;
@@ -5561,7 +5557,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {Array<Player>} playersInFloor
+     * @param {!Array<!Player>} playersInFloor
      */
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
       this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
@@ -5573,13 +5569,15 @@ const modules = {
       }
       this.updateEnemies(dt, playersInFloor);
       this.updateProjectiles(dt, playersInFloor);
-      this.updateFloatingTexts(dt, this.gameContext.floatingTexts);
+      if (playersInFloor.length > 0) {
+        this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
+      }
       this.updateNovaEffects(dt, this.gameContext.novaEffects);
       this.updateStaircaseTransitions(playersInFloor);
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     updatePlayerStaircaseTransition(player) {
       player.onStaircaseUp = false;
@@ -5603,7 +5601,7 @@ const modules = {
     }
   
     /**
-     * @param {Array<Player>} playersInFloor
+     * @param {!Array<!Player>} playersInFloor
      */
     updateStaircaseTransitions(playersInFloor) {
       for (const player of playersInFloor) {
@@ -5614,7 +5612,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {Array<Player>} playersInFloor
+     * @param {!Array<!Player>} playersInFloor
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
       for (const player of playersInFloor) {
@@ -5624,7 +5622,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Array<Player>} playersInFloor
+     * @param {!Array<!Player>} playersInFloor
      */
     updateEnemies(dt, playersInFloor) {
       for (let i = 0; i < this.floorState.enemies.length; i++) {
@@ -5633,7 +5631,7 @@ const modules = {
     }
   
     /**
-     * @param {Entity} entity
+     * @param {!Entity} entity
      * @param {number} dt
      * @param {number} [yOffset=-18]
      */
@@ -5721,8 +5719,8 @@ const modules = {
     /**
      * @param {number} x
      * @param {number} y
-     * @param {Array<Player>} playersInFloor
-     * @return {Player|null}
+     * @param {!Array<!Player>} playersInFloor
+     * @return {!Player|null}
      */
     findNearestPlayer(x, y, playersInFloor) {
       if (playersInFloor.length === 0) {
@@ -5744,10 +5742,10 @@ const modules = {
     }
   
     /**
-     * @param {Enemy} enemy
+     * @param {!Enemy} enemy
      * @param {number} dt
      * @param {number} enemyIndex
-     * @param {Array<Player>} playersInFloor
+     * @param {!Array<!Player>} playersInFloor
      */
     updateOneEnemy(enemy, dt, enemyIndex, playersInFloor) {
       this.updateEntityEffects(enemy, dt, -18);
@@ -5873,8 +5871,8 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Player} player
-     * @param {Object} context
+     * @param {!Player} player
+     * @param {!Object} context
      */
     damagePlayer(player, amount, context = {}) {
       if (!player || player.hp <= 0) {
@@ -5938,7 +5936,7 @@ const modules = {
     }
   
     /**
-     * @param {Object} enemy
+     * @param {!Object} enemy
      * @param {number} index
      * @param {number} amount
      */
@@ -5979,7 +5977,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -6008,7 +6006,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6053,9 +6051,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
       if (!player || !player.activeSpell) {
@@ -6069,7 +6067,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6095,7 +6093,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -6118,7 +6116,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       if (
@@ -6138,7 +6136,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Player} p
+     * @param {!Player} p
      * @param {PlayerInput} input
      */
     updatePlayer(dt, p, input) {
@@ -6208,14 +6206,14 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number|null} [targetX]
      * @param {number|null} [targetY]
      */
     /**
      * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
-     * @param {Player} player
-     * @param {Enemy} enemy
+     * @param {!Player} player
+     * @param {!Enemy} enemy
      * @param {number} enemyIndex
      * @param {number} angle
      */
@@ -6267,7 +6265,7 @@ const modules = {
     }
   
     /**
-     * @param {Object} enemy
+     * @param {!Object} enemy
      * @param {number} index
      * @param {number} amount
      */
@@ -6307,7 +6305,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -6336,7 +6334,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6381,9 +6379,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
       if (!player || !player.activeSpell) {
@@ -6397,7 +6395,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6423,7 +6421,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -6446,7 +6444,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       if (
@@ -6466,7 +6464,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Player} player
+     * @param {!Player} player
      * @param {PlayerInput} input
      */
     updatePlayerMovement(dt, player, input) {
@@ -6486,7 +6484,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} moveX
      * @param {number} moveY
      */
@@ -6503,7 +6501,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Player} player
+     * @param {!Player} player
      * @param {PlayerInput} input
      */
     movePlayerTowardTarget(dt, player, input) {
@@ -6535,7 +6533,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     checkStairTransitions(player) {
       if (!player || !this.floorState.map || !this.gameContext.engine) {
@@ -6574,7 +6572,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6604,7 +6602,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6655,7 +6653,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     cycleActiveSpell(player) {
       if (!player || player.knownSpells.length < 2) {
@@ -6670,7 +6668,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {string} slot
      * @return {boolean}
      */
@@ -6692,7 +6690,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6712,7 +6710,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6763,7 +6761,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     cycleActiveSpell(player) {
       if (!player || player.knownSpells.length < 2) {
@@ -6778,7 +6776,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {string} slot
      * @return {boolean}
      */
@@ -6837,7 +6835,7 @@ const modules = {
     }
   
     /**
-     * @param {Object} enemy
+     * @param {!Object} enemy
      * @param {number} index
      * @param {number} amount
      */
@@ -6877,7 +6875,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -6906,7 +6904,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6951,9 +6949,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
       if (!player || !player.activeSpell) {
@@ -6967,7 +6965,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6993,7 +6991,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7016,7 +7014,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       if (
@@ -7048,7 +7046,7 @@ const modules = {
     }
   
     /**
-     * @param {Object} enemy
+     * @param {!Object} enemy
      * @param {number} index
      * @param {number} amount
      */
@@ -7088,7 +7086,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -7117,7 +7115,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -7162,9 +7160,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
       if (!player || !player.activeSpell) {
@@ -7178,7 +7176,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7204,7 +7202,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7227,7 +7225,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       if (
@@ -7260,7 +7258,7 @@ const modules = {
     }
   
     /**
-     * @param {Object} enemy
+     * @param {!Object} enemy
      * @param {number} index
      * @param {number} amount
      */
@@ -7300,7 +7298,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -7329,7 +7327,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -7374,9 +7372,9 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
-     * @param {number} targetX
-     * @param {number} targetY
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
       if (!player || !player.activeSpell) {
@@ -7390,7 +7388,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7416,7 +7414,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7439,7 +7437,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       if (
@@ -7478,15 +7476,15 @@ const modules = {
   
   class GameEngine {
     /**
-     * @param {GameState} state
+     * @param {!GameState} state
      * @param {EngineContext} [context]
      */
     constructor(state, context = {}) {
-      /** @type {GameState} */
+      /** @type {!GameState} */
       this.state = state;
       /** @type {EngineContext} */
       this.context = context;
-      /** @type {Map<number, FloorEngine>} */
+      /** @type {!Map<number, !FloorEngine>} */
       this.floorEngines = new Map();
     }
   
@@ -7496,7 +7494,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @return {FloorEngine}
+     * @return {!FloorEngine}
      */
     getExistingFloorEngine(floorNumber) {
       if (
@@ -7512,7 +7510,7 @@ const modules = {
   
   
     /**
-     * @return {Map<number, Array<Player>>}
+     * @return {!Map<number, !Array<!Player>>}
      */
     floorsWithPlayers() {
       const result = new Map();
@@ -7527,9 +7525,10 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Object<string, PlayerInput>} [inputsByPlayerId]
+     * @param {!Object<string, PlayerInput>} [inputsByPlayerId]
      */
     update(dt, inputsByPlayerId) {
+      /** @type {!Map<number, !Array<!Player>>} */
       const floorsToUpdate = this.floorsWithPlayers();
       for (const [floor, playersOnFloor] of floorsToUpdate) {
         const floorEngine = this.getExistingFloorEngine(floor);
@@ -7560,7 +7559,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @return {FloorState}
+     * @return {!FloorState}
      */
     buildFloorState(floorNumber) {
       if (floorNumber === 1 && USE_TEST_DUNGEON) {
@@ -7596,7 +7595,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @return {FloorState}
+     * @return {!FloorState}
      */
     maybeBuildFloorState(floorNumber) {
       if (this.state.floorStates.has(floorNumber)) {
@@ -7614,7 +7613,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @return {FloorEngine}
+     * @return {!FloorEngine}
      */
     buildFloorEngine(floorNumber) {
       const floorState = this.maybeBuildFloorState(floorNumber);
@@ -7625,7 +7624,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     ascendStairs(player) {
       if (!player || player.floor === undefined) {
@@ -7671,7 +7670,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     descendStairs(player) {
       const targetFloor = player.floor + 1;
@@ -7712,7 +7711,7 @@ const modules = {
   
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} [targetX]
      * @param {number} [targetY]
      */
@@ -7721,7 +7720,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     closeNearbyDoors(player) {
       this.getExistingFloorEngine(player.floor).closeNearbyDoors(player);
@@ -7731,14 +7730,14 @@ const modules = {
      * @param {number} wx
      * @param {number} wy
      * @param {number} maxDist
-     * @return {Enemy|null}
+     * @return {!Enemy|null}
      */
     findEnemyNear(wx, wy, maxDist) {
       return this.getExistingFloorEngine(this.state.getPlayer().floor).findEnemyNear(wx, wy, maxDist);
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     cycleActiveSpell(player) {
       this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
@@ -7754,7 +7753,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {string} slot
      */
     unequipSlot(player, slot) {
@@ -7762,7 +7761,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      */
     dropInventoryItem(player, index) {
@@ -7770,7 +7769,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      */
     destroyInventoryItem(player, index) {
@@ -7778,7 +7777,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      * @param {number} index
      */
     consumeInventoryItem(player, index) {
@@ -7786,7 +7785,7 @@ const modules = {
     }
   
     /**
-     * @param {Player} player
+     * @param {!Player} player
      */
     drinkPotion(player) {
       this.getExistingFloorEngine(player.floor).drinkPotion(player);
@@ -7812,11 +7811,11 @@ const modules = {
     constructor(state) {
       /** @type {!Object} */
       this.state = state;
-      /** @type {HTMLCanvasElement|null} */
+      /** @type {!HTMLCanvasElement|null} */
       this.canvas = null;
-      /** @type {CanvasRenderingContext2D|null} */
+      /** @type {!CanvasRenderingContext2D|null} */
       this.context = null;
-      /** @type {CanvasRenderingContext2D|null} */
+      /** @type {!CanvasRenderingContext2D|null} */
       this.minimapCtx = null;
       /** @type {?DungeonMap} */
       this.currentMinimap = null;
@@ -7825,10 +7824,10 @@ const modules = {
       /**
        * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
        * (carved with destination-out for player/torch light, then drawn scaled up).
-       * @type {HTMLCanvasElement|null}
+       * @type {!HTMLCanvasElement|null}
        */
       this.lightCanvas = null;
-      /** @type {CanvasRenderingContext2D|null} */
+      /** @type {!CanvasRenderingContext2D|null} */
       this.lightContext = null;
       /** @type {number} */
       this.lightScale = 0.25;
@@ -7838,14 +7837,14 @@ const modules = {
       this.showEnemyPaths = false;
       /** @type {SpriteCache|null} */
       this.sprites = null;
-      /** @type {HTMLCanvasElement|null} */
+      /** @type {!HTMLCanvasElement|null} */
       this.minimapCanvas = null;
-      /** @type {CanvasRenderingContext2D|null} */
+      /** @type {!CanvasRenderingContext2D|null} */
       this.minimapContext = null;
-      /** @type {Array} */
+      /** @type {!Array} */
       this.novaEffects = [];
-      /** @type {Array} */
-      this.floatingTexts = [];
+      /** @type {!Map<number, !Array<!Object>>} */
+      this.floatingTexts = new Map();
       /** @type {number} */
       this.lastTime = 0;
       this.hoverScreenX = -9999;
@@ -7862,7 +7861,31 @@ const modules = {
       }
     }
   
-    /** @param {HTMLCanvasElement} canvas */
+    /** @param {!HTMLCanvasElement} canvas */
+    /**
+     * @param {boolean} showEnemyPaths
+     */
+    initializeRun(showEnemyPaths) {
+      this.camera.x = 0;
+      this.camera.y = 0;
+      this.showEnemyPaths = showEnemyPaths;
+      this.lastTime = 0;
+      this.floatingTexts.clear();
+    }
+  
+    /**
+     * @param {number} floor
+     * @return {!Array<!Object>}
+     */
+    getFloatingTexts(floor) {
+      let list = this.floatingTexts.get(floor);
+      if (!list) {
+        list = [];
+        this.floatingTexts.set(floor, list);
+      }
+      return list;
+    }
+  
     initializeCanvas(canvas) {
       this.canvas = canvas;
       this.context = canvas.getContext('2d');
@@ -7897,7 +7920,7 @@ const modules = {
       if (!player) {
         return;
       }
-      this.floatingTexts.push({ x: player.x, y: player.y - 24, text, color, life });
+      this.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 24, text, color, life });
     }
   
     addNovaEffect(x, y, radius, maxRadius, life) {
@@ -8221,8 +8244,9 @@ const modules = {
   
       ctx.font = 'bold 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      for (let i = 0; i < this.floatingTexts.length; i++) {
-        const ft = this.floatingTexts[i];
+      const floatingTexts = this.getFloatingTexts(this.getFloor());
+      for (let i = 0; i < floatingTexts.length; i++) {
+        const ft = floatingTexts[i];
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
       }
@@ -8420,24 +8444,6 @@ const modules = {
               ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
             }
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-  
-            // 3D beveled stone flagstone edges
-            ctx.fillStyle = MAP_COLORS.floorBevelLight;
-            ctx.fillRect(x + 1, y + 1, TILE_SIZE - 2, 2);
-            ctx.fillRect(x + 1, y + 1, 2, TILE_SIZE - 2);
-            ctx.fillStyle = MAP_COLORS.floorBevelDark;
-            ctx.fillRect(x + 1, y + TILE_SIZE - 3, TILE_SIZE - 2, 2);
-            ctx.fillRect(x + TILE_SIZE - 3, y + 1, 2, TILE_SIZE - 2);
-  
-            // Soft ambient-occlusion shadow where walls meet the floor
-            if (r - 1 >= 0 && map.isSolidTile(r - 1, c)) {
-              ctx.fillStyle = MAP_COLORS.floorShadow;
-              ctx.fillRect(x, y, TILE_SIZE, 8);
-            }
-            if (c - 1 >= 0 && map.isSolidTile(r, c - 1)) {
-              ctx.fillStyle = MAP_COLORS.floorShadow;
-              ctx.fillRect(x, y, 6, TILE_SIZE);
-            }
           }
         }
       }
@@ -9031,7 +9037,7 @@ const modules = {
      * @param {number} px
      * @param {number} py
      * @param {number} maxDist
-     * @param {Array<number>} angles
+     * @param {!Array<number>} angles
      * @param {boolean=} includeAllSolid
      */
     collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
@@ -9254,15 +9260,15 @@ const modules = {
   class DRPGGame {
     constructor() {
       this.profiler = new Profiler();
-      /** @type {GameState} */
+      /** @type {!GameState} */
       this.state = new GameState();
-      /** @type {Map<number, string>} */
+      /** @type {!Map<number, string>} */
       this.connectionToPlayer = new Map();
-      /** @type {GameEngine} */
+      /** @type {!GameEngine} */
       this.engine = new GameEngine(this.state, this);
-      /** @type {Renderer} */
+      /** @type {!Renderer} */
       this.renderer = new Renderer(this.state);
-      /** @type {HTMLCanvasElement|null} */
+      /** @type {!HTMLCanvasElement|null} */
       this.lightCanvas = null;
       /** @type {number} */
       this.returnFloor = 1;
@@ -9294,28 +9300,28 @@ const modules = {
       this.remoteInputs = {};
       /** @type {?number} */
       this.townFlashTimer = null;
-      /** @type {?HTMLElement} */
+      /** @type {?Element} */
       this.fpsLabel = null;
-      /** @type {?HTMLElement} */
+      /** @type {?Element} */
       this.playerEffectsElement = null;
       /** @type {!Object<string, !HTMLElement>} */
       this.effectElements = {};
       /** @type {number} */
       this.lastSyncSentAt = 0;
   
-      /** @type {Array<Object>} */
-      this.renderer.floatingTexts = [];
-      /** @type {Record<string, HTMLImageElement>} */
+      /** @type {!Array<!Object>} */
+      this.renderer.floatingTexts.clear();
+      /** @type {Record<string, !HTMLImageElement>} */
       this.iconImages = {};
       /** @type {number} */
       this.lastSaveTime = 0;
-      /** @type {Map<Object, number>} */
+      /** @type {!Map<!Object, number>} */
       this.lastQuoteTimes = new Map();
-      /** @type {Map<Object, { x: number, y: number }>} */
+      /** @type {!Map<!Object, { x: number, y: number }>} */
       this.lastQuotePositions = new Map();
       /** @type {string} */
       this.state.localPlayerId = this.generatePlayerId();
-      /** @type {User} */
+      /** @type {!User} */
       this.user = new User();
     }
   
@@ -9390,7 +9396,7 @@ const modules = {
   
     initializeGameUi() {
       if (!this.renderer.canvas) {
-        this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
+        this.renderer.initializeCanvas(/** @type {!HTMLCanvasElement} */ (document.getElementById('gameCanvas')));
         this.registerEnemySprites();
       }
       this.keys = {};
@@ -9407,14 +9413,10 @@ const modules = {
       this.runUiInitialized = true;
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
-      this.renderer.camera.x = 0;
-      this.renderer.camera.y = 0;
       this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
-      this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
-      this.renderer.lastTime = 0;
-      this.renderer.floatingTexts = [];
   
       inventory.onToggle = () => {
         heroStatsPanel.syncWithInventory(this.state.getPlayer());
@@ -9925,7 +9927,7 @@ const modules = {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
           const msg = 'Game Saved!';
-          this.renderer.floatingTexts.push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+          this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
         }
       } catch (e) {
         // Ignore storage quota errors
@@ -10028,7 +10030,7 @@ const modules = {
   
       this.state.loadSaveState(state, this.state.localPlayerId, (ld) => this.jsonToLootItem(ld));
       this.loadMapObjects(state.map.objects);
-      this.renderer.floatingTexts = [];
+      this.renderer.floatingTexts.clear();
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));
       this.initMinimap();
@@ -10113,12 +10115,12 @@ const modules = {
         return false;
       }
       this.initMinimap();
-      this.renderer.floatingTexts = [];
+      this.renderer.floatingTexts.clear();
       return true;
     }
   
     clearEffects() {
-      this.renderer.floatingTexts = [];
+      this.renderer.floatingTexts.clear();
     }
   
   
@@ -10330,7 +10332,7 @@ const modules = {
         : quote.text;
       const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
       const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
-      this.renderer.floatingTexts.push(new FloatingText(
+      this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(
         this.state.getPlayer().x + offsetX,
         this.state.getPlayer().y + offsetY,
         msg,
