@@ -678,9 +678,8 @@ export class FloorEngine {
    * @param {number} dt
    * @param {import('./entities.js').Player} p
    * @param {PlayerInput} input
-   * @param {Object} context
    */
-  updatePlayer(dt, p, input, context) {
+  updatePlayer(dt, p, input) {
     this.updateEntityEffects(p, dt, -24);
     if (p.hp <= 0) {
       p.hp = 0;
@@ -740,8 +739,8 @@ export class FloorEngine {
         }
       }
     }
-    if (lootPickedUp && context.renderInventory) {
-      context.renderInventory();
+    if (lootPickedUp && this.context.renderInventory) {
+      this.context.renderInventory();
     }
   }
 

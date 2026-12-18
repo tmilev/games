@@ -19,6 +19,7 @@ Outputs `tools/devserver/bin/devserver`.
 - **`serve`** *(default)*: Starts `./server/bin/webserver` locally with automatic rebuild monitoring.
 - **`build`**: Runs `make all`.
 - **`test`**: Runs `make test`.
+- **`check`**: Runs Closure Compiler (`--checks_only`) on `games/drpg/src/*.js`.
 - **`deploy`**: Deploys to the remote server.
 - **`restart`**: Restarts the remote service.
 - **`push-artworks local|remote <auth_token>`**: Scans `games/` recursively for `.png` files, base64-encodes each as `data:image/png;base64,...`, and POSTs them to `/api/artworks` on `local` (`https://127.0.0.1:8443`) or `remote` (`https://<host>:8778` from `.agents/rules/personal/production_server.json`) using `Cookie: session=<auth_token>` copied from `/admin/index.html`.
