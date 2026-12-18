@@ -1,18 +1,12 @@
-import { SpriteCache } from './sprites.js';
-import { DungeonMap, Tile, MAP_COLS, MAP_ROWS } from './map.js';
-import { WALL_EXTRUDE } from './data/render_constants.js';
 import { TILE_SIZE } from './room.js';
-import { inventory, MAX_INVENTORY_SIZE } from './inventory.js';
+import { inventory } from './inventory.js';
 import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
-import { USE_TEST_DUNGEON, buildTestDungeon } from './test_dungeon.js';
-import { TileObject } from './tile_object.js';
-import { Player, Enemy, createEnemy, Projectile, FloatingText } from './entities.js';
-import { LootItem, rollEnemyLoot } from './loot_item.js';
-import { PseudoRandomGenerator } from './pseudo_random_generator.js';
+import { USE_TEST_DUNGEON } from './test_dungeon.js';
+import { Player, FloatingText } from './entities.js';
+import { LootItem } from './loot_item.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
-import { ENEMY_TYPES } from './data/enemies.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -22,10 +16,7 @@ import { GameEngine, SWORD_REACH } from './game_engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
-const STUCK_FRAMES_THRESHOLD = 36;
-const STUCK_EPSILON = 0.5;
 const TOWN_TELEPORT_COST = 100;
-const MAX_FLOOR = 20;
 
 export class Profiler {
   constructor() {

@@ -2,10 +2,9 @@
  * DRPG — Pure Game State (decoupled from rendering and DOM)
  */
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
-import { DungeonMap, Tile, MAP_COLS, MAP_ROWS } from './map.js';
+import { Tile } from './map.js';
 import { TILE_SIZE } from './room.js';
-import { Player, createEnemy } from './entities.js';
-import { LootItem } from './loot_item.js';
+import { Player } from './entities.js';
 import { FloorState } from './floor_state.js';
 
 export { FloorState };
@@ -111,19 +110,6 @@ export class GameState {
       throw new Error(`Floor state not found: ${floor}`);
     }
     return floorState;
-  }
-
-  /**
-   * @param {number} floor
-   * @returns {!FloorState}
-   */
-  getOrCreateFloorState(floor) {
-    let fs = this.floorStates.get(floor);
-    if (!fs) {
-      fs = new FloorState();
-      this.floorStates.set(floor, fs);
-    }
-    return fs;
   }
 
   clear() {

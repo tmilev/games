@@ -1045,7 +1045,6 @@ const modules = {
       radius: 13,
       baseHp: 55,
       baseDamage: 15,
-      projectileColor: '#a855f7',
       projectileType: 'arrow',
       speed: 105,
       xpValue: 32,
@@ -1176,8 +1175,6 @@ const modules = {
       speed: 100,
       xpValue: 24,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e',
       projectileType: 'slime',
@@ -1202,7 +1199,6 @@ const modules = {
       speed: 108,
       xpValue: 28,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1216,12 +1212,9 @@ const modules = {
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
       speed: 116,
       xpValue: 33,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1344,12 +1337,9 @@ const modules = {
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
       speed: 128,
       xpValue: 31,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1366,7 +1356,6 @@ const modules = {
       speed: 136,
       xpValue: 36,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1454,7 +1443,6 @@ const modules = {
       speed: 148,
       xpValue: 26,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1472,7 +1460,6 @@ const modules = {
       speed: 156,
       xpValue: 30,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1555,7 +1542,6 @@ const modules = {
       speed: 113,
       xpValue: 36,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1573,7 +1559,6 @@ const modules = {
       speed: 121,
       xpValue: 42,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1744,7 +1729,6 @@ const modules = {
       speed: 118,
       xpValue: 31,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1762,7 +1746,6 @@ const modules = {
       speed: 126,
       xpValue: 36,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1895,7 +1878,6 @@ const modules = {
       speed: 138,
       xpValue: 40,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -1912,7 +1894,6 @@ const modules = {
       speed: 146,
       xpValue: 47,
       attackRange: 220,
-      projectileColor: '#f97316',
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
@@ -4404,7 +4385,7 @@ const modules = {
   const { FloorState } = require('floor_state.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
-  const { Enemy, createEnemy } = require('entities.js');
+  const { createEnemy } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
@@ -4597,7 +4578,6 @@ const modules = {
   exports.User = User;
   },
   'multiplayer.js': (exports, require) => {
-  'use strict';
   
   /**
    * Manages the DRPG WebSocket multiplayer connection and modal UI.
@@ -5319,10 +5299,9 @@ const modules = {
    * DRPG — Pure Game State (decoupled from rendering and DOM)
    */
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
-  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { Player, createEnemy } = require('entities.js');
-  const { LootItem } = require('loot_item.js');
+  const { Player } = require('entities.js');
   const { FloorState } = require('floor_state.js');
   
   { FloorState };
@@ -5428,19 +5407,6 @@ const modules = {
         throw new Error(`Floor state not found: ${floor}`);
       }
       return floorState;
-    }
-  
-    /**
-     * @param {number} floor
-     * @returns {!FloorState}
-     */
-    getOrCreateFloorState(floor) {
-      let fs = this.floorStates.get(floor);
-      if (!fs) {
-        fs = new FloorState();
-        this.floorStates.set(floor, fs);
-      }
-      return fs;
     }
   
     clear() {
@@ -5584,11 +5550,8 @@ const modules = {
    */
   const { PlayerInput } = require('player_input.js');
   const { TILE_SIZE } = require('room.js');
-  const { Projectile, createEnemy } = require('entities.js');
-  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
-  const { ENEMY_TYPES } = require('enemies.js');
-  const { HERO_QUOTES } = require('hero_quotes.js');
-  const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { Projectile } = require('entities.js');
+  const { MAP_COLS, MAP_ROWS } = require('map.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage } = require('combat.js');
@@ -8463,21 +8426,15 @@ const modules = {
   exports.Renderer = Renderer;
   },
   'game.js': (exports, require) => {
-  const { SpriteCache } = require('sprites.js');
-  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
-  const { WALL_EXTRUDE } = require('render_constants.js');
   const { TILE_SIZE } = require('room.js');
-  const { inventory, MAX_INVENTORY_SIZE } = require('inventory.js');
+  const { inventory } = require('inventory.js');
   const { controlPanel } = require('control_panel.js');
   const { statsPanel } = require('stats_panel.js');
   const { heroStatsPanel } = require('hero_stats_panel.js');
-  const { USE_TEST_DUNGEON, buildTestDungeon } = require('test_dungeon.js');
-  const { TileObject } = require('tile_object.js');
-  const { Player, Enemy, createEnemy, Projectile, FloatingText } = require('entities.js');
-  const { LootItem, rollEnemyLoot } = require('loot_item.js');
-  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { Player, FloatingText } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
-  const { ENEMY_TYPES } = require('enemies.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
@@ -8487,10 +8444,7 @@ const modules = {
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
-  const STUCK_FRAMES_THRESHOLD = 36;
-  const STUCK_EPSILON = 0.5;
   const TOWN_TELEPORT_COST = 100;
-  const MAX_FLOOR = 20;
   
   class Profiler {
     constructor() {

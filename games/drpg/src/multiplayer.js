@@ -1,4 +1,3 @@
-'use strict';
 
 /**
  * Manages the DRPG WebSocket multiplayer connection and modal UI.

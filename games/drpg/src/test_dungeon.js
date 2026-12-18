@@ -8,7 +8,7 @@ import { DungeonMap, MAP_COLS, MAP_ROWS, Tile } from './map.js';
 import { FloorState } from './floor_state.js';
 import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
-import { Enemy, createEnemy } from './entities.js';
+import { createEnemy } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';

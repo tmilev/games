@@ -140,7 +140,6 @@ export const ENEMY_TYPES = {
     radius: 13,
     baseHp: 55,
     baseDamage: 15,
-    projectileColor: '#a855f7',
     projectileType: 'arrow',
     speed: 105,
     xpValue: 32,
@@ -271,8 +270,6 @@ export const ENEMY_TYPES = {
     speed: 100,
     xpValue: 24,
     attackRange: 220,
-    projectileColor: '#f97316',
-    projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e',
     projectileType: 'slime',
@@ -297,7 +294,6 @@ export const ENEMY_TYPES = {
     speed: 108,
     xpValue: 28,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -311,12 +307,9 @@ export const ENEMY_TYPES = {
     radius: 13,
     baseHp: 62,
     baseDamage: 15,
-    projectileColor: '#a855f7',
-    projectileType: 'arrow',
     speed: 116,
     xpValue: 33,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -439,12 +432,9 @@ export const ENEMY_TYPES = {
     radius: 13,
     baseHp: 62,
     baseDamage: 15,
-    projectileColor: '#a855f7',
-    projectileType: 'arrow',
     speed: 128,
     xpValue: 31,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -461,7 +451,6 @@ export const ENEMY_TYPES = {
     speed: 136,
     xpValue: 36,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -549,7 +538,6 @@ export const ENEMY_TYPES = {
     speed: 148,
     xpValue: 26,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -567,7 +555,6 @@ export const ENEMY_TYPES = {
     speed: 156,
     xpValue: 30,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -650,7 +637,6 @@ export const ENEMY_TYPES = {
     speed: 113,
     xpValue: 36,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -668,7 +654,6 @@ export const ENEMY_TYPES = {
     speed: 121,
     xpValue: 42,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -839,7 +824,6 @@ export const ENEMY_TYPES = {
     speed: 118,
     xpValue: 31,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -857,7 +841,6 @@ export const ENEMY_TYPES = {
     speed: 126,
     xpValue: 36,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -990,7 +973,6 @@ export const ENEMY_TYPES = {
     speed: 138,
     xpValue: 40,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'
@@ -1007,7 +989,6 @@ export const ENEMY_TYPES = {
     speed: 146,
     xpValue: 47,
     attackRange: 220,
-    projectileColor: '#f97316',
     projectileType: 'fireball',
     projectileSpeed: 280,
     projectileColor: '#22c55e'

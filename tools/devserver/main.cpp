@@ -777,7 +777,7 @@ int runSubcommand(const std::string& command) {
     return ProcessUtilities::runCommand({
         "npx", "--yes", "google-closure-compiler", "--platform", "java",
         "--checks_only", "--warning_level=VERBOSE", "--jscomp_warning=lintChecks",
-        "--env=BROWSER",
+        "--jscomp_error=*", "--env=BROWSER",
         "--language_in=ECMASCRIPT_NEXT", "--externs", "games/drpg/externs.js",
         "--js", "games/drpg/src/**.js",
         "--js", "games/authentication/authentication.js"});

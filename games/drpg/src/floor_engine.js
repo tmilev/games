@@ -3,11 +3,8 @@
  */
 import { PlayerInput } from './player_input.js';
 import { TILE_SIZE } from './room.js';
-import { Projectile, createEnemy } from './entities.js';
-import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
-import { ENEMY_TYPES } from './data/enemies.js';
-import { HERO_QUOTES } from './data/hero_quotes.js';
-import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
+import { Projectile } from './entities.js';
+import { MAP_COLS, MAP_ROWS } from './map.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage } from './combat.js';
