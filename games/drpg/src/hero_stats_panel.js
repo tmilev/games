@@ -4,6 +4,7 @@
  */
 
 import { getEffectiveStats } from './combat.js';
+import { Player } from './entities.js';
 
 class HeroStatsPanel {
   constructor() {
@@ -75,7 +76,7 @@ class HeroStatsPanel {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {?Player} player
    */
   update(player) {
     if (!player) {
@@ -94,7 +95,7 @@ class HeroStatsPanel {
   }
 
   /**
-   * @param {import('./entities.js').Player} player
+   * @param {?Player} player
    */
   syncWithInventory(player) {
     this.ensurePanel();

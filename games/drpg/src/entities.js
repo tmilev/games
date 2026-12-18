@@ -55,10 +55,8 @@ export class Entity {
    * Updates `state.cx`, `state.cy` to push out of any overlap and projects `(state.dx, state.dy)`
    * onto the wall tangent by removing the inward normal component.
    *
-   * @param {{cx: number, cy: number, dx: number, dy: number}} state
-   * @param {number} row
-   * @param {number} col
-   * @param {import('./map.js').DungeonMap} map
+   * @param {number} nx
+   * @param {number} ny
    */
   isMovingInto(nx, ny) {
     return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
@@ -189,7 +187,7 @@ export class Player extends Entity {
     this.knownSpells = [];
     this.activeSpell = null;
     this.inventory = [];
-    /** @type {{ weapon: Object|null, armor: Object|null, ring: Object|null, amulet: Object|null }} */
+    /** @type {{ weapon: ?Object, armor: ?Object, ring: ?Object, amulet: ?Object }} */
     this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
     this.maxHp = 100;
     this.hp = 100;

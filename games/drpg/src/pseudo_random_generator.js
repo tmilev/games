@@ -56,8 +56,8 @@ export class PseudoRandomGenerator {
   /**
    * Picks a random element from a non-empty array.
    * @template T
-   * @param {T[]} array
-   * @returns {T | undefined}
+   * @param {Array<T>} array
+   * @return {T|undefined}
    */
   pick(array) {
     if (!array || array.length === 0) {
@@ -79,7 +79,7 @@ export class PseudoRandomGenerator {
 
   /**
    * Restores a PseudoRandomGenerator from serialized data.
-   * @param {{ state?: number, increment?: number } | null} [data]
+   * @param {?{ state: (number|undefined), increment: (number|undefined) }=} data
    * @returns {PseudoRandomGenerator}
    */
   static deserialize(data) {

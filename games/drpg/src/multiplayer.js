@@ -27,7 +27,7 @@ export class MultiplayerClient {
 
   /**
    * Registers lifecycle callbacks for the game engine.
-   * @param {{ onOpen?: function(string): void, onMessage?: function(Object): void }} handlers
+   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(Object): void|undefined) }} handlers
    */
   setHandlers(handlers) {
     this.onOpen = handlers.onOpen || null;
@@ -59,7 +59,7 @@ export class MultiplayerClient {
 
   /**
    * Renders the player selection list in the Join tab.
-   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost?: boolean }>} players
+   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
    * @param {string} currentId
    * @param {function(string): void} onSelectPlayer
    */

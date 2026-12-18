@@ -13,7 +13,7 @@ class Inventory {
   constructor() {
     /** @type {InventoryData} */
     this.data = new InventoryData();
-    /** @type {((index: number) => void) | null} */
+    /** @type {?function(number): void} */
     this.onConsume = null;
     /** @type {boolean} */
     this.isBound = false;
