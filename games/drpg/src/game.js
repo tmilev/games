@@ -116,7 +116,21 @@ class DRPGGame {
     /** @type {boolean} */
     this.isBound = false;
     /** @type {boolean} */
+    this.runUiInitialized = false;
+    /** @type {boolean} */
     this.isLoopRunning = false;
+    /** @type {!Object} */
+    this.remoteInputs = {};
+    /** @type {?number} */
+    this.townFlashTimer = null;
+    /** @type {?HTMLElement} */
+    this.fpsLabel = null;
+    /** @type {?HTMLElement} */
+    this.playerEffectsElement = null;
+    /** @type {!Object<string, !HTMLElement>} */
+    this.effectElements = {};
+    /** @type {number} */
+    this.lastSyncSentAt = 0;
 
     /** @type {Array<Object>} */
     this.renderer.floatingTexts = [];
@@ -859,7 +873,8 @@ class DRPGGame {
   }
 
   loadMapObjects(serializedObjects) {
-    this.map.objects = [];
+    const map = this.state.getFloorState(this.state.getPlayer().floor).map;
+    map.objects = [];
     if (!serializedObjects) {
       return;
     }
@@ -871,7 +886,7 @@ class DRPGGame {
         obj.solid = !obj.isOpen;
         obj.blocksLight = !obj.isOpen;
       }
-      this.map.placeTileObject(obj);
+      map.placeTileObject(obj);
     }
   }
 

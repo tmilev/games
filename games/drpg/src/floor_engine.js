@@ -117,7 +117,6 @@ export class FloorEngine {
 
   /**
    * @param {Player} player
-   * @param {DungeonMap|null} map
    */
   updatePlayerStaircaseTransition(player) {
     player.onStaircaseUp = false;
