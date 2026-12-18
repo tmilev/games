@@ -48,6 +48,8 @@ export class FloorEngine {
     this.context = context;
     /** @type {number} */
     this.stuckFrames = 0;
+    /** @type {?Object} */
+    this.lastMinimapTile = null;
   }
 
   /**

@@ -19,6 +19,8 @@ export class LootItem {
     this.kind = kind;
     this.amount = amount;
     this.bobTimer = Math.random() * Math.PI * 2;
+    this.equipment = null;
+    this.equipmentItem = null;
   }
 }
 

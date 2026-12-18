@@ -22,6 +22,7 @@ export class MultiplayerClient {
     this.connectedGuests = new Map();
     this.guestCount = 0;
     this.heartbeatTimer = null;
+    /** @type {!Object<string, ?HTMLElement>} */
     this.elements = {};
   }
 

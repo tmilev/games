@@ -15,6 +15,8 @@ export class Tile {
     this.type = type; // 0 = floor, 1 = wall
     this.explored = explored;
     this.object = null;
+    this.adjacentEntities = [];
+    this.occupied = false;
   }
 
   isSolid() {
