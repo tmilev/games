@@ -1,4 +1,5 @@
 import { WALL_EXTRUDE, MAP_COLORS } from './data/render_constants.js';
+import { DungeonMap } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { SpriteCache } from './sprites.js';
@@ -19,6 +20,10 @@ export class Renderer {
     this.context = null;
     /** @type {CanvasRenderingContext2D|null} */
     this.minimapCtx = null;
+    /** @type {?DungeonMap} */
+    this.currentMinimap = null;
+    /** @type {boolean} */
+    this.minimapDirty = true;
     /**
      * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
      * (carved with destination-out for player/torch light, then drawn scaled up).
@@ -104,23 +109,24 @@ export class Renderer {
   /**
    * Render the current GameState to the canvas.
    */
-  get map() {
+  /** @return {?DungeonMap} */
+  getMap() {
     const fs = this.getFloorState();
     return fs ? fs.map : null;
   }
-  get enemies() {
+  getEnemies() {
     const fs = this.getFloorState();
     return fs ? fs.enemies : [];
   }
-  get corpses() {
+  getCorpses() {
     const fs = this.getFloorState();
     return fs ? fs.corpses : [];
   }
-  get loot() {
+  getLoot() {
     const fs = this.getFloorState();
     return fs ? fs.loot : [];
   }
-  get floor() {
+  getFloor() {
     const p = this.state.getPlayer();
     return p && p.floor !== undefined ? p.floor : 0;
   }
@@ -142,8 +148,9 @@ export class Renderer {
     this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Loot
-    for (let i = 0; i < this.loot.length; i++) {
-      const item = this.loot[i];
+    const loot = this.getLoot();
+    for (let i = 0; i < loot.length; i++) {
+      const item = loot[i];
       const bob = Math.sin(item.bobTimer) * 3;
       if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
         const img = this.sprites.getItemIconImage(item.equipment.icon);
@@ -156,8 +163,9 @@ export class Renderer {
     }
 
     // Fallen enemy corpses
-    for (let i = 0; i < this.corpses.length; i++) {
-      const c = this.corpses[i];
+    const corpses = this.getCorpses();
+    for (let i = 0; i < corpses.length; i++) {
+      const c = corpses[i];
       const cfg = ENEMY_TYPES[c.kind];
       const base = cfg?.spriteBase || c.kind;
       const size = (c.kind === 'boss') ? 48 : 34;
@@ -166,8 +174,9 @@ export class Renderer {
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
+    const enemies = this.getEnemies();
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
       let eSprite = e.kind;
       let sway = 0;
@@ -183,7 +192,7 @@ export class Renderer {
     }
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
-    const localFloor = this.state.getPlayer() ? (this.state.getPlayer().floor ?? 0) : 0;
+    const localFloor = this.state.getPlayer().floor;
     for (const [id, p] of this.state.players.entries()) {
       if ((p.floor ?? 0) !== localFloor) {
         continue;
@@ -282,19 +291,20 @@ export class Renderer {
     const centerX = this.camera.x + this.canvas.width / 2;
     const centerY = this.camera.y + this.canvas.height / 2;
     const doorByTile = new Map();
-    for (let i = 0; i < this.map.objects.length; i++) {
-      const obj = this.map.objects[i];
+    const map = this.getMap();
+    for (let i = 0; i < map.objects.length; i++) {
+      const obj = map.objects[i];
       if (obj.kind === 'door' &&
         obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const dr = Math.floor(obj.y / TILE_SIZE);
         const dc = Math.floor(obj.x / TILE_SIZE);
-        doorByTile.set(dr * this.map.cols + dc, obj);
+        doorByTile.set(dr * map.cols + dc, obj);
       }
     }
 
-    this.renderWallSidesViewport(this.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
-      const obj = doorByTile.get(r * this.map.cols + c);
+    this.renderWallSidesViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+      const obj = doorByTile.get(r * map.cols + c);
       if (!obj) {
         return;
       }
@@ -307,8 +317,8 @@ export class Renderer {
     }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
     // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-    for (let i = 0; i < this.map.objects.length; i++) {
-      const obj = this.map.objects[i];
+    for (let i = 0; i < map.objects.length; i++) {
+      const obj = map.objects[i];
       if (obj.kind !== 'door' &&
         obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
@@ -323,8 +333,8 @@ export class Renderer {
 
     // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
     const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
-    for (let i = 0; i < this.map.torches.length; i++) {
-      const t = this.map.torches[i];
+    for (let i = 0; i < map.torches.length; i++) {
+      const t = map.torches[i];
       if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
         t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
         const ep = this.extrudePoint(t.x, t.y);
@@ -334,17 +344,17 @@ export class Renderer {
 
     ctx.restore();
 
-    if (this.floor !== 0) {
+    if (this.getFloor() !== 0) {
       this.renderTorchlight();
     }
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.renderRoofsViewport(this.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
-    for (let i = 0; i < this.map.objects.length; i++) {
-      const obj = this.map.objects[i];
+    for (let i = 0; i < map.objects.length; i++) {
+      const obj = map.objects[i];
       if (obj.kind === 'bookshelf' &&
         obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
@@ -360,15 +370,15 @@ export class Renderer {
       }
     }
 
-    if (this.floor === 0) {
-      this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+    if (this.getFloor() === 0) {
+      this.renderHouseRoofs(map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }
 
     // Draw enemy health bars and floating combat text on top of everything in the world
     const mouseWorldX = this.hoverScreenX + this.camera.x;
     const mouseWorldY = this.hoverScreenY + this.camera.y;
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
       const size = e.kind === 'boss' ? 44 : 34;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -419,7 +429,12 @@ export class Renderer {
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.restore();
-
+    this.initializeMinimap();
+    if (this.currentMinimap !== this.getMap() || this.minimapDirty) {
+      this.currentMinimap = this.getMap();
+      this.minimapDirty = false;
+      this.renderMinimapTiles();
+    }
     this.renderMinimap();
   }
 
@@ -464,20 +479,21 @@ export class Renderer {
   }
 
   initializeMinimap() {
-    if (!this.map) {
+    if (this.minimapCanvas) {
       return;
     }
-    if (!this.minimapCanvas) {
-      this.minimapCanvas = document.createElement('canvas');
-      this.minimapCanvas.width = this.map.cols;
-      this.minimapCanvas.height = this.map.rows;
-      this.minimapContext = this.minimapCanvas.getContext('2d');
-    }
-    this.minimapContext.clearRect(0, 0, this.map.cols, this.map.rows);
-    for (let r = 0; r < this.map.rows; r++) {
-      for (let c = 0; c < this.map.cols; c++) {
-        const tile = this.map.tiles[r][c];
-        if (tile && tile.explored) {
+    this.minimapCanvas = document.createElement('canvas');
+    this.minimapCanvas.width = this.getMap().cols;
+    this.minimapCanvas.height = this.getMap().rows;
+    this.minimapContext = this.minimapCanvas.getContext('2d');
+  }
+
+  renderMinimapTiles() {
+    this.minimapContext.clearRect(0, 0, this.getMap().cols, this.getMap().rows);
+    for (let r = 0; r < this.getMap().rows; r++) {
+      for (let c = 0; c < this.getMap().cols; c++) {
+        const tile = this.getMap().tiles[r][c];
+        if (tile.explored) {
           this.minimapContext.fillStyle = tile.type === 0 ? '#334155' : '#111827';
           this.minimapContext.fillRect(c, r, 1, 1);
         }
@@ -486,17 +502,10 @@ export class Renderer {
   }
 
   renderMinimap() {
-    if (!this.state.getPlayer() || !this.map) {
-      return;
-    }
-    if (!this.minimapCanvas) {
-      this.initializeMinimap();
-    }
-
     const ctx = this.context;
     const scale = 1.5;
-    const cols = this.map.cols;
-    const rows = this.map.rows;
+    const cols = this.getMap().cols;
+    const rows = this.getMap().rows;
     const w = cols * scale;
     const h = rows * scale;
     const x = 16;
@@ -513,20 +522,21 @@ export class Renderer {
     ctx.drawImage(this.minimapCanvas, x, y, w, h);
 
     // Stairs indicator (if explored)
-    const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
-    const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
-    if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.map.tiles[sr][sc]?.explored) {
+    const sc = Math.floor(this.getMap().stairsPosition.x / TILE_SIZE);
+    const sr = Math.floor(this.getMap().stairsPosition.y / TILE_SIZE);
+    if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.getMap().tiles[sr][sc]?.explored) {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
     }
 
     // Enemy indicators (if explored)
     ctx.fillStyle = '#ef4444';
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
+    const enemies = this.getEnemies();
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
       const ec = Math.floor(e.x / TILE_SIZE);
       const er = Math.floor(e.y / TILE_SIZE);
-      if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.map.tiles[er][ec]?.explored) {
+      if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.getMap().tiles[er][ec]?.explored) {
         ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
       }
     }
@@ -1059,8 +1069,8 @@ export class Renderer {
   carveTorchLights(lctx, scale, w, h) {
     const torchRadius = 140 * scale;
     const warmTorches = [];
-    for (let i = 0; i < this.map.torches.length; i++) {
-      const t = this.map.torches[i];
+    for (let i = 0; i < this.getMap().torches.length; i++) {
+      const t = this.getMap().torches[i];
       const ep = this.extrudePoint(t.x, t.y);
       const tx = (ep.x - this.camera.x) * scale;
       const ty = (ep.y - this.camera.y) * scale;
@@ -1084,10 +1094,10 @@ export class Renderer {
   }
 
   isFullHeightOccluder(row, col, excludeObj = null) {
-    if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
+    if (this.getMap().tiles[row] && this.getMap().tiles[row][col] && this.getMap().tiles[row][col].type === 1) {
       return true;
     }
-    return this.map.objects.some(
+    return this.getMap().objects.some(
       (other) => other !== excludeObj && other.kind === 'bookshelf' &&
         Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
     );
@@ -1152,7 +1162,7 @@ export class Renderer {
       if (distance >= maxDist) {
         break;
       }
-      const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
+      const tile = this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol];
       const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
       if (door) {
         const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
@@ -1174,7 +1184,7 @@ export class Renderer {
             hit: true
           };
         }
-      } else if (this.map.blocksLight(mapRow, mapCol)) {
+      } else if (this.getMap().blocksLight(mapRow, mapCol)) {
         return {
           x: startX + dx * distance,
           y: startY + dy * distance,
@@ -1184,8 +1194,8 @@ export class Renderer {
           hit: true
         };
       }
-      if (includeAllSolid && this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol]) {
-        const obj = this.map.tiles[mapRow][mapCol].object;
+      if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
+        const obj = this.getMap().tiles[mapRow][mapCol].object;
         if (obj && obj.solid) {
           const tHit = this.intersectRayAxisAlignedBoundingBox(
             startX, startY, dx, dy,
@@ -1228,18 +1238,18 @@ export class Renderer {
    */
   collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
     const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
-    const maxCol = Math.min(this.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
+    const maxCol = Math.min(this.getMap().cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
-    const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
+    const maxRow = Math.min(this.getMap().rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         const isBlocker = includeAllSolid
-          ? this.map.isSolidTile(r, c)
-          : this.map.blocksLight(r, c);
-        if (!isBlocker || !this.map.hasNeighborFloor(r, c)) {
+          ? this.getMap().isSolidTile(r, c)
+          : this.getMap().blocksLight(r, c);
+        if (!isBlocker || !this.getMap().hasNeighborFloor(r, c)) {
           continue;
         }
-        const tile = this.map.tiles[r] && this.map.tiles[r][c];
+        const tile = this.getMap().tiles[r] && this.getMap().tiles[r][c];
         const obj = includeAllSolid && tile && tile.object ? tile.object : null;
         const corners = obj
           ? [
@@ -1284,13 +1294,6 @@ export class Renderer {
     return poly;
   }
 
-  revealMinimapTile(c, r, tileType) {
-    if (!this.minimapCtx) {
-      return;
-    }
-    this.minimapCtx.fillStyle = tileType === 0 ? '#334155' : '#111827';
-    this.minimapCtx.fillRect(c, r, 1, 1);
-  }
 
   registerEnemySprites() {
     for (const config of Object.values(ENEMY_TYPES)) {
@@ -1343,8 +1346,8 @@ export class Renderer {
   rebakeTorchesNear(x, y, kTiles = 4) {
     const maxDist = kTiles * TILE_SIZE;
     const maxDist2 = maxDist * maxDist;
-    for (let i = 0; i < this.map.torches.length; i++) {
-      const t = this.map.torches[i];
+    for (let i = 0; i < this.getMap().torches.length; i++) {
+      const t = this.getMap().torches[i];
       const dx = t.x - x;
       const dy = t.y - y;
       if (dx * dx + dy * dy <= maxDist2) {
@@ -1357,9 +1360,9 @@ export class Renderer {
    * Precomputes static raycasted visibility polygons for all room torches once per floor.
    */
   bakeTorchLights() {
-    this.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
-    for (let i = 0; i < this.map.torches.length; i++) {
-      const t = this.map.torches[i];
+    this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
+    for (let i = 0; i < this.getMap().torches.length; i++) {
+      const t = this.getMap().torches[i];
       t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
     }
   }

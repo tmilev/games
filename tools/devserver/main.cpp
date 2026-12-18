@@ -773,7 +773,7 @@ int runSubcommand(const std::string& command) {
   if (command == "test") {
     return ProcessUtilities::runCommand({"make", "test"});
   }
-  if (command == "check") {
+  if (command == "compile") {
     return ProcessUtilities::runCommand({
         "npx", "--yes", "google-closure-compiler", "--platform", "java",
         "--checks_only", "--warning_level=VERBOSE", "--jscomp_warning=lintChecks",
@@ -827,7 +827,7 @@ int runSubcommand(const std::string& command) {
     return server.run();
   }
   std::cerr << "Unknown command: " << command << "\n"
-            << "Usage: devserver [serve|build|test|check|deploy|restart|push-artworks <server> <email>|pull-artworks <server> <email>]\n";
+            << "Usage: devserver [serve|build|test|compile|deploy|restart|push-artworks <server> <email>|pull-artworks <server> <email>]\n";
   return 1;
 }
 

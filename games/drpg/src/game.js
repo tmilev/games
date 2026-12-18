@@ -1256,12 +1256,9 @@ class DRPGGame {
    * Initializes the minimap state and reveals the starting area around the player.
    */
   initMinimap() {
-    this.renderer.initializeMinimap();
+    this.renderer.renderMinimapTiles();
   }
 
-  revealMinimapTile(c, r, tileType) {
-    this.renderer.revealMinimapTile(c, r, tileType);
-  }
 
   syncLocalPlayerState(ts) {
     if (!multiplayerClient.role || !this.state.getPlayer()) {

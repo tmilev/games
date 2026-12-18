@@ -16,7 +16,7 @@ const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 
 /**
- * @typedef {Object} EngineContext
+ * @typedef {Object} DRPGGame
  * @property {Player|null} [player]
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
@@ -28,10 +28,10 @@ const STUCK_EPSILON = 0.5;
  * @property {function(Player): void} [onGameOver]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
- * @property {function(number, number, number): void} [revealMinimapTile]
  * @property {function(): void} [bakeTorchLights]
  * @property {function(): void} [clearEffects]
  * @property {function(): void} [saveGame]
+ * @property {Object} [renderer]
  */
 
 export const SWORD_REACH = 42;
@@ -39,13 +39,13 @@ export const SWORD_REACH = 42;
 export class FloorEngine {
   /**
    * @param {FloorState} floorState
-   * @param {EngineContext} [context]
+   * @param {DRPGGame} [gameContext]
    */
-  constructor(floorState, context = {}) {
+  constructor(floorState, gameContext = {}) {
     /** @type {FloorState} */
     this.floorState = floorState;
-    /** @type {EngineContext} */
-    this.context = context;
+    /** @type {DRPGGame} */
+    this.gameContext = gameContext;
     /** @type {number} */
     this.stuckFrames = 0;
     /** @type {?Object} */
@@ -58,20 +58,20 @@ export class FloorEngine {
    * @param {number} [life]
    */
   maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
-    if (this.context.addFloatingTextAboveLocalPlayer) {
-      this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+    if (this.gameContext.addFloatingTextAboveLocalPlayer) {
+      this.gameContext.addFloatingTextAboveLocalPlayer(text, color, life);
     }
   }
 
   maybeAddNovaEffect(x, y, radius, maxRadius, life) {
-    if (this.context.addNovaEffect) {
-      this.context.addNovaEffect(x, y, radius, maxRadius, life);
+    if (this.gameContext.addNovaEffect) {
+      this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
     }
   }
 
   maybeUpdateHeadsUpDisplay() {
-    if (this.context.updateHeadsUpDisplay) {
-      this.context.updateHeadsUpDisplay();
+    if (this.gameContext.updateHeadsUpDisplay) {
+      this.gameContext.updateHeadsUpDisplay();
     }
   }
 
@@ -80,8 +80,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeSetCamera(x, y) {
-    if (this.context.setCamera) {
-      this.context.setCamera(x, y);
+    if (this.gameContext.setCamera) {
+      this.gameContext.setCamera(x, y);
     }
   }
 
@@ -92,8 +92,8 @@ export class FloorEngine {
    * @param {string} color
    */
   maybeAddFloatingText(x, y, text, color) {
-    if (this.context.addFloatingText) {
-      this.context.addFloatingText(x, y, text, color);
+    if (this.gameContext.addFloatingText) {
+      this.gameContext.addFloatingText(x, y, text, color);
     }
   }
 
@@ -112,8 +112,8 @@ export class FloorEngine {
     }
     this.updateEnemies(dt, playersInFloor);
     this.updateProjectiles(dt, playersInFloor);
-    this.updateFloatingTexts(dt, this.context.floatingTexts);
-    this.updateNovaEffects(dt, this.context.novaEffects);
+    this.updateFloatingTexts(dt, this.gameContext.floatingTexts);
+    this.updateNovaEffects(dt, this.gameContext.novaEffects);
     this.updateStaircaseTransitions(playersInFloor);
   }
 
@@ -403,8 +403,8 @@ export class FloorEngine {
       if (p.hp <= 0) {
         p.hp = 0;
         this.floorState.isGameOver = true;
-        if (this.context.onGameOver) {
-          this.context.onGameOver(p);
+        if (this.gameContext.onGameOver) {
+          this.gameContext.onGameOver(p);
         }
       }
     }
@@ -433,7 +433,7 @@ export class FloorEngine {
   handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-        this.damagePlayer(player, projectile.damage, this.context);
+        this.damagePlayer(player, projectile.damage, this.gameContext);
         if (projectile.projectileType === 'fireball') {
           player.applyEffect('burning', 3.0, 5);
         } else if (projectile.projectileType === 'slime') {
@@ -497,7 +497,7 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * random * 0.2
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.context.player || this.floorState.player;
+      const player = this.gameContext.player || this.floorState.player;
       if (player) {
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
@@ -586,8 +586,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeRebakeTorchesNear(x, y) {
-    if (this.context.rebakeTorchesNear) {
-      this.context.rebakeTorchesNear(x, y);
+    if (this.gameContext.rebakeTorchesNear) {
+      this.gameContext.rebakeTorchesNear(x, y);
     }
   }
 
@@ -685,8 +685,8 @@ export class FloorEngine {
     if (p.hp <= 0) {
       p.hp = 0;
       this.floorState.isGameOver = true;
-      if (this.context.onGameOver) {
-        this.context.onGameOver(p);
+      if (this.gameContext.onGameOver) {
+        this.gameContext.onGameOver(p);
       }
       return;
     }
@@ -740,9 +740,10 @@ export class FloorEngine {
         }
       }
     }
-    if (lootPickedUp && this.context.renderInventory) {
-      this.context.renderInventory();
+    if (lootPickedUp && this.gameContext.renderInventory) {
+      this.gameContext.renderInventory();
     }
+    this.revealMinimap(p);
   }
 
   /**
@@ -824,7 +825,7 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.context.player || this.floorState.player;
+      const player = this.gameContext.player || this.floorState.player;
       if (player) {
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
@@ -913,8 +914,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeRebakeTorchesNear(x, y) {
-    if (this.context.rebakeTorchesNear) {
-      this.context.rebakeTorchesNear(x, y);
+    if (this.gameContext.rebakeTorchesNear) {
+      this.gameContext.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1076,38 +1077,38 @@ export class FloorEngine {
    * @param {Player} player
    */
   checkStairTransitions(player) {
-    if (!player || !this.floorState.map || !this.context.engine) {
+    if (!player || !this.floorState.map || !this.gameContext.engine) {
       console.error('[FloorEngine] checkStairTransitions: missing required state', {
         player: Boolean(player),
         map: Boolean(this.floorState.map),
-        engine: Boolean(this.context.engine)
+        engine: Boolean(this.gameContext.engine)
       });
       return;
     }
     if (this.floorState.map.upStairsPosition && this.floorState.floor > 0) {
       const distance = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
       if (distance < 20) {
-        this.context.engine.ascendStairs(player);
+        this.gameContext.engine.ascendStairs(player);
         return;
       }
     }
     if (this.floorState.map.stairsPosition) {
       const distance = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
       if (distance < 20) {
-        this.context.engine.descendStairs(player);
+        this.gameContext.engine.descendStairs(player);
       }
     }
   }
 
   maybeSaveGame(silent = false) {
-    if (this.context.saveGame) {
-      this.context.saveGame(silent);
+    if (this.gameContext.saveGame) {
+      this.gameContext.saveGame(silent);
     }
   }
 
   maybeRenderInventory() {
-    if (this.context.renderInventory) {
-      this.context.renderInventory();
+    if (this.gameContext.renderInventory) {
+      this.gameContext.renderInventory();
     }
   }
 
@@ -1337,47 +1338,6 @@ export class FloorEngine {
     return true;
   }
 
-  /**
-   * @param {Player} player
-   * @param {number} townTeleportCost
-   * @return {number|null} The floor teleported from, or null if teleport did not occur.
-   */
-  teleportToTown(player, townTeleportCost) {
-    const currentFloor = player.floor ?? 0;
-    if (this.floorState.isGameOver || currentFloor === 0 || !player) {
-      return null;
-    }
-    if (player.gold < townTeleportCost) {
-      this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
-      return null;
-    }
-    this.floorState.saveCurrentFloorState();
-    player.gold -= townTeleportCost;
-    const returnFloor = currentFloor;
-    player.floor = 0;
-    this.buildFloor(player);
-    const targetMap = this.floorState.getFloorState ? this.floorState.getFloorState(player.floor)?.map : this.floorState.map;
-    if (targetMap && targetMap.upStairsPosition) {
-      const targetX = targetMap.upStairsPosition.x;
-      const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
-      if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-        player.x = targetX;
-        player.y = targetY;
-      } else {
-        player.x = targetMap.upStairsPosition.x;
-        player.y = targetMap.upStairsPosition.y;
-      }
-    }
-    const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
-      Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
-    ];
-    this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
-    this.maybeSetCamera(player.x, player.y);
-    this.maybeUpdateHeadsUpDisplay();
-    this.maybeSaveGame();
-    return returnFloor;
-  }
-
   revealMinimap(player) {
     if (!player || !this.floorState.map) {
       return;
@@ -1406,11 +1366,9 @@ export class FloorEngine {
         const dc = c - pc;
         if (dc * dc + dr * dr <= r2) {
           const tile = this.floorState.map.tiles[r][c];
-          if (tile && !tile.explored) {
+          if (!tile.explored) {
             tile.explored = true;
-            if (this.context.revealMinimapTile) {
-              this.context.revealMinimapTile(c, r, tile.type);
-            }
+            this.gameContext.renderer.minimapDirty = true;
           }
         }
       }
@@ -1437,7 +1395,7 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.context.player || this.floorState.player;
+      const player = this.gameContext.player || this.floorState.player;
       if (player) {
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
@@ -1526,8 +1484,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeRebakeTorchesNear(x, y) {
-    if (this.context.rebakeTorchesNear) {
-      this.context.rebakeTorchesNear(x, y);
+    if (this.gameContext.rebakeTorchesNear) {
+      this.gameContext.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1648,7 +1606,7 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.context.player || this.floorState.player;
+      const player = this.gameContext.player || this.floorState.player;
       if (player) {
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
@@ -1737,8 +1695,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeRebakeTorchesNear(x, y) {
-    if (this.context.rebakeTorchesNear) {
-      this.context.rebakeTorchesNear(x, y);
+    if (this.gameContext.rebakeTorchesNear) {
+      this.gameContext.rebakeTorchesNear(x, y);
     }
   }
 
@@ -1860,7 +1818,7 @@ export class FloorEngine {
         facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
       });
       this.floorState.enemies.splice(index, 1);
-      const player = this.context.player || this.floorState.player;
+      const player = this.gameContext.player || this.floorState.player;
       if (player) {
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
@@ -1949,8 +1907,8 @@ export class FloorEngine {
    * @param {number} y
    */
   maybeRebakeTorchesNear(x, y) {
-    if (this.context.rebakeTorchesNear) {
-      this.context.rebakeTorchesNear(x, y);
+    if (this.gameContext.rebakeTorchesNear) {
+      this.gameContext.rebakeTorchesNear(x, y);
     }
   }
 

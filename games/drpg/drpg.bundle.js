@@ -1981,6 +1981,9 @@ const modules = {
     floorEven: '#1c2230',
     floorOdd: '#181e2b',
     floorGrid: 'rgba(255,255,255,0.03)',
+    floorBevelLight: 'rgba(255,255,255,0.04)',
+    floorBevelDark: 'rgba(0,0,0,0.18)',
+    floorShadow: 'rgba(0,0,0,0.32)',
     wallTop: '#0d111a',
     wallTopBorder: '#161e2e',
     wallSideNS: '#1a2434',
@@ -2050,8 +2053,8 @@ const modules = {
     /**
      * Picks a random element from a non-empty array.
      * @template T
-     * @param {T[]} array
-     * @returns {T | undefined}
+     * @param {Array<T>} array
+     * @return {T|undefined}
      */
     pick(array) {
       if (!array || array.length === 0) {
@@ -2073,7 +2076,7 @@ const modules = {
   
     /**
      * Restores a PseudoRandomGenerator from serialized data.
-     * @param {{ state?: number, increment?: number } | null} [data]
+     * @param {?{ state: (number|undefined), increment: (number|undefined) }=} data
      * @returns {PseudoRandomGenerator}
      */
     static deserialize(data) {
@@ -2495,6 +2498,8 @@ const modules = {
       this.type = type; // 0 = floor, 1 = wall
       this.explored = explored;
       this.object = null;
+      this.adjacentEntities = [];
+      this.occupied = false;
     }
   
     isSolid() {
@@ -2597,7 +2602,7 @@ const modules = {
   
     generate(isTown = false) {
       this.isTown = isTown;
-      /** @type {Tile[][]} */
+      /** @type {Array<Array<!Tile>>} */
       this.tiles = [];
       for (let r = 0; r < this.rows; r++) {
         const row = [];
@@ -2760,7 +2765,7 @@ const modules = {
   
     /**
      * Clears runtime-only tile adjacency for a single entity.
-     * @param {import('./entities.js').Entity} entity
+     * @param {!Object} entity
      */
     clearEntityTileAdjacencies(entity) {
       if (!entity.adjacentTiles) {
@@ -2778,7 +2783,7 @@ const modules = {
   
     /**
      * Clears runtime-only tile adjacency for an iterable collection of entities.
-     * @param {Iterable<import('./entities.js').Entity>} entities
+     * @param {!Iterable<!Object>} entities
      */
     clearEntityCollectionTileAdjacencies(entities) {
       for (const entity of entities) {
@@ -2788,7 +2793,7 @@ const modules = {
   
     /**
      * Populates bidirectional adjacency for a single entity's 3x3 surrounding tiles.
-     * @param {import('./entities.js').Entity} entity
+     * @param {!Object} entity
      */
     updateOneEntityTileAdjacencies(entity) {
       if (!entity.adjacentTiles) {
@@ -2817,7 +2822,7 @@ const modules = {
   
     /**
      * Populates bidirectional tile adjacency for an iterable collection of entities without copying.
-     * @param {Iterable<import('./entities.js').Entity>} entities
+     * @param {!Iterable<!Object>} entities
      */
     updateEntityCollectionTileAdjacencies(entities) {
       for (const entity of entities) {
@@ -3084,9 +3089,9 @@ const modules = {
      *   id: string,
      *   name: string,
      *   icon: string,
-     *   rarity?: string,
-     *   minFloor?: number,
-     *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+     *   rarity: (string|undefined),
+     *   minFloor: (number|undefined),
+     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined) }|undefined)
      * }} config
      */
     constructor(config) {
@@ -3128,9 +3133,9 @@ const modules = {
      *   id: string,
      *   name: string,
      *   icon: string,
-     *   rarity?: string,
-     *   minFloor?: number,
-     *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+     *   rarity: (string|undefined),
+     *   minFloor: (number|undefined),
+     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined) }|undefined)
      * }} config
      */
     constructor(slot, config) {
@@ -3211,6 +3216,11 @@ const modules = {
       this.vx = 0;
       this.vy = 0;
       this.facing = 1;
+      this.moveAngle = 0;
+      this.isPlayer = false;
+      this.attack = 0;
+      this.defense = 0;
+      this.critChance = 0;
       /** @type {Array<Object>} Runtime-only list of adjacent map tiles (not serialized). */
       this.adjacentTiles = [];
       this.hitFlash = 0;
@@ -3238,10 +3248,8 @@ const modules = {
      * Updates `state.cx`, `state.cy` to push out of any overlap and projects `(state.dx, state.dy)`
      * onto the wall tangent by removing the inward normal component.
      *
-     * @param {{cx: number, cy: number, dx: number, dy: number}} state
-     * @param {number} row
-     * @param {number} col
-     * @param {import('./map.js').DungeonMap} map
+     * @param {number} nx
+     * @param {number} ny
      */
     isMovingInto(nx, ny) {
       return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
@@ -3372,7 +3380,7 @@ const modules = {
       this.knownSpells = [];
       this.activeSpell = null;
       this.inventory = [];
-      /** @type {{ weapon: Object|null, armor: Object|null, ring: Object|null, amulet: Object|null }} */
+      /** @type {{ weapon: ?Object, armor: ?Object, ring: ?Object, amulet: ?Object }} */
       this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
       this.maxHp = 100;
       this.hp = 100;
@@ -3507,10 +3515,12 @@ const modules = {
    * Pure functions for computing derived stats, critical hits, and damage mitigation.
    */
   
+  const { Player, Enemy } = require('entities.js');
+  
   /**
    * Sums an entity's base stats with any equipped item bonuses.
-   * @param {import('./entities.js').Player | import('./entities.js').Enemy} entity
-   * @returns {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
+   * @param {!Player|!Enemy} entity
+   * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
    */
   function getEffectiveStats(entity) {
     const totals = {
@@ -3540,11 +3550,11 @@ const modules = {
   
   /**
    * Computes final damage dealt by an attacker's hit against a defender.
-   * @param {import('./entities.js').Player | import('./entities.js').Enemy} attacker
+   * @param {!Player|!Enemy} attacker
    * @param {number} attackPower - Base or skill damage before stat/crit scaling
-   * @param {import('./entities.js').Player | import('./entities.js').Enemy} defender
-   * @param {{ canCrit?: boolean, critMultiplier?: number }} [options]
-   * @returns {{ damage: number, isCrit: boolean }}
+   * @param {!Player|!Enemy} defender
+   * @param {{ canCrit: (boolean|undefined), critMultiplier: (number|undefined) }=} options
+   * @return {{ damage: number, isCrit: boolean }}
    */
   function computeDamage(attacker, attackPower, defender, options = {}) {
     const attackStats = getEffectiveStats(attacker);
@@ -3586,14 +3596,16 @@ const modules = {
       this.kind = kind;
       this.amount = amount;
       this.bobTimer = Math.random() * Math.PI * 2;
+      this.equipment = null;
+      this.equipmentItem = null;
     }
   }
   
   /**
    * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
    * @param {Object<string, number>} tierWeights
-   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
-   * @returns {string}
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @return {string}
    */
   function rollRarityTier(tierWeights, pseudoRandomGenerator) {
     const entries = Object.entries(tierWeights);
@@ -3614,10 +3626,10 @@ const modules = {
   
   /**
    * Rolls a basic drop (potion or gold) for an enemy.
-   * @param {{ x: number, y: number, kind?: string }} enemy
-   * @param {import('./data/loot_tables.js').LootTable} table
-   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
-   * @returns {LootItem}
+   * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+   * @param {LootTable} table
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @return {LootItem}
    */
   function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
     if (pseudoRandomGenerator.chance(table.potionChance)) {
@@ -3629,10 +3641,10 @@ const modules = {
   
   /**
    * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
-   * @param {{ x: number, y: number, kind?: string }} enemy
-   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @param {number} floor
-   * @returns {LootItem | null}
+   * @return {LootItem | null}
    */
   function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     const allEquipment = [
@@ -3661,16 +3673,16 @@ const modules = {
   
   /**
    * Rolls loot drops for a defeated enemy using LOOT_TABLES.
-   * @param {{ x: number, y: number, kind?: string }} enemy
-   * @param {!import('./pseudo_random_generator.js').PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @param {number} [floor]
-   * @returns {LootItem[]}
+   * @return {Array<LootItem>}
    */
   function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
-    /** @type {import('./data/loot_tables.js').LootTable} */
+    /** @type {LootTable} */
     const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
     const drops = [];
   
@@ -3699,9 +3711,9 @@ const modules = {
   
   /**
    * Applies a collected LootItem to the player and returns floating text info.
-   * @param {import('./entities.js').Player} player
+   * @param {Player} player
    * @param {LootItem} item
-   * @returns {{ text: string, color: string }}
+   * @return {{ text: string, color: string }}
    */
   function collectLootItem(player, item) {
     if (item.kind === 'potion') {
@@ -3789,8 +3801,14 @@ const modules = {
     constructor() {
       /** @type {InventoryData} */
       this.data = new InventoryData();
-      /** @type {((index: number) => void) | null} */
+      /** @type {?function(number): void} */
       this.onConsume = null;
+      /** @type {?function(number): void} */
+      this.onDrop = null;
+      /** @type {?function(number): void} */
+      this.onDestroy = null;
+      /** @type {?function(boolean): void} */
+      this.onToggle = null;
       /** @type {boolean} */
       this.isBound = false;
     }
@@ -3972,16 +3990,16 @@ const modules = {
   
   class ControlPanel {
     constructor() {
-      /** @type {(() => void) | null} */
+      /** @type {?function(): void} */
       this.onSave = null;
-      /** @type {(() => void) | null} */
+      /** @type {?function(): void} */
       this.onNewRun = null;
       /** @type {boolean} */
       this.isBound = false;
     }
   
     /**
-     * @param {{ onSave?: () => void, onNewRun?: () => void }} callbacks
+     * @param {{ onSave: (function(): void|undefined), onNewRun: (function(): void|undefined) }=} callbacks
      */
     initialize(callbacks = {}) {
       this.onSave = callbacks.onSave || null;
@@ -4098,6 +4116,7 @@ const modules = {
    */
   
   const { getEffectiveStats } = require('combat.js');
+  const { Player } = require('entities.js');
   
   class HeroStatsPanel {
     constructor() {
@@ -4169,7 +4188,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {?Player} player
      */
     update(player) {
       if (!player) {
@@ -4188,7 +4207,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {?Player} player
      */
     syncWithInventory(player) {
       this.ensurePanel();
@@ -4508,12 +4527,13 @@ const modules = {
       this.connectedGuests = new Map();
       this.guestCount = 0;
       this.heartbeatTimer = null;
+      /** @type {!Object<string, ?HTMLElement>} */
       this.elements = {};
     }
   
     /**
      * Registers lifecycle callbacks for the game engine.
-     * @param {{ onOpen?: function(string): void, onMessage?: function(Object): void }} handlers
+     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(Object): void|undefined) }} handlers
      */
     setHandlers(handlers) {
       this.onOpen = handlers.onOpen || null;
@@ -4545,7 +4565,7 @@ const modules = {
   
     /**
      * Renders the player selection list in the Join tab.
-     * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost?: boolean }>} players
+     * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
      * @param {string} currentId
      * @param {function(string): void} onSelectPlayer
      */
@@ -5097,15 +5117,19 @@ const modules = {
   /**
    * DRPG — FloorState (pure per-floor state)
    */
+  const { DungeonMap } = require('map.js');
+  const { Enemy } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
+  
   class FloorState {
     /**
-     * @param {import('./map.js').DungeonMap} map
-     * @param {import('./entities.js').Enemy[]} [enemies]
-     * @param {Object[]} [corpses]
-     * @param {import('./loot_item.js').LootItem[]} [loot]
+     * @param {!DungeonMap} map
+     * @param {Array<!Enemy>=} enemies
+     * @param {Array<!Object>=} corpses
+     * @param {Array<!LootItem>=} loot
      */
     constructor(map, enemies = [], corpses = [], loot = []) {
-      /** @type {import('./map.js').DungeonMap} */
+      /** @type {!DungeonMap} */
       this.map = map;
       this.enemies = enemies;
       this.corpses = corpses;
@@ -5453,8 +5477,8 @@ const modules = {
   const STUCK_EPSILON = 0.5;
   
   /**
-   * @typedef {Object} EngineContext
-   * @property {import('./entities.js').Player|null} [player]
+   * @typedef {Object} DRPGGame
+   * @property {Player|null} [player]
    * @property {function(number, number): void} [setCamera]
    * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
    * @property {function(number, number, number, number, number): void} [addNovaEffect]
@@ -5462,29 +5486,31 @@ const modules = {
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
-   * @property {function(import('./entities.js').Player): void} [onGameOver]
+   * @property {function(Player): void} [onGameOver]
    * @property {function(number): boolean} [restoreFloorState]
    * @property {function(): void} [initMinimap]
-   * @property {function(number, number, number): void} [revealMinimapTile]
    * @property {function(): void} [bakeTorchLights]
    * @property {function(): void} [clearEffects]
    * @property {function(): void} [saveGame]
+   * @property {Object} [renderer]
    */
   
   const SWORD_REACH = 42;
   
   class FloorEngine {
     /**
-     * @param {import('./floor_state.js').FloorState} floorState
-     * @param {EngineContext} [context]
+     * @param {FloorState} floorState
+     * @param {DRPGGame} [gameContext]
      */
-    constructor(floorState, context = {}) {
-      /** @type {import('./floor_state.js').FloorState} */
+    constructor(floorState, gameContext = {}) {
+      /** @type {FloorState} */
       this.floorState = floorState;
-      /** @type {EngineContext} */
-      this.context = context;
+      /** @type {DRPGGame} */
+      this.gameContext = gameContext;
       /** @type {number} */
       this.stuckFrames = 0;
+      /** @type {?Object} */
+      this.lastMinimapTile = null;
     }
   
     /**
@@ -5493,20 +5519,20 @@ const modules = {
      * @param {number} [life]
      */
     maybeAddFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
-      if (this.context.addFloatingTextAboveLocalPlayer) {
-        this.context.addFloatingTextAboveLocalPlayer(text, color, life);
+      if (this.gameContext.addFloatingTextAboveLocalPlayer) {
+        this.gameContext.addFloatingTextAboveLocalPlayer(text, color, life);
       }
     }
   
     maybeAddNovaEffect(x, y, radius, maxRadius, life) {
-      if (this.context.addNovaEffect) {
-        this.context.addNovaEffect(x, y, radius, maxRadius, life);
+      if (this.gameContext.addNovaEffect) {
+        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
       }
     }
   
     maybeUpdateHeadsUpDisplay() {
-      if (this.context.updateHeadsUpDisplay) {
-        this.context.updateHeadsUpDisplay();
+      if (this.gameContext.updateHeadsUpDisplay) {
+        this.gameContext.updateHeadsUpDisplay();
       }
     }
   
@@ -5515,8 +5541,8 @@ const modules = {
      * @param {number} y
      */
     maybeSetCamera(x, y) {
-      if (this.context.setCamera) {
-        this.context.setCamera(x, y);
+      if (this.gameContext.setCamera) {
+        this.gameContext.setCamera(x, y);
       }
     }
   
@@ -5527,15 +5553,15 @@ const modules = {
      * @param {string} color
      */
     maybeAddFloatingText(x, y, text, color) {
-      if (this.context.addFloatingText) {
-        this.context.addFloatingText(x, y, text, color);
+      if (this.gameContext.addFloatingText) {
+        this.gameContext.addFloatingText(x, y, text, color);
       }
     }
   
     /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {import('./entities.js').Player[]} playersInFloor
+     * @param {Array<Player>} playersInFloor
      */
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
       this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
@@ -5547,14 +5573,13 @@ const modules = {
       }
       this.updateEnemies(dt, playersInFloor);
       this.updateProjectiles(dt, playersInFloor);
-      this.updateFloatingTexts(dt, this.context.floatingTexts);
-      this.updateNovaEffects(dt, this.context.novaEffects);
+      this.updateFloatingTexts(dt, this.gameContext.floatingTexts);
+      this.updateNovaEffects(dt, this.gameContext.novaEffects);
       this.updateStaircaseTransitions(playersInFloor);
     }
   
     /**
-     * @param {import('./entities.js').Player} player
-     * @param {import('./map.js').DungeonMap|null} map
+     * @param {Player} player
      */
     updatePlayerStaircaseTransition(player) {
       player.onStaircaseUp = false;
@@ -5578,7 +5603,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player[]} playersInFloor
+     * @param {Array<Player>} playersInFloor
      */
     updateStaircaseTransitions(playersInFloor) {
       for (const player of playersInFloor) {
@@ -5589,7 +5614,7 @@ const modules = {
     /**
      * @param {number} dt
      * @param {Record<string, PlayerInput>} inputsByPlayerId
-     * @param {import('./entities.js').Player[]} playersInFloor
+     * @param {Array<Player>} playersInFloor
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
       for (const player of playersInFloor) {
@@ -5599,7 +5624,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player[]} playersInFloor
+     * @param {Array<Player>} playersInFloor
      */
     updateEnemies(dt, playersInFloor) {
       for (let i = 0; i < this.floorState.enemies.length; i++) {
@@ -5608,7 +5633,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Entity} entity
+     * @param {Entity} entity
      * @param {number} dt
      * @param {number} [yOffset=-18]
      */
@@ -5696,8 +5721,8 @@ const modules = {
     /**
      * @param {number} x
      * @param {number} y
-     * @param {import('./entities.js').Player[]} playersInFloor
-     * @returns {import('./entities.js').Player|null}
+     * @param {Array<Player>} playersInFloor
+     * @return {Player|null}
      */
     findNearestPlayer(x, y, playersInFloor) {
       if (playersInFloor.length === 0) {
@@ -5719,10 +5744,10 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Enemy} enemy
+     * @param {Enemy} enemy
      * @param {number} dt
-     * @param {number}
-     * @param {import('./entities.js').Player[]} playersInFloor
+     * @param {number} enemyIndex
+     * @param {Array<Player>} playersInFloor
      */
     updateOneEnemy(enemy, dt, enemyIndex, playersInFloor) {
       this.updateEntityEffects(enemy, dt, -18);
@@ -5839,8 +5864,8 @@ const modules = {
         if (p.hp <= 0) {
           p.hp = 0;
           this.floorState.isGameOver = true;
-          if (this.context.onGameOver) {
-            this.context.onGameOver(p);
+          if (this.gameContext.onGameOver) {
+            this.gameContext.onGameOver(p);
           }
         }
       }
@@ -5848,7 +5873,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {Object} context
      */
     damagePlayer(player, amount, context = {}) {
@@ -5869,7 +5894,7 @@ const modules = {
     handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
       for (const player of playersInFloor) {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-          this.damagePlayer(player, projectile.damage, this.context);
+          this.damagePlayer(player, projectile.damage, this.gameContext);
           if (projectile.projectileType === 'fireball') {
             player.applyEffect('burning', 3.0, 5);
           } else if (projectile.projectileType === 'slime') {
@@ -5933,7 +5958,7 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * random * 0.2
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.context.player || this.floorState.player;
+        const player = this.gameContext.player || this.floorState.player;
         if (player) {
           player.kills++;
           if (player.gainXp(enemy.xpValue)) {
@@ -5954,7 +5979,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -5983,7 +6008,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6022,13 +6047,13 @@ const modules = {
      * @param {number} y
      */
     maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
+      if (this.gameContext.rebakeTorchesNear) {
+        this.gameContext.rebakeTorchesNear(x, y);
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6044,7 +6069,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6070,7 +6095,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -6093,7 +6118,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       if (
@@ -6113,7 +6138,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} p
+     * @param {Player} p
      * @param {PlayerInput} input
      */
     updatePlayer(dt, p, input) {
@@ -6121,8 +6146,8 @@ const modules = {
       if (p.hp <= 0) {
         p.hp = 0;
         this.floorState.isGameOver = true;
-        if (this.context.onGameOver) {
-          this.context.onGameOver(p);
+        if (this.gameContext.onGameOver) {
+          this.gameContext.onGameOver(p);
         }
         return;
       }
@@ -6176,20 +6201,21 @@ const modules = {
           }
         }
       }
-      if (lootPickedUp && this.context.renderInventory) {
-        this.context.renderInventory();
+      if (lootPickedUp && this.gameContext.renderInventory) {
+        this.gameContext.renderInventory();
       }
+      this.revealMinimap(p);
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number|null} [targetX]
      * @param {number|null} [targetY]
      */
     /**
      * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
-     * @param {import('./entities.js').Player} player
-     * @param {import('./entities.js').Enemy} enemy
+     * @param {Player} player
+     * @param {Enemy} enemy
      * @param {number} enemyIndex
      * @param {number} angle
      */
@@ -6260,7 +6286,7 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.context.player || this.floorState.player;
+        const player = this.gameContext.player || this.floorState.player;
         if (player) {
           player.kills++;
           if (player.gainXp(enemy.xpValue)) {
@@ -6281,7 +6307,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -6310,7 +6336,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6349,13 +6375,13 @@ const modules = {
      * @param {number} y
      */
     maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
+      if (this.gameContext.rebakeTorchesNear) {
+        this.gameContext.rebakeTorchesNear(x, y);
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6371,7 +6397,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6397,7 +6423,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -6420,7 +6446,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       if (
@@ -6440,7 +6466,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {PlayerInput} input
      */
     updatePlayerMovement(dt, player, input) {
@@ -6460,7 +6486,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} moveX
      * @param {number} moveY
      */
@@ -6477,7 +6503,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {PlayerInput} input
      */
     movePlayerTowardTarget(dt, player, input) {
@@ -6509,46 +6535,46 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     checkStairTransitions(player) {
-      if (!player || !this.floorState.map || !this.context.engine) {
+      if (!player || !this.floorState.map || !this.gameContext.engine) {
         console.error('[FloorEngine] checkStairTransitions: missing required state', {
           player: Boolean(player),
           map: Boolean(this.floorState.map),
-          engine: Boolean(this.context.engine)
+          engine: Boolean(this.gameContext.engine)
         });
         return;
       }
       if (this.floorState.map.upStairsPosition && this.floorState.floor > 0) {
         const distance = Math.hypot(player.x - this.floorState.map.upStairsPosition.x, player.y - this.floorState.map.upStairsPosition.y);
         if (distance < 20) {
-          this.context.engine.ascendStairs(player);
+          this.gameContext.engine.ascendStairs(player);
           return;
         }
       }
       if (this.floorState.map.stairsPosition) {
         const distance = Math.hypot(player.x - this.floorState.map.stairsPosition.x, player.y - this.floorState.map.stairsPosition.y);
         if (distance < 20) {
-          this.context.engine.descendStairs(player);
+          this.gameContext.engine.descendStairs(player);
         }
       }
     }
   
     maybeSaveGame(silent = false) {
-      if (this.context.saveGame) {
-        this.context.saveGame(silent);
+      if (this.gameContext.saveGame) {
+        this.gameContext.saveGame(silent);
       }
     }
   
     maybeRenderInventory() {
-      if (this.context.renderInventory) {
-        this.context.renderInventory();
+      if (this.gameContext.renderInventory) {
+        this.gameContext.renderInventory();
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6578,7 +6604,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6629,7 +6655,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     cycleActiveSpell(player) {
       if (!player || player.knownSpells.length < 2) {
@@ -6644,7 +6670,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {string} slot
      * @return {boolean}
      */
@@ -6666,7 +6692,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6686,7 +6712,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      * @return {boolean}
      */
@@ -6737,7 +6763,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     cycleActiveSpell(player) {
       if (!player || player.knownSpells.length < 2) {
@@ -6752,7 +6778,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {string} slot
      * @return {boolean}
      */
@@ -6771,47 +6797,6 @@ const modules = {
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
-    }
-  
-    /**
-     * @param {import('./entities.js').Player} player
-     * @param {number} townTeleportCost
-     * @return {number|null} The floor teleported from, or null if teleport did not occur.
-     */
-    teleportToTown(player, townTeleportCost) {
-      const currentFloor = player.floor ?? 0;
-      if (this.floorState.isGameOver || currentFloor === 0 || !player) {
-        return null;
-      }
-      if (player.gold < townTeleportCost) {
-        this.maybeAddFloatingTextAboveLocalPlayer(`Need ${townTeleportCost} Gold!`, '#ef4444', 1.0);
-        return null;
-      }
-      this.floorState.saveCurrentFloorState();
-      player.gold -= townTeleportCost;
-      const returnFloor = currentFloor;
-      player.floor = 0;
-      this.buildFloor(player);
-      const targetMap = this.floorState.getFloorState ? this.floorState.getFloorState(player.floor)?.map : this.floorState.map;
-      if (targetMap && targetMap.upStairsPosition) {
-        const targetX = targetMap.upStairsPosition.x;
-        const targetY = targetMap.upStairsPosition.y + TILE_SIZE;
-        if (!targetMap.isSolidAtPixel(targetX, targetY)) {
-          player.x = targetX;
-          player.y = targetY;
-        } else {
-          player.x = targetMap.upStairsPosition.x;
-          player.y = targetMap.upStairsPosition.y;
-        }
-      }
-      const steepText = HERO_QUOTES.STEEP_STAIRS.texts[
-        Math.floor(Math.random() * HERO_QUOTES.STEEP_STAIRS.texts.length)
-      ];
-      this.maybeAddFloatingTextAboveLocalPlayer(steepText, HERO_QUOTES.STEEP_STAIRS.color);
-      this.maybeSetCamera(player.x, player.y);
-      this.maybeUpdateHeadsUpDisplay();
-      this.maybeSaveGame();
-      return returnFloor;
     }
   
     revealMinimap(player) {
@@ -6842,11 +6827,9 @@ const modules = {
           const dc = c - pc;
           if (dc * dc + dr * dr <= r2) {
             const tile = this.floorState.map.tiles[r][c];
-            if (tile && !tile.explored) {
+            if (!tile.explored) {
               tile.explored = true;
-              if (this.context.revealMinimapTile) {
-                this.context.revealMinimapTile(c, r, tile.type);
-              }
+              this.gameContext.renderer.minimapDirty = true;
             }
           }
         }
@@ -6873,7 +6856,7 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.context.player || this.floorState.player;
+        const player = this.gameContext.player || this.floorState.player;
         if (player) {
           player.kills++;
           if (player.gainXp(enemy.xpValue)) {
@@ -6894,7 +6877,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -6923,7 +6906,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -6962,13 +6945,13 @@ const modules = {
      * @param {number} y
      */
     maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
+      if (this.gameContext.rebakeTorchesNear) {
+        this.gameContext.rebakeTorchesNear(x, y);
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -6984,7 +6967,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7010,7 +6993,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7033,7 +7016,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       if (
@@ -7084,7 +7067,7 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.context.player || this.floorState.player;
+        const player = this.gameContext.player || this.floorState.player;
         if (player) {
           player.kills++;
           if (player.gainXp(enemy.xpValue)) {
@@ -7105,7 +7088,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -7134,7 +7117,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -7173,13 +7156,13 @@ const modules = {
      * @param {number} y
      */
     maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
+      if (this.gameContext.rebakeTorchesNear) {
+        this.gameContext.rebakeTorchesNear(x, y);
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7195,7 +7178,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7221,7 +7204,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7244,7 +7227,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       if (
@@ -7296,7 +7279,7 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.context.player || this.floorState.player;
+        const player = this.gameContext.player || this.floorState.player;
         if (player) {
           player.kills++;
           if (player.gainXp(enemy.xpValue)) {
@@ -7317,7 +7300,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} r
      * @param {number} c
      */
@@ -7346,7 +7329,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       if (!player || !this.floorState.map) {
@@ -7385,13 +7368,13 @@ const modules = {
      * @param {number} y
      */
     maybeRebakeTorchesNear(x, y) {
-      if (this.context.rebakeTorchesNear) {
-        this.context.rebakeTorchesNear(x, y);
+      if (this.gameContext.rebakeTorchesNear) {
+        this.gameContext.rebakeTorchesNear(x, y);
       }
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7407,7 +7390,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} targetX
      * @param {number} targetY
      */
@@ -7433,7 +7416,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     castFrostNova(player) {
       if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -7456,7 +7439,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       if (
@@ -7495,13 +7478,13 @@ const modules = {
   
   class GameEngine {
     /**
-     * @param {import('./game_state.js').GameState} state
-     * @param {import('./floor_engine.js').EngineContext} [context]
+     * @param {GameState} state
+     * @param {EngineContext} [context]
      */
     constructor(state, context = {}) {
-      /** @type {import('./game_state.js').GameState} */
+      /** @type {GameState} */
       this.state = state;
-      /** @type {import('./floor_engine.js').EngineContext} */
+      /** @type {EngineContext} */
       this.context = context;
       /** @type {Map<number, FloorEngine>} */
       this.floorEngines = new Map();
@@ -7513,7 +7496,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @returns {FloorEngine}
+     * @return {FloorEngine}
      */
     getExistingFloorEngine(floorNumber) {
       if (
@@ -7529,7 +7512,7 @@ const modules = {
   
   
     /**
-     * @returns {Map<number, import('./entities.js').Player[]>}
+     * @return {Map<number, Array<Player>>}
      */
     floorsWithPlayers() {
       const result = new Map();
@@ -7544,7 +7527,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Object<string, import('./player_input.js').PlayerInput>} [inputsByPlayerId]
+     * @param {Object<string, PlayerInput>} [inputsByPlayerId]
      */
     update(dt, inputsByPlayerId) {
       const floorsToUpdate = this.floorsWithPlayers();
@@ -7577,7 +7560,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @returns {FloorState}
+     * @return {FloorState}
      */
     buildFloorState(floorNumber) {
       if (floorNumber === 1 && USE_TEST_DUNGEON) {
@@ -7613,7 +7596,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @returns {FloorState}
+     * @return {FloorState}
      */
     maybeBuildFloorState(floorNumber) {
       if (this.state.floorStates.has(floorNumber)) {
@@ -7631,7 +7614,7 @@ const modules = {
   
     /**
      * @param {number} floorNumber
-     * @returns {FloorEngine}
+     * @return {FloorEngine}
      */
     buildFloorEngine(floorNumber) {
       const floorState = this.maybeBuildFloorState(floorNumber);
@@ -7642,7 +7625,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     ascendStairs(player) {
       if (!player || player.floor === undefined) {
@@ -7688,7 +7671,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     descendStairs(player) {
       const targetFloor = player.floor + 1;
@@ -7729,7 +7712,7 @@ const modules = {
   
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} [targetX]
      * @param {number} [targetY]
      */
@@ -7738,7 +7721,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     closeNearbyDoors(player) {
       this.getExistingFloorEngine(player.floor).closeNearbyDoors(player);
@@ -7748,21 +7731,30 @@ const modules = {
      * @param {number} wx
      * @param {number} wy
      * @param {number} maxDist
-     * @returns {import('./entities.js').Enemy|null}
+     * @return {Enemy|null}
      */
     findEnemyNear(wx, wy, maxDist) {
       return this.getExistingFloorEngine(this.state.getPlayer().floor).findEnemyNear(wx, wy, maxDist);
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     cycleActiveSpell(player) {
       this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
+     */
+    castActiveSpell(targetX = null, targetY = null) {
+      const player = this.state.getPlayer();
+      this.getExistingFloorEngine(player.floor).castActiveSpell(player, targetX, targetY);
+    }
+  
+    /**
+     * @param {Player} player
      * @param {string} slot
      */
     unequipSlot(player, slot) {
@@ -7770,7 +7762,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      */
     dropInventoryItem(player, index) {
@@ -7778,7 +7770,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      */
     destroyInventoryItem(player, index) {
@@ -7786,7 +7778,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      * @param {number} index
      */
     consumeInventoryItem(player, index) {
@@ -7794,7 +7786,7 @@ const modules = {
     }
   
     /**
-     * @param {import('./entities.js').Player} player
+     * @param {Player} player
      */
     drinkPotion(player) {
       this.getExistingFloorEngine(player.floor).drinkPotion(player);
@@ -7805,6 +7797,7 @@ const modules = {
   },
   'renderer.js': (exports, require) => {
   const { WALL_EXTRUDE, MAP_COLORS } = require('render_constants.js');
+  const { DungeonMap } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { SpriteCache } = require('sprites.js');
@@ -7814,15 +7807,21 @@ const modules = {
    */
   class Renderer {
     /**
-     * @param {import('./game_state.js').GameState} state
+     * @param {!Object} state
      */
     constructor(state) {
-      /** @type {import('./game_state.js').GameState} */
+      /** @type {!Object} */
       this.state = state;
       /** @type {HTMLCanvasElement|null} */
       this.canvas = null;
       /** @type {CanvasRenderingContext2D|null} */
       this.context = null;
+      /** @type {CanvasRenderingContext2D|null} */
+      this.minimapCtx = null;
+      /** @type {?DungeonMap} */
+      this.currentMinimap = null;
+      /** @type {boolean} */
+      this.minimapDirty = true;
       /**
        * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
        * (carved with destination-out for player/torch light, then drawn scaled up).
@@ -7908,23 +7907,24 @@ const modules = {
     /**
      * Render the current GameState to the canvas.
      */
-    get map() {
+    /** @return {?DungeonMap} */
+    getMap() {
       const fs = this.getFloorState();
       return fs ? fs.map : null;
     }
-    get enemies() {
+    getEnemies() {
       const fs = this.getFloorState();
       return fs ? fs.enemies : [];
     }
-    get corpses() {
+    getCorpses() {
       const fs = this.getFloorState();
       return fs ? fs.corpses : [];
     }
-    get loot() {
+    getLoot() {
       const fs = this.getFloorState();
       return fs ? fs.loot : [];
     }
-    get floor() {
+    getFloor() {
       const p = this.state.getPlayer();
       return p && p.floor !== undefined ? p.floor : 0;
     }
@@ -7946,8 +7946,9 @@ const modules = {
       this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Loot
-      for (let i = 0; i < this.loot.length; i++) {
-        const item = this.loot[i];
+      const loot = this.getLoot();
+      for (let i = 0; i < loot.length; i++) {
+        const item = loot[i];
         const bob = Math.sin(item.bobTimer) * 3;
         if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
           const img = this.sprites.getItemIconImage(item.equipment.icon);
@@ -7960,8 +7961,9 @@ const modules = {
       }
   
       // Fallen enemy corpses
-      for (let i = 0; i < this.corpses.length; i++) {
-        const c = this.corpses[i];
+      const corpses = this.getCorpses();
+      for (let i = 0; i < corpses.length; i++) {
+        const c = corpses[i];
         const cfg = ENEMY_TYPES[c.kind];
         const base = cfg?.spriteBase || c.kind;
         const size = (c.kind === 'boss') ? 48 : 34;
@@ -7970,8 +7972,9 @@ const modules = {
       }
   
       // Enemies (pure top-down rotated toward player with walk animation)
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
+      const enemies = this.getEnemies();
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
         const size = e.kind === 'boss' ? 44 : 34;
         let eSprite = e.kind;
         let sway = 0;
@@ -7987,7 +7990,7 @@ const modules = {
       }
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
-      const localFloor = this.state.getPlayer() ? (this.state.getPlayer().floor ?? 0) : 0;
+      const localFloor = this.state.getPlayer().floor;
       for (const [id, p] of this.state.players.entries()) {
         if ((p.floor ?? 0) !== localFloor) {
           continue;
@@ -8086,19 +8089,20 @@ const modules = {
       const centerX = this.camera.x + this.canvas.width / 2;
       const centerY = this.camera.y + this.canvas.height / 2;
       const doorByTile = new Map();
-      for (let i = 0; i < this.map.objects.length; i++) {
-        const obj = this.map.objects[i];
+      const map = this.getMap();
+      for (let i = 0; i < map.objects.length; i++) {
+        const obj = map.objects[i];
         if (obj.kind === 'door' &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const dr = Math.floor(obj.y / TILE_SIZE);
           const dc = Math.floor(obj.x / TILE_SIZE);
-          doorByTile.set(dr * this.map.cols + dc, obj);
+          doorByTile.set(dr * map.cols + dc, obj);
         }
       }
   
-      this.renderWallSidesViewport(this.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
-        const obj = doorByTile.get(r * this.map.cols + c);
+      this.renderWallSidesViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
+        const obj = doorByTile.get(r * map.cols + c);
         if (!obj) {
           return;
         }
@@ -8111,8 +8115,8 @@ const modules = {
       }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
   
       // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-      for (let i = 0; i < this.map.objects.length; i++) {
-        const obj = this.map.objects[i];
+      for (let i = 0; i < map.objects.length; i++) {
+        const obj = map.objects[i];
         if (obj.kind !== 'door' &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
@@ -8127,8 +8131,8 @@ const modules = {
   
       // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
       const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
+      for (let i = 0; i < map.torches.length; i++) {
+        const t = map.torches[i];
         if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
           t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
           const ep = this.extrudePoint(t.x, t.y);
@@ -8138,17 +8142,17 @@ const modules = {
   
       ctx.restore();
   
-      if (this.floor !== 0) {
+      if (this.getFloor() !== 0) {
         this.renderTorchlight();
       }
   
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-      this.renderRoofsViewport(this.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+      this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
-      for (let i = 0; i < this.map.objects.length; i++) {
-        const obj = this.map.objects[i];
+      for (let i = 0; i < map.objects.length; i++) {
+        const obj = map.objects[i];
         if (obj.kind === 'bookshelf' &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
@@ -8164,15 +8168,15 @@ const modules = {
         }
       }
   
-      if (this.floor === 0) {
-        this.renderHouseRoofs(this.map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
+      if (this.getFloor() === 0) {
+        this.renderHouseRoofs(map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
       }
   
       // Draw enemy health bars and floating combat text on top of everything in the world
       const mouseWorldX = this.hoverScreenX + this.camera.x;
       const mouseWorldY = this.hoverScreenY + this.camera.y;
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
         const size = e.kind === 'boss' ? 44 : 34;
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -8223,7 +8227,12 @@ const modules = {
         ctx.fillText(ft.text, ft.x, ft.y);
       }
       ctx.restore();
-  
+      this.initializeMinimap();
+      if (this.currentMinimap !== this.getMap() || this.minimapDirty) {
+        this.currentMinimap = this.getMap();
+        this.minimapDirty = false;
+        this.renderMinimapTiles();
+      }
       this.renderMinimap();
     }
   
@@ -8268,20 +8277,21 @@ const modules = {
     }
   
     initializeMinimap() {
-      if (!this.map) {
+      if (this.minimapCanvas) {
         return;
       }
-      if (!this.minimapCanvas) {
-        this.minimapCanvas = document.createElement('canvas');
-        this.minimapCanvas.width = this.map.cols;
-        this.minimapCanvas.height = this.map.rows;
-        this.minimapContext = this.minimapCanvas.getContext('2d');
-      }
-      this.minimapContext.clearRect(0, 0, this.map.cols, this.map.rows);
-      for (let r = 0; r < this.map.rows; r++) {
-        for (let c = 0; c < this.map.cols; c++) {
-          const tile = this.map.tiles[r][c];
-          if (tile && tile.explored) {
+      this.minimapCanvas = document.createElement('canvas');
+      this.minimapCanvas.width = this.getMap().cols;
+      this.minimapCanvas.height = this.getMap().rows;
+      this.minimapContext = this.minimapCanvas.getContext('2d');
+    }
+  
+    renderMinimapTiles() {
+      this.minimapContext.clearRect(0, 0, this.getMap().cols, this.getMap().rows);
+      for (let r = 0; r < this.getMap().rows; r++) {
+        for (let c = 0; c < this.getMap().cols; c++) {
+          const tile = this.getMap().tiles[r][c];
+          if (tile.explored) {
             this.minimapContext.fillStyle = tile.type === 0 ? '#334155' : '#111827';
             this.minimapContext.fillRect(c, r, 1, 1);
           }
@@ -8290,17 +8300,10 @@ const modules = {
     }
   
     renderMinimap() {
-      if (!this.state.getPlayer() || !this.map) {
-        return;
-      }
-      if (!this.minimapCanvas) {
-        this.initializeMinimap();
-      }
-  
       const ctx = this.context;
       const scale = 1.5;
-      const cols = this.map.cols;
-      const rows = this.map.rows;
+      const cols = this.getMap().cols;
+      const rows = this.getMap().rows;
       const w = cols * scale;
       const h = rows * scale;
       const x = 16;
@@ -8317,20 +8320,21 @@ const modules = {
       ctx.drawImage(this.minimapCanvas, x, y, w, h);
   
       // Stairs indicator (if explored)
-      const sc = Math.floor(this.map.stairsPosition.x / TILE_SIZE);
-      const sr = Math.floor(this.map.stairsPosition.y / TILE_SIZE);
-      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.map.tiles[sr][sc]?.explored) {
+      const sc = Math.floor(this.getMap().stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(this.getMap().stairsPosition.y / TILE_SIZE);
+      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.getMap().tiles[sr][sc]?.explored) {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
       }
   
       // Enemy indicators (if explored)
       ctx.fillStyle = '#ef4444';
-      for (let i = 0; i < this.enemies.length; i++) {
-        const e = this.enemies[i];
+      const enemies = this.getEnemies();
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
         const ec = Math.floor(e.x / TILE_SIZE);
         const er = Math.floor(e.y / TILE_SIZE);
-        if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.map.tiles[er][ec]?.explored) {
+        if (ec >= 0 && ec < cols && er >= 0 && er < rows && this.getMap().tiles[er][ec]?.explored) {
           ctx.fillRect(x + (e.x / TILE_SIZE) * scale - 1, y + (e.y / TILE_SIZE) * scale - 1, 2, 2);
         }
       }
@@ -8863,8 +8867,8 @@ const modules = {
     carveTorchLights(lctx, scale, w, h) {
       const torchRadius = 140 * scale;
       const warmTorches = [];
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
+      for (let i = 0; i < this.getMap().torches.length; i++) {
+        const t = this.getMap().torches[i];
         const ep = this.extrudePoint(t.x, t.y);
         const tx = (ep.x - this.camera.x) * scale;
         const ty = (ep.y - this.camera.y) * scale;
@@ -8888,10 +8892,10 @@ const modules = {
     }
   
     isFullHeightOccluder(row, col, excludeObj = null) {
-      if (this.map.tiles[row] && this.map.tiles[row][col] && this.map.tiles[row][col].type === 1) {
+      if (this.getMap().tiles[row] && this.getMap().tiles[row][col] && this.getMap().tiles[row][col].type === 1) {
         return true;
       }
-      return this.map.objects.some(
+      return this.getMap().objects.some(
         (other) => other !== excludeObj && other.kind === 'bookshelf' &&
           Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
       );
@@ -8956,7 +8960,7 @@ const modules = {
         if (distance >= maxDist) {
           break;
         }
-        const tile = this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol];
+        const tile = this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol];
         const door = tile && tile.object && tile.object.kind === 'door' && !tile.object.isOpen ? tile.object : null;
         if (door) {
           const rotated = Math.abs(Math.sin(door.angle || 0)) > 0.5;
@@ -8978,7 +8982,7 @@ const modules = {
               hit: true
             };
           }
-        } else if (this.map.blocksLight(mapRow, mapCol)) {
+        } else if (this.getMap().blocksLight(mapRow, mapCol)) {
           return {
             x: startX + dx * distance,
             y: startY + dy * distance,
@@ -8988,8 +8992,8 @@ const modules = {
             hit: true
           };
         }
-        if (includeAllSolid && this.map.tiles[mapRow] && this.map.tiles[mapRow][mapCol]) {
-          const obj = this.map.tiles[mapRow][mapCol].object;
+        if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
+          const obj = this.getMap().tiles[mapRow][mapCol].object;
           if (obj && obj.solid) {
             const tHit = this.intersectRayAxisAlignedBoundingBox(
               startX, startY, dx, dy,
@@ -9027,22 +9031,23 @@ const modules = {
      * @param {number} px
      * @param {number} py
      * @param {number} maxDist
-     * @param {number[]} angles
+     * @param {Array<number>} angles
+     * @param {boolean=} includeAllSolid
      */
     collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
       const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
-      const maxCol = Math.min(this.map.cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
+      const maxCol = Math.min(this.getMap().cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
       const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
-      const maxRow = Math.min(this.map.rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
+      const maxRow = Math.min(this.getMap().rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
           const isBlocker = includeAllSolid
-            ? this.map.isSolidTile(r, c)
-            : this.map.blocksLight(r, c);
-          if (!isBlocker || !this.map.hasNeighborFloor(r, c)) {
+            ? this.getMap().isSolidTile(r, c)
+            : this.getMap().blocksLight(r, c);
+          if (!isBlocker || !this.getMap().hasNeighborFloor(r, c)) {
             continue;
           }
-          const tile = this.map.tiles[r] && this.map.tiles[r][c];
+          const tile = this.getMap().tiles[r] && this.getMap().tiles[r][c];
           const obj = includeAllSolid && tile && tile.object ? tile.object : null;
           const corners = obj
             ? [
@@ -9087,13 +9092,6 @@ const modules = {
       return poly;
     }
   
-    revealMinimapTile(c, r, tileType) {
-      if (!this.minimapCtx) {
-        return;
-      }
-      this.minimapCtx.fillStyle = tileType === 0 ? '#334155' : '#111827';
-      this.minimapCtx.fillRect(c, r, 1, 1);
-    }
   
     registerEnemySprites() {
       for (const config of Object.values(ENEMY_TYPES)) {
@@ -9146,8 +9144,8 @@ const modules = {
     rebakeTorchesNear(x, y, kTiles = 4) {
       const maxDist = kTiles * TILE_SIZE;
       const maxDist2 = maxDist * maxDist;
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
+      for (let i = 0; i < this.getMap().torches.length; i++) {
+        const t = this.getMap().torches[i];
         const dx = t.x - x;
         const dy = t.y - y;
         if (dx * dx + dy * dy <= maxDist2) {
@@ -9160,9 +9158,9 @@ const modules = {
      * Precomputes static raycasted visibility polygons for all room torches once per floor.
      */
     bakeTorchLights() {
-      this.map.onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
-      for (let i = 0; i < this.map.torches.length; i++) {
-        const t = this.map.torches[i];
+      this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
+      for (let i = 0; i < this.getMap().torches.length; i++) {
+        const t = this.getMap().torches[i];
         t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
       }
     }
@@ -9289,7 +9287,21 @@ const modules = {
       /** @type {boolean} */
       this.isBound = false;
       /** @type {boolean} */
+      this.runUiInitialized = false;
+      /** @type {boolean} */
       this.isLoopRunning = false;
+      /** @type {!Object} */
+      this.remoteInputs = {};
+      /** @type {?number} */
+      this.townFlashTimer = null;
+      /** @type {?HTMLElement} */
+      this.fpsLabel = null;
+      /** @type {?HTMLElement} */
+      this.playerEffectsElement = null;
+      /** @type {!Object<string, !HTMLElement>} */
+      this.effectElements = {};
+      /** @type {number} */
+      this.lastSyncSentAt = 0;
   
       /** @type {Array<Object>} */
       this.renderer.floatingTexts = [];
@@ -9740,7 +9752,7 @@ const modules = {
         } else if (k === '1') {
           this.engine.performCleave(this.state.getPlayer());
         } else if (k === '2') {
-          this.castActiveSpell();
+          this.engine.castActiveSpell();
         } else if (e.code === 'Tab') {
           e.preventDefault();
           this.cycleActiveSpell();
@@ -9781,7 +9793,7 @@ const modules = {
         const worldY = this.mouse.y + this.renderer.camera.y;
         if (e.button === 2) {
           this.mouse.rightDown = true;
-          this.castActiveSpell();
+          this.engine.castActiveSpell();
           return;
         }
         if (e.button === 0) {
@@ -9841,7 +9853,7 @@ const modules = {
         this.startNewRun();
       };
       document.getElementById('spellBtn').onclick = () => {
-        this.castActiveSpell();
+        this.engine.castActiveSpell();
         document.getElementById('spellBtn').blur();
       };
       document.getElementById('cycleSpellBtn').onclick = () => {
@@ -10032,7 +10044,8 @@ const modules = {
     }
   
     loadMapObjects(serializedObjects) {
-      this.map.objects = [];
+      const map = this.state.getFloorState(this.state.getPlayer().floor).map;
+      map.objects = [];
       if (!serializedObjects) {
         return;
       }
@@ -10044,7 +10057,7 @@ const modules = {
           obj.solid = !obj.isOpen;
           obj.blocksLight = !obj.isOpen;
         }
-        this.map.placeTileObject(obj);
+        map.placeTileObject(obj);
       }
     }
   
@@ -10295,7 +10308,7 @@ const modules = {
       }
     }
   
-    /** @param {import('./data/hero_quotes.js').HeroQuote} quote */
+    /** @param {!Object} quote */
     heroQuoteToFloatingText(quote) {
       if (quote.requireMoveToRepeat) {
         const lastPosition = this.lastQuotePositions.get(quote);
@@ -10414,12 +10427,9 @@ const modules = {
      * Initializes the minimap state and reveals the starting area around the player.
      */
     initMinimap() {
-      this.renderer.initializeMinimap();
+      this.renderer.renderMinimapTiles();
     }
   
-    revealMinimapTile(c, r, tileType) {
-      this.renderer.revealMinimapTile(c, r, tileType);
-    }
   
     syncLocalPlayerState(ts) {
       if (!multiplayerClient.role || !this.state.getPlayer()) {

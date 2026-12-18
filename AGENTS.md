@@ -28,7 +28,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
   - `rules/personal/`: Local, gitignored developer notes and preferences.
   - `scripts/launch_chrome.sh`: Browser launcher with isolated profile and remote debugging.
 - `tools/devserver/`:
-  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|check|deploy|push-artworks local|remote <auth_token>|pull-artworks local|remote <auth_token>]`).
+  - Universal C++17 dev CLI (`make -C tools/devserver` -> `tools/devserver/bin/devserver [serve|build|test|compile|deploy|push-artworks local|remote <auth_token>|pull-artworks local|remote <auth_token>]`).
 - `cpp/database/`:
   - Zero-dependency C++17 JSON document/collection store (`database/production` default, `database/test` for tests) with `<collection>.json` indexes, `std::shared_mutex` read/write locking, atomic writes, and 48h background backups.
 - `tools/chromedriver/`:
@@ -60,7 +60,7 @@ This repository hosts lightweight, zero-dependency browser games served by a cus
      - `serve`: Start the local web server with rebuild monitoring.
      - `build`: Build all targets (`make all`).
      - `test`: Run all test suites (`make test`).
-     - `check`: Run Closure Compiler (`--checks_only`) on `games/drpg/src/*.js`.
+     - `compile`: Run Closure Compiler (`--checks_only`) on `games/drpg/src/*.js`.
      - `deploy`: Deploy to the remote server.
      - `push-artworks local|remote <auth_token>`: Push all `.png` assets under `games/` to the running server's `/api/artworks` endpoint (`local` = `127.0.0.1:8443`, `remote` = `production_server.json` host on `8778`).
      - `pull-artworks local|remote <auth_token>`: Pull artworks from the running server's `/api/artworks` endpoint back to `games/<name>`.
