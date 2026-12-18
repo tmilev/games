@@ -89,9 +89,13 @@ export class GameEngine {
     localFloorEngine.maybeUpdateHeadsUpDisplay();
   }
 
+  /**
+   * @param {number} floorNumber
+   * @return {!FloorEngine}
+   */
   maybeBuildFloorEngine(floorNumber) {
     if (this.floorEngines.has(floorNumber)) {
-      return;
+      return /** @type {!FloorEngine} */ (this.floorEngines.get(floorNumber));
     }
     return this.buildFloorEngine(floorNumber);
   }
@@ -216,7 +220,8 @@ export class GameEngine {
       console.log('Unexpected descendStairs at bottom floor.');
       return;
     }
-    const targetEngine = this.maybeBuildFloorEngine(targetFloor);
+    this.maybeBuildFloorEngine(targetFloor);
+    const targetEngine = this.getExistingFloorEngine(targetFloor);
     const targetMap = targetEngine.floorState.map;
     const upStairsPosition = targetMap.upStairsPosition;
     if (!upStairsPosition) {

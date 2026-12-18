@@ -842,9 +842,6 @@ class DRPGGame {
   }
 
   applyLoadedState(state) {
-    if (this.state.getPlayer()) {
-      this.state.getPlayer().floor = state.floor ?? 1;
-    }
     this.state.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
