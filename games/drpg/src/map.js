@@ -25,7 +25,15 @@ export class Tile {
 }
 
 export class DungeonMap {
+  /**
+   * @param {number} cols
+   * @param {number} rows
+   * @param {number} seed
+   */
   constructor(cols, rows, seed) {
+    if (typeof seed !== 'number') {
+      throw new Error('DungeonMap seed (number) is required');
+    }
     this.cols = cols;
     this.rows = rows;
     this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);

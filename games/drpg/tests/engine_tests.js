@@ -18,7 +18,7 @@ function createFloorTestState() {
   fs.isGameOver = false;
   fs.players = gs.players;
   fs.projectiles = gs.projectiles;
-  fs.lootRng = gs.lootRng;
+  fs.randomGenerator = gs.randomGenerator;
   fs.floorStates = gs.floorStates;
   fs.saveCurrentFloorState = () => {
     if (fs.map) {

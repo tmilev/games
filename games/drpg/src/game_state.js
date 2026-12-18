@@ -96,7 +96,7 @@ export class GameState {
     /** @type {!Array<!Object>} */
     this.projectiles = [];
     /** @type {!PseudoRandomGenerator} */
-    this.lootRng = new PseudoRandomGenerator();
+    this.randomGenerator = new PseudoRandomGenerator();
     /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
   }
@@ -172,6 +172,9 @@ export class GameState {
    * @return {!Object}
    */
   serializeSaveState(inventoryOpen) {
+    if (typeof inventoryOpen !== 'boolean') {
+      throw new Error('serializeSaveState: inventoryOpen (boolean) is required');
+    }
     const players = [];
     for (const p of this.players.values()) {
       players.push(p.serialize());
@@ -184,7 +187,7 @@ export class GameState {
       inventoryOpen,
       localPlayerId: this.localPlayerId,
       players,
-      lootSeed: this.lootRng.serialize(),
+      lootSeed: this.randomGenerator.serialize(),
       floors
     };
   }
@@ -194,7 +197,7 @@ export class GameState {
    * @param {string} localPlayerId
    */
   loadSaveState(state, localPlayerId) {
-    this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
+    this.randomGenerator = PseudoRandomGenerator.deserialize(state.lootSeed);
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();

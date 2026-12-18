@@ -364,7 +364,7 @@ class DRPGGame {
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
       this.updateHostPlayersTable();
-      const floorState = this.state.serializeSaveState(existing, false);
+      const floorState = this.state.serializeSaveState(false);
       multiplayerClient.send({
         type: 'floor_snapshot',
         playerId: guestId,
@@ -426,7 +426,7 @@ class DRPGGame {
     } else {
       this.engine.descendStairs(guestPlayer);
     }
-    const floorState = this.state.serializeSaveState(guestPlayer, false);
+    const floorState = this.state.serializeSaveState(false);
     multiplayerClient.send({
       type: 'floor_snapshot',
       playerId: msg.playerId,
@@ -746,7 +746,9 @@ class DRPGGame {
       return;
     }
     this.lastSaveTime = now;
-    const state = this.serializeSaveState();
+    const inventoryBody = document.getElementById('inventoryBody');
+    const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+    const state = this.serializeSaveState(inventoryOpen);
     try {
       localStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
@@ -768,7 +770,7 @@ class DRPGGame {
     }
     multiplayerClient.send({
       type: 'world_snapshot',
-      state: this.serializeSaveState(),
+      state: this.serializeSaveState(false),
       players: playersList
     });
   }
@@ -814,9 +816,11 @@ class DRPGGame {
     this.broadcastWorldSnapshot();
   }
 
-  serializeSaveState() {
-    const inventoryBody = document.getElementById('inventoryBody');
-    const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+  /**
+   * @param {boolean} inventoryOpen
+   * @return {!Object}
+   */
+  serializeSaveState(inventoryOpen) {
     return this.state.serializeSaveState(inventoryOpen);
   }
 

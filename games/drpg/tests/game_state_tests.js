@@ -95,7 +95,7 @@ function testDungeonGoldenJson() {
   const fs1 = gs.getOrCreateFloorState(1);
   fs1.map = new DungeonMap(MAP_COLS, MAP_ROWS, 42);
   fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
-  gs.lootRng = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
+  gs.randomGenerator = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
   const player = new Player(0, 0, 'p1');
   player.floor = 1;
   gs.players.set('p1', player);

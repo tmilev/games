@@ -22,6 +22,7 @@ export class FloorState {
     this.loot = loot;
     this.projectiles = [];
     this.novaEffects = [];
+    this.isGameOver = false;
   }
 
   /**

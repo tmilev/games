@@ -626,7 +626,7 @@ export class Renderer {
     const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
     const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
 
-    this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+    this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
 
     const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
     const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);

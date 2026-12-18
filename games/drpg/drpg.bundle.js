@@ -2505,7 +2505,15 @@ const modules = {
   }
   
   class DungeonMap {
+    /**
+     * @param {number} cols
+     * @param {number} rows
+     * @param {number} seed
+     */
     constructor(cols, rows, seed) {
+      if (typeof seed !== 'number') {
+        throw new Error('DungeonMap seed (number) is required');
+      }
       this.cols = cols;
       this.rows = rows;
       this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
@@ -4411,7 +4419,7 @@ const modules = {
   ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
   
   function buildTestDungeon() {
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS);
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1);
     const enemies = [];
     const loot = [];
     for (let r = 0; r < map.rows; r++) {
@@ -5224,6 +5232,7 @@ const modules = {
       this.loot = loot;
       this.projectiles = [];
       this.novaEffects = [];
+      this.isGameOver = false;
     }
   
     /**
@@ -5404,7 +5413,7 @@ const modules = {
       /** @type {!Array<!Object>} */
       this.projectiles = [];
       /** @type {!PseudoRandomGenerator} */
-      this.lootRng = new PseudoRandomGenerator();
+      this.randomGenerator = new PseudoRandomGenerator();
       /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
     }
@@ -5480,6 +5489,9 @@ const modules = {
      * @return {!Object}
      */
     serializeSaveState(inventoryOpen) {
+      if (typeof inventoryOpen !== 'boolean') {
+        throw new Error('serializeSaveState: inventoryOpen (boolean) is required');
+      }
       const players = [];
       for (const p of this.players.values()) {
         players.push(p.serialize());
@@ -5492,7 +5504,7 @@ const modules = {
         inventoryOpen,
         localPlayerId: this.localPlayerId,
         players,
-        lootSeed: this.lootRng.serialize(),
+        lootSeed: this.randomGenerator.serialize(),
         floors
       };
     }
@@ -5502,7 +5514,7 @@ const modules = {
      * @param {string} localPlayerId
      */
     loadSaveState(state, localPlayerId) {
-      this.lootRng = PseudoRandomGenerator.deserialize(state.lootSeed);
+      this.randomGenerator = PseudoRandomGenerator.deserialize(state.lootSeed);
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
@@ -6531,7 +6543,7 @@ const modules = {
             this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
           }
         }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
+        const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, this.floorState.floor);
         for (let i = 0; i < drops.length; i++) {
           this.floorState.loot.push(drops[i]);
         }
@@ -6820,7 +6832,7 @@ const modules = {
       if (floorNumber === 1 && USE_TEST_DUNGEON) {
         return buildTestDungeon();
       }
-      const map = new DungeonMap(MAP_COLS, MAP_ROWS);
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS, this.state.randomGenerator.int(1, 0x7FFFFFFF));
       map.generate(floorNumber === 0);
       const enemies = [];
       const pool = Object.values(ENEMY_TYPES)
@@ -6858,8 +6870,6 @@ const modules = {
       }
       const floorState = this.buildFloorState(floorNumber);
       floorState.floor = floorNumber;
-      floorState.players = this.state.players;
-      floorState.lootRng = this.state.lootRng;
       floorState.isGameOver = this.state.isGameOver;
       floorState.projectiles = [];
       this.state.floorStates.set(floorNumber, floorState);
@@ -7700,7 +7710,7 @@ const modules = {
       const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
       const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
   
-      this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn, sprites);
+      this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
   
       const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
       const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
@@ -8819,7 +8829,7 @@ const modules = {
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
         this.updateHostPlayersTable();
-        const floorState = this.state.serializeSaveState(existing, false);
+        const floorState = this.state.serializeSaveState(false);
         multiplayerClient.send({
           type: 'floor_snapshot',
           playerId: guestId,
@@ -8881,7 +8891,7 @@ const modules = {
       } else {
         this.engine.descendStairs(guestPlayer);
       }
-      const floorState = this.state.serializeSaveState(guestPlayer, false);
+      const floorState = this.state.serializeSaveState(false);
       multiplayerClient.send({
         type: 'floor_snapshot',
         playerId: msg.playerId,
@@ -9201,7 +9211,9 @@ const modules = {
         return;
       }
       this.lastSaveTime = now;
-      const state = this.serializeSaveState();
+      const inventoryBody = document.getElementById('inventoryBody');
+      const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+      const state = this.serializeSaveState(inventoryOpen);
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
@@ -9223,7 +9235,7 @@ const modules = {
       }
       multiplayerClient.send({
         type: 'world_snapshot',
-        state: this.serializeSaveState(),
+        state: this.serializeSaveState(false),
         players: playersList
       });
     }
@@ -9269,9 +9281,11 @@ const modules = {
       this.broadcastWorldSnapshot();
     }
   
-    serializeSaveState() {
-      const inventoryBody = document.getElementById('inventoryBody');
-      const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+    /**
+     * @param {boolean} inventoryOpen
+     * @return {!Object}
+     */
+    serializeSaveState(inventoryOpen) {
       return this.state.serializeSaveState(inventoryOpen);
     }
   
