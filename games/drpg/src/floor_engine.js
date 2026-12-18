@@ -700,6 +700,9 @@ export class FloorEngine {
     if (p.hitFlash > 0) {
       p.hitFlash -= dt;
     }
+    if (p.stairCooldown > 0) {
+      p.stairCooldown = Math.max(0, p.stairCooldown - dt);
+    }
 
     if (input.moveTarget) {
       p.moveTarget = input.moveTarget;

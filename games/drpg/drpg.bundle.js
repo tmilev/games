@@ -6246,6 +6246,9 @@ const modules = {
       if (p.hitFlash > 0) {
         p.hitFlash -= dt;
       }
+      if (p.stairCooldown > 0) {
+        p.stairCooldown = Math.max(0, p.stairCooldown - dt);
+      }
   
       if (input.moveTarget) {
         p.moveTarget = input.moveTarget;
@@ -7623,6 +7626,9 @@ const modules = {
       }
   
       for (const p of this.state.players.values()) {
+        if (p.stairCooldown > 0) {
+          continue;
+        }
         if (p.onStaircaseUp) {
           this.ascendStairs(p);
         }

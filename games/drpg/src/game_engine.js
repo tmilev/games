@@ -75,6 +75,9 @@ export class GameEngine {
     }
 
     for (const p of this.state.players.values()) {
+      if (p.stairCooldown > 0) {
+        continue;
+      }
       if (p.onStaircaseUp) {
         this.ascendStairs(p);
       }
