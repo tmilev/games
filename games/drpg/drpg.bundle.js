@@ -6176,9 +6176,7 @@ const modules = {
       player.slashTimer = 0.18;
       player.attackCooldown = 0.35;
   
-      const dmg = 22;
       for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
-        this.cleaveOneEnemy(player, this.floorState.enemies[i], i, angle, dmg);
         this.cleaveOneEnemy(player, this.floorState.enemies[i], i, angle);
       }
     }
