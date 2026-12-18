@@ -5969,8 +5969,8 @@ const modules = {
       }
       player.hp = Math.max(0, player.hp - amount);
       player.hitFlash = 0.14;
-      if (context.floatingTexts) {
-        context.floatingTexts.push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
+      if (this.gameContext.renderer) {
+        this.gameContext.renderer.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
       }
       this.maybeUpdateHeadsUpDisplay();
       if (player.hp <= 0) {
