@@ -33,7 +33,7 @@ export class Entity {
     this.attack = 0;
     this.defense = 0;
     this.critChance = 0;
-    /** @type {Array<Object>} Runtime-only list of adjacent map tiles (not serialized). */
+    /** @type {!Array<!Object>} Runtime-only list of adjacent map tiles (not serialized). */
     this.adjacentTiles = [];
     this.hitFlash = 0;
     this.effects = [];

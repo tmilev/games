@@ -26,7 +26,7 @@ export class LootItem {
 
 /**
  * Rolls a rarity tier ('common', 'uncommon', 'rare', 'legendary') from tier weights.
- * @param {Object<string, number>} tierWeights
+ * @param {!Object<string, number>} tierWeights
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @return {string}
  */
@@ -52,7 +52,7 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
  * @param {LootTable} table
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
- * @return {LootItem}
+ * @return {!LootItem}
  */
 export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
   if (pseudoRandomGenerator.chance(table.potionChance)) {
@@ -67,7 +67,7 @@ export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @param {number} floor
- * @return {LootItem | null}
+ * @return {!LootItem | null}
  */
 export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
   const allEquipment = [
@@ -99,7 +99,7 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @param {number} [floor]
- * @return {Array<LootItem>}
+ * @return {!Array<!LootItem>}
  */
 export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
@@ -134,8 +134,8 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
 
 /**
  * Applies a collected LootItem to the player and returns floating text info.
- * @param {Player} player
- * @param {LootItem} item
+ * @param {!Player} player
+ * @param {!LootItem} item
  * @return {{ text: string, color: string }}
  */
 export function collectLootItem(player, item) {

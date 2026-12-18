@@ -5,13 +5,13 @@
 
 class StatsPanel {
   constructor() {
-    /** @type {HTMLElement|null} */
+    /** @type {!HTMLElement|null} */
     this.floorBadge = null;
-    /** @type {HTMLElement|null} */
+    /** @type {!HTMLElement|null} */
     this.levelBadge = null;
-    /** @type {HTMLElement|null} */
+    /** @type {!HTMLElement|null} */
     this.goldBadge = null;
-    /** @type {HTMLElement|null} */
+    /** @type {!HTMLElement|null} */
     this.killsBadge = null;
   }
 

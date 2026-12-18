@@ -83,15 +83,15 @@ export class Profiler {
 class DRPGGame {
   constructor() {
     this.profiler = new Profiler();
-    /** @type {GameState} */
+    /** @type {!GameState} */
     this.state = new GameState();
-    /** @type {Map<number, string>} */
+    /** @type {!Map<number, string>} */
     this.connectionToPlayer = new Map();
-    /** @type {GameEngine} */
+    /** @type {!GameEngine} */
     this.engine = new GameEngine(this.state, this);
-    /** @type {Renderer} */
+    /** @type {!Renderer} */
     this.renderer = new Renderer(this.state);
-    /** @type {HTMLCanvasElement|null} */
+    /** @type {!HTMLCanvasElement|null} */
     this.lightCanvas = null;
     /** @type {number} */
     this.returnFloor = 1;
@@ -123,28 +123,28 @@ class DRPGGame {
     this.remoteInputs = {};
     /** @type {?number} */
     this.townFlashTimer = null;
-    /** @type {?HTMLElement} */
+    /** @type {?Element} */
     this.fpsLabel = null;
-    /** @type {?HTMLElement} */
+    /** @type {?Element} */
     this.playerEffectsElement = null;
     /** @type {!Object<string, !HTMLElement>} */
     this.effectElements = {};
     /** @type {number} */
     this.lastSyncSentAt = 0;
 
-    /** @type {Array<Object>} */
+    /** @type {!Array<!Object>} */
     this.renderer.floatingTexts = [];
-    /** @type {Record<string, HTMLImageElement>} */
+    /** @type {Record<string, !HTMLImageElement>} */
     this.iconImages = {};
     /** @type {number} */
     this.lastSaveTime = 0;
-    /** @type {Map<Object, number>} */
+    /** @type {!Map<!Object, number>} */
     this.lastQuoteTimes = new Map();
-    /** @type {Map<Object, { x: number, y: number }>} */
+    /** @type {!Map<!Object, { x: number, y: number }>} */
     this.lastQuotePositions = new Map();
     /** @type {string} */
     this.state.localPlayerId = this.generatePlayerId();
-    /** @type {User} */
+    /** @type {!User} */
     this.user = new User();
   }
 
@@ -219,7 +219,7 @@ class DRPGGame {
 
   initializeGameUi() {
     if (!this.renderer.canvas) {
-      this.renderer.initializeCanvas(document.getElementById('gameCanvas'));
+      this.renderer.initializeCanvas(/** @type {!HTMLCanvasElement} */ (document.getElementById('gameCanvas')));
       this.registerEnemySprites();
     }
     this.keys = {};

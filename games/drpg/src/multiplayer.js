@@ -6,8 +6,8 @@
  */
 export class MultiplayerClient {
   /**
-   * @param {Object=} options Optional callbacks for game integration.
-   * @param {function(Object): void=} options.onMessage Called on parsed JSON messages.
+   * @param {!Object=} options Optional callbacks for game integration.
+   * @param {function(!Object): void=} options.onMessage Called on parsed JSON messages.
    */
   constructor(options = {}) {
     this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
@@ -28,7 +28,7 @@ export class MultiplayerClient {
 
   /**
    * Registers lifecycle callbacks for the game engine.
-   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(Object): void|undefined) }} handlers
+   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined) }} handlers
    */
   setHandlers(handlers) {
     this.onOpen = handlers.onOpen || null;
@@ -60,7 +60,7 @@ export class MultiplayerClient {
 
   /**
    * Renders the player selection list in the Join tab.
-   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
+   * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
    * @param {string} currentId
    * @param {function(string): void} onSelectPlayer
    */
@@ -114,7 +114,7 @@ export class MultiplayerClient {
 
   /**
    * Renders the host's players table in the Host Active panel.
-   * @param {Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
+   * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
    */
   renderHostPlayersTable(players) {
     const parent = this.elements.hostActivePanel;
@@ -156,7 +156,7 @@ export class MultiplayerClient {
     table.appendChild(tbody);
   }
 
-  /** @param {Object} p */
+  /** @param {!Object} p */
   makePlayerRow(p) {
     const row = document.createElement('tr');
     let connectionStatus = "";
@@ -457,7 +457,7 @@ export class MultiplayerClient {
 
   /**
    * Sends a JSON-serializable payload over the active WebSocket.
-   * @param {Object} payload
+   * @param {!Object} payload
    * @return {boolean}
    */
   send(payload) {

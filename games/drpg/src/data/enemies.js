@@ -3,7 +3,7 @@
  */
 
 /**
- * @typedef {Object} EnemySprites
+ * @typedef {!Object} EnemySprites
  * @property {string} idle
  * @property {string} [walk1]
  * @property {string} [walk2]
@@ -12,7 +12,7 @@
  */
 
 /**
- * @typedef {Object} EnemyConfig
+ * @typedef {!Object} EnemyConfig
  * @property {string} kind
  * @property {'melee' | 'ranged'} attackType
  * @property {number} radius
@@ -29,7 +29,7 @@
  * @property {EnemySprites} [sprites]
  */
 
-/** @type {Object<string, EnemyConfig>} */
+/** @type {!Object<string, EnemyConfig>} */
 export const ENEMY_TYPES = {
   boss: {
     kind: 'boss',

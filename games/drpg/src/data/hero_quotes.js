@@ -3,7 +3,7 @@
  */
 
 /**
- * @typedef {Object} HeroQuote
+ * @typedef {!Object} HeroQuote
  * @property {string} [text] - Single quote text.
  * @property {string[]} [texts] - Pool of random quote texts.
  * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
@@ -13,7 +13,7 @@
  * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
  */
 
-/** @type {Object<string, HeroQuote>} */
+/** @type {!Object<string, HeroQuote>} */
 export const HERO_QUOTES = {
   SAVE_SPAM: {
     text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',

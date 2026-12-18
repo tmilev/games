@@ -14,11 +14,11 @@ export class Renderer {
   constructor(state) {
     /** @type {!Object} */
     this.state = state;
-    /** @type {HTMLCanvasElement|null} */
+    /** @type {!HTMLCanvasElement|null} */
     this.canvas = null;
-    /** @type {CanvasRenderingContext2D|null} */
+    /** @type {!CanvasRenderingContext2D|null} */
     this.context = null;
-    /** @type {CanvasRenderingContext2D|null} */
+    /** @type {!CanvasRenderingContext2D|null} */
     this.minimapCtx = null;
     /** @type {?DungeonMap} */
     this.currentMinimap = null;
@@ -27,10 +27,10 @@ export class Renderer {
     /**
      * Off-screen quarter-resolution canvas used as the darkness/lighting overlay
      * (carved with destination-out for player/torch light, then drawn scaled up).
-     * @type {HTMLCanvasElement|null}
+     * @type {!HTMLCanvasElement|null}
      */
     this.lightCanvas = null;
-    /** @type {CanvasRenderingContext2D|null} */
+    /** @type {!CanvasRenderingContext2D|null} */
     this.lightContext = null;
     /** @type {number} */
     this.lightScale = 0.25;
@@ -40,13 +40,13 @@ export class Renderer {
     this.showEnemyPaths = false;
     /** @type {SpriteCache|null} */
     this.sprites = null;
-    /** @type {HTMLCanvasElement|null} */
+    /** @type {!HTMLCanvasElement|null} */
     this.minimapCanvas = null;
-    /** @type {CanvasRenderingContext2D|null} */
+    /** @type {!CanvasRenderingContext2D|null} */
     this.minimapContext = null;
-    /** @type {Array} */
+    /** @type {!Array} */
     this.novaEffects = [];
-    /** @type {Array} */
+    /** @type {!Array} */
     this.floatingTexts = [];
     /** @type {number} */
     this.lastTime = 0;
@@ -64,7 +64,7 @@ export class Renderer {
     }
   }
 
-  /** @param {HTMLCanvasElement} canvas */
+  /** @param {!HTMLCanvasElement} canvas */
   initializeCanvas(canvas) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
@@ -1215,7 +1215,7 @@ export class Renderer {
    * @param {number} px
    * @param {number} py
    * @param {number} maxDist
-   * @param {Array<number>} angles
+   * @param {!Array<number>} angles
    * @param {boolean=} includeAllSolid
    */
   collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {

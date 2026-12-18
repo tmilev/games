@@ -11,7 +11,7 @@ const silhouetteSource = require('character_silhouette.png').default;
 class Inventory {
 
   constructor() {
-    /** @type {InventoryData} */
+    /** @type {!InventoryData} */
     this.data = new InventoryData();
     /** @type {?function(number): void} */
     this.onConsume = null;

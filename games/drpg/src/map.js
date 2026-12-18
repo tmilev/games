@@ -119,7 +119,7 @@ export class DungeonMap {
 
   generate(isTown = false) {
     this.isTown = isTown;
-    /** @type {Array<Array<!Tile>>} */
+    /** @type {!Array<!Array<!Tile>>} */
     this.tiles = [];
     for (let r = 0; r < this.rows; r++) {
       const row = [];
@@ -373,7 +373,7 @@ export class DungeonMap {
    * @param {number} goalX
    * @param {number} goalY
    * @param {number} [maxRadiusTiles=8]
-   * @returns {Array<{x: number, y: number}>}
+   * @returns {!Array<{x: number, y: number}>}
    */
   findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
     const sr = Math.floor(startY / TILE_SIZE);

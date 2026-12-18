@@ -16,8 +16,8 @@ const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 
 /**
- * @typedef {Object} DRPGGame
- * @property {Player|null} [player]
+ * @typedef {!Object} DRPGGame
+ * @property {!Player|null} [player]
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
  * @property {function(number, number, number, number, number): void} [addNovaEffect]
@@ -25,26 +25,26 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
- * @property {function(Player): void} [onGameOver]
+ * @property {function(!Player): void} [onGameOver]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
  * @property {function(): void} [bakeTorchLights]
  * @property {function(): void} [clearEffects]
  * @property {function(): void} [saveGame]
- * @property {Object} [renderer]
+ * @property {!Object} [renderer]
  */
 
 export const SWORD_REACH = 42;
 
 export class FloorEngine {
   /**
-   * @param {FloorState} floorState
-   * @param {DRPGGame} [gameContext]
+   * @param {!FloorState} floorState
+   * @param {!DRPGGame} [gameContext]
    */
   constructor(floorState, gameContext = {}) {
-    /** @type {FloorState} */
+    /** @type {!FloorState} */
     this.floorState = floorState;
-    /** @type {DRPGGame} */
+    /** @type {!DRPGGame} */
     this.gameContext = gameContext;
     /** @type {number} */
     this.stuckFrames = 0;
@@ -100,7 +100,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {Array<Player>} playersInFloor
+   * @param {!Array<!Player>} playersInFloor
    */
   updateFloor(dt, inputsByPlayerId, playersInFloor) {
     this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
@@ -118,7 +118,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   updatePlayerStaircaseTransition(player) {
     player.onStaircaseUp = false;
@@ -142,7 +142,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Array<Player>} playersInFloor
+   * @param {!Array<!Player>} playersInFloor
    */
   updateStaircaseTransitions(playersInFloor) {
     for (const player of playersInFloor) {
@@ -153,7 +153,7 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {Record<string, PlayerInput>} inputsByPlayerId
-   * @param {Array<Player>} playersInFloor
+   * @param {!Array<!Player>} playersInFloor
    */
   updatePlayers(dt, inputsByPlayerId, playersInFloor) {
     for (const player of playersInFloor) {
@@ -163,7 +163,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Array<Player>} playersInFloor
+   * @param {!Array<!Player>} playersInFloor
    */
   updateEnemies(dt, playersInFloor) {
     for (let i = 0; i < this.floorState.enemies.length; i++) {
@@ -172,7 +172,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Entity} entity
+   * @param {!Entity} entity
    * @param {number} dt
    * @param {number} [yOffset=-18]
    */
@@ -260,8 +260,8 @@ export class FloorEngine {
   /**
    * @param {number} x
    * @param {number} y
-   * @param {Array<Player>} playersInFloor
-   * @return {Player|null}
+   * @param {!Array<!Player>} playersInFloor
+   * @return {!Player|null}
    */
   findNearestPlayer(x, y, playersInFloor) {
     if (playersInFloor.length === 0) {
@@ -283,10 +283,10 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Enemy} enemy
+   * @param {!Enemy} enemy
    * @param {number} dt
    * @param {number} enemyIndex
-   * @param {Array<Player>} playersInFloor
+   * @param {!Array<!Player>} playersInFloor
    */
   updateOneEnemy(enemy, dt, enemyIndex, playersInFloor) {
     this.updateEntityEffects(enemy, dt, -18);
@@ -412,8 +412,8 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Player} player
-   * @param {Object} context
+   * @param {!Player} player
+   * @param {!Object} context
    */
   damagePlayer(player, amount, context = {}) {
     if (!player || player.hp <= 0) {
@@ -477,7 +477,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Object} enemy
+   * @param {!Object} enemy
    * @param {number} index
    * @param {number} amount
    */
@@ -518,7 +518,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -547,7 +547,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -592,9 +592,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
     if (!player || !player.activeSpell) {
@@ -608,7 +608,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -634,7 +634,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -657,7 +657,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   drinkPotion(player) {
     if (
@@ -677,7 +677,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Player} p
+   * @param {!Player} p
    * @param {PlayerInput} input
    */
   updatePlayer(dt, p, input) {
@@ -747,14 +747,14 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number|null} [targetX]
    * @param {number|null} [targetY]
    */
   /**
    * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
-   * @param {Player} player
-   * @param {Enemy} enemy
+   * @param {!Player} player
+   * @param {!Enemy} enemy
    * @param {number} enemyIndex
    * @param {number} angle
    */
@@ -806,7 +806,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Object} enemy
+   * @param {!Object} enemy
    * @param {number} index
    * @param {number} amount
    */
@@ -846,7 +846,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -875,7 +875,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -920,9 +920,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
     if (!player || !player.activeSpell) {
@@ -936,7 +936,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -962,7 +962,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -985,7 +985,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   drinkPotion(player) {
     if (
@@ -1005,7 +1005,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Player} player
+   * @param {!Player} player
    * @param {PlayerInput} input
    */
   updatePlayerMovement(dt, player, input) {
@@ -1025,7 +1025,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} moveX
    * @param {number} moveY
    */
@@ -1042,7 +1042,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Player} player
+   * @param {!Player} player
    * @param {PlayerInput} input
    */
   movePlayerTowardTarget(dt, player, input) {
@@ -1074,7 +1074,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   checkStairTransitions(player) {
     if (!player || !this.floorState.map || !this.gameContext.engine) {
@@ -1113,7 +1113,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1143,7 +1143,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1194,7 +1194,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   cycleActiveSpell(player) {
     if (!player || player.knownSpells.length < 2) {
@@ -1209,7 +1209,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {string} slot
    * @return {boolean}
    */
@@ -1231,7 +1231,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1251,7 +1251,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} index
    * @return {boolean}
    */
@@ -1302,7 +1302,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   cycleActiveSpell(player) {
     if (!player || player.knownSpells.length < 2) {
@@ -1317,7 +1317,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {string} slot
    * @return {boolean}
    */
@@ -1376,7 +1376,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Object} enemy
+   * @param {!Object} enemy
    * @param {number} index
    * @param {number} amount
    */
@@ -1416,7 +1416,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1445,7 +1445,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1490,9 +1490,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
     if (!player || !player.activeSpell) {
@@ -1506,7 +1506,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1532,7 +1532,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -1555,7 +1555,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   drinkPotion(player) {
     if (
@@ -1587,7 +1587,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Object} enemy
+   * @param {!Object} enemy
    * @param {number} index
    * @param {number} amount
    */
@@ -1627,7 +1627,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1656,7 +1656,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1701,9 +1701,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
     if (!player || !player.activeSpell) {
@@ -1717,7 +1717,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1743,7 +1743,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -1766,7 +1766,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   drinkPotion(player) {
     if (
@@ -1799,7 +1799,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Object} enemy
+   * @param {!Object} enemy
    * @param {number} index
    * @param {number} amount
    */
@@ -1839,7 +1839,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} r
    * @param {number} c
    */
@@ -1868,7 +1868,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   closeNearbyDoors(player) {
     if (!player || !this.floorState.map) {
@@ -1913,9 +1913,9 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
-   * @param {number} targetX
-   * @param {number} targetY
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
     if (!player || !player.activeSpell) {
@@ -1929,7 +1929,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {number} targetX
    * @param {number} targetY
    */
@@ -1955,7 +1955,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   castFrostNova(player) {
     if (this.floorState.isGameOver || !player || player.mp < 25) {
@@ -1978,7 +1978,7 @@ export class FloorEngine {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    */
   drinkPotion(player) {
     if (

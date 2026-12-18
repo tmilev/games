@@ -3,7 +3,7 @@
  */
 export class PlayerInput {
   /**
-   * @param {Object} [opts]
+   * @param {!Object} [opts]
    * @param {number} [opts.moveX]
    * @param {number} [opts.moveY]
    * @param {boolean} [opts.attackMelee]

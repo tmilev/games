@@ -3,7 +3,7 @@
  */
 
 /**
- * @typedef {Object} LootTable
+ * @typedef {!Object} LootTable
  * @property {number} basicDropChance
  * @property {number} potionChance
  * @property {number} goldMin
@@ -13,19 +13,19 @@
  * @property {number} itemDropChance
  */
 
-/** @type {Object<string, string>} */
+/** @type {!Object<string, string>} */
 export const SPELLBOOK_NAMES = {
   fireball: 'Tome of Fireball',
   frostnova: 'Tome of Frost Nova'
 };
 
-/** @type {Object<string, Object<string, number>>} */
+/** @type {!Object<string, !Object<string, number>>} */
 export const RARITY_TIER_WEIGHTS = {
   default: { common: 70, uncommon: 22, rare: 7, legendary: 1 },
   boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
 };
 
-/** @type {Object<string, LootTable>} */
+/** @type {!Object<string, LootTable>} */
 export const LOOT_TABLES = {
   default: {
     basicDropChance: 0.65,

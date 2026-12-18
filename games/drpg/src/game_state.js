@@ -87,23 +87,23 @@ export class GameState {
   constructor() {
     /** @type {boolean} */
     this.isGameOver = false;
-    /** @type {Map<string, Player>} */
+    /** @type {!Map<string, !Player>} */
     this.players = new Map();
-    /** @type {Map<string, Player>} */
+    /** @type {!Map<string, !Player>} */
     this.disconnectedPlayers = new Map();
     /** @type {string} */
     this.localPlayerId = 'local';
-    /** @type {Array<Object>} */
+    /** @type {!Array<!Object>} */
     this.projectiles = [];
-    /** @type {PseudoRandomGenerator} */
+    /** @type {!PseudoRandomGenerator} */
     this.lootRng = new PseudoRandomGenerator();
-    /** @type {Map<number, FloorState>} */
+    /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
   }
 
   /**
    * @param {number} floor
-   * @returns {FloorState}
+   * @returns {!FloorState}
    */
   getFloorState(floor) {
     const floorState = this.floorStates.get(floor);
@@ -115,7 +115,7 @@ export class GameState {
 
   /**
    * @param {number} floor
-   * @returns {FloorState}
+   * @returns {!FloorState}
    */
   getOrCreateFloorState(floor) {
     let fs = this.floorStates.get(floor);
@@ -149,7 +149,7 @@ export class GameState {
 
   /**
    * @param {number} floor
-   * @param {Player} player
+   * @param {!Player} player
    * @return {boolean}
    */
   restoreFloorState(floor, player) {
@@ -168,9 +168,9 @@ export class GameState {
   }
 
   /**
-   * @param {Player} player
+   * @param {!Player} player
    * @param {boolean} inventoryOpen
-   * @return {Object}
+   * @return {!Object}
    */
   serializeSaveState(player, inventoryOpen) {
     let floor = player.floor;
@@ -224,9 +224,9 @@ export class GameState {
   }
 
   /**
-   * @param {Object} state
+   * @param {!Object} state
    * @param {string} localPlayerId
-   * @param {function(Object): LootItem} jsonToLootItem
+   * @param {function(!Object): !LootItem} jsonToLootItem
    */
   loadSaveState(state, localPlayerId, jsonToLootItem) {
     let floor = state.floor;
