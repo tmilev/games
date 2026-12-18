@@ -1,5 +1,7 @@
 import { WALL_EXTRUDE, MAP_COLORS } from './data/render_constants.js';
 import { DungeonMap } from './map.js';
+import { GameState } from './game_state.js';
+import { Player } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { SpriteCache } from './sprites.js';
@@ -9,10 +11,10 @@ import { SpriteCache } from './sprites.js';
  */
 export class Renderer {
   /**
-   * @param {!Object} state
+   * @param {!GameState} state
    */
   constructor(state) {
-    /** @type {!Object} */
+    /** @type {!GameState} */
     this.state = state;
     /** @type {!HTMLCanvasElement|null} */
     this.canvas = null;
@@ -46,7 +48,7 @@ export class Renderer {
     this.minimapContext = null;
     /** @type {!Array} */
     this.novaEffects = [];
-    /** @type {!Map<number, !Array<!Object>>} */
+    /** @type {!Map<number, !Array<{ x: number, y: number, text: string, color: string, life: number }>>} */
     this.floatingTexts = new Map();
     /** @type {number} */
     this.lastTime = 0;
@@ -78,7 +80,7 @@ export class Renderer {
 
   /**
    * @param {number} floor
-   * @return {!Array<!Object>}
+   * @return {!Array<{ x: number, y: number, text: string, color: string, life: number }>}
    */
   getFloatingTexts(floor) {
     let list = this.floatingTexts.get(floor);
@@ -217,7 +219,9 @@ export class Renderer {
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
     const localFloor = this.state.getPlayer().floor;
-    for (const [id, p] of this.state.players.entries()) {
+    for (const entry of this.state.players.entries()) {
+      const id = /** @type {string} */ (entry[0]);
+      const p = /** @type {!Player} */ (entry[1]);
       if ((p.floor ?? 0) !== localFloor) {
         continue;
       }

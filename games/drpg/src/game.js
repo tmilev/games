@@ -462,11 +462,11 @@ export class DRPGGame {
   }
 
   handleMultiplayerMessage(msg) {
-    if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
-      const connectionId = msg.connectionId;
-      msg = msg.payload;
+    if (msg['type'] === 'guest_message' && msg['payload'] && typeof msg['payload'] === 'object') {
+      const connectionId = msg['connectionId'];
+      msg = msg['payload'];
       if (typeof connectionId === 'number') {
-        msg._connectionId = connectionId;
+        msg['_connectionId'] = connectionId;
       }
     }
     if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.state.localPlayerId) {
@@ -554,22 +554,23 @@ export class DRPGGame {
     };
     this.bindHelpTabs();
     window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 's') {
-        e.preventDefault();
+      const ke = /** @type {!KeyboardEvent} */ (e);
+      const k = ke.key.toLowerCase();
+      if ((ke.ctrlKey || ke.metaKey) && k === 's') {
+        ke.preventDefault();
         this.saveGame();
         return;
       }
       this.keys[k] = true;
-      if (e.code === 'Space' || k === ' ') {
-        e.preventDefault();
+      if (ke.code === 'Space' || k === ' ') {
+        ke.preventDefault();
         this.engine.performCleave(this.state.getPlayer());
       } else if (k === '1') {
         this.engine.performCleave(this.state.getPlayer());
       } else if (k === '2') {
         this.engine.castActiveSpell();
-      } else if (e.code === 'Tab') {
-        e.preventDefault();
+      } else if (ke.code === 'Tab') {
+        ke.preventDefault();
         this.cycleActiveSpell();
       } else if (k === 'i') {
         this.toggleInventory();
@@ -578,16 +579,14 @@ export class DRPGGame {
       } else if (k === 'c') {
         this.closeNearbyDoors();
       }
-      if (e.key === 't' || e.key === 'T') {
-        this.teleportToTown();
-      }
     });
 
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space' || e.key === ' ') {
-        e.preventDefault();
+      const ke = /** @type {!KeyboardEvent} */ (e);
+      if (ke.code === 'Space' || ke.key === ' ') {
+        ke.preventDefault();
       }
-      this.keys[e.key.toLowerCase()] = false;
+      this.keys[ke.key.toLowerCase()] = false;
     });
 
     this.renderer.canvas.addEventListener('mousemove', (e) => {
@@ -644,9 +643,9 @@ export class DRPGGame {
 
     const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < equipSlots.length; i++) {
-      const slotEl = equipSlots[i];
+      const slotEl = /** @type {!HTMLElement} */ (equipSlots[i]);
       slotEl.addEventListener('click', () => {
-        this.unequipSlot(slotEl.dataset.slot);
+        this.unequipSlot(slotEl.dataset['slot']);
       });
     }
 
@@ -731,7 +730,7 @@ export class DRPGGame {
     const now = Date.now();
     if (now - this.lastSaveTime < 1500) {
       if (!silent) {
-        this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+        this.heroQuoteToFloatingText(HERO_QUOTES['SAVE_SPAM']);
       }
       return;
     }
@@ -887,24 +886,6 @@ export class DRPGGame {
     this.updateHeadsUpDisplay();
   }
 
-  teleportToTown() {
-    const returnFloor = this.engine.teleportToTown(this.state.getPlayer(), this.townTeleportCost);
-    if (returnFloor === null) {
-      return;
-    }
-    this.returnFloor = returnFloor;
-    this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
-    const flash = document.getElementById('townFlash');
-    if (flash) {
-      flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
-      flash.classList.add('visible');
-      clearTimeout(this.townFlashTimer);
-      this.townFlashTimer = setTimeout(() => {
-        flash.classList.remove('visible');
-      }, 2000);
-    }
-  }
-
   saveCurrentFloorState() {
     this.state.saveCurrentFloorState();
   }
@@ -961,8 +942,8 @@ export class DRPGGame {
     const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
     const slots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < slots.length; i++) {
-      const el = slots[i];
-      const slot = el.dataset.slot;
+      const el = /** @type {!HTMLElement} */ (slots[i]);
+      const slot = el.dataset['slot'];
       const item = this.state.getPlayer().equipped ? this.state.getPlayer().equipped[slot] : null;
       el.textContent = item ? item.name : labels[slot];
     }
@@ -1035,7 +1016,7 @@ export class DRPGGame {
     label.style.gap = '6px';
     label.style.cursor = 'pointer';
 
-    const checkbox = document.createElement('input');
+    const checkbox = /** @type {!HTMLInputElement} */ (document.createElement('input'));
     checkbox.type = 'checkbox';
     checkbox.checked = this.wantEnemyPaths;
     checkbox.addEventListener('change', () => {
@@ -1062,16 +1043,16 @@ export class DRPGGame {
   buildEngineInput() {
     let moveX = 0;
     let moveY = 0;
-    if (this.keys.w || this.keys.arrowup) {
+    if (this.keys['w'] || this.keys['arrowup']) {
       moveY -= 1;
     }
-    if (this.keys.s || this.keys.arrowdown) {
+    if (this.keys['s'] || this.keys['arrowdown']) {
       moveY += 1;
     }
-    if (this.keys.a || this.keys.arrowleft) {
+    if (this.keys['a'] || this.keys['arrowleft']) {
       moveX -= 1;
     }
-    if (this.keys.d || this.keys.arrowright) {
+    if (this.keys['d'] || this.keys['arrowright']) {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
@@ -1144,7 +1125,7 @@ export class DRPGGame {
   maybeExclaim(item) {
     const equipment = item.equipment || item.equipmentItem;
     if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
-      this.heroQuoteToFloatingText(HERO_QUOTES.RARE_LOOT_FOUND);
+      this.heroQuoteToFloatingText(HERO_QUOTES['RARE_LOOT_FOUND']);
     }
   }
 
@@ -1269,7 +1250,7 @@ export class DRPGGame {
 
 export const game = new DRPGGame();
 // Exposed for debugging live games only.
-window.game = game;
+window['game'] = game;
 
 if (document.readyState === 'loading') {
   window.addEventListener('DOMContentLoaded', () => {

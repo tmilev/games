@@ -26,7 +26,7 @@ export class User {
 
   /**
    * Fetches the current session from `/api/session`.
-   * @return {Promise<string|null>}
+   * @return {!Promise<string|null>}
    */
   async fetchSession() {
     if (typeof window !== 'undefined' && window.location && window.location.protocol !== 'https:') {
@@ -44,28 +44,28 @@ export class User {
   }
 
   /**
-   * @return {Promise<string|null>}
+   * @return {!Promise<string|null>}
    */
   async fetchSessionOrThrow() {
     const response = await fetch('/api/session');
     const data = await response.json();
-    this.googleAuthEnabled = Boolean(data && data.googleAuthEnabled);
-    this.emailActivationEnabled = !data || data.emailActivationEnabled !== false;
+    this.googleAuthEnabled = Boolean(data && data['googleAuthEnabled']);
+    this.emailActivationEnabled = !data || data['emailActivationEnabled'] !== false;
     if (!response.ok) {
       this.email = null;
       this.isAdmin = false;
       return null;
     }
-    this.email = (data && data.email) ? data.email : null;
-    this.isAdmin = Boolean(data && data.isAdmin);
+    this.email = (data && data['email']) ? data['email'] : null;
+    this.isAdmin = Boolean(data && data['isAdmin']);
     return this.email;
   }
 
   /**
    * Sends a JSON POST request to an auth endpoint.
    * @param {string} url
-   * @param {Object=} payload
-   * @return {Promise<{ok: boolean, status: number, data: Object}>}
+   * @param {!Object=} payload
+   * @return {!Promise<{ok: boolean, status: number, data: *}>}
    */
   async postJson(url, payload = {}) {
     const response = await fetch(url, {

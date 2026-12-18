@@ -4616,7 +4616,7 @@ const modules = {
   
     /**
      * Fetches the current session from `/api/session`.
-     * @return {Promise<string|null>}
+     * @return {!Promise<string|null>}
      */
     async fetchSession() {
       if (typeof window !== 'undefined' && window.location && window.location.protocol !== 'https:') {
@@ -4634,28 +4634,28 @@ const modules = {
     }
   
     /**
-     * @return {Promise<string|null>}
+     * @return {!Promise<string|null>}
      */
     async fetchSessionOrThrow() {
       const response = await fetch('/api/session');
       const data = await response.json();
-      this.googleAuthEnabled = Boolean(data && data.googleAuthEnabled);
-      this.emailActivationEnabled = !data || data.emailActivationEnabled !== false;
+      this.googleAuthEnabled = Boolean(data && data['googleAuthEnabled']);
+      this.emailActivationEnabled = !data || data['emailActivationEnabled'] !== false;
       if (!response.ok) {
         this.email = null;
         this.isAdmin = false;
         return null;
       }
-      this.email = (data && data.email) ? data.email : null;
-      this.isAdmin = Boolean(data && data.isAdmin);
+      this.email = (data && data['email']) ? data['email'] : null;
+      this.isAdmin = Boolean(data && data['isAdmin']);
       return this.email;
     }
   
     /**
      * Sends a JSON POST request to an auth endpoint.
      * @param {string} url
-     * @param {Object=} payload
-     * @return {Promise<{ok: boolean, status: number, data: Object}>}
+     * @param {!Object=} payload
+     * @return {!Promise<{ok: boolean, status: number, data: *}>}
      */
     async postJson(url, payload = {}) {
       const response = await fetch(url, {
@@ -7142,6 +7142,8 @@ const modules = {
   'renderer.js': (exports, require) => {
   const { WALL_EXTRUDE, MAP_COLORS } = require('render_constants.js');
   const { DungeonMap } = require('map.js');
+  const { GameState } = require('game_state.js');
+  const { Player } = require('entities.js');
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { SpriteCache } = require('sprites.js');
@@ -7151,10 +7153,10 @@ const modules = {
    */
   class Renderer {
     /**
-     * @param {!Object} state
+     * @param {!GameState} state
      */
     constructor(state) {
-      /** @type {!Object} */
+      /** @type {!GameState} */
       this.state = state;
       /** @type {!HTMLCanvasElement|null} */
       this.canvas = null;
@@ -7188,7 +7190,7 @@ const modules = {
       this.minimapContext = null;
       /** @type {!Array} */
       this.novaEffects = [];
-      /** @type {!Map<number, !Array<!Object>>} */
+      /** @type {!Map<number, !Array<{ x: number, y: number, text: string, color: string, life: number }>>} */
       this.floatingTexts = new Map();
       /** @type {number} */
       this.lastTime = 0;
@@ -7220,7 +7222,7 @@ const modules = {
   
     /**
      * @param {number} floor
-     * @return {!Array<!Object>}
+     * @return {!Array<{ x: number, y: number, text: string, color: string, life: number }>}
      */
     getFloatingTexts(floor) {
       let list = this.floatingTexts.get(floor);
@@ -7359,7 +7361,9 @@ const modules = {
   
       // Players (pure top-down rotated along moveAngle with attack & walk animation)
       const localFloor = this.state.getPlayer().floor;
-      for (const [id, p] of this.state.players.entries()) {
+      for (const entry of this.state.players.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
         if ((p.floor ?? 0) !== localFloor) {
           continue;
         }
@@ -8991,11 +8995,11 @@ const modules = {
     }
   
     handleMultiplayerMessage(msg) {
-      if (msg.type === 'guest_message' && msg.payload && typeof msg.payload === 'object') {
-        const connectionId = msg.connectionId;
-        msg = msg.payload;
+      if (msg['type'] === 'guest_message' && msg['payload'] && typeof msg['payload'] === 'object') {
+        const connectionId = msg['connectionId'];
+        msg = msg['payload'];
         if (typeof connectionId === 'number') {
-          msg._connectionId = connectionId;
+          msg['_connectionId'] = connectionId;
         }
       }
       if (msg.type === 'player_state' && msg.playerId && msg.playerId !== this.state.localPlayerId) {
@@ -9083,22 +9087,23 @@ const modules = {
       };
       this.bindHelpTabs();
       window.addEventListener('keydown', (e) => {
-        const k = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && k === 's') {
-          e.preventDefault();
+        const ke = /** @type {!KeyboardEvent} */ (e);
+        const k = ke.key.toLowerCase();
+        if ((ke.ctrlKey || ke.metaKey) && k === 's') {
+          ke.preventDefault();
           this.saveGame();
           return;
         }
         this.keys[k] = true;
-        if (e.code === 'Space' || k === ' ') {
-          e.preventDefault();
+        if (ke.code === 'Space' || k === ' ') {
+          ke.preventDefault();
           this.engine.performCleave(this.state.getPlayer());
         } else if (k === '1') {
           this.engine.performCleave(this.state.getPlayer());
         } else if (k === '2') {
           this.engine.castActiveSpell();
-        } else if (e.code === 'Tab') {
-          e.preventDefault();
+        } else if (ke.code === 'Tab') {
+          ke.preventDefault();
           this.cycleActiveSpell();
         } else if (k === 'i') {
           this.toggleInventory();
@@ -9107,16 +9112,14 @@ const modules = {
         } else if (k === 'c') {
           this.closeNearbyDoors();
         }
-        if (e.key === 't' || e.key === 'T') {
-          this.teleportToTown();
-        }
       });
   
       window.addEventListener('keyup', (e) => {
-        if (e.code === 'Space' || e.key === ' ') {
-          e.preventDefault();
+        const ke = /** @type {!KeyboardEvent} */ (e);
+        if (ke.code === 'Space' || ke.key === ' ') {
+          ke.preventDefault();
         }
-        this.keys[e.key.toLowerCase()] = false;
+        this.keys[ke.key.toLowerCase()] = false;
       });
   
       this.renderer.canvas.addEventListener('mousemove', (e) => {
@@ -9173,9 +9176,9 @@ const modules = {
   
       const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
       for (let i = 0; i < equipSlots.length; i++) {
-        const slotEl = equipSlots[i];
+        const slotEl = /** @type {!HTMLElement} */ (equipSlots[i]);
         slotEl.addEventListener('click', () => {
-          this.unequipSlot(slotEl.dataset.slot);
+          this.unequipSlot(slotEl.dataset['slot']);
         });
       }
   
@@ -9260,7 +9263,7 @@ const modules = {
       const now = Date.now();
       if (now - this.lastSaveTime < 1500) {
         if (!silent) {
-          this.heroQuoteToFloatingText(HERO_QUOTES.SAVE_SPAM);
+          this.heroQuoteToFloatingText(HERO_QUOTES['SAVE_SPAM']);
         }
         return;
       }
@@ -9416,24 +9419,6 @@ const modules = {
       this.updateHeadsUpDisplay();
     }
   
-    teleportToTown() {
-      const returnFloor = this.engine.teleportToTown(this.state.getPlayer(), this.townTeleportCost);
-      if (returnFloor === null) {
-        return;
-      }
-      this.returnFloor = returnFloor;
-      this.heroQuoteToFloatingText(HERO_QUOTES.WELCOME_TO_TOWN);
-      const flash = document.getElementById('townFlash');
-      if (flash) {
-        flash.textContent = `Teleported! Costed: ${this.townTeleportCost}g`;
-        flash.classList.add('visible');
-        clearTimeout(this.townFlashTimer);
-        this.townFlashTimer = setTimeout(() => {
-          flash.classList.remove('visible');
-        }, 2000);
-      }
-    }
-  
     saveCurrentFloorState() {
       this.state.saveCurrentFloorState();
     }
@@ -9490,8 +9475,8 @@ const modules = {
       const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
       const slots = document.querySelectorAll('.equipment-slot[data-slot]');
       for (let i = 0; i < slots.length; i++) {
-        const el = slots[i];
-        const slot = el.dataset.slot;
+        const el = /** @type {!HTMLElement} */ (slots[i]);
+        const slot = el.dataset['slot'];
         const item = this.state.getPlayer().equipped ? this.state.getPlayer().equipped[slot] : null;
         el.textContent = item ? item.name : labels[slot];
       }
@@ -9564,7 +9549,7 @@ const modules = {
       label.style.gap = '6px';
       label.style.cursor = 'pointer';
   
-      const checkbox = document.createElement('input');
+      const checkbox = /** @type {!HTMLInputElement} */ (document.createElement('input'));
       checkbox.type = 'checkbox';
       checkbox.checked = this.wantEnemyPaths;
       checkbox.addEventListener('change', () => {
@@ -9591,16 +9576,16 @@ const modules = {
     buildEngineInput() {
       let moveX = 0;
       let moveY = 0;
-      if (this.keys.w || this.keys.arrowup) {
+      if (this.keys['w'] || this.keys['arrowup']) {
         moveY -= 1;
       }
-      if (this.keys.s || this.keys.arrowdown) {
+      if (this.keys['s'] || this.keys['arrowdown']) {
         moveY += 1;
       }
-      if (this.keys.a || this.keys.arrowleft) {
+      if (this.keys['a'] || this.keys['arrowleft']) {
         moveX -= 1;
       }
-      if (this.keys.d || this.keys.arrowright) {
+      if (this.keys['d'] || this.keys['arrowright']) {
         moveX += 1;
       }
       this.framesSinceMoveInput++;
@@ -9673,7 +9658,7 @@ const modules = {
     maybeExclaim(item) {
       const equipment = item.equipment || item.equipmentItem;
       if (item.kind === 'equipment' && equipment && equipment.rarity && equipment.rarity !== 'common') {
-        this.heroQuoteToFloatingText(HERO_QUOTES.RARE_LOOT_FOUND);
+        this.heroQuoteToFloatingText(HERO_QUOTES['RARE_LOOT_FOUND']);
       }
     }
   
@@ -9798,7 +9783,7 @@ const modules = {
   
   const game = new DRPGGame();
   // Exposed for debugging live games only.
-  window.game = game;
+  window['game'] = game;
   
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
