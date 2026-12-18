@@ -5199,6 +5199,7 @@ const modules = {
       this.enemies = enemies;
       this.corpses = corpses;
       this.loot = loot;
+      this.projectiles = [];
       this.novaEffects = [];
     }
   
