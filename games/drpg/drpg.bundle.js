@@ -5650,9 +5650,9 @@ const modules = {
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
       this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
       if (this.floorState.map) {
-        this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.players.values());
+        this.floorState.map.clearEntityCollectionTileAdjacencies(playersInFloor);
         this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.enemies);
-        this.floorState.map.updateEntityCollectionTileAdjacencies(this.floorState.players.values());
+        this.floorState.map.updateEntityCollectionTileAdjacencies(playersInFloor);
         this.floorState.map.updateEntityCollectionTileAdjacencies(this.floorState.enemies);
       }
       this.updateEnemies(dt, playersInFloor);
