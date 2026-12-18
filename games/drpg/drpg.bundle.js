@@ -778,16 +778,27 @@ const modules = {
    * DRPG — Loot Tables & Item Display Data
    */
   
-  /**
-   * @typedef {!Object} LootTable
-   * @property {number} basicDropChance
-   * @property {number} potionChance
-   * @property {number} goldMin
-   * @property {number} goldRange
-   * @property {number} spellbookChance
-   * @property {string[]} spellbooks
-   * @property {number} itemDropChance
-   */
+  class LootTable {
+    /**
+     * @param {!Object} config
+     */
+    constructor(config) {
+      /** @type {number} */
+      this.basicDropChance = config.basicDropChance;
+      /** @type {number} */
+      this.potionChance = config.potionChance;
+      /** @type {number} */
+      this.goldMin = config.goldMin;
+      /** @type {number} */
+      this.goldRange = config.goldRange;
+      /** @type {number} */
+      this.spellbookChance = config.spellbookChance;
+      /** @type {!Array<string>} */
+      this.spellbooks = config.spellbooks;
+      /** @type {number} */
+      this.itemDropChance = config.itemDropChance;
+    }
+  }
   
   /** @type {!Object<string, string>} */
   const SPELLBOOK_NAMES = {
@@ -801,9 +812,9 @@ const modules = {
     boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
   };
   
-  /** @type {!Object<string, LootTable>} */
+  /** @type {!Object<string, !LootTable>} */
   const LOOT_TABLES = {
-    default: {
+    default: new LootTable({
       basicDropChance: 0.65,
       potionChance: 0.35,
       goldMin: 5,
@@ -811,8 +822,8 @@ const modules = {
       spellbookChance: 0.05,
       spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
       itemDropChance: 0.15
-    },
-    boss: {
+    }),
+    boss: new LootTable({
       basicDropChance: 1.0,
       potionChance: 0.35,
       goldMin: 5,
@@ -820,8 +831,9 @@ const modules = {
       spellbookChance: 1.0,
       spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
       itemDropChance: 0.85
-    }
+    })
   };
+  exports.LootTable = LootTable;
   exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
   exports.RARITY_TIER_WEIGHTS = RARITY_TIER_WEIGHTS;
   exports.LOOT_TABLES = LOOT_TABLES;
@@ -831,33 +843,44 @@ const modules = {
    * DRPG — Hero Quotes & Quips
    */
   
-  /**
-   * @typedef {!Object} HeroQuote
-   * @property {string} [text] - Single quote text.
-   * @property {string[]} [texts] - Pool of random quote texts.
-   * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
-   * @property {number} [offsetY] - Optional vertical offset relative to player.y (default -28).
-   * @property {string} color - Floating text CSS color.
-   * @property {number} [cooldownMs] - Optional minimum ms between triggers.
-   * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
-   */
+  class HeroQuote {
+    /**
+     * @param {!Object} config
+     */
+    constructor(config) {
+      /** @type {?string} */
+      this.text = config.text || null;
+      /** @type {?Array<string>} */
+      this.texts = config.texts || null;
+      /** @type {number} */
+      this.offsetX = config.offsetX || 0;
+      /** @type {number} */
+      this.offsetY = config.offsetY !== undefined ? config.offsetY : -28;
+      /** @type {string} */
+      this.color = config.color;
+      /** @type {number} */
+      this.cooldownMs = config.cooldownMs || 0;
+      /** @type {boolean} */
+      this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
+    }
+  }
   
-  /** @type {!Object<string, HeroQuote>} */
+  /** @type {!Object<string, !HeroQuote>} */
   const HERO_QUOTES = {
-    SAVE_SPAM: {
+    SAVE_SPAM: new HeroQuote({
       text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
       offsetX: 0,
       offsetY: -28,
       color: '#f472b6',
       cooldownMs: 500
-    },
-    WELCOME_TO_TOWN: {
+    }),
+    WELCOME_TO_TOWN: new HeroQuote({
       text: 'Welcome to Town!',
       offsetX: 0,
       offsetY: -48,
       color: '#38bdf8'
-    },
-    STEEP_STAIRS: {
+    }),
+    STEEP_STAIRS: new HeroQuote({
       offsetX: 0,
       offsetY: -48,
       color: '#facc15',
@@ -866,8 +889,8 @@ const modules = {
         'Why did the dungeon architect hate elevators?',
         'If I trip here, I am skipping three floors.'
       ]
-    },
-    DUPLICATE_SPELLBOOK: {
+    }),
+    DUPLICATE_SPELLBOOK: new HeroQuote({
       offsetX: 0,
       offsetY: -28,
       color: '#fbbf24',
@@ -876,8 +899,8 @@ const modules = {
         'Reading it twice will not make it twice as strong!',
         'Your brain is already full of that spell!'
       ]
-    },
-    RARE_LOOT_FOUND: {
+    }),
+    RARE_LOOT_FOUND: new HeroQuote({
       offsetX: 0,
       offsetY: -38,
       color: '#facc15',
@@ -886,8 +909,8 @@ const modules = {
         'Now THAT is a treasure!',
         'Score! Look at that find!'
       ]
-    },
-    INVENTORY_FULL: {
+    }),
+    INVENTORY_FULL: new HeroQuote({
       offsetX: 0,
       offsetY: -24,
       color: '#f87171',
@@ -898,8 +921,9 @@ const modules = {
         'Not enough pockets! Do I look like a pack mule?',
         'Bag is full! Leave some loot for the goblins!'
       ]
-    }
+    })
   };
+  exports.HeroQuote = HeroQuote;
   exports.HERO_QUOTES = HERO_QUOTES;
   },
   'enemies.js': (exports, require) => {
@@ -907,36 +931,49 @@ const modules = {
    * DRPG — Enemy Data Definitions
    */
   
-  /**
-   * @typedef {!Object} EnemySprites
-   * @property {string} idle
-   * @property {string} [walk1]
-   * @property {string} [walk2]
-   * @property {string} [atk1]
-   * @property {string} [atk2]
-   */
+  class EnemyConfig {
+    /**
+     * @param {!Object} config
+     */
+    constructor(config) {
+      /** @type {string} */
+      this.kind = config.kind;
+      /** @type {boolean} */
+      this.canOpenDoors = Boolean(config.canOpenDoors);
+      /** @type {string} */
+      this.attackType = config.attackType;
+      /** @type {number} */
+      this.radius = config.radius;
+      /** @type {number} */
+      this.baseHp = config.baseHp;
+      /** @type {number} */
+      this.baseDamage = config.baseDamage;
+      /** @type {number} */
+      this.speed = config.speed;
+      /** @type {number} */
+      this.xpValue = config.xpValue;
+      /** @type {number} */
+      this.minFloor = config.minFloor || 1;
+      /** @type {?string} */
+      this.spriteBase = config.spriteBase || null;
+      /** @type {?string} */
+      this.spriteFilter = config.spriteFilter || null;
+      /** @type {number} */
+      this.attackRange = config.attackRange || 0;
+      /** @type {number} */
+      this.projectileSpeed = config.projectileSpeed || 0;
+      /** @type {?string} */
+      this.projectileColor = config.projectileColor || null;
+      /** @type {?string} */
+      this.projectileType = config.projectileType || null;
+      /** @type {?Object} */
+      this.sprites = config.sprites || null;
+    }
+  }
   
-  /**
-   * @typedef {!Object} EnemyConfig
-   * @property {string} kind
-   * @property {'melee' | 'ranged'} attackType
-   * @property {number} radius
-   * @property {number} baseHp
-   * @property {number} baseDamage
-   * @property {number} speed
-   * @property {number} xpValue
-   * @property {number} [minFloor]
-   * @property {string} [spriteBase]
-   * @property {string} [spriteFilter]
-   * @property {number} [attackRange]
-   * @property {number} [projectileSpeed]
-   * @property {string} [projectileColor]
-   * @property {EnemySprites} [sprites]
-   */
-  
-  /** @type {!Object<string, EnemyConfig>} */
+  /** @type {!Object<string, !EnemyConfig>} */
   const ENEMY_TYPES = {
-    boss: {
+    boss: new EnemyConfig({
       kind: 'boss',
       attackType: 'melee',
       radius: 18,
@@ -952,8 +989,8 @@ const modules = {
         atk2: 'boss_atk2.png',
         corpse: 'boss_corpse.png'
       }
-    },
-    goblin: {
+    }),
+    goblin: new EnemyConfig({
       kind: 'goblin',
       canOpenDoors: true,
       attackType: 'melee',
@@ -970,8 +1007,8 @@ const modules = {
         atk2: 'goblin_atk2.png',
         corpse: 'goblin_corpse.png'
       }
-    },
-    skeleton: {
+    }),
+    skeleton: new EnemyConfig({
       kind: 'skeleton',
       attackType: 'melee',
       radius: 13,
@@ -987,8 +1024,8 @@ const modules = {
         atk2: 'skeleton_atk2.png',
         corpse: 'skeleton_corpse.png'
       }
-    },
-    archer: {
+    }),
+    archer: new EnemyConfig({
       kind: 'archer',
       canOpenDoors: true,
       attackType: 'ranged',
@@ -1009,8 +1046,8 @@ const modules = {
         atk2: 'archer_atk2.png',
         corpse: 'archer_corpse.png'
       }
-    },
-    goblin_brute: {
+    }),
+    goblin_brute: new EnemyConfig({
       kind: 'goblin_brute',
       canOpenDoors: true,
       spriteBase: 'goblin',
@@ -1022,8 +1059,8 @@ const modules = {
       baseDamage: 14,
       speed: 120,
       xpValue: 30
-    },
-    skeleton_knight: {
+    }),
+    skeleton_knight: new EnemyConfig({
       kind: 'skeleton_knight',
       spriteBase: 'skeleton',
       spriteFilter: 'hue-rotate(190deg) brightness(0.9)',
@@ -1034,8 +1071,8 @@ const modules = {
       baseDamage: 16,
       speed: 100,
       xpValue: 35
-    },
-    dark_archer: {
+    }),
+    dark_archer: new EnemyConfig({
       kind: 'dark_archer',
       canOpenDoors: true,
       spriteBase: 'archer',
@@ -1051,8 +1088,8 @@ const modules = {
       attackRange: 240,
       projectileSpeed: 320,
       projectileColor: '#ef4444'
-    },
-    orc_berserker: {
+    }),
+    orc_berserker: new EnemyConfig({
       kind: 'orc_berserker',
       canOpenDoors: true,
       spriteBase: 'goblin',
@@ -1064,8 +1101,8 @@ const modules = {
       baseDamage: 22,
       speed: 125,
       xpValue: 45
-    },
-    bone_mage: {
+    }),
+    bone_mage: new EnemyConfig({
       kind: 'bone_mage',
       spriteBase: 'archer',
       spriteFilter: 'hue-rotate(170deg) saturate(1.6)',
@@ -1079,9 +1116,9 @@ const modules = {
       attackRange: 250,
       projectileSpeed: 300,
       projectileColor: '#a855f7'
-    }
+    })
   ,
-    tentacle: {
+    tentacle: new EnemyConfig({
       kind: 'tentacle',
       attackType: 'melee',
       minFloor: 2,
@@ -1098,8 +1135,8 @@ const modules = {
         atk2: 'tentacle_atk2.png',
         corpse: 'tentacle_corpse.png'
       }
-    },
-    azure_tentacle: {
+    }),
+    azure_tentacle: new EnemyConfig({
       kind: 'azure_tentacle',
       spriteBase: 'tentacle',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1110,8 +1147,8 @@ const modules = {
       baseDamage: 16,
       speed: 103,
       xpValue: 33
-    },
-    crimson_tentacle: {
+    }),
+    crimson_tentacle: new EnemyConfig({
       kind: 'crimson_tentacle',
       spriteBase: 'tentacle',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1122,8 +1159,8 @@ const modules = {
       baseDamage: 19,
       speed: 111,
       xpValue: 39
-    },
-    charging_beast: {
+    }),
+    charging_beast: new EnemyConfig({
       kind: 'charging_beast',
       attackType: 'melee',
       minFloor: 2,
@@ -1140,8 +1177,8 @@ const modules = {
         atk2: 'charging_beast_atk2.png',
         corpse: 'charging_beast_corpse.png'
       }
-    },
-    azure_charging_beast: {
+    }),
+    azure_charging_beast: new EnemyConfig({
       kind: 'azure_charging_beast',
       spriteBase: 'charging_beast',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1152,8 +1189,8 @@ const modules = {
       baseDamage: 21,
       speed: 183,
       xpValue: 40
-    },
-    crimson_charging_beast: {
+    }),
+    crimson_charging_beast: new EnemyConfig({
       kind: 'crimson_charging_beast',
       spriteBase: 'charging_beast',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1164,8 +1201,8 @@ const modules = {
       baseDamage: 25,
       speed: 191,
       xpValue: 47
-    },
-    poison_slime: {
+    }),
+    poison_slime: new EnemyConfig({
       kind: 'poison_slime',
       attackType: 'ranged',
       minFloor: 1,
@@ -1186,8 +1223,8 @@ const modules = {
         atk2: 'poison_slime_atk2.png',
         corpse: 'poison_slime_corpse.png'
       }
-    },
-    azure_poison_slime: {
+    }),
+    azure_poison_slime: new EnemyConfig({
       kind: 'azure_poison_slime',
       spriteBase: 'poison_slime',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1202,8 +1239,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_poison_slime: {
+    }),
+    crimson_poison_slime: new EnemyConfig({
       kind: 'crimson_poison_slime',
       spriteBase: 'poison_slime',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1218,8 +1255,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    knight: {
+    }),
+    knight: new EnemyConfig({
       kind: 'knight',
       canOpenDoors: true,
       attackType: 'melee',
@@ -1237,8 +1274,8 @@ const modules = {
         atk2: 'knight_atk2.png',
         corpse: 'knight_corpse.png'
       }
-    },
-    azure_knight: {
+    }),
+    azure_knight: new EnemyConfig({
       kind: 'azure_knight',
       canOpenDoors: true,
       spriteBase: 'knight',
@@ -1250,8 +1287,8 @@ const modules = {
       baseDamage: 19,
       speed: 113,
       xpValue: 43
-    },
-    crimson_knight: {
+    }),
+    crimson_knight: new EnemyConfig({
       kind: 'crimson_knight',
       canOpenDoors: true,
       spriteBase: 'knight',
@@ -1263,8 +1300,8 @@ const modules = {
       baseDamage: 22,
       speed: 121,
       xpValue: 50
-    },
-    bat: {
+    }),
+    bat: new EnemyConfig({
       kind: 'bat',
       attackType: 'melee',
       minFloor: 1,
@@ -1281,8 +1318,8 @@ const modules = {
         atk2: 'bat_atk2.png',
         corpse: 'bat_corpse.png'
       }
-    },
-    azure_bat: {
+    }),
+    azure_bat: new EnemyConfig({
       kind: 'azure_bat',
       spriteBase: 'bat',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1293,8 +1330,8 @@ const modules = {
       baseDamage: 9,
       speed: 173,
       xpValue: 19
-    },
-    crimson_bat: {
+    }),
+    crimson_bat: new EnemyConfig({
       kind: 'crimson_bat',
       spriteBase: 'bat',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1305,8 +1342,8 @@ const modules = {
       baseDamage: 11,
       speed: 181,
       xpValue: 22
-    },
-    ghost: {
+    }),
+    ghost: new EnemyConfig({
       kind: 'ghost',
       attackType: 'ranged',
       minFloor: 2,
@@ -1327,8 +1364,8 @@ const modules = {
         atk2: 'ghost_atk2.png',
         corpse: 'ghost_corpse.png'
       }
-    },
-    azure_ghost: {
+    }),
+    azure_ghost: new EnemyConfig({
       kind: 'azure_ghost',
       spriteBase: 'ghost',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1343,8 +1380,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_ghost: {
+    }),
+    crimson_ghost: new EnemyConfig({
       kind: 'crimson_ghost',
       spriteBase: 'ghost',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1359,8 +1396,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    orc: {
+    }),
+    orc: new EnemyConfig({
       kind: 'orc',
       canOpenDoors: true,
       attackType: 'melee',
@@ -1380,8 +1417,8 @@ const modules = {
         atk2: 'orc_atk2.png',
         corpse: 'orc_corpse.png'
       }
-    },
-    azure_orc: {
+    }),
+    azure_orc: new EnemyConfig({
       kind: 'azure_orc',
       canOpenDoors: true,
       spriteBase: 'orc',
@@ -1393,8 +1430,8 @@ const modules = {
       baseDamage: 18,
       speed: 123,
       xpValue: 36
-    },
-    crimson_orc: {
+    }),
+    crimson_orc: new EnemyConfig({
       kind: 'crimson_orc',
       canOpenDoors: true,
       spriteBase: 'orc',
@@ -1406,8 +1443,8 @@ const modules = {
       baseDamage: 21,
       speed: 131,
       xpValue: 42
-    },
-    imp: {
+    }),
+    imp: new EnemyConfig({
       kind: 'imp',
       canOpenDoors: true,
       attackType: 'ranged',
@@ -1429,8 +1466,8 @@ const modules = {
         atk2: 'imp_atk2.png',
         corpse: 'imp_corpse.png'
       }
-    },
-    azure_imp: {
+    }),
+    azure_imp: new EnemyConfig({
       kind: 'azure_imp',
       canOpenDoors: true,
       spriteBase: 'imp',
@@ -1446,8 +1483,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_imp: {
+    }),
+    crimson_imp: new EnemyConfig({
       kind: 'crimson_imp',
       canOpenDoors: true,
       spriteBase: 'imp',
@@ -1463,8 +1500,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    golem: {
+    }),
+    golem: new EnemyConfig({
       kind: 'golem',
       attackType: 'melee',
       minFloor: 3,
@@ -1481,8 +1518,8 @@ const modules = {
         atk2: 'golem_atk2.png',
         corpse: 'golem_corpse.png'
       }
-    },
-    azure_golem: {
+    }),
+    azure_golem: new EnemyConfig({
       kind: 'azure_golem',
       spriteBase: 'golem',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1493,8 +1530,8 @@ const modules = {
       baseDamage: 24,
       speed: 83,
       xpValue: 50
-    },
-    crimson_golem: {
+    }),
+    crimson_golem: new EnemyConfig({
       kind: 'crimson_golem',
       spriteBase: 'golem',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1505,8 +1542,8 @@ const modules = {
       baseDamage: 28,
       speed: 91,
       xpValue: 58
-    },
-    witch: {
+    }),
+    witch: new EnemyConfig({
       kind: 'witch',
       canOpenDoors: true,
       attackType: 'ranged',
@@ -1528,8 +1565,8 @@ const modules = {
         atk2: 'witch_atk2.png',
         corpse: 'witch_corpse.png'
       }
-    },
-    azure_witch: {
+    }),
+    azure_witch: new EnemyConfig({
       kind: 'azure_witch',
       canOpenDoors: true,
       spriteBase: 'witch',
@@ -1545,8 +1582,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_witch: {
+    }),
+    crimson_witch: new EnemyConfig({
       kind: 'crimson_witch',
       canOpenDoors: true,
       spriteBase: 'witch',
@@ -1562,8 +1599,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    mimic: {
+    }),
+    mimic: new EnemyConfig({
       kind: 'mimic',
       attackType: 'melee',
       minFloor: 2,
@@ -1580,8 +1617,8 @@ const modules = {
         atk2: 'mimic_atk2.png',
         corpse: 'mimic_corpse.png'
       }
-    },
-    azure_mimic: {
+    }),
+    azure_mimic: new EnemyConfig({
       kind: 'azure_mimic',
       spriteBase: 'mimic',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1592,8 +1629,8 @@ const modules = {
       baseDamage: 20,
       speed: 118,
       xpValue: 42
-    },
-    crimson_mimic: {
+    }),
+    crimson_mimic: new EnemyConfig({
       kind: 'crimson_mimic',
       spriteBase: 'mimic',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1604,8 +1641,8 @@ const modules = {
       baseDamage: 23,
       speed: 126,
       xpValue: 49
-    },
-    rat: {
+    }),
+    rat: new EnemyConfig({
       kind: 'rat',
       attackType: 'melee',
       minFloor: 1,
@@ -1622,8 +1659,8 @@ const modules = {
         atk2: 'rat_atk2.png',
         corpse: 'rat_corpse.png'
       }
-    },
-    azure_rat: {
+    }),
+    azure_rat: new EnemyConfig({
       kind: 'azure_rat',
       spriteBase: 'rat',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1634,8 +1671,8 @@ const modules = {
       baseDamage: 8,
       speed: 163,
       xpValue: 16
-    },
-    crimson_rat: {
+    }),
+    crimson_rat: new EnemyConfig({
       kind: 'crimson_rat',
       spriteBase: 'rat',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1646,8 +1683,8 @@ const modules = {
       baseDamage: 9,
       speed: 171,
       xpValue: 19
-    },
-    wolf: {
+    }),
+    wolf: new EnemyConfig({
       kind: 'wolf',
       attackType: 'melee',
       minFloor: 1,
@@ -1666,8 +1703,8 @@ const modules = {
         atk2: 'wolf_atk2.png',
         corpse: 'wolf_corpse.png'
       }
-    },
-    azure_wolf: {
+    }),
+    azure_wolf: new EnemyConfig({
       kind: 'azure_wolf',
       spriteBase: 'wolf',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1680,8 +1717,8 @@ const modules = {
       projectileType: 'arrow',
       speed: 168,
       xpValue: 28
-    },
-    crimson_wolf: {
+    }),
+    crimson_wolf: new EnemyConfig({
       kind: 'crimson_wolf',
       spriteBase: 'wolf',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1692,8 +1729,8 @@ const modules = {
       baseDamage: 18,
       speed: 176,
       xpValue: 33
-    },
-    cultist: {
+    }),
+    cultist: new EnemyConfig({
       kind: 'cultist',
       canOpenDoors: true,
       attackType: 'ranged',
@@ -1715,8 +1752,8 @@ const modules = {
         atk2: 'cultist_atk2.png',
         corpse: 'cultist_corpse.png'
       }
-    },
-    azure_cultist: {
+    }),
+    azure_cultist: new EnemyConfig({
       kind: 'azure_cultist',
       canOpenDoors: true,
       spriteBase: 'cultist',
@@ -1732,8 +1769,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_cultist: {
+    }),
+    crimson_cultist: new EnemyConfig({
       kind: 'crimson_cultist',
       canOpenDoors: true,
       spriteBase: 'cultist',
@@ -1749,8 +1786,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    bandit: {
+    }),
+    bandit: new EnemyConfig({
       kind: 'bandit',
       canOpenDoors: true,
       attackType: 'melee',
@@ -1768,8 +1805,8 @@ const modules = {
         atk2: 'bandit_atk2.png',
         corpse: 'bandit_corpse.png'
       }
-    },
-    azure_bandit: {
+    }),
+    azure_bandit: new EnemyConfig({
       kind: 'azure_bandit',
       canOpenDoors: true,
       spriteBase: 'bandit',
@@ -1783,8 +1820,8 @@ const modules = {
       projectileType: 'arrow',
       speed: 143,
       xpValue: 30
-    },
-    crimson_bandit: {
+    }),
+    crimson_bandit: new EnemyConfig({
       kind: 'crimson_bandit',
       canOpenDoors: true,
       spriteBase: 'bandit',
@@ -1796,8 +1833,8 @@ const modules = {
       baseDamage: 18,
       speed: 151,
       xpValue: 35
-    },
-    lizardman: {
+    }),
+    lizardman: new EnemyConfig({
       kind: 'lizardman',
       canOpenDoors: true,
       attackType: 'melee',
@@ -1817,8 +1854,8 @@ const modules = {
         atk2: 'lizardman_atk2.png',
         corpse: 'lizardman_corpse.png'
       }
-    },
-    azure_lizardman: {
+    }),
+    azure_lizardman: new EnemyConfig({
       kind: 'azure_lizardman',
       canOpenDoors: true,
       spriteBase: 'lizardman',
@@ -1830,8 +1867,8 @@ const modules = {
       baseDamage: 18,
       speed: 133,
       xpValue: 33
-    },
-    crimson_lizardman: {
+    }),
+    crimson_lizardman: new EnemyConfig({
       kind: 'crimson_lizardman',
       canOpenDoors: true,
       spriteBase: 'lizardman',
@@ -1843,8 +1880,8 @@ const modules = {
       baseDamage: 21,
       speed: 141,
       xpValue: 39
-    },
-    wraith: {
+    }),
+    wraith: new EnemyConfig({
       kind: 'wraith',
       attackType: 'ranged',
       minFloor: 3,
@@ -1865,8 +1902,8 @@ const modules = {
         atk2: 'wraith_atk2.png',
         corpse: 'wraith_corpse.png'
       }
-    },
-    azure_wraith: {
+    }),
+    azure_wraith: new EnemyConfig({
       kind: 'azure_wraith',
       spriteBase: 'wraith',
       spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
@@ -1881,8 +1918,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    crimson_wraith: {
+    }),
+    crimson_wraith: new EnemyConfig({
       kind: 'crimson_wraith',
       spriteBase: 'wraith',
       spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
@@ -1897,8 +1934,8 @@ const modules = {
       projectileType: 'fireball',
       projectileSpeed: 280,
       projectileColor: '#22c55e'
-    },
-    iron_golem: {
+    }),
+    iron_golem: new EnemyConfig({
       kind: 'iron_golem',
       spriteBase: 'golem',
       spriteFilter: 'saturate(0.3) brightness(1.2)',
@@ -1909,8 +1946,8 @@ const modules = {
       baseDamage: 24,
       speed: 80,
       xpValue: 52
-    },
-    azure_goblin: {
+    }),
+    azure_goblin: new EnemyConfig({
       kind: 'azure_goblin',
       canOpenDoors: true,
       spriteBase: 'goblin',
@@ -1922,8 +1959,8 @@ const modules = {
       baseDamage: 12,
       speed: 140,
       xpValue: 24
-    },
-    azure_goblin_brute: {
+    }),
+    azure_goblin_brute: new EnemyConfig({
       kind: 'azure_goblin_brute',
       canOpenDoors: true,
       spriteBase: 'goblin_brute',
@@ -1935,8 +1972,8 @@ const modules = {
       baseDamage: 20,
       speed: 113,
       xpValue: 41
-    },
-    crimson_goblin_brute: {
+    }),
+    crimson_goblin_brute: new EnemyConfig({
       kind: 'crimson_goblin_brute',
       canOpenDoors: true,
       spriteBase: 'goblin_brute',
@@ -1948,8 +1985,9 @@ const modules = {
       baseDamage: 24,
       speed: 121,
       xpValue: 48
-    }
+    })
   };
+  exports.EnemyConfig = EnemyConfig;
   exports.ENEMY_TYPES = ENEMY_TYPES;
   },
   'render_constants.js': (exports, require) => {
@@ -3638,6 +3676,8 @@ const modules = {
   const { AMULETS } = require('amulets.js');
   const { Weapon } = require('weapon.js');
   const { Armor, Ring, Amulet } = require('equipment.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { Enemy, Entity, Player } = require('entities.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -3702,7 +3742,7 @@ const modules = {
   /**
    * Rolls a basic drop (potion or gold) for an enemy.
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
-   * @param {LootTable} table
+   * @param {!Object} table
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
    * @return {!LootItem}
    */
@@ -3757,7 +3797,7 @@ const modules = {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
-    /** @type {LootTable} */
+    /** @type {!Object} */
     const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
     const drops = [];
   
@@ -4585,8 +4625,7 @@ const modules = {
    */
   class MultiplayerClient {
     /**
-     * @param {!Object=} options Optional callbacks for game integration.
-     * @param {function(!Object): void=} options.onMessage Called on parsed JSON messages.
+     * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
      */
     constructor(options = {}) {
       this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
@@ -4863,7 +4902,7 @@ const modules = {
   
     /**
      * Opens the multiplayer modal on the given tab.
-     * @param {'open'|'join'} tab
+     * @param {string} tab
      */
     openModal(tab) {
       this.switchTab(tab);
@@ -4879,7 +4918,7 @@ const modules = {
   
     /**
      * Switches between Open Game and Join Game tabs.
-     * @param {'open'|'join'} tab
+     * @param {string} tab
      */
     switchTab(tab) {
       const isOpen = tab === 'open';
@@ -4928,7 +4967,7 @@ const modules = {
     /**
      * Connects to the server WebSocket endpoint.
      * @param {string} code
-     * @param {'host'|'guest'} role
+     * @param {string} role
      */
     connect(code, role) {
       this.disconnect(true);
@@ -5508,14 +5547,15 @@ const modules = {
    */
   class PlayerInput {
     /**
-     * @param {!Object} [opts]
-     * @param {number} [opts.moveX]
-     * @param {number} [opts.moveY]
-     * @param {boolean} [opts.attackMelee]
-     * @param {boolean} [opts.castSpell]
-     * @param {{ x: number, y: number } | null} [opts.moveTarget]
-     * @param {boolean} [opts.isPointerDown]
-     * @param {number} [opts.framesSinceMoveInput]
+     * @param {{
+     *   moveX: (number|undefined),
+     *   moveY: (number|undefined),
+     *   attackMelee: (boolean|undefined),
+     *   castSpell: (boolean|undefined),
+     *   moveTarget: (?{ x: number, y: number }|undefined),
+     *   isPointerDown: (boolean|undefined),
+     *   framesSinceMoveInput: (number|undefined)
+     * }=} opts
      */
     constructor({
       moveX = 0,
@@ -5550,7 +5590,9 @@ const modules = {
    */
   const { PlayerInput } = require('player_input.js');
   const { TILE_SIZE } = require('room.js');
-  const { Projectile } = require('entities.js');
+  const { Projectile, Player, Enemy, Entity } = require('entities.js');
+  const { FloorState } = require('floor_state.js');
+  const { DRPGGame } = require('game.js');
   const { MAP_COLS, MAP_ROWS } = require('map.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
@@ -5584,9 +5626,9 @@ const modules = {
   class FloorEngine {
     /**
      * @param {!FloorState} floorState
-     * @param {!DRPGGame} [gameContext]
+     * @param {!DRPGGame=} gameContext
      */
-    constructor(floorState, gameContext = {}) {
+    constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
       /** @type {!FloorState} */
       this.floorState = floorState;
       /** @type {!DRPGGame} */
@@ -5642,7 +5684,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Record<string, PlayerInput>} inputsByPlayerId
+     * @param {!Object<string, PlayerInput>} inputsByPlayerId
      * @param {!Array<!Player>} playersInFloor
      */
     updateFloor(dt, inputsByPlayerId, playersInFloor) {
@@ -5697,7 +5739,7 @@ const modules = {
   
     /**
      * @param {number} dt
-     * @param {Record<string, PlayerInput>} inputsByPlayerId
+     * @param {!Object<string, PlayerInput>} inputsByPlayerId
      * @param {!Array<!Player>} playersInFloor
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
@@ -6689,7 +6731,10 @@ const modules = {
   const { FloorState } = require('floor_state.js');
   const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { createEnemy } = require('entities.js');
+  const { createEnemy, Player, Enemy } = require('entities.js');
+  const { GameState } = require('game_state.js');
+  const { PlayerInput } = require('player_input.js');
+  const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   
@@ -6700,12 +6745,12 @@ const modules = {
   class GameEngine {
     /**
      * @param {!GameState} state
-     * @param {EngineContext} [context]
+     * @param {!DRPGGame=} context
      */
-    constructor(state, context = {}) {
+    constructor(state, context = /** @type {!DRPGGame} */ ({})) {
       /** @type {!GameState} */
       this.state = state;
-      /** @type {EngineContext} */
+      /** @type {!DRPGGame} */
       this.context = context;
       /** @type {!Map<number, !FloorEngine>} */
       this.floorEngines = new Map();
@@ -8434,7 +8479,7 @@ const modules = {
   const { USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
-  const { HERO_QUOTES } = require('hero_quotes.js');
+  const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
@@ -8516,7 +8561,7 @@ const modules = {
       this.returnFloor = 1;
       /** @type {number} */
       this.townTeleportCost = TOWN_TELEPORT_COST;
-      /** @type {Record<string, boolean>} */
+      /** @type {!Object<string, boolean>} */
       this.keys = {};
       /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
@@ -8553,7 +8598,7 @@ const modules = {
   
       /** @type {!Array<!Object>} */
       this.renderer.floatingTexts.clear();
-      /** @type {Record<string, !HTMLImageElement>} */
+      /** @type {!Object<string, !HTMLImageElement>} */
       this.iconImages = {};
       /** @type {number} */
       this.lastSaveTime = 0;
@@ -9536,7 +9581,7 @@ const modules = {
       }
     }
   
-    /** @param {!Object} quote */
+    /** @param {!HeroQuote} quote */
     heroQuoteToFloatingText(quote) {
       if (quote.requireMoveToRepeat) {
         const lastPosition = this.lastQuotePositions.get(quote);
@@ -9704,6 +9749,7 @@ const modules = {
     game.initializeAndStartMainLoop();
   }
   exports.Profiler = Profiler;
+  exports.DRPGGame = DRPGGame;
   exports.game = game;
   }
 };

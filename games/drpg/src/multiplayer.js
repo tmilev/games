@@ -5,8 +5,7 @@
  */
 export class MultiplayerClient {
   /**
-   * @param {!Object=} options Optional callbacks for game integration.
-   * @param {function(!Object): void=} options.onMessage Called on parsed JSON messages.
+   * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
    */
   constructor(options = {}) {
     this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
@@ -283,7 +282,7 @@ export class MultiplayerClient {
 
   /**
    * Opens the multiplayer modal on the given tab.
-   * @param {'open'|'join'} tab
+   * @param {string} tab
    */
   openModal(tab) {
     this.switchTab(tab);
@@ -299,7 +298,7 @@ export class MultiplayerClient {
 
   /**
    * Switches between Open Game and Join Game tabs.
-   * @param {'open'|'join'} tab
+   * @param {string} tab
    */
   switchTab(tab) {
     const isOpen = tab === 'open';
@@ -348,7 +347,7 @@ export class MultiplayerClient {
   /**
    * Connects to the server WebSocket endpoint.
    * @param {string} code
-   * @param {'host'|'guest'} role
+   * @param {string} role
    */
   connect(code, role) {
     this.disconnect(true);

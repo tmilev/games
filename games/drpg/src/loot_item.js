@@ -11,6 +11,8 @@ import { RINGS } from './data/rings.js';
 import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
 import { Armor, Ring, Amulet } from './equipment.js';
+import { PseudoRandomGenerator } from './pseudo_random_generator.js';
+import { Enemy, Entity, Player } from './entities.js';
 
 export class LootItem {
   constructor(x, y, kind, amount) {
@@ -75,7 +77,7 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
 /**
  * Rolls a basic drop (potion or gold) for an enemy.
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
- * @param {LootTable} table
+ * @param {!Object} table
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
  * @return {!LootItem}
  */
@@ -130,7 +132,7 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
     throw new Error('pseudoRandomGenerator is required');
   }
-  /** @type {LootTable} */
+  /** @type {!Object} */
   const table = LOOT_TABLES[enemy.kind] || LOOT_TABLES.default;
   const drops = [];
 

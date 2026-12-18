@@ -6,7 +6,7 @@ import { heroStatsPanel } from './hero_stats_panel.js';
 import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
-import { HERO_QUOTES } from './data/hero_quotes.js';
+import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -71,7 +71,7 @@ export class Profiler {
   }
 }
 
-class DRPGGame {
+export class DRPGGame {
   constructor() {
     this.profiler = new Profiler();
     /** @type {!GameState} */
@@ -88,7 +88,7 @@ class DRPGGame {
     this.returnFloor = 1;
     /** @type {number} */
     this.townTeleportCost = TOWN_TELEPORT_COST;
-    /** @type {Record<string, boolean>} */
+    /** @type {!Object<string, boolean>} */
     this.keys = {};
     /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
@@ -125,7 +125,7 @@ class DRPGGame {
 
     /** @type {!Array<!Object>} */
     this.renderer.floatingTexts.clear();
-    /** @type {Record<string, !HTMLImageElement>} */
+    /** @type {!Object<string, !HTMLImageElement>} */
     this.iconImages = {};
     /** @type {number} */
     this.lastSaveTime = 0;
@@ -1108,7 +1108,7 @@ class DRPGGame {
     }
   }
 
-  /** @param {!Object} quote */
+  /** @param {!HeroQuote} quote */
   heroQuoteToFloatingText(quote) {
     if (quote.requireMoveToRepeat) {
       const lastPosition = this.lastQuotePositions.get(quote);

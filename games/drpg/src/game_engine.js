@@ -5,7 +5,10 @@ import { FloorEngine, SWORD_REACH, STAIRCASE_TRIGGER_RADIUS } from './floor_engi
 import { FloorState } from './floor_state.js';
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
-import { createEnemy } from './entities.js';
+import { createEnemy, Player, Enemy } from './entities.js';
+import { GameState } from './game_state.js';
+import { PlayerInput } from './player_input.js';
+import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 
@@ -16,12 +19,12 @@ const MAX_FLOOR_NUMBER = 10;
 export class GameEngine {
   /**
    * @param {!GameState} state
-   * @param {EngineContext} [context]
+   * @param {!DRPGGame=} context
    */
-  constructor(state, context = {}) {
+  constructor(state, context = /** @type {!DRPGGame} */ ({})) {
     /** @type {!GameState} */
     this.state = state;
-    /** @type {EngineContext} */
+    /** @type {!DRPGGame} */
     this.context = context;
     /** @type {!Map<number, !FloorEngine>} */
     this.floorEngines = new Map();

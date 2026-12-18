@@ -2,33 +2,44 @@
  * DRPG — Hero Quotes & Quips
  */
 
-/**
- * @typedef {!Object} HeroQuote
- * @property {string} [text] - Single quote text.
- * @property {string[]} [texts] - Pool of random quote texts.
- * @property {number} [offsetX] - Optional horizontal offset relative to player.x (default 0).
- * @property {number} [offsetY] - Optional vertical offset relative to player.y (default -28).
- * @property {string} color - Floating text CSS color.
- * @property {number} [cooldownMs] - Optional minimum ms between triggers.
- * @property {boolean} [requireMoveToRepeat] - Optional; if true, won't repeat until the hero moves.
- */
+export class HeroQuote {
+  /**
+   * @param {!Object} config
+   */
+  constructor(config) {
+    /** @type {?string} */
+    this.text = config.text || null;
+    /** @type {?Array<string>} */
+    this.texts = config.texts || null;
+    /** @type {number} */
+    this.offsetX = config.offsetX || 0;
+    /** @type {number} */
+    this.offsetY = config.offsetY !== undefined ? config.offsetY : -28;
+    /** @type {string} */
+    this.color = config.color;
+    /** @type {number} */
+    this.cooldownMs = config.cooldownMs || 0;
+    /** @type {boolean} */
+    this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
+  }
+}
 
-/** @type {!Object<string, HeroQuote>} */
+/** @type {!Object<string, !HeroQuote>} */
 export const HERO_QUOTES = {
-  SAVE_SPAM: {
+  SAVE_SPAM: new HeroQuote({
     text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
     offsetX: 0,
     offsetY: -28,
     color: '#f472b6',
     cooldownMs: 500
-  },
-  WELCOME_TO_TOWN: {
+  }),
+  WELCOME_TO_TOWN: new HeroQuote({
     text: 'Welcome to Town!',
     offsetX: 0,
     offsetY: -48,
     color: '#38bdf8'
-  },
-  STEEP_STAIRS: {
+  }),
+  STEEP_STAIRS: new HeroQuote({
     offsetX: 0,
     offsetY: -48,
     color: '#facc15',
@@ -37,8 +48,8 @@ export const HERO_QUOTES = {
       'Why did the dungeon architect hate elevators?',
       'If I trip here, I am skipping three floors.'
     ]
-  },
-  DUPLICATE_SPELLBOOK: {
+  }),
+  DUPLICATE_SPELLBOOK: new HeroQuote({
     offsetX: 0,
     offsetY: -28,
     color: '#fbbf24',
@@ -47,8 +58,8 @@ export const HERO_QUOTES = {
       'Reading it twice will not make it twice as strong!',
       'Your brain is already full of that spell!'
     ]
-  },
-  RARE_LOOT_FOUND: {
+  }),
+  RARE_LOOT_FOUND: new HeroQuote({
     offsetX: 0,
     offsetY: -38,
     color: '#facc15',
@@ -57,8 +68,8 @@ export const HERO_QUOTES = {
       'Now THAT is a treasure!',
       'Score! Look at that find!'
     ]
-  },
-  INVENTORY_FULL: {
+  }),
+  INVENTORY_FULL: new HeroQuote({
     offsetX: 0,
     offsetY: -24,
     color: '#f87171',
@@ -69,5 +80,5 @@ export const HERO_QUOTES = {
       'Not enough pockets! Do I look like a pack mule?',
       'Bag is full! Leave some loot for the goblins!'
     ]
-  }
+  })
 };

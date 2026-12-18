@@ -2,16 +2,27 @@
  * DRPG — Loot Tables & Item Display Data
  */
 
-/**
- * @typedef {!Object} LootTable
- * @property {number} basicDropChance
- * @property {number} potionChance
- * @property {number} goldMin
- * @property {number} goldRange
- * @property {number} spellbookChance
- * @property {string[]} spellbooks
- * @property {number} itemDropChance
- */
+export class LootTable {
+  /**
+   * @param {!Object} config
+   */
+  constructor(config) {
+    /** @type {number} */
+    this.basicDropChance = config.basicDropChance;
+    /** @type {number} */
+    this.potionChance = config.potionChance;
+    /** @type {number} */
+    this.goldMin = config.goldMin;
+    /** @type {number} */
+    this.goldRange = config.goldRange;
+    /** @type {number} */
+    this.spellbookChance = config.spellbookChance;
+    /** @type {!Array<string>} */
+    this.spellbooks = config.spellbooks;
+    /** @type {number} */
+    this.itemDropChance = config.itemDropChance;
+  }
+}
 
 /** @type {!Object<string, string>} */
 export const SPELLBOOK_NAMES = {
@@ -25,9 +36,9 @@ export const RARITY_TIER_WEIGHTS = {
   boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
 };
 
-/** @type {!Object<string, LootTable>} */
+/** @type {!Object<string, !LootTable>} */
 export const LOOT_TABLES = {
-  default: {
+  default: new LootTable({
     basicDropChance: 0.65,
     potionChance: 0.35,
     goldMin: 5,
@@ -35,8 +46,8 @@ export const LOOT_TABLES = {
     spellbookChance: 0.05,
     spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
     itemDropChance: 0.15
-  },
-  boss: {
+  }),
+  boss: new LootTable({
     basicDropChance: 1.0,
     potionChance: 0.35,
     goldMin: 5,
@@ -44,5 +55,5 @@ export const LOOT_TABLES = {
     spellbookChance: 1.0,
     spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
     itemDropChance: 0.85
-  }
+  })
 };

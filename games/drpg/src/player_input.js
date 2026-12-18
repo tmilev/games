@@ -3,14 +3,15 @@
  */
 export class PlayerInput {
   /**
-   * @param {!Object} [opts]
-   * @param {number} [opts.moveX]
-   * @param {number} [opts.moveY]
-   * @param {boolean} [opts.attackMelee]
-   * @param {boolean} [opts.castSpell]
-   * @param {{ x: number, y: number } | null} [opts.moveTarget]
-   * @param {boolean} [opts.isPointerDown]
-   * @param {number} [opts.framesSinceMoveInput]
+   * @param {{
+   *   moveX: (number|undefined),
+   *   moveY: (number|undefined),
+   *   attackMelee: (boolean|undefined),
+   *   castSpell: (boolean|undefined),
+   *   moveTarget: (?{ x: number, y: number }|undefined),
+   *   isPointerDown: (boolean|undefined),
+   *   framesSinceMoveInput: (number|undefined)
+   * }=} opts
    */
   constructor({
     moveX = 0,

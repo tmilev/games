@@ -3,7 +3,9 @@
  */
 import { PlayerInput } from './player_input.js';
 import { TILE_SIZE } from './room.js';
-import { Projectile } from './entities.js';
+import { Projectile, Player, Enemy, Entity } from './entities.js';
+import { FloorState } from './floor_state.js';
+import { DRPGGame } from './game.js';
 import { MAP_COLS, MAP_ROWS } from './map.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -37,9 +39,9 @@ export const STAIRCASE_TRIGGER_RADIUS = 41;
 export class FloorEngine {
   /**
    * @param {!FloorState} floorState
-   * @param {!DRPGGame} [gameContext]
+   * @param {!DRPGGame=} gameContext
    */
-  constructor(floorState, gameContext = {}) {
+  constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
     /** @type {!FloorState} */
     this.floorState = floorState;
     /** @type {!DRPGGame} */
@@ -95,7 +97,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Record<string, PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, PlayerInput>} inputsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
   updateFloor(dt, inputsByPlayerId, playersInFloor) {
@@ -150,7 +152,7 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {Record<string, PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, PlayerInput>} inputsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
   updatePlayers(dt, inputsByPlayerId, playersInFloor) {
