@@ -10,9 +10,9 @@ export class EquipmentItem {
    *   id: string,
    *   name: string,
    *   icon: string,
-   *   rarity?: string,
-   *   minFloor?: number,
-   *   stats?: { attack?: number, defense?: number, maxHp?: number, maxMp?: number, critChance?: number }
+   *   rarity: (string|undefined),
+   *   minFloor: (number|undefined),
+   *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined) }|undefined)
    * }} config
    */
   constructor(slot, config) {

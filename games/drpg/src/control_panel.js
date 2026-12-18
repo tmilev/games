@@ -5,16 +5,16 @@
 
 class ControlPanel {
   constructor() {
-    /** @type {(() => void) | null} */
+    /** @type {?function(): void} */
     this.onSave = null;
-    /** @type {(() => void) | null} */
+    /** @type {?function(): void} */
     this.onNewRun = null;
     /** @type {boolean} */
     this.isBound = false;
   }
 
   /**
-   * @param {{ onSave?: () => void, onNewRun?: () => void }} callbacks
+   * @param {{ onSave: (function(): void|undefined), onNewRun: (function(): void|undefined) }=} callbacks
    */
   initialize(callbacks = {}) {
     this.onSave = callbacks.onSave || null;
