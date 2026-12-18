@@ -6033,31 +6033,6 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        const random = Math.random() - 0.5;
-        this.floorState.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * random * 0.2
-        });
-        this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.player || this.floorState.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.floorState.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-  
     damageEnemyAndKillIfDead(enemy, index, amount) {
       this.applyEnemyDamage(enemy, amount);
       this.killEnemyIfDead(enemy, index);
@@ -6131,12 +6106,6 @@ const modules = {
      * @param {number} x
      * @param {number} y
      */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.gameContext.rebakeTorchesNear) {
-        this.gameContext.rebakeTorchesNear(x, y);
-      }
-    }
-  
     /**
      * @param {!Player} player
      * @param {?number=} targetX
@@ -6365,30 +6334,6 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.floorState.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.player || this.floorState.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.floorState.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-  
     damageEnemyAndKillIfDead(enemy, index, amount) {
       this.applyEnemyDamage(enemy, amount);
       this.killEnemyIfDead(enemy, index);
@@ -6462,12 +6407,6 @@ const modules = {
      * @param {number} x
      * @param {number} y
      */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.gameContext.rebakeTorchesNear) {
-        this.gameContext.rebakeTorchesNear(x, y);
-      }
-    }
-  
     /**
      * @param {!Player} player
      * @param {?number=} targetX
@@ -6935,30 +6874,6 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.floorState.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.player || this.floorState.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.floorState.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-  
     damageEnemyAndKillIfDead(enemy, index, amount) {
       this.applyEnemyDamage(enemy, amount);
       this.killEnemyIfDead(enemy, index);
@@ -7032,12 +6947,6 @@ const modules = {
      * @param {number} x
      * @param {number} y
      */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.gameContext.rebakeTorchesNear) {
-        this.gameContext.rebakeTorchesNear(x, y);
-      }
-    }
-  
     /**
      * @param {!Player} player
      * @param {?number=} targetX
@@ -7146,30 +7055,6 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
-      if (enemy.hp <= 0) {
-        this.floorState.corpses.push({
-          x: enemy.x,
-          y: enemy.y,
-          kind: enemy.kind,
-          facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
-        });
-        this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.player || this.floorState.player;
-        if (player) {
-          player.kills++;
-          if (player.gainXp(enemy.xpValue)) {
-            this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
-          }
-        }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.lootRng, this.floorState.floor);
-        for (let i = 0; i < drops.length; i++) {
-          this.floorState.loot.push(drops[i]);
-        }
-        this.maybeUpdateHeadsUpDisplay();
-      }
-    }
-  
     damageEnemyAndKillIfDead(enemy, index, amount) {
       this.applyEnemyDamage(enemy, amount);
       this.killEnemyIfDead(enemy, index);
@@ -7243,12 +7128,6 @@ const modules = {
      * @param {number} x
      * @param {number} y
      */
-    maybeRebakeTorchesNear(x, y) {
-      if (this.gameContext.rebakeTorchesNear) {
-        this.gameContext.rebakeTorchesNear(x, y);
-      }
-    }
-  
     /**
      * @param {!Player} player
      * @param {?number=} targetX
