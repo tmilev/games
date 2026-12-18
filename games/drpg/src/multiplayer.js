@@ -154,7 +154,10 @@ export class MultiplayerClient {
     table.appendChild(tbody);
   }
 
-  /** @param {!Object} p */
+  /**
+   * @param {!Object} p
+   * @return {!Element}
+   */
   makePlayerRow(p) {
     const row = document.createElement('tr');
     let connectionStatus = "";

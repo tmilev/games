@@ -9,6 +9,10 @@ import { FloorState } from './floor_state.js';
 
 export { FloorState };
 
+/**
+ * @param {!Array<!Tile>} row
+ * @return {!Array<!Object>}
+ */
 function encodeTileRow(row) {
   const normalized = row.map((tile) => ({ type: tile.type, explored: tile.explored }));
   const encoded = [];
@@ -33,6 +37,10 @@ function encodeTileRow(row) {
   return encoded;
 }
 
+/**
+ * @param {!Array<!Object>} row
+ * @return {!Array<!Tile>}
+ */
 function decodeTileRow(row) {
   const decoded = [];
   for (let i = 0; i < row.length; i++) {
@@ -45,6 +53,10 @@ function decodeTileRow(row) {
   return decoded;
 }
 
+/**
+ * @param {!Array<!Array<!Tile>>} tiles
+ * @return {!Array}
+ */
 function encodeTiles(tiles) {
   const encodedRows = tiles.map((row) => encodeTileRow(row));
   const result = [];
@@ -66,6 +78,10 @@ function encodeTiles(tiles) {
   return result;
 }
 
+/**
+ * @param {!Array} encodedTiles
+ * @return {!Array<!Array<!Tile>>}
+ */
 function decodeTiles(encodedTiles) {
   const tiles = [];
   for (let i = 0; i < encodedTiles.length; i++) {

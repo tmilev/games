@@ -944,6 +944,7 @@ export class FloorEngine {
    * @param {!Player} player
    * @param {number} r
    * @param {number} c
+   * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?Object }}
    */
   holdsReachableDoor(player, r, c) {
     const tile = this.floorState.map.tiles[r] && this.floorState.map.tiles[r][c];

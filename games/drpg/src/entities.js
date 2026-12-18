@@ -63,6 +63,7 @@ export class Entity {
    *
    * @param {number} nx
    * @param {number} ny
+   * @return {boolean}
    */
   isMovingInto(nx, ny) {
     return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
@@ -333,6 +334,13 @@ export class RangedAttackEnemy extends Enemy {
   }
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {string} kind
+ * @param {number} floor
+ * @return {!Enemy}
+ */
 export function createEnemy(x, y, kind, floor) {
   const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
   if (config.attackType === 'ranged') {

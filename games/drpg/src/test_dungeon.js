@@ -22,6 +22,7 @@ export const USE_TEST_DUNGEON = new URLSearchParams(
   window.location.search
 ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
 
+/** @return {!FloorState} */
 export function buildTestDungeon() {
   const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1);
   const enemies = [];

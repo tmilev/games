@@ -42,11 +42,10 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
+    /** @type {boolean} */
     this.isTown = false;
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
-    this.houses = [];
-    this.isTown = false;
     this.houses = [];
     this.grassTileImage = null;
     this.houseRoofImage = null;
@@ -59,10 +58,6 @@ export class DungeonMap {
       const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
-    this.objects = [];
-    this.isTown = false;
-    /** @type {?function(!Object): void} */
-    this.onDoorToggle = null;
     /** @type {{ x: number, y: number }} */
     this.stairsPosition = { x: 0, y: 0 };
     /** @type {{ x: number, y: number }|null} */

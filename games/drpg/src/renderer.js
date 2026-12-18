@@ -1287,6 +1287,12 @@ export class Renderer {
 
   /**
    * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} maxDist
+   * @param {number=} numRays
+   * @param {boolean=} includeAllSolid
+   * @return {!Array<{x: number, y: number}>}
    */
   computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
     const angles = [];

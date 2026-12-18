@@ -2543,11 +2543,10 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
+      /** @type {boolean} */
       this.isTown = false;
       /** @type {?function(!Object): void} */
       this.onDoorToggle = null;
-      this.houses = [];
-      this.isTown = false;
       this.houses = [];
       this.grassTileImage = null;
       this.houseRoofImage = null;
@@ -2560,10 +2559,6 @@ const modules = {
         const bundledRoof = (typeof window !== 'undefined' && window.BUNDLED_ASSETS) ? window.BUNDLED_ASSETS['assets/town/house_roof.png'] : null;
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
-      this.objects = [];
-      this.isTown = false;
-      /** @type {?function(!Object): void} */
-      this.onDoorToggle = null;
       /** @type {{ x: number, y: number }} */
       this.stairsPosition = { x: 0, y: 0 };
       /** @type {{ x: number, y: number }|null} */
@@ -3308,6 +3303,7 @@ const modules = {
      *
      * @param {number} nx
      * @param {number} ny
+     * @return {boolean}
      */
     isMovingInto(nx, ny) {
       return Math.cos(this.moveAngle) * nx + Math.sin(this.moveAngle) * ny < 0;
@@ -3578,6 +3574,13 @@ const modules = {
     }
   }
   
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {string} kind
+   * @param {number} floor
+   * @return {!Enemy}
+   */
   function createEnemy(x, y, kind, floor) {
     const config = ENEMY_TYPES[kind] || ENEMY_TYPES.skeleton;
     if (config.attackType === 'ranged') {
@@ -4462,6 +4465,7 @@ const modules = {
     window.location.search
   ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
   
+  /** @return {!FloorState} */
   function buildTestDungeon() {
     const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1);
     const enemies = [];
@@ -4797,7 +4801,10 @@ const modules = {
       table.appendChild(tbody);
     }
   
-    /** @param {!Object} p */
+    /**
+     * @param {!Object} p
+     * @return {!Element}
+     */
     makePlayerRow(p) {
       const row = document.createElement('tr');
       let connectionStatus = "";
@@ -5273,6 +5280,7 @@ const modules = {
       this.loot = loot;
       this.projectiles = [];
       this.novaEffects = [];
+      /** @type {boolean} */
       this.isGameOver = false;
     }
   
@@ -5367,6 +5375,10 @@ const modules = {
   
   { FloorState };
   
+  /**
+   * @param {!Array<!Tile>} row
+   * @return {!Array<!Object>}
+   */
   function encodeTileRow(row) {
     const normalized = row.map((tile) => ({ type: tile.type, explored: tile.explored }));
     const encoded = [];
@@ -5391,6 +5403,10 @@ const modules = {
     return encoded;
   }
   
+  /**
+   * @param {!Array<!Object>} row
+   * @return {!Array<!Tile>}
+   */
   function decodeTileRow(row) {
     const decoded = [];
     for (let i = 0; i < row.length; i++) {
@@ -5403,6 +5419,10 @@ const modules = {
     return decoded;
   }
   
+  /**
+   * @param {!Array<!Array<!Tile>>} tiles
+   * @return {!Array}
+   */
   function encodeTiles(tiles) {
     const encodedRows = tiles.map((row) => encodeTileRow(row));
     const result = [];
@@ -5424,6 +5444,10 @@ const modules = {
     return result;
   }
   
+  /**
+   * @param {!Array} encodedTiles
+   * @return {!Array<!Array<!Tile>>}
+   */
   function decodeTiles(encodedTiles) {
     const tiles = [];
     for (let i = 0; i < encodedTiles.length; i++) {
@@ -6553,6 +6577,7 @@ const modules = {
      * @param {!Player} player
      * @param {number} r
      * @param {number} c
+     * @return {{ holdsDoor: boolean, isBlockedByPlayer: boolean, inReach: boolean, door: ?Object }}
      */
     holdsReachableDoor(player, r, c) {
       const tile = this.floorState.map.tiles[r] && this.floorState.map.tiles[r][c];
@@ -8371,6 +8396,12 @@ const modules = {
   
     /**
      * Computes a visibility polygon around `(x, y)` using DDA rays + nearby wall corners.
+     * @param {number} x
+     * @param {number} y
+     * @param {number} maxDist
+     * @param {number=} numRays
+     * @param {boolean=} includeAllSolid
+     * @return {!Array<{x: number, y: number}>}
      */
     computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
       const angles = [];
