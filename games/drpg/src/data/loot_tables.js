@@ -2,25 +2,38 @@
  * DRPG — Loot Tables & Item Display Data
  */
 
+/**
+ * @typedef {{
+ *   basicDropChance: number,
+ *   potionChance: number,
+ *   goldMin: number,
+ *   goldRange: number,
+ *   spellbookChance: number,
+ *   spellbooks: !Array<string>,
+ *   itemDropChance: number
+ * }}
+ */
+let LootTableSpec;
+
 export class LootTable {
   /**
-   * @param {*} config
+   * @param {!LootTableSpec} config
    */
   constructor(config) {
     /** @type {number} */
-    this.basicDropChance = config['basicDropChance'];
+    this.basicDropChance = config.basicDropChance;
     /** @type {number} */
-    this.potionChance = config['potionChance'];
+    this.potionChance = config.potionChance;
     /** @type {number} */
-    this.goldMin = config['goldMin'];
+    this.goldMin = config.goldMin;
     /** @type {number} */
-    this.goldRange = config['goldRange'];
+    this.goldRange = config.goldRange;
     /** @type {number} */
-    this.spellbookChance = config['spellbookChance'];
+    this.spellbookChance = config.spellbookChance;
     /** @type {!Array<string>} */
-    this.spellbooks = config['spellbooks'];
+    this.spellbooks = config.spellbooks;
     /** @type {number} */
-    this.itemDropChance = config['itemDropChance'];
+    this.itemDropChance = config.itemDropChance;
   }
 }
 
@@ -36,24 +49,30 @@ export const RARITY_TIER_WEIGHTS = {
   boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
 };
 
-/** @type {!Object<string, !LootTable>} */
-export const LOOT_TABLES = {
-  default: new LootTable({
+/** @type {!Object<string, !LootTableSpec>} */
+const LOOT_TABLES_JSON = {
+  default: {
     basicDropChance: 0.65,
     potionChance: 0.35,
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 0.05,
-    spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
     itemDropChance: 0.15
-  }),
-  boss: new LootTable({
+  },
+  boss: {
     basicDropChance: 1.0,
     potionChance: 0.35,
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 1.0,
-    spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
     itemDropChance: 0.85
-  })
+  }
 };
+
+/** @type {!Object<string, !LootTable>} */
+export const LOOT_TABLES = {};
+for (const key of Object.keys(LOOT_TABLES_JSON)) {
+  LOOT_TABLES[key] = new LootTable(LOOT_TABLES_JSON[key]);
+}

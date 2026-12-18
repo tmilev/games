@@ -778,25 +778,38 @@ const modules = {
    * DRPG — Loot Tables & Item Display Data
    */
   
+  /**
+   * @typedef {{
+   *   basicDropChance: number,
+   *   potionChance: number,
+   *   goldMin: number,
+   *   goldRange: number,
+   *   spellbookChance: number,
+   *   spellbooks: !Array<string>,
+   *   itemDropChance: number
+   * }}
+   */
+  let LootTableSpec;
+  
   class LootTable {
     /**
-     * @param {*} config
+     * @param {!LootTableSpec} config
      */
     constructor(config) {
       /** @type {number} */
-      this.basicDropChance = config['basicDropChance'];
+      this.basicDropChance = config.basicDropChance;
       /** @type {number} */
-      this.potionChance = config['potionChance'];
+      this.potionChance = config.potionChance;
       /** @type {number} */
-      this.goldMin = config['goldMin'];
+      this.goldMin = config.goldMin;
       /** @type {number} */
-      this.goldRange = config['goldRange'];
+      this.goldRange = config.goldRange;
       /** @type {number} */
-      this.spellbookChance = config['spellbookChance'];
+      this.spellbookChance = config.spellbookChance;
       /** @type {!Array<string>} */
-      this.spellbooks = config['spellbooks'];
+      this.spellbooks = config.spellbooks;
       /** @type {number} */
-      this.itemDropChance = config['itemDropChance'];
+      this.itemDropChance = config.itemDropChance;
     }
   }
   
@@ -812,27 +825,33 @@ const modules = {
     boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
   };
   
-  /** @type {!Object<string, !LootTable>} */
-  const LOOT_TABLES = {
-    default: new LootTable({
+  /** @type {!Object<string, !LootTableSpec>} */
+  const LOOT_TABLES_JSON = {
+    default: {
       basicDropChance: 0.65,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 0.05,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
       itemDropChance: 0.15
-    }),
-    boss: new LootTable({
+    },
+    boss: {
       basicDropChance: 1.0,
       potionChance: 0.35,
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 1.0,
-      spellbooks: ['spellbook_fireball', 'spellbook_frostnova'],
+      spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
       itemDropChance: 0.85
-    })
+    }
   };
+  
+  /** @type {!Object<string, !LootTable>} */
+  const LOOT_TABLES = {};
+  for (const key of Object.keys(LOOT_TABLES_JSON)) {
+    LOOT_TABLES[key] = new LootTable(LOOT_TABLES_JSON[key]);
+  }
   exports.LootTable = LootTable;
   exports.SPELLBOOK_NAMES = SPELLBOOK_NAMES;
   exports.RARITY_TIER_WEIGHTS = RARITY_TIER_WEIGHTS;
@@ -843,86 +862,105 @@ const modules = {
    * DRPG — Hero Quotes & Quips
    */
   
+  /**
+   * @typedef {{
+   *   text: (string|undefined),
+   *   texts: (!Array<string>|undefined),
+   *   offsetX: (number|undefined),
+   *   offsetY: (number|undefined),
+   *   color: string,
+   *   cooldownMs: (number|undefined),
+   *   requireMoveToRepeat: (boolean|undefined)
+   * }}
+   */
+  let HeroQuoteSpec;
+  
   class HeroQuote {
     /**
-     * @param {*} config
+     * @param {!HeroQuoteSpec} config
      */
     constructor(config) {
       /** @type {?string} */
-      this.text = config['text'] || null;
+      this.text = config.text || null;
       /** @type {?Array<string>} */
-      this.texts = config['texts'] || null;
+      this.texts = config.texts || null;
       /** @type {number} */
-      this.offsetX = config['offsetX'] || 0;
+      this.offsetX = config.offsetX || 0;
       /** @type {number} */
-      this.offsetY = config['offsetY'] !== undefined ? config['offsetY'] : -28;
+      this.offsetY = config.offsetY !== undefined ? config.offsetY : -28;
       /** @type {string} */
-      this.color = config['color'];
+      this.color = config.color;
       /** @type {number} */
-      this.cooldownMs = config['cooldownMs'] || 0;
+      this.cooldownMs = config.cooldownMs || 0;
       /** @type {boolean} */
-      this.requireMoveToRepeat = Boolean(config['requireMoveToRepeat']);
+      this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
     }
   }
   
-  /** @type {!Object<string, !HeroQuote>} */
-  const HERO_QUOTES = {
-    SAVE_SPAM: new HeroQuote({
-      text: 'Spamming Ctrl+s? What are you, some naughty kid or what?',
+  /** @type {!Object<string, !HeroQuoteSpec>} */
+  const HERO_QUOTES_JSON = {
+    SAVE_SPAM: {
+      text: "Spamming Ctrl+s? What are you, some naughty kid or what?",
       offsetX: 0,
       offsetY: -28,
-      color: '#f472b6',
+      color: "#f472b6",
       cooldownMs: 500
-    }),
-    WELCOME_TO_TOWN: new HeroQuote({
-      text: 'Welcome to Town!',
+    },
+    WELCOME_TO_TOWN: {
+      text: "Welcome to Town!",
       offsetX: 0,
       offsetY: -48,
-      color: '#38bdf8'
-    }),
-    STEEP_STAIRS: new HeroQuote({
+      color: "#38bdf8"
+    },
+    STEEP_STAIRS: {
       offsetX: 0,
       offsetY: -48,
-      color: '#facc15',
+      color: "#facc15",
       texts: [
-        'Who built these stairs, a mountain goat?',
-        'Why did the dungeon architect hate elevators?',
-        'If I trip here, I am skipping three floors.'
+        "Who built these stairs, a mountain goat?",
+        "Why did the dungeon architect hate elevators?",
+        "If I trip here, I am skipping three floors."
       ]
-    }),
-    DUPLICATE_SPELLBOOK: new HeroQuote({
+    },
+    DUPLICATE_SPELLBOOK: {
       offsetX: 0,
       offsetY: -28,
-      color: '#fbbf24',
+      color: "#fbbf24",
       texts: [
-        'You already memorized that page-turner!',
-        'Reading it twice will not make it twice as strong!',
-        'Your brain is already full of that spell!'
+        "You already memorized that page-turner!",
+        "Reading it twice will not make it twice as strong!",
+        "Your brain is already full of that spell!"
       ]
-    }),
-    RARE_LOOT_FOUND: new HeroQuote({
+    },
+    RARE_LOOT_FOUND: {
       offsetX: 0,
       offsetY: -38,
-      color: '#facc15',
+      color: "#facc15",
       texts: [
-        'Ooh, shiny!',
-        'Now THAT is a treasure!',
-        'Score! Look at that find!'
+        "Ooh, shiny!",
+        "Now THAT is a treasure!",
+        "Score! Look at that find!"
       ]
-    }),
-    INVENTORY_FULL: new HeroQuote({
+    },
+    INVENTORY_FULL: {
       offsetX: 0,
       offsetY: -24,
-      color: '#f87171',
+      color: "#f87171",
       cooldownMs: 2000,
       requireMoveToRepeat: true,
       texts: [
-        'Inventory full! My backpack is about to explode!',
-        'Not enough pockets! Do I look like a pack mule?',
-        'Bag is full! Leave some loot for the goblins!'
+        "Inventory full! My backpack is about to explode!",
+        "Not enough pockets! Do I look like a pack mule?",
+        "Bag is full! Leave some loot for the goblins!"
       ]
-    })
+    }
   };
+  
+  /** @type {!Object<string, !HeroQuote>} */
+  const HERO_QUOTES = {};
+  for (const key of Object.keys(HERO_QUOTES_JSON)) {
+    HERO_QUOTES[key] = new HeroQuote(HERO_QUOTES_JSON[key]);
+  }
   exports.HeroQuote = HeroQuote;
   exports.HERO_QUOTES = HERO_QUOTES;
   },
@@ -931,184 +969,207 @@ const modules = {
    * DRPG — Enemy Data Definitions
    */
   
+  /**
+   * @typedef {{
+   *   kind: string,
+   *   canOpenDoors: (boolean|undefined),
+   *   attackType: string,
+   *   radius: number,
+   *   baseHp: number,
+   *   baseDamage: number,
+   *   speed: number,
+   *   xpValue: number,
+   *   maxActionCounter: (number|undefined),
+   *   minFloor: (number|undefined),
+   *   spriteBase: (string|undefined),
+   *   spriteFilter: (string|undefined),
+   *   attackRange: (number|undefined),
+   *   projectileSpeed: (number|undefined),
+   *   projectileColor: (string|undefined),
+   *   projectileType: (string|undefined),
+   *   sprites: (!Object<string, string>|undefined)
+   * }}
+   */
+  let EnemyConfigSpec;
+  
   class EnemyConfig {
     /**
-     * @param {*} config
+     * @param {!EnemyConfigSpec} config
      */
     constructor(config) {
       /** @type {string} */
-      this.kind = config['kind'];
+      this.kind = config.kind;
       /** @type {boolean} */
-      this.canOpenDoors = Boolean(config['canOpenDoors']);
+      this.canOpenDoors = Boolean(config.canOpenDoors);
       /** @type {string} */
-      this.attackType = config['attackType'];
+      this.attackType = config.attackType;
       /** @type {number} */
-      this.radius = config['radius'];
+      this.radius = config.radius;
       /** @type {number} */
-      this.baseHp = config['baseHp'];
+      this.baseHp = config.baseHp;
       /** @type {number} */
-      this.baseDamage = config['baseDamage'];
+      this.baseDamage = config.baseDamage;
       /** @type {number} */
-      this.speed = config['speed'];
+      this.speed = config.speed;
       /** @type {number} */
-      this.xpValue = config['xpValue'];
+      this.xpValue = config.xpValue;
       /** @type {number} */
-      this.maxActionCounter = config['maxActionCounter'] || 15;
+      this.maxActionCounter = config.maxActionCounter || 15;
       /** @type {number} */
-      this.minFloor = config['minFloor'] || 1;
+      this.minFloor = config.minFloor || 1;
       /** @type {?string} */
-      this.spriteBase = config['spriteBase'] || null;
+      this.spriteBase = config.spriteBase || null;
       /** @type {?string} */
-      this.spriteFilter = config['spriteFilter'] || null;
+      this.spriteFilter = config.spriteFilter || null;
       /** @type {number} */
-      this.attackRange = config['attackRange'] || 0;
+      this.attackRange = config.attackRange || 0;
       /** @type {number} */
-      this.projectileSpeed = config['projectileSpeed'] || 0;
+      this.projectileSpeed = config.projectileSpeed || 0;
       /** @type {?string} */
-      this.projectileColor = config['projectileColor'] || null;
+      this.projectileColor = config.projectileColor || null;
       /** @type {?string} */
-      this.projectileType = config['projectileType'] || null;
+      this.projectileType = config.projectileType || null;
       /** @type {?Object} */
-      this.sprites = config['sprites'] || null;
+      this.sprites = config.sprites || null;
     }
   }
   
-  /** @type {!Object<string, !EnemyConfig>} */
-  const ENEMY_TYPES = {
-    boss: new EnemyConfig({
-      kind: 'boss',
-      attackType: 'melee',
+  /** @type {!Object<string, !EnemyConfigSpec>} */
+  const ENEMY_TYPES_JSON = {
+    boss: {
+      kind: "boss",
+      attackType: "melee",
       radius: 18,
       baseHp: 130,
       baseDamage: 18,
       speed: 95,
       xpValue: 60,
       sprites: {
-        idle: 'boss.png',
-        walk1: 'boss_walk1.png',
-        walk2: 'boss_walk2.png',
-        atk1: 'boss_atk1.png',
-        atk2: 'boss_atk2.png',
-        corpse: 'boss_corpse.png'
+        idle: "boss.png",
+        walk1: "boss_walk1.png",
+        walk2: "boss_walk2.png",
+        atk1: "boss_atk1.png",
+        atk2: "boss_atk2.png",
+        corpse: "boss_corpse.png"
       }
-    }),
-    goblin: new EnemyConfig({
-      kind: 'goblin',
+    },
+    goblin: {
+      kind: "goblin",
       canOpenDoors: true,
-      attackType: 'melee',
+      attackType: "melee",
       radius: 13,
       baseHp: 35,
       baseDamage: 9,
       speed: 130,
       xpValue: 18,
       sprites: {
-        idle: 'goblin.png',
-        walk1: 'goblin_walk1.png',
-        walk2: 'goblin_walk2.png',
-        atk1: 'goblin_atk1.png',
-        atk2: 'goblin_atk2.png',
-        corpse: 'goblin_corpse.png'
+        idle: "goblin.png",
+        walk1: "goblin_walk1.png",
+        walk2: "goblin_walk2.png",
+        atk1: "goblin_atk1.png",
+        atk2: "goblin_atk2.png",
+        corpse: "goblin_corpse.png"
       }
-    }),
-    skeleton: new EnemyConfig({
-      kind: 'skeleton',
-      attackType: 'melee',
+    },
+    skeleton: {
+      kind: "skeleton",
+      attackType: "melee",
       radius: 13,
       baseHp: 48,
       baseDamage: 12,
       speed: 105,
       xpValue: 22,
       sprites: {
-        idle: 'skeleton.png',
-        walk1: 'skeleton_walk1.png',
-        walk2: 'skeleton_walk2.png',
-        atk1: 'skeleton_atk1.png',
-        atk2: 'skeleton_atk2.png',
-        corpse: 'skeleton_corpse.png'
+        idle: "skeleton.png",
+        walk1: "skeleton_walk1.png",
+        walk2: "skeleton_walk2.png",
+        atk1: "skeleton_atk1.png",
+        atk2: "skeleton_atk2.png",
+        corpse: "skeleton_corpse.png"
       }
-    }),
-    archer: new EnemyConfig({
-      kind: 'archer',
+    },
+    archer: {
+      kind: "archer",
       canOpenDoors: true,
-      attackType: 'ranged',
+      attackType: "ranged",
       radius: 13,
       baseHp: 32,
       baseDamage: 10,
       speed: 95,
       xpValue: 20,
       attackRange: 220,
-      projectileColor: '#d97706',
-      projectileType: 'arrow',
+      projectileColor: "#d97706",
+      projectileType: "arrow",
       projectileSpeed: 280,
       sprites: {
-        idle: 'archer.png',
-        walk1: 'archer_walk1.png',
-        walk2: 'archer_walk2.png',
-        atk1: 'archer_atk1.png',
-        atk2: 'archer_atk2.png',
-        corpse: 'archer_corpse.png'
+        idle: "archer.png",
+        walk1: "archer_walk1.png",
+        walk2: "archer_walk2.png",
+        atk1: "archer_atk1.png",
+        atk2: "archer_atk2.png",
+        corpse: "archer_corpse.png"
       }
-    }),
-    goblin_brute: new EnemyConfig({
-      kind: 'goblin_brute',
+    },
+    goblin_brute: {
+      kind: "goblin_brute",
       canOpenDoors: true,
-      spriteBase: 'goblin',
-      spriteFilter: 'hue-rotate(300deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "goblin",
+      spriteFilter: "hue-rotate(300deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 2,
       radius: 15,
       baseHp: 65,
       baseDamage: 14,
       speed: 120,
       xpValue: 30
-    }),
-    skeleton_knight: new EnemyConfig({
-      kind: 'skeleton_knight',
-      spriteBase: 'skeleton',
-      spriteFilter: 'hue-rotate(190deg) brightness(0.9)',
-      attackType: 'melee',
+    },
+    skeleton_knight: {
+      kind: "skeleton_knight",
+      spriteBase: "skeleton",
+      spriteFilter: "hue-rotate(190deg) brightness(0.9)",
+      attackType: "melee",
       minFloor: 2,
       radius: 14,
       baseHp: 85,
       baseDamage: 16,
       speed: 100,
       xpValue: 35
-    }),
-    dark_archer: new EnemyConfig({
-      kind: 'dark_archer',
+    },
+    dark_archer: {
+      kind: "dark_archer",
       canOpenDoors: true,
-      spriteBase: 'archer',
-      spriteFilter: 'hue-rotate(250deg) saturate(1.4)',
-      attackType: 'ranged',
+      spriteBase: "archer",
+      spriteFilter: "hue-rotate(250deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 2,
       radius: 13,
       baseHp: 55,
       baseDamage: 15,
-      projectileType: 'arrow',
+      projectileType: "arrow",
       speed: 105,
       xpValue: 32,
       attackRange: 240,
       projectileSpeed: 320,
-      projectileColor: '#ef4444'
-    }),
-    orc_berserker: new EnemyConfig({
-      kind: 'orc_berserker',
+      projectileColor: "#ef4444"
+    },
+    orc_berserker: {
+      kind: "orc_berserker",
       canOpenDoors: true,
-      spriteBase: 'goblin',
-      spriteFilter: 'hue-rotate(330deg) saturate(1.8) brightness(0.85)',
-      attackType: 'melee',
+      spriteBase: "goblin",
+      spriteFilter: "hue-rotate(330deg) saturate(1.8) brightness(0.85)",
+      attackType: "melee",
       minFloor: 3,
       radius: 16,
       baseHp: 110,
       baseDamage: 22,
       speed: 125,
       xpValue: 45
-    }),
-    bone_mage: new EnemyConfig({
-      kind: 'bone_mage',
-      spriteBase: 'archer',
-      spriteFilter: 'hue-rotate(170deg) saturate(1.6)',
-      attackType: 'ranged',
+    },
+    bone_mage: {
+      kind: "bone_mage",
+      spriteBase: "archer",
+      spriteFilter: "hue-rotate(170deg) saturate(1.6)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 14,
       baseHp: 75,
@@ -1117,12 +1178,12 @@ const modules = {
       xpValue: 42,
       attackRange: 250,
       projectileSpeed: 300,
-      projectileColor: '#a855f7'
-    })
+      projectileColor: "#a855f7"
+    }
   ,
-    tentacle: new EnemyConfig({
-      kind: 'tentacle',
-      attackType: 'melee',
+    tentacle: {
+      kind: "tentacle",
+      attackType: "melee",
       minFloor: 2,
       radius: 15,
       baseHp: 65,
@@ -1130,41 +1191,41 @@ const modules = {
       speed: 95,
       xpValue: 28,
       sprites: {
-        idle: 'tentacle.png',
-        walk1: 'tentacle_walk1.png',
-        walk2: 'tentacle_walk2.png',
-        atk1: 'tentacle_atk1.png',
-        atk2: 'tentacle_atk2.png',
-        corpse: 'tentacle_corpse.png'
+        idle: "tentacle.png",
+        walk1: "tentacle_walk1.png",
+        walk2: "tentacle_walk2.png",
+        atk1: "tentacle_atk1.png",
+        atk2: "tentacle_atk2.png",
+        corpse: "tentacle_corpse.png"
       }
-    }),
-    azure_tentacle: new EnemyConfig({
-      kind: 'azure_tentacle',
-      spriteBase: 'tentacle',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_tentacle: {
+      kind: "azure_tentacle",
+      spriteBase: "tentacle",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 15,
       baseHp: 78,
       baseDamage: 16,
       speed: 103,
       xpValue: 33
-    }),
-    crimson_tentacle: new EnemyConfig({
-      kind: 'crimson_tentacle',
-      spriteBase: 'tentacle',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_tentacle: {
+      kind: "crimson_tentacle",
+      spriteBase: "tentacle",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 15,
       baseHp: 91,
       baseDamage: 19,
       speed: 111,
       xpValue: 39
-    }),
-    charging_beast: new EnemyConfig({
-      kind: 'charging_beast',
-      attackType: 'melee',
+    },
+    charging_beast: {
+      kind: "charging_beast",
+      attackType: "melee",
       minFloor: 2,
       radius: 16,
       baseHp: 80,
@@ -1172,41 +1233,41 @@ const modules = {
       speed: 175,
       xpValue: 34,
       sprites: {
-        idle: 'charging_beast.png',
-        walk1: 'charging_beast_walk1.png',
-        walk2: 'charging_beast_walk2.png',
-        atk1: 'charging_beast_atk1.png',
-        atk2: 'charging_beast_atk2.png',
-        corpse: 'charging_beast_corpse.png'
+        idle: "charging_beast.png",
+        walk1: "charging_beast_walk1.png",
+        walk2: "charging_beast_walk2.png",
+        atk1: "charging_beast_atk1.png",
+        atk2: "charging_beast_atk2.png",
+        corpse: "charging_beast_corpse.png"
       }
-    }),
-    azure_charging_beast: new EnemyConfig({
-      kind: 'azure_charging_beast',
-      spriteBase: 'charging_beast',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_charging_beast: {
+      kind: "azure_charging_beast",
+      spriteBase: "charging_beast",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 16,
       baseHp: 96,
       baseDamage: 21,
       speed: 183,
       xpValue: 40
-    }),
-    crimson_charging_beast: new EnemyConfig({
-      kind: 'crimson_charging_beast',
-      spriteBase: 'charging_beast',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_charging_beast: {
+      kind: "crimson_charging_beast",
+      spriteBase: "charging_beast",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 16,
       baseHp: 112,
       baseDamage: 25,
       speed: 191,
       xpValue: 47
-    }),
-    poison_slime: new EnemyConfig({
-      kind: 'poison_slime',
-      attackType: 'ranged',
+    },
+    poison_slime: {
+      kind: "poison_slime",
+      attackType: "ranged",
       minFloor: 1,
       radius: 13,
       baseHp: 45,
@@ -1215,22 +1276,22 @@ const modules = {
       xpValue: 24,
       attackRange: 220,
       projectileSpeed: 280,
-      projectileColor: '#22c55e',
-      projectileType: 'slime',
+      projectileColor: "#22c55e",
+      projectileType: "slime",
       sprites: {
-        idle: 'poison_slime.png',
-        walk1: 'poison_slime_walk1.png',
-        walk2: 'poison_slime_walk2.png',
-        atk1: 'poison_slime_atk1.png',
-        atk2: 'poison_slime_atk2.png',
-        corpse: 'poison_slime_corpse.png'
+        idle: "poison_slime.png",
+        walk1: "poison_slime_walk1.png",
+        walk2: "poison_slime_walk2.png",
+        atk1: "poison_slime_atk1.png",
+        atk2: "poison_slime_atk2.png",
+        corpse: "poison_slime_corpse.png"
       }
-    }),
-    azure_poison_slime: new EnemyConfig({
-      kind: 'azure_poison_slime',
-      spriteBase: 'poison_slime',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+    },
+    azure_poison_slime: {
+      kind: "azure_poison_slime",
+      spriteBase: "poison_slime",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 2,
       radius: 13,
       baseHp: 54,
@@ -1238,15 +1299,15 @@ const modules = {
       speed: 108,
       xpValue: 28,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_poison_slime: new EnemyConfig({
-      kind: 'crimson_poison_slime',
-      spriteBase: 'poison_slime',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      projectileColor: "#22c55e"
+    },
+    crimson_poison_slime: {
+      kind: "crimson_poison_slime",
+      spriteBase: "poison_slime",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 13,
       baseHp: 62,
@@ -1254,14 +1315,14 @@ const modules = {
       speed: 116,
       xpValue: 33,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    knight: new EnemyConfig({
-      kind: 'knight',
+      projectileColor: "#22c55e"
+    },
+    knight: {
+      kind: "knight",
       canOpenDoors: true,
-      attackType: 'melee',
+      attackType: "melee",
       minFloor: 3,
       radius: 15,
       baseHp: 95,
@@ -1269,43 +1330,43 @@ const modules = {
       speed: 105,
       xpValue: 36,
       sprites: {
-        idle: 'knight.png',
-        walk1: 'knight_walk1.png',
-        walk2: 'knight_walk2.png',
-        atk1: 'knight_atk1.png',
-        atk2: 'knight_atk2.png',
-        corpse: 'knight_corpse.png'
+        idle: "knight.png",
+        walk1: "knight_walk1.png",
+        walk2: "knight_walk2.png",
+        atk1: "knight_atk1.png",
+        atk2: "knight_atk2.png",
+        corpse: "knight_corpse.png"
       }
-    }),
-    azure_knight: new EnemyConfig({
-      kind: 'azure_knight',
+    },
+    azure_knight: {
+      kind: "azure_knight",
       canOpenDoors: true,
-      spriteBase: 'knight',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+      spriteBase: "knight",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 4,
       radius: 15,
       baseHp: 114,
       baseDamage: 19,
       speed: 113,
       xpValue: 43
-    }),
-    crimson_knight: new EnemyConfig({
-      kind: 'crimson_knight',
+    },
+    crimson_knight: {
+      kind: "crimson_knight",
       canOpenDoors: true,
-      spriteBase: 'knight',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "knight",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 5,
       radius: 15,
       baseHp: 133,
       baseDamage: 22,
       speed: 121,
       xpValue: 50
-    }),
-    bat: new EnemyConfig({
-      kind: 'bat',
-      attackType: 'melee',
+    },
+    bat: {
+      kind: "bat",
+      attackType: "melee",
       minFloor: 1,
       radius: 11,
       baseHp: 28,
@@ -1313,41 +1374,41 @@ const modules = {
       speed: 165,
       xpValue: 16,
       sprites: {
-        idle: 'bat.png',
-        walk1: 'bat_walk1.png',
-        walk2: 'bat_walk2.png',
-        atk1: 'bat_atk1.png',
-        atk2: 'bat_atk2.png',
-        corpse: 'bat_corpse.png'
+        idle: "bat.png",
+        walk1: "bat_walk1.png",
+        walk2: "bat_walk2.png",
+        atk1: "bat_atk1.png",
+        atk2: "bat_atk2.png",
+        corpse: "bat_corpse.png"
       }
-    }),
-    azure_bat: new EnemyConfig({
-      kind: 'azure_bat',
-      spriteBase: 'bat',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_bat: {
+      kind: "azure_bat",
+      spriteBase: "bat",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 2,
       radius: 11,
       baseHp: 33,
       baseDamage: 9,
       speed: 173,
       xpValue: 19
-    }),
-    crimson_bat: new EnemyConfig({
-      kind: 'crimson_bat',
-      spriteBase: 'bat',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_bat: {
+      kind: "crimson_bat",
+      spriteBase: "bat",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 3,
       radius: 11,
       baseHp: 39,
       baseDamage: 11,
       speed: 181,
       xpValue: 22
-    }),
-    ghost: new EnemyConfig({
-      kind: 'ghost',
-      attackType: 'ranged',
+    },
+    ghost: {
+      kind: "ghost",
+      attackType: "ranged",
       minFloor: 2,
       radius: 13,
       baseHp: 52,
@@ -1355,23 +1416,23 @@ const modules = {
       speed: 120,
       xpValue: 26,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
+      projectileColor: "#f97316",
+      projectileType: "fireball",
       projectileSpeed: 280,
       sprites: {
-        idle: 'ghost.png',
-        walk1: 'ghost_walk1.png',
-        walk2: 'ghost_walk2.png',
-        atk1: 'ghost_atk1.png',
-        atk2: 'ghost_atk2.png',
-        corpse: 'ghost_corpse.png'
+        idle: "ghost.png",
+        walk1: "ghost_walk1.png",
+        walk2: "ghost_walk2.png",
+        atk1: "ghost_atk1.png",
+        atk2: "ghost_atk2.png",
+        corpse: "ghost_corpse.png"
       }
-    }),
-    azure_ghost: new EnemyConfig({
-      kind: 'azure_ghost',
-      spriteBase: 'ghost',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+    },
+    azure_ghost: {
+      kind: "azure_ghost",
+      spriteBase: "ghost",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 13,
       baseHp: 62,
@@ -1379,15 +1440,15 @@ const modules = {
       speed: 128,
       xpValue: 31,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_ghost: new EnemyConfig({
-      kind: 'crimson_ghost',
-      spriteBase: 'ghost',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      projectileColor: "#22c55e"
+    },
+    crimson_ghost: {
+      kind: "crimson_ghost",
+      spriteBase: "ghost",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 4,
       radius: 13,
       baseHp: 72,
@@ -1395,61 +1456,61 @@ const modules = {
       speed: 136,
       xpValue: 36,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    orc: new EnemyConfig({
-      kind: 'orc',
+      projectileColor: "#22c55e"
+    },
+    orc: {
+      kind: "orc",
       canOpenDoors: true,
-      attackType: 'melee',
+      attackType: "melee",
       minFloor: 2,
       radius: 15,
       baseHp: 78,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
       speed: 115,
       xpValue: 30,
       sprites: {
-        idle: 'orc.png',
-        walk1: 'orc_walk1.png',
-        walk2: 'orc_walk2.png',
-        atk1: 'orc_atk1.png',
-        atk2: 'orc_atk2.png',
-        corpse: 'orc_corpse.png'
+        idle: "orc.png",
+        walk1: "orc_walk1.png",
+        walk2: "orc_walk2.png",
+        atk1: "orc_atk1.png",
+        atk2: "orc_atk2.png",
+        corpse: "orc_corpse.png"
       }
-    }),
-    azure_orc: new EnemyConfig({
-      kind: 'azure_orc',
+    },
+    azure_orc: {
+      kind: "azure_orc",
       canOpenDoors: true,
-      spriteBase: 'orc',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+      spriteBase: "orc",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 15,
       baseHp: 93,
       baseDamage: 18,
       speed: 123,
       xpValue: 36
-    }),
-    crimson_orc: new EnemyConfig({
-      kind: 'crimson_orc',
+    },
+    crimson_orc: {
+      kind: "crimson_orc",
       canOpenDoors: true,
-      spriteBase: 'orc',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "orc",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 15,
       baseHp: 109,
       baseDamage: 21,
       speed: 131,
       xpValue: 42
-    }),
-    imp: new EnemyConfig({
-      kind: 'imp',
+    },
+    imp: {
+      kind: "imp",
       canOpenDoors: true,
-      attackType: 'ranged',
+      attackType: "ranged",
       minFloor: 1,
       radius: 12,
       baseHp: 38,
@@ -1457,24 +1518,24 @@ const modules = {
       speed: 140,
       xpValue: 22,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
+      projectileColor: "#f97316",
+      projectileType: "fireball",
       projectileSpeed: 280,
       sprites: {
-        idle: 'imp.png',
-        walk1: 'imp_walk1.png',
-        walk2: 'imp_walk2.png',
-        atk1: 'imp_atk1.png',
-        atk2: 'imp_atk2.png',
-        corpse: 'imp_corpse.png'
+        idle: "imp.png",
+        walk1: "imp_walk1.png",
+        walk2: "imp_walk2.png",
+        atk1: "imp_atk1.png",
+        atk2: "imp_atk2.png",
+        corpse: "imp_corpse.png"
       }
-    }),
-    azure_imp: new EnemyConfig({
-      kind: 'azure_imp',
+    },
+    azure_imp: {
+      kind: "azure_imp",
       canOpenDoors: true,
-      spriteBase: 'imp',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+      spriteBase: "imp",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 2,
       radius: 12,
       baseHp: 45,
@@ -1482,16 +1543,16 @@ const modules = {
       speed: 148,
       xpValue: 26,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_imp: new EnemyConfig({
-      kind: 'crimson_imp',
+      projectileColor: "#22c55e"
+    },
+    crimson_imp: {
+      kind: "crimson_imp",
       canOpenDoors: true,
-      spriteBase: 'imp',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      spriteBase: "imp",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 12,
       baseHp: 53,
@@ -1499,13 +1560,13 @@ const modules = {
       speed: 156,
       xpValue: 30,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    golem: new EnemyConfig({
-      kind: 'golem',
-      attackType: 'melee',
+      projectileColor: "#22c55e"
+    },
+    golem: {
+      kind: "golem",
+      attackType: "melee",
       minFloor: 3,
       radius: 17,
       baseHp: 120,
@@ -1513,42 +1574,42 @@ const modules = {
       speed: 75,
       xpValue: 42,
       sprites: {
-        idle: 'golem.png',
-        walk1: 'golem_walk1.png',
-        walk2: 'golem_walk2.png',
-        atk1: 'golem_atk1.png',
-        atk2: 'golem_atk2.png',
-        corpse: 'golem_corpse.png'
+        idle: "golem.png",
+        walk1: "golem_walk1.png",
+        walk2: "golem_walk2.png",
+        atk1: "golem_atk1.png",
+        atk2: "golem_atk2.png",
+        corpse: "golem_corpse.png"
       }
-    }),
-    azure_golem: new EnemyConfig({
-      kind: 'azure_golem',
-      spriteBase: 'golem',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_golem: {
+      kind: "azure_golem",
+      spriteBase: "golem",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 4,
       radius: 17,
       baseHp: 144,
       baseDamage: 24,
       speed: 83,
       xpValue: 50
-    }),
-    crimson_golem: new EnemyConfig({
-      kind: 'crimson_golem',
-      spriteBase: 'golem',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_golem: {
+      kind: "crimson_golem",
+      spriteBase: "golem",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 5,
       radius: 17,
       baseHp: 168,
       baseDamage: 28,
       speed: 91,
       xpValue: 58
-    }),
-    witch: new EnemyConfig({
-      kind: 'witch',
+    },
+    witch: {
+      kind: "witch",
       canOpenDoors: true,
-      attackType: 'ranged',
+      attackType: "ranged",
       minFloor: 2,
       radius: 13,
       baseHp: 55,
@@ -1556,24 +1617,24 @@ const modules = {
       speed: 105,
       xpValue: 30,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
+      projectileColor: "#f97316",
+      projectileType: "fireball",
       projectileSpeed: 280,
       sprites: {
-        idle: 'witch.png',
-        walk1: 'witch_walk1.png',
-        walk2: 'witch_walk2.png',
-        atk1: 'witch_atk1.png',
-        atk2: 'witch_atk2.png',
-        corpse: 'witch_corpse.png'
+        idle: "witch.png",
+        walk1: "witch_walk1.png",
+        walk2: "witch_walk2.png",
+        atk1: "witch_atk1.png",
+        atk2: "witch_atk2.png",
+        corpse: "witch_corpse.png"
       }
-    }),
-    azure_witch: new EnemyConfig({
-      kind: 'azure_witch',
+    },
+    azure_witch: {
+      kind: "azure_witch",
       canOpenDoors: true,
-      spriteBase: 'witch',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+      spriteBase: "witch",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 13,
       baseHp: 66,
@@ -1581,16 +1642,16 @@ const modules = {
       speed: 113,
       xpValue: 36,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_witch: new EnemyConfig({
-      kind: 'crimson_witch',
+      projectileColor: "#22c55e"
+    },
+    crimson_witch: {
+      kind: "crimson_witch",
       canOpenDoors: true,
-      spriteBase: 'witch',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      spriteBase: "witch",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 4,
       radius: 13,
       baseHp: 77,
@@ -1598,13 +1659,13 @@ const modules = {
       speed: 121,
       xpValue: 42,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    mimic: new EnemyConfig({
-      kind: 'mimic',
-      attackType: 'melee',
+      projectileColor: "#22c55e"
+    },
+    mimic: {
+      kind: "mimic",
+      attackType: "melee",
       minFloor: 2,
       radius: 14,
       baseHp: 70,
@@ -1612,41 +1673,41 @@ const modules = {
       speed: 110,
       xpValue: 35,
       sprites: {
-        idle: 'mimic.png',
-        walk1: 'mimic_walk1.png',
-        walk2: 'mimic_walk2.png',
-        atk1: 'mimic_atk1.png',
-        atk2: 'mimic_atk2.png',
-        corpse: 'mimic_corpse.png'
+        idle: "mimic.png",
+        walk1: "mimic_walk1.png",
+        walk2: "mimic_walk2.png",
+        atk1: "mimic_atk1.png",
+        atk2: "mimic_atk2.png",
+        corpse: "mimic_corpse.png"
       }
-    }),
-    azure_mimic: new EnemyConfig({
-      kind: 'azure_mimic',
-      spriteBase: 'mimic',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_mimic: {
+      kind: "azure_mimic",
+      spriteBase: "mimic",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 14,
       baseHp: 84,
       baseDamage: 20,
       speed: 118,
       xpValue: 42
-    }),
-    crimson_mimic: new EnemyConfig({
-      kind: 'crimson_mimic',
-      spriteBase: 'mimic',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_mimic: {
+      kind: "crimson_mimic",
+      spriteBase: "mimic",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 14,
       baseHp: 98,
       baseDamage: 23,
       speed: 126,
       xpValue: 49
-    }),
-    rat: new EnemyConfig({
-      kind: 'rat',
-      attackType: 'melee',
+    },
+    rat: {
+      kind: "rat",
+      attackType: "melee",
       minFloor: 1,
       radius: 10,
       baseHp: 24,
@@ -1654,88 +1715,88 @@ const modules = {
       speed: 155,
       xpValue: 14,
       sprites: {
-        idle: 'rat.png',
-        walk1: 'rat_walk1.png',
-        walk2: 'rat_walk2.png',
-        atk1: 'rat_atk1.png',
-        atk2: 'rat_atk2.png',
-        corpse: 'rat_corpse.png'
+        idle: "rat.png",
+        walk1: "rat_walk1.png",
+        walk2: "rat_walk2.png",
+        atk1: "rat_atk1.png",
+        atk2: "rat_atk2.png",
+        corpse: "rat_corpse.png"
       }
-    }),
-    azure_rat: new EnemyConfig({
-      kind: 'azure_rat',
-      spriteBase: 'rat',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_rat: {
+      kind: "azure_rat",
+      spriteBase: "rat",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 2,
       radius: 10,
       baseHp: 28,
       baseDamage: 8,
       speed: 163,
       xpValue: 16
-    }),
-    crimson_rat: new EnemyConfig({
-      kind: 'crimson_rat',
-      spriteBase: 'rat',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_rat: {
+      kind: "crimson_rat",
+      spriteBase: "rat",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 3,
       radius: 10,
       baseHp: 33,
       baseDamage: 9,
       speed: 171,
       xpValue: 19
-    }),
-    wolf: new EnemyConfig({
-      kind: 'wolf',
-      attackType: 'melee',
+    },
+    wolf: {
+      kind: "wolf",
+      attackType: "melee",
       minFloor: 1,
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
       speed: 160,
       xpValue: 30,
       sprites: {
-        idle: 'wolf.png',
-        walk1: 'wolf_walk1.png',
-        walk2: 'wolf_walk2.png',
-        atk1: 'wolf_atk1.png',
-        atk2: 'wolf_atk2.png',
-        corpse: 'wolf_corpse.png'
+        idle: "wolf.png",
+        walk1: "wolf_walk1.png",
+        walk2: "wolf_walk2.png",
+        atk1: "wolf_atk1.png",
+        atk2: "wolf_atk2.png",
+        corpse: "wolf_corpse.png"
       }
-    }),
-    azure_wolf: new EnemyConfig({
-      kind: 'azure_wolf',
-      spriteBase: 'wolf',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+    },
+    azure_wolf: {
+      kind: "azure_wolf",
+      spriteBase: "wolf",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 2,
       radius: 14,
       baseHp: 64,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
       speed: 168,
       xpValue: 28
-    }),
-    crimson_wolf: new EnemyConfig({
-      kind: 'crimson_wolf',
-      spriteBase: 'wolf',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+    },
+    crimson_wolf: {
+      kind: "crimson_wolf",
+      spriteBase: "wolf",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 3,
       radius: 14,
       baseHp: 75,
       baseDamage: 18,
       speed: 176,
       xpValue: 33
-    }),
-    cultist: new EnemyConfig({
-      kind: 'cultist',
+    },
+    cultist: {
+      kind: "cultist",
       canOpenDoors: true,
-      attackType: 'ranged',
+      attackType: "ranged",
       minFloor: 2,
       radius: 13,
       baseHp: 50,
@@ -1743,24 +1804,24 @@ const modules = {
       speed: 110,
       xpValue: 26,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
+      projectileColor: "#f97316",
+      projectileType: "fireball",
       projectileSpeed: 280,
       sprites: {
-        idle: 'cultist.png',
-        walk1: 'cultist_walk1.png',
-        walk2: 'cultist_walk2.png',
-        atk1: 'cultist_atk1.png',
-        atk2: 'cultist_atk2.png',
-        corpse: 'cultist_corpse.png'
+        idle: "cultist.png",
+        walk1: "cultist_walk1.png",
+        walk2: "cultist_walk2.png",
+        atk1: "cultist_atk1.png",
+        atk2: "cultist_atk2.png",
+        corpse: "cultist_corpse.png"
       }
-    }),
-    azure_cultist: new EnemyConfig({
-      kind: 'azure_cultist',
+    },
+    azure_cultist: {
+      kind: "azure_cultist",
       canOpenDoors: true,
-      spriteBase: 'cultist',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+      spriteBase: "cultist",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 3,
       radius: 13,
       baseHp: 60,
@@ -1768,16 +1829,16 @@ const modules = {
       speed: 118,
       xpValue: 31,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_cultist: new EnemyConfig({
-      kind: 'crimson_cultist',
+      projectileColor: "#22c55e"
+    },
+    crimson_cultist: {
+      kind: "crimson_cultist",
       canOpenDoors: true,
-      spriteBase: 'cultist',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      spriteBase: "cultist",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 4,
       radius: 13,
       baseHp: 70,
@@ -1785,14 +1846,14 @@ const modules = {
       speed: 126,
       xpValue: 36,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    bandit: new EnemyConfig({
-      kind: 'bandit',
+      projectileColor: "#22c55e"
+    },
+    bandit: {
+      kind: "bandit",
       canOpenDoors: true,
-      attackType: 'melee',
+      attackType: "melee",
       minFloor: 1,
       radius: 13,
       baseHp: 58,
@@ -1800,92 +1861,92 @@ const modules = {
       speed: 135,
       xpValue: 25,
       sprites: {
-        idle: 'bandit.png',
-        walk1: 'bandit_walk1.png',
-        walk2: 'bandit_walk2.png',
-        atk1: 'bandit_atk1.png',
-        atk2: 'bandit_atk2.png',
-        corpse: 'bandit_corpse.png'
+        idle: "bandit.png",
+        walk1: "bandit_walk1.png",
+        walk2: "bandit_walk2.png",
+        atk1: "bandit_atk1.png",
+        atk2: "bandit_atk2.png",
+        corpse: "bandit_corpse.png"
       }
-    }),
-    azure_bandit: new EnemyConfig({
-      kind: 'azure_bandit',
+    },
+    azure_bandit: {
+      kind: "azure_bandit",
       canOpenDoors: true,
-      spriteBase: 'bandit',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+      spriteBase: "bandit",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 2,
       radius: 13,
       baseHp: 69,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
       speed: 143,
       xpValue: 30
-    }),
-    crimson_bandit: new EnemyConfig({
-      kind: 'crimson_bandit',
+    },
+    crimson_bandit: {
+      kind: "crimson_bandit",
       canOpenDoors: true,
-      spriteBase: 'bandit',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "bandit",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 3,
       radius: 13,
       baseHp: 81,
       baseDamage: 18,
       speed: 151,
       xpValue: 35
-    }),
-    lizardman: new EnemyConfig({
-      kind: 'lizardman',
+    },
+    lizardman: {
+      kind: "lizardman",
       canOpenDoors: true,
-      attackType: 'melee',
+      attackType: "melee",
       minFloor: 2,
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
-      projectileColor: '#a855f7',
-      projectileType: 'arrow',
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
       speed: 125,
       xpValue: 28,
       sprites: {
-        idle: 'lizardman.png',
-        walk1: 'lizardman_walk1.png',
-        walk2: 'lizardman_walk2.png',
-        atk1: 'lizardman_atk1.png',
-        atk2: 'lizardman_atk2.png',
-        corpse: 'lizardman_corpse.png'
+        idle: "lizardman.png",
+        walk1: "lizardman_walk1.png",
+        walk2: "lizardman_walk2.png",
+        atk1: "lizardman_atk1.png",
+        atk2: "lizardman_atk2.png",
+        corpse: "lizardman_corpse.png"
       }
-    }),
-    azure_lizardman: new EnemyConfig({
-      kind: 'azure_lizardman',
+    },
+    azure_lizardman: {
+      kind: "azure_lizardman",
       canOpenDoors: true,
-      spriteBase: 'lizardman',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+      spriteBase: "lizardman",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 14,
       baseHp: 81,
       baseDamage: 18,
       speed: 133,
       xpValue: 33
-    }),
-    crimson_lizardman: new EnemyConfig({
-      kind: 'crimson_lizardman',
+    },
+    crimson_lizardman: {
+      kind: "crimson_lizardman",
       canOpenDoors: true,
-      spriteBase: 'lizardman',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "lizardman",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 14,
       baseHp: 95,
       baseDamage: 21,
       speed: 141,
       xpValue: 39
-    }),
-    wraith: new EnemyConfig({
-      kind: 'wraith',
-      attackType: 'ranged',
+    },
+    wraith: {
+      kind: "wraith",
+      attackType: "ranged",
       minFloor: 3,
       radius: 14,
       baseHp: 72,
@@ -1893,23 +1954,23 @@ const modules = {
       speed: 130,
       xpValue: 34,
       attackRange: 220,
-      projectileColor: '#f97316',
-      projectileType: 'fireball',
+      projectileColor: "#f97316",
+      projectileType: "fireball",
       projectileSpeed: 280,
       sprites: {
-        idle: 'wraith.png',
-        walk1: 'wraith_walk1.png',
-        walk2: 'wraith_walk2.png',
-        atk1: 'wraith_atk1.png',
-        atk2: 'wraith_atk2.png',
-        corpse: 'wraith_corpse.png'
+        idle: "wraith.png",
+        walk1: "wraith_walk1.png",
+        walk2: "wraith_walk2.png",
+        atk1: "wraith_atk1.png",
+        atk2: "wraith_atk2.png",
+        corpse: "wraith_corpse.png"
       }
-    }),
-    azure_wraith: new EnemyConfig({
-      kind: 'azure_wraith',
-      spriteBase: 'wraith',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'ranged',
+    },
+    azure_wraith: {
+      kind: "azure_wraith",
+      spriteBase: "wraith",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
       minFloor: 4,
       radius: 14,
       baseHp: 86,
@@ -1917,15 +1978,15 @@ const modules = {
       speed: 138,
       xpValue: 40,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    crimson_wraith: new EnemyConfig({
-      kind: 'crimson_wraith',
-      spriteBase: 'wraith',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'ranged',
+      projectileColor: "#22c55e"
+    },
+    crimson_wraith: {
+      kind: "crimson_wraith",
+      spriteBase: "wraith",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
       minFloor: 5,
       radius: 14,
       baseHp: 100,
@@ -1933,62 +1994,68 @@ const modules = {
       speed: 146,
       xpValue: 47,
       attackRange: 220,
-      projectileType: 'fireball',
+      projectileType: "fireball",
       projectileSpeed: 280,
-      projectileColor: '#22c55e'
-    }),
-    iron_golem: new EnemyConfig({
-      kind: 'iron_golem',
-      spriteBase: 'golem',
-      spriteFilter: 'saturate(0.3) brightness(1.2)',
-      attackType: 'melee',
+      projectileColor: "#22c55e"
+    },
+    iron_golem: {
+      kind: "iron_golem",
+      spriteBase: "golem",
+      spriteFilter: "saturate(0.3) brightness(1.2)",
+      attackType: "melee",
       minFloor: 4,
       radius: 17,
       baseHp: 150,
       baseDamage: 24,
       speed: 80,
       xpValue: 52
-    }),
-    azure_goblin: new EnemyConfig({
-      kind: 'azure_goblin',
+    },
+    azure_goblin: {
+      kind: "azure_goblin",
       canOpenDoors: true,
-      spriteBase: 'goblin',
-      spriteFilter: 'hue-rotate(170deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "goblin",
+      spriteFilter: "hue-rotate(170deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 2,
       radius: 13,
       baseHp: 45,
       baseDamage: 12,
       speed: 140,
       xpValue: 24
-    }),
-    azure_goblin_brute: new EnemyConfig({
-      kind: 'azure_goblin_brute',
+    },
+    azure_goblin_brute: {
+      kind: "azure_goblin_brute",
       canOpenDoors: true,
-      spriteBase: 'goblin_brute',
-      spriteFilter: 'hue-rotate(120deg) saturate(1.4)',
-      attackType: 'melee',
+      spriteBase: "goblin_brute",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
       minFloor: 3,
       radius: 16,
       baseHp: 102,
       baseDamage: 20,
       speed: 113,
       xpValue: 41
-    }),
-    crimson_goblin_brute: new EnemyConfig({
-      kind: 'crimson_goblin_brute',
+    },
+    crimson_goblin_brute: {
+      kind: "crimson_goblin_brute",
       canOpenDoors: true,
-      spriteBase: 'goblin_brute',
-      spriteFilter: 'hue-rotate(240deg) saturate(1.5)',
-      attackType: 'melee',
+      spriteBase: "goblin_brute",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
       minFloor: 4,
       radius: 16,
       baseHp: 119,
       baseDamage: 24,
       speed: 121,
       xpValue: 48
-    })
+    }
   };
+  
+  /** @type {!Object<string, !EnemyConfig>} */
+  const ENEMY_TYPES = {};
+  for (const key of Object.keys(ENEMY_TYPES_JSON)) {
+    ENEMY_TYPES[key] = new EnemyConfig(ENEMY_TYPES_JSON[key]);
+  }
   exports.EnemyConfig = EnemyConfig;
   exports.ENEMY_TYPES = ENEMY_TYPES;
   },
