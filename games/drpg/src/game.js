@@ -849,7 +849,7 @@ class DRPGGame {
     this.initDebugPanel();
     document.getElementById('gameOverOverlay').classList.add('hidden');
 
-    this.state.loadSaveState(state, this.state.localPlayerId);
+    this.engine.loadSaveState(state, this.state.localPlayerId);
     this.renderer.floatingTexts.clear();
     this.bakeTorchLights();
     this.toggleInventory(Boolean(state.inventoryOpen));

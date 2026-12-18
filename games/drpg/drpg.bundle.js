@@ -7835,6 +7835,18 @@ const modules = {
     }
   
     /**
+     * @param {!Object} state
+     * @param {string} localPlayerId
+     */
+    loadSaveState(state, localPlayerId) {
+      this.clear();
+      this.state.loadSaveState(state, localPlayerId);
+      for (const floor of this.state.floorStates.keys()) {
+        this.maybeBuildFloorEngine(floor);
+      }
+    }
+  
+    /**
      * @param {?number=} targetX
      * @param {?number=} targetY
      */
@@ -10117,7 +10129,7 @@ const modules = {
       this.initDebugPanel();
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
-      this.state.loadSaveState(state, this.state.localPlayerId);
+      this.engine.loadSaveState(state, this.state.localPlayerId);
       this.renderer.floatingTexts.clear();
       this.bakeTorchLights();
       this.toggleInventory(Boolean(state.inventoryOpen));

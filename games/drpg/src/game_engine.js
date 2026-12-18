@@ -286,6 +286,18 @@ export class GameEngine {
   }
 
   /**
+   * @param {!Object} state
+   * @param {string} localPlayerId
+   */
+  loadSaveState(state, localPlayerId) {
+    this.clear();
+    this.state.loadSaveState(state, localPlayerId);
+    for (const floor of this.state.floorStates.keys()) {
+      this.maybeBuildFloorEngine(floor);
+    }
+  }
+
+  /**
    * @param {?number=} targetX
    * @param {?number=} targetY
    */
