@@ -206,6 +206,12 @@ export class GameEngine {
    */
   handlePlayerDeath(player) {
     player.isDead = true;
+    player.moveX = 0;
+    player.moveY = 0;
+    player.moveTarget = null;
+    player.isMaintainingDesignatedMoveTarget = false;
+    player.framesSinceMoveInput = 0;
+    player.isMoving = false;
     const deathFloorState = this.state.getFloorState(player.floor);
     deathFloorState.corpses.push({
       kind: 'hero',

@@ -3575,7 +3575,11 @@ const modules = {
       this.knownSpells = [];
       this.activeSpell = null;
       this.effects = [];
+      this.moveX = 0;
+      this.moveY = 0;
       this.moveTarget = null;
+      this.isMaintainingDesignatedMoveTarget = false;
+      this.framesSinceMoveInput = 0;
       this.attackCooldown = 0;
       this.slashTimer = 0;
       this.hitFlash = 0;
@@ -7527,6 +7531,12 @@ const modules = {
      */
     handlePlayerDeath(player) {
       player.isDead = true;
+      player.moveX = 0;
+      player.moveY = 0;
+      player.moveTarget = null;
+      player.isMaintainingDesignatedMoveTarget = false;
+      player.framesSinceMoveInput = 0;
+      player.isMoving = false;
       const deathFloorState = this.state.getFloorState(player.floor);
       deathFloorState.corpses.push({
         kind: 'hero',
@@ -10533,6 +10543,7 @@ const modules = {
         };
       }
       document.getElementById('respawnBtn').onclick = () => {
+        this.keys = {};
         document.getElementById('gameOverOverlay').classList.add('hidden');
         this.queueAction('respawn');
       };
@@ -10556,6 +10567,10 @@ const modules = {
       if ((ke.ctrlKey || ke.metaKey) && k === 's') {
         ke.preventDefault();
         this.saveGame();
+        return;
+      }
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      if (gameOverOverlay && !gameOverOverlay.classList.contains('hidden')) {
         return;
       }
       this.keys[k] = true;
@@ -10994,6 +11009,7 @@ const modules = {
      * @param {!Player} player
      */
     onHeroDied(player) {
+      this.keys = {};
       document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
       document.getElementById('gameOverOverlay').classList.remove('hidden');
     }

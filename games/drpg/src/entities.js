@@ -251,7 +251,11 @@ export class Player extends Entity {
     this.knownSpells = [];
     this.activeSpell = null;
     this.effects = [];
+    this.moveX = 0;
+    this.moveY = 0;
     this.moveTarget = null;
+    this.isMaintainingDesignatedMoveTarget = false;
+    this.framesSinceMoveInput = 0;
     this.attackCooldown = 0;
     this.slashTimer = 0;
     this.hitFlash = 0;

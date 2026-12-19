@@ -322,6 +322,7 @@ export class DRPGGame {
       };
     }
     document.getElementById('respawnBtn').onclick = () => {
+      this.keys = {};
       document.getElementById('gameOverOverlay').classList.add('hidden');
       this.queueAction('respawn');
     };
@@ -345,6 +346,10 @@ export class DRPGGame {
     if ((ke.ctrlKey || ke.metaKey) && k === 's') {
       ke.preventDefault();
       this.saveGame();
+      return;
+    }
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    if (gameOverOverlay && !gameOverOverlay.classList.contains('hidden')) {
       return;
     }
     this.keys[k] = true;
@@ -783,6 +788,7 @@ export class DRPGGame {
    * @param {!Player} player
    */
   onHeroDied(player) {
+    this.keys = {};
     document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
     document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
