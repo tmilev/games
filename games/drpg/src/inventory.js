@@ -81,19 +81,51 @@ class Inventory {
     return this.data.removeAt(index);
   }
 
-  toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
-    this.knownSpells = knownSpells;
-    this.onConsume = onConsume;
+  setOpen(isOpen) {
     const body = document.getElementById('inventoryBody');
-    const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
-    if (shouldOpen) {
+    if (isOpen) {
       this.render(this.knownSpells, this.onConsume);
       body.classList.remove('hidden');
     } else {
       body.classList.add('hidden');
     }
     if (this.onToggle) {
-      this.onToggle(shouldOpen);
+      this.onToggle(isOpen);
+    }
+  }
+
+  toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
+    this.knownSpells = knownSpells;
+    this.onConsume = onConsume;
+    const body = document.getElementById('inventoryBody');
+    const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
+    this.setOpen(shouldOpen);
+  }
+
+  /**
+   * @param {?Array<!Object>=} items
+   * @param {?Array<string>=} knownSpells
+   */
+  setContents(items = null, knownSpells = null) {
+    if (items !== null) {
+      this.items = items;
+    }
+    if (knownSpells !== null) {
+      this.knownSpells = knownSpells;
+    }
+  }
+
+  /**
+   * @param {?Object=} equipped
+   */
+  renderEquippedSlots(equipped = null) {
+    const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+    const slots = document.querySelectorAll('.equipment-slot[data-slot]');
+    for (let i = 0; i < slots.length; i++) {
+      const el = /** @type {!HTMLElement} */ (slots[i]);
+      const slot = el.dataset['slot'];
+      const item = equipped ? equipped[slot] : null;
+      el.textContent = item ? item.name : labels[slot];
     }
   }
 

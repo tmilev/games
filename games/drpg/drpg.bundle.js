@@ -4380,19 +4380,51 @@ const modules = {
       return this.data.removeAt(index);
     }
   
-    toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
-      this.knownSpells = knownSpells;
-      this.onConsume = onConsume;
+    setOpen(isOpen) {
       const body = document.getElementById('inventoryBody');
-      const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
-      if (shouldOpen) {
+      if (isOpen) {
         this.render(this.knownSpells, this.onConsume);
         body.classList.remove('hidden');
       } else {
         body.classList.add('hidden');
       }
       if (this.onToggle) {
-        this.onToggle(shouldOpen);
+        this.onToggle(isOpen);
+      }
+    }
+  
+    toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
+      this.knownSpells = knownSpells;
+      this.onConsume = onConsume;
+      const body = document.getElementById('inventoryBody');
+      const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
+      this.setOpen(shouldOpen);
+    }
+  
+    /**
+     * @param {?Array<!Object>=} items
+     * @param {?Array<string>=} knownSpells
+     */
+    setContents(items = null, knownSpells = null) {
+      if (items !== null) {
+        this.items = items;
+      }
+      if (knownSpells !== null) {
+        this.knownSpells = knownSpells;
+      }
+    }
+  
+    /**
+     * @param {?Object=} equipped
+     */
+    renderEquippedSlots(equipped = null) {
+      const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+      const slots = document.querySelectorAll('.equipment-slot[data-slot]');
+      for (let i = 0; i < slots.length; i++) {
+        const el = /** @type {!HTMLElement} */ (slots[i]);
+        const slot = el.dataset['slot'];
+        const item = equipped ? equipped[slot] : null;
+        el.textContent = item ? item.name : labels[slot];
       }
     }
   
@@ -10530,10 +10562,20 @@ const modules = {
       this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
   
-      inventory.onToggle = () => {
-        heroStatsPanel.syncWithInventory(this.state.getPlayer());
+      inventory.onToggle = (isOpen) => {
+        if (isOpen) {
+          this.renderInventory();
+        } else {
+          heroStatsPanel.syncWithInventory(this.state.getPlayer());
+        }
       };
-      inventory.initialize([], [], (i) => this.queueAction('consumeInventoryItem', { index: i }));
+      inventory.initialize(
+        [],
+        [],
+        (i) => this.queueAction('consumeInventoryItem', { index: i }),
+        (i) => this.queueAction('dropInventoryItem', { index: i }),
+        (i) => this.queueAction('destroyInventoryItem', { index: i })
+      );
     }
   
     initializeMultiplayer() {
@@ -10616,6 +10658,13 @@ const modules = {
         onSave: () => this.saveGame(),
         onNewRun: () => this.startNewRun(USE_TEST_DUNGEON)
       });
+      const inventoryBtn = document.getElementById('inventoryBtn');
+      if (inventoryBtn) {
+        inventoryBtn.onclick = () => {
+          this.toggleInventory();
+          inventoryBtn.blur();
+        };
+      }
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
       if (closeDoorsBtn) {
         closeDoorsBtn.onclick = () => {
@@ -10865,7 +10914,7 @@ const modules = {
       this.engine.loadSaveState(state, this.state.localPlayerId);
       this.renderer.floatingTexts.clear();
       this.bakeTorchLights();
-      this.toggleInventory(Boolean(state.inventoryOpen));
+      this.setInventoryOpen(Boolean(state.inventoryOpen));
       this.renderer.minimapDirty = true;
       this.updateHeadsUpDisplay();
     }
@@ -10943,46 +10992,23 @@ const modules = {
       this.engine.cycleActiveSpell(this.state.getPlayer());
     }
   
-    toggleInventory(forceState = null) {
-      inventory.configure(
-        this.state.getPlayer().inventory,
-        this.state.getPlayer().knownSpells,
-        (i) => this.queueAction('consumeInventoryItem', { index: i }),
-        (i) => this.queueAction('dropInventoryItem', { index: i }),
-        (i) => this.queueAction('destroyInventoryItem', { index: i })
-      );
-      inventory.toggle(forceState);
-      this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.state.getPlayer());
+    /**
+     * @param {boolean} isOpen
+     */
+    setInventoryOpen(isOpen) {
+      inventory.setOpen(isOpen);
+    }
+  
+    toggleInventory() {
+      inventory.toggle();
     }
   
     renderInventory() {
-      inventory.configure(
-        this.state.getPlayer().inventory,
-        this.state.getPlayer().knownSpells,
-        (i) => this.queueAction('consumeInventoryItem', { index: i }),
-        (i) => this.queueAction('dropInventoryItem', { index: i }),
-        (i) => this.queueAction('destroyInventoryItem', { index: i })
-      );
-      inventory.render(
-        this.state.getPlayer().knownSpells,
-        (i) => this.queueAction('consumeInventoryItem', {
-          index: i
-        })
-      );
-      this.renderEquippedSlots();
-      heroStatsPanel.syncWithInventory(this.state.getPlayer());
-    }
-  
-    renderEquippedSlots() {
-      const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
-      const slots = document.querySelectorAll('.equipment-slot[data-slot]');
-      for (let i = 0; i < slots.length; i++) {
-        const el = /** @type {!HTMLElement} */ (slots[i]);
-        const slot = el.dataset['slot'];
-        const item = this.state.getPlayer().equipped ? this.state.getPlayer().equipped[slot] : null;
-        el.textContent = item ? item.name : labels[slot];
-      }
+      const player = this.state.getPlayer();
+      inventory.setContents(player.inventory, player.knownSpells);
+      inventory.render(player.knownSpells);
+      inventory.renderEquippedSlots(player.equipped);
+      heroStatsPanel.syncWithInventory(player);
     }
   
     unequipSlot(slot) {
@@ -11315,6 +11341,10 @@ const modules = {
       });
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
+      const inventoryBody = document.getElementById('inventoryBody');
+      if (inventoryBody && !inventoryBody.classList.contains('hidden')) {
+        this.renderInventory();
+      }
   
       const spellBtn = document.getElementById('spellBtn');
       const cycleBtn = document.getElementById('cycleSpellBtn');
