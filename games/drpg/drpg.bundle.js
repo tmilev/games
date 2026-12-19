@@ -14,6 +14,9 @@ const modules = {
   'hero_atk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABSUlEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEWUg0nBrhKMcMdvfvZX7yOweeASCq5B2bOcqIdIGfVhQj2N5sYGBgYGNg1E4m28YHnCwaF7RJEqWUi2lQaAZLTgJg8N175Vw+/MjAwMDDsfvY3iiYOIARuNM+HMJq7ljEwMDAwS5XhdQjZDohwZkfhr9j7E4UvZLiAKHOGXhogBvzY0cjwrB3G417GnfQVZzTQxAEw8NbrKQMDAwPDoxcMyxgYGJbR3QEMDAwMsuL8OOUev/w4TNMAh0c9g5DhAobLXhBf0t0BMKCrb8Xw8eU1WAIkvi4gBqDne3Tw7nwCAwMDAwOzVBledVQPAY1aSKV1e64obYpiWFlPLTDguQBfayWSgYGBQdbvBtYCBB94vEkDW/CTnAhhGkh2AC7LsIEBj4JRMAoGHAAAEPNI5tpJRiMAAAAASUVORK5CYII=';
   },
+  'hero_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR42mNgGAWjYBSMgsEMZkpLXyIHU9UBclZd/0nFFFnqKsX8HxmDDJT1u4EXqya/xonrZWVP0MUB1k3fMDDVHYDPp+iW/33WBcd0c8Dko3/hGGQxv7gW6Q4AAVCwATX3gDAlDiArBIa0A9DTAN2jgCqJED0hEusAqpUD+BxALIaFHggPDweQioGW7gNZDMNUqw2hBqPgr/O4/yNjmDhNqmdiHPDoxYf/+ABInqqOwuYAQni0pTUKRgEyAABo+cQrI+ja9gAAAABJRU5ErkJggg==';
+  },
   'hero.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABAElEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEmUg2nNmDBIxdJgbnY9C7HphBrUMlZdWEEO7tmIkkuuD1XNIoYBwzqKMAKxOS58cq/eviVtg4gBG40z4cwmruWMTAwMDBLlaFHBXUcEOHMjsJfsfcnCl/IcAFR5gy9NEAseHc+gYGBgYGBWaoMr7oBD4FRB9AsDQz/XICe79EBsbmA6lGgUQuptLBURtRxAKllPdUdQCx49OLDMjQhdD6DnIQAI76mUyQDAwODrN8NDI3YwI0AYxT+W6+nDLLi/DjVP375kUFOQoARXy5YzoCjEUFNQLMoYGCA+HIUjIJBDwDRUzW8/kW7jgAAAABJRU5ErkJggg==';
   },
@@ -952,6 +955,16 @@ const modules = {
         "Inventory full! My backpack is about to explode!",
         "Not enough pockets! Do I look like a pack mule?",
         "Bag is full! Leave some loot for the goblins!"
+      ]
+    },
+    RESPAWN_IN_TOWN: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#f87171",
+      texts: [
+        "Okay, who moved the floor into my face?",
+        "I meant to do a tactical retreat to Town!",
+        "Good news: I lived. Bad news: the goblins kept my lunch money."
       ]
     }
   };
@@ -2266,7 +2279,7 @@ const modules = {
         }
       };
       // Load 32x32 hero PNGs (with procedural fallback)
-      const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2'];
+      const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2', 'hero_corpse'];
       const heroPoses = [0, 1, -1, 10, 11];
       for (let i = 0; i < heroFrames.length; i++) {
         const key = heroFrames[i];
@@ -3532,6 +3545,41 @@ const modules = {
       this.isMoving = false;
       this.onStaircaseUp = false;
       this.onStaircaseDown = false;
+      this.isDead = false;
+    }
+  
+    /**
+     * Resets hero progression, items, and gold while respawning in Town.
+     * @param {number} townX
+     * @param {number} townY
+     */
+    resetForRespawn(townX, townY) {
+      this.floor = 0;
+      this.x = townX;
+      this.y = townY;
+      this.level = 1;
+      this.xp = 0;
+      this.xpToNext = 50;
+      this.maxHp = 100;
+      this.hp = 100;
+      this.maxMp = 60;
+      this.mp = 60;
+      this.gold = 0;
+      this.potions = 2;
+      this.inventory = [];
+      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+      this.knownSpells = [];
+      this.activeSpell = null;
+      this.effects = [];
+      this.moveTarget = null;
+      this.attackCooldown = 0;
+      this.slashTimer = 0;
+      this.hitFlash = 0;
+      this.stairCooldown = 0;
+      this.onStaircaseUp = false;
+      this.onStaircaseDown = false;
+      this.isMoving = false;
+      this.isDead = false;
     }
   
     gainXp(amount) {
@@ -5382,8 +5430,6 @@ const modules = {
       this.loot = loot;
       this.projectiles = [];
       this.novaEffects = [];
-      /** @type {boolean} */
-      this.isGameOver = false;
     }
   
     /**
@@ -5570,8 +5616,6 @@ const modules = {
   
   class GameState {
     constructor() {
-      /** @type {boolean} */
-      this.isGameOver = false;
       /** @type {!Map<string, !Player>} */
       this.players = new Map();
       /** @type {!Map<string, !Player>} */
@@ -5602,7 +5646,6 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
-      this.isGameOver = false;
     }
   
     getPlayer() {
@@ -5771,7 +5814,6 @@ const modules = {
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
    * @property {function(number, number): void} [rebakeTorchesNear]
-   * @property {function(!Player): void} [onGameOver]
    * @property {function(number): boolean} [restoreFloorState]
    * @property {function(): void} [initMinimap]
    * @property {function(): void} [bakeTorchLights]
@@ -6154,10 +6196,6 @@ const modules = {
         this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
         if (p.hp <= 0) {
           p.hp = 0;
-          this.floorState.isGameOver = true;
-          if (this.gameContext.onGameOver) {
-            this.gameContext.onGameOver(p);
-          }
         }
       }
     }
@@ -6176,9 +6214,6 @@ const modules = {
         this.gameContext.renderer.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
       }
       this.maybeUpdateHeadsUpDisplay();
-      if (player.hp <= 0) {
-        this.floorState.isGameOver = true;
-      }
     }
   
     handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
@@ -6240,10 +6275,6 @@ const modules = {
       this.updateEntityEffects(p, dt, -24);
       if (p.hp <= 0) {
         p.hp = 0;
-        this.floorState.isGameOver = true;
-        if (this.gameContext.onGameOver) {
-          this.gameContext.onGameOver(p);
-        }
         return;
       }
       p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
@@ -6339,7 +6370,7 @@ const modules = {
     }
   
     performCleave(player, targetX = null, targetY = null) {
-      if (this.floorState.isGameOver || !player || player.attackCooldown > 0) {
+      if (!player || player.attackCooldown > 0) {
         return;
       }
       player.moveTarget = null;
@@ -6793,7 +6824,7 @@ const modules = {
      * @param {?number=} targetY
      */
     castFireball(player, targetX, targetY) {
-      if (this.floorState.isGameOver || !player || player.mp < 15) {
+      if (!player || player.mp < 15) {
         return;
       }
       player.moveTarget = null;
@@ -6819,7 +6850,7 @@ const modules = {
      * @param {!Player} player
      */
     castFrostNova(player) {
-      if (this.floorState.isGameOver || !player || player.mp < 25) {
+      if (!player || player.mp < 25) {
         return;
       }
       player.moveTarget = null;
@@ -6843,7 +6874,6 @@ const modules = {
      */
     drinkPotion(player) {
       if (
-        this.floorState.isGameOver ||
         !player ||
         player.potions <= 0 ||
         player.hp >= player.maxHp
@@ -6874,6 +6904,7 @@ const modules = {
   const { PlayerInput } = require('player_input.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   
   { SWORD_REACH };
@@ -6944,6 +6975,12 @@ const modules = {
       }
   
       for (const p of this.state.players.values()) {
+        if (p.hp <= 0 || p.isDead) {
+          if (!p.isDead) {
+            this.handlePlayerDeath(p);
+          }
+          continue;
+        }
         if (p.stairCooldown > 0) {
           continue;
         }
@@ -7017,7 +7054,6 @@ const modules = {
         return this.state.floorStates.get(floorNumber);
       }
       const floorState = this.buildFloorState(floorNumber);
-      floorState.isGameOver = this.state.isGameOver;
       this.state.floorStates.set(floorNumber, floorState);
       return floorState;
     }
@@ -7032,6 +7068,52 @@ const modules = {
       let result = new FloorEngine(floorState, this.context);
       this.floorEngines.set(floorNumber, result);
       return result;
+    }
+  
+    /**
+     * Drops a hero corpse on death and notifies the UI to show the respawn modal.
+     * @param {!Player} player
+     */
+    handlePlayerDeath(player) {
+      player.isDead = true;
+      const deathFloorState = this.state.getFloorState(player.floor);
+      deathFloorState.corpses.push({
+        kind: 'hero',
+        x: player.x,
+        y: player.y,
+        facingAngle: player.moveAngle || 0
+      });
+      if (player.id === this.state.localPlayerId && this.context.onHeroDied) {
+        this.context.onHeroDied(player);
+      }
+    }
+  
+    /**
+     * Respawns a dead player in Town (floor 0), resetting level, items, and gold without wiping floors.
+     * @param {!Player} player
+     */
+    respawnPlayerInTown(player) {
+      this.maybeBuildFloorEngine(0);
+      const townMap = this.state.getFloorState(0).map;
+      const startRoom = townMap.rooms[0];
+      const townX = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      const townY = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      player.resetForRespawn(townX, townY);
+  
+      if (player.id === this.state.localPlayerId) {
+        const townEngine = this.getExistingFloorEngine(0);
+        townEngine.maybeSetCamera(player.x, player.y);
+        townEngine.maybeUpdateHeadsUpDisplay();
+        if (this.context.renderer) {
+          this.context.renderer.minimapDirty = true;
+          this.context.renderer.floatingTexts.clear();
+        }
+        if (this.context.heroQuoteToFloatingText) {
+          this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
+        }
+      } else if (this.context.onRemotePlayerFloorChange) {
+        this.context.onRemotePlayerFloorChange(player);
+      }
     }
   
     /**
@@ -7422,6 +7504,10 @@ const modules = {
       const corpses = this.getCorpses();
       for (let i = 0; i < corpses.length; i++) {
         const c = corpses[i];
+        if (c.kind === 'hero') {
+          this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
+          continue;
+        }
         const cfg = ENEMY_TYPES[c.kind];
         const base = cfg?.spriteBase || c.kind;
         const size = (c.kind === 'boss') ? 48 : 34;
@@ -7452,7 +7538,7 @@ const modules = {
       for (const entry of this.state.players.entries()) {
         const id = /** @type {string} */ (entry[0]);
         const p = /** @type {!Player} */ (entry[1]);
-        if ((p.floor ?? 0) !== localFloor) {
+        if ((p.floor ?? 0) !== localFloor || p.hp <= 0) {
           continue;
         }
         this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
@@ -8848,7 +8934,6 @@ const modules = {
       this.runUiInitialized = true;
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
-      this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
@@ -9161,6 +9246,13 @@ const modules = {
         this.handleFloorChangeRequest(msg);
         return;
       }
+      if (msg.type === 'respawn_request' && multiplayerClient.role === 'host') {
+        const target = this.state.players.get(msg.playerId);
+        if (target && target.hp <= 0) {
+          this.engine.respawnPlayerInTown(target);
+        }
+        return;
+      }
       if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.state.localPlayerId) {
         this.handleFloorSnapshot(msg);
         return;
@@ -9260,9 +9352,6 @@ const modules = {
       });
   
       this.renderer.canvas.addEventListener('mousedown', (e) => {
-        if (this.state.isGameOver) {
-          return;
-        }
         const worldX = this.mouse.x + this.renderer.camera.x;
         const worldY = this.mouse.y + this.renderer.camera.y;
         if (e.button === 2) {
@@ -9325,7 +9414,12 @@ const modules = {
         };
       }
       document.getElementById('respawnBtn').onclick = () => {
-        this.startNewRun(USE_TEST_DUNGEON);
+        document.getElementById('gameOverOverlay').classList.add('hidden');
+        if (multiplayerClient.role === 'guest') {
+          multiplayerClient.send({ type: 'respawn_request', playerId: this.state.localPlayerId });
+        } else {
+          this.engine.respawnPlayerInTown(this.state.getPlayer());
+        }
       };
       document.getElementById('spellBtn').onclick = () => {
         this.engine.castActiveSpell();
@@ -9499,7 +9593,6 @@ const modules = {
     }
   
     applyLoadedState(state) {
-      this.state.isGameOver = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
@@ -9640,9 +9733,7 @@ const modules = {
       this.renderer.lastTime = timestamp;
   
       this.profiler.recordStart();
-      if (!this.state.isGameOver) {
-        this.update(dt);
-      }
+      this.update(dt);
       this.profiler.recordAfterUpdate();
       this.render();
       this.syncLocalPlayerState(timestamp);
@@ -9700,9 +9791,11 @@ const modules = {
       document.body.appendChild(panel);
     }
   
-    onGameOver(player) {
-      this.state.isGameOver = true;
-      document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.getPlayer() ? this.state.getPlayer().floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
+    /**
+     * @param {!Player} player
+     */
+    onHeroDied(player) {
+      document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
       document.getElementById('gameOverOverlay').classList.remove('hidden');
     }
   
@@ -9750,11 +9843,13 @@ const modules = {
           multiplayerClient.send({ type: 'players_state', players: playersList });
         }
       } else if (this.state.getPlayer()) {
+        const localPlayer = this.state.getPlayer();
+        if (localPlayer.hp <= 0 && !localPlayer.isDead) {
+          localPlayer.isDead = true;
+          this.onHeroDied(localPlayer);
+        }
         multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
-        this.setCamera(this.state.getPlayer().x, this.state.getPlayer().y);
-      }
-      if (this.state.isGameOver) {
-        this.onGameOver(this.state.getPlayer());
+        this.setCamera(localPlayer.x, localPlayer.y);
       }
     }
   

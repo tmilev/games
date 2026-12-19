@@ -93,6 +93,16 @@ const HERO_QUOTES_JSON = {
       "Not enough pockets! Do I look like a pack mule?",
       "Bag is full! Leave some loot for the goblins!"
     ]
+  },
+  RESPAWN_IN_TOWN: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#f87171",
+    texts: [
+      "Okay, who moved the floor into my face?",
+      "I meant to do a tactical retreat to Town!",
+      "Good news: I lived. Bad news: the goblins kept my lunch money."
+    ]
   }
 };
 

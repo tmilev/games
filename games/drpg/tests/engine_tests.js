@@ -16,7 +16,6 @@ function createFloorTestState() {
   const fs = new FloorState(createMockMap());
   gs.floorStates.set(0, fs);
   fs.floor = 0;
-  fs.isGameOver = false;
   fs.players = gs.players;
   fs.projectiles = gs.projectiles;
   fs.randomGenerator = gs.randomGenerator;
@@ -228,7 +227,6 @@ function testEngineSetsIsGameOverOnLethalDamage() {
   engine.updateFloor(0.05, { p1: new PlayerInput() }, Array.from(state.players.values()));
 
   assert(player.hp === 0, 'lethal damage clamps player HP to 0');
-  assert(state.isGameOver === true, 'lethal damage sets state.isGameOver to true');
 }
 
 function testEngineCollectsNearbyLoot() {
@@ -617,15 +615,11 @@ function testEngineEffectsLethalDamage() {
   enemy.applyEffect('burning', 2.0, 10);
   state.enemies.push(enemy);
 
-  let gameOverCalled = false;
   const engine = new FloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
       randomGenerator: state.randomGenerator
-    },
-    onGameOver() {
-      gameOverCalled = true;
     }
   });
 
@@ -634,8 +628,6 @@ function testEngineEffectsLethalDamage() {
   assert(state.enemies.length === 0, 'lethal effect kills and removes enemy');
   assert(state.corpses.length === 1, 'lethal effect spawns enemy corpse');
   assert(player.hp === 0, `Expected player hp 0, got ${player.hp}`);
-  assert(state.isGameOver === true, 'lethal effect sets isGameOver');
-  assert(gameOverCalled === true, 'lethal effect invokes onGameOver');
 }
 
 function testEngineImpFireballAppliesBurning() {

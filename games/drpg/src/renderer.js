@@ -192,6 +192,10 @@ export class Renderer {
     const corpses = this.getCorpses();
     for (let i = 0; i < corpses.length; i++) {
       const c = corpses[i];
+      if (c.kind === 'hero') {
+        this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
+        continue;
+      }
       const cfg = ENEMY_TYPES[c.kind];
       const base = cfg?.spriteBase || c.kind;
       const size = (c.kind === 'boss') ? 48 : 34;
@@ -222,7 +226,7 @@ export class Renderer {
     for (const entry of this.state.players.entries()) {
       const id = /** @type {string} */ (entry[0]);
       const p = /** @type {!Player} */ (entry[1]);
-      if ((p.floor ?? 0) !== localFloor) {
+      if ((p.floor ?? 0) !== localFloor || p.hp <= 0) {
         continue;
       }
       this.drawHero(ctx, p, id !== this.state.localPlayerId, id);

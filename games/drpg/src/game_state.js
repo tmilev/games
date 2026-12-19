@@ -100,8 +100,6 @@ function decodeTiles(encodedTiles) {
 
 export class GameState {
   constructor() {
-    /** @type {boolean} */
-    this.isGameOver = false;
     /** @type {!Map<string, !Player>} */
     this.players = new Map();
     /** @type {!Map<string, !Player>} */
@@ -132,7 +130,6 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
-    this.isGameOver = false;
   }
 
   getPlayer() {

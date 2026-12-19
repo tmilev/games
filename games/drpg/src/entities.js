@@ -221,6 +221,41 @@ export class Player extends Entity {
     this.isMoving = false;
     this.onStaircaseUp = false;
     this.onStaircaseDown = false;
+    this.isDead = false;
+  }
+
+  /**
+   * Resets hero progression, items, and gold while respawning in Town.
+   * @param {number} townX
+   * @param {number} townY
+   */
+  resetForRespawn(townX, townY) {
+    this.floor = 0;
+    this.x = townX;
+    this.y = townY;
+    this.level = 1;
+    this.xp = 0;
+    this.xpToNext = 50;
+    this.maxHp = 100;
+    this.hp = 100;
+    this.maxMp = 60;
+    this.mp = 60;
+    this.gold = 0;
+    this.potions = 2;
+    this.inventory = [];
+    this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+    this.knownSpells = [];
+    this.activeSpell = null;
+    this.effects = [];
+    this.moveTarget = null;
+    this.attackCooldown = 0;
+    this.slashTimer = 0;
+    this.hitFlash = 0;
+    this.stairCooldown = 0;
+    this.onStaircaseUp = false;
+    this.onStaircaseDown = false;
+    this.isMoving = false;
+    this.isDead = false;
   }
 
   gainXp(amount) {

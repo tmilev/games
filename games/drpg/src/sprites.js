@@ -90,7 +90,7 @@ export class SpriteCache {
       }
     };
     // Load 32x32 hero PNGs (with procedural fallback)
-    const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2'];
+    const heroFrames = ['hero', 'hero_walk1', 'hero_walk2', 'hero_atk1', 'hero_atk2', 'hero_corpse'];
     const heroPoses = [0, 1, -1, 10, 11];
     for (let i = 0; i < heroFrames.length; i++) {
       const key = heroFrames[i];

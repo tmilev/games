@@ -24,7 +24,6 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
  * @property {function(number, number): void} [rebakeTorchesNear]
- * @property {function(!Player): void} [onGameOver]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
  * @property {function(): void} [bakeTorchLights]
@@ -407,10 +406,6 @@ export class FloorEngine {
       this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
       if (p.hp <= 0) {
         p.hp = 0;
-        this.floorState.isGameOver = true;
-        if (this.gameContext.onGameOver) {
-          this.gameContext.onGameOver(p);
-        }
       }
     }
   }
@@ -429,9 +424,6 @@ export class FloorEngine {
       this.gameContext.renderer.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
     }
     this.maybeUpdateHeadsUpDisplay();
-    if (player.hp <= 0) {
-      this.floorState.isGameOver = true;
-    }
   }
 
   handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
@@ -493,10 +485,6 @@ export class FloorEngine {
     this.updateEntityEffects(p, dt, -24);
     if (p.hp <= 0) {
       p.hp = 0;
-      this.floorState.isGameOver = true;
-      if (this.gameContext.onGameOver) {
-        this.gameContext.onGameOver(p);
-      }
       return;
     }
     p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
@@ -592,7 +580,7 @@ export class FloorEngine {
   }
 
   performCleave(player, targetX = null, targetY = null) {
-    if (this.floorState.isGameOver || !player || player.attackCooldown > 0) {
+    if (!player || player.attackCooldown > 0) {
       return;
     }
     player.moveTarget = null;
@@ -1046,7 +1034,7 @@ export class FloorEngine {
    * @param {?number=} targetY
    */
   castFireball(player, targetX, targetY) {
-    if (this.floorState.isGameOver || !player || player.mp < 15) {
+    if (!player || player.mp < 15) {
       return;
     }
     player.moveTarget = null;
@@ -1072,7 +1060,7 @@ export class FloorEngine {
    * @param {!Player} player
    */
   castFrostNova(player) {
-    if (this.floorState.isGameOver || !player || player.mp < 25) {
+    if (!player || player.mp < 25) {
       return;
     }
     player.moveTarget = null;
@@ -1096,7 +1084,6 @@ export class FloorEngine {
    */
   drinkPotion(player) {
     if (
-      this.floorState.isGameOver ||
       !player ||
       player.potions <= 0 ||
       player.hp >= player.maxHp

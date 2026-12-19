@@ -61,6 +61,64 @@ function testGameEngineGuestStairTransitionWithoutPingPong() {
   assert(remoteFloorChanges === 1, 'onRemotePlayerFloorChange should not fire again during cooldown');
 }
 
+function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
+  const state = new GameState();
+  const townMap = createWalkableMap(10, 10);
+  townMap.rooms = [{ cx: 5, cy: 5, x: 1, y: 1, w: 8, h: 8 }];
+  state.floorStates.set(0, new FloorState(townMap));
+
+  const floor1Map = createWalkableMap(10, 10);
+  floor1Map.tiles[3][3].explored = true;
+  const floor1State = new FloorState(floor1Map);
+  floor1State.enemies.push({ x: 64, y: 64, hp: 20, maxHp: 20, radius: 12, speed: 0, effects: [] });
+  state.floorStates.set(1, floor1State);
+
+  const hero = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'hero');
+  hero.floor = 1;
+  hero.level = 4;
+  hero.xp = 30;
+  hero.maxHp = 130;
+  hero.hp = 0;
+  hero.gold = 250;
+  hero.inventory.push({ kind: 'potion', name: 'Potion' });
+  hero.equipped.weapon = { name: 'Iron Sword' };
+  hero.knownSpells.push('fireball');
+  hero.activeSpell = 'fireball';
+  state.players.set('hero', hero);
+  state.localPlayerId = 'hero';
+
+  let diedCalled = false;
+  const engine = new GameEngine(state, {
+    onHeroDied() {
+      diedCalled = true;
+    }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  engine.update(0.016, { hero: new PlayerInput() });
+
+  assert(diedCalled === true, 'hero death should invoke onHeroDied to show respawn modal');
+  assert(hero.isDead === true, 'hero death should mark isDead');
+  assert(hero.floor === 1, 'hero should wait on death floor until clicking respawn');
+  assert(state.getFloorState(1).corpses.length === 1 && state.getFloorState(1).corpses[0].kind === 'hero', 'hero corpse should be dropped on death floor');
+
+  engine.respawnPlayerInTown(hero);
+
+  assert(hero.floor === 0, `expected hero to respawn in Town (floor 0), got ${hero.floor}`);
+  assert(hero.isDead === false, 'respawn should clear isDead');
+  assert(hero.level === 1 && hero.xp === 0, 'expected hero level and xp to reset');
+  assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
+  assert(hero.gold === 0, 'expected hero gold to reset to 0');
+  assert(hero.inventory.length === 0, 'expected hero inventory to be cleared');
+  assert(hero.equipped.weapon === null, 'expected hero equipment to be cleared');
+  assert(hero.knownSpells.length === 0 && hero.activeSpell === null, 'expected hero spells to be cleared');
+  assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
+  assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
+  assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
+  testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
 }

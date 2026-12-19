@@ -10,6 +10,7 @@ import { GameState } from './game_state.js';
 import { PlayerInput } from './player_input.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 
 export { SWORD_REACH };
@@ -80,6 +81,12 @@ export class GameEngine {
     }
 
     for (const p of this.state.players.values()) {
+      if (p.hp <= 0 || p.isDead) {
+        if (!p.isDead) {
+          this.handlePlayerDeath(p);
+        }
+        continue;
+      }
       if (p.stairCooldown > 0) {
         continue;
       }
@@ -153,7 +160,6 @@ export class GameEngine {
       return this.state.floorStates.get(floorNumber);
     }
     const floorState = this.buildFloorState(floorNumber);
-    floorState.isGameOver = this.state.isGameOver;
     this.state.floorStates.set(floorNumber, floorState);
     return floorState;
   }
@@ -168,6 +174,52 @@ export class GameEngine {
     let result = new FloorEngine(floorState, this.context);
     this.floorEngines.set(floorNumber, result);
     return result;
+  }
+
+  /**
+   * Drops a hero corpse on death and notifies the UI to show the respawn modal.
+   * @param {!Player} player
+   */
+  handlePlayerDeath(player) {
+    player.isDead = true;
+    const deathFloorState = this.state.getFloorState(player.floor);
+    deathFloorState.corpses.push({
+      kind: 'hero',
+      x: player.x,
+      y: player.y,
+      facingAngle: player.moveAngle || 0
+    });
+    if (player.id === this.state.localPlayerId && this.context.onHeroDied) {
+      this.context.onHeroDied(player);
+    }
+  }
+
+  /**
+   * Respawns a dead player in Town (floor 0), resetting level, items, and gold without wiping floors.
+   * @param {!Player} player
+   */
+  respawnPlayerInTown(player) {
+    this.maybeBuildFloorEngine(0);
+    const townMap = this.state.getFloorState(0).map;
+    const startRoom = townMap.rooms[0];
+    const townX = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+    const townY = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    player.resetForRespawn(townX, townY);
+
+    if (player.id === this.state.localPlayerId) {
+      const townEngine = this.getExistingFloorEngine(0);
+      townEngine.maybeSetCamera(player.x, player.y);
+      townEngine.maybeUpdateHeadsUpDisplay();
+      if (this.context.renderer) {
+        this.context.renderer.minimapDirty = true;
+        this.context.renderer.floatingTexts.clear();
+      }
+      if (this.context.heroQuoteToFloatingText) {
+        this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
+      }
+    } else if (this.context.onRemotePlayerFloorChange) {
+      this.context.onRemotePlayerFloorChange(player);
+    }
   }
 
   /**

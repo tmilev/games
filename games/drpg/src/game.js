@@ -226,7 +226,6 @@ export class DRPGGame {
     this.runUiInitialized = true;
     this.returnFloor = 1;
     this.townTeleportCost = TOWN_TELEPORT_COST;
-    this.state.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
@@ -539,6 +538,13 @@ export class DRPGGame {
       this.handleFloorChangeRequest(msg);
       return;
     }
+    if (msg.type === 'respawn_request' && multiplayerClient.role === 'host') {
+      const target = this.state.players.get(msg.playerId);
+      if (target && target.hp <= 0) {
+        this.engine.respawnPlayerInTown(target);
+      }
+      return;
+    }
     if (msg.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && msg.playerId === this.state.localPlayerId) {
       this.handleFloorSnapshot(msg);
       return;
@@ -638,9 +644,6 @@ export class DRPGGame {
     });
 
     this.renderer.canvas.addEventListener('mousedown', (e) => {
-      if (this.state.isGameOver) {
-        return;
-      }
       const worldX = this.mouse.x + this.renderer.camera.x;
       const worldY = this.mouse.y + this.renderer.camera.y;
       if (e.button === 2) {
@@ -703,7 +706,12 @@ export class DRPGGame {
       };
     }
     document.getElementById('respawnBtn').onclick = () => {
-      this.startNewRun(USE_TEST_DUNGEON);
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      if (multiplayerClient.role === 'guest') {
+        multiplayerClient.send({ type: 'respawn_request', playerId: this.state.localPlayerId });
+      } else {
+        this.engine.respawnPlayerInTown(this.state.getPlayer());
+      }
     };
     document.getElementById('spellBtn').onclick = () => {
       this.engine.castActiveSpell();
@@ -877,7 +885,6 @@ export class DRPGGame {
   }
 
   applyLoadedState(state) {
-    this.state.isGameOver = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
@@ -1018,9 +1025,7 @@ export class DRPGGame {
     this.renderer.lastTime = timestamp;
 
     this.profiler.recordStart();
-    if (!this.state.isGameOver) {
-      this.update(dt);
-    }
+    this.update(dt);
     this.profiler.recordAfterUpdate();
     this.render();
     this.syncLocalPlayerState(timestamp);
@@ -1078,9 +1083,11 @@ export class DRPGGame {
     document.body.appendChild(panel);
   }
 
-  onGameOver(player) {
-    this.state.isGameOver = true;
-    document.getElementById('gameOverStats').textContent = `Reached Floor ${(this.state.getPlayer() ? this.state.getPlayer().floor : 0)} • Level ${player.level} • Kills: ${player.kills}`;
+  /**
+   * @param {!Player} player
+   */
+  onHeroDied(player) {
+    document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
     document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
 
@@ -1128,11 +1135,13 @@ export class DRPGGame {
         multiplayerClient.send({ type: 'players_state', players: playersList });
       }
     } else if (this.state.getPlayer()) {
+      const localPlayer = this.state.getPlayer();
+      if (localPlayer.hp <= 0 && !localPlayer.isDead) {
+        localPlayer.isDead = true;
+        this.onHeroDied(localPlayer);
+      }
       multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
-      this.setCamera(this.state.getPlayer().x, this.state.getPlayer().y);
-    }
-    if (this.state.isGameOver) {
-      this.onGameOver(this.state.getPlayer());
+      this.setCamera(localPlayer.x, localPlayer.y);
     }
   }
 
