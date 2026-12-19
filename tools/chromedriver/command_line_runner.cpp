@@ -271,9 +271,12 @@ bool CommandLineRunner::openAndConnectNewTab() {
   if (this->args_.showConsole) {
     this->driver_.enableConsole();
   }
+  std::string readyCheck = (this->args_.newTabUrl == "about:blank")
+      ? "document.readyState === 'complete'"
+      : "location.href !== 'about:blank' && document.readyState === 'complete'";
   for (int attempt = 0; attempt < 100; ++attempt) {
-    std::string ready = this->driver_.evaluate("document.readyState");
-    if (ready.find("complete") != std::string::npos) {
+    std::string ready = this->driver_.evaluate(readyCheck);
+    if (ready.find("true") != std::string::npos) {
       break;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));

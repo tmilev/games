@@ -76,6 +76,7 @@ test: drpg_test.bundle.js
 	$(MAKE) -C ../../tools/test_runner
 	../../tools/test_runner/bin/test_runner \
 		--url "http://127.0.0.1:18779/drpg/index.html?test=auto" \
+		--wait-for "typeof window.runDRPGTests === 'function'" \
 		--eval "window.runDRPGTests()" \
 		--pass-token "DRPG_TEST_PASS" \
 		--root ".." \

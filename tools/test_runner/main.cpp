@@ -24,6 +24,7 @@ namespace {
 struct TestRunnerArguments {
   std::string url;
   std::string evalExpression;
+  std::string waitForExpression;
   std::string passToken;
   std::string rootDirectory = "games";
   int port = 18779;
@@ -53,6 +54,8 @@ TestRunnerArguments parseArguments(int argc, char** argv) {
       arguments.url = argv[++i];
     } else if (argument == "--eval" && i + 1 < argc) {
       arguments.evalExpression = argv[++i];
+    } else if (argument == "--wait-for" && i + 1 < argc) {
+      arguments.waitForExpression = argv[++i];
     } else if (argument == "--pass-token" && i + 1 < argc) {
       arguments.passToken = argv[++i];
     } else if (argument == "--root" && i + 1 < argc) {
@@ -220,10 +223,24 @@ int main(int argc, char** argv) {
   if (arguments.foreground) {
     cdArgv.push_back("--foreground");
   }
+  std::string waitCondition = arguments.waitForExpression.empty()
+      ? "document.readyState === 'complete' && location.href !== 'about:blank'"
+      : "document.readyState === 'complete' && location.href !== 'about:blank' && (" + arguments.waitForExpression + ")";
+  std::string wrappedEval =
+      "(async () => {"
+      "  const deadline = Date.now() + 10000;"
+      "  while (Date.now() < deadline) {"
+      "    if (" + waitCondition + ") {"
+      "      break;"
+      "    }"
+      "    await new Promise((resolve) => setTimeout(resolve, 25));"
+      "  }"
+      "  return await (" + arguments.evalExpression + ");"
+      "})()";
   cdArgv.push_back("--console");
   cdArgv.push_back("--async");
   cdArgv.push_back("--eval");
-  cdArgv.push_back(arguments.evalExpression.c_str());
+  cdArgv.push_back(wrappedEval.c_str());
   CommandLineArguments runnerArguments = parseCommandLineArguments(
       static_cast<int>(cdArgv.size()), const_cast<char**>(cdArgv.data()));
 

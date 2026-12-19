@@ -14450,7 +14450,7 @@ const modules = {
     const map = new DungeonMap(10, 10, 1);
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 10; c++) {
-        map.tiles[r][c].type = 0;
+        map.tiles[r][c] = new Tile(0, false);
       }
     }
     const door = { kind: 'door', x: 2 * TILE_SIZE + TILE_SIZE / 2, y: 2 * TILE_SIZE + TILE_SIZE / 2, isOpen: false, solid: true, blocksLight: true };
