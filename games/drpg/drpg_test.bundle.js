@@ -5014,6 +5014,7 @@ const modules = {
     cacheElements() {
       this.elements = {
         hostBtn: document.getElementById('hostBtn'),
+        hudJoinBtn: document.getElementById('joinBtn'),
         overlay: document.getElementById('multiplayerOverlay'),
         closeBtn: document.getElementById('closeMultiplayerBtn'),
         modalTitle: document.getElementById('mpModalTitle'),
@@ -5047,8 +5048,8 @@ const modules = {
           this.openModal('open');
         });
       }
-      if (this.elements['joinBtn']) {
-        this.elements['joinBtn'].addEventListener('click', () => {
+      if (this.elements['hudJoinBtn']) {
+        this.elements['hudJoinBtn'].addEventListener('click', () => {
           this.openModal('join');
         });
       }
@@ -5412,8 +5413,8 @@ const modules = {
       if (this.elements['guestTraffic'] && !isGuest) {
         this.elements['guestTraffic'].textContent = 'Traffic: ↑ 0 (0.0 KB) • ↓ 0 (0.0 KB)';
       }
-      if (this.elements['joinBtn']) {
-        this.elements['joinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+      if (this.elements['hudJoinBtn']) {
+        this.elements['hudJoinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
       }
     }
   
