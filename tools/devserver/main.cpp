@@ -11,6 +11,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -23,6 +26,20 @@
 #include "time_utilities.h"
 
 namespace {
+
+bool isLocalPortListening(int port) {
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) {
+    return false;
+  }
+  struct sockaddr_in addr {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(static_cast<uint16_t>(port));
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  bool listening = (connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0);
+  close(fd);
+  return listening;
+}
 
 bool getMtime(const std::string& path, struct timespec& outMtime) {
   struct stat st {};
@@ -76,6 +93,7 @@ class DevServer {
     if (!this->start()) {
       return 1;
     }
+    this->maybeLaunchChrome();
 
     const struct timespec pollInterval {0, 500000000L};  // 500ms
     while (true) {
@@ -218,6 +236,27 @@ class DevServer {
     }
     this->childPid_ = pid;
     return true;
+  }
+
+  void maybeLaunchChrome() const {
+    if (isLocalPortListening(9222)) {
+      return;
+    }
+    if (!std::filesystem::exists(".agents/scripts/launch_chrome.sh")) {
+      return;
+    }
+    for (int i = 0; i < 30; ++i) {
+      if (isLocalPortListening(8443)) {
+        break;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    std::cout << "[devserver] Launching Chrome...\n";
+    ProcessUtilities::runCommand({
+      "./.agents/scripts/launch_chrome.sh",
+      "--background",
+      "https://localhost:8443/index.html"
+    });
   }
 
   void stop() {
