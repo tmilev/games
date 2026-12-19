@@ -235,7 +235,8 @@ export class DRPGGame {
           multiplayerClient.send({ type: 'list_players' });
         }
       },
-      onMessage: (msg) => this.multiplayerSession.handleMessage(msg)
+      onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
+      onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
     });
     multiplayerClient.initialize();
   }

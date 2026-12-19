@@ -36,12 +36,115 @@ export class MultiplayerSession {
     this.remoteActions = {};
     /** @type {number} */
     this.lastSyncSentAt = 0;
+    /** @type {number} */
+    this.sentMessages = 0;
+    /** @type {number} */
+    this.sentBytes = 0;
+    /** @type {number} */
+    this.receivedMessages = 0;
+    /** @type {number} */
+    this.receivedBytes = 0;
+    /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }>} */
+    this.playerTraffic = new Map();
+    /** @type {number} */
+    this.lastTrafficUiAt = 0;
   }
 
   reset() {
     this.connectionToPlayer.clear();
     this.remoteActions = {};
     this.lastSyncSentAt = 0;
+    this.sentMessages = 0;
+    this.sentBytes = 0;
+    this.receivedMessages = 0;
+    this.receivedBytes = 0;
+    this.playerTraffic.clear();
+    this.lastTrafficUiAt = 0;
+  }
+
+  /**
+   * @param {string} playerId
+   * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }}
+   */
+  getOrCreatePlayerTraffic(playerId) {
+    if (!this.playerTraffic.has(playerId)) {
+      this.playerTraffic.set(playerId, {
+        sentMessages: 0,
+        sentBytes: 0,
+        receivedMessages: 0,
+        receivedBytes: 0
+      });
+    }
+    return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} */ (
+      this.playerTraffic.get(playerId)
+    );
+  }
+
+  /**
+   * Resolves which playerId a sent/received network message belongs to for traffic accounting.
+   * @param {string} direction 'sent' or 'recv'
+   * @param {!Object} payload
+   * @return {string}
+   */
+  resolveTrafficPlayerId(direction, payload) {
+    if (direction === 'sent') {
+      return this.state.localPlayerId;
+    }
+    if (payload['type'] === 'guest_message' && typeof payload['connectionId'] === 'number') {
+      const mapped = this.connectionToPlayer.get(payload['connectionId']);
+      if (mapped) {
+        return mapped;
+      }
+      const inner = payload['payload'];
+      if (inner && typeof inner === 'object') {
+        return inner['id'] || inner['playerId'] || this.state.localPlayerId;
+      }
+    }
+    return payload['id'] || payload['playerId'] || this.state.localPlayerId;
+  }
+
+  /**
+   * Records sent or received message counts and byte sizes, and refreshes traffic UI periodically.
+   * @param {string} direction 'sent' or 'recv'
+   * @param {number} byteLength
+   * @param {!Object} payload
+   */
+  recordTraffic(direction, byteLength, payload) {
+    const playerId = this.resolveTrafficPlayerId(direction, payload);
+    const entry = playerId ? this.getOrCreatePlayerTraffic(playerId) : null;
+    if (direction === 'sent') {
+      this.sentMessages++;
+      this.sentBytes += byteLength;
+      if (entry) {
+        entry.sentMessages++;
+        entry.sentBytes += byteLength;
+      }
+    } else {
+      this.receivedMessages++;
+      this.receivedBytes += byteLength;
+      if (entry) {
+        entry.receivedMessages++;
+        entry.receivedBytes += byteLength;
+      }
+    }
+    const now = Date.now();
+    if (now - this.lastTrafficUiAt >= 500) {
+      this.lastTrafficUiAt = now;
+      this.refreshTrafficUi();
+    }
+  }
+
+  refreshTrafficUi() {
+    if (multiplayerClient.role === 'host') {
+      this.updateHostPlayersTable();
+    } else if (multiplayerClient.role === 'guest') {
+      multiplayerClient.renderGuestTraffic({
+        sentMessages: this.sentMessages,
+        sentBytes: this.sentBytes,
+        receivedMessages: this.receivedMessages,
+        receivedBytes: this.receivedBytes
+      });
+    }
   }
 
   updateHostPlayersTable() {
@@ -56,6 +159,9 @@ export class MultiplayerSession {
     for (const entry of this.state.players.entries()) {
       const id = /** @type {string} */ (entry[0]);
       const p = /** @type {!Player} */ (entry[1]);
+      const traffic = this.playerTraffic.get(id);
+      const msgs = traffic ? (traffic.sentMessages + traffic.receivedMessages) : 0;
+      const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
       connectedList.push({
         id,
         connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
@@ -63,6 +169,8 @@ export class MultiplayerSession {
         level: p.level,
         hp: p.hp,
         maxHp: p.maxHp,
+        msgs,
+        bytes,
         connected: true
       });
     }
@@ -70,6 +178,9 @@ export class MultiplayerSession {
     for (const entry of this.state.disconnectedPlayers.entries()) {
       const id = /** @type {string} */ (entry[0]);
       const p = /** @type {!Player} */ (entry[1]);
+      const traffic = this.playerTraffic.get(id);
+      const msgs = traffic ? (traffic.sentMessages + traffic.receivedMessages) : 0;
+      const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
       disconnectedList.push({
         id,
         connectionId: null,
@@ -77,6 +188,8 @@ export class MultiplayerSession {
         level: p.level,
         hp: p.hp,
         maxHp: p.maxHp,
+        msgs,
+        bytes,
         connected: false
       });
     }
@@ -373,7 +486,7 @@ export class MultiplayerSession {
 
   broadcastPlayersState() {
     // In single-player mode, multiplayerClient.role is null, so this is a no-op.
-    if (multiplayerClient.role !== 'host') {
+    if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
       return;
     }
     const playersList = [];

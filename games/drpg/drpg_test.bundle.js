@@ -4806,6 +4806,7 @@ const modules = {
       this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
       this.onMessage = options['onMessage'] || null;
       this.onOpen = options['onOpen'] || null;
+      this.onTraffic = options['onTraffic'] || null;
       this.localPlayerId = '';
       this.joinRetryTimer = null;
       this.socket = null;
@@ -4822,11 +4823,12 @@ const modules = {
   
     /**
      * Registers lifecycle callbacks for the game engine.
-     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), playerId: (string|undefined) }} handlers
+     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined), playerId: (string|undefined) }} handlers
      */
     setHandlers(handlers) {
       this.onOpen = handlers.onOpen || null;
       this.onMessage = handlers.onMessage || null;
+      this.onTraffic = handlers.onTraffic || null;
       if (handlers.playerId) {
         this.localPlayerId = handlers.playerId;
       }
@@ -4937,7 +4939,7 @@ const modules = {
   
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
-      for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Status']) {
+      for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Msgs', 'KB', 'Status']) {
         const th = document.createElement('th');
         th.textContent = label;
         th.style.textAlign = 'left';
@@ -4975,12 +4977,16 @@ const modules = {
       const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
         ? String(p['connectionId'])
         : '-';
+      const msgsText = String(p['msgs'] ?? 0);
+      const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
       const cells = [
         p['id'],
         connText,
         String(p['floor']),
         String(p['level']),
         `${Math.round(p['hp'])}/${p['maxHp']}`,
+        msgsText,
+        kbText,
         connectionStatus,
       ];
       for (let i = 0; i < cells.length; i++) {
@@ -4988,7 +4994,7 @@ const modules = {
         cell.textContent = cells[i];
         cell.style.padding = '4px';
         cell.style.borderBottom = '1px solid #1e293b';
-        if (i === 5) {
+        if (i === 7) {
           cell.style.color = connectionColor;
         }
         if (i === 0) {
@@ -5027,6 +5033,7 @@ const modules = {
         joinCodeDisplay: document.getElementById('mpGuestCodeDisplay'),
         joinBtn: document.getElementById('mpJoinBtn'),
         leaveBtn: document.getElementById('mpLeaveBtn'),
+        guestTraffic: document.getElementById('mpGuestTraffic'),
         statusText: document.getElementById('mpStatusText')
       };
     }
@@ -5222,6 +5229,9 @@ const modules = {
       if (!msg || typeof msg !== 'object') {
         return;
       }
+      if (this.onTraffic) {
+        this.onTraffic('recv', rawData.length, msg);
+      }
       if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
         const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
         if (this.elements['pingLatency']) {
@@ -5274,7 +5284,11 @@ const modules = {
       if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
         return false;
       }
-      this.socket.send(JSON.stringify(payload));
+      const encoded = JSON.stringify(payload);
+      this.socket.send(encoded);
+      if (this.onTraffic) {
+        this.onTraffic('sent', encoded.length, payload);
+      }
       return true;
     }
   
@@ -5395,9 +5409,26 @@ const modules = {
       if (this.elements['pingLatency'] && !isHost) {
         this.elements['pingLatency'].textContent = 'Ping: --';
       }
+      if (this.elements['guestTraffic'] && !isGuest) {
+        this.elements['guestTraffic'].textContent = 'Traffic: ↑ 0 (0.0 KB) • ↓ 0 (0.0 KB)';
+      }
       if (this.elements['joinBtn']) {
         this.elements['joinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
       }
+    }
+  
+    /**
+     * Updates the guest traffic indicator with sent/received message and KB counters.
+     * @param {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} stats
+     */
+    renderGuestTraffic(stats) {
+      if (!this.elements['guestTraffic']) {
+        return;
+      }
+      const sentKb = (stats.sentBytes / 1024).toFixed(1);
+      const recvKb = (stats.receivedBytes / 1024).toFixed(1);
+      this.elements['guestTraffic'].textContent =
+        `Traffic: ↑ ${stats.sentMessages} (${sentKb} KB) • ↓ ${stats.receivedMessages} (${recvKb} KB)`;
     }
   
     /**
@@ -8854,12 +8885,115 @@ const modules = {
       this.remoteActions = {};
       /** @type {number} */
       this.lastSyncSentAt = 0;
+      /** @type {number} */
+      this.sentMessages = 0;
+      /** @type {number} */
+      this.sentBytes = 0;
+      /** @type {number} */
+      this.receivedMessages = 0;
+      /** @type {number} */
+      this.receivedBytes = 0;
+      /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }>} */
+      this.playerTraffic = new Map();
+      /** @type {number} */
+      this.lastTrafficUiAt = 0;
     }
   
     reset() {
       this.connectionToPlayer.clear();
       this.remoteActions = {};
       this.lastSyncSentAt = 0;
+      this.sentMessages = 0;
+      this.sentBytes = 0;
+      this.receivedMessages = 0;
+      this.receivedBytes = 0;
+      this.playerTraffic.clear();
+      this.lastTrafficUiAt = 0;
+    }
+  
+    /**
+     * @param {string} playerId
+     * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }}
+     */
+    getOrCreatePlayerTraffic(playerId) {
+      if (!this.playerTraffic.has(playerId)) {
+        this.playerTraffic.set(playerId, {
+          sentMessages: 0,
+          sentBytes: 0,
+          receivedMessages: 0,
+          receivedBytes: 0
+        });
+      }
+      return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} */ (
+        this.playerTraffic.get(playerId)
+      );
+    }
+  
+    /**
+     * Resolves which playerId a sent/received network message belongs to for traffic accounting.
+     * @param {string} direction 'sent' or 'recv'
+     * @param {!Object} payload
+     * @return {string}
+     */
+    resolveTrafficPlayerId(direction, payload) {
+      if (direction === 'sent') {
+        return this.state.localPlayerId;
+      }
+      if (payload['type'] === 'guest_message' && typeof payload['connectionId'] === 'number') {
+        const mapped = this.connectionToPlayer.get(payload['connectionId']);
+        if (mapped) {
+          return mapped;
+        }
+        const inner = payload['payload'];
+        if (inner && typeof inner === 'object') {
+          return inner['id'] || inner['playerId'] || this.state.localPlayerId;
+        }
+      }
+      return payload['id'] || payload['playerId'] || this.state.localPlayerId;
+    }
+  
+    /**
+     * Records sent or received message counts and byte sizes, and refreshes traffic UI periodically.
+     * @param {string} direction 'sent' or 'recv'
+     * @param {number} byteLength
+     * @param {!Object} payload
+     */
+    recordTraffic(direction, byteLength, payload) {
+      const playerId = this.resolveTrafficPlayerId(direction, payload);
+      const entry = playerId ? this.getOrCreatePlayerTraffic(playerId) : null;
+      if (direction === 'sent') {
+        this.sentMessages++;
+        this.sentBytes += byteLength;
+        if (entry) {
+          entry.sentMessages++;
+          entry.sentBytes += byteLength;
+        }
+      } else {
+        this.receivedMessages++;
+        this.receivedBytes += byteLength;
+        if (entry) {
+          entry.receivedMessages++;
+          entry.receivedBytes += byteLength;
+        }
+      }
+      const now = Date.now();
+      if (now - this.lastTrafficUiAt >= 500) {
+        this.lastTrafficUiAt = now;
+        this.refreshTrafficUi();
+      }
+    }
+  
+    refreshTrafficUi() {
+      if (multiplayerClient.role === 'host') {
+        this.updateHostPlayersTable();
+      } else if (multiplayerClient.role === 'guest') {
+        multiplayerClient.renderGuestTraffic({
+          sentMessages: this.sentMessages,
+          sentBytes: this.sentBytes,
+          receivedMessages: this.receivedMessages,
+          receivedBytes: this.receivedBytes
+        });
+      }
     }
   
     updateHostPlayersTable() {
@@ -8874,6 +9008,9 @@ const modules = {
       for (const entry of this.state.players.entries()) {
         const id = /** @type {string} */ (entry[0]);
         const p = /** @type {!Player} */ (entry[1]);
+        const traffic = this.playerTraffic.get(id);
+        const msgs = traffic ? (traffic.sentMessages + traffic.receivedMessages) : 0;
+        const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
         connectedList.push({
           id,
           connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
@@ -8881,6 +9018,8 @@ const modules = {
           level: p.level,
           hp: p.hp,
           maxHp: p.maxHp,
+          msgs,
+          bytes,
           connected: true
         });
       }
@@ -8888,6 +9027,9 @@ const modules = {
       for (const entry of this.state.disconnectedPlayers.entries()) {
         const id = /** @type {string} */ (entry[0]);
         const p = /** @type {!Player} */ (entry[1]);
+        const traffic = this.playerTraffic.get(id);
+        const msgs = traffic ? (traffic.sentMessages + traffic.receivedMessages) : 0;
+        const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
         disconnectedList.push({
           id,
           connectionId: null,
@@ -8895,6 +9037,8 @@ const modules = {
           level: p.level,
           hp: p.hp,
           maxHp: p.maxHp,
+          msgs,
+          bytes,
           connected: false
         });
       }
@@ -9191,7 +9335,7 @@ const modules = {
   
     broadcastPlayersState() {
       // In single-player mode, multiplayerClient.role is null, so this is a no-op.
-      if (multiplayerClient.role !== 'host') {
+      if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
         return;
       }
       const playersList = [];
@@ -9494,7 +9638,8 @@ const modules = {
             multiplayerClient.send({ type: 'list_players' });
           }
         },
-        onMessage: (msg) => this.multiplayerSession.handleMessage(msg)
+        onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
+        onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
       });
       multiplayerClient.initialize();
     }

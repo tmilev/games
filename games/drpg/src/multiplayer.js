@@ -11,6 +11,7 @@ export class MultiplayerClient {
     this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
     this.onMessage = options['onMessage'] || null;
     this.onOpen = options['onOpen'] || null;
+    this.onTraffic = options['onTraffic'] || null;
     this.localPlayerId = '';
     this.joinRetryTimer = null;
     this.socket = null;
@@ -27,11 +28,12 @@ export class MultiplayerClient {
 
   /**
    * Registers lifecycle callbacks for the game engine.
-   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), playerId: (string|undefined) }} handlers
+   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined), playerId: (string|undefined) }} handlers
    */
   setHandlers(handlers) {
     this.onOpen = handlers.onOpen || null;
     this.onMessage = handlers.onMessage || null;
+    this.onTraffic = handlers.onTraffic || null;
     if (handlers.playerId) {
       this.localPlayerId = handlers.playerId;
     }
@@ -142,7 +144,7 @@ export class MultiplayerClient {
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Status']) {
+    for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Msgs', 'KB', 'Status']) {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.textAlign = 'left';
@@ -180,12 +182,16 @@ export class MultiplayerClient {
     const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
       ? String(p['connectionId'])
       : '-';
+    const msgsText = String(p['msgs'] ?? 0);
+    const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
     const cells = [
       p['id'],
       connText,
       String(p['floor']),
       String(p['level']),
       `${Math.round(p['hp'])}/${p['maxHp']}`,
+      msgsText,
+      kbText,
       connectionStatus,
     ];
     for (let i = 0; i < cells.length; i++) {
@@ -193,7 +199,7 @@ export class MultiplayerClient {
       cell.textContent = cells[i];
       cell.style.padding = '4px';
       cell.style.borderBottom = '1px solid #1e293b';
-      if (i === 5) {
+      if (i === 7) {
         cell.style.color = connectionColor;
       }
       if (i === 0) {
@@ -232,6 +238,7 @@ export class MultiplayerClient {
       joinCodeDisplay: document.getElementById('mpGuestCodeDisplay'),
       joinBtn: document.getElementById('mpJoinBtn'),
       leaveBtn: document.getElementById('mpLeaveBtn'),
+      guestTraffic: document.getElementById('mpGuestTraffic'),
       statusText: document.getElementById('mpStatusText')
     };
   }
@@ -427,6 +434,9 @@ export class MultiplayerClient {
     if (!msg || typeof msg !== 'object') {
       return;
     }
+    if (this.onTraffic) {
+      this.onTraffic('recv', rawData.length, msg);
+    }
     if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
       const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
       if (this.elements['pingLatency']) {
@@ -479,7 +489,11 @@ export class MultiplayerClient {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       return false;
     }
-    this.socket.send(JSON.stringify(payload));
+    const encoded = JSON.stringify(payload);
+    this.socket.send(encoded);
+    if (this.onTraffic) {
+      this.onTraffic('sent', encoded.length, payload);
+    }
     return true;
   }
 
@@ -600,9 +614,26 @@ export class MultiplayerClient {
     if (this.elements['pingLatency'] && !isHost) {
       this.elements['pingLatency'].textContent = 'Ping: --';
     }
+    if (this.elements['guestTraffic'] && !isGuest) {
+      this.elements['guestTraffic'].textContent = 'Traffic: ↑ 0 (0.0 KB) • ↓ 0 (0.0 KB)';
+    }
     if (this.elements['joinBtn']) {
       this.elements['joinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
     }
+  }
+
+  /**
+   * Updates the guest traffic indicator with sent/received message and KB counters.
+   * @param {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} stats
+   */
+  renderGuestTraffic(stats) {
+    if (!this.elements['guestTraffic']) {
+      return;
+    }
+    const sentKb = (stats.sentBytes / 1024).toFixed(1);
+    const recvKb = (stats.receivedBytes / 1024).toFixed(1);
+    this.elements['guestTraffic'].textContent =
+      `Traffic: ↑ ${stats.sentMessages} (${sentKb} KB) • ↓ ${stats.receivedMessages} (${recvKb} KB)`;
   }
 
   /**
