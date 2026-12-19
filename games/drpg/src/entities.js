@@ -335,9 +335,9 @@ export class Player extends Entity {
       'kills': this.kills,
       'potions': this.potions,
       'activeSpell': this.activeSpell,
-      'knownSpells': this.knownSpells,
-      'inventory': this.inventory,
-      'equipped': this.equipped,
+      'knownSpells': this.knownSpells.slice(),
+      'inventory': this.inventory.slice(),
+      'equipped': Object.assign({}, this.equipped),
       'isDead': this.isDead
     };
   }

@@ -684,7 +684,7 @@ export class DRPGGame {
   renderInventory() {
     const player = this.state.getPlayer();
     inventory.setContents(player.inventory, player.knownSpells);
-    inventory.render(player.knownSpells);
+    inventory.render();
     inventory.renderEquippedSlots(player.equipped);
     heroStatsPanel.syncWithInventory(player);
   }

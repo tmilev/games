@@ -25,22 +25,6 @@ class Inventory {
     this.isBound = false;
   }
 
-  get items() {
-    return this.data.items;
-  }
-
-  set items(value) {
-    this.data.items = value;
-  }
-
-  get knownSpells() {
-    return this.data.knownSpells;
-  }
-
-  set knownSpells(value) {
-    this.data.knownSpells = value;
-  }
-
   bindUI() {
     if (this.isBound) {
       return;
@@ -62,12 +46,11 @@ class Inventory {
   initialize(items = [], knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
     this.configure(items, knownSpells, onConsume, onDrop, onDestroy);
     this.bindUI();
-    this.toggle(false);
+    this.setOpen(false);
   }
 
   configure(items, knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
-    this.items = items;
-    this.knownSpells = knownSpells;
+    this.setContents(items, knownSpells);
     this.onConsume = onConsume;
     this.onDrop = onDrop;
     this.onDestroy = onDestroy;
@@ -84,7 +67,7 @@ class Inventory {
   setOpen(isOpen) {
     const body = document.getElementById('inventoryBody');
     if (isOpen) {
-      this.render(this.knownSpells, this.onConsume);
+      this.render();
       body.classList.remove('hidden');
     } else {
       body.classList.add('hidden');
@@ -94,12 +77,9 @@ class Inventory {
     }
   }
 
-  toggle(forceState = null, knownSpells = this.knownSpells, onConsume = this.onConsume) {
-    this.knownSpells = knownSpells;
-    this.onConsume = onConsume;
+  toggle() {
     const body = document.getElementById('inventoryBody');
-    const shouldOpen = forceState !== null ? forceState : body.classList.contains('hidden');
-    this.setOpen(shouldOpen);
+    this.setOpen(body.classList.contains('hidden'));
   }
 
   /**
@@ -108,10 +88,10 @@ class Inventory {
    */
   setContents(items = null, knownSpells = null) {
     if (items !== null) {
-      this.items = items;
+      this.data.items = items;
     }
     if (knownSpells !== null) {
-      this.knownSpells = knownSpells;
+      this.data.knownSpells = knownSpells;
     }
   }
 
@@ -129,19 +109,19 @@ class Inventory {
     }
   }
 
-  render(knownSpells = [], onConsume = null) {
+  render() {
     const grid = document.getElementById('inventoryGrid');
     grid.textContent = '';
-    if (this.items.length === 0) {
+    if (this.data.items.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'inventory-hint';
       empty.textContent = 'Your bag is empty.';
       grid.appendChild(empty);
       return;
     }
-    for (let i = 0; i < this.items.length; i++) {
-      const item = this.items[i];
-      grid.appendChild(this.createItemCard(item, i, knownSpells, onConsume, this.onDrop, this.onDestroy));
+    for (let i = 0; i < this.data.items.length; i++) {
+      const item = this.data.items[i];
+      grid.appendChild(this.createItemCard(item, i, this.data.knownSpells, this.onConsume, this.onDrop, this.onDestroy));
     }
   }
 
