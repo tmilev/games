@@ -8897,6 +8897,8 @@ const modules = {
       this.playerTraffic = new Map();
       /** @type {number} */
       this.lastTrafficUiAt = 0;
+      /** @type {string} */
+      this.lastBroadcastPlayersJson = '';
     }
   
     reset() {
@@ -8909,6 +8911,7 @@ const modules = {
       this.receivedBytes = 0;
       this.playerTraffic.clear();
       this.lastTrafficUiAt = 0;
+      this.lastBroadcastPlayersJson = '';
     }
   
     /**
@@ -9357,6 +9360,11 @@ const modules = {
           maxHp: p.maxHp
         });
       }
+      const serialized = JSON.stringify(playersList);
+      if (serialized === this.lastBroadcastPlayersJson) {
+        return;
+      }
+      this.lastBroadcastPlayersJson = serialized;
       multiplayerClient.send({ type: 'players_state', players: playersList });
     }
   

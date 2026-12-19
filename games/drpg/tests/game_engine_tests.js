@@ -120,7 +120,10 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
 
 function testGameEngineRespawnPlayerAction() {
   const state = new GameState();
-  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const townMap = createWalkableMap(10, 10);
+  townMap.rooms = [{ cx: 5, cy: 5, x: 1, y: 1, w: 8, h: 8 }];
+  townMap.stairsPosition = null;
+  state.floorStates.set(0, new FloorState(townMap));
   state.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
   const hero = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'hero');
   hero.floor = 1;
