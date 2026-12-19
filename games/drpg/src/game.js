@@ -18,6 +18,7 @@ import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
 const ACTION_BATCH_INTERVAL_MS = 50;
+const ENABLE_ACTION_COALESCING = true;
 
 export class Profiler {
   constructor() {
@@ -849,6 +850,28 @@ export class DRPGGame {
   }
 
   /**
+   * Coalesces consecutive 'move' actions into the latest one when ENABLE_ACTION_COALESCING is enabled.
+   * @param {!Array<!PlayerAction>} actions
+   * @return {!Array<!PlayerAction>}
+   */
+  coalesceActions(actions) {
+    if (!ENABLE_ACTION_COALESCING || actions.length <= 1) {
+      return actions;
+    }
+    const result = [];
+    for (let i = 0; i < actions.length; i++) {
+      const action = actions[i];
+      const last = result.length > 0 ? result[result.length - 1] : null;
+      if (action.type === 'move' && last && last.type === 'move') {
+        result[result.length - 1] = action;
+      } else {
+        result.push(action);
+      }
+    }
+    return result;
+  }
+
+  /**
    * Flushes guest actions every ACTION_BATCH_INTERVAL_MS, or immediately on discrete/stop actions.
    * @param {number} now
    * @return {boolean}
@@ -890,7 +913,7 @@ export class DRPGGame {
       this.sampleMovementAction();
       const now = Date.now();
       if (this.shouldFlushGuestActions(now)) {
-        const actions = this.pendingActions;
+        const actions = this.coalesceActions(this.pendingActions);
         this.pendingActions = [];
         this.lastActionFlushAt = now;
         multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
