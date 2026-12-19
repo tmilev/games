@@ -909,6 +909,17 @@ const modules = {
       color: "#f472b6",
       cooldownMs: 500
     },
+    GUEST_CANNOT_SAVE: {
+      offsetX: 0,
+      offsetY: -28,
+      color: "#f472b6",
+      cooldownMs: 500,
+      texts: [
+        "Nice try, freeloader! Only the host holds the quill!",
+        "Guests don't get to save — go ask the host nicely!",
+        "Trying to save someone else's dungeon? Bold move!"
+      ]
+    },
     WELCOME_TO_TOWN: {
       text: "Welcome to Town!",
       offsetX: 0,
@@ -10838,6 +10849,12 @@ const modules = {
     }
   
     saveGame(silent = false) {
+      if (multiplayerClient.role === 'guest') {
+        if (!silent) {
+          this.heroQuoteToFloatingText(HERO_QUOTES['GUEST_CANNOT_SAVE']);
+        }
+        return;
+      }
       const saveKey = this.getSaveKey();
       if (!saveKey) {
         return;

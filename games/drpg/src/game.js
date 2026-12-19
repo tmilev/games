@@ -507,6 +507,12 @@ export class DRPGGame {
   }
 
   saveGame(silent = false) {
+    if (multiplayerClient.role === 'guest') {
+      if (!silent) {
+        this.heroQuoteToFloatingText(HERO_QUOTES['GUEST_CANNOT_SAVE']);
+      }
+      return;
+    }
     const saveKey = this.getSaveKey();
     if (!saveKey) {
       return;
