@@ -181,9 +181,9 @@ export class DRPGGame {
     await this.resolveLocalPlayerIdentity();
     this.initializeMultiplayer();
     this.initializeGameUi();
+    this.initializeRunUi();
     if (!multiplayerClient.isJoiningOnline) {
       this.initializeGameState();
-      this.initializeRunUi();
     }
   }
 
@@ -232,6 +232,9 @@ export class DRPGGame {
     this.initDebugPanel();
 
     inventory.onToggle = (isOpen) => {
+      if (!this.state.players.has(this.state.localPlayerId)) {
+        return;
+      }
       if (isOpen) {
         this.renderInventory();
       } else {

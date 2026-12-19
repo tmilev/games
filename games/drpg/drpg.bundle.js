@@ -10512,9 +10512,9 @@ const modules = {
       await this.resolveLocalPlayerIdentity();
       this.initializeMultiplayer();
       this.initializeGameUi();
+      this.initializeRunUi();
       if (!multiplayerClient.isJoiningOnline) {
         this.initializeGameState();
-        this.initializeRunUi();
       }
     }
   
@@ -10563,6 +10563,9 @@ const modules = {
       this.initDebugPanel();
   
       inventory.onToggle = (isOpen) => {
+        if (!this.state.players.has(this.state.localPlayerId)) {
+          return;
+        }
         if (isOpen) {
           this.renderInventory();
         } else {

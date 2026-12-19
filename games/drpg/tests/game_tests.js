@@ -168,6 +168,35 @@ function testStartNewRunStartsInTown() {
   assert(document.getElementById('floorBadge').textContent === 'Town', 'Expected floorBadge to say "Town"');
 }
 
+function testInventoryUiBindingAndRender() {
+  game.startNewRun(false);
+  game.initializeRunUi();
+  game.bindUI();
+
+  const placeholder = /** @type {?HTMLElement} */ (document.querySelector('.equipment-placeholder'));
+  assert(placeholder && placeholder.style.backgroundImage.length > 0, 'Expected equipment silhouette backgroundImage to be set');
+
+  const inventoryBody = document.getElementById('inventoryBody');
+  const inventoryBtn = document.getElementById('inventoryBtn');
+  assert(inventoryBody && inventoryBtn, 'Expected inventoryBody and inventoryBtn elements');
+
+  game.setInventoryOpen(false);
+  assert(inventoryBody.classList.contains('hidden'), 'Expected inventoryBody to start hidden');
+
+  const player = game.state.getPlayer();
+  player.inventory.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
+  player.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
+
+  inventoryBtn.click();
+  assert(!inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn to open inventoryBody');
+  const weaponSlot = document.querySelector('.equipment-slot[data-slot="weapon"]');
+  assert(weaponSlot && weaponSlot.textContent === 'Iron Blade', 'Expected weapon slot to display equipped weapon name');
+  assert(document.getElementById('inventoryGrid').textContent.includes('Test Tonic'), 'Expected inventoryGrid to display player inventory item');
+
+  inventoryBtn.click();
+  assert(inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn again to close inventoryBody');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -176,6 +205,7 @@ async function runGameTests() {
   testDoorToggleAndLight();
   testMinimapInitialized();
   testPlayerEffectsHud();
+  testInventoryUiBindingAndRender();
   await testWalkCharacter();
 }
 
