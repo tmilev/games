@@ -172,6 +172,38 @@ void testWebSocketMultiplayerSession(uint16_t port) {
   websocket::Frame fromHost = websocket::readFrame(guestFd);
   assert(fromHost.ok && fromHost.payload == "{\"state\":\"ok\"}");
 
+  // Explicit send_to_host envelope from guest.
+  sendMaskedTextFrame(guestFd, "{\"type\":\"send_to_host\",\"payload\":{\"act\":\"jump\"}}");
+  websocket::Frame fromGuestEnvelope = websocket::readFrame(hostFd);
+  assert(fromGuestEnvelope.ok &&
+         fromGuestEnvelope.payload == "{\"type\":\"guest_message\",\"connectionId\":1,\"payload\":{\"act\":\"jump\"}}");
+
+  // Explicit broadcast_to_all envelope from host.
+  sendMaskedTextFrame(hostFd, "{\"type\":\"broadcast_to_all\",\"payload\":{\"tick\":42}}");
+  websocket::Frame fromHostBroadcast = websocket::readFrame(guestFd);
+  assert(fromHostBroadcast.ok && fromHostBroadcast.payload == "{\"tick\":42}");
+
+  // Targeted messages from host to a second guest only.
+  int guest2Fd = connectAndUpgradeWebSocket(port, "/ws/multiplayer?session=test1&role=guest");
+  websocket::Frame guest2Welcome = websocket::readFrame(guest2Fd);
+  assert(guest2Welcome.ok && guest2Welcome.payload == "{\"type\":\"welcome\",\"connectionId\":2,\"isHost\":false}");
+  websocket::Frame guest2Joined = websocket::readFrame(hostFd);
+  assert(guest2Joined.ok && guest2Joined.payload == "{\"type\":\"guest_connected\",\"connectionId\":2}");
+
+  sendMaskedTextFrame(hostFd, "{\"type\":\"targeted_messages\",\"targets\":{\"1\":{\"for\":1},\"2\":{\"for\":2}}}");
+  websocket::Frame g1Targeted = websocket::readFrame(guestFd);
+  websocket::Frame g2Targeted = websocket::readFrame(guest2Fd);
+  assert(g1Targeted.ok && g1Targeted.payload == "{\"for\":1}");
+  assert(g2Targeted.ok && g2Targeted.payload == "{\"for\":2}");
+
+  std::vector<uint8_t> close2Frame = websocket::encodeFrame("", websocket::Opcode::Close, /*masked=*/true);
+  assert(::send(guest2Fd, close2Frame.data(), close2Frame.size(), 0) == static_cast<ssize_t>(close2Frame.size()));
+  websocket::Frame guest2Close = websocket::readFrame(guest2Fd);
+  assert(guest2Close.ok && guest2Close.opcode == websocket::Opcode::Close);
+  ::close(guest2Fd);
+  websocket::Frame left2Msg = websocket::readFrame(hostFd);
+  assert(left2Msg.ok && left2Msg.payload == "{\"type\":\"guest_disconnected\",\"connectionId\":2}");
+
   std::vector<uint8_t> closeFrame = websocket::encodeFrame("", websocket::Opcode::Close, /*masked=*/true);
   assert(::send(guestFd, closeFrame.data(), closeFrame.size(), 0) == static_cast<ssize_t>(closeFrame.size()));
   websocket::Frame guestClose = websocket::readFrame(guestFd);

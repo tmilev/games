@@ -1,6 +1,9 @@
 #include "session_manager.h"
 #include "client_connection.h"
+#include "json/json.h"
+#include <charconv>
 #include <iostream>
+#include <unordered_map>
 #include "websocket/websocket.h"
 
 #include <vector>
@@ -321,15 +324,106 @@ std::shared_ptr<WebSocketPeer> SessionManager::getHostLockGuarded(const std::str
   return it->second.host;
 }
 
-void SessionManager::relayFromHost(const std::string& sessionId, const std::string& payload) {
-  std::vector<std::shared_ptr<WebSocketPeer>> targets = this->getGuestsLockGuarded(sessionId);
-  // sendText() only enqueues the frame and wakes each guest's dedicated writer thread,
-  // so this loop is non-blocking and all guests perform socket I/O in parallel.
-  for (const auto& guest : targets) {
-    if (!guest->sendText(payload)) {
-      std::cerr << "[WS sendText failed] connectionId=" << guest->connectionId << " bytes=" << payload.size() << std::endl;
+namespace {
+
+const char* const kTypeKey = "type";
+const char* const kPayloadKey = "payload";
+const char* const kTargetsKey = "targets";
+const char* const kTargetedMessagesType = "targeted_messages";
+const char* const kBroadcastToAllType = "broadcast_to_all";
+const char* const kSendToHostType = "send_to_host";
+
+bool containsRelayEnvelopeKeyword(const std::string& payload) {
+  return payload.find(kTargetedMessagesType) != std::string::npos ||
+         payload.find(kBroadcastToAllType) != std::string::npos ||
+         payload.find(kSendToHostType) != std::string::npos;
+}
+
+bool tryParseEnvelope(const std::string& payload, json::JsonElement& parsedOut, std::string& typeOut) {
+  if (!containsRelayEnvelopeKeyword(payload)) {
+    return false;
+  }
+  std::string parseError;
+  if (!json::JsonElement::parse(payload, parsedOut, &parseError) || !parsedOut.isObject()) {
+    return false;
+  }
+  if (!parsedOut.contains(kTypeKey) || !parsedOut[kTypeKey].isString()) {
+    return false;
+  }
+  typeOut = parsedOut[kTypeKey].asString();
+  return true;
+}
+
+bool tryParseConnectionId(const std::string& text, int& connectionIdOut) {
+  if (text.empty()) {
+    return false;
+  }
+  const char* begin = text.data();
+  const char* end = begin + text.size();
+  std::from_chars_result result = std::from_chars(begin, end, connectionIdOut);
+  return result.ec == std::errc() && result.ptr == end;
+}
+
+void sendTargetedPayloads(
+  const std::vector<std::shared_ptr<WebSocketPeer>>& guests,
+  const json::JsonObject& targets
+) {
+  std::unordered_map<int, std::shared_ptr<WebSocketPeer>> guestsByConnectionId;
+  for (const std::shared_ptr<WebSocketPeer>& guest : guests) {
+    guestsByConnectionId[guest->connectionId] = guest;
+  }
+  for (const json::JsonObject::value_type& entry : targets) {
+    int targetConnectionId = -1;
+    if (!tryParseConnectionId(entry.first, targetConnectionId) || !entry.second) {
+      continue;
+    }
+    auto guestIt = guestsByConnectionId.find(targetConnectionId);
+    if (guestIt == guestsByConnectionId.end()) {
+      continue;
+    }
+    std::string serializedSlice = entry.second->serialize();
+    if (!guestIt->second->sendText(serializedSlice)) {
+      std::cerr << "[WS sendText failed] connectionId=" << targetConnectionId
+                << " bytes=" << serializedSlice.size() << std::endl;
     }
   }
+}
+
+void broadcastPayloadToGuests(
+  const std::vector<std::shared_ptr<WebSocketPeer>>& guests,
+  const std::string& payload
+) {
+  // sendText() only enqueues the frame and wakes each guest's dedicated writer thread,
+  // so this loop is non-blocking and all guests perform socket I/O in parallel.
+  for (const std::shared_ptr<WebSocketPeer>& guest : guests) {
+    if (!guest->sendText(payload)) {
+      std::cerr << "[WS sendText failed] connectionId=" << guest->connectionId
+                << " bytes=" << payload.size() << std::endl;
+    }
+  }
+}
+
+}  // namespace
+
+void SessionManager::relayFromHost(const std::string& sessionId, const std::string& payload) {
+  json::JsonElement parsed;
+  std::string messageType;
+  if (!tryParseEnvelope(payload, parsed, messageType)) {
+    broadcastPayloadToGuests(this->getGuestsLockGuarded(sessionId), payload);
+    return;
+  }
+  if (messageType == kSendToHostType) {
+    // Guest-only envelope; ignore if sent by host.
+    return;
+  }
+  if (messageType == kTargetedMessagesType && parsed.contains(kTargetsKey) && parsed[kTargetsKey].isObject()) {
+    sendTargetedPayloads(this->getGuestsLockGuarded(sessionId), parsed[kTargetsKey].asObject());
+    return;
+  }
+  const std::string broadcastPayload = (messageType == kBroadcastToAllType && parsed.contains(kPayloadKey))
+    ? parsed[kPayloadKey].serialize()
+    : payload;
+  broadcastPayloadToGuests(this->getGuestsLockGuarded(sessionId), broadcastPayload);
 }
 
 void SessionManager::relayFromGuest(
@@ -338,10 +432,23 @@ void SessionManager::relayFromGuest(
   const std::string& email,
   const std::string& payload
 ) {
+  std::string forwardedPayload = payload;
+  json::JsonElement parsed;
+  std::string messageType;
+  if (tryParseEnvelope(payload, parsed, messageType)) {
+    if (messageType == kBroadcastToAllType || messageType == kTargetedMessagesType) {
+      // Host-only envelopes; ignore if sent by guest.
+      return;
+    }
+    if (messageType == kSendToHostType && parsed.contains(kPayloadKey)) {
+      forwardedPayload = parsed[kPayloadKey].serialize();
+    }
+  }
+
   std::shared_ptr<WebSocketPeer> host = this->getHostLockGuarded(sessionId);
   if (host) {
     std::string emailField = email.empty() ? "" : ",\"email\":\"" + email + "\"";
     host->sendText("{\"type\":\"guest_message\",\"connectionId\":" + std::to_string(connectionId) +
-                   emailField + ",\"payload\":" + payload + "}");
+                   emailField + ",\"payload\":" + forwardedPayload + "}");
   }
 }
