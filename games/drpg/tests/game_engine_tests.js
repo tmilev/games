@@ -118,7 +118,32 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
 }
 
+function testGameEngineRespawnPlayerAction() {
+  const state = new GameState();
+  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  state.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+  const hero = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'hero');
+  hero.floor = 1;
+  hero.hp = 0;
+  hero.isDead = true;
+  state.players.set('hero', hero);
+  state.localPlayerId = 'hero';
+
+  const engine = new GameEngine(state, {});
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  engine.update(0.016, { hero: [new PlayerAction({ type: 'respawn', timestamp: 100 })] });
+  assert(hero.floor === 0, `expected respawn PlayerAction to return hero to floor 0, got ${hero.floor}`);
+  assert(hero.isDead === false && hero.hp === 100, 'expected respawn PlayerAction to revive hero with full HP');
+
+  hero.floor = 1;
+  engine.update(0.016, { hero: [new PlayerAction({ type: 'respawn', timestamp: 200 })] });
+  assert(hero.floor === 1, 'expected respawn PlayerAction to be a no-op while hero is alive');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
+  testGameEngineRespawnPlayerAction();
 }

@@ -816,8 +816,33 @@ function testEngineProcessesQueuedPlayerActions() {
   assert(player.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.activeSpell}`);
 }
 
+function testEnginePersistsMoveActionAcrossTicks() {
+  const state = new FloorState();
+  const player = new Player(100, 100, 'p1');
+  state.map = createMockMap();
+  const engine = new FloorEngine(state, {
+    player,
+    state: {
+      getPlayer() { return player; },
+      randomGenerator: state.randomGenerator
+    }
+  });
+
+  engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 1, timestamp: 1 })] }, [player]);
+  const xAfterTick1 = player.x;
+  assert(xAfterTick1 > 100, `Expected player to move right on tick 1, got x=${xAfterTick1}`);
+
+  engine.updateFloor(0.1, { p1: [] }, [player]);
+  const xAfterTick2 = player.x;
+  assert(xAfterTick2 > xAfterTick1, `Expected player to keep moving on tick 2 without new move action, got x=${xAfterTick2}`);
+
+  engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 0, timestamp: 2 })] }, [player]);
+  assert(player.x === xAfterTick2, `Expected player to stop after moveX=0 action, got x=${player.x} vs ${xAfterTick2}`);
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
+  testEnginePersistsMoveActionAcrossTicks();
   testEngineMovesPlayerWithAbstractInput();
   testEngineUpdatesMultiplePlayersUniformly();
   testEngineRegensMpAndTicksCooldown();

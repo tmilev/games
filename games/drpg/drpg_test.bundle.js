@@ -12970,8 +12970,33 @@ const modules = {
     assert(player.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.activeSpell}`);
   }
   
+  function testEnginePersistsMoveActionAcrossTicks() {
+    const state = new FloorState();
+    const player = new Player(100, 100, 'p1');
+    state.map = createMockMap();
+    const engine = new FloorEngine(state, {
+      player,
+      state: {
+        getPlayer() { return player; },
+        randomGenerator: state.randomGenerator
+      }
+    });
+  
+    engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 1, timestamp: 1 })] }, [player]);
+    const xAfterTick1 = player.x;
+    assert(xAfterTick1 > 100, `Expected player to move right on tick 1, got x=${xAfterTick1}`);
+  
+    engine.updateFloor(0.1, { p1: [] }, [player]);
+    const xAfterTick2 = player.x;
+    assert(xAfterTick2 > xAfterTick1, `Expected player to keep moving on tick 2 without new move action, got x=${xAfterTick2}`);
+  
+    engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 0, timestamp: 2 })] }, [player]);
+    assert(player.x === xAfterTick2, `Expected player to stop after moveX=0 action, got x=${player.x} vs ${xAfterTick2}`);
+  }
+  
   function runEngineTests() {
     testEngineProcessesQueuedPlayerActions();
+    testEnginePersistsMoveActionAcrossTicks();
     testEngineMovesPlayerWithAbstractInput();
     testEngineUpdatesMultiplePlayersUniformly();
     testEngineRegensMpAndTicksCooldown();
@@ -13123,9 +13148,34 @@ const modules = {
     assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
   }
   
+  function testGameEngineRespawnPlayerAction() {
+    const state = new GameState();
+    state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    state.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+    const hero = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'hero');
+    hero.floor = 1;
+    hero.hp = 0;
+    hero.isDead = true;
+    state.players.set('hero', hero);
+    state.localPlayerId = 'hero';
+  
+    const engine = new GameEngine(state, {});
+    engine.maybeBuildFloorEngine(0);
+    engine.maybeBuildFloorEngine(1);
+  
+    engine.update(0.016, { hero: [new PlayerAction({ type: 'respawn', timestamp: 100 })] });
+    assert(hero.floor === 0, `expected respawn PlayerAction to return hero to floor 0, got ${hero.floor}`);
+    assert(hero.isDead === false && hero.hp === 100, 'expected respawn PlayerAction to revive hero with full HP');
+  
+    hero.floor = 1;
+    engine.update(0.016, { hero: [new PlayerAction({ type: 'respawn', timestamp: 200 })] });
+    assert(hero.floor === 1, 'expected respawn PlayerAction to be a no-op while hero is alive');
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
+    testGameEngineRespawnPlayerAction();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },
@@ -13138,6 +13188,7 @@ const modules = {
   const { GameEngine } = require('game_engine.js');
   const { GameState, FloorState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
+  const { MultiplayerSession } = require('multiplayer_session.js');
   const { Player } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
@@ -13293,10 +13344,42 @@ const modules = {
     );
   }
   
+  function testMultiplayerSessionBuffersMultipleActionBatches() {
+    const state = new GameState();
+    const engine = new GameEngine(state, {});
+    const session = new MultiplayerSession(state, engine, {
+      applyLoadedState() {},
+      updateHeadsUpDisplay() {},
+      startMainLoop() {},
+      endSessionToBlankScreen() {}
+    });
+  
+    session.handlePlayerActions({
+      id: 'guest1',
+      actions: [
+        { type: 'move', timestamp: 10, moveX: 1 },
+        { type: 'attackMelee', timestamp: 15, targetX: 120, targetY: 80 }
+      ]
+    });
+    session.handlePlayerActions({
+      id: 'guest1',
+      actions: [
+        { type: 'drinkPotion', timestamp: 20 }
+      ]
+    });
+  
+    const drained = session.drainRemoteActions();
+    assert(Array.isArray(drained['guest1']) && drained['guest1'].length === 3, 'expected all 3 actions from both batches to be buffered');
+    assert(drained['guest1'][0] instanceof PlayerAction && drained['guest1'][0].type === 'move', 'expected first action to be move');
+    assert(drained['guest1'][1].type === 'attackMelee' && drained['guest1'][2].type === 'drinkPotion', 'expected subsequent actions in order');
+    assert(Object.keys(session.drainRemoteActions()).length === 0, 'expected drainRemoteActions to clear the buffer');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
     testMultiplayerE2EBothPlayersDescendToSameMap();
+    testMultiplayerSessionBuffersMultipleActionBatches();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

@@ -6,6 +6,7 @@ import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { PlayerAction } from '../src/player_action.js';
+import { MultiplayerSession } from '../src/multiplayer_session.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
@@ -161,8 +162,40 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   );
 }
 
+function testMultiplayerSessionBuffersMultipleActionBatches() {
+  const state = new GameState();
+  const engine = new GameEngine(state, {});
+  const session = new MultiplayerSession(state, engine, {
+    applyLoadedState() {},
+    updateHeadsUpDisplay() {},
+    startMainLoop() {},
+    endSessionToBlankScreen() {}
+  });
+
+  session.handlePlayerActions({
+    id: 'guest1',
+    actions: [
+      { type: 'move', timestamp: 10, moveX: 1 },
+      { type: 'attackMelee', timestamp: 15, targetX: 120, targetY: 80 }
+    ]
+  });
+  session.handlePlayerActions({
+    id: 'guest1',
+    actions: [
+      { type: 'drinkPotion', timestamp: 20 }
+    ]
+  });
+
+  const drained = session.drainRemoteActions();
+  assert(Array.isArray(drained['guest1']) && drained['guest1'].length === 3, 'expected all 3 actions from both batches to be buffered');
+  assert(drained['guest1'][0] instanceof PlayerAction && drained['guest1'][0].type === 'move', 'expected first action to be move');
+  assert(drained['guest1'][1].type === 'attackMelee' && drained['guest1'][2].type === 'drinkPotion', 'expected subsequent actions in order');
+  assert(Object.keys(session.drainRemoteActions()).length === 0, 'expected drainRemoteActions to clear the buffer');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
   testMultiplayerE2EBothPlayersDescendToSameMap();
+  testMultiplayerSessionBuffersMultipleActionBatches();
 }
