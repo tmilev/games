@@ -313,22 +313,38 @@ export class DRPGGame {
   }
 
   handleListPlayers() {
-    const mapEntry = ([id, p]) => ({
-      id,
-      floor: p.floor ?? 0,
-      level: p.level,
-      hp: p.hp,
-      maxHp: p.maxHp,
-      isHost: id === this.state.localPlayerId
-    });
-    const players = Array.from(this.state.players.entries()).map(mapEntry)
-      .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
+    const players = [];
+    for (const entry of this.state.players.entries()) {
+      const id = /** @type {string} */ (entry[0]);
+      const p = /** @type {!Player} */ (entry[1]);
+      players.push({
+        id,
+        floor: p.floor ?? 0,
+        level: p.level,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        connected: true,
+        isHost: id === this.state.localPlayerId
+      });
+    }
+    for (const entry of this.state.disconnectedPlayers.entries()) {
+      const id = /** @type {string} */ (entry[0]);
+      const p = /** @type {!Player} */ (entry[1]);
+      players.push({
+        id,
+        floor: p.floor ?? 0,
+        level: p.level,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        connected: false,
+        isHost: id === this.state.localPlayerId
+      });
+    }
     multiplayerClient.send({ type: 'player_list', players });
   }
 
   handlePlayerList(msg) {
     multiplayerClient.renderPlayerList(msg.players || [], this.state.localPlayerId, (chosenId) => {
-      this.state.localPlayerId = chosenId;
       this.state.localPlayerId = chosenId;
       try {
         sessionStorage.setItem('drpg_tab_player_id', chosenId);
@@ -340,43 +356,61 @@ export class DRPGGame {
 
   handleJoinRequest(msg) {
     const guestId = msg.playerId;
-    if (guestId && typeof msg._connectionId === 'number') {
+    if (!guestId) {
+      return;
+    }
+    if (this.state.players.has(guestId)) {
+      multiplayerClient.send({
+        type: 'join_rejected',
+        playerId: guestId,
+        reason: `Player "${guestId}" is already connected.`
+      });
+      return;
+    }
+    if (typeof msg._connectionId === 'number') {
+      // Unexpected in normal flow: a connection should only bind once, 
+      // so disconnect any prior player
+      // if a buggy or malicious client sends join_request again with a different playerId.
+      if (this.connectionToPlayer.has(msg._connectionId)) {
+        this.handleGuestDisconnected(msg._connectionId);
+      }
       this.connectionToPlayer.set(msg._connectionId, guestId);
     }
-    if (guestId && this.state.disconnectedPlayers.has(guestId)) {
+    if (this.state.disconnectedPlayers.has(guestId)) {
       const rejoining = this.state.disconnectedPlayers.get(guestId);
       this.state.disconnectedPlayers.delete(guestId);
       rejoining.id = guestId;
       this.state.players.set(guestId, rejoining);
-    }
-    if (guestId && this.state.players.has(guestId)) {
-      const existing = this.state.players.get(guestId);
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
       this.updateHostPlayersTable();
-      const floorState = this.state.serializeSaveState(false);
+      const floorState = this.state.serializeSaveStateForNetwork();
       multiplayerClient.send({
         type: 'floor_snapshot',
         playerId: guestId,
-        floor: existing.floor ?? 0,
-        x: existing.x,
-        y: existing.y,
+        floor: rejoining.floor ?? 0,
+        x: rejoining.x,
+        y: rejoining.y,
         state: floorState
       });
       return;
     }
-    if (guestId && !this.state.players.has(guestId)) {
-      const hostPlayer = this.state.getPlayer();
-      const spawnX = hostPlayer ? hostPlayer.x : 0;
-      const spawnY = hostPlayer ? hostPlayer.y : 0;
-      const guest = new Player(spawnX, spawnY, guestId);
-      guest.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
-      this.state.players.set(guestId, guest);
-      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-      multiplayerClient.updateUiState();
-      this.updateHostPlayersTable();
-    }
+    const hostPlayer = this.state.getPlayer();
+    const spawnX = hostPlayer ? hostPlayer.x : 0;
+    const spawnY = hostPlayer ? hostPlayer.y : 0;
+    const guest = new Player(spawnX, spawnY, guestId);
+    guest.floor = (hostPlayer ? hostPlayer.floor : 0);
+    this.state.players.set(guestId, guest);
+    multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+    multiplayerClient.updateUiState();
+    this.updateHostPlayersTable();
     this.broadcastWorldSnapshot();
+  }
+
+  handleJoinRejected(msg) {
+    multiplayerClient.openModal('join');
+    multiplayerClient.setStatus(msg.reason || 'That player is already connected.', true);
+    multiplayerClient.send({ type: 'list_players' });
   }
 
   handlePlayerInput(msg) {
@@ -416,7 +450,7 @@ export class DRPGGame {
     } else {
       this.engine.descendStairs(guestPlayer);
     }
-    const floorState = this.state.serializeSaveState(false);
+    const floorState = this.state.serializeSaveStateForNetwork();
     multiplayerClient.send({
       type: 'floor_snapshot',
       playerId: msg.playerId,
@@ -487,6 +521,10 @@ export class DRPGGame {
     }
     if (msg.type === 'join_request' && multiplayerClient.role === 'host') {
       this.handleJoinRequest(msg);
+      return;
+    }
+    if (msg.type === 'join_rejected' && multiplayerClient.role === 'guest' && msg.playerId === this.state.localPlayerId) {
+      this.handleJoinRejected(msg);
       return;
     }
     if (msg.type === 'player_input' && multiplayerClient.role === 'host' && msg.id && msg.input) {
@@ -737,7 +775,7 @@ export class DRPGGame {
     this.lastSaveTime = now;
     const inventoryBody = document.getElementById('inventoryBody');
     const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-    const state = this.serializeSaveState(inventoryOpen);
+    const state = this.serializeSaveStateLocally(inventoryOpen);
     try {
       localStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
@@ -761,7 +799,7 @@ export class DRPGGame {
     }
     multiplayerClient.send({
       type: 'world_snapshot',
-      state: this.serializeSaveState(false),
+      state: this.state.serializeSaveStateForNetwork(),
       players: playersList
     });
   }
@@ -792,7 +830,7 @@ export class DRPGGame {
     if (!targetPlayerId) {
       return;
     }
-    const floorState = this.state.serializeSaveState(false);
+    const floorState = this.state.serializeSaveStateForNetwork();
     multiplayerClient.send({
       type: 'floor_snapshot',
       playerId: targetPlayerId,
@@ -811,8 +849,8 @@ export class DRPGGame {
    * @param {boolean} inventoryOpen
    * @return {!Object}
    */
-  serializeSaveState(inventoryOpen) {
-    return this.state.serializeSaveState(inventoryOpen);
+  serializeSaveStateLocally(inventoryOpen) {
+    return this.state.serializeSaveStateLocally(inventoryOpen);
   }
 
   loadGame() {

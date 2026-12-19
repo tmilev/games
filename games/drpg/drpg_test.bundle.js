@@ -4848,8 +4848,14 @@ const modules = {
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
         btn.className = 'mp-btn';
-        btn.textContent = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
-        btn.onclick = () => onSelectPlayer(p['id']);
+        const label = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
+        if (p['connected']) {
+          btn.disabled = true;
+          btn.textContent = `${label} (connected)`;
+        } else {
+          btn.textContent = label;
+          btn.onclick = () => onSelectPlayer(p['id']);
+        }
         container.appendChild(btn);
       }
     }
@@ -5635,13 +5641,9 @@ const modules = {
     }
   
     /**
-     * @param {boolean} inventoryOpen
      * @return {!Object}
      */
-    serializeSaveState(inventoryOpen) {
-      if (typeof inventoryOpen !== 'boolean') {
-        throw new Error('serializeSaveState: inventoryOpen (boolean) is required');
-      }
+    serializeSaveStateForNetwork() {
       const players = [];
       for (const p of this.players.values()) {
         players.push(p.serialize());
@@ -5653,12 +5655,24 @@ const modules = {
         floors[floorIndex] = floor.serialize(encodeTiles);
       }
       return {
-        inventoryOpen,
-        localPlayerId: this.localPlayerId,
         players,
         lootSeed: this.randomGenerator.serialize(),
         floors
       };
+    }
+  
+    /**
+     * @param {boolean} inventoryOpen
+     * @return {!Object}
+     */
+    serializeSaveStateLocally(inventoryOpen) {
+      if (typeof inventoryOpen !== 'boolean') {
+        throw new Error('serializeSaveStateLocally: inventoryOpen (boolean) is required');
+      }
+      return Object.assign({
+        inventoryOpen,
+        localPlayerId: this.localPlayerId
+      }, this.serializeSaveStateForNetwork());
     }
   
     /**
@@ -5895,7 +5909,8 @@ const modules = {
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
       for (const player of playersInFloor) {
-        this.updatePlayer(dt, player, inputsByPlayerId[player.id] || new PlayerInput());
+        const playerInput = inputsByPlayerId[player.id] || new PlayerInput();
+        this.updatePlayer(dt, player, playerInput);
       }
     }
   
@@ -8921,22 +8936,38 @@ const modules = {
     }
   
     handleListPlayers() {
-      const mapEntry = ([id, p]) => ({
-        id,
-        floor: p.floor ?? 0,
-        level: p.level,
-        hp: p.hp,
-        maxHp: p.maxHp,
-        isHost: id === this.state.localPlayerId
-      });
-      const players = Array.from(this.state.players.entries()).map(mapEntry)
-        .concat(Array.from(this.state.disconnectedPlayers.entries()).map(mapEntry));
+      const players = [];
+      for (const entry of this.state.players.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
+        players.push({
+          id,
+          floor: p.floor ?? 0,
+          level: p.level,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          connected: true,
+          isHost: id === this.state.localPlayerId
+        });
+      }
+      for (const entry of this.state.disconnectedPlayers.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
+        players.push({
+          id,
+          floor: p.floor ?? 0,
+          level: p.level,
+          hp: p.hp,
+          maxHp: p.maxHp,
+          connected: false,
+          isHost: id === this.state.localPlayerId
+        });
+      }
       multiplayerClient.send({ type: 'player_list', players });
     }
   
     handlePlayerList(msg) {
       multiplayerClient.renderPlayerList(msg.players || [], this.state.localPlayerId, (chosenId) => {
-        this.state.localPlayerId = chosenId;
         this.state.localPlayerId = chosenId;
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
@@ -8948,43 +8979,58 @@ const modules = {
   
     handleJoinRequest(msg) {
       const guestId = msg.playerId;
-      if (guestId && typeof msg._connectionId === 'number') {
+      if (!guestId) {
+        return;
+      }
+      if (this.state.players.has(guestId)) {
+        multiplayerClient.send({
+          type: 'join_rejected',
+          playerId: guestId,
+          reason: `Player "${guestId}" is already connected.`
+        });
+        return;
+      }
+      if (typeof msg._connectionId === 'number') {
+        if (this.connectionToPlayer.has(msg._connectionId)) {
+          this.handleGuestDisconnected(msg._connectionId);
+        }
         this.connectionToPlayer.set(msg._connectionId, guestId);
       }
-      if (guestId && this.state.disconnectedPlayers.has(guestId)) {
+      if (this.state.disconnectedPlayers.has(guestId)) {
         const rejoining = this.state.disconnectedPlayers.get(guestId);
         this.state.disconnectedPlayers.delete(guestId);
         rejoining.id = guestId;
         this.state.players.set(guestId, rejoining);
-      }
-      if (guestId && this.state.players.has(guestId)) {
-        const existing = this.state.players.get(guestId);
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
         this.updateHostPlayersTable();
-        const floorState = this.state.serializeSaveState(false);
+        const floorState = this.state.serializeSaveStateForNetwork();
         multiplayerClient.send({
           type: 'floor_snapshot',
           playerId: guestId,
-          floor: existing.floor ?? 0,
-          x: existing.x,
-          y: existing.y,
+          floor: rejoining.floor ?? 0,
+          x: rejoining.x,
+          y: rejoining.y,
           state: floorState
         });
         return;
       }
-      if (guestId && !this.state.players.has(guestId)) {
-        const hostPlayer = this.state.getPlayer();
-        const spawnX = hostPlayer ? hostPlayer.x : 0;
-        const spawnY = hostPlayer ? hostPlayer.y : 0;
-        const guest = new Player(spawnX, spawnY, guestId);
-        guest.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
-        this.state.players.set(guestId, guest);
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
-        this.updateHostPlayersTable();
-      }
+      const hostPlayer = this.state.getPlayer();
+      const spawnX = hostPlayer ? hostPlayer.x : 0;
+      const spawnY = hostPlayer ? hostPlayer.y : 0;
+      const guest = new Player(spawnX, spawnY, guestId);
+      guest.floor = (hostPlayer ? hostPlayer.floor : 0);
+      this.state.players.set(guestId, guest);
+      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
+      multiplayerClient.updateUiState();
+      this.updateHostPlayersTable();
       this.broadcastWorldSnapshot();
+    }
+  
+    handleJoinRejected(msg) {
+      multiplayerClient.openModal('join');
+      multiplayerClient.setStatus(msg.reason || 'That player is already connected.', true);
+      multiplayerClient.send({ type: 'list_players' });
     }
   
     handlePlayerInput(msg) {
@@ -9024,7 +9070,7 @@ const modules = {
       } else {
         this.engine.descendStairs(guestPlayer);
       }
-      const floorState = this.state.serializeSaveState(false);
+      const floorState = this.state.serializeSaveStateForNetwork();
       multiplayerClient.send({
         type: 'floor_snapshot',
         playerId: msg.playerId,
@@ -9095,6 +9141,10 @@ const modules = {
       }
       if (msg.type === 'join_request' && multiplayerClient.role === 'host') {
         this.handleJoinRequest(msg);
+        return;
+      }
+      if (msg.type === 'join_rejected' && multiplayerClient.role === 'guest' && msg.playerId === this.state.localPlayerId) {
+        this.handleJoinRejected(msg);
         return;
       }
       if (msg.type === 'player_input' && multiplayerClient.role === 'host' && msg.id && msg.input) {
@@ -9345,7 +9395,7 @@ const modules = {
       this.lastSaveTime = now;
       const inventoryBody = document.getElementById('inventoryBody');
       const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
-      const state = this.serializeSaveState(inventoryOpen);
+      const state = this.serializeSaveStateLocally(inventoryOpen);
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
@@ -9369,7 +9419,7 @@ const modules = {
       }
       multiplayerClient.send({
         type: 'world_snapshot',
-        state: this.serializeSaveState(false),
+        state: this.state.serializeSaveStateForNetwork(),
         players: playersList
       });
     }
@@ -9400,7 +9450,7 @@ const modules = {
       if (!targetPlayerId) {
         return;
       }
-      const floorState = this.state.serializeSaveState(false);
+      const floorState = this.state.serializeSaveStateForNetwork();
       multiplayerClient.send({
         type: 'floor_snapshot',
         playerId: targetPlayerId,
@@ -9419,8 +9469,8 @@ const modules = {
      * @param {boolean} inventoryOpen
      * @return {!Object}
      */
-    serializeSaveState(inventoryOpen) {
-      return this.state.serializeSaveState(inventoryOpen);
+    serializeSaveStateLocally(inventoryOpen) {
+      return this.state.serializeSaveStateLocally(inventoryOpen);
     }
   
     loadGame() {
@@ -10240,9 +10290,11 @@ const modules = {
   function testSerializeAndLoadGoldenState() {
     const gs = createGoldenState();
     const player = gs.players.get('p1');
-    const serialized = gs.serializeSaveState(true);
+    const serialized = gs.serializeSaveStateLocally(true);
     assert(serialized.localPlayerId === 'p1', 'serialized localPlayerId');
     assert(serialized.inventoryOpen === true, 'serialized inventoryOpen');
+    const netSerialized = gs.serializeSaveStateForNetwork();
+    assert(!('localPlayerId' in netSerialized), 'network snapshot must not include localPlayerId');
     assert(serialized.floors[3].corpses.length === 1, 'serialized corpses');
   
     const gs2 = new GameState();
@@ -10262,7 +10314,7 @@ const modules = {
     fs3.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
     fs3.map.objects = [{ type: 'chest', x: 5, y: 5 }];
     const player = gs.players.get('p1');
-    const json = JSON.parse(JSON.stringify(gs.serializeSaveState(false)));
+    const json = JSON.parse(JSON.stringify(gs.serializeSaveStateLocally(false)));
     const m = json.floors[3].map;
     assert(typeof m.seed === 'number' && m.seed === 12345, 'map.seed preserved');
     assert(m.mapSeed && typeof m.mapSeed.state === 'number', 'map.mapSeed preserved');
@@ -10287,7 +10339,7 @@ const modules = {
     gs.localPlayerId = 'p1';
     gs.players.set('p1', player);
   
-    const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(false)));
+    const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveStateLocally(false)));
     window.__actualGolden = actualObject;
     assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
   }
@@ -12749,7 +12801,6 @@ const modules = {
       onMessage: (msg) => {
         if (msg.type === 'floor_snapshot' && msg.playerId === 'guest') {
           guestState.loadSaveState(msg.state, 'guest');
-          guestState.localPlayerId = 'guest';
           const guestLocal = guestState.getPlayer();
           if (guestLocal) {
             guestLocal.floor = msg.floor;
@@ -12771,7 +12822,7 @@ const modules = {
         if (remotePlayer !== player2) {
           return;
         }
-        const snapshot = hostState.serializeSaveState(false);
+        const snapshot = hostState.serializeSaveStateForNetwork();
         hostClient.send({
           type: 'floor_snapshot',
           playerId: 'guest',

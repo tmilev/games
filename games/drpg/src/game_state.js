@@ -170,13 +170,9 @@ export class GameState {
   }
 
   /**
-   * @param {boolean} inventoryOpen
    * @return {!Object}
    */
-  serializeSaveState(inventoryOpen) {
-    if (typeof inventoryOpen !== 'boolean') {
-      throw new Error('serializeSaveState: inventoryOpen (boolean) is required');
-    }
+  serializeSaveStateForNetwork() {
     const players = [];
     for (const p of this.players.values()) {
       players.push(p.serialize());
@@ -188,12 +184,24 @@ export class GameState {
       floors[floorIndex] = floor.serialize(encodeTiles);
     }
     return {
-      inventoryOpen,
-      localPlayerId: this.localPlayerId,
       players,
       lootSeed: this.randomGenerator.serialize(),
       floors
     };
+  }
+
+  /**
+   * @param {boolean} inventoryOpen
+   * @return {!Object}
+   */
+  serializeSaveStateLocally(inventoryOpen) {
+    if (typeof inventoryOpen !== 'boolean') {
+      throw new Error('serializeSaveStateLocally: inventoryOpen (boolean) is required');
+    }
+    return Object.assign({
+      inventoryOpen,
+      localPlayerId: this.localPlayerId
+    }, this.serializeSaveStateForNetwork());
   }
 
   /**

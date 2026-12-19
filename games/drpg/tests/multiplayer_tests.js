@@ -100,7 +100,6 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
     onMessage: (msg) => {
       if (msg.type === 'floor_snapshot' && msg.playerId === 'guest') {
         guestState.loadSaveState(msg.state, 'guest');
-        guestState.localPlayerId = 'guest';
         const guestLocal = guestState.getPlayer();
         if (guestLocal) {
           guestLocal.floor = msg.floor;
@@ -122,7 +121,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
       if (remotePlayer !== player2) {
         return;
       }
-      const snapshot = hostState.serializeSaveState(false);
+      const snapshot = hostState.serializeSaveStateForNetwork();
       hostClient.send({
         type: 'floor_snapshot',
         playerId: 'guest',

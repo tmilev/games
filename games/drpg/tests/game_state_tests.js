@@ -55,9 +55,11 @@ function testFloorStateSaveAndRestore() {
 function testSerializeAndLoadGoldenState() {
   const gs = createGoldenState();
   const player = gs.players.get('p1');
-  const serialized = gs.serializeSaveState(true);
+  const serialized = gs.serializeSaveStateLocally(true);
   assert(serialized.localPlayerId === 'p1', 'serialized localPlayerId');
   assert(serialized.inventoryOpen === true, 'serialized inventoryOpen');
+  const netSerialized = gs.serializeSaveStateForNetwork();
+  assert(!('localPlayerId' in netSerialized), 'network snapshot must not include localPlayerId');
   assert(serialized.floors[3].corpses.length === 1, 'serialized corpses');
 
   const gs2 = new GameState();
@@ -77,7 +79,7 @@ function testFullMapJsonRoundTrip() {
   fs3.map.houses = [{ x: 10, y: 10, w: 4, h: 4 }];
   fs3.map.objects = [{ type: 'chest', x: 5, y: 5 }];
   const player = gs.players.get('p1');
-  const json = JSON.parse(JSON.stringify(gs.serializeSaveState(false)));
+  const json = JSON.parse(JSON.stringify(gs.serializeSaveStateLocally(false)));
   const m = json.floors[3].map;
   assert(typeof m.seed === 'number' && m.seed === 12345, 'map.seed preserved');
   assert(m.mapSeed && typeof m.mapSeed.state === 'number', 'map.mapSeed preserved');
@@ -102,7 +104,7 @@ function testDungeonGoldenJson() {
   gs.localPlayerId = 'p1';
   gs.players.set('p1', player);
 
-  const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveState(false)));
+  const actualObject = JSON.parse(JSON.stringify(gs.serializeSaveStateLocally(false)));
   window.__actualGolden = actualObject;
   assertJsonEquals(actualObject, GOLDEN_DUNGEON_STATE, 'full test dungeon JSON matches golden snapshot');
 }

@@ -104,8 +104,14 @@ export class MultiplayerClient {
       const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       btn.type = 'button';
       btn.className = 'mp-btn';
-      btn.textContent = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
-      btn.onclick = () => onSelectPlayer(p['id']);
+      const label = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
+      if (p['connected']) {
+        btn.disabled = true;
+        btn.textContent = `${label} (connected)`;
+      } else {
+        btn.textContent = label;
+        btn.onclick = () => onSelectPlayer(p['id']);
+      }
       container.appendChild(btn);
     }
   }
