@@ -22,6 +22,47 @@ const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
  */
 export let MultiplayerSessionCallbacks;
 
+/**
+ * Per-floor baseline of last dynamic state sent to a guest.
+ */
+class LastSentFloorState {
+  constructor() {
+    /** @type {!Map<string|number, !Object>} Last serialized Enemy.serializeForNetwork() snapshots. */
+    this.enemies = new Map();
+    /** @type {string} */
+    this.projectilesJson = '[]';
+    /** @type {string} */
+    this.lootJson = '[]';
+    /** @type {number} */
+    this.corpsesCount = 0;
+    /** @type {!Array<boolean>} */
+    this.doors = [];
+  }
+}
+
+/**
+ * Per-guest baseline of last player and floor states sent to that connection.
+ */
+class LastSentGuestState {
+  constructor() {
+    /** @type {!Map<string|number, !Object>} Last serialized Player.serializeForNetwork() snapshots. */
+    this.players = new Map();
+    /** @type {!Map<number, !LastSentFloorState>} */
+    this.floors = new Map();
+  }
+
+  /**
+   * @param {number} floorNumber
+   * @return {!LastSentFloorState}
+   */
+  getOrCreateFloor(floorNumber) {
+    if (!this.floors.has(floorNumber)) {
+      this.floors.set(floorNumber, new LastSentFloorState());
+    }
+    return /** @type {!LastSentFloorState} */ (this.floors.get(floorNumber));
+  }
+}
+
 export class MultiplayerSession {
   /**
    * @param {!GameState} state
@@ -75,6 +116,8 @@ export class MultiplayerSession {
     this.lastBroadcastPlayersJson = '';
     /** @type {number} */
     this.lastPlayersBroadcastAt = 0;
+    /** @type {!Map<number, !LastSentGuestState>} */
+    this.lastSentByConnectionId = new Map();
   }
 
   reset() {
@@ -98,6 +141,7 @@ export class MultiplayerSession {
     this.lastRateAt = 0;
     this.lastBroadcastPlayersJson = '';
     this.lastPlayersBroadcastAt = 0;
+    this.lastSentByConnectionId.clear();
   }
 
   /**
@@ -283,6 +327,7 @@ export class MultiplayerSession {
   handleGuestDisconnected(connectionId) {
     const playerId = this.connectionToPlayer.get(connectionId);
     this.connectionToPlayer.delete(connectionId);
+    this.lastSentByConnectionId.delete(connectionId);
     const leftPlayer = playerId ? this.state.players.get(playerId) : null;
     if (leftPlayer) {
       this.state.players.delete(playerId);
@@ -535,6 +580,10 @@ export class MultiplayerSession {
     } else {
       this.engine.descendStairs(guestPlayer);
     }
+    const connectionId = message['_connectionId'];
+    if (typeof connectionId === 'number' && this.lastSentByConnectionId.has(connectionId)) {
+      this.lastSentByConnectionId.get(connectionId).floors.delete(guestPlayer.floor ?? 0);
+    }
     const floorState = this.state.serializeSaveStateForNetwork();
     multiplayerClient.send({
       type: 'floor_snapshot',
@@ -612,6 +661,10 @@ export class MultiplayerSession {
       this.handlePlayerActions(message);
       return;
     }
+    if (message.type === 'state_difference' && multiplayerClient.role === 'guest') {
+      this.handleStateDifference(message);
+      return;
+    }
     if (message.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(message.players)) {
       this.handlePlayersState(message);
       return;
@@ -650,6 +703,281 @@ export class MultiplayerSession {
     });
   }
 
+  /**
+   * @param {number} connectionId
+   * @return {!LastSentGuestState}
+   */
+  getOrCreateLastSentGuestState(connectionId) {
+    if (!this.lastSentByConnectionId.has(connectionId)) {
+      this.lastSentByConnectionId.set(connectionId, new LastSentGuestState());
+    }
+    return /** @type {!LastSentGuestState} */ (this.lastSentByConnectionId.get(connectionId));
+  }
+
+  /**
+   * Computes a sparse difference object containing only changed keys (plus id) vs previous.
+   * @param {?Object} previous
+   * @param {!Object} current
+   * @return {?Object}
+   */
+  computeEntityDifference(previous, current) {
+    if (!previous) {
+      return current;
+    }
+    let difference = null;
+    for (const key of Object.keys(current)) {
+      const currentValue = current[key];
+      const previousValue = previous[key];
+      const changed = (currentValue !== null && typeof currentValue === 'object')
+        ? JSON.stringify(currentValue) !== JSON.stringify(previousValue)
+        : currentValue !== previousValue;
+      if (changed) {
+        if (!difference) {
+          difference = { 'id': current['id'] };
+        }
+        difference[key] = currentValue;
+      }
+    }
+    return difference;
+  }
+
+  /**
+   * Computes differences for a collection of entities (having id and serializeForNetwork) against previousMap.
+   * @template T
+   * @param {!Map<string|number, T>} previousMap
+   * @param {!Iterable<!Player|!Enemy>} entities
+   * @return {?Object}
+   */
+  computeEntityMapDifference(previousMap, entities) {
+    const updated = [];
+    const currentIds = new Set();
+    for (const entity of entities) {
+      const current = entity.serializeForNetwork();
+      const id = current['id'];
+      currentIds.add(id);
+      const previous = /** @type {?Object} */ (previousMap.get(id) || null);
+      const delta = this.computeEntityDifference(previous, current);
+      if (delta) {
+        updated.push(delta);
+        previousMap.set(id, /** @type {T} */ (current));
+      }
+    }
+    const removed = [];
+    for (const previousId of previousMap.keys()) {
+      if (!currentIds.has(previousId)) {
+        removed.push(previousId);
+        previousMap.delete(previousId);
+      }
+    }
+    if (updated.length === 0 && removed.length === 0) {
+      return null;
+    }
+    return { 'updated': updated, 'removed': removed };
+  }
+
+  /**
+   * Computes dynamic floor state differences for a single floor against the guest's previous baseline.
+   * @param {!LastSentGuestState} baseline
+   * @param {number} floorNumber
+   * @param {!FloorState} floorState
+   * @return {?Object}
+   */
+  computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) {
+    const previousFloor = baseline.getOrCreateFloor(floorNumber);
+    const floorDifference = {};
+    let hasChanges = false;
+
+    const enemiesDifference = this.computeEntityMapDifference(previousFloor.enemies, floorState.enemies);
+    if (enemiesDifference) {
+      floorDifference['enemies'] = enemiesDifference;
+      hasChanges = true;
+    }
+
+    const projectiles = floorState.projectiles.map((projectile) => projectile.serializeForNetwork());
+    const projectilesJson = JSON.stringify(projectiles);
+    if (projectilesJson !== previousFloor.projectilesJson) {
+      floorDifference['projectiles'] = projectiles;
+      previousFloor.projectilesJson = projectilesJson;
+      hasChanges = true;
+    }
+
+    const loot = floorState.loot.map((lootItem) => lootItem.serialize());
+    const lootJson = JSON.stringify(loot);
+    if (lootJson !== previousFloor.lootJson) {
+      floorDifference['loot'] = loot;
+      previousFloor.lootJson = lootJson;
+      hasChanges = true;
+    }
+
+    if (floorState.corpses.length > previousFloor.corpsesCount) {
+      floorDifference['addedCorpses'] = floorState.corpses.slice(previousFloor.corpsesCount);
+      previousFloor.corpsesCount = floorState.corpses.length;
+      hasChanges = true;
+    } else if (floorState.corpses.length < previousFloor.corpsesCount) {
+      floorDifference['corpses'] = floorState.corpses;
+      previousFloor.corpsesCount = floorState.corpses.length;
+      hasChanges = true;
+    }
+
+    const currentDoors = floorState.map && floorState.map.objects
+      ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
+      : [];
+    const changedDoors = [];
+    for (let i = 0; i < currentDoors.length; i++) {
+      if (currentDoors[i] !== previousFloor.doors[i]) {
+        changedDoors.push({ 'index': i, 'isOpen': currentDoors[i] });
+      }
+    }
+    if (changedDoors.length > 0) {
+      floorDifference['doors'] = changedDoors;
+      previousFloor.doors = currentDoors;
+      hasChanges = true;
+    }
+
+    return hasChanges ? floorDifference : null;
+  }
+
+  /**
+   * Builds a targeted state_difference message for a single guest connection, or null if unchanged.
+   * @param {number} connectionId
+   * @param {!Player} guestPlayer
+   * @return {?Object}
+   */
+  buildGuestStateDifference(connectionId, guestPlayer) {
+    const baseline = this.getOrCreateLastSentGuestState(connectionId);
+    const playersDifference = this.computeEntityMapDifference(baseline.players, this.state.players.values());
+    const floorNumber = guestPlayer.floor ?? 0;
+    const floorState = this.state.floorStates.has(floorNumber) ? this.state.getFloorState(floorNumber) : null;
+    const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
+    if (!playersDifference && !floorDifference) {
+      return null;
+    }
+    const payload = { 'type': 'state_difference' };
+    if (playersDifference) {
+      payload['players'] = playersDifference;
+    }
+    if (floorDifference) {
+      payload['floors'] = { [String(floorNumber)]: floorDifference };
+    }
+    return payload;
+  }
+
+  /**
+   * Applies an enemies difference ({ updated, removed }) in-place on a guest FloorState.
+   * @param {!FloorState} floorState
+   * @param {number} floorNumber
+   * @param {!Object} enemiesDifference
+   */
+  applyEnemiesDifference(floorState, floorNumber, enemiesDifference) {
+    const byId = new Map();
+    for (const enemy of floorState.enemies) {
+      byId.set(enemy.id, enemy);
+    }
+    if (Array.isArray(enemiesDifference['removed'])) {
+      for (const removedId of enemiesDifference['removed']) {
+        byId.delete(removedId);
+      }
+    }
+    if (Array.isArray(enemiesDifference['updated'])) {
+      for (const enemyData of enemiesDifference['updated']) {
+        const existing = byId.get(enemyData['id']);
+        if (existing) {
+          existing.applyNetworkState(enemyData);
+        } else {
+          const created = Enemy.deserializeForNetwork(floorNumber, enemyData);
+          byId.set(created.id, created);
+        }
+      }
+    }
+    floorState.enemies = Array.from(byId.values());
+  }
+
+  /**
+   * Applies a per-floor difference from a host state_difference message.
+   * @param {number} floorNumber
+   * @param {!Object} floorDifference
+   */
+  applyFloorDifference(floorNumber, floorDifference) {
+    if (!this.state.floorStates.has(floorNumber)) {
+      return;
+    }
+    const floorState = this.state.getFloorState(floorNumber);
+    if (floorDifference['enemies']) {
+      this.applyEnemiesDifference(floorState, floorNumber, floorDifference['enemies']);
+    }
+    if (Array.isArray(floorDifference['projectiles'])) {
+      this.applyDynamicProjectiles(floorState, floorDifference['projectiles']);
+    }
+    if (Array.isArray(floorDifference['loot'])) {
+      floorState.loot = floorDifference['loot'].map((lootData) => LootItem.deserialize(lootData));
+    }
+    if (Array.isArray(floorDifference['addedCorpses'])) {
+      for (const corpse of floorDifference['addedCorpses']) {
+        floorState.corpses.push(corpse);
+      }
+    } else if (Array.isArray(floorDifference['corpses'])) {
+      floorState.corpses = floorDifference['corpses'];
+    }
+    if (Array.isArray(floorDifference['doors']) && floorState.map && floorState.map.objects) {
+      const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door');
+      for (const doorPatch of floorDifference['doors']) {
+        const doorObj = doorObjects[doorPatch['index']];
+        if (doorObj) {
+          this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']));
+        }
+      }
+    }
+  }
+
+  /**
+   * Applies a players difference ({ updated, removed }) to state.players.
+   * @param {!Object} playersDifference
+   * @return {boolean} Whether the local player's HUD needs an update.
+   */
+  applyPlayersDifference(playersDifference) {
+    let hudNeedsUpdate = false;
+    if (Array.isArray(playersDifference['removed'])) {
+      for (const removedId of playersDifference['removed']) {
+        this.state.players.delete(removedId);
+      }
+    }
+    if (Array.isArray(playersDifference['updated'])) {
+      for (const entry of playersDifference['updated']) {
+        this.applyPlayerStateEntry(entry);
+        if (entry['id'] === this.state.localPlayerId) {
+          hudNeedsUpdate = true;
+        }
+      }
+    }
+    return hudNeedsUpdate;
+  }
+
+  /**
+   * Applies per-floor differences keyed by floor number string.
+   * @param {!Object} floorsDifference
+   */
+  applyFloorsDifference(floorsDifference) {
+    for (const floorKey of Object.keys(floorsDifference)) {
+      this.applyFloorDifference(Number(floorKey), floorsDifference[floorKey]);
+    }
+  }
+
+  /**
+   * Handles a targeted state_difference message on the guest.
+   * @param {!Object} message
+   */
+  handleStateDifference(message) {
+    const hudNeedsUpdate = message['players']
+      ? this.applyPlayersDifference(/** @type {!Object} */ (message['players']))
+      : false;
+    if (message['floors'] && typeof message['floors'] === 'object') {
+      this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+    }
+    if (hudNeedsUpdate) {
+      this.callbacks.updateHeadsUpDisplay();
+    }
+  }
+
   broadcastPlayersState() {
     // In single-player mode, multiplayerClient.role is null, so this is a no-op.
     if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
@@ -659,34 +987,26 @@ export class MultiplayerSession {
     if (now - this.lastPlayersBroadcastAt < PLAYERS_STATE_BROADCAST_INTERVAL_MS) {
       return;
     }
-    const playersList = [];
-    for (const player of this.state.players.values()) {
-      playersList.push(player.serializeForNetwork());
-    }
-    const floors = {};
-    for (const floorNumber of this.engine.floorsWithPlayers().keys()) {
-      const floorState = this.state.getFloorState(floorNumber);
-      if (!floorState) {
+    const targets = {};
+    let hasTargets = false;
+    for (const entry of this.connectionToPlayer.entries()) {
+      const connectionId = /** @type {number} */ (entry[0]);
+      const playerId = /** @type {string} */ (entry[1]);
+      const guestPlayer = this.state.players.get(playerId);
+      if (!guestPlayer) {
         continue;
       }
-      floors[String(floorNumber)] = {
-        enemies: floorState.enemies.map((enemy) => enemy.serializeForNetwork()),
-        projectiles: floorState.projectiles.map((projectile) => projectile.serializeForNetwork()),
-        loot: floorState.loot.map((lootItem) => lootItem.serialize()),
-        corpses: floorState.corpses,
-        doors: floorState.map && floorState.map.objects
-          ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
-          : []
-      };
+      const difference = this.buildGuestStateDifference(connectionId, guestPlayer);
+      if (difference) {
+        targets[String(connectionId)] = difference;
+        hasTargets = true;
+      }
     }
-    const payload = { players: playersList, floors };
-    const serialized = JSON.stringify(payload);
-    if (serialized === this.lastBroadcastPlayersJson) {
+    if (!hasTargets) {
       return;
     }
-    this.lastBroadcastPlayersJson = serialized;
     this.lastPlayersBroadcastAt = now;
-    multiplayerClient.send({ type: 'players_state', players: playersList, floors });
+    multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
   }
 
   requestFloorChange(direction) {

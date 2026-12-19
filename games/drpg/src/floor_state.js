@@ -72,6 +72,12 @@ export class FloorState {
     }
     const enemies = (fd['enemies'] || []).map((ed) => {
       const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
+      if (ed['id'] !== undefined) {
+        e.id = ed['id'];
+        if (typeof ed['id'] === 'number' && ed['id'] >= Enemy.nextId) {
+          Enemy.nextId = ed['id'] + 1;
+        }
+      }
       e.hp = ed['hp'];
       e.maxHp = ed['maxHp'];
       return e;

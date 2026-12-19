@@ -3,7 +3,7 @@
  */
 import { GameState, FloorState } from '../src/game_state.js';
 import { DungeonMap, Tile, MAP_COLS, MAP_ROWS } from '../src/map.js';
-import { Player, createEnemy } from '../src/entities.js';
+import { Player, Enemy, createEnemy } from '../src/entities.js';
 import { LootItem } from '../src/loot_item.js';
 import { buildTestDungeon } from '../src/test_dungeon.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
@@ -94,8 +94,11 @@ function testFullMapJsonRoundTrip() {
 }
 
 function testDungeonGoldenJson() {
+  const savedNextEnemyId = Enemy.nextId;
+  Enemy.nextId = 1;
   const gs = new GameState();
   const fs1 = buildTestDungeon();
+  Enemy.nextId = Math.max(savedNextEnemyId, Enemy.nextId);
   fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
   gs.floorStates.set(1, fs1);
   gs.randomGenerator = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
@@ -769,6 +772,7 @@ const GOLDEN_DUNGEON_STATE = {
       },
       "enemies": [
         {
+          "id": 1,
           "x": 3192,
           "y": 2136,
           "kind": "goblin",
@@ -779,6 +783,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 18
         },
         {
+          "id": 2,
           "x": 3240,
           "y": 2136,
           "kind": "archer",
@@ -789,6 +794,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 20
         },
         {
+          "id": 3,
           "x": 2472,
           "y": 2472,
           "kind": "boss",
@@ -799,6 +805,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 60
         },
         {
+          "id": 4,
           "x": 2520,
           "y": 2472,
           "kind": "goblin",
@@ -809,6 +816,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 18
         },
         {
+          "id": 5,
           "x": 2568,
           "y": 2472,
           "kind": "skeleton",
@@ -819,6 +827,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 22
         },
         {
+          "id": 6,
           "x": 2616,
           "y": 2472,
           "kind": "archer",
@@ -829,6 +838,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 20
         },
         {
+          "id": 7,
           "x": 2664,
           "y": 2472,
           "kind": "goblin_brute",
@@ -839,6 +849,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 8,
           "x": 2712,
           "y": 2472,
           "kind": "skeleton_knight",
@@ -849,6 +860,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 35
         },
         {
+          "id": 9,
           "x": 2760,
           "y": 2472,
           "kind": "dark_archer",
@@ -859,6 +871,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 32
         },
         {
+          "id": 10,
           "x": 2808,
           "y": 2472,
           "kind": "orc_berserker",
@@ -869,6 +882,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 45
         },
         {
+          "id": 11,
           "x": 2472,
           "y": 2568,
           "kind": "bone_mage",
@@ -879,6 +893,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
+          "id": 12,
           "x": 2520,
           "y": 2568,
           "kind": "tentacle",
@@ -889,6 +904,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 28
         },
         {
+          "id": 13,
           "x": 2568,
           "y": 2568,
           "kind": "azure_tentacle",
@@ -899,6 +915,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
+          "id": 14,
           "x": 2616,
           "y": 2568,
           "kind": "crimson_tentacle",
@@ -909,6 +926,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 39
         },
         {
+          "id": 15,
           "x": 2664,
           "y": 2568,
           "kind": "charging_beast",
@@ -919,6 +937,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 34
         },
         {
+          "id": 16,
           "x": 2712,
           "y": 2568,
           "kind": "azure_charging_beast",
@@ -929,6 +948,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 40
         },
         {
+          "id": 17,
           "x": 2760,
           "y": 2568,
           "kind": "crimson_charging_beast",
@@ -939,6 +959,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 47
         },
         {
+          "id": 18,
           "x": 2808,
           "y": 2568,
           "kind": "poison_slime",
@@ -949,6 +970,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 24
         },
         {
+          "id": 19,
           "x": 2472,
           "y": 2664,
           "kind": "azure_poison_slime",
@@ -959,6 +981,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 28
         },
         {
+          "id": 20,
           "x": 2520,
           "y": 2664,
           "kind": "crimson_poison_slime",
@@ -969,6 +992,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
+          "id": 21,
           "x": 2568,
           "y": 2664,
           "kind": "knight",
@@ -979,6 +1003,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 36
         },
         {
+          "id": 22,
           "x": 2616,
           "y": 2664,
           "kind": "azure_knight",
@@ -989,6 +1014,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 43
         },
         {
+          "id": 23,
           "x": 2664,
           "y": 2664,
           "kind": "crimson_knight",
@@ -999,6 +1025,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 50
         },
         {
+          "id": 24,
           "x": 2712,
           "y": 2664,
           "kind": "bat",
@@ -1009,6 +1036,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 16
         },
         {
+          "id": 25,
           "x": 2760,
           "y": 2664,
           "kind": "azure_bat",
@@ -1019,6 +1047,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 19
         },
         {
+          "id": 26,
           "x": 2808,
           "y": 2664,
           "kind": "crimson_bat",
@@ -1029,6 +1058,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 22
         },
         {
+          "id": 27,
           "x": 2472,
           "y": 2760,
           "kind": "ghost",
@@ -1039,6 +1069,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 26
         },
         {
+          "id": 28,
           "x": 2520,
           "y": 2760,
           "kind": "azure_ghost",
@@ -1049,6 +1080,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 31
         },
         {
+          "id": 29,
           "x": 2568,
           "y": 2760,
           "kind": "crimson_ghost",
@@ -1059,6 +1091,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 36
         },
         {
+          "id": 30,
           "x": 2616,
           "y": 2760,
           "kind": "orc",
@@ -1069,6 +1102,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 31,
           "x": 2664,
           "y": 2760,
           "kind": "azure_orc",
@@ -1079,6 +1113,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 36
         },
         {
+          "id": 32,
           "x": 2712,
           "y": 2760,
           "kind": "crimson_orc",
@@ -1089,6 +1124,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
+          "id": 33,
           "x": 2760,
           "y": 2760,
           "kind": "imp",
@@ -1099,6 +1135,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 22
         },
         {
+          "id": 34,
           "x": 2808,
           "y": 2760,
           "kind": "azure_imp",
@@ -1109,6 +1146,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 26
         },
         {
+          "id": 35,
           "x": 2472,
           "y": 2856,
           "kind": "crimson_imp",
@@ -1119,6 +1157,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 36,
           "x": 2520,
           "y": 2856,
           "kind": "golem",
@@ -1129,6 +1168,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
+          "id": 37,
           "x": 2568,
           "y": 2856,
           "kind": "azure_golem",
@@ -1139,6 +1179,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 50
         },
         {
+          "id": 38,
           "x": 2616,
           "y": 2856,
           "kind": "crimson_golem",
@@ -1149,6 +1190,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 58
         },
         {
+          "id": 39,
           "x": 2664,
           "y": 2856,
           "kind": "witch",
@@ -1159,6 +1201,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 40,
           "x": 2712,
           "y": 2856,
           "kind": "azure_witch",
@@ -1169,6 +1212,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 36
         },
         {
+          "id": 41,
           "x": 2760,
           "y": 2856,
           "kind": "crimson_witch",
@@ -1179,6 +1223,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
+          "id": 42,
           "x": 2808,
           "y": 2856,
           "kind": "mimic",
@@ -1189,6 +1234,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 35
         },
         {
+          "id": 43,
           "x": 2472,
           "y": 2952,
           "kind": "azure_mimic",
@@ -1199,6 +1245,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
+          "id": 44,
           "x": 2520,
           "y": 2952,
           "kind": "crimson_mimic",
@@ -1209,6 +1256,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 49
         },
         {
+          "id": 45,
           "x": 2568,
           "y": 2952,
           "kind": "rat",
@@ -1219,6 +1267,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 14
         },
         {
+          "id": 46,
           "x": 2616,
           "y": 2952,
           "kind": "azure_rat",
@@ -1229,6 +1278,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 16
         },
         {
+          "id": 47,
           "x": 2664,
           "y": 2952,
           "kind": "crimson_rat",
@@ -1239,6 +1289,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 19
         },
         {
+          "id": 48,
           "x": 2712,
           "y": 2952,
           "kind": "wolf",
@@ -1249,6 +1300,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 49,
           "x": 2760,
           "y": 2952,
           "kind": "azure_wolf",
@@ -1259,6 +1311,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 28
         },
         {
+          "id": 50,
           "x": 2808,
           "y": 2952,
           "kind": "crimson_wolf",
@@ -1269,6 +1322,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
+          "id": 51,
           "x": 2472,
           "y": 3048,
           "kind": "cultist",
@@ -1279,6 +1333,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 26
         },
         {
+          "id": 52,
           "x": 2520,
           "y": 3048,
           "kind": "azure_cultist",
@@ -1289,6 +1344,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 31
         },
         {
+          "id": 53,
           "x": 2568,
           "y": 3048,
           "kind": "crimson_cultist",
@@ -1299,6 +1355,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 36
         },
         {
+          "id": 54,
           "x": 2616,
           "y": 3048,
           "kind": "bandit",
@@ -1309,6 +1366,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 25
         },
         {
+          "id": 55,
           "x": 2664,
           "y": 3048,
           "kind": "azure_bandit",
@@ -1319,6 +1377,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
+          "id": 56,
           "x": 2712,
           "y": 3048,
           "kind": "crimson_bandit",
@@ -1329,6 +1388,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 35
         },
         {
+          "id": 57,
           "x": 2760,
           "y": 3048,
           "kind": "lizardman",
@@ -1339,6 +1399,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 28
         },
         {
+          "id": 58,
           "x": 2808,
           "y": 3048,
           "kind": "azure_lizardman",
@@ -1349,6 +1410,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
+          "id": 59,
           "x": 2472,
           "y": 3144,
           "kind": "crimson_lizardman",
@@ -1359,6 +1421,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 39
         },
         {
+          "id": 60,
           "x": 2520,
           "y": 3144,
           "kind": "wraith",
@@ -1369,6 +1432,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 34
         },
         {
+          "id": 61,
           "x": 2568,
           "y": 3144,
           "kind": "azure_wraith",
@@ -1379,6 +1443,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 40
         },
         {
+          "id": 62,
           "x": 2616,
           "y": 3144,
           "kind": "crimson_wraith",
@@ -1389,6 +1454,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 47
         },
         {
+          "id": 63,
           "x": 2664,
           "y": 3144,
           "kind": "iron_golem",
@@ -1399,6 +1465,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 52
         },
         {
+          "id": 64,
           "x": 2712,
           "y": 3144,
           "kind": "azure_goblin",
@@ -1409,6 +1476,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 24
         },
         {
+          "id": 65,
           "x": 2760,
           "y": 3144,
           "kind": "azure_goblin_brute",
@@ -1419,6 +1487,7 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 41
         },
         {
+          "id": 66,
           "x": 2808,
           "y": 3144,
           "kind": "crimson_goblin_brute",

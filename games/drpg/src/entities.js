@@ -310,31 +310,31 @@ export class Player extends Entity {
    */
   serializeForNetwork() {
     return {
-      id: this.id,
-      x: this.x,
-      y: this.y,
-      floor: this.floor ?? 0,
-      facing: this.facing,
-      moveAngle: this.moveAngle,
-      isMoving: this.isMoving,
-      walkTimer: this.walkTimer,
-      slashTimer: this.slashTimer,
-      slashAngle: this.slashAngle,
-      hp: this.hp,
-      maxHp: this.maxHp,
-      mp: this.mp,
-      maxMp: this.maxMp,
-      level: this.level,
-      xp: this.xp,
-      xpToNext: this.xpToNext,
-      gold: this.gold,
-      kills: this.kills,
-      potions: this.potions,
-      activeSpell: this.activeSpell,
-      knownSpells: this.knownSpells,
-      inventory: this.inventory,
-      equipped: this.equipped,
-      isDead: this.isDead
+      'id': this.id,
+      'x': this.x,
+      'y': this.y,
+      'floor': this.floor ?? 0,
+      'facing': this.facing,
+      'moveAngle': this.moveAngle,
+      'isMoving': this.isMoving,
+      'walkTimer': this.walkTimer,
+      'slashTimer': this.slashTimer,
+      'slashAngle': this.slashAngle,
+      'hp': this.hp,
+      'maxHp': this.maxHp,
+      'mp': this.mp,
+      'maxMp': this.maxMp,
+      'level': this.level,
+      'xp': this.xp,
+      'xpToNext': this.xpToNext,
+      'gold': this.gold,
+      'kills': this.kills,
+      'potions': this.potions,
+      'activeSpell': this.activeSpell,
+      'knownSpells': this.knownSpells,
+      'inventory': this.inventory,
+      'equipped': this.equipped,
+      'isDead': this.isDead
     };
   }
 
@@ -343,16 +343,24 @@ export class Player extends Entity {
    * @param {!Object} entry
    */
   applyNetworkState(entry) {
-    this.x = entry['x'];
-    this.y = entry['y'];
-    this.facing = entry['facing'];
+    if (entry['x'] !== undefined) {
+      this.x = entry['x'];
+    }
+    if (entry['y'] !== undefined) {
+      this.y = entry['y'];
+    }
+    if (entry['facing'] !== undefined) {
+      this.facing = entry['facing'];
+    }
     if (entry['moveAngle'] !== undefined) {
       this.moveAngle = entry['moveAngle'];
     }
     if (entry['floor'] !== undefined) {
       this.floor = entry['floor'];
     }
-    this.isMoving = entry['isMoving'];
+    if (entry['isMoving'] !== undefined) {
+      this.isMoving = entry['isMoving'];
+    }
     if (entry['walkTimer'] !== undefined) {
       this.walkTimer = entry['walkTimer'];
     }
@@ -362,8 +370,12 @@ export class Player extends Entity {
     if (entry['slashAngle'] !== undefined) {
       this.slashAngle = entry['slashAngle'];
     }
-    this.hp = entry['hp'];
-    this.maxHp = entry['maxHp'];
+    if (entry['hp'] !== undefined) {
+      this.hp = entry['hp'];
+    }
+    if (entry['maxHp'] !== undefined) {
+      this.maxHp = entry['maxHp'];
+    }
     if (entry['mp'] !== undefined) {
       this.mp = entry['mp'];
     }
@@ -411,6 +423,8 @@ export class Enemy extends Entity {
     const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
     super(x, y, config.radius);
     this.kind = kind;
+    /** @type {number} */
+    this.id = Enemy.nextId++;
     this.attackType = config.attackType;
     this.attackRange = 0;
     this.projectileSpeed = 0;
@@ -443,6 +457,7 @@ export class Enemy extends Entity {
    */
   serialize() {
     return {
+      id: this.id,
       x: this.x,
       y: this.y,
       kind: this.kind,
@@ -460,17 +475,55 @@ export class Enemy extends Entity {
    */
   serializeForNetwork() {
     return {
-      x: Math.round(this.x * 10) / 10,
-      y: Math.round(this.y * 10) / 10,
-      kind: this.kind,
-      hp: this.hp,
-      maxHp: this.maxHp,
-      facingAngle: this.facingAngle,
-      walkTimer: this.walkTimer,
-      attackAnimTimer: this.attackAnimTimer,
-      hitFlash: this.hitFlash,
-      chillTimer: this.chillTimer
+      'id': this.id,
+      'x': Math.round(this.x * 10) / 10,
+      'y': Math.round(this.y * 10) / 10,
+      'kind': this.kind,
+      'hp': this.hp,
+      'maxHp': this.maxHp,
+      'facingAngle': this.facingAngle,
+      'walkTimer': this.walkTimer,
+      'attackAnimTimer': this.attackAnimTimer,
+      'hitFlash': this.hitFlash,
+      'chillTimer': this.chillTimer
     };
+  }
+
+  /**
+   * Applies partial or full live multiplayer state to an existing Enemy.
+   * @param {!Object} enemyData
+   */
+  applyNetworkState(enemyData) {
+    if (enemyData['id'] !== undefined) {
+      this.id = enemyData['id'];
+    }
+    if (enemyData['x'] !== undefined) {
+      this.x = enemyData['x'];
+    }
+    if (enemyData['y'] !== undefined) {
+      this.y = enemyData['y'];
+    }
+    if (enemyData['hp'] !== undefined) {
+      this.hp = enemyData['hp'];
+    }
+    if (enemyData['maxHp'] !== undefined) {
+      this.maxHp = enemyData['maxHp'];
+    }
+    if (enemyData['facingAngle'] !== undefined) {
+      this.facingAngle = enemyData['facingAngle'];
+    }
+    if (enemyData['walkTimer'] !== undefined) {
+      this.walkTimer = enemyData['walkTimer'];
+    }
+    if (enemyData['attackAnimTimer'] !== undefined) {
+      this.attackAnimTimer = enemyData['attackAnimTimer'];
+    }
+    if (enemyData['hitFlash'] !== undefined) {
+      this.hitFlash = enemyData['hitFlash'];
+    }
+    if (enemyData['chillTimer'] !== undefined) {
+      this.chillTimer = enemyData['chillTimer'];
+    }
   }
 
   /**
@@ -480,17 +533,14 @@ export class Enemy extends Entity {
    * @return {!Enemy}
    */
   static deserializeForNetwork(floorNumber, enemyData) {
-    const enemy = createEnemy(enemyData['x'], enemyData['y'], enemyData['kind'], floorNumber);
-    enemy.hp = enemyData['hp'];
-    enemy.maxHp = enemyData['maxHp'];
-    enemy.facingAngle = enemyData['facingAngle'] ?? 0;
-    enemy.walkTimer = enemyData['walkTimer'] ?? 0;
-    enemy.attackAnimTimer = enemyData['attackAnimTimer'] ?? 0;
-    enemy.hitFlash = enemyData['hitFlash'] ?? 0;
-    enemy.chillTimer = enemyData['chillTimer'] ?? 0;
+    const enemy = createEnemy(enemyData['x'] || 0, enemyData['y'] || 0, enemyData['kind'], floorNumber);
+    enemy.applyNetworkState(enemyData);
     return enemy;
   }
 }
+
+/** @type {number} */
+Enemy.nextId = 1;
 
 export class MeleeEnemy extends Enemy {
   constructor(x, y, kind, floor) {
@@ -550,14 +600,14 @@ export class Projectile {
    */
   serializeForNetwork() {
     return {
-      x: Math.round(this.x * 10) / 10,
-      y: Math.round(this.y * 10) / 10,
-      vx: this.vx,
-      vy: this.vy,
-      color: this.color,
-      radius: this.radius,
-      fromEnemy: this.fromEnemy,
-      projectileType: this.projectileType
+      'x': Math.round(this.x * 10) / 10,
+      'y': Math.round(this.y * 10) / 10,
+      'vx': this.vx,
+      'vy': this.vy,
+      'color': this.color,
+      'radius': this.radius,
+      'fromEnemy': this.fromEnemy,
+      'projectileType': this.projectileType
     };
   }
 

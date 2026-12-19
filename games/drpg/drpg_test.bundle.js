@@ -3634,31 +3634,31 @@ const modules = {
      */
     serializeForNetwork() {
       return {
-        id: this.id,
-        x: this.x,
-        y: this.y,
-        floor: this.floor ?? 0,
-        facing: this.facing,
-        moveAngle: this.moveAngle,
-        isMoving: this.isMoving,
-        walkTimer: this.walkTimer,
-        slashTimer: this.slashTimer,
-        slashAngle: this.slashAngle,
-        hp: this.hp,
-        maxHp: this.maxHp,
-        mp: this.mp,
-        maxMp: this.maxMp,
-        level: this.level,
-        xp: this.xp,
-        xpToNext: this.xpToNext,
-        gold: this.gold,
-        kills: this.kills,
-        potions: this.potions,
-        activeSpell: this.activeSpell,
-        knownSpells: this.knownSpells,
-        inventory: this.inventory,
-        equipped: this.equipped,
-        isDead: this.isDead
+        'id': this.id,
+        'x': this.x,
+        'y': this.y,
+        'floor': this.floor ?? 0,
+        'facing': this.facing,
+        'moveAngle': this.moveAngle,
+        'isMoving': this.isMoving,
+        'walkTimer': this.walkTimer,
+        'slashTimer': this.slashTimer,
+        'slashAngle': this.slashAngle,
+        'hp': this.hp,
+        'maxHp': this.maxHp,
+        'mp': this.mp,
+        'maxMp': this.maxMp,
+        'level': this.level,
+        'xp': this.xp,
+        'xpToNext': this.xpToNext,
+        'gold': this.gold,
+        'kills': this.kills,
+        'potions': this.potions,
+        'activeSpell': this.activeSpell,
+        'knownSpells': this.knownSpells,
+        'inventory': this.inventory,
+        'equipped': this.equipped,
+        'isDead': this.isDead
       };
     }
   
@@ -3667,16 +3667,24 @@ const modules = {
      * @param {!Object} entry
      */
     applyNetworkState(entry) {
-      this.x = entry['x'];
-      this.y = entry['y'];
-      this.facing = entry['facing'];
+      if (entry['x'] !== undefined) {
+        this.x = entry['x'];
+      }
+      if (entry['y'] !== undefined) {
+        this.y = entry['y'];
+      }
+      if (entry['facing'] !== undefined) {
+        this.facing = entry['facing'];
+      }
       if (entry['moveAngle'] !== undefined) {
         this.moveAngle = entry['moveAngle'];
       }
       if (entry['floor'] !== undefined) {
         this.floor = entry['floor'];
       }
-      this.isMoving = entry['isMoving'];
+      if (entry['isMoving'] !== undefined) {
+        this.isMoving = entry['isMoving'];
+      }
       if (entry['walkTimer'] !== undefined) {
         this.walkTimer = entry['walkTimer'];
       }
@@ -3686,8 +3694,12 @@ const modules = {
       if (entry['slashAngle'] !== undefined) {
         this.slashAngle = entry['slashAngle'];
       }
-      this.hp = entry['hp'];
-      this.maxHp = entry['maxHp'];
+      if (entry['hp'] !== undefined) {
+        this.hp = entry['hp'];
+      }
+      if (entry['maxHp'] !== undefined) {
+        this.maxHp = entry['maxHp'];
+      }
       if (entry['mp'] !== undefined) {
         this.mp = entry['mp'];
       }
@@ -3735,6 +3747,8 @@ const modules = {
       const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
       super(x, y, config.radius);
       this.kind = kind;
+      /** @type {number} */
+      this.id = Enemy.nextId++;
       this.attackType = config.attackType;
       this.attackRange = 0;
       this.projectileSpeed = 0;
@@ -3767,6 +3781,7 @@ const modules = {
      */
     serialize() {
       return {
+        id: this.id,
         x: this.x,
         y: this.y,
         kind: this.kind,
@@ -3784,17 +3799,55 @@ const modules = {
      */
     serializeForNetwork() {
       return {
-        x: Math.round(this.x * 10) / 10,
-        y: Math.round(this.y * 10) / 10,
-        kind: this.kind,
-        hp: this.hp,
-        maxHp: this.maxHp,
-        facingAngle: this.facingAngle,
-        walkTimer: this.walkTimer,
-        attackAnimTimer: this.attackAnimTimer,
-        hitFlash: this.hitFlash,
-        chillTimer: this.chillTimer
+        'id': this.id,
+        'x': Math.round(this.x * 10) / 10,
+        'y': Math.round(this.y * 10) / 10,
+        'kind': this.kind,
+        'hp': this.hp,
+        'maxHp': this.maxHp,
+        'facingAngle': this.facingAngle,
+        'walkTimer': this.walkTimer,
+        'attackAnimTimer': this.attackAnimTimer,
+        'hitFlash': this.hitFlash,
+        'chillTimer': this.chillTimer
       };
+    }
+  
+    /**
+     * Applies partial or full live multiplayer state to an existing Enemy.
+     * @param {!Object} enemyData
+     */
+    applyNetworkState(enemyData) {
+      if (enemyData['id'] !== undefined) {
+        this.id = enemyData['id'];
+      }
+      if (enemyData['x'] !== undefined) {
+        this.x = enemyData['x'];
+      }
+      if (enemyData['y'] !== undefined) {
+        this.y = enemyData['y'];
+      }
+      if (enemyData['hp'] !== undefined) {
+        this.hp = enemyData['hp'];
+      }
+      if (enemyData['maxHp'] !== undefined) {
+        this.maxHp = enemyData['maxHp'];
+      }
+      if (enemyData['facingAngle'] !== undefined) {
+        this.facingAngle = enemyData['facingAngle'];
+      }
+      if (enemyData['walkTimer'] !== undefined) {
+        this.walkTimer = enemyData['walkTimer'];
+      }
+      if (enemyData['attackAnimTimer'] !== undefined) {
+        this.attackAnimTimer = enemyData['attackAnimTimer'];
+      }
+      if (enemyData['hitFlash'] !== undefined) {
+        this.hitFlash = enemyData['hitFlash'];
+      }
+      if (enemyData['chillTimer'] !== undefined) {
+        this.chillTimer = enemyData['chillTimer'];
+      }
     }
   
     /**
@@ -3804,17 +3857,14 @@ const modules = {
      * @return {!Enemy}
      */
     static deserializeForNetwork(floorNumber, enemyData) {
-      const enemy = createEnemy(enemyData['x'], enemyData['y'], enemyData['kind'], floorNumber);
-      enemy.hp = enemyData['hp'];
-      enemy.maxHp = enemyData['maxHp'];
-      enemy.facingAngle = enemyData['facingAngle'] ?? 0;
-      enemy.walkTimer = enemyData['walkTimer'] ?? 0;
-      enemy.attackAnimTimer = enemyData['attackAnimTimer'] ?? 0;
-      enemy.hitFlash = enemyData['hitFlash'] ?? 0;
-      enemy.chillTimer = enemyData['chillTimer'] ?? 0;
+      const enemy = createEnemy(enemyData['x'] || 0, enemyData['y'] || 0, enemyData['kind'], floorNumber);
+      enemy.applyNetworkState(enemyData);
       return enemy;
     }
   }
+  
+  /** @type {number} */
+  Enemy.nextId = 1;
   
   class MeleeEnemy extends Enemy {
     constructor(x, y, kind, floor) {
@@ -3874,14 +3924,14 @@ const modules = {
      */
     serializeForNetwork() {
       return {
-        x: Math.round(this.x * 10) / 10,
-        y: Math.round(this.y * 10) / 10,
-        vx: this.vx,
-        vy: this.vy,
-        color: this.color,
-        radius: this.radius,
-        fromEnemy: this.fromEnemy,
-        projectileType: this.projectileType
+        'x': Math.round(this.x * 10) / 10,
+        'y': Math.round(this.y * 10) / 10,
+        'vx': this.vx,
+        'vy': this.vy,
+        'color': this.color,
+        'radius': this.radius,
+        'fromEnemy': this.fromEnemy,
+        'projectileType': this.projectileType
       };
     }
   
@@ -5779,6 +5829,12 @@ const modules = {
       }
       const enemies = (fd['enemies'] || []).map((ed) => {
         const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
+        if (ed['id'] !== undefined) {
+          e.id = ed['id'];
+          if (typeof ed['id'] === 'number' && ed['id'] >= Enemy.nextId) {
+            Enemy.nextId = ed['id'] + 1;
+          }
+        }
         e.hp = ed['hp'];
         e.maxHp = ed['maxHp'];
         return e;
@@ -9125,6 +9181,47 @@ const modules = {
    */
   let MultiplayerSessionCallbacks;
   
+  /**
+   * Per-floor baseline of last dynamic state sent to a guest.
+   */
+  class LastSentFloorState {
+    constructor() {
+      /** @type {!Map<string|number, !Object>} Last serialized Enemy.serializeForNetwork() snapshots. */
+      this.enemies = new Map();
+      /** @type {string} */
+      this.projectilesJson = '[]';
+      /** @type {string} */
+      this.lootJson = '[]';
+      /** @type {number} */
+      this.corpsesCount = 0;
+      /** @type {!Array<boolean>} */
+      this.doors = [];
+    }
+  }
+  
+  /**
+   * Per-guest baseline of last player and floor states sent to that connection.
+   */
+  class LastSentGuestState {
+    constructor() {
+      /** @type {!Map<string|number, !Object>} Last serialized Player.serializeForNetwork() snapshots. */
+      this.players = new Map();
+      /** @type {!Map<number, !LastSentFloorState>} */
+      this.floors = new Map();
+    }
+  
+    /**
+     * @param {number} floorNumber
+     * @return {!LastSentFloorState}
+     */
+    getOrCreateFloor(floorNumber) {
+      if (!this.floors.has(floorNumber)) {
+        this.floors.set(floorNumber, new LastSentFloorState());
+      }
+      return /** @type {!LastSentFloorState} */ (this.floors.get(floorNumber));
+    }
+  }
+  
   class MultiplayerSession {
     /**
      * @param {!GameState} state
@@ -9178,6 +9275,8 @@ const modules = {
       this.lastBroadcastPlayersJson = '';
       /** @type {number} */
       this.lastPlayersBroadcastAt = 0;
+      /** @type {!Map<number, !LastSentGuestState>} */
+      this.lastSentByConnectionId = new Map();
     }
   
     reset() {
@@ -9201,6 +9300,7 @@ const modules = {
       this.lastRateAt = 0;
       this.lastBroadcastPlayersJson = '';
       this.lastPlayersBroadcastAt = 0;
+      this.lastSentByConnectionId.clear();
     }
   
     /**
@@ -9386,6 +9486,7 @@ const modules = {
     handleGuestDisconnected(connectionId) {
       const playerId = this.connectionToPlayer.get(connectionId);
       this.connectionToPlayer.delete(connectionId);
+      this.lastSentByConnectionId.delete(connectionId);
       const leftPlayer = playerId ? this.state.players.get(playerId) : null;
       if (leftPlayer) {
         this.state.players.delete(playerId);
@@ -9638,6 +9739,10 @@ const modules = {
       } else {
         this.engine.descendStairs(guestPlayer);
       }
+      const connectionId = message['_connectionId'];
+      if (typeof connectionId === 'number' && this.lastSentByConnectionId.has(connectionId)) {
+        this.lastSentByConnectionId.get(connectionId).floors.delete(guestPlayer.floor ?? 0);
+      }
       const floorState = this.state.serializeSaveStateForNetwork();
       multiplayerClient.send({
         type: 'floor_snapshot',
@@ -9715,6 +9820,10 @@ const modules = {
         this.handlePlayerActions(message);
         return;
       }
+      if (message.type === 'state_difference' && multiplayerClient.role === 'guest') {
+        this.handleStateDifference(message);
+        return;
+      }
       if (message.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(message.players)) {
         this.handlePlayersState(message);
         return;
@@ -9753,6 +9862,281 @@ const modules = {
       });
     }
   
+    /**
+     * @param {number} connectionId
+     * @return {!LastSentGuestState}
+     */
+    getOrCreateLastSentGuestState(connectionId) {
+      if (!this.lastSentByConnectionId.has(connectionId)) {
+        this.lastSentByConnectionId.set(connectionId, new LastSentGuestState());
+      }
+      return /** @type {!LastSentGuestState} */ (this.lastSentByConnectionId.get(connectionId));
+    }
+  
+    /**
+     * Computes a sparse difference object containing only changed keys (plus id) vs previous.
+     * @param {?Object} previous
+     * @param {!Object} current
+     * @return {?Object}
+     */
+    computeEntityDifference(previous, current) {
+      if (!previous) {
+        return current;
+      }
+      let difference = null;
+      for (const key of Object.keys(current)) {
+        const currentValue = current[key];
+        const previousValue = previous[key];
+        const changed = (currentValue !== null && typeof currentValue === 'object')
+          ? JSON.stringify(currentValue) !== JSON.stringify(previousValue)
+          : currentValue !== previousValue;
+        if (changed) {
+          if (!difference) {
+            difference = { 'id': current['id'] };
+          }
+          difference[key] = currentValue;
+        }
+      }
+      return difference;
+    }
+  
+    /**
+     * Computes differences for a collection of entities (having id and serializeForNetwork) against previousMap.
+     * @template T
+     * @param {!Map<string|number, T>} previousMap
+     * @param {!Iterable<!Player|!Enemy>} entities
+     * @return {?Object}
+     */
+    computeEntityMapDifference(previousMap, entities) {
+      const updated = [];
+      const currentIds = new Set();
+      for (const entity of entities) {
+        const current = entity.serializeForNetwork();
+        const id = current['id'];
+        currentIds.add(id);
+        const previous = /** @type {?Object} */ (previousMap.get(id) || null);
+        const delta = this.computeEntityDifference(previous, current);
+        if (delta) {
+          updated.push(delta);
+          previousMap.set(id, /** @type {T} */ (current));
+        }
+      }
+      const removed = [];
+      for (const previousId of previousMap.keys()) {
+        if (!currentIds.has(previousId)) {
+          removed.push(previousId);
+          previousMap.delete(previousId);
+        }
+      }
+      if (updated.length === 0 && removed.length === 0) {
+        return null;
+      }
+      return { 'updated': updated, 'removed': removed };
+    }
+  
+    /**
+     * Computes dynamic floor state differences for a single floor against the guest's previous baseline.
+     * @param {!LastSentGuestState} baseline
+     * @param {number} floorNumber
+     * @param {!FloorState} floorState
+     * @return {?Object}
+     */
+    computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) {
+      const previousFloor = baseline.getOrCreateFloor(floorNumber);
+      const floorDifference = {};
+      let hasChanges = false;
+  
+      const enemiesDifference = this.computeEntityMapDifference(previousFloor.enemies, floorState.enemies);
+      if (enemiesDifference) {
+        floorDifference['enemies'] = enemiesDifference;
+        hasChanges = true;
+      }
+  
+      const projectiles = floorState.projectiles.map((projectile) => projectile.serializeForNetwork());
+      const projectilesJson = JSON.stringify(projectiles);
+      if (projectilesJson !== previousFloor.projectilesJson) {
+        floorDifference['projectiles'] = projectiles;
+        previousFloor.projectilesJson = projectilesJson;
+        hasChanges = true;
+      }
+  
+      const loot = floorState.loot.map((lootItem) => lootItem.serialize());
+      const lootJson = JSON.stringify(loot);
+      if (lootJson !== previousFloor.lootJson) {
+        floorDifference['loot'] = loot;
+        previousFloor.lootJson = lootJson;
+        hasChanges = true;
+      }
+  
+      if (floorState.corpses.length > previousFloor.corpsesCount) {
+        floorDifference['addedCorpses'] = floorState.corpses.slice(previousFloor.corpsesCount);
+        previousFloor.corpsesCount = floorState.corpses.length;
+        hasChanges = true;
+      } else if (floorState.corpses.length < previousFloor.corpsesCount) {
+        floorDifference['corpses'] = floorState.corpses;
+        previousFloor.corpsesCount = floorState.corpses.length;
+        hasChanges = true;
+      }
+  
+      const currentDoors = floorState.map && floorState.map.objects
+        ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
+        : [];
+      const changedDoors = [];
+      for (let i = 0; i < currentDoors.length; i++) {
+        if (currentDoors[i] !== previousFloor.doors[i]) {
+          changedDoors.push({ 'index': i, 'isOpen': currentDoors[i] });
+        }
+      }
+      if (changedDoors.length > 0) {
+        floorDifference['doors'] = changedDoors;
+        previousFloor.doors = currentDoors;
+        hasChanges = true;
+      }
+  
+      return hasChanges ? floorDifference : null;
+    }
+  
+    /**
+     * Builds a targeted state_difference message for a single guest connection, or null if unchanged.
+     * @param {number} connectionId
+     * @param {!Player} guestPlayer
+     * @return {?Object}
+     */
+    buildGuestStateDifference(connectionId, guestPlayer) {
+      const baseline = this.getOrCreateLastSentGuestState(connectionId);
+      const playersDifference = this.computeEntityMapDifference(baseline.players, this.state.players.values());
+      const floorNumber = guestPlayer.floor ?? 0;
+      const floorState = this.state.floorStates.has(floorNumber) ? this.state.getFloorState(floorNumber) : null;
+      const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
+      if (!playersDifference && !floorDifference) {
+        return null;
+      }
+      const payload = { 'type': 'state_difference' };
+      if (playersDifference) {
+        payload['players'] = playersDifference;
+      }
+      if (floorDifference) {
+        payload['floors'] = { [String(floorNumber)]: floorDifference };
+      }
+      return payload;
+    }
+  
+    /**
+     * Applies an enemies difference ({ updated, removed }) in-place on a guest FloorState.
+     * @param {!FloorState} floorState
+     * @param {number} floorNumber
+     * @param {!Object} enemiesDifference
+     */
+    applyEnemiesDifference(floorState, floorNumber, enemiesDifference) {
+      const byId = new Map();
+      for (const enemy of floorState.enemies) {
+        byId.set(enemy.id, enemy);
+      }
+      if (Array.isArray(enemiesDifference['removed'])) {
+        for (const removedId of enemiesDifference['removed']) {
+          byId.delete(removedId);
+        }
+      }
+      if (Array.isArray(enemiesDifference['updated'])) {
+        for (const enemyData of enemiesDifference['updated']) {
+          const existing = byId.get(enemyData['id']);
+          if (existing) {
+            existing.applyNetworkState(enemyData);
+          } else {
+            const created = Enemy.deserializeForNetwork(floorNumber, enemyData);
+            byId.set(created.id, created);
+          }
+        }
+      }
+      floorState.enemies = Array.from(byId.values());
+    }
+  
+    /**
+     * Applies a per-floor difference from a host state_difference message.
+     * @param {number} floorNumber
+     * @param {!Object} floorDifference
+     */
+    applyFloorDifference(floorNumber, floorDifference) {
+      if (!this.state.floorStates.has(floorNumber)) {
+        return;
+      }
+      const floorState = this.state.getFloorState(floorNumber);
+      if (floorDifference['enemies']) {
+        this.applyEnemiesDifference(floorState, floorNumber, floorDifference['enemies']);
+      }
+      if (Array.isArray(floorDifference['projectiles'])) {
+        this.applyDynamicProjectiles(floorState, floorDifference['projectiles']);
+      }
+      if (Array.isArray(floorDifference['loot'])) {
+        floorState.loot = floorDifference['loot'].map((lootData) => LootItem.deserialize(lootData));
+      }
+      if (Array.isArray(floorDifference['addedCorpses'])) {
+        for (const corpse of floorDifference['addedCorpses']) {
+          floorState.corpses.push(corpse);
+        }
+      } else if (Array.isArray(floorDifference['corpses'])) {
+        floorState.corpses = floorDifference['corpses'];
+      }
+      if (Array.isArray(floorDifference['doors']) && floorState.map && floorState.map.objects) {
+        const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door');
+        for (const doorPatch of floorDifference['doors']) {
+          const doorObj = doorObjects[doorPatch['index']];
+          if (doorObj) {
+            this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']));
+          }
+        }
+      }
+    }
+  
+    /**
+     * Applies a players difference ({ updated, removed }) to state.players.
+     * @param {!Object} playersDifference
+     * @return {boolean} Whether the local player's HUD needs an update.
+     */
+    applyPlayersDifference(playersDifference) {
+      let hudNeedsUpdate = false;
+      if (Array.isArray(playersDifference['removed'])) {
+        for (const removedId of playersDifference['removed']) {
+          this.state.players.delete(removedId);
+        }
+      }
+      if (Array.isArray(playersDifference['updated'])) {
+        for (const entry of playersDifference['updated']) {
+          this.applyPlayerStateEntry(entry);
+          if (entry['id'] === this.state.localPlayerId) {
+            hudNeedsUpdate = true;
+          }
+        }
+      }
+      return hudNeedsUpdate;
+    }
+  
+    /**
+     * Applies per-floor differences keyed by floor number string.
+     * @param {!Object} floorsDifference
+     */
+    applyFloorsDifference(floorsDifference) {
+      for (const floorKey of Object.keys(floorsDifference)) {
+        this.applyFloorDifference(Number(floorKey), floorsDifference[floorKey]);
+      }
+    }
+  
+    /**
+     * Handles a targeted state_difference message on the guest.
+     * @param {!Object} message
+     */
+    handleStateDifference(message) {
+      const hudNeedsUpdate = message['players']
+        ? this.applyPlayersDifference(/** @type {!Object} */ (message['players']))
+        : false;
+      if (message['floors'] && typeof message['floors'] === 'object') {
+        this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+      }
+      if (hudNeedsUpdate) {
+        this.callbacks.updateHeadsUpDisplay();
+      }
+    }
+  
     broadcastPlayersState() {
       // In single-player mode, multiplayerClient.role is null, so this is a no-op.
       if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
@@ -9762,34 +10146,26 @@ const modules = {
       if (now - this.lastPlayersBroadcastAt < PLAYERS_STATE_BROADCAST_INTERVAL_MS) {
         return;
       }
-      const playersList = [];
-      for (const player of this.state.players.values()) {
-        playersList.push(player.serializeForNetwork());
-      }
-      const floors = {};
-      for (const floorNumber of this.engine.floorsWithPlayers().keys()) {
-        const floorState = this.state.getFloorState(floorNumber);
-        if (!floorState) {
+      const targets = {};
+      let hasTargets = false;
+      for (const entry of this.connectionToPlayer.entries()) {
+        const connectionId = /** @type {number} */ (entry[0]);
+        const playerId = /** @type {string} */ (entry[1]);
+        const guestPlayer = this.state.players.get(playerId);
+        if (!guestPlayer) {
           continue;
         }
-        floors[String(floorNumber)] = {
-          enemies: floorState.enemies.map((enemy) => enemy.serializeForNetwork()),
-          projectiles: floorState.projectiles.map((projectile) => projectile.serializeForNetwork()),
-          loot: floorState.loot.map((lootItem) => lootItem.serialize()),
-          corpses: floorState.corpses,
-          doors: floorState.map && floorState.map.objects
-            ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
-            : []
-        };
+        const difference = this.buildGuestStateDifference(connectionId, guestPlayer);
+        if (difference) {
+          targets[String(connectionId)] = difference;
+          hasTargets = true;
+        }
       }
-      const payload = { players: playersList, floors };
-      const serialized = JSON.stringify(payload);
-      if (serialized === this.lastBroadcastPlayersJson) {
+      if (!hasTargets) {
         return;
       }
-      this.lastBroadcastPlayersJson = serialized;
       this.lastPlayersBroadcastAt = now;
-      multiplayerClient.send({ type: 'players_state', players: playersList, floors });
+      multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
     }
   
     requestFloorChange(direction) {
@@ -11239,7 +11615,7 @@ const modules = {
    */
   const { GameState, FloorState } = require('game_state.js');
   const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
-  const { Player, createEnemy } = require('entities.js');
+  const { Player, Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { buildTestDungeon } = require('test_dungeon.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
@@ -11330,8 +11706,11 @@ const modules = {
   }
   
   function testDungeonGoldenJson() {
+    const savedNextEnemyId = Enemy.nextId;
+    Enemy.nextId = 1;
     const gs = new GameState();
     const fs1 = buildTestDungeon();
+    Enemy.nextId = Math.max(savedNextEnemyId, Enemy.nextId);
     fs1.map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize({ state: 42, increment: 1 });
     gs.floorStates.set(1, fs1);
     gs.randomGenerator = PseudoRandomGenerator.deserialize(GOLDEN_DUNGEON_STATE.lootSeed);
@@ -12005,6 +12384,7 @@ const modules = {
         },
         "enemies": [
           {
+            "id": 1,
             "x": 3192,
             "y": 2136,
             "kind": "goblin",
@@ -12015,6 +12395,7 @@ const modules = {
             "xpValue": 18
           },
           {
+            "id": 2,
             "x": 3240,
             "y": 2136,
             "kind": "archer",
@@ -12025,6 +12406,7 @@ const modules = {
             "xpValue": 20
           },
           {
+            "id": 3,
             "x": 2472,
             "y": 2472,
             "kind": "boss",
@@ -12035,6 +12417,7 @@ const modules = {
             "xpValue": 60
           },
           {
+            "id": 4,
             "x": 2520,
             "y": 2472,
             "kind": "goblin",
@@ -12045,6 +12428,7 @@ const modules = {
             "xpValue": 18
           },
           {
+            "id": 5,
             "x": 2568,
             "y": 2472,
             "kind": "skeleton",
@@ -12055,6 +12439,7 @@ const modules = {
             "xpValue": 22
           },
           {
+            "id": 6,
             "x": 2616,
             "y": 2472,
             "kind": "archer",
@@ -12065,6 +12450,7 @@ const modules = {
             "xpValue": 20
           },
           {
+            "id": 7,
             "x": 2664,
             "y": 2472,
             "kind": "goblin_brute",
@@ -12075,6 +12461,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 8,
             "x": 2712,
             "y": 2472,
             "kind": "skeleton_knight",
@@ -12085,6 +12472,7 @@ const modules = {
             "xpValue": 35
           },
           {
+            "id": 9,
             "x": 2760,
             "y": 2472,
             "kind": "dark_archer",
@@ -12095,6 +12483,7 @@ const modules = {
             "xpValue": 32
           },
           {
+            "id": 10,
             "x": 2808,
             "y": 2472,
             "kind": "orc_berserker",
@@ -12105,6 +12494,7 @@ const modules = {
             "xpValue": 45
           },
           {
+            "id": 11,
             "x": 2472,
             "y": 2568,
             "kind": "bone_mage",
@@ -12115,6 +12505,7 @@ const modules = {
             "xpValue": 42
           },
           {
+            "id": 12,
             "x": 2520,
             "y": 2568,
             "kind": "tentacle",
@@ -12125,6 +12516,7 @@ const modules = {
             "xpValue": 28
           },
           {
+            "id": 13,
             "x": 2568,
             "y": 2568,
             "kind": "azure_tentacle",
@@ -12135,6 +12527,7 @@ const modules = {
             "xpValue": 33
           },
           {
+            "id": 14,
             "x": 2616,
             "y": 2568,
             "kind": "crimson_tentacle",
@@ -12145,6 +12538,7 @@ const modules = {
             "xpValue": 39
           },
           {
+            "id": 15,
             "x": 2664,
             "y": 2568,
             "kind": "charging_beast",
@@ -12155,6 +12549,7 @@ const modules = {
             "xpValue": 34
           },
           {
+            "id": 16,
             "x": 2712,
             "y": 2568,
             "kind": "azure_charging_beast",
@@ -12165,6 +12560,7 @@ const modules = {
             "xpValue": 40
           },
           {
+            "id": 17,
             "x": 2760,
             "y": 2568,
             "kind": "crimson_charging_beast",
@@ -12175,6 +12571,7 @@ const modules = {
             "xpValue": 47
           },
           {
+            "id": 18,
             "x": 2808,
             "y": 2568,
             "kind": "poison_slime",
@@ -12185,6 +12582,7 @@ const modules = {
             "xpValue": 24
           },
           {
+            "id": 19,
             "x": 2472,
             "y": 2664,
             "kind": "azure_poison_slime",
@@ -12195,6 +12593,7 @@ const modules = {
             "xpValue": 28
           },
           {
+            "id": 20,
             "x": 2520,
             "y": 2664,
             "kind": "crimson_poison_slime",
@@ -12205,6 +12604,7 @@ const modules = {
             "xpValue": 33
           },
           {
+            "id": 21,
             "x": 2568,
             "y": 2664,
             "kind": "knight",
@@ -12215,6 +12615,7 @@ const modules = {
             "xpValue": 36
           },
           {
+            "id": 22,
             "x": 2616,
             "y": 2664,
             "kind": "azure_knight",
@@ -12225,6 +12626,7 @@ const modules = {
             "xpValue": 43
           },
           {
+            "id": 23,
             "x": 2664,
             "y": 2664,
             "kind": "crimson_knight",
@@ -12235,6 +12637,7 @@ const modules = {
             "xpValue": 50
           },
           {
+            "id": 24,
             "x": 2712,
             "y": 2664,
             "kind": "bat",
@@ -12245,6 +12648,7 @@ const modules = {
             "xpValue": 16
           },
           {
+            "id": 25,
             "x": 2760,
             "y": 2664,
             "kind": "azure_bat",
@@ -12255,6 +12659,7 @@ const modules = {
             "xpValue": 19
           },
           {
+            "id": 26,
             "x": 2808,
             "y": 2664,
             "kind": "crimson_bat",
@@ -12265,6 +12670,7 @@ const modules = {
             "xpValue": 22
           },
           {
+            "id": 27,
             "x": 2472,
             "y": 2760,
             "kind": "ghost",
@@ -12275,6 +12681,7 @@ const modules = {
             "xpValue": 26
           },
           {
+            "id": 28,
             "x": 2520,
             "y": 2760,
             "kind": "azure_ghost",
@@ -12285,6 +12692,7 @@ const modules = {
             "xpValue": 31
           },
           {
+            "id": 29,
             "x": 2568,
             "y": 2760,
             "kind": "crimson_ghost",
@@ -12295,6 +12703,7 @@ const modules = {
             "xpValue": 36
           },
           {
+            "id": 30,
             "x": 2616,
             "y": 2760,
             "kind": "orc",
@@ -12305,6 +12714,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 31,
             "x": 2664,
             "y": 2760,
             "kind": "azure_orc",
@@ -12315,6 +12725,7 @@ const modules = {
             "xpValue": 36
           },
           {
+            "id": 32,
             "x": 2712,
             "y": 2760,
             "kind": "crimson_orc",
@@ -12325,6 +12736,7 @@ const modules = {
             "xpValue": 42
           },
           {
+            "id": 33,
             "x": 2760,
             "y": 2760,
             "kind": "imp",
@@ -12335,6 +12747,7 @@ const modules = {
             "xpValue": 22
           },
           {
+            "id": 34,
             "x": 2808,
             "y": 2760,
             "kind": "azure_imp",
@@ -12345,6 +12758,7 @@ const modules = {
             "xpValue": 26
           },
           {
+            "id": 35,
             "x": 2472,
             "y": 2856,
             "kind": "crimson_imp",
@@ -12355,6 +12769,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 36,
             "x": 2520,
             "y": 2856,
             "kind": "golem",
@@ -12365,6 +12780,7 @@ const modules = {
             "xpValue": 42
           },
           {
+            "id": 37,
             "x": 2568,
             "y": 2856,
             "kind": "azure_golem",
@@ -12375,6 +12791,7 @@ const modules = {
             "xpValue": 50
           },
           {
+            "id": 38,
             "x": 2616,
             "y": 2856,
             "kind": "crimson_golem",
@@ -12385,6 +12802,7 @@ const modules = {
             "xpValue": 58
           },
           {
+            "id": 39,
             "x": 2664,
             "y": 2856,
             "kind": "witch",
@@ -12395,6 +12813,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 40,
             "x": 2712,
             "y": 2856,
             "kind": "azure_witch",
@@ -12405,6 +12824,7 @@ const modules = {
             "xpValue": 36
           },
           {
+            "id": 41,
             "x": 2760,
             "y": 2856,
             "kind": "crimson_witch",
@@ -12415,6 +12835,7 @@ const modules = {
             "xpValue": 42
           },
           {
+            "id": 42,
             "x": 2808,
             "y": 2856,
             "kind": "mimic",
@@ -12425,6 +12846,7 @@ const modules = {
             "xpValue": 35
           },
           {
+            "id": 43,
             "x": 2472,
             "y": 2952,
             "kind": "azure_mimic",
@@ -12435,6 +12857,7 @@ const modules = {
             "xpValue": 42
           },
           {
+            "id": 44,
             "x": 2520,
             "y": 2952,
             "kind": "crimson_mimic",
@@ -12445,6 +12868,7 @@ const modules = {
             "xpValue": 49
           },
           {
+            "id": 45,
             "x": 2568,
             "y": 2952,
             "kind": "rat",
@@ -12455,6 +12879,7 @@ const modules = {
             "xpValue": 14
           },
           {
+            "id": 46,
             "x": 2616,
             "y": 2952,
             "kind": "azure_rat",
@@ -12465,6 +12890,7 @@ const modules = {
             "xpValue": 16
           },
           {
+            "id": 47,
             "x": 2664,
             "y": 2952,
             "kind": "crimson_rat",
@@ -12475,6 +12901,7 @@ const modules = {
             "xpValue": 19
           },
           {
+            "id": 48,
             "x": 2712,
             "y": 2952,
             "kind": "wolf",
@@ -12485,6 +12912,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 49,
             "x": 2760,
             "y": 2952,
             "kind": "azure_wolf",
@@ -12495,6 +12923,7 @@ const modules = {
             "xpValue": 28
           },
           {
+            "id": 50,
             "x": 2808,
             "y": 2952,
             "kind": "crimson_wolf",
@@ -12505,6 +12934,7 @@ const modules = {
             "xpValue": 33
           },
           {
+            "id": 51,
             "x": 2472,
             "y": 3048,
             "kind": "cultist",
@@ -12515,6 +12945,7 @@ const modules = {
             "xpValue": 26
           },
           {
+            "id": 52,
             "x": 2520,
             "y": 3048,
             "kind": "azure_cultist",
@@ -12525,6 +12956,7 @@ const modules = {
             "xpValue": 31
           },
           {
+            "id": 53,
             "x": 2568,
             "y": 3048,
             "kind": "crimson_cultist",
@@ -12535,6 +12967,7 @@ const modules = {
             "xpValue": 36
           },
           {
+            "id": 54,
             "x": 2616,
             "y": 3048,
             "kind": "bandit",
@@ -12545,6 +12978,7 @@ const modules = {
             "xpValue": 25
           },
           {
+            "id": 55,
             "x": 2664,
             "y": 3048,
             "kind": "azure_bandit",
@@ -12555,6 +12989,7 @@ const modules = {
             "xpValue": 30
           },
           {
+            "id": 56,
             "x": 2712,
             "y": 3048,
             "kind": "crimson_bandit",
@@ -12565,6 +13000,7 @@ const modules = {
             "xpValue": 35
           },
           {
+            "id": 57,
             "x": 2760,
             "y": 3048,
             "kind": "lizardman",
@@ -12575,6 +13011,7 @@ const modules = {
             "xpValue": 28
           },
           {
+            "id": 58,
             "x": 2808,
             "y": 3048,
             "kind": "azure_lizardman",
@@ -12585,6 +13022,7 @@ const modules = {
             "xpValue": 33
           },
           {
+            "id": 59,
             "x": 2472,
             "y": 3144,
             "kind": "crimson_lizardman",
@@ -12595,6 +13033,7 @@ const modules = {
             "xpValue": 39
           },
           {
+            "id": 60,
             "x": 2520,
             "y": 3144,
             "kind": "wraith",
@@ -12605,6 +13044,7 @@ const modules = {
             "xpValue": 34
           },
           {
+            "id": 61,
             "x": 2568,
             "y": 3144,
             "kind": "azure_wraith",
@@ -12615,6 +13055,7 @@ const modules = {
             "xpValue": 40
           },
           {
+            "id": 62,
             "x": 2616,
             "y": 3144,
             "kind": "crimson_wraith",
@@ -12625,6 +13066,7 @@ const modules = {
             "xpValue": 47
           },
           {
+            "id": 63,
             "x": 2664,
             "y": 3144,
             "kind": "iron_golem",
@@ -12635,6 +13077,7 @@ const modules = {
             "xpValue": 52
           },
           {
+            "id": 64,
             "x": 2712,
             "y": 3144,
             "kind": "azure_goblin",
@@ -12645,6 +13088,7 @@ const modules = {
             "xpValue": 24
           },
           {
+            "id": 65,
             "x": 2760,
             "y": 3144,
             "kind": "azure_goblin_brute",
@@ -12655,6 +13099,7 @@ const modules = {
             "xpValue": 41
           },
           {
+            "id": 66,
             "x": 2808,
             "y": 3144,
             "kind": "crimson_goblin_brute",
