@@ -4,7 +4,7 @@
 import { assert } from './test_utilities.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
-import { PlayerInput } from '../src/player_input.js';
+import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
@@ -50,7 +50,7 @@ function testGameEngineGuestStairTransitionWithoutPingPong() {
   engine.maybeBuildFloorEngine(0);
   engine.maybeBuildFloorEngine(1);
 
-  const inputs = { host: new PlayerInput(), guest: new PlayerInput() };
+  const inputs = { host: [], guest: [] };
   engine.update(0.016, inputs);
   assert(host.floor === 1, 'host floor should remain 1 when guest descends');
   assert(guest.floor === 1, 'guest should descend to floor 1');
@@ -96,7 +96,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   engine.maybeBuildFloorEngine(0);
   engine.maybeBuildFloorEngine(1);
 
-  engine.update(0.016, { hero: new PlayerInput() });
+  engine.update(0.016, { hero: [] });
 
   assert(diedCalled === true, 'hero death should invoke onHeroDied to show respawn modal');
   assert(hero.isDead === true, 'hero death should mark isDead');

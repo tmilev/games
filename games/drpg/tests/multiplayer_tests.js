@@ -5,7 +5,7 @@ import { assert } from './test_utilities.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
-import { PlayerInput } from '../src/player_input.js';
+import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
@@ -74,7 +74,7 @@ function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
   engine.maybeBuildFloorEngine(0);
   engine.maybeBuildFloorEngine(1);
 
-  engine.update(0.016, { host: new PlayerInput(), guest: new PlayerInput() });
+  engine.update(0.016, { host: [], guest: [] });
 
   assert(guestInbox.length === 1, 'guest should receive 1 floor_snapshot message');
   assert(guestInbox[0].type === 'floor_snapshot', 'message type should be floor_snapshot');
@@ -147,7 +147,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
   // Player 2 walks onto town's down staircase and descends.
   player2.x = townMap.stairsPosition.x;
   player2.y = townMap.stairsPosition.y;
-  hostEngine.update(0.016, { host: new PlayerInput(), guest: new PlayerInput() });
+  hostEngine.update(0.016, { host: [], guest: [] });
 
   assert(player2.floor === 1, 'player2 on host should now be on floor 1');
   assert(guestState.getPlayer().floor === 1, 'guest client player should now be on floor 1');

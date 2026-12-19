@@ -12,12 +12,10 @@ import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
 import { MultiplayerSession } from './multiplayer_session.js';
 import { GameState } from './game_state.js';
-import { PlayerInput } from './player_input.js';
+import { PlayerAction } from './player_action.js';
 import { GameEngine, SWORD_REACH } from './game_engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
-
-const TOWN_TELEPORT_COST = 100;
 
 export class Profiler {
   constructor() {
@@ -88,20 +86,12 @@ export class DRPGGame {
       startMainLoop: () => this.startMainLoop(),
       endSessionToBlankScreen: () => this.endSessionToBlankScreen()
     });
-    /** @type {!HTMLCanvasElement|null} */
-    this.lightCanvas = null;
-    /** @type {number} */
-    this.returnFloor = 1;
-    /** @type {number} */
-    this.townTeleportCost = TOWN_TELEPORT_COST;
     /** @type {!Object<string, boolean>} */
     this.keys = {};
     /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     /** @type {number} */
     this.framesSinceMoveInput = 0;
-    /** @type {number} */
-    this.stuckFrames = 0;
     /** @type {{x: number, y: number}} */
     this.renderer.camera.x = 0;
     this.renderer.camera.y = 0;
@@ -118,8 +108,10 @@ export class DRPGGame {
     this.isLoopRunning = false;
     /** @type {boolean} */
     this.multiplayerSessionEnded = false;
-    /** @type {?number} */
-    this.townFlashTimer = null;
+    /** @type {!Array<!PlayerAction>} */
+    this.pendingActions = [];
+    /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
+    this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     /** @type {?Element} */
     this.fpsLabel = null;
     /** @type {?Element} */
@@ -128,8 +120,6 @@ export class DRPGGame {
     this.effectElements = {};
 
     this.renderer.floatingTexts.clear();
-    /** @type {!Object<string, !HTMLImageElement>} */
-    this.iconImages = {};
     /** @type {number} */
     this.lastSaveTime = 0;
     /** @type {!Map<!Object, number>} */
@@ -219,7 +209,6 @@ export class DRPGGame {
     this.keys = {};
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
-    this.stuckFrames = 0;
     this.bindUI();
   }
 
@@ -228,8 +217,6 @@ export class DRPGGame {
       return;
     }
     this.runUiInitialized = true;
-    this.returnFloor = 1;
-    this.townTeleportCost = TOWN_TELEPORT_COST;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
@@ -237,7 +224,7 @@ export class DRPGGame {
     inventory.onToggle = () => {
       heroStatsPanel.syncWithInventory(this.state.getPlayer());
     };
-    inventory.initialize([], [], (i) => this.consumeInventoryItem(i));
+    inventory.initialize([], [], (i) => this.queueAction('consumeInventoryItem', { index: i }));
   }
 
   initializeMultiplayer() {
@@ -296,96 +283,18 @@ export class DRPGGame {
       'poison': document.getElementById('effectPoison')
     };
     this.bindHelpTabs();
-    window.addEventListener('keydown', (e) => {
-      const ke = /** @type {!KeyboardEvent} */ (e);
-      const k = ke.key.toLowerCase();
-      if ((ke.ctrlKey || ke.metaKey) && k === 's') {
-        ke.preventDefault();
-        this.saveGame();
-        return;
-      }
-      this.keys[k] = true;
-      if (ke.code === 'Space' || k === ' ') {
-        ke.preventDefault();
-        this.engine.performCleave(this.state.getPlayer());
-      } else if (k === '1') {
-        this.engine.performCleave(this.state.getPlayer());
-      } else if (k === '2') {
-        this.engine.castActiveSpell();
-      } else if (ke.code === 'Tab') {
-        ke.preventDefault();
-        this.cycleActiveSpell();
-      } else if (k === 'i') {
-        this.toggleInventory();
-      } else if (k === 'q') {
-        this.drinkPotion();
-      } else if (k === 'c') {
-        this.closeNearbyDoors();
-      }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      const ke = /** @type {!KeyboardEvent} */ (e);
-      if (ke.code === 'Space' || ke.key === ' ') {
-        ke.preventDefault();
-      }
-      this.keys[ke.key.toLowerCase()] = false;
-    });
-
-    this.renderer.canvas.addEventListener('mousemove', (e) => {
-      const rect = this.renderer.canvas.getBoundingClientRect();
-      this.mouse.x = e.clientX - rect.left;
-      this.mouse.y = e.clientY - rect.top;
-      if (this.mouse.leftDown) {
-        this.framesSinceMoveInput = 0;
-        this.stuckFrames = 0;
-      }
-    });
-
-    this.renderer.canvas.addEventListener('mousedown', (e) => {
-      const worldX = this.mouse.x + this.renderer.camera.x;
-      const worldY = this.mouse.y + this.renderer.camera.y;
-      if (e.button === 2) {
-        this.mouse.rightDown = true;
-        this.engine.castActiveSpell();
-        return;
-      }
-      if (e.button === 0) {
-        const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
-        const desiredDistance = SWORD_REACH - 10;
-        const inRange = clickedEnemy &&
-          Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
-        if (inRange) {
-          this.engine.performCleave(this.state.getPlayer(), worldX, worldY);
-        } else {
-          this.mouse.leftDown = true;
-          this.framesSinceMoveInput = 0;
-          this.stuckFrames = 0;
-          if (!this.state.getPlayer()) {
-            return;
-          }
-          this.state.getPlayer().moveTarget = { x: worldX, y: worldY };
-        }
-      }
-    });
-
-    window.addEventListener('mouseup', (e) => {
-      if (e.button === 0) {
-        this.mouse.leftDown = false;
-      } else if (e.button === 2) {
-        this.mouse.rightDown = false;
-      }
-    });
-
-    this.renderer.canvas.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-    });
+    window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+    window.addEventListener('keyup', (e) => this.handleKeyUp(e));
+    this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+    this.renderer.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
+    window.addEventListener('mouseup', (e) => this.handleMouseUp(e));
+    this.renderer.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < equipSlots.length; i++) {
       const slotEl = /** @type {!HTMLElement} */ (equipSlots[i]);
       slotEl.addEventListener('click', () => {
-        this.unequipSlot(slotEl.dataset['slot']);
+        this.queueAction('unequipSlot', { slot: slotEl.dataset['slot'] });
       });
     }
 
@@ -400,29 +309,123 @@ export class DRPGGame {
     const closeDoorsBtn = document.getElementById('closeDoorsBtn');
     if (closeDoorsBtn) {
       closeDoorsBtn.onclick = () => {
-        this.closeNearbyDoors();
+        this.queueAction('toggleDoors');
         closeDoorsBtn.blur();
       };
     }
     document.getElementById('respawnBtn').onclick = () => {
       document.getElementById('gameOverOverlay').classList.add('hidden');
-      if (multiplayerClient.role === 'guest') {
-        multiplayerClient.send({ type: 'respawn_request', playerId: this.state.localPlayerId });
-      } else {
-        this.engine.respawnPlayerInTown(this.state.getPlayer());
-      }
+      this.queueAction('respawn');
     };
     document.getElementById('spellBtn').onclick = () => {
-      this.engine.castActiveSpell();
+      this.queueAction('castSpell');
       document.getElementById('spellBtn').blur();
     };
     document.getElementById('cycleSpellBtn').onclick = () => {
-      this.cycleActiveSpell();
+      this.queueAction('cycleSpell');
       document.getElementById('cycleSpellBtn').blur();
     };
     document.getElementById('potionBtn').onclick = () => {
-      this.drinkPotion();
+      this.queueAction('drinkPotion');
     };
+  }
+
+  /** @param {!Event} e */
+  handleKeyDown(e) {
+    const ke = /** @type {!KeyboardEvent} */ (e);
+    const k = ke.key.toLowerCase();
+    if ((ke.ctrlKey || ke.metaKey) && k === 's') {
+      ke.preventDefault();
+      this.saveGame();
+      return;
+    }
+    this.keys[k] = true;
+    if (ke.code === 'Space' || k === ' ') {
+      ke.preventDefault();
+      this.queueAction('attackMelee');
+    } else if (k === '1') {
+      this.queueAction('attackMelee');
+    } else if (k === '2') {
+      this.queueAction('castSpell');
+    } else if (ke.code === 'Tab') {
+      ke.preventDefault();
+      this.queueAction('cycleSpell');
+    } else if (k === 'i') {
+      this.toggleInventory();
+    } else if (k === 'q') {
+      this.queueAction('drinkPotion');
+    } else if (k === 'c') {
+      this.queueAction('toggleDoors');
+    }
+  }
+
+  /** @param {!Event} e */
+  handleKeyUp(e) {
+    const ke = /** @type {!KeyboardEvent} */ (e);
+    if (ke.code === 'Space' || ke.key === ' ') {
+      ke.preventDefault();
+    }
+    this.keys[ke.key.toLowerCase()] = false;
+  }
+
+  /** @param {!Event} e */
+  handleMouseMove(e) {
+    const me = /** @type {!MouseEvent} */ (e);
+    const rect = this.renderer.canvas.getBoundingClientRect();
+    this.mouse.x = me.clientX - rect.left;
+    this.mouse.y = me.clientY - rect.top;
+    if (this.mouse.leftDown) {
+      this.framesSinceMoveInput = 0;
+    }
+  }
+
+  /**
+   * @param {number} worldX
+   * @param {number} worldY
+   */
+  handleRightMouseDown(worldX, worldY) {
+    this.mouse.rightDown = true;
+    this.queueAction('castSpell', { targetX: worldX, targetY: worldY });
+  }
+
+  /**
+   * @param {number} worldX
+   * @param {number} worldY
+   */
+  handleLeftMouseDown(worldX, worldY) {
+    const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
+    const desiredDistance = SWORD_REACH - 10;
+    const inRange = clickedEnemy &&
+      Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
+    if (inRange) {
+      this.queueAction('attackMelee', { targetX: worldX, targetY: worldY });
+      return;
+    }
+    this.mouse.leftDown = true;
+    this.framesSinceMoveInput = 0;
+    this.queueAction('moveTarget', { targetX: worldX, targetY: worldY });
+  }
+
+  /** @param {!Event} e */
+  handleMouseDown(e) {
+    const me = /** @type {!MouseEvent} */ (e);
+    const worldX = this.mouse.x + this.renderer.camera.x;
+    const worldY = this.mouse.y + this.renderer.camera.y;
+    if (me.button === 2) {
+      this.handleRightMouseDown(worldX, worldY);
+    } else if (me.button === 0) {
+      this.handleLeftMouseDown(worldX, worldY);
+    }
+  }
+
+  /** @param {!Event} e */
+  handleMouseUp(e) {
+    const me = /** @type {!MouseEvent} */ (e);
+    if (me.button === 0) {
+      this.mouse.leftDown = false;
+    } else if (me.button === 2) {
+      this.mouse.rightDown = false;
+    }
   }
 
   closeNearbyDoors() {
@@ -576,12 +579,12 @@ export class DRPGGame {
     }
     this.multiplayerSessionEnded = false;
     let startingFloorNumber = useTestDungeon ? 1 : 0;
-    this.returnFloor = 1;
-    this.townTeleportCost = TOWN_TELEPORT_COST;
     if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
       multiplayerClient.disconnect();
     }
     this.multiplayerSession.reset();
+    this.pendingActions = [];
+    this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     this.resetUiForNewRun();
     this.state.clear();
     this.engine.clear();
@@ -627,7 +630,7 @@ export class DRPGGame {
     inventory.configure(
       this.state.getPlayer().inventory,
       this.state.getPlayer().knownSpells,
-      (i) => this.consumeInventoryItem(i),
+      (i) => this.queueAction('consumeInventoryItem', { index: i }),
       (i) => this.dropInventoryItem(i),
       (i) => this.destroyInventoryItem(i)
     );
@@ -640,11 +643,16 @@ export class DRPGGame {
     inventory.configure(
       this.state.getPlayer().inventory,
       this.state.getPlayer().knownSpells,
-      (i) => this.consumeInventoryItem(i),
+      (i) => this.queueAction('consumeInventoryItem', { index: i }),
       (i) => this.dropInventoryItem(i),
       (i) => this.destroyInventoryItem(i)
     );
-    inventory.render(this.state.getPlayer().knownSpells, (i) => this.consumeInventoryItem(i));
+    inventory.render(
+      this.state.getPlayer().knownSpells,
+      (i) => this.queueAction('consumeInventoryItem', {
+        index: i
+      })
+    );
     this.renderEquippedSlots();
     heroStatsPanel.syncWithInventory(this.state.getPlayer());
   }
@@ -689,7 +697,6 @@ export class DRPGGame {
       this.update(dt);
       this.profiler.recordAfterUpdate();
       this.render();
-      this.multiplayerSession.syncLocalPlayerState(timestamp);
     }
     this.profiler.recordEnd(timestamp, this.fpsLabel);
 
@@ -747,6 +754,8 @@ export class DRPGGame {
 
   endSessionToBlankScreen() {
     this.multiplayerSessionEnded = true;
+    this.pendingActions = [];
+    this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     this.state.clear();
     this.engine.clear();
     this.renderer.floatingTexts.clear();
@@ -766,7 +775,29 @@ export class DRPGGame {
     document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
 
-  buildEngineInput() {
+  /**
+   * Queues a timestamped PlayerAction with the local player's current pose.
+   * @param {string} type
+   * @param {!Object=} payload
+   */
+  queueAction(type, payload = {}) {
+    const player = this.state && this.state.players.size > 0 ? this.state.getPlayer() : null;
+    const action = new PlayerAction({
+      type,
+      timestamp: Date.now(),
+      locationX: player ? player.x : null,
+      locationY: player ? player.y : null,
+      facingAngle: player ? player.moveAngle : null
+    });
+    Object.assign(action, payload);
+    this.pendingActions.push(action);
+  }
+
+  /**
+   * Samples continuous movement state when active or changed, and drains queued PlayerActions.
+   * @return {!Array<!PlayerAction>}
+   */
+  drainPendingActions() {
     let moveX = 0;
     let moveY = 0;
     if (this.keys['w'] || this.keys['arrowup']) {
@@ -782,24 +813,36 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
-    const moveTarget = this.mouse.leftDown
-      ? { x: this.mouse.x + this.renderer.camera.x, y: this.mouse.y + this.renderer.camera.y }
-      : null;
-    return new PlayerInput({
-      moveX,
-      moveY,
-      attackMelee: Boolean(this.keys[' ']),
-      castSpell: Boolean(this.mouse.rightDown),
-      moveTarget,
-      isPointerDown: Boolean(this.mouse.leftDown),
-      framesSinceMoveInput: this.framesSinceMoveInput
-    });
+    const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown);
+    const moveChanged = moveX !== this.lastMoveState.moveX ||
+      moveY !== this.lastMoveState.moveY ||
+      isMaintainingDesignatedMoveTarget !== this.lastMoveState.isMaintainingDesignatedMoveTarget;
+    if (moveX !== 0 || moveY !== 0 || isMaintainingDesignatedMoveTarget || moveChanged) {
+      this.lastMoveState = { moveX, moveY, isMaintainingDesignatedMoveTarget };
+      const moveTarget = isMaintainingDesignatedMoveTarget
+        ? { x: this.mouse.x + this.renderer.camera.x, y: this.mouse.y + this.renderer.camera.y }
+        : null;
+      this.queueAction('move', {
+        moveX,
+        moveY,
+        moveTarget,
+        isMaintainingDesignatedMoveTarget,
+        framesSinceMoveInput: this.framesSinceMoveInput
+      });
+    }
+    const actions = this.pendingActions;
+    this.pendingActions = [];
+    return actions;
   }
 
   update(dt) {
     if (multiplayerClient.role !== 'guest') {
-      const inputs = Object.assign({ [this.state.localPlayerId]: this.buildEngineInput() }, this.multiplayerSession.remoteInputs || {});
-      this.engine.update(dt, inputs);
+      const localActions = this.drainPendingActions();
+      const actionsByPlayerId = Object.assign(
+        { [this.state.localPlayerId]: localActions },
+        this.multiplayerSession.drainRemoteActions()
+      );
+      this.engine.update(dt, actionsByPlayerId);
       this.multiplayerSession.broadcastPlayersState();
     } else if (this.state.getPlayer()) {
       const localPlayer = this.state.getPlayer();
@@ -807,7 +850,10 @@ export class DRPGGame {
         localPlayer.isDead = true;
         this.onHeroDied(localPlayer);
       }
-      multiplayerClient.send({ type: 'player_input', id: this.state.localPlayerId, input: this.buildEngineInput() });
+      const actions = this.drainPendingActions();
+      if (actions.length > 0) {
+        multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
+      }
       this.setCamera(localPlayer.x, localPlayer.y);
     }
   }

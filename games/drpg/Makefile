@@ -59,7 +59,7 @@ SRCS := \
 	src/multiplayer.js \
 	src/floor_state.js \
 	src/game_state.js \
-	src/player_input.js \
+	src/player_action.js \
 	src/floor_engine.js \
 	src/game_engine.js \
 	src/renderer.js \

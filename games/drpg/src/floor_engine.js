@@ -1,7 +1,7 @@
 /**
  * DRPG — FloorEngine (headless simulation & update loop operating on a floor's state)
  */
-import { PlayerInput } from './player_input.js';
+import { PlayerAction } from './player_action.js';
 import { TILE_SIZE } from './room.js';
 import { Projectile, Player, Enemy, Entity } from './entities.js';
 import { FloorState } from './floor_state.js';
@@ -98,11 +98,11 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, !Array<!PlayerAction>>} actionsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
-  updateFloor(dt, inputsByPlayerId, playersInFloor) {
-    this.updatePlayers(dt, inputsByPlayerId, playersInFloor);
+  updateFloor(dt, actionsByPlayerId, playersInFloor) {
+    this.updatePlayers(dt, actionsByPlayerId, playersInFloor);
     if (this.floorState.map) {
       this.floorState.map.clearEntityCollectionTileAdjacencies(playersInFloor);
       this.floorState.map.clearEntityCollectionTileAdjacencies(this.floorState.enemies);
@@ -155,13 +155,13 @@ export class FloorEngine {
 
   /**
    * @param {number} dt
-   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
+   * @param {!Object<string, !Array<!PlayerAction>>} actionsByPlayerId
    * @param {!Array<!Player>} playersInFloor
    */
-  updatePlayers(dt, inputsByPlayerId, playersInFloor) {
+  updatePlayers(dt, actionsByPlayerId, playersInFloor) {
     for (const player of playersInFloor) {
-      const playerInput = inputsByPlayerId[player.id] || new PlayerInput();
-      this.updatePlayer(dt, player, playerInput);
+      const playerActions = actionsByPlayerId[player.id] || [];
+      this.updatePlayer(dt, player, playerActions);
     }
   }
 
@@ -479,9 +479,9 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} p
-   * @param {!PlayerInput} input
+   * @param {!Array<!PlayerAction>} actions
    */
-  updatePlayer(dt, p, input) {
+  updatePlayer(dt, p, actions) {
     this.updateEntityEffects(p, dt, -24);
     if (p.hp <= 0) {
       p.hp = 0;
@@ -501,25 +501,16 @@ export class FloorEngine {
       p.stairCooldown = Math.max(0, p.stairCooldown - dt);
     }
 
-    if (input.moveTarget) {
-      p.moveTarget = input.moveTarget;
+    if (actions && actions.length > 0) {
+      this.processPlayerActions(p, actions);
     }
 
-    this.updatePlayerMovement(dt, p, input);
+    this.updatePlayerMovement(dt, p);
 
     if (p.isMoving) {
       p.walkTimer += dt * 12;
     } else {
       p.walkTimer = 0;
-    }
-
-    if (input.attackMelee && p.attackCooldown <= 0) {
-      this.performCleave(p);
-    }
-    if (input.castSpell && p.attackCooldown <= 0) {
-      const targetX = input.moveTarget ? input.moveTarget.x : p.x + Math.cos(p.moveAngle) * 100;
-      const targetY = input.moveTarget ? input.moveTarget.y : p.y + Math.sin(p.moveAngle) * 100;
-      this.castActiveSpell(p, targetX, targetY);
     }
 
     let lootPickedUp = false;
@@ -579,6 +570,61 @@ export class FloorEngine {
     this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
   }
 
+  /**
+   * Executes a single PlayerAction for a player on the simulation thread.
+   * @param {!Player} player
+   * @param {!PlayerAction} action
+   */
+  processPlayerAction(player, action) {
+    const type = action.type;
+    if (type === 'move') {
+      player.moveX = action.moveX;
+      player.moveY = action.moveY;
+      if (action.moveTarget) {
+        player.moveTarget = action.moveTarget;
+      }
+      player.isMaintainingDesignatedMoveTarget = action.isMaintainingDesignatedMoveTarget;
+      player.framesSinceMoveInput = action.framesSinceMoveInput;
+    } else if (type === 'moveTarget') {
+      if (action.moveTarget) {
+        player.moveTarget = action.moveTarget;
+      } else if (action.targetX !== null && action.targetY !== null) {
+        player.moveTarget = { x: action.targetX, y: action.targetY };
+      }
+    } else if (type === 'attackMelee') {
+      if (action.facingAngle !== null && action.targetX === null && action.targetY === null) {
+        player.moveAngle = action.facingAngle;
+      }
+      this.performCleave(player, action.targetX, action.targetY);
+    } else if (type === 'castSpell') {
+      const angle = action.facingAngle !== null ? action.facingAngle : player.moveAngle;
+      const targetX = action.targetX !== null ? action.targetX : player.x + Math.cos(angle) * 100;
+      const targetY = action.targetY !== null ? action.targetY : player.y + Math.sin(angle) * 100;
+      this.castActiveSpell(player, targetX, targetY);
+    } else if (type === 'cycleSpell') {
+      this.cycleActiveSpell(player);
+    } else if (type === 'drinkPotion') {
+      this.drinkPotion(player);
+    } else if (type === 'toggleDoors') {
+      this.closeNearbyDoors(player);
+    } else if (type === 'consumeInventoryItem' && action.index !== null) {
+      this.consumeInventoryItem(player, action.index);
+    } else if (type === 'unequipSlot' && action.slot) {
+      this.unequipSlot(player, action.slot);
+    }
+  }
+
+  /**
+   * Executes queued timestamped actions for a player on the simulation thread.
+   * @param {!Player} player
+   * @param {!Array<!PlayerAction>} actions
+   */
+  processPlayerActions(player, actions) {
+    for (let i = 0; i < actions.length; i++) {
+      this.processPlayerAction(player, actions[i]);
+    }
+  }
+
   performCleave(player, targetX = null, targetY = null) {
     if (!player || player.attackCooldown > 0) {
       return;
@@ -606,20 +652,19 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} player
-   * @param {!PlayerInput} input
    */
-  updatePlayerMovement(dt, player, input) {
+  updatePlayerMovement(dt, player) {
     player.isMoving = false;
-    if (input.attackMelee || input.castSpell || player.slashTimer > 0) {
+    if (player.slashTimer > 0) {
       player.moveTarget = null;
       return;
     }
-    if (input.moveX !== 0 || input.moveY !== 0) {
-      this.movePlayerByDirection(dt, player, input.moveX, input.moveY);
+    if (player.moveX !== 0 || player.moveY !== 0) {
+      this.movePlayerByDirection(dt, player, player.moveX, player.moveY);
       return;
     }
     if (player.moveTarget) {
-      this.movePlayerTowardTarget(dt, player, input);
+      this.movePlayerTowardTarget(dt, player);
     }
   }
 
@@ -643,9 +688,8 @@ export class FloorEngine {
   /**
    * @param {number} dt
    * @param {!Player} player
-   * @param {!PlayerInput} input
    */
-  movePlayerTowardTarget(dt, player, input) {
+  movePlayerTowardTarget(dt, player) {
     const dx = player.moveTarget.x - player.x;
     const dy = player.moveTarget.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -661,7 +705,7 @@ export class FloorEngine {
     player.facing = dx >= 0 ? 1 : -1;
 
     const moved = Math.hypot(player.x - prevX, player.y - prevY);
-    if (moved <= STUCK_EPSILON && !input.isPointerDown && input.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+    if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget && player.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
       this.stuckFrames++;
       if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
         player.moveTarget = null;

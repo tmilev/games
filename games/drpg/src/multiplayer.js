@@ -14,6 +14,7 @@ export class MultiplayerClient {
     this.localPlayerId = '';
     this.joinRetryTimer = null;
     this.socket = null;
+    /** @type {?string} 'host', 'guest', or null in single-player mode. */
     this.role = null;
     this.sessionCode = '';
     this.connectionId = null;
@@ -505,6 +506,7 @@ export class MultiplayerClient {
     this.stopHeartbeat();
     this.stopJoinRetry();
     this.socket = null;
+    /** @type {?string} 'host', 'guest', or null in single-player mode. */
     this.role = null;
     this.sessionCode = '';
     this.connectionId = null;

@@ -7,7 +7,7 @@ import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { createEnemy, Player, Enemy } from './entities.js';
 import { GameState } from './game_state.js';
-import { PlayerInput } from './player_input.js';
+import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -67,17 +67,41 @@ export class GameEngine {
   }
 
   /**
-   * @param {number} dt
-   * @param {!Object<string, !PlayerInput>} inputsByPlayerId
+   * @param {!Player} player
+   * @param {!PlayerAction} action
    */
-  update(dt, inputsByPlayerId) {
+  handlePlayerAction(player, action) {
+    if (action.type === 'respawn' && (player.hp <= 0 || player.isDead)) {
+      this.respawnPlayerInTown(player);
+    }
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {!Array<!PlayerAction>} actions
+   */
+  handlePlayerActions(player, actions) {
+    for (let i = 0; i < actions.length; i++) {
+      this.handlePlayerAction(player, actions[i]);
+    }
+  }
+
+  /**
+   * @param {number} dt
+   * @param {!Object<string, !Array<!PlayerAction>>} actionsByPlayerId
+   */
+  update(dt, actionsByPlayerId) {
+    for (const p of this.state.players.values()) {
+      this.handlePlayerActions(p, actionsByPlayerId[p.id] || []);
+    }
+
     /** @type {!Map<number, !Array<!Player>>} */
     const floorsToUpdate = this.floorsWithPlayers();
     for (const entry of floorsToUpdate.entries()) {
       const floor = /** @type {number} */ (entry[0]);
       const playersOnFloor = /** @type {!Array<!Player>} */ (entry[1]);
       const floorEngine = this.getExistingFloorEngine(floor);
-      floorEngine.updateFloor(dt, inputsByPlayerId, playersOnFloor);
+      floorEngine.updateFloor(dt, actionsByPlayerId, playersOnFloor);
     }
 
     for (const p of this.state.players.values()) {

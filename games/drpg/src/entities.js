@@ -213,6 +213,10 @@ export class Player extends Entity {
     this.speed = 210;
     this.attackCooldown = 0;
     this.moveTarget = null;
+    this.moveX = 0;
+    this.moveY = 0;
+    this.isMaintainingDesignatedMoveTarget = false;
+    this.framesSinceMoveInput = 0;
     this.slashTimer = 0;
     this.stairCooldown = 0;
     this.slashAngle = 0;
