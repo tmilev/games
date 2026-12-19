@@ -453,6 +453,14 @@ export class MultiplayerClient {
       this.guestCount = Math.max(0, this.guestCount - 1);
       this.updateUiState();
     }
+    if (msg['type'] === 'host_left') {
+      this.disconnect(true);
+      this.setStatus('Host ended the session.', true);
+      if (this.onMessage) {
+        this.onMessage(msg);
+      }
+      return;
+    }
     if (msg['type'] === 'world_snapshot' || msg['type'] === 'player_list') {
       this.stopJoinRetry();
     }

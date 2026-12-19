@@ -63,6 +63,7 @@ SRCS := \
 	src/floor_engine.js \
 	src/game_engine.js \
 	src/renderer.js \
+	src/multiplayer_session.js \
 	src/game.js
 
 .PHONY: all clean test
