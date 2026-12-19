@@ -771,6 +771,15 @@ int runSubcommand(const std::string& command) {
     return ProcessUtilities::runCommand({"make", "all"});
   }
   if (command == "test") {
+    bool npxIsInstalled = ProcessUtilities::runCommand({"sh", "-c", "command -v npx >/dev/null 2>&1"}) == 0;
+    if (npxIsInstalled) {
+      int compileStatus = runSubcommand("compile");
+      if (compileStatus != 0) {
+        return compileStatus;
+      }
+    } else {
+      std::cout << "[devserver] npx not found; skipping Closure compile check.\n";
+    }
     return ProcessUtilities::runCommand({"make", "test"});
   }
   if (command == "compile") {
