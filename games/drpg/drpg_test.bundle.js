@@ -4854,6 +4854,16 @@ const modules = {
       }
     }
   
+    clearPlayerList() {
+      const container = document.getElementById('mpPlayerListContainer');
+      if (!container) {
+        return;
+      }
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+    }
+  
     /**
      * Renders the player selection list in the Join tab.
      * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
@@ -4916,7 +4926,7 @@ const modules = {
   
     /**
      * Renders the host's players table in the Host Active panel.
-     * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
+     * @param {!Array<{ id: string, floor: number, msgs: number, bytes: number, msgsPerSec: number, kbPerSec: number, connected: boolean }>} players
      */
     renderHostPlayersTable(players) {
       const parent = this.elements['hostActivePanel'];
@@ -4939,7 +4949,7 @@ const modules = {
   
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
-      for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Msgs', 'KB', 'Status']) {
+      for (const label of ['Player ID', 'Conn', 'Floor', 'Msgs', 'KB', 'Msgs/s', 'KB/s', 'Status']) {
         const th = document.createElement('th');
         th.textContent = label;
         th.style.textAlign = 'left';
@@ -4979,14 +4989,16 @@ const modules = {
         : '-';
       const msgsText = String(p['msgs'] ?? 0);
       const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
+      const msgsPerSecText = (p['msgsPerSec'] ?? 0).toFixed(1);
+      const kbPerSecText = (p['kbPerSec'] ?? 0).toFixed(1);
       const cells = [
         p['id'],
         connText,
         String(p['floor']),
-        String(p['level']),
-        `${Math.round(p['hp'])}/${p['maxHp']}`,
         msgsText,
         kbText,
+        msgsPerSecText,
+        kbPerSecText,
         connectionStatus,
       ];
       for (let i = 0; i < cells.length; i++) {
@@ -5411,7 +5423,16 @@ const modules = {
         this.elements['pingLatency'].textContent = 'Ping: --';
       }
       if (this.elements['guestTraffic'] && !isGuest) {
-        this.elements['guestTraffic'].textContent = 'Traffic: ↑ 0 (0.0 KB) • ↓ 0 (0.0 KB)';
+        this.renderGuestTraffic({
+          sentMessages: 0,
+          sentBytes: 0,
+          sentMsgsPerSec: 0,
+          sentKbPerSec: 0,
+          receivedMessages: 0,
+          receivedBytes: 0,
+          receivedMsgsPerSec: 0,
+          receivedKbPerSec: 0
+        });
       }
       if (this.elements['hudJoinBtn']) {
         this.elements['hudJoinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
@@ -5419,17 +5440,74 @@ const modules = {
     }
   
     /**
-     * Updates the guest traffic indicator with sent/received message and KB counters.
-     * @param {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} stats
+     * Updates the guest traffic two-row table with sent and received message, KB, and rate counters.
+     * @param {{ sentMessages: number, sentBytes: number, sentMsgsPerSec: number, sentKbPerSec: number, receivedMessages: number, receivedBytes: number, receivedMsgsPerSec: number, receivedKbPerSec: number }} stats
      */
     renderGuestTraffic(stats) {
-      if (!this.elements['guestTraffic']) {
+      const parent = this.elements['guestTraffic'];
+      if (!parent) {
         return;
       }
-      const sentKb = (stats.sentBytes / 1024).toFixed(1);
-      const recvKb = (stats.receivedBytes / 1024).toFixed(1);
-      this.elements['guestTraffic'].textContent =
-        `Traffic: ↑ ${stats.sentMessages} (${sentKb} KB) • ↓ ${stats.receivedMessages} (${recvKb} KB)`;
+      let table = document.getElementById('mpGuestTrafficTable');
+      if (!table) {
+        table = document.createElement('table');
+        table.id = 'mpGuestTrafficTable';
+        table.style.width = '100%';
+        table.style.marginTop = '10px';
+        table.style.borderCollapse = 'collapse';
+        table.style.fontSize = '12px';
+        parent.appendChild(table);
+      }
+      while (table.firstChild) {
+        table.removeChild(table.firstChild);
+      }
+  
+      const thead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      for (const label of ['Dir', 'Msgs', 'KB', 'Msgs/s', 'KB/s']) {
+        const th = document.createElement('th');
+        th.textContent = label;
+        th.style.textAlign = 'left';
+        th.style.padding = '4px';
+        th.style.borderBottom = '1px solid #334155';
+        th.style.color = '#94a3b8';
+        headerRow.appendChild(th);
+      }
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+  
+      const rows = [
+        [
+          '↑ Sent',
+          String(stats.sentMessages),
+          (stats.sentBytes / 1024).toFixed(1),
+          stats.sentMsgsPerSec.toFixed(1),
+          stats.sentKbPerSec.toFixed(1)
+        ],
+        [
+          '↓ Recv',
+          String(stats.receivedMessages),
+          (stats.receivedBytes / 1024).toFixed(1),
+          stats.receivedMsgsPerSec.toFixed(1),
+          stats.receivedKbPerSec.toFixed(1)
+        ]
+      ];
+      const tbody = document.createElement('tbody');
+      for (const cells of rows) {
+        const tr = document.createElement('tr');
+        for (let i = 0; i < cells.length; i++) {
+          const td = document.createElement('td');
+          td.textContent = cells[i];
+          td.style.padding = '4px';
+          td.style.borderBottom = '1px solid #1e293b';
+          if (i === 0) {
+            td.style.fontWeight = 'bold';
+          }
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
     }
   
     /**
@@ -8896,10 +8974,28 @@ const modules = {
       this.receivedMessages = 0;
       /** @type {number} */
       this.receivedBytes = 0;
-      /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }>} */
+      /** @type {number} */
+      this.recentSentMessages = 0;
+      /** @type {number} */
+      this.recentSentBytes = 0;
+      /** @type {number} */
+      this.recentReceivedMessages = 0;
+      /** @type {number} */
+      this.recentReceivedBytes = 0;
+      /** @type {number} */
+      this.sentMsgsPerSec = 0;
+      /** @type {number} */
+      this.sentKbPerSec = 0;
+      /** @type {number} */
+      this.receivedMsgsPerSec = 0;
+      /** @type {number} */
+      this.receivedKbPerSec = 0;
+      /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }>} */
       this.playerTraffic = new Map();
       /** @type {number} */
       this.lastTrafficUiAt = 0;
+      /** @type {number} */
+      this.lastRateAt = 0;
       /** @type {string} */
       this.lastBroadcastPlayersJson = '';
       /** @type {number} */
@@ -8914,15 +9010,24 @@ const modules = {
       this.sentBytes = 0;
       this.receivedMessages = 0;
       this.receivedBytes = 0;
+      this.recentSentMessages = 0;
+      this.recentSentBytes = 0;
+      this.recentReceivedMessages = 0;
+      this.recentReceivedBytes = 0;
+      this.sentMsgsPerSec = 0;
+      this.sentKbPerSec = 0;
+      this.receivedMsgsPerSec = 0;
+      this.receivedKbPerSec = 0;
       this.playerTraffic.clear();
       this.lastTrafficUiAt = 0;
+      this.lastRateAt = 0;
       this.lastBroadcastPlayersJson = '';
       this.lastPlayersBroadcastAt = 0;
     }
   
     /**
      * @param {string} playerId
-     * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }}
+     * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }}
      */
     getOrCreatePlayerTraffic(playerId) {
       if (!this.playerTraffic.has(playerId)) {
@@ -8930,10 +9035,14 @@ const modules = {
           sentMessages: 0,
           sentBytes: 0,
           receivedMessages: 0,
-          receivedBytes: 0
+          receivedBytes: 0,
+          recentMessages: 0,
+          recentBytes: 0,
+          msgsPerSec: 0,
+          kbPerSec: 0
         });
       }
-      return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} */ (
+      return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }} */ (
         this.playerTraffic.get(playerId)
       );
     }
@@ -8973,23 +9082,63 @@ const modules = {
       if (direction === 'sent') {
         this.sentMessages++;
         this.sentBytes += byteLength;
+        this.recentSentMessages++;
+        this.recentSentBytes += byteLength;
         if (entry) {
           entry.sentMessages++;
           entry.sentBytes += byteLength;
+          entry.recentMessages++;
+          entry.recentBytes += byteLength;
         }
       } else {
         this.receivedMessages++;
         this.receivedBytes += byteLength;
+        this.recentReceivedMessages++;
+        this.recentReceivedBytes += byteLength;
         if (entry) {
           entry.receivedMessages++;
           entry.receivedBytes += byteLength;
+          entry.recentMessages++;
+          entry.recentBytes += byteLength;
         }
       }
       const now = Date.now();
+      this.updateTrafficRates(now);
       if (now - this.lastTrafficUiAt >= 500) {
         this.lastTrafficUiAt = now;
         this.refreshTrafficUi();
       }
+    }
+  
+    /**
+     * Updates per-player msgs/sec and KB/sec over a 1-second tumbling window.
+     * @param {number} now
+     */
+    updateTrafficRates(now) {
+      if (!this.lastRateAt) {
+        this.lastRateAt = now;
+        return;
+      }
+      const elapsedMs = now - this.lastRateAt;
+      if (elapsedMs < 1000) {
+        return;
+      }
+      const elapsedSec = elapsedMs / 1000;
+      this.sentMsgsPerSec = this.recentSentMessages / elapsedSec;
+      this.sentKbPerSec = (this.recentSentBytes / 1024) / elapsedSec;
+      this.receivedMsgsPerSec = this.recentReceivedMessages / elapsedSec;
+      this.receivedKbPerSec = (this.recentReceivedBytes / 1024) / elapsedSec;
+      this.recentSentMessages = 0;
+      this.recentSentBytes = 0;
+      this.recentReceivedMessages = 0;
+      this.recentReceivedBytes = 0;
+      for (const entry of this.playerTraffic.values()) {
+        entry.msgsPerSec = entry.recentMessages / elapsedSec;
+        entry.kbPerSec = (entry.recentBytes / 1024) / elapsedSec;
+        entry.recentMessages = 0;
+        entry.recentBytes = 0;
+      }
+      this.lastRateAt = now;
     }
   
     refreshTrafficUi() {
@@ -8999,8 +9148,12 @@ const modules = {
         multiplayerClient.renderGuestTraffic({
           sentMessages: this.sentMessages,
           sentBytes: this.sentBytes,
+          sentMsgsPerSec: this.sentMsgsPerSec,
+          sentKbPerSec: this.sentKbPerSec,
           receivedMessages: this.receivedMessages,
-          receivedBytes: this.receivedBytes
+          receivedBytes: this.receivedBytes,
+          receivedMsgsPerSec: this.receivedMsgsPerSec,
+          receivedKbPerSec: this.receivedKbPerSec
         });
       }
     }
@@ -9024,11 +9177,10 @@ const modules = {
           id,
           connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
           floor: p.floor ?? 0,
-          level: p.level,
-          hp: p.hp,
-          maxHp: p.maxHp,
           msgs,
           bytes,
+          msgsPerSec: traffic ? traffic.msgsPerSec : 0,
+          kbPerSec: traffic ? traffic.kbPerSec : 0,
           connected: true
         });
       }
@@ -9043,11 +9195,10 @@ const modules = {
           id,
           connectionId: null,
           floor: p.floor ?? 0,
-          level: p.level,
-          hp: p.hp,
-          maxHp: p.maxHp,
           msgs,
           bytes,
+          msgsPerSec: traffic ? traffic.msgsPerSec : 0,
+          kbPerSec: traffic ? traffic.kbPerSec : 0,
           connected: false
         });
       }
@@ -9104,7 +9255,7 @@ const modules = {
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
         } catch (e) { }
-        multiplayerClient.hideModal();
+        multiplayerClient.clearPlayerList();
         multiplayerClient.send({ type: 'join_request', playerId: chosenId });
       });
     }

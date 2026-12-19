@@ -46,10 +46,28 @@ export class MultiplayerSession {
     this.receivedMessages = 0;
     /** @type {number} */
     this.receivedBytes = 0;
-    /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }>} */
+    /** @type {number} */
+    this.recentSentMessages = 0;
+    /** @type {number} */
+    this.recentSentBytes = 0;
+    /** @type {number} */
+    this.recentReceivedMessages = 0;
+    /** @type {number} */
+    this.recentReceivedBytes = 0;
+    /** @type {number} */
+    this.sentMsgsPerSec = 0;
+    /** @type {number} */
+    this.sentKbPerSec = 0;
+    /** @type {number} */
+    this.receivedMsgsPerSec = 0;
+    /** @type {number} */
+    this.receivedKbPerSec = 0;
+    /** @type {!Map<string, { sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }>} */
     this.playerTraffic = new Map();
     /** @type {number} */
     this.lastTrafficUiAt = 0;
+    /** @type {number} */
+    this.lastRateAt = 0;
     /** @type {string} */
     this.lastBroadcastPlayersJson = '';
     /** @type {number} */
@@ -64,15 +82,24 @@ export class MultiplayerSession {
     this.sentBytes = 0;
     this.receivedMessages = 0;
     this.receivedBytes = 0;
+    this.recentSentMessages = 0;
+    this.recentSentBytes = 0;
+    this.recentReceivedMessages = 0;
+    this.recentReceivedBytes = 0;
+    this.sentMsgsPerSec = 0;
+    this.sentKbPerSec = 0;
+    this.receivedMsgsPerSec = 0;
+    this.receivedKbPerSec = 0;
     this.playerTraffic.clear();
     this.lastTrafficUiAt = 0;
+    this.lastRateAt = 0;
     this.lastBroadcastPlayersJson = '';
     this.lastPlayersBroadcastAt = 0;
   }
 
   /**
    * @param {string} playerId
-   * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }}
+   * @return {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }}
    */
   getOrCreatePlayerTraffic(playerId) {
     if (!this.playerTraffic.has(playerId)) {
@@ -80,10 +107,14 @@ export class MultiplayerSession {
         sentMessages: 0,
         sentBytes: 0,
         receivedMessages: 0,
-        receivedBytes: 0
+        receivedBytes: 0,
+        recentMessages: 0,
+        recentBytes: 0,
+        msgsPerSec: 0,
+        kbPerSec: 0
       });
     }
-    return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} */ (
+    return /** @type {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number, recentMessages: number, recentBytes: number, msgsPerSec: number, kbPerSec: number }} */ (
       this.playerTraffic.get(playerId)
     );
   }
@@ -123,23 +154,63 @@ export class MultiplayerSession {
     if (direction === 'sent') {
       this.sentMessages++;
       this.sentBytes += byteLength;
+      this.recentSentMessages++;
+      this.recentSentBytes += byteLength;
       if (entry) {
         entry.sentMessages++;
         entry.sentBytes += byteLength;
+        entry.recentMessages++;
+        entry.recentBytes += byteLength;
       }
     } else {
       this.receivedMessages++;
       this.receivedBytes += byteLength;
+      this.recentReceivedMessages++;
+      this.recentReceivedBytes += byteLength;
       if (entry) {
         entry.receivedMessages++;
         entry.receivedBytes += byteLength;
+        entry.recentMessages++;
+        entry.recentBytes += byteLength;
       }
     }
     const now = Date.now();
+    this.updateTrafficRates(now);
     if (now - this.lastTrafficUiAt >= 500) {
       this.lastTrafficUiAt = now;
       this.refreshTrafficUi();
     }
+  }
+
+  /**
+   * Updates per-player msgs/sec and KB/sec over a 1-second tumbling window.
+   * @param {number} now
+   */
+  updateTrafficRates(now) {
+    if (!this.lastRateAt) {
+      this.lastRateAt = now;
+      return;
+    }
+    const elapsedMs = now - this.lastRateAt;
+    if (elapsedMs < 1000) {
+      return;
+    }
+    const elapsedSec = elapsedMs / 1000;
+    this.sentMsgsPerSec = this.recentSentMessages / elapsedSec;
+    this.sentKbPerSec = (this.recentSentBytes / 1024) / elapsedSec;
+    this.receivedMsgsPerSec = this.recentReceivedMessages / elapsedSec;
+    this.receivedKbPerSec = (this.recentReceivedBytes / 1024) / elapsedSec;
+    this.recentSentMessages = 0;
+    this.recentSentBytes = 0;
+    this.recentReceivedMessages = 0;
+    this.recentReceivedBytes = 0;
+    for (const entry of this.playerTraffic.values()) {
+      entry.msgsPerSec = entry.recentMessages / elapsedSec;
+      entry.kbPerSec = (entry.recentBytes / 1024) / elapsedSec;
+      entry.recentMessages = 0;
+      entry.recentBytes = 0;
+    }
+    this.lastRateAt = now;
   }
 
   refreshTrafficUi() {
@@ -149,8 +220,12 @@ export class MultiplayerSession {
       multiplayerClient.renderGuestTraffic({
         sentMessages: this.sentMessages,
         sentBytes: this.sentBytes,
+        sentMsgsPerSec: this.sentMsgsPerSec,
+        sentKbPerSec: this.sentKbPerSec,
         receivedMessages: this.receivedMessages,
-        receivedBytes: this.receivedBytes
+        receivedBytes: this.receivedBytes,
+        receivedMsgsPerSec: this.receivedMsgsPerSec,
+        receivedKbPerSec: this.receivedKbPerSec
       });
     }
   }
@@ -174,11 +249,10 @@ export class MultiplayerSession {
         id,
         connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
         floor: p.floor ?? 0,
-        level: p.level,
-        hp: p.hp,
-        maxHp: p.maxHp,
         msgs,
         bytes,
+        msgsPerSec: traffic ? traffic.msgsPerSec : 0,
+        kbPerSec: traffic ? traffic.kbPerSec : 0,
         connected: true
       });
     }
@@ -193,11 +267,10 @@ export class MultiplayerSession {
         id,
         connectionId: null,
         floor: p.floor ?? 0,
-        level: p.level,
-        hp: p.hp,
-        maxHp: p.maxHp,
         msgs,
         bytes,
+        msgsPerSec: traffic ? traffic.msgsPerSec : 0,
+        kbPerSec: traffic ? traffic.kbPerSec : 0,
         connected: false
       });
     }
@@ -254,7 +327,7 @@ export class MultiplayerSession {
       try {
         sessionStorage.setItem('drpg_tab_player_id', chosenId);
       } catch (e) { }
-      multiplayerClient.hideModal();
+      multiplayerClient.clearPlayerList();
       multiplayerClient.send({ type: 'join_request', playerId: chosenId });
     });
   }

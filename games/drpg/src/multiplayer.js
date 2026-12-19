@@ -59,6 +59,16 @@ export class MultiplayerClient {
     }
   }
 
+  clearPlayerList() {
+    const container = document.getElementById('mpPlayerListContainer');
+    if (!container) {
+      return;
+    }
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+  }
+
   /**
    * Renders the player selection list in the Join tab.
    * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
@@ -121,7 +131,7 @@ export class MultiplayerClient {
 
   /**
    * Renders the host's players table in the Host Active panel.
-   * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, connected: boolean }>} players
+   * @param {!Array<{ id: string, floor: number, msgs: number, bytes: number, msgsPerSec: number, kbPerSec: number, connected: boolean }>} players
    */
   renderHostPlayersTable(players) {
     const parent = this.elements['hostActivePanel'];
@@ -144,7 +154,7 @@ export class MultiplayerClient {
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    for (const label of ['Player ID', 'Conn', 'Floor', 'Lv', 'HP', 'Msgs', 'KB', 'Status']) {
+    for (const label of ['Player ID', 'Conn', 'Floor', 'Msgs', 'KB', 'Msgs/s', 'KB/s', 'Status']) {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.textAlign = 'left';
@@ -184,14 +194,16 @@ export class MultiplayerClient {
       : '-';
     const msgsText = String(p['msgs'] ?? 0);
     const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
+    const msgsPerSecText = (p['msgsPerSec'] ?? 0).toFixed(1);
+    const kbPerSecText = (p['kbPerSec'] ?? 0).toFixed(1);
     const cells = [
       p['id'],
       connText,
       String(p['floor']),
-      String(p['level']),
-      `${Math.round(p['hp'])}/${p['maxHp']}`,
       msgsText,
       kbText,
+      msgsPerSecText,
+      kbPerSecText,
       connectionStatus,
     ];
     for (let i = 0; i < cells.length; i++) {
@@ -616,7 +628,16 @@ export class MultiplayerClient {
       this.elements['pingLatency'].textContent = 'Ping: --';
     }
     if (this.elements['guestTraffic'] && !isGuest) {
-      this.elements['guestTraffic'].textContent = 'Traffic: ↑ 0 (0.0 KB) • ↓ 0 (0.0 KB)';
+      this.renderGuestTraffic({
+        sentMessages: 0,
+        sentBytes: 0,
+        sentMsgsPerSec: 0,
+        sentKbPerSec: 0,
+        receivedMessages: 0,
+        receivedBytes: 0,
+        receivedMsgsPerSec: 0,
+        receivedKbPerSec: 0
+      });
     }
     if (this.elements['hudJoinBtn']) {
       this.elements['hudJoinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
@@ -624,17 +645,74 @@ export class MultiplayerClient {
   }
 
   /**
-   * Updates the guest traffic indicator with sent/received message and KB counters.
-   * @param {{ sentMessages: number, sentBytes: number, receivedMessages: number, receivedBytes: number }} stats
+   * Updates the guest traffic two-row table with sent and received message, KB, and rate counters.
+   * @param {{ sentMessages: number, sentBytes: number, sentMsgsPerSec: number, sentKbPerSec: number, receivedMessages: number, receivedBytes: number, receivedMsgsPerSec: number, receivedKbPerSec: number }} stats
    */
   renderGuestTraffic(stats) {
-    if (!this.elements['guestTraffic']) {
+    const parent = this.elements['guestTraffic'];
+    if (!parent) {
       return;
     }
-    const sentKb = (stats.sentBytes / 1024).toFixed(1);
-    const recvKb = (stats.receivedBytes / 1024).toFixed(1);
-    this.elements['guestTraffic'].textContent =
-      `Traffic: ↑ ${stats.sentMessages} (${sentKb} KB) • ↓ ${stats.receivedMessages} (${recvKb} KB)`;
+    let table = document.getElementById('mpGuestTrafficTable');
+    if (!table) {
+      table = document.createElement('table');
+      table.id = 'mpGuestTrafficTable';
+      table.style.width = '100%';
+      table.style.marginTop = '10px';
+      table.style.borderCollapse = 'collapse';
+      table.style.fontSize = '12px';
+      parent.appendChild(table);
+    }
+    while (table.firstChild) {
+      table.removeChild(table.firstChild);
+    }
+
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    for (const label of ['Dir', 'Msgs', 'KB', 'Msgs/s', 'KB/s']) {
+      const th = document.createElement('th');
+      th.textContent = label;
+      th.style.textAlign = 'left';
+      th.style.padding = '4px';
+      th.style.borderBottom = '1px solid #334155';
+      th.style.color = '#94a3b8';
+      headerRow.appendChild(th);
+    }
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const rows = [
+      [
+        '↑ Sent',
+        String(stats.sentMessages),
+        (stats.sentBytes / 1024).toFixed(1),
+        stats.sentMsgsPerSec.toFixed(1),
+        stats.sentKbPerSec.toFixed(1)
+      ],
+      [
+        '↓ Recv',
+        String(stats.receivedMessages),
+        (stats.receivedBytes / 1024).toFixed(1),
+        stats.receivedMsgsPerSec.toFixed(1),
+        stats.receivedKbPerSec.toFixed(1)
+      ]
+    ];
+    const tbody = document.createElement('tbody');
+    for (const cells of rows) {
+      const tr = document.createElement('tr');
+      for (let i = 0; i < cells.length; i++) {
+        const td = document.createElement('td');
+        td.textContent = cells[i];
+        td.style.padding = '4px';
+        td.style.borderBottom = '1px solid #1e293b';
+        if (i === 0) {
+          td.style.fontWeight = 'bold';
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
   }
 
   /**
