@@ -2711,7 +2711,6 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
-      this.isTown = false;
       /** @type {?{x: number, y: number}} */
       this.spawnPos = null;
       /** @type {?function(!Object): void} */
@@ -8991,6 +8990,9 @@ const modules = {
         return;
       }
       if (typeof msg._connectionId === 'number') {
+        // Unexpected in normal flow: a connection should only bind once, 
+        // so disconnect any prior player
+        // if a buggy or malicious client sends join_request again with a different playerId.
         if (this.connectionToPlayer.has(msg._connectionId)) {
           this.handleGuestDisconnected(msg._connectionId);
         }
@@ -9170,7 +9172,7 @@ const modules = {
   
     initializeGameState() {
       if (!this.loadGame()) {
-        this.startNewRun();
+        this.startNewRun(USE_TEST_DUNGEON);
       }
     }
   
@@ -9313,7 +9315,7 @@ const modules = {
       }
       controlPanel.initialize({
         onSave: () => this.saveGame(),
-        onNewRun: () => this.startNewRun()
+        onNewRun: () => this.startNewRun(USE_TEST_DUNGEON)
       });
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
       if (closeDoorsBtn) {
@@ -9323,7 +9325,7 @@ const modules = {
         };
       }
       document.getElementById('respawnBtn').onclick = () => {
-        this.startNewRun();
+        this.startNewRun(USE_TEST_DUNGEON);
       };
       document.getElementById('spellBtn').onclick = () => {
         this.engine.castActiveSpell();
@@ -9526,15 +9528,21 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
     }
   
-    startNewRun() {
-      let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
+    /**
+     * @param {boolean} useTestDungeon
+     */
+    startNewRun(useTestDungeon) {
+      if (typeof useTestDungeon !== 'boolean') {
+        throw new Error('startNewRun: useTestDungeon (boolean) is required');
+      }
+      let startingFloorNumber = useTestDungeon ? 1 : 0;
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.resetUiForNewRun();
       this.state.clear();
       this.engine.clear();
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
-      localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
+      localPlayer.floor = startingFloorNumber;
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.engine.maybeBuildFloorEngine(startingFloorNumber);
       const startFloorState = this.state.getFloorState(startingFloorNumber);
@@ -10067,7 +10075,7 @@ const modules = {
   
   function testStartingWithNoSpells() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const g = game;
     assert(g.state.getPlayer().knownSpells.length === 0, 'Expected 0 starting spells');
     assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
@@ -10075,7 +10083,7 @@ const modules = {
   
   function testLearnAndDuplicateSpellbook() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
     player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
@@ -10090,7 +10098,7 @@ const modules = {
   
   function testCycleActiveSpell() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
     player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
@@ -10104,7 +10112,7 @@ const modules = {
   
   function testDoorToggleAndLight() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
     const map = g.state.getFloorState(player.floor).map;
@@ -10118,7 +10126,7 @@ const modules = {
   
   async function testWalkCharacter() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
     const map = g.state.getFloorState(player.floor).map;
@@ -10189,7 +10197,7 @@ const modules = {
   
   function testMinimapInitialized() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     game.renderer.minimapCanvas = null;
     game.renderer.renderMinimap();
     assert(game.renderer.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
@@ -10197,7 +10205,7 @@ const modules = {
   
   function testPlayerEffectsHud() {
     game.initialize();
-    game.startNewRun();
+    game.startNewRun(true);
     const player = game.state.getPlayer();
     player.effects = [];
     game.updateHeadsUpDisplay();
@@ -10219,7 +10227,17 @@ const modules = {
     assert(effectsEl.style.display === 'none', 'Expected playerEffects to hide again after effects clear');
   }
   
+  function testStartNewRunStartsInTown() {
+    game.initialize();
+    game.startNewRun(false);
+    const player = game.state.getPlayer();
+    assert(player.floor === 0, `Expected starting floor 0 (Town), got ${player.floor}`);
+    assert(game.state.getFloorState(0).map.isTown === true, 'Expected floor 0 map to have isTown === true');
+    assert(document.getElementById('floorBadge').textContent === 'Town', 'Expected floorBadge to say "Town"');
+  }
+  
   async function runGameTests() {
+    testStartNewRunStartsInTown();
     testStartingWithNoSpells();
     testLearnAndDuplicateSpellbook();
     testCycleActiveSpell();

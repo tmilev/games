@@ -7,7 +7,7 @@ import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const g = game;
   assert(g.state.getPlayer().knownSpells.length === 0, 'Expected 0 starting spells');
   assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
@@ -15,7 +15,7 @@ function testStartingWithNoSpells() {
 
 function testLearnAndDuplicateSpellbook() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
   player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
@@ -30,7 +30,7 @@ function testLearnAndDuplicateSpellbook() {
 
 function testCycleActiveSpell() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
   player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
@@ -44,7 +44,7 @@ function testCycleActiveSpell() {
 
 function testDoorToggleAndLight() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
   const map = g.state.getFloorState(player.floor).map;
@@ -58,7 +58,7 @@ function testDoorToggleAndLight() {
 
 async function testWalkCharacter() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
   const map = g.state.getFloorState(player.floor).map;
@@ -129,7 +129,7 @@ async function testWalkCharacter() {
 
 function testMinimapInitialized() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   game.renderer.minimapCanvas = null;
   game.renderer.renderMinimap();
   assert(game.renderer.minimapCanvas !== null, 'Expected renderMinimap() to initialize minimapCanvas');
@@ -137,7 +137,7 @@ function testMinimapInitialized() {
 
 function testPlayerEffectsHud() {
   game.initialize();
-  game.startNewRun();
+  game.startNewRun(true);
   const player = game.state.getPlayer();
   player.effects = [];
   game.updateHeadsUpDisplay();
@@ -159,7 +159,17 @@ function testPlayerEffectsHud() {
   assert(effectsEl.style.display === 'none', 'Expected playerEffects to hide again after effects clear');
 }
 
+function testStartNewRunStartsInTown() {
+  game.initialize();
+  game.startNewRun(false);
+  const player = game.state.getPlayer();
+  assert(player.floor === 0, `Expected starting floor 0 (Town), got ${player.floor}`);
+  assert(game.state.getFloorState(0).map.isTown === true, 'Expected floor 0 map to have isTown === true');
+  assert(document.getElementById('floorBadge').textContent === 'Town', 'Expected floorBadge to say "Town"');
+}
+
 async function runGameTests() {
+  testStartNewRunStartsInTown();
   testStartingWithNoSpells();
   testLearnAndDuplicateSpellbook();
   testCycleActiveSpell();

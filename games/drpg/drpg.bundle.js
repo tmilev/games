@@ -2711,7 +2711,6 @@ const modules = {
       this.rooms = [];
       this.torches = [];
       this.objects = [];
-      this.isTown = false;
       /** @type {?{x: number, y: number}} */
       this.spawnPos = null;
       /** @type {?function(!Object): void} */
@@ -9173,7 +9172,7 @@ const modules = {
   
     initializeGameState() {
       if (!this.loadGame()) {
-        this.startNewRun();
+        this.startNewRun(USE_TEST_DUNGEON);
       }
     }
   
@@ -9316,7 +9315,7 @@ const modules = {
       }
       controlPanel.initialize({
         onSave: () => this.saveGame(),
-        onNewRun: () => this.startNewRun()
+        onNewRun: () => this.startNewRun(USE_TEST_DUNGEON)
       });
       const closeDoorsBtn = document.getElementById('closeDoorsBtn');
       if (closeDoorsBtn) {
@@ -9326,7 +9325,7 @@ const modules = {
         };
       }
       document.getElementById('respawnBtn').onclick = () => {
-        this.startNewRun();
+        this.startNewRun(USE_TEST_DUNGEON);
       };
       document.getElementById('spellBtn').onclick = () => {
         this.engine.castActiveSpell();
@@ -9529,15 +9528,21 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
     }
   
-    startNewRun() {
-      let startingFloorNumber = USE_TEST_DUNGEON ? 1 : 0;
+    /**
+     * @param {boolean} useTestDungeon
+     */
+    startNewRun(useTestDungeon) {
+      if (typeof useTestDungeon !== 'boolean') {
+        throw new Error('startNewRun: useTestDungeon (boolean) is required');
+      }
+      let startingFloorNumber = useTestDungeon ? 1 : 0;
       this.returnFloor = 1;
       this.townTeleportCost = TOWN_TELEPORT_COST;
       this.resetUiForNewRun();
       this.state.clear();
       this.engine.clear();
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
-      localPlayer.floor = USE_TEST_DUNGEON ? 1 : 0;
+      localPlayer.floor = startingFloorNumber;
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.engine.maybeBuildFloorEngine(startingFloorNumber);
       const startFloorState = this.state.getFloorState(startingFloorNumber);

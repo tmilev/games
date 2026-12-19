@@ -143,7 +143,6 @@ export class DungeonMap {
     this.rooms = [];
     this.torches = [];
     this.objects = [];
-    this.isTown = false;
     /** @type {?{x: number, y: number}} */
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
