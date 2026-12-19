@@ -3989,6 +3989,8 @@ const modules = {
       this.fromEnemy = false;
       this.projectileType = 'arrow';
       this.life = 1.6;
+      /** @type {?string} */
+      this.ownerPlayerId = null;
     }
   
     /**
@@ -6892,7 +6894,10 @@ const modules = {
       for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
         const enemy = this.floorState.enemies[j];
         if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
+          const attacker = (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
+            ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
+            : null;
+          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
           this.floorState.projectiles.splice(projectileIndex, 1);
           return true;
         }
@@ -7013,7 +7018,7 @@ const modules = {
         return;
       }
       const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
+      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
     }
   
     /**
@@ -7390,7 +7395,12 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
+    /**
+     * @param {!Enemy} enemy
+     * @param {number} index
+     * @param {?Player=} attacker
+     */
+    killEnemyIfDead(enemy, index, attacker = null) {
       if (enemy.hp <= 0) {
         this.floorState.corpses.push({
           x: enemy.x,
@@ -7399,12 +7409,12 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.state.getPlayer();
+        const player = attacker || this.gameContext.state.getPlayer();
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
           this.maybeAddFloatingTextAbovePlayer(player, 'LEVEL UP!', '#c084fc', 1.0);
         }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, enemy.floor);
+        const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, player.floor);
         for (let i = 0; i < drops.length; i++) {
           this.floorState.loot.push(drops[i]);
         }
@@ -7412,9 +7422,15 @@ const modules = {
       }
     }
   
-    damageEnemyAndKillIfDead(enemy, index, amount) {
+    /**
+     * @param {!Enemy} enemy
+     * @param {number} index
+     * @param {number} amount
+     * @param {?Player=} attacker
+     */
+    damageEnemyAndKillIfDead(enemy, index, amount, attacker = null) {
       this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
+      this.killEnemyIfDead(enemy, index, attacker);
     }
   
     /**
@@ -7526,14 +7542,16 @@ const modules = {
         : player.moveAngle;
       const speed = 420;
       const dmg = 34 + (player.level - 1) * 8;
-      this.floorState.projectiles.push(new Projectile(
+      const projectile = new Projectile(
         player.x,
         player.y,
         Math.cos(angle) * speed,
         Math.sin(angle) * speed,
         dmg,
         '#f97316'
-      ));
+      );
+      projectile.ownerPlayerId = player.id;
+      this.floorState.projectiles.push(projectile);
       this.maybeUpdateHeadsUpDisplay();
     }
   
@@ -7554,7 +7572,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage, player);
         }
       }
       this.maybeUpdateHeadsUpDisplay();

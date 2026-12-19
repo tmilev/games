@@ -626,6 +626,8 @@ export class Projectile {
     this.fromEnemy = false;
     this.projectileType = 'arrow';
     this.life = 1.6;
+    /** @type {?string} */
+    this.ownerPlayerId = null;
   }
 
   /**

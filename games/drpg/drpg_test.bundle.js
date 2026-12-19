@@ -3989,6 +3989,8 @@ const modules = {
       this.fromEnemy = false;
       this.projectileType = 'arrow';
       this.life = 1.6;
+      /** @type {?string} */
+      this.ownerPlayerId = null;
     }
   
     /**
@@ -6892,7 +6894,10 @@ const modules = {
       for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
         const enemy = this.floorState.enemies[j];
         if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage);
+          const attacker = (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
+            ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
+            : null;
+          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
           this.floorState.projectiles.splice(projectileIndex, 1);
           return true;
         }
@@ -7013,7 +7018,7 @@ const modules = {
         return;
       }
       const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage);
+      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
     }
   
     /**
@@ -7390,7 +7395,12 @@ const modules = {
       this.maybeAddFloatingText(enemy.x, enemy.y - 18, `-${amount}`, color);
     }
   
-    killEnemyIfDead(enemy, index) {
+    /**
+     * @param {!Enemy} enemy
+     * @param {number} index
+     * @param {?Player=} attacker
+     */
+    killEnemyIfDead(enemy, index, attacker = null) {
       if (enemy.hp <= 0) {
         this.floorState.corpses.push({
           x: enemy.x,
@@ -7399,12 +7409,12 @@ const modules = {
           facingAngle: enemy.facingAngle + Math.PI * 0.5 + Math.random() * Math.PI
         });
         this.floorState.enemies.splice(index, 1);
-        const player = this.gameContext.state.getPlayer();
+        const player = attacker || this.gameContext.state.getPlayer();
         player.kills++;
         if (player.gainXp(enemy.xpValue)) {
           this.maybeAddFloatingTextAbovePlayer(player, 'LEVEL UP!', '#c084fc', 1.0);
         }
-        const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, enemy.floor);
+        const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, player.floor);
         for (let i = 0; i < drops.length; i++) {
           this.floorState.loot.push(drops[i]);
         }
@@ -7412,9 +7422,15 @@ const modules = {
       }
     }
   
-    damageEnemyAndKillIfDead(enemy, index, amount) {
+    /**
+     * @param {!Enemy} enemy
+     * @param {number} index
+     * @param {number} amount
+     * @param {?Player=} attacker
+     */
+    damageEnemyAndKillIfDead(enemy, index, amount, attacker = null) {
       this.applyEnemyDamage(enemy, amount);
-      this.killEnemyIfDead(enemy, index);
+      this.killEnemyIfDead(enemy, index, attacker);
     }
   
     /**
@@ -7526,14 +7542,16 @@ const modules = {
         : player.moveAngle;
       const speed = 420;
       const dmg = 34 + (player.level - 1) * 8;
-      this.floorState.projectiles.push(new Projectile(
+      const projectile = new Projectile(
         player.x,
         player.y,
         Math.cos(angle) * speed,
         Math.sin(angle) * speed,
         dmg,
         '#f97316'
-      ));
+      );
+      projectile.ownerPlayerId = player.id;
+      this.floorState.projectiles.push(projectile);
       this.maybeUpdateHeadsUpDisplay();
     }
   
@@ -7554,7 +7572,7 @@ const modules = {
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
           const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage);
+          this.damageEnemyAndKillIfDead(enemy, i, hit.damage, player);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -14721,7 +14739,7 @@ const modules = {
   const { GameState, FloorState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
-  const { Player } = require('entities.js');
+  const { Player, createEnemy } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
@@ -15004,6 +15022,7 @@ const modules = {
   
     const hostEngine = new GameEngine(hostState, {
       player: hostPlayer,
+      state: hostState,
       multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
     });
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
@@ -15057,6 +15076,81 @@ const modules = {
     assert(minimapDirtied >= 1, 'guest should mark minimap dirty after receiving exploredTiles');
   }
   
+  function testGuestKillGrantsXpToGuestViaStateDifference() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostMap = createWalkableMap(10, 10);
+    hostMap.stairsPosition = null;
+    hostMap.upStairsPosition = null;
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        hostMap.tiles[r][c] = new Tile(0, false);
+      }
+    }
+    const hostFloor = new FloorState(hostMap);
+    const enemy = createEnemy(5 * TILE_SIZE + 20, 5 * TILE_SIZE, 'skeleton', 1);
+    enemy.hp = 1;
+    enemy.xpValue = 42;
+    hostFloor.enemies.push(enemy);
+    hostState.floorStates.set(1, hostFloor);
+  
+    const hostPlayer = new Player(1 * TILE_SIZE, 1 * TILE_SIZE, 'host');
+    hostPlayer.floor = 1;
+    const guestPlayerOnHost = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+    guestPlayerOnHost.floor = 1;
+    guestPlayerOnHost.moveAngle = 0;
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const hostEngine = new GameEngine(hostState, {
+      player: hostPlayer,
+      state: hostState,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    hostEngine.maybeBuildFloorEngine(1);
+    const hostSession = new MultiplayerSession(hostState, hostEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostSession.connectionToPlayer.set(1, 'guest');
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    guestState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+    const guestLocalPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+    guestLocalPlayer.floor = 1;
+    guestState.players.set('guest', guestLocalPlayer);
+    const guestEngine = new GameEngine(guestState, {
+      player: guestLocalPlayer,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    let guestHudUpdates = 0;
+    const guestSession = new MultiplayerSession(guestState, guestEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => { guestHudUpdates++; },
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    // Establish baseline.
+    hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  
+    // Guest attacks and kills the skeleton.
+    hostEngine.update(0.016, {
+      host: [],
+      guest: [new PlayerAction({ type: 'attackMelee' })]
+    });
+    const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(diff !== null, 'host should build state_difference after guest kill');
+    guestSession.handleStateDifference(diff);
+  
+    assert(hostPlayer.xp === 0 && hostPlayer.kills === 0, 'host should not receive guest kill XP');
+    assert(guestLocalPlayer.xp === 42 && guestLocalPlayer.kills === 1, `guest should receive 42 XP and 1 kill, got xp=${guestLocalPlayer.xp}, kills=${guestLocalPlayer.kills}`);
+    assert(guestHudUpdates >= 1, 'guest HUD should update after XP gain');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -15064,6 +15158,7 @@ const modules = {
     testMultiplayerSessionBuffersMultipleActionBatches();
     testGuestEquipItemSyncsViaStateDifference();
     testHostRevealMinimapSyncsToGuestViaStateDifference();
+    testGuestKillGrantsXpToGuestViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

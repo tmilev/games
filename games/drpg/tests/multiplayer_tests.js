@@ -7,7 +7,7 @@ import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { PlayerAction } from '../src/player_action.js';
 import { MultiplayerSession } from '../src/multiplayer_session.js';
-import { Player } from '../src/entities.js';
+import { Player, createEnemy } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
@@ -290,6 +290,7 @@ function testHostRevealMinimapSyncsToGuestViaStateDifference() {
 
   const hostEngine = new GameEngine(hostState, {
     player: hostPlayer,
+    state: hostState,
     multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
   });
   const hostSession = new MultiplayerSession(hostState, hostEngine, {
@@ -343,6 +344,81 @@ function testHostRevealMinimapSyncsToGuestViaStateDifference() {
   assert(minimapDirtied >= 1, 'guest should mark minimap dirty after receiving exploredTiles');
 }
 
+function testGuestKillGrantsXpToGuestViaStateDifference() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostMap = createWalkableMap(10, 10);
+  hostMap.stairsPosition = null;
+  hostMap.upStairsPosition = null;
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      hostMap.tiles[r][c] = new Tile(0, false);
+    }
+  }
+  const hostFloor = new FloorState(hostMap);
+  const enemy = createEnemy(5 * TILE_SIZE + 20, 5 * TILE_SIZE, 'skeleton', 1);
+  enemy.hp = 1;
+  enemy.xpValue = 42;
+  hostFloor.enemies.push(enemy);
+  hostState.floorStates.set(1, hostFloor);
+
+  const hostPlayer = new Player(1 * TILE_SIZE, 1 * TILE_SIZE, 'host');
+  hostPlayer.floor = 1;
+  const guestPlayerOnHost = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+  guestPlayerOnHost.floor = 1;
+  guestPlayerOnHost.moveAngle = 0;
+  hostState.players.set('host', hostPlayer);
+  hostState.players.set('guest', guestPlayerOnHost);
+
+  const hostEngine = new GameEngine(hostState, {
+    player: hostPlayer,
+    state: hostState,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  hostEngine.maybeBuildFloorEngine(1);
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostSession.connectionToPlayer.set(1, 'guest');
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest';
+  guestState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+  const guestLocalPlayer = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+  guestLocalPlayer.floor = 1;
+  guestState.players.set('guest', guestLocalPlayer);
+  const guestEngine = new GameEngine(guestState, {
+    player: guestLocalPlayer,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  let guestHudUpdates = 0;
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => { guestHudUpdates++; },
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  // Establish baseline.
+  hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+
+  // Guest attacks and kills the skeleton.
+  hostEngine.update(0.016, {
+    host: [],
+    guest: [new PlayerAction({ type: 'attackMelee' })]
+  });
+  const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(diff !== null, 'host should build state_difference after guest kill');
+  guestSession.handleStateDifference(diff);
+
+  assert(hostPlayer.xp === 0 && hostPlayer.kills === 0, 'host should not receive guest kill XP');
+  assert(guestLocalPlayer.xp === 42 && guestLocalPlayer.kills === 1, `guest should receive 42 XP and 1 kill, got xp=${guestLocalPlayer.xp}, kills=${guestLocalPlayer.kills}`);
+  assert(guestHudUpdates >= 1, 'guest HUD should update after XP gain');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -350,4 +426,5 @@ export function runMultiplayerTests() {
   testMultiplayerSessionBuffersMultipleActionBatches();
   testGuestEquipItemSyncsViaStateDifference();
   testHostRevealMinimapSyncsToGuestViaStateDifference();
+  testGuestKillGrantsXpToGuestViaStateDifference();
 }
