@@ -242,8 +242,6 @@ export class DRPGGame {
       }
     };
     inventory.initialize(
-      [],
-      [],
       (i) => this.queueAction('consumeInventoryItem', { index: i }),
       (i) => this.queueAction('dropInventoryItem', { index: i }),
       (i) => this.queueAction('destroyInventoryItem', { index: i })
@@ -683,9 +681,7 @@ export class DRPGGame {
 
   renderInventory() {
     const player = this.state.getPlayer();
-    inventory.setContents(player.inventory, player.knownSpells);
-    inventory.render();
-    inventory.renderEquippedSlots(player.equipped);
+    inventory.render(player.inventory, player.knownSpells, player.equipped);
     heroStatsPanel.syncWithInventory(player);
   }
 
@@ -1019,9 +1015,8 @@ export class DRPGGame {
     });
     document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
-    const inventoryBody = document.getElementById('inventoryBody');
-    if (inventoryBody && !inventoryBody.classList.contains('hidden')) {
-      this.renderInventory();
+    if (inventory.isOpen() && inventory.renderIfChanged(p.inventory, p.knownSpells, p.equipped)) {
+      heroStatsPanel.syncWithInventory(p);
     }
 
     const spellBtn = document.getElementById('spellBtn');

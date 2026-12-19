@@ -4313,7 +4313,7 @@ const modules = {
    * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
    */
   
-  const { MAX_INVENTORY_SIZE, InventoryData } = require('inventory_data.js');
+  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   { MAX_INVENTORY_SIZE };
   
   const silhouetteSource = require('character_silhouette.png').default;
@@ -4321,8 +4321,6 @@ const modules = {
   class Inventory {
   
     constructor() {
-      /** @type {!InventoryData} */
-      this.data = new InventoryData();
       /** @type {?function(number): void} */
       this.onConsume = null;
       /** @type {?function(number): void} */
@@ -4333,6 +4331,8 @@ const modules = {
       this.onToggle = null;
       /** @type {boolean} */
       this.isBound = false;
+      /** @type {string} */
+      this.lastRenderedJson = '';
     }
   
     bindUI() {
@@ -4353,31 +4353,17 @@ const modules = {
       }
     }
   
-    initialize(items = [], knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
-      this.configure(items, knownSpells, onConsume, onDrop, onDestroy);
-      this.bindUI();
-      this.setOpen(false);
-    }
-  
-    configure(items, knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
-      this.setContents(items, knownSpells);
+    initialize(onConsume = null, onDrop = null, onDestroy = null) {
       this.onConsume = onConsume;
       this.onDrop = onDrop;
       this.onDestroy = onDestroy;
-    }
-  
-    add(item) {
-      this.data.add(item);
-    }
-  
-    removeAt(index) {
-      return this.data.removeAt(index);
+      this.bindUI();
+      this.setOpen(false);
     }
   
     setOpen(isOpen) {
       const body = document.getElementById('inventoryBody');
       if (isOpen) {
-        this.render();
         body.classList.remove('hidden');
       } else {
         body.classList.add('hidden');
@@ -4390,19 +4376,6 @@ const modules = {
     toggle() {
       const body = document.getElementById('inventoryBody');
       this.setOpen(body.classList.contains('hidden'));
-    }
-  
-    /**
-     * @param {?Array<!Object>=} items
-     * @param {?Array<string>=} knownSpells
-     */
-    setContents(items = null, knownSpells = null) {
-      if (items !== null) {
-        this.data.items = items;
-      }
-      if (knownSpells !== null) {
-        this.data.knownSpells = knownSpells;
-      }
     }
   
     /**
@@ -4419,20 +4392,50 @@ const modules = {
       }
     }
   
-    render() {
+    /**
+     * @return {boolean}
+     */
+    isOpen() {
+      const body = document.getElementById('inventoryBody');
+      return Boolean(body && !body.classList.contains('hidden'));
+    }
+  
+    /**
+     * @param {!Array<!Object>} items
+     * @param {!Array<string>} knownSpells
+     * @param {?Object=} equipped
+     * @return {boolean} Whether the inventory UI was re-rendered.
+     */
+    renderIfChanged(items, knownSpells, equipped = null) {
+      const snapshot = JSON.stringify({ items, knownSpells, equipped });
+      if (snapshot === this.lastRenderedJson) {
+        return false;
+      }
+      this.render(items, knownSpells, equipped);
+      return true;
+    }
+  
+    /**
+     * @param {!Array<!Object>=} items
+     * @param {!Array<string>=} knownSpells
+     * @param {?Object=} equipped
+     */
+    render(items = [], knownSpells = [], equipped = null) {
+      this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped });
       const grid = document.getElementById('inventoryGrid');
       grid.textContent = '';
-      if (this.data.items.length === 0) {
+      if (items.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'inventory-hint';
         empty.textContent = 'Your bag is empty.';
         grid.appendChild(empty);
-        return;
+      } else {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          grid.appendChild(this.createItemCard(item, i, knownSpells, this.onConsume, this.onDrop, this.onDestroy));
+        }
       }
-      for (let i = 0; i < this.data.items.length; i++) {
-        const item = this.data.items[i];
-        grid.appendChild(this.createItemCard(item, i, this.data.knownSpells, this.onConsume, this.onDrop, this.onDestroy));
-      }
+      this.renderEquippedSlots(equipped);
     }
   
     createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
@@ -10564,8 +10567,6 @@ const modules = {
         }
       };
       inventory.initialize(
-        [],
-        [],
         (i) => this.queueAction('consumeInventoryItem', { index: i }),
         (i) => this.queueAction('dropInventoryItem', { index: i }),
         (i) => this.queueAction('destroyInventoryItem', { index: i })
@@ -11005,9 +11006,7 @@ const modules = {
   
     renderInventory() {
       const player = this.state.getPlayer();
-      inventory.setContents(player.inventory, player.knownSpells);
-      inventory.render();
-      inventory.renderEquippedSlots(player.equipped);
+      inventory.render(player.inventory, player.knownSpells, player.equipped);
       heroStatsPanel.syncWithInventory(player);
     }
   
@@ -11341,9 +11340,8 @@ const modules = {
       });
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
-      const inventoryBody = document.getElementById('inventoryBody');
-      if (inventoryBody && !inventoryBody.classList.contains('hidden')) {
-        this.renderInventory();
+      if (inventory.isOpen() && inventory.renderIfChanged(p.inventory, p.knownSpells, p.equipped)) {
+        heroStatsPanel.syncWithInventory(p);
       }
   
       const spellBtn = document.getElementById('spellBtn');
@@ -14648,11 +14646,86 @@ const modules = {
     assert(Object.keys(session.drainRemoteActions()).length === 0, 'expected drainRemoteActions to clear the buffer');
   }
   
+  function testGuestEquipItemSyncsViaStateDifference() {
+    const { host: hostClient, guest: guestClient } = createMockMultiplayerPair();
+    const hostState = new GameState();
+    const guestState = new GameState();
+    hostState.localPlayerId = 'host';
+    guestState.localPlayerId = 'guest';
+  
+    const hostPlayer = new Player(100, 100, 'host');
+    hostPlayer.floor = 0;
+    hostState.players.set('host', hostPlayer);
+    const guestPlayerOnHost = new Player(120, 100, 'guest');
+    guestPlayerOnHost.floor = 0;
+    guestPlayerOnHost.inventory.push({ id: 'bone_charm', name: 'Bone Charm', slot: 'amulet', stats: { hp: 10 } });
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const townMap = createWalkableMap(10, 10);
+    hostState.floorStates.set(0, new FloorState(townMap));
+    guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    guestState.players.set('guest', new Player(120, 100, 'guest'));
+  
+    const hostEngine = new GameEngine(hostState, {});
+    hostEngine.maybeBuildFloorEngine(0);
+    const guestEngine = new GameEngine(guestState, {});
+  
+    let guestHudUpdates = 0;
+    const hostSession = new MultiplayerSession(hostState, hostEngine, {
+      applyLoadedState() {},
+      updateHeadsUpDisplay() {},
+      startMainLoop() {},
+      endSessionToBlankScreen() {}
+    });
+    const guestSession = new MultiplayerSession(guestState, guestEngine, {
+      applyLoadedState() {},
+      updateHeadsUpDisplay() { guestHudUpdates++; },
+      startMainLoop() {},
+      endSessionToBlankScreen() {}
+    });
+  
+    hostSession.connectionToPlayer.set(1, 'guest');
+    hostClient.setHandlers({ onMessage: (msg) => hostSession.handleMessage(msg) });
+    guestClient.setHandlers({
+      onMessage: (msg) => {
+        if (msg['type'] === 'targeted_messages' && msg['targets'] && msg['targets']['1']) {
+          guestSession.handleMessage(msg['targets']['1']);
+          return;
+        }
+        guestSession.handleMessage(msg);
+      }
+    });
+  
+    // Initial sync pushes Bone Charm into guest's inventory.
+    const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(initialDiff !== null, 'host should build initial state_difference');
+    guestSession.handleStateDifference(initialDiff);
+    assert(guestState.getPlayer().inventory.length === 1, 'guest should receive initial inventory item');
+  
+    // Guest sends consumeInventoryItem action to equip Bone Charm.
+    hostSession.handlePlayerActions({
+      id: 'guest',
+      actions: [{ type: 'consumeInventoryItem', index: 0 }]
+    });
+    const drained = hostSession.drainRemoteActions();
+    hostEngine.update(0.016, Object.assign({ host: [] }, drained));
+    const equipDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(equipDiff !== null, 'host should build state_difference after equip');
+    guestSession.handleStateDifference(equipDiff);
+  
+    assert(guestPlayerOnHost.inventory.length === 0, 'host should remove equipped item from guest inventory');
+    assert(guestPlayerOnHost.equipped['amulet'] && guestPlayerOnHost.equipped['amulet'].name === 'Bone Charm', 'host should equip Bone Charm');
+    assert(guestState.getPlayer().inventory.length === 0, 'guest inventory should be empty after equip');
+    assert(guestState.getPlayer().equipped['amulet'] && guestState.getPlayer().equipped['amulet'].name === 'Bone Charm', 'guest should receive equipped Bone Charm');
+    assert(guestHudUpdates >= 2, 'guest HUD should update after equip');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
     testMultiplayerE2EBothPlayersDescendToSameMap();
     testMultiplayerSessionBuffersMultipleActionBatches();
+    testGuestEquipItemSyncsViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

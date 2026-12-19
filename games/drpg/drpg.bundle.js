@@ -4313,7 +4313,7 @@ const modules = {
    * Manages the player's collected items (spellbooks, etc.) and inventory UI panel.
    */
   
-  const { MAX_INVENTORY_SIZE, InventoryData } = require('inventory_data.js');
+  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   { MAX_INVENTORY_SIZE };
   
   const silhouetteSource = require('character_silhouette.png').default;
@@ -4321,8 +4321,6 @@ const modules = {
   class Inventory {
   
     constructor() {
-      /** @type {!InventoryData} */
-      this.data = new InventoryData();
       /** @type {?function(number): void} */
       this.onConsume = null;
       /** @type {?function(number): void} */
@@ -4333,6 +4331,8 @@ const modules = {
       this.onToggle = null;
       /** @type {boolean} */
       this.isBound = false;
+      /** @type {string} */
+      this.lastRenderedJson = '';
     }
   
     bindUI() {
@@ -4353,31 +4353,17 @@ const modules = {
       }
     }
   
-    initialize(items = [], knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
-      this.configure(items, knownSpells, onConsume, onDrop, onDestroy);
-      this.bindUI();
-      this.setOpen(false);
-    }
-  
-    configure(items, knownSpells = [], onConsume = null, onDrop = null, onDestroy = null) {
-      this.setContents(items, knownSpells);
+    initialize(onConsume = null, onDrop = null, onDestroy = null) {
       this.onConsume = onConsume;
       this.onDrop = onDrop;
       this.onDestroy = onDestroy;
-    }
-  
-    add(item) {
-      this.data.add(item);
-    }
-  
-    removeAt(index) {
-      return this.data.removeAt(index);
+      this.bindUI();
+      this.setOpen(false);
     }
   
     setOpen(isOpen) {
       const body = document.getElementById('inventoryBody');
       if (isOpen) {
-        this.render();
         body.classList.remove('hidden');
       } else {
         body.classList.add('hidden');
@@ -4390,19 +4376,6 @@ const modules = {
     toggle() {
       const body = document.getElementById('inventoryBody');
       this.setOpen(body.classList.contains('hidden'));
-    }
-  
-    /**
-     * @param {?Array<!Object>=} items
-     * @param {?Array<string>=} knownSpells
-     */
-    setContents(items = null, knownSpells = null) {
-      if (items !== null) {
-        this.data.items = items;
-      }
-      if (knownSpells !== null) {
-        this.data.knownSpells = knownSpells;
-      }
     }
   
     /**
@@ -4419,20 +4392,50 @@ const modules = {
       }
     }
   
-    render() {
+    /**
+     * @return {boolean}
+     */
+    isOpen() {
+      const body = document.getElementById('inventoryBody');
+      return Boolean(body && !body.classList.contains('hidden'));
+    }
+  
+    /**
+     * @param {!Array<!Object>} items
+     * @param {!Array<string>} knownSpells
+     * @param {?Object=} equipped
+     * @return {boolean} Whether the inventory UI was re-rendered.
+     */
+    renderIfChanged(items, knownSpells, equipped = null) {
+      const snapshot = JSON.stringify({ items, knownSpells, equipped });
+      if (snapshot === this.lastRenderedJson) {
+        return false;
+      }
+      this.render(items, knownSpells, equipped);
+      return true;
+    }
+  
+    /**
+     * @param {!Array<!Object>=} items
+     * @param {!Array<string>=} knownSpells
+     * @param {?Object=} equipped
+     */
+    render(items = [], knownSpells = [], equipped = null) {
+      this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped });
       const grid = document.getElementById('inventoryGrid');
       grid.textContent = '';
-      if (this.data.items.length === 0) {
+      if (items.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'inventory-hint';
         empty.textContent = 'Your bag is empty.';
         grid.appendChild(empty);
-        return;
+      } else {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          grid.appendChild(this.createItemCard(item, i, knownSpells, this.onConsume, this.onDrop, this.onDestroy));
+        }
       }
-      for (let i = 0; i < this.data.items.length; i++) {
-        const item = this.data.items[i];
-        grid.appendChild(this.createItemCard(item, i, this.data.knownSpells, this.onConsume, this.onDrop, this.onDestroy));
-      }
+      this.renderEquippedSlots(equipped);
     }
   
     createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
@@ -10564,8 +10567,6 @@ const modules = {
         }
       };
       inventory.initialize(
-        [],
-        [],
         (i) => this.queueAction('consumeInventoryItem', { index: i }),
         (i) => this.queueAction('dropInventoryItem', { index: i }),
         (i) => this.queueAction('destroyInventoryItem', { index: i })
@@ -11005,9 +11006,7 @@ const modules = {
   
     renderInventory() {
       const player = this.state.getPlayer();
-      inventory.setContents(player.inventory, player.knownSpells);
-      inventory.render();
-      inventory.renderEquippedSlots(player.equipped);
+      inventory.render(player.inventory, player.knownSpells, player.equipped);
       heroStatsPanel.syncWithInventory(player);
     }
   
@@ -11341,9 +11340,8 @@ const modules = {
       });
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
-      const inventoryBody = document.getElementById('inventoryBody');
-      if (inventoryBody && !inventoryBody.classList.contains('hidden')) {
-        this.renderInventory();
+      if (inventory.isOpen() && inventory.renderIfChanged(p.inventory, p.knownSpells, p.equipped)) {
+        heroStatsPanel.syncWithInventory(p);
       }
   
       const spellBtn = document.getElementById('spellBtn');
