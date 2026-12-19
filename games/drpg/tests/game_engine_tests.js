@@ -9,6 +9,7 @@ import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL } from '../src/data/spells.js';
+import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
   const map = new DungeonMap(cols, rows, 1);
@@ -42,6 +43,7 @@ function testGameEngineGuestStairTransitionWithoutPingPong() {
   let remoteFloorChanges = 0;
   const engine = new GameEngine(state, {
     player: host,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
     onRemotePlayerFloorChange: (p) => {
       if (p === guest) {
         remoteFloorChanges++;
@@ -90,6 +92,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
 
   let diedCalled = false;
   const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
     onHeroDied() {
       diedCalled = true;
     }
@@ -136,7 +139,7 @@ function testGameEngineRespawnPlayerAction() {
   state.players.set('hero', hero);
   state.localPlayerId = 'hero';
 
-  const engine = new GameEngine(state, {});
+  const engine = new GameEngine(state, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
   engine.maybeBuildFloorEngine(0);
   engine.maybeBuildFloorEngine(1);
 

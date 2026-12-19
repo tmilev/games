@@ -9,19 +9,9 @@ import { GameState } from './game_state.js';
 import { GameEngine } from './game_engine.js';
 import { PlayerAction } from './player_action.js';
 import { multiplayerClient } from './multiplayer.js';
+import { MultiplayerSessionCallbacks } from './multiplayer_interfaces.js';
 
 const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
-
-/**
- * @typedef {{
- *   applyLoadedState: function(!Object): void,
- *   updateHeadsUpDisplay: function(): void,
- *   startMainLoop: function(): void,
- *   endSessionToBlankScreen: function(): void,
- *   addFloatingText: (function(number, number, number, string, string, number): void|undefined)
- * }}
- */
-export let MultiplayerSessionCallbacks;
 
 /**
  * Per-floor baseline of last dynamic state sent to a guest.
@@ -38,6 +28,8 @@ class LastSentFloorState {
     this.corpsesCount = 0;
     /** @type {!Array<boolean>} */
     this.doors = [];
+    /** @type {!Array<!Array<number>>} */
+    this.pendingExploredTiles = [];
   }
 }
 
@@ -840,7 +832,26 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    if (previousFloor.pendingExploredTiles.length > 0) {
+      floorDifference['exploredTiles'] = previousFloor.pendingExploredTiles;
+      previousFloor.pendingExploredTiles = [];
+      hasChanges = true;
+    }
+
     return hasChanges ? floorDifference : null;
+  }
+
+  /**
+   * Records a newly explored tile into every connected guest's LastSentFloorState for that floor.
+   * @param {number} floorNumber
+   * @param {number} tileRow
+   * @param {number} tileColumn
+   */
+  recordExploredTile(floorNumber, tileRow, tileColumn) {
+    for (const baseline of this.lastSentByConnectionId.values()) {
+      const floorBaseline = baseline.getOrCreateFloor(floorNumber);
+      floorBaseline.pendingExploredTiles.push([tileRow, tileColumn]);
+    }
   }
 
   /**
@@ -936,6 +947,22 @@ export class MultiplayerSession {
     if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
       for (const ft of floorDifference['floatingTexts']) {
         this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+      }
+    }
+    if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
+      let revealedAny = false;
+      for (const pair of floorDifference['exploredTiles']) {
+        const tileRow = pair[0];
+        const tileColumn = pair[1];
+        const row = floorState.map.tiles[tileRow];
+        const tile = row && row[tileColumn];
+        if (tile && !tile.explored) {
+          tile.explored = true;
+          revealedAny = true;
+        }
+      }
+      if (revealedAny && this.callbacks.markMinimapDirty) {
+        this.callbacks.markMinimapDirty();
       }
     }
   }

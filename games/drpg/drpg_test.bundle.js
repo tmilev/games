@@ -5932,6 +5932,38 @@ const modules = {
   exports.MultiplayerClient = MultiplayerClient;
   exports.multiplayerClient = multiplayerClient;
   },
+  'multiplayer_interfaces.js': (exports, require) => {
+  /**
+   * DRPG — Multiplayer Interfaces (Closure typedefs shared across engine, session, and UI)
+   */
+  
+  /**
+   * @typedef {{
+   *   recordExploredTile: function(number, number, number): void
+   * }}
+   */
+  let MultiplayerDifferenceUpdater;
+  
+  /** @type {!MultiplayerDifferenceUpdater} */
+  const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
+    recordExploredTile: () => {}
+  };
+  
+  /**
+   * @typedef {{
+   *   applyLoadedState: function(!Object): void,
+   *   updateHeadsUpDisplay: function(): void,
+   *   startMainLoop: function(): void,
+   *   endSessionToBlankScreen: function(): void,
+   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   markMinimapDirty: (function(): void|undefined)
+   * }}
+   */
+  let MultiplayerSessionCallbacks;
+  exports.MultiplayerDifferenceUpdater = MultiplayerDifferenceUpdater;
+  exports.NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = NOOP_MULTIPLAYER_DIFFERENCE_UPDATER;
+  exports.MultiplayerSessionCallbacks = MultiplayerSessionCallbacks;
+  },
   'floor_state.js': (exports, require) => {
   /**
    * DRPG — FloorState (pure per-floor state)
@@ -6394,6 +6426,7 @@ const modules = {
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage, DamageOptions } = require('combat.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
+  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -6414,6 +6447,7 @@ const modules = {
    * @property {function(): void} [clearEffects]
    * @property {function(): void} [saveGame]
    * @property {!Object} [renderer]
+   * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
    */
   
   const SWORD_REACH = 52;
@@ -6425,14 +6459,19 @@ const modules = {
      * @param {!DRPGGame=} gameContext
      */
     constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
+      if (!gameContext.multiplayerDifferenceUpdater) {
+        throw new Error('FloorEngine: gameContext.multiplayerDifferenceUpdater is required');
+      }
       /** @type {!FloorState} */
       this.floorState = floorState;
       /** @type {!DRPGGame} */
       this.gameContext = gameContext;
+      /** @type {!MultiplayerDifferenceUpdater} */
+      this.multiplayerDifferenceUpdater = gameContext.multiplayerDifferenceUpdater;
       /** @type {number} */
       this.stuckFrames = 0;
-      /** @type {?{ c: number, r: number }} */
-      this.lastMinimapTile = null;
+      /** @type {!Map<string, { c: number, r: number }>} */
+      this.lastMinimapTileByPlayer = new Map();
     }
   
     /**
@@ -7259,14 +7298,11 @@ const modules = {
       }
       const pc = Math.floor(player.x / TILE_SIZE);
       const pr = Math.floor(player.y / TILE_SIZE);
-      if (!this.lastMinimapTile) {
-        this.lastMinimapTile = { c: -1, r: -1 };
-      }
-      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+      const previousTile = this.lastMinimapTileByPlayer.get(player.id);
+      if (previousTile && pc === previousTile.c && pr === previousTile.r) {
         return;
       }
-      this.lastMinimapTile.c = pc;
-      this.lastMinimapTile.r = pr;
+      this.lastMinimapTileByPlayer.set(player.id, { c: pc, r: pr });
   
       const radius = 8;
       const r2 = radius * radius;
@@ -7279,7 +7315,7 @@ const modules = {
   
       for (let r = minR; r <= maxR; r++) {
         for (let c = minC; c <= maxC; c++) {
-          this.revealMinimapTile(r, c, pr, pc, r2);
+          this.revealMinimapTile(r, c, pr, pc, r2, player.floor);
         }
       }
     }
@@ -7290,8 +7326,9 @@ const modules = {
      * @param {number} playerTileRow
      * @param {number} playerTileColumn
      * @param {number} radiusSquared
+     * @param {number} floorNumber
      */
-    revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared) {
+    revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared, floorNumber) {
       const rowDelta = tileRow - playerTileRow;
       const columnDelta = tileColumn - playerTileColumn;
       if (columnDelta * columnDelta + rowDelta * rowDelta > radiusSquared) {
@@ -7300,6 +7337,7 @@ const modules = {
       const tile = this.floorState.map.tiles[tileRow][tileColumn];
       if (!tile.explored) {
         tile.explored = true;
+        this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, tileRow, tileColumn);
         if (this.gameContext.renderer) {
           this.gameContext.renderer.minimapDirty = true;
         }
@@ -9401,19 +9439,9 @@ const modules = {
   const { GameEngine } = require('game_engine.js');
   const { PlayerAction } = require('player_action.js');
   const { multiplayerClient } = require('multiplayer.js');
+  const { MultiplayerSessionCallbacks } = require('multiplayer_interfaces.js');
   
   const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
-  
-  /**
-   * @typedef {{
-   *   applyLoadedState: function(!Object): void,
-   *   updateHeadsUpDisplay: function(): void,
-   *   startMainLoop: function(): void,
-   *   endSessionToBlankScreen: function(): void,
-   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined)
-   * }}
-   */
-  let MultiplayerSessionCallbacks;
   
   /**
    * Per-floor baseline of last dynamic state sent to a guest.
@@ -9430,6 +9458,8 @@ const modules = {
       this.corpsesCount = 0;
       /** @type {!Array<boolean>} */
       this.doors = [];
+      /** @type {!Array<!Array<number>>} */
+      this.pendingExploredTiles = [];
     }
   }
   
@@ -10232,7 +10262,26 @@ const modules = {
         hasChanges = true;
       }
   
+      if (previousFloor.pendingExploredTiles.length > 0) {
+        floorDifference['exploredTiles'] = previousFloor.pendingExploredTiles;
+        previousFloor.pendingExploredTiles = [];
+        hasChanges = true;
+      }
+  
       return hasChanges ? floorDifference : null;
+    }
+  
+    /**
+     * Records a newly explored tile into every connected guest's LastSentFloorState for that floor.
+     * @param {number} floorNumber
+     * @param {number} tileRow
+     * @param {number} tileColumn
+     */
+    recordExploredTile(floorNumber, tileRow, tileColumn) {
+      for (const baseline of this.lastSentByConnectionId.values()) {
+        const floorBaseline = baseline.getOrCreateFloor(floorNumber);
+        floorBaseline.pendingExploredTiles.push([tileRow, tileColumn]);
+      }
     }
   
     /**
@@ -10328,6 +10377,22 @@ const modules = {
       if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
         for (const ft of floorDifference['floatingTexts']) {
           this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+        }
+      }
+      if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
+        let revealedAny = false;
+        for (const pair of floorDifference['exploredTiles']) {
+          const tileRow = pair[0];
+          const tileColumn = pair[1];
+          const row = floorState.map.tiles[tileRow];
+          const tile = row && row[tileColumn];
+          if (tile && !tile.explored) {
+            tile.explored = true;
+            revealedAny = true;
+          }
+        }
+        if (revealedAny && this.callbacks.markMinimapDirty) {
+          this.callbacks.markMinimapDirty();
         }
       }
     }
@@ -10455,7 +10520,6 @@ const modules = {
       });
     }
   }
-  exports.MultiplayerSessionCallbacks = MultiplayerSessionCallbacks;
   exports.MultiplayerSession = MultiplayerSession;
   },
   'game.js': (exports, require) => {
@@ -10476,6 +10540,7 @@ const modules = {
   const { GameState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
   const { GameEngine, SWORD_REACH } = require('game_engine.js');
+  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
@@ -10552,8 +10617,13 @@ const modules = {
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+        },
+        markMinimapDirty: () => {
+          this.renderer.minimapDirty = true;
         }
       });
+      /** @type {!MultiplayerDifferenceUpdater} */
+      this.multiplayerDifferenceUpdater = this.multiplayerSession;
       /** @type {!Object<string, boolean>} */
       this.keys = {};
       /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
@@ -11400,6 +11470,7 @@ const modules = {
         if (this.state.floorStates.has(localPlayer.floor)) {
           const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
           floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+          floorEngine.revealMinimap(localPlayer);
         }
       }
     }
@@ -11696,6 +11767,8 @@ const modules = {
    */
   
   const { game } = require('game.js');
+  const { multiplayerClient } = require('multiplayer.js');
+  const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   const { assert } = require('test_utilities.js');
   
@@ -11891,6 +11964,38 @@ const modules = {
     assert(inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn again to close inventoryBody');
   }
   
+  function testGuestUpdateRevealsMinimap() {
+    game.initialize();
+    game.startNewRun(true);
+    const player = game.state.getPlayer();
+    const floorState = game.state.getFloorState(player.floor);
+    const map = floorState.map;
+    for (let r = 0; r < map.tiles.length; r++) {
+      for (let c = 0; c < map.tiles[r].length; c++) {
+        map.tiles[r][c].explored = false;
+      }
+    }
+    const floorEngine = game.engine.maybeBuildFloorEngine(player.floor);
+    floorEngine.lastMinimapTileByPlayer.clear();
+    game.renderer.minimapDirty = false;
+  
+    const prevRole = multiplayerClient.role;
+    const prevSend = multiplayerClient.send;
+    multiplayerClient.role = 'guest';
+    multiplayerClient.send = () => {};
+    try {
+      game.update(0.016);
+    } finally {
+      multiplayerClient.role = prevRole;
+      multiplayerClient.send = prevSend;
+    }
+  
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    assert(map.tiles[pr][pc].explored, 'Expected guest update to reveal minimap tile under player');
+    assert(game.renderer.minimapDirty, 'Expected guest update to mark minimap dirty');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -11900,6 +12005,7 @@ const modules = {
     testMinimapInitialized();
     testPlayerEffectsHud();
     testInventoryUiBindingAndRender();
+    testGuestUpdateRevealsMinimap();
     await testWalkCharacter();
   }
   
@@ -13567,7 +13673,15 @@ const modules = {
   const { DungeonMap, Tile } = require('map.js');
   const { LootItem } = require('loot_item.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
+  const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   const { assert } = require('test_utilities.js');
+  
+  function createTestFloorEngine(floorState, context = {}) {
+    return new FloorEngine(
+      floorState,
+      Object.assign({ multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER }, context)
+    );
+  }
   
   function createFloorTestState() {
     const gs = new GameState();
@@ -13608,7 +13722,7 @@ const modules = {
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
     state.map = map;
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13632,7 +13746,7 @@ const modules = {
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
     state.map = map;
   
-    const engine = new FloorEngine(state, { player: p1 });
+    const engine = createTestFloorEngine(state, { player: p1 });
     engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 1 })], p2: [new PlayerAction({ type: 'move', moveY: 1 })] }, Array.from(state.players.values()));
   
     assert(p1.x > 100 && p1.y === 100, 'p1 moved right');
@@ -13649,7 +13763,7 @@ const modules = {
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
     state.map = map;
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13669,7 +13783,7 @@ const modules = {
     gameState.localPlayerId = 'p1';
     gameState.players.set('p1', player);
   
-    const context = { player };
+    const context = { player, multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER };
     const gameEngine = new GameEngine(gameState, context);
     context.engine = gameEngine;
     gameEngine.maybeBuildFloorEngine(1);
@@ -13701,7 +13815,7 @@ const modules = {
     const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
     state.enemies = [e1];
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13734,7 +13848,7 @@ const modules = {
   
     let hudUpdated = 0;
     const floatingTexts = [];
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       renderer: {
         getFloatingTexts() {
@@ -13775,7 +13889,7 @@ const modules = {
       fromEnemy: true
     });
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13799,7 +13913,7 @@ const modules = {
   
     let inventoryRendered = 0;
     const floatingTexts = [];
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       addFloatingTextAboveLocalPlayer(text, color, life) {
         floatingTexts.push({ text, color, life });
@@ -13831,7 +13945,7 @@ const modules = {
     enemy.pathTimer = 99;
     state.enemies = [enemy];
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13858,7 +13972,7 @@ const modules = {
     state.map = map;
   
     let rebaked = 0;
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       rebakeTorchesNear() {
         rebaked++;
@@ -13885,7 +13999,7 @@ const modules = {
     state.enemies = [enemy];
   
     const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13919,7 +14033,7 @@ const modules = {
     state.enemies = [enemy];
   
     const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -13945,7 +14059,7 @@ const modules = {
     let floatingMessages = [];
     let renderCalls = 0;
     let hudCalls = 0;
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
       renderInventory() { renderCalls++; },
@@ -13971,7 +14085,7 @@ const modules = {
     let floatingMessages = [];
     let renderCalls = 0;
     let hudCalls = 0;
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
       renderInventory() { renderCalls++; },
@@ -14001,7 +14115,7 @@ const modules = {
     let floatingMessages = [];
     let renderCalls = 0;
     let hudCalls = 0;
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
       renderInventory() { renderCalls++; },
@@ -14032,7 +14146,7 @@ const modules = {
     player.inventoryData.items = [];
     state.players.set('p1', player);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14053,7 +14167,7 @@ const modules = {
     state.map = map;
   
     const mockRenderer = { minimapDirty: false };
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       renderer: mockRenderer
     });
@@ -14071,7 +14185,7 @@ const modules = {
     const state = createFloorTestState();
     const enemy = { x: 100, y: 100, kind: 'goblin' };
     state.enemies.push(enemy);
-    const engine = new FloorEngine(state, {});
+    const engine = createTestFloorEngine(state, {});
   
     assert(engine.findEnemyNear(110, 100, 20) === enemy, 'findEnemyNear should return enemy within maxDist');
     assert(engine.findEnemyNear(200, 200, 20) === null, 'findEnemyNear should return null when out of range');
@@ -14084,7 +14198,7 @@ const modules = {
     player.inventoryData.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14109,7 +14223,7 @@ const modules = {
     enemy.applyEffect('burning', 1.2, 20);
     state.enemies.push(enemy);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14136,7 +14250,7 @@ const modules = {
     enemy.hp = 20;
     state.enemies.push(enemy);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14177,7 +14291,7 @@ const modules = {
     enemy.applyEffect('burning', 2.0, 10);
     state.enemies.push(enemy);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14204,7 +14318,7 @@ const modules = {
     const imp = createEnemy(200, 100, 'imp', 1);
     state.enemies.push(imp);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14237,7 +14351,7 @@ const modules = {
     enemyWithout.canOpenDoors = false;
     state.enemies.push(enemyWithout);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14267,7 +14381,7 @@ const modules = {
     const slime = createEnemy(200, 100, 'poison_slime', 1);
     state.enemies.push(slime);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14300,7 +14414,7 @@ const modules = {
     const e2 = createEnemy(105, 100, 'goblin', 1);
     state.enemies.push(e1, e2);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14333,7 +14447,7 @@ const modules = {
     const initialHp = enemy.hp;
     state.enemies.push(enemy);
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14361,7 +14475,7 @@ const modules = {
     state.players.set('p1', player);
     state.map = createMockMap();
   
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14382,7 +14496,7 @@ const modules = {
     const state = new FloorState();
     const player = new Player(100, 100, 'p1');
     state.map = createMockMap();
-    const engine = new FloorEngine(state, {
+    const engine = createTestFloorEngine(state, {
       player,
       state: {
         getPlayer() { return player; },
@@ -14447,6 +14561,7 @@ const modules = {
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL } = require('spells.js');
+  const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
     const map = new DungeonMap(cols, rows, 1);
@@ -14480,6 +14595,7 @@ const modules = {
     let remoteFloorChanges = 0;
     const engine = new GameEngine(state, {
       player: host,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
       onRemotePlayerFloorChange: (p) => {
         if (p === guest) {
           remoteFloorChanges++;
@@ -14528,6 +14644,7 @@ const modules = {
   
     let diedCalled = false;
     const engine = new GameEngine(state, {
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
       onHeroDied() {
         diedCalled = true;
       }
@@ -14574,7 +14691,7 @@ const modules = {
     state.players.set('hero', hero);
     state.localPlayerId = 'hero';
   
-    const engine = new GameEngine(state, {});
+    const engine = new GameEngine(state, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     engine.maybeBuildFloorEngine(0);
     engine.maybeBuildFloorEngine(1);
   
@@ -14607,6 +14724,7 @@ const modules = {
   const { Player } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
+  const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
     const map = new DungeonMap(cols, rows, 1);
@@ -14659,6 +14777,7 @@ const modules = {
   
     const engine = new GameEngine(state, {
       player: hostPlayer,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
       onRemotePlayerFloorChange: (remotePlayer) => {
         hostClient.send({
           type: 'floor_snapshot',
@@ -14715,6 +14834,7 @@ const modules = {
   
     const hostEngine = new GameEngine(hostState, {
       player: player1,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
       onRemotePlayerFloorChange: (remotePlayer) => {
         if (remotePlayer !== player2) {
           return;
@@ -14761,7 +14881,7 @@ const modules = {
   
   function testMultiplayerSessionBuffersMultipleActionBatches() {
     const state = new GameState();
-    const engine = new GameEngine(state, {});
+    const engine = new GameEngine(state, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     const session = new MultiplayerSession(state, engine, {
       applyLoadedState() {},
       updateHeadsUpDisplay() {},
@@ -14810,9 +14930,9 @@ const modules = {
     guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
     guestState.players.set('guest', new Player(120, 100, 'guest'));
   
-    const hostEngine = new GameEngine(hostState, {});
+    const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     hostEngine.maybeBuildFloorEngine(0);
-    const guestEngine = new GameEngine(guestState, {});
+    const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
   
     let guestHudUpdates = 0;
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
@@ -14829,6 +14949,7 @@ const modules = {
     });
   
     hostSession.connectionToPlayer.set(1, 'guest');
+    hostEngine.context.multiplayerDifferenceUpdater = hostSession;
     hostClient.setHandlers({ onMessage: (msg) => hostSession.handleMessage(msg) });
     guestClient.setHandlers({
       onMessage: (msg) => {
@@ -14864,12 +14985,85 @@ const modules = {
     assert(guestHudUpdates >= 2, 'guest HUD should update after equip');
   }
   
+  function testHostRevealMinimapSyncsToGuestViaStateDifference() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostMap = new DungeonMap(20, 20, 1);
+    for (let r = 0; r < 20; r++) {
+      for (let c = 0; c < 20; c++) {
+        hostMap.tiles[r][c] = new Tile(0, false);
+      }
+    }
+    hostState.floorStates.set(1, new FloorState(hostMap));
+    const hostPlayer = new Player(10 * TILE_SIZE, 10 * TILE_SIZE, 'host');
+    hostPlayer.floor = 1;
+    const guestPlayerOnHost = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
+    guestPlayerOnHost.floor = 1;
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const hostEngine = new GameEngine(hostState, {
+      player: hostPlayer,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    const hostSession = new MultiplayerSession(hostState, hostEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+    hostEngine.maybeBuildFloorEngine(1);
+    hostSession.connectionToPlayer.set(1, 'guest');
+    hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    const guestMap = new DungeonMap(20, 20, 1);
+    for (let r = 0; r < 20; r++) {
+      for (let c = 0; c < 20; c++) {
+        guestMap.tiles[r][c] = new Tile(0, false);
+      }
+    }
+    guestState.floorStates.set(1, new FloorState(guestMap));
+    const guestLocalPlayer = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
+    guestLocalPlayer.floor = 1;
+    guestState.players.set('guest', guestLocalPlayer);
+    const guestEngine = new GameEngine(guestState, {
+      player: guestLocalPlayer,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    guestEngine.maybeBuildFloorEngine(1);
+  
+    let minimapDirtied = 0;
+    const guestSession = new MultiplayerSession(guestState, guestEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {},
+      markMinimapDirty: () => {
+        minimapDirtied++;
+      }
+    });
+  
+    // Establish initial baseline, then step host and reveal tiles around hostPlayer at (10, 10).
+    hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    hostEngine.update(0.016, { host: [], guest: [] });
+    const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(diff !== null, 'host should build state_difference with exploredTiles');
+    guestSession.handleStateDifference(diff);
+  
+    assert(guestMap.tiles[10][10].explored, 'guest should see host-revealed tile (10, 10) on minimap');
+    assert(minimapDirtied >= 1, 'guest should mark minimap dirty after receiving exploredTiles');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
     testMultiplayerE2EBothPlayersDescendToSameMap();
     testMultiplayerSessionBuffersMultipleActionBatches();
     testGuestEquipItemSyncsViaStateDifference();
+    testHostRevealMinimapSyncsToGuestViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

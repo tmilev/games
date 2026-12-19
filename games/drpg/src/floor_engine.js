@@ -10,6 +10,7 @@ import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage, DamageOptions } from './combat.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
+import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -30,6 +31,7 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [clearEffects]
  * @property {function(): void} [saveGame]
  * @property {!Object} [renderer]
+ * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
  */
 
 export const SWORD_REACH = 52;
@@ -41,14 +43,19 @@ export class FloorEngine {
    * @param {!DRPGGame=} gameContext
    */
   constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
+    if (!gameContext.multiplayerDifferenceUpdater) {
+      throw new Error('FloorEngine: gameContext.multiplayerDifferenceUpdater is required');
+    }
     /** @type {!FloorState} */
     this.floorState = floorState;
     /** @type {!DRPGGame} */
     this.gameContext = gameContext;
+    /** @type {!MultiplayerDifferenceUpdater} */
+    this.multiplayerDifferenceUpdater = gameContext.multiplayerDifferenceUpdater;
     /** @type {number} */
     this.stuckFrames = 0;
-    /** @type {?{ c: number, r: number }} */
-    this.lastMinimapTile = null;
+    /** @type {!Map<string, { c: number, r: number }>} */
+    this.lastMinimapTileByPlayer = new Map();
   }
 
   /**
@@ -875,14 +882,11 @@ export class FloorEngine {
     }
     const pc = Math.floor(player.x / TILE_SIZE);
     const pr = Math.floor(player.y / TILE_SIZE);
-    if (!this.lastMinimapTile) {
-      this.lastMinimapTile = { c: -1, r: -1 };
-    }
-    if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+    const previousTile = this.lastMinimapTileByPlayer.get(player.id);
+    if (previousTile && pc === previousTile.c && pr === previousTile.r) {
       return;
     }
-    this.lastMinimapTile.c = pc;
-    this.lastMinimapTile.r = pr;
+    this.lastMinimapTileByPlayer.set(player.id, { c: pc, r: pr });
 
     const radius = 8;
     const r2 = radius * radius;
@@ -895,7 +899,7 @@ export class FloorEngine {
 
     for (let r = minR; r <= maxR; r++) {
       for (let c = minC; c <= maxC; c++) {
-        this.revealMinimapTile(r, c, pr, pc, r2);
+        this.revealMinimapTile(r, c, pr, pc, r2, player.floor);
       }
     }
   }
@@ -906,8 +910,9 @@ export class FloorEngine {
    * @param {number} playerTileRow
    * @param {number} playerTileColumn
    * @param {number} radiusSquared
+   * @param {number} floorNumber
    */
-  revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared) {
+  revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared, floorNumber) {
     const rowDelta = tileRow - playerTileRow;
     const columnDelta = tileColumn - playerTileColumn;
     if (columnDelta * columnDelta + rowDelta * rowDelta > radiusSquared) {
@@ -916,6 +921,7 @@ export class FloorEngine {
     const tile = this.floorState.map.tiles[tileRow][tileColumn];
     if (!tile.explored) {
       tile.explored = true;
+      this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, tileRow, tileColumn);
       if (this.gameContext.renderer) {
         this.gameContext.renderer.minimapDirty = true;
       }

@@ -10,7 +10,15 @@ import { Player, createEnemy } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { LootItem } from '../src/loot_item.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
+import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 import { assert } from './test_utilities.js';
+
+function createTestFloorEngine(floorState, context = {}) {
+  return new FloorEngine(
+    floorState,
+    Object.assign({ multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER }, context)
+  );
+}
 
 function createFloorTestState() {
   const gs = new GameState();
@@ -51,7 +59,7 @@ function testEngineMovesPlayerWithAbstractInput() {
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
   state.map = map;
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -75,7 +83,7 @@ function testEngineUpdatesMultiplePlayersUniformly() {
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
   state.map = map;
 
-  const engine = new FloorEngine(state, { player: p1 });
+  const engine = createTestFloorEngine(state, { player: p1 });
   engine.updateFloor(0.1, { p1: [new PlayerAction({ type: 'move', moveX: 1 })], p2: [new PlayerAction({ type: 'move', moveY: 1 })] }, Array.from(state.players.values()));
 
   assert(p1.x > 100 && p1.y === 100, 'p1 moved right');
@@ -92,7 +100,7 @@ function testEngineRegensMpAndTicksCooldown() {
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
   state.map = map;
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -112,7 +120,7 @@ function testEngineStairTransitions() {
   gameState.localPlayerId = 'p1';
   gameState.players.set('p1', player);
 
-  const context = { player };
+  const context = { player, multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER };
   const gameEngine = new GameEngine(gameState, context);
   context.engine = gameEngine;
   gameEngine.maybeBuildFloorEngine(1);
@@ -144,7 +152,7 @@ function testEngineUpdatesEnemies() {
   const e1 = { kind: 'skeleton', x: 180, y: 100, radius: 14, speed: 60, walkTimer: 0, path: [], pathTimer: 99, attackCooldown: 99, hitFlash: 0, chillTimer: 0, attackAnimTimer: 0, moveWithCollision(dx, dy) { this.x += dx; this.y += dy; } };
   state.enemies = [e1];
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -177,7 +185,7 @@ function testEngineEnemyProjectileDamagesPlayer() {
 
   let hudUpdated = 0;
   const floatingTexts = [];
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     renderer: {
       getFloatingTexts() {
@@ -218,7 +226,7 @@ function testEngineSetsIsGameOverOnLethalDamage() {
     fromEnemy: true
   });
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -242,7 +250,7 @@ function testEngineCollectsNearbyLoot() {
 
   let inventoryRendered = 0;
   const floatingTexts = [];
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     addFloatingTextAboveLocalPlayer(text, color, life) {
       floatingTexts.push({ text, color, life });
@@ -274,7 +282,7 @@ function testEngineTriggersMeleeAttackOnSpace() {
   enemy.pathTimer = 99;
   state.enemies = [enemy];
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -301,7 +309,7 @@ function testEngineTogglesNearbyDoor() {
   state.map = map;
 
   let rebaked = 0;
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     rebakeTorchesNear() {
       rebaked++;
@@ -328,7 +336,7 @@ function testEngineEnemyApproachesPlayer() {
   state.enemies = [enemy];
 
   const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -362,7 +370,7 @@ function testEngineEnemyNavigatesAroundWall() {
   state.enemies = [enemy];
 
   const startDist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -388,7 +396,7 @@ function testEngineDropInventoryItem() {
   let floatingMessages = [];
   let renderCalls = 0;
   let hudCalls = 0;
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
     renderInventory() { renderCalls++; },
@@ -414,7 +422,7 @@ function testEngineDestroyInventoryItem() {
   let floatingMessages = [];
   let renderCalls = 0;
   let hudCalls = 0;
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
     renderInventory() { renderCalls++; },
@@ -444,7 +452,7 @@ function testEngineConsumeInventoryItem() {
   let floatingMessages = [];
   let renderCalls = 0;
   let hudCalls = 0;
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     addFloatingTextAboveLocalPlayer(text) { floatingMessages.push(text); },
     renderInventory() { renderCalls++; },
@@ -475,7 +483,7 @@ function testEngineUnequipSlot() {
   player.inventoryData.items = [];
   state.players.set('p1', player);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -496,7 +504,7 @@ function testEngineRevealMinimap() {
   state.map = map;
 
   const mockRenderer = { minimapDirty: false };
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     renderer: mockRenderer
   });
@@ -514,7 +522,7 @@ function testEngineFindEnemyNear() {
   const state = createFloorTestState();
   const enemy = { x: 100, y: 100, kind: 'goblin' };
   state.enemies.push(enemy);
-  const engine = new FloorEngine(state, {});
+  const engine = createTestFloorEngine(state, {});
 
   assert(engine.findEnemyNear(110, 100, 20) === enemy, 'findEnemyNear should return enemy within maxDist');
   assert(engine.findEnemyNear(200, 200, 20) === null, 'findEnemyNear should return null when out of range');
@@ -527,7 +535,7 @@ function testEngineCycleActiveSpell() {
   player.inventoryData.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -552,7 +560,7 @@ function testEngineEntityEffects() {
   enemy.applyEffect('burning', 1.2, 20);
   state.enemies.push(enemy);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -579,7 +587,7 @@ function testEngineApplyDamageAndKillEnemy() {
   enemy.hp = 20;
   state.enemies.push(enemy);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -620,7 +628,7 @@ function testEngineEffectsLethalDamage() {
   enemy.applyEffect('burning', 2.0, 10);
   state.enemies.push(enemy);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -647,7 +655,7 @@ function testEngineImpFireballAppliesBurning() {
   const imp = createEnemy(200, 100, 'imp', 1);
   state.enemies.push(imp);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -680,7 +688,7 @@ function testEngineEnemyCanOpenDoors() {
   enemyWithout.canOpenDoors = false;
   state.enemies.push(enemyWithout);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -710,7 +718,7 @@ function testEnginePoisonSlimeAppliesPoison() {
   const slime = createEnemy(200, 100, 'poison_slime', 1);
   state.enemies.push(slime);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -743,7 +751,7 @@ function testEngineEnemiesBumpIntoEachOther() {
   const e2 = createEnemy(105, 100, 'goblin', 1);
   state.enemies.push(e1, e2);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -776,7 +784,7 @@ function testEngineCleaveBlockedByClosedDoor() {
   const initialHp = enemy.hp;
   state.enemies.push(enemy);
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -804,7 +812,7 @@ function testEngineProcessesQueuedPlayerActions() {
   state.players.set('p1', player);
   state.map = createMockMap();
 
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },
@@ -825,7 +833,7 @@ function testEnginePersistsMoveActionAcrossTicks() {
   const state = new FloorState();
   const player = new Player(100, 100, 'p1');
   state.map = createMockMap();
-  const engine = new FloorEngine(state, {
+  const engine = createTestFloorEngine(state, {
     player,
     state: {
       getPlayer() { return player; },

@@ -3,6 +3,8 @@
  */
 
 import { game } from '../src/game.js';
+import { multiplayerClient } from '../src/multiplayer.js';
+import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
 import { assert } from './test_utilities.js';
 
@@ -198,6 +200,38 @@ function testInventoryUiBindingAndRender() {
   assert(inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn again to close inventoryBody');
 }
 
+function testGuestUpdateRevealsMinimap() {
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  const floorState = game.state.getFloorState(player.floor);
+  const map = floorState.map;
+  for (let r = 0; r < map.tiles.length; r++) {
+    for (let c = 0; c < map.tiles[r].length; c++) {
+      map.tiles[r][c].explored = false;
+    }
+  }
+  const floorEngine = game.engine.maybeBuildFloorEngine(player.floor);
+  floorEngine.lastMinimapTileByPlayer.clear();
+  game.renderer.minimapDirty = false;
+
+  const prevRole = multiplayerClient.role;
+  const prevSend = multiplayerClient.send;
+  multiplayerClient.role = 'guest';
+  multiplayerClient.send = () => {};
+  try {
+    game.update(0.016);
+  } finally {
+    multiplayerClient.role = prevRole;
+    multiplayerClient.send = prevSend;
+  }
+
+  const pc = Math.floor(player.x / TILE_SIZE);
+  const pr = Math.floor(player.y / TILE_SIZE);
+  assert(map.tiles[pr][pc].explored, 'Expected guest update to reveal minimap tile under player');
+  assert(game.renderer.minimapDirty, 'Expected guest update to mark minimap dirty');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -207,6 +241,7 @@ async function runGameTests() {
   testMinimapInitialized();
   testPlayerEffectsHud();
   testInventoryUiBindingAndRender();
+  testGuestUpdateRevealsMinimap();
   await testWalkCharacter();
 }
 

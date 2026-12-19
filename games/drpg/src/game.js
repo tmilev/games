@@ -15,6 +15,7 @@ import { MultiplayerSession } from './multiplayer_session.js';
 import { GameState } from './game_state.js';
 import { PlayerAction } from './player_action.js';
 import { GameEngine, SWORD_REACH } from './game_engine.js';
+import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
@@ -91,8 +92,13 @@ export class DRPGGame {
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
       addFloatingText: (floor, x, y, text, color, life) => {
         this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+      },
+      markMinimapDirty: () => {
+        this.renderer.minimapDirty = true;
       }
     });
+    /** @type {!MultiplayerDifferenceUpdater} */
+    this.multiplayerDifferenceUpdater = this.multiplayerSession;
     /** @type {!Object<string, boolean>} */
     this.keys = {};
     /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
@@ -939,6 +945,7 @@ export class DRPGGame {
       if (this.state.floorStates.has(localPlayer.floor)) {
         const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
         floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+        floorEngine.revealMinimap(localPlayer);
       }
     }
   }

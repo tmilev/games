@@ -58,6 +58,7 @@ SRCS := \
 	src/test_dungeon.js \
 	../authentication/authentication.js \
 	src/multiplayer.js \
+	src/multiplayer_interfaces.js \
 	src/floor_state.js \
 	src/game_state.js \
 	src/player_action.js \

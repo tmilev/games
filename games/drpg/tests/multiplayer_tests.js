@@ -10,6 +10,7 @@ import { MultiplayerSession } from '../src/multiplayer_session.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
+import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
   const map = new DungeonMap(cols, rows, 1);
@@ -62,6 +63,7 @@ function testHostSendsFloorSnapshotOnRemotePlayerFloorChange() {
 
   const engine = new GameEngine(state, {
     player: hostPlayer,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
     onRemotePlayerFloorChange: (remotePlayer) => {
       hostClient.send({
         type: 'floor_snapshot',
@@ -118,6 +120,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
 
   const hostEngine = new GameEngine(hostState, {
     player: player1,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
     onRemotePlayerFloorChange: (remotePlayer) => {
       if (remotePlayer !== player2) {
         return;
@@ -164,7 +167,7 @@ function testMultiplayerE2EBothPlayersDescendToSameMap() {
 
 function testMultiplayerSessionBuffersMultipleActionBatches() {
   const state = new GameState();
-  const engine = new GameEngine(state, {});
+  const engine = new GameEngine(state, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
   const session = new MultiplayerSession(state, engine, {
     applyLoadedState() {},
     updateHeadsUpDisplay() {},
@@ -213,9 +216,9 @@ function testGuestEquipItemSyncsViaStateDifference() {
   guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
   guestState.players.set('guest', new Player(120, 100, 'guest'));
 
-  const hostEngine = new GameEngine(hostState, {});
+  const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
   hostEngine.maybeBuildFloorEngine(0);
-  const guestEngine = new GameEngine(guestState, {});
+  const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
 
   let guestHudUpdates = 0;
   const hostSession = new MultiplayerSession(hostState, hostEngine, {
@@ -232,6 +235,7 @@ function testGuestEquipItemSyncsViaStateDifference() {
   });
 
   hostSession.connectionToPlayer.set(1, 'guest');
+  hostEngine.context.multiplayerDifferenceUpdater = hostSession;
   hostClient.setHandlers({ onMessage: (msg) => hostSession.handleMessage(msg) });
   guestClient.setHandlers({
     onMessage: (msg) => {
@@ -267,10 +271,83 @@ function testGuestEquipItemSyncsViaStateDifference() {
   assert(guestHudUpdates >= 2, 'guest HUD should update after equip');
 }
 
+function testHostRevealMinimapSyncsToGuestViaStateDifference() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostMap = new DungeonMap(20, 20, 1);
+  for (let r = 0; r < 20; r++) {
+    for (let c = 0; c < 20; c++) {
+      hostMap.tiles[r][c] = new Tile(0, false);
+    }
+  }
+  hostState.floorStates.set(1, new FloorState(hostMap));
+  const hostPlayer = new Player(10 * TILE_SIZE, 10 * TILE_SIZE, 'host');
+  hostPlayer.floor = 1;
+  const guestPlayerOnHost = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
+  guestPlayerOnHost.floor = 1;
+  hostState.players.set('host', hostPlayer);
+  hostState.players.set('guest', guestPlayerOnHost);
+
+  const hostEngine = new GameEngine(hostState, {
+    player: hostPlayer,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+  hostEngine.maybeBuildFloorEngine(1);
+  hostSession.connectionToPlayer.set(1, 'guest');
+  hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest';
+  const guestMap = new DungeonMap(20, 20, 1);
+  for (let r = 0; r < 20; r++) {
+    for (let c = 0; c < 20; c++) {
+      guestMap.tiles[r][c] = new Tile(0, false);
+    }
+  }
+  guestState.floorStates.set(1, new FloorState(guestMap));
+  const guestLocalPlayer = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
+  guestLocalPlayer.floor = 1;
+  guestState.players.set('guest', guestLocalPlayer);
+  const guestEngine = new GameEngine(guestState, {
+    player: guestLocalPlayer,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  guestEngine.maybeBuildFloorEngine(1);
+
+  let minimapDirtied = 0;
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {},
+    markMinimapDirty: () => {
+      minimapDirtied++;
+    }
+  });
+
+  // Establish initial baseline, then step host and reveal tiles around hostPlayer at (10, 10).
+  hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  hostEngine.update(0.016, { host: [], guest: [] });
+  const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(diff !== null, 'host should build state_difference with exploredTiles');
+  guestSession.handleStateDifference(diff);
+
+  assert(guestMap.tiles[10][10].explored, 'guest should see host-revealed tile (10, 10) on minimap');
+  assert(minimapDirtied >= 1, 'guest should mark minimap dirty after receiving exploredTiles');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
   testMultiplayerE2EBothPlayersDescendToSameMap();
   testMultiplayerSessionBuffersMultipleActionBatches();
   testGuestEquipItemSyncsViaStateDifference();
+  testHostRevealMinimapSyncsToGuestViaStateDifference();
 }

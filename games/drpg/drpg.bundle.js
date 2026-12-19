@@ -5932,6 +5932,38 @@ const modules = {
   exports.MultiplayerClient = MultiplayerClient;
   exports.multiplayerClient = multiplayerClient;
   },
+  'multiplayer_interfaces.js': (exports, require) => {
+  /**
+   * DRPG — Multiplayer Interfaces (Closure typedefs shared across engine, session, and UI)
+   */
+  
+  /**
+   * @typedef {{
+   *   recordExploredTile: function(number, number, number): void
+   * }}
+   */
+  let MultiplayerDifferenceUpdater;
+  
+  /** @type {!MultiplayerDifferenceUpdater} */
+  const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
+    recordExploredTile: () => {}
+  };
+  
+  /**
+   * @typedef {{
+   *   applyLoadedState: function(!Object): void,
+   *   updateHeadsUpDisplay: function(): void,
+   *   startMainLoop: function(): void,
+   *   endSessionToBlankScreen: function(): void,
+   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   markMinimapDirty: (function(): void|undefined)
+   * }}
+   */
+  let MultiplayerSessionCallbacks;
+  exports.MultiplayerDifferenceUpdater = MultiplayerDifferenceUpdater;
+  exports.NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = NOOP_MULTIPLAYER_DIFFERENCE_UPDATER;
+  exports.MultiplayerSessionCallbacks = MultiplayerSessionCallbacks;
+  },
   'floor_state.js': (exports, require) => {
   /**
    * DRPG — FloorState (pure per-floor state)
@@ -6394,6 +6426,7 @@ const modules = {
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage, DamageOptions } = require('combat.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
+  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -6414,6 +6447,7 @@ const modules = {
    * @property {function(): void} [clearEffects]
    * @property {function(): void} [saveGame]
    * @property {!Object} [renderer]
+   * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
    */
   
   const SWORD_REACH = 52;
@@ -6425,14 +6459,19 @@ const modules = {
      * @param {!DRPGGame=} gameContext
      */
     constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
+      if (!gameContext.multiplayerDifferenceUpdater) {
+        throw new Error('FloorEngine: gameContext.multiplayerDifferenceUpdater is required');
+      }
       /** @type {!FloorState} */
       this.floorState = floorState;
       /** @type {!DRPGGame} */
       this.gameContext = gameContext;
+      /** @type {!MultiplayerDifferenceUpdater} */
+      this.multiplayerDifferenceUpdater = gameContext.multiplayerDifferenceUpdater;
       /** @type {number} */
       this.stuckFrames = 0;
-      /** @type {?{ c: number, r: number }} */
-      this.lastMinimapTile = null;
+      /** @type {!Map<string, { c: number, r: number }>} */
+      this.lastMinimapTileByPlayer = new Map();
     }
   
     /**
@@ -7259,14 +7298,11 @@ const modules = {
       }
       const pc = Math.floor(player.x / TILE_SIZE);
       const pr = Math.floor(player.y / TILE_SIZE);
-      if (!this.lastMinimapTile) {
-        this.lastMinimapTile = { c: -1, r: -1 };
-      }
-      if (pc === this.lastMinimapTile.c && pr === this.lastMinimapTile.r) {
+      const previousTile = this.lastMinimapTileByPlayer.get(player.id);
+      if (previousTile && pc === previousTile.c && pr === previousTile.r) {
         return;
       }
-      this.lastMinimapTile.c = pc;
-      this.lastMinimapTile.r = pr;
+      this.lastMinimapTileByPlayer.set(player.id, { c: pc, r: pr });
   
       const radius = 8;
       const r2 = radius * radius;
@@ -7279,7 +7315,7 @@ const modules = {
   
       for (let r = minR; r <= maxR; r++) {
         for (let c = minC; c <= maxC; c++) {
-          this.revealMinimapTile(r, c, pr, pc, r2);
+          this.revealMinimapTile(r, c, pr, pc, r2, player.floor);
         }
       }
     }
@@ -7290,8 +7326,9 @@ const modules = {
      * @param {number} playerTileRow
      * @param {number} playerTileColumn
      * @param {number} radiusSquared
+     * @param {number} floorNumber
      */
-    revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared) {
+    revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared, floorNumber) {
       const rowDelta = tileRow - playerTileRow;
       const columnDelta = tileColumn - playerTileColumn;
       if (columnDelta * columnDelta + rowDelta * rowDelta > radiusSquared) {
@@ -7300,6 +7337,7 @@ const modules = {
       const tile = this.floorState.map.tiles[tileRow][tileColumn];
       if (!tile.explored) {
         tile.explored = true;
+        this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, tileRow, tileColumn);
         if (this.gameContext.renderer) {
           this.gameContext.renderer.minimapDirty = true;
         }
@@ -9401,19 +9439,9 @@ const modules = {
   const { GameEngine } = require('game_engine.js');
   const { PlayerAction } = require('player_action.js');
   const { multiplayerClient } = require('multiplayer.js');
+  const { MultiplayerSessionCallbacks } = require('multiplayer_interfaces.js');
   
   const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
-  
-  /**
-   * @typedef {{
-   *   applyLoadedState: function(!Object): void,
-   *   updateHeadsUpDisplay: function(): void,
-   *   startMainLoop: function(): void,
-   *   endSessionToBlankScreen: function(): void,
-   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined)
-   * }}
-   */
-  let MultiplayerSessionCallbacks;
   
   /**
    * Per-floor baseline of last dynamic state sent to a guest.
@@ -9430,6 +9458,8 @@ const modules = {
       this.corpsesCount = 0;
       /** @type {!Array<boolean>} */
       this.doors = [];
+      /** @type {!Array<!Array<number>>} */
+      this.pendingExploredTiles = [];
     }
   }
   
@@ -10232,7 +10262,26 @@ const modules = {
         hasChanges = true;
       }
   
+      if (previousFloor.pendingExploredTiles.length > 0) {
+        floorDifference['exploredTiles'] = previousFloor.pendingExploredTiles;
+        previousFloor.pendingExploredTiles = [];
+        hasChanges = true;
+      }
+  
       return hasChanges ? floorDifference : null;
+    }
+  
+    /**
+     * Records a newly explored tile into every connected guest's LastSentFloorState for that floor.
+     * @param {number} floorNumber
+     * @param {number} tileRow
+     * @param {number} tileColumn
+     */
+    recordExploredTile(floorNumber, tileRow, tileColumn) {
+      for (const baseline of this.lastSentByConnectionId.values()) {
+        const floorBaseline = baseline.getOrCreateFloor(floorNumber);
+        floorBaseline.pendingExploredTiles.push([tileRow, tileColumn]);
+      }
     }
   
     /**
@@ -10328,6 +10377,22 @@ const modules = {
       if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
         for (const ft of floorDifference['floatingTexts']) {
           this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+        }
+      }
+      if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
+        let revealedAny = false;
+        for (const pair of floorDifference['exploredTiles']) {
+          const tileRow = pair[0];
+          const tileColumn = pair[1];
+          const row = floorState.map.tiles[tileRow];
+          const tile = row && row[tileColumn];
+          if (tile && !tile.explored) {
+            tile.explored = true;
+            revealedAny = true;
+          }
+        }
+        if (revealedAny && this.callbacks.markMinimapDirty) {
+          this.callbacks.markMinimapDirty();
         }
       }
     }
@@ -10455,7 +10520,6 @@ const modules = {
       });
     }
   }
-  exports.MultiplayerSessionCallbacks = MultiplayerSessionCallbacks;
   exports.MultiplayerSession = MultiplayerSession;
   },
   'game.js': (exports, require) => {
@@ -10476,6 +10540,7 @@ const modules = {
   const { GameState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
   const { GameEngine, SWORD_REACH } = require('game_engine.js');
+  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
   
@@ -10552,8 +10617,13 @@ const modules = {
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+        },
+        markMinimapDirty: () => {
+          this.renderer.minimapDirty = true;
         }
       });
+      /** @type {!MultiplayerDifferenceUpdater} */
+      this.multiplayerDifferenceUpdater = this.multiplayerSession;
       /** @type {!Object<string, boolean>} */
       this.keys = {};
       /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
@@ -11400,6 +11470,7 @@ const modules = {
         if (this.state.floorStates.has(localPlayer.floor)) {
           const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
           floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+          floorEngine.revealMinimap(localPlayer);
         }
       }
     }
