@@ -404,11 +404,11 @@ export class Projectile {
 }
 
 export class FloatingText {
-  constructor(x, y, text, color) {
+  constructor(x, y, text, color, life = 0.9) {
     this.x = x;
     this.y = y;
     this.text = text;
     this.color = color;
-    this.life = 0.9;
+    this.life = life;
   }
 }

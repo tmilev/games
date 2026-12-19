@@ -838,7 +838,8 @@ export class DRPGGame {
       this.state.getPlayer().x + offsetX,
       this.state.getPlayer().y + offsetY,
       msg,
-      quote.color
+      quote.color,
+      3.0
     ));
   }
 
