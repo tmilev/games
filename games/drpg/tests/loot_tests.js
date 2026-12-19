@@ -3,6 +3,7 @@
  */
 
 import { LootItem, rollEnemyLoot, collectLootItem } from '../src/loot_item.js';
+import { InventoryData } from '../src/inventory_data.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
 import { assert } from './test_utilities.js';
 
@@ -27,7 +28,7 @@ function testLootRollingAndCollection() {
   const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'boss' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
   assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
 
-  const mockPlayer = { potions: 1, gold: 0, inventory: [] };
+  const mockPlayer = { potions: 1, gold: 0, inventoryData: new InventoryData() };
   const potionMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'potion', 1));
   assert(mockPlayer.potions === 2 && potionMsg.text === '+1 Potion', 'Expected potion pickup');
 
@@ -35,12 +36,12 @@ function testLootRollingAndCollection() {
   assert(mockPlayer.gold === 10 && goldMsg.text === '+10 Gold', 'Expected gold pickup');
 
   const bookMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'spellbook_fireball', 1));
-  assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
+  assert(mockPlayer.inventoryData.items.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
 
   const equipDrop = new LootItem(0, 0, 'equipment', 1);
   equipDrop.equipment = { name: 'Iron Sword', slot: 'weapon' };
   const equipMsg = collectLootItem(mockPlayer, equipDrop);
-  assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
+  assert(mockPlayer.inventoryData.items.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
 }
 
 export function runLootTests() {

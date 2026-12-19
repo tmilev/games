@@ -9,7 +9,7 @@ function testStartingWithNoSpells() {
   game.initialize();
   game.startNewRun(true);
   const g = game;
-  assert(g.state.getPlayer().knownSpells.length === 0, 'Expected 0 starting spells');
+  assert(g.state.getPlayer().inventoryData.knownSpells.length === 0, 'Expected 0 starting spells');
   assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
 }
 
@@ -18,14 +18,14 @@ function testLearnAndDuplicateSpellbook() {
   game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
-  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.activeSpell === 'fireball', 'Expected fireball active');
+  assert(player.inventoryData.activeSpell === 'fireball', 'Expected fireball active');
   assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
 
-  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.inventory.length === 1, 'Duplicate spellbook should stay in inventory');
+  assert(player.inventoryData.items.length === 1, 'Duplicate spellbook should stay in inventory');
 }
 
 function testCycleActiveSpell() {
@@ -33,13 +33,13 @@ function testCycleActiveSpell() {
   game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
-  player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
+  player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
   g.consumeInventoryItem(0);
   assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
   g.cycleActiveSpell();
-  assert(player.activeSpell === 'frostnova', 'Expected frostnova after cycle');
+  assert(player.inventoryData.activeSpell === 'frostnova', 'Expected frostnova after cycle');
 }
 
 function testDoorToggleAndLight() {
@@ -184,8 +184,8 @@ function testInventoryUiBindingAndRender() {
   assert(inventoryBody.classList.contains('hidden'), 'Expected inventoryBody to start hidden');
 
   const player = game.state.getPlayer();
-  player.inventory.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
-  player.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
+  player.inventoryData.items.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
+  player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
 
   inventoryBtn.click();
   assert(!inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn to open inventoryBody');

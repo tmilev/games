@@ -205,7 +205,7 @@ function testGuestEquipItemSyncsViaStateDifference() {
   hostState.players.set('host', hostPlayer);
   const guestPlayerOnHost = new Player(120, 100, 'guest');
   guestPlayerOnHost.floor = 0;
-  guestPlayerOnHost.inventory.push({ id: 'bone_charm', name: 'Bone Charm', slot: 'amulet', stats: { hp: 10 } });
+  guestPlayerOnHost.inventoryData.items.push({ id: 'bone_charm', name: 'Bone Charm', slot: 'amulet', stats: { hp: 10 } });
   hostState.players.set('guest', guestPlayerOnHost);
 
   const townMap = createWalkableMap(10, 10);
@@ -247,7 +247,7 @@ function testGuestEquipItemSyncsViaStateDifference() {
   const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
   assert(initialDiff !== null, 'host should build initial state_difference');
   guestSession.handleStateDifference(initialDiff);
-  assert(guestState.getPlayer().inventory.length === 1, 'guest should receive initial inventory item');
+  assert(guestState.getPlayer().inventoryData.items.length === 1, 'guest should receive initial inventory item');
 
   // Guest sends consumeInventoryItem action to equip Bone Charm.
   hostSession.handlePlayerActions({
@@ -260,10 +260,10 @@ function testGuestEquipItemSyncsViaStateDifference() {
   assert(equipDiff !== null, 'host should build state_difference after equip');
   guestSession.handleStateDifference(equipDiff);
 
-  assert(guestPlayerOnHost.inventory.length === 0, 'host should remove equipped item from guest inventory');
-  assert(guestPlayerOnHost.equipped['amulet'] && guestPlayerOnHost.equipped['amulet'].name === 'Bone Charm', 'host should equip Bone Charm');
-  assert(guestState.getPlayer().inventory.length === 0, 'guest inventory should be empty after equip');
-  assert(guestState.getPlayer().equipped['amulet'] && guestState.getPlayer().equipped['amulet'].name === 'Bone Charm', 'guest should receive equipped Bone Charm');
+  assert(guestPlayerOnHost.inventoryData.items.length === 0, 'host should remove equipped item from guest inventory');
+  assert(guestPlayerOnHost.inventoryData.equipped['amulet'] && guestPlayerOnHost.inventoryData.equipped['amulet'].name === 'Bone Charm', 'host should equip Bone Charm');
+  assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after equip');
+  assert(guestState.getPlayer().inventoryData.equipped['amulet'] && guestState.getPlayer().inventoryData.equipped['amulet'].name === 'Bone Charm', 'guest should receive equipped Bone Charm');
   assert(guestHudUpdates >= 2, 'guest HUD should update after equip');
 }
 

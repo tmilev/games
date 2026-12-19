@@ -266,7 +266,11 @@ function testEngineTriggersMeleeAttackOnSpace() {
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
   state.map = map;
   state.map.findPath = () => [];
-  const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
+  const enemy = createEnemy(120, 100, 'skeleton');
+  enemy.hp = 50;
+  enemy.speed = 0;
+  enemy.attackCooldown = 99;
+  enemy.pathTimer = 99;
   state.enemies = [enemy];
 
   const engine = new FloorEngine(state, {
@@ -375,7 +379,7 @@ function testEngineEnemyNavigatesAroundWall() {
 function testEngineDropInventoryItem() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.inventory = [
+  player.inventoryData.items = [
     { name: 'Iron Sword', slot: 'weapon' }
   ];
   state.players.set('p1', player);
@@ -392,7 +396,7 @@ function testEngineDropInventoryItem() {
 
   assert(!engine.dropInventoryItem(player, 5), 'dropInventoryItem should return false for invalid index');
   assert(engine.dropInventoryItem(player, 0), 'dropInventoryItem should return true for valid index');
-  assert(player.inventory.length === 0, 'dropInventoryItem should remove item from inventory');
+  assert(player.inventoryData.items.length === 0, 'dropInventoryItem should remove item from inventory');
   assert(state.loot.length === 1 && state.loot[0].equipment && state.loot[0].equipment.name === 'Iron Sword', 'dropInventoryItem should spawn equipment loot');
   assert(floatingMessages[0] === 'Dropped Iron Sword', 'dropInventoryItem should show dropped floating text');
   assert(renderCalls === 1 && hudCalls === 1, 'dropInventoryItem should refresh inventory and HUD');
@@ -401,7 +405,7 @@ function testEngineDropInventoryItem() {
 function testEngineDestroyInventoryItem() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.inventory = [
+  player.inventoryData.items = [
     { name: 'Health Potion', kind: 'potion' }
   ];
   state.players.set('p1', player);
@@ -418,7 +422,7 @@ function testEngineDestroyInventoryItem() {
 
   assert(!engine.destroyInventoryItem(player, 5), 'destroyInventoryItem should return false for invalid index');
   assert(engine.destroyInventoryItem(player, 0), 'destroyInventoryItem should return true for valid index');
-  assert(player.inventory.length === 0, 'destroyInventoryItem should remove item from inventory');
+  assert(player.inventoryData.items.length === 0, 'destroyInventoryItem should remove item from inventory');
   assert(state.loot.length === 0, 'destroyInventoryItem should not spawn loot');
   assert(floatingMessages[0] === 'Destroyed Health Potion', 'destroyInventoryItem should show destroyed floating text');
   assert(renderCalls === 1 && hudCalls === 1, 'destroyInventoryItem should refresh inventory and HUD');
@@ -427,13 +431,13 @@ function testEngineDestroyInventoryItem() {
 function testEngineConsumeInventoryItem() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
-  player.inventory = [
+  player.inventoryData.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
+  player.inventoryData.items = [
     { name: 'Iron Sword', slot: 'weapon' },
     { name: 'Fireball Tome', spell: 'fireball' }
   ];
-  player.knownSpells = [];
-  player.activeSpell = null;
+  player.inventoryData.knownSpells = [];
+  player.inventoryData.activeSpell = null;
   state.players.set('p1', player);
 
   let floatingMessages = [];
@@ -451,23 +455,23 @@ function testEngineConsumeInventoryItem() {
 
   // Equipping swaps with previous weapon.
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should equip weapon');
-  assert(player.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
-  assert(player.inventory.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
+  assert(player.inventoryData.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
+  assert(player.inventoryData.items.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
 
   // Consuming spellbook learns spell and sets activeSpell.
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-  assert(player.knownSpells.includes('fireball') && player.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+  assert(player.inventoryData.knownSpells.includes('fireball') && player.inventoryData.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
 
   // Duplicate spellbook returns false.
-  player.inventory.push({ name: 'Fireball Tome', spell: 'fireball' });
-  assert(!engine.consumeInventoryItem(player, player.inventory.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
+  player.inventoryData.items.push({ name: 'Fireball Tome', spell: 'fireball' });
+  assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
 }
 
 function testEngineUnequipSlot() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
-  player.inventory = [];
+  player.inventoryData.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
+  player.inventoryData.items = [];
   state.players.set('p1', player);
 
   const engine = new FloorEngine(state, {
@@ -479,7 +483,7 @@ function testEngineUnequipSlot() {
   });
   assert(!engine.unequipSlot(player, 'armor'), 'unequipSlot should return false for empty slot');
   assert(engine.unequipSlot(player, 'weapon'), 'unequipSlot should return true for equipped slot');
-  assert(player.equipped.weapon === null && player.inventory.length === 1 && player.inventory[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
+  assert(player.inventoryData.equipped.weapon === null && player.inventoryData.items.length === 1 && player.inventoryData.items[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
 }
 
 function testEngineRevealMinimap() {
@@ -518,8 +522,8 @@ function testEngineFindEnemyNear() {
 function testEngineCycleActiveSpell() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.knownSpells = ['fireball', 'frost_nova'];
-  player.activeSpell = 'fireball';
+  player.inventoryData.knownSpells = ['fireball', 'frost_nova'];
+  player.inventoryData.activeSpell = 'fireball';
   state.players.set('p1', player);
 
   const engine = new FloorEngine(state, {
@@ -530,9 +534,9 @@ function testEngineCycleActiveSpell() {
     }
   });
   engine.cycleActiveSpell(player);
-  assert(player.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+  assert(player.inventoryData.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
   engine.cycleActiveSpell(player);
-  assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+  assert(player.inventoryData.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
 }
 
 function testEngineEntityEffects() {
@@ -794,8 +798,8 @@ function testEngineProcessesQueuedPlayerActions() {
   const player = new Player(100, 100, 'p1');
   player.hp = 50;
   player.potions = 2;
-  player.knownSpells = ['fireball', 'frostnova'];
-  player.activeSpell = 'fireball';
+  player.inventoryData.knownSpells = ['fireball', 'frostnova'];
+  player.inventoryData.activeSpell = 'fireball';
   state.players.set('p1', player);
   state.map = createMockMap();
 
@@ -813,7 +817,7 @@ function testEngineProcessesQueuedPlayerActions() {
   engine.updateFloor(0.016, { p1: actions }, [player]);
 
   assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-  assert(player.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.activeSpell}`);
+  assert(player.inventoryData.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
 }
 
 function testEnginePersistsMoveActionAcrossTicks() {

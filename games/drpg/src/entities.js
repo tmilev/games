@@ -1,6 +1,7 @@
 import { TILE_SIZE } from './room.js';
 import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { InventoryData } from './inventory_data.js';
 
 export class Effect {
   /**
@@ -39,9 +40,14 @@ export class Entity {
     this.hitFlash = 0;
     this.hp = 0;
     this.maxMp = 0;
-    /** @type {?Object} */
-    this.equipped = null;
     this.effects = [];
+  }
+
+  /**
+   * @return {?Object}
+   */
+  getEquipped() {
+    return null;
   }
 
   /**
@@ -195,11 +201,8 @@ export class Player extends Entity {
     this.id = id;
     this.isPlayer = true;
     this.floor = 0;
-    this.knownSpells = [];
-    this.activeSpell = null;
-    this.inventory = [];
-    /** @type {{ weapon: ?Object, armor: ?Object, ring: ?Object, amulet: ?Object }} */
-    this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+    /** @type {!InventoryData} */
+    this.inventoryData = new InventoryData();
     this.maxHp = 100;
     this.hp = 100;
     this.maxMp = 60;
@@ -233,6 +236,14 @@ export class Player extends Entity {
    * @param {number} townX
    * @param {number} townY
    */
+  /**
+   * @override
+   * @return {!Object}
+   */
+  getEquipped() {
+    return this.inventoryData.equipped;
+  }
+
   resetForRespawn(townX, townY) {
     this.floor = 0;
     this.x = townX;
@@ -246,10 +257,7 @@ export class Player extends Entity {
     this.mp = 60;
     this.gold = 0;
     this.potions = 2;
-    this.inventory = [];
-    this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
-    this.knownSpells = [];
-    this.activeSpell = null;
+    this.inventoryData.clear();
     this.effects = [];
     this.moveX = 0;
     this.moveY = 0;
@@ -301,10 +309,10 @@ export class Player extends Entity {
       gold: this.gold,
       kills: this.kills,
       potions: this.potions,
-      knownSpells: this.knownSpells,
-      activeSpell: this.activeSpell,
-      inventory: this.inventory,
-      equipped: this.equipped
+      knownSpells: this.inventoryData.knownSpells,
+      activeSpell: this.inventoryData.activeSpell,
+      inventory: this.inventoryData.items,
+      equipped: this.inventoryData.equipped
     };
   }
 
@@ -334,10 +342,10 @@ export class Player extends Entity {
       'gold': this.gold,
       'kills': this.kills,
       'potions': this.potions,
-      'activeSpell': this.activeSpell,
-      'knownSpells': this.knownSpells.slice(),
-      'inventory': this.inventory.slice(),
-      'equipped': Object.assign({}, this.equipped),
+      'activeSpell': this.inventoryData.activeSpell,
+      'knownSpells': this.inventoryData.knownSpells.slice(),
+      'inventory': this.inventoryData.items.slice(),
+      'equipped': Object.assign({}, this.inventoryData.equipped),
       'isDead': this.isDead
     };
   }
@@ -405,20 +413,42 @@ export class Player extends Entity {
       this.potions = entry['potions'];
     }
     if (entry['activeSpell'] !== undefined) {
-      this.activeSpell = entry['activeSpell'];
+      this.inventoryData.activeSpell = entry['activeSpell'];
     }
     if (Array.isArray(entry['knownSpells'])) {
-      this.knownSpells = entry['knownSpells'];
+      this.inventoryData.knownSpells = entry['knownSpells'];
     }
     if (Array.isArray(entry['inventory'])) {
-      this.inventory = entry['inventory'];
+      this.inventoryData.items = entry['inventory'];
     }
     if (entry['equipped']) {
-      this.equipped = entry['equipped'];
+      this.inventoryData.equipped = entry['equipped'];
     }
     if (entry['isDead'] !== undefined) {
       this.isDead = entry['isDead'];
     }
+  }
+
+  /**
+   * Restores a Player from serialized save/snapshot data.
+   * @param {!Object} data
+   * @return {!Player}
+   */
+  static deserialize(data) {
+    const p = new Player(data['x'], data['y'], data['id']);
+    const copy = Object.assign({}, data);
+    delete copy['inventory'];
+    delete copy['knownSpells'];
+    delete copy['activeSpell'];
+    delete copy['equipped'];
+    Object.assign(p, copy);
+    p.inventoryData = new InventoryData(
+      Array.isArray(data['inventory']) ? data['inventory'] : [],
+      Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
+      data['activeSpell'] !== undefined ? data['activeSpell'] : null,
+      data['equipped'] || null
+    );
+    return p;
   }
 }
 

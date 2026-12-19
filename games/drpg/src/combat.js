@@ -18,10 +18,11 @@ export function getEffectiveStats(entity) {
     maxMp: entity.maxMp || 0,
     critChance: entity.critChance || 0
   };
-  if (!entity.equipped) {
+  const equipped = entity.getEquipped();
+  if (!equipped) {
     return totals;
   }
-  const slots = Object.values(entity.equipped);
+  const slots = Object.values(equipped);
   for (let i = 0; i < slots.length; i++) {
     const item = slots[i];
     if (!item || !item.stats) {

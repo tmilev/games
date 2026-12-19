@@ -230,8 +230,7 @@ export class GameState {
    */
   loadPlayersIntoMap(entries, targetMap) {
     for (const pd of entries) {
-      const p = new Player(pd['x'], pd['y'], pd['id']);
-      Object.assign(p, pd);
+      const p = Player.deserialize(pd);
       targetMap.set(p.id, p);
     }
   }

@@ -3336,6 +3336,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Tile } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { InventoryData } = require('inventory_data.js');
   
   class Effect {
     /**
@@ -3374,9 +3375,14 @@ const modules = {
       this.hitFlash = 0;
       this.hp = 0;
       this.maxMp = 0;
-      /** @type {?Object} */
-      this.equipped = null;
       this.effects = [];
+    }
+  
+    /**
+     * @return {?Object}
+     */
+    getEquipped() {
+      return null;
     }
   
     /**
@@ -3530,11 +3536,8 @@ const modules = {
       this.id = id;
       this.isPlayer = true;
       this.floor = 0;
-      this.knownSpells = [];
-      this.activeSpell = null;
-      this.inventory = [];
-      /** @type {{ weapon: ?Object, armor: ?Object, ring: ?Object, amulet: ?Object }} */
-      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+      /** @type {!InventoryData} */
+      this.inventoryData = new InventoryData();
       this.maxHp = 100;
       this.hp = 100;
       this.maxMp = 60;
@@ -3568,6 +3571,14 @@ const modules = {
      * @param {number} townX
      * @param {number} townY
      */
+    /**
+     * @override
+     * @return {!Object}
+     */
+    getEquipped() {
+      return this.inventoryData.equipped;
+    }
+  
     resetForRespawn(townX, townY) {
       this.floor = 0;
       this.x = townX;
@@ -3581,10 +3592,7 @@ const modules = {
       this.mp = 60;
       this.gold = 0;
       this.potions = 2;
-      this.inventory = [];
-      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
-      this.knownSpells = [];
-      this.activeSpell = null;
+      this.inventoryData.clear();
       this.effects = [];
       this.moveX = 0;
       this.moveY = 0;
@@ -3636,10 +3644,10 @@ const modules = {
         gold: this.gold,
         kills: this.kills,
         potions: this.potions,
-        knownSpells: this.knownSpells,
-        activeSpell: this.activeSpell,
-        inventory: this.inventory,
-        equipped: this.equipped
+        knownSpells: this.inventoryData.knownSpells,
+        activeSpell: this.inventoryData.activeSpell,
+        inventory: this.inventoryData.items,
+        equipped: this.inventoryData.equipped
       };
     }
   
@@ -3669,10 +3677,10 @@ const modules = {
         'gold': this.gold,
         'kills': this.kills,
         'potions': this.potions,
-        'activeSpell': this.activeSpell,
-        'knownSpells': this.knownSpells.slice(),
-        'inventory': this.inventory.slice(),
-        'equipped': Object.assign({}, this.equipped),
+        'activeSpell': this.inventoryData.activeSpell,
+        'knownSpells': this.inventoryData.knownSpells.slice(),
+        'inventory': this.inventoryData.items.slice(),
+        'equipped': Object.assign({}, this.inventoryData.equipped),
         'isDead': this.isDead
       };
     }
@@ -3740,20 +3748,42 @@ const modules = {
         this.potions = entry['potions'];
       }
       if (entry['activeSpell'] !== undefined) {
-        this.activeSpell = entry['activeSpell'];
+        this.inventoryData.activeSpell = entry['activeSpell'];
       }
       if (Array.isArray(entry['knownSpells'])) {
-        this.knownSpells = entry['knownSpells'];
+        this.inventoryData.knownSpells = entry['knownSpells'];
       }
       if (Array.isArray(entry['inventory'])) {
-        this.inventory = entry['inventory'];
+        this.inventoryData.items = entry['inventory'];
       }
       if (entry['equipped']) {
-        this.equipped = entry['equipped'];
+        this.inventoryData.equipped = entry['equipped'];
       }
       if (entry['isDead'] !== undefined) {
         this.isDead = entry['isDead'];
       }
+    }
+  
+    /**
+     * Restores a Player from serialized save/snapshot data.
+     * @param {!Object} data
+     * @return {!Player}
+     */
+    static deserialize(data) {
+      const p = new Player(data['x'], data['y'], data['id']);
+      const copy = Object.assign({}, data);
+      delete copy['inventory'];
+      delete copy['knownSpells'];
+      delete copy['activeSpell'];
+      delete copy['equipped'];
+      Object.assign(p, copy);
+      p.inventoryData = new InventoryData(
+        Array.isArray(data['inventory']) ? data['inventory'] : [],
+        Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
+        data['activeSpell'] !== undefined ? data['activeSpell'] : null,
+        data['equipped'] || null
+      );
+      return p;
     }
   }
   
@@ -4011,10 +4041,11 @@ const modules = {
       maxMp: entity.maxMp || 0,
       critChance: entity.critChance || 0
     };
-    if (!entity.equipped) {
+    const equipped = entity.getEquipped();
+    if (!equipped) {
       return totals;
     }
-    const slots = Object.values(entity.equipped);
+    const slots = Object.values(equipped);
     for (let i = 0; i < slots.length; i++) {
       const item = slots[i];
       if (!item || !item.stats) {
@@ -4246,13 +4277,13 @@ const modules = {
     if (item.kind.startsWith('spellbook_')) {
       const spell = item.kind.replace('spellbook_', '');
       const name = SPELLBOOK_NAMES[spell] || spell;
-      player.inventory.push({ kind: item.kind, spell: spell, name: name });
+      player.inventoryData.add({ kind: item.kind, spell: spell, name: name });
       return { text: `+${name}`, color: '#38bdf8' };
     }
   
     const equipment = item.equipment || item.equipmentItem;
     if (item.kind === 'equipment' && equipment) {
-      player.inventory.push(equipment);
+      player.inventoryData.add(equipment);
       return { text: `+${equipment.name}`, color: '#a78bfa' };
     }
   
@@ -4276,18 +4307,38 @@ const modules = {
   
   class InventoryData {
     /**
-     * @param {!Array<!Object>=} items
+     * @param {!Array=} items
      * @param {!Array<string>=} knownSpells
+     * @param {?string=} activeSpell
+     * @param {?Object=} equipped
      */
-    constructor(items = [], knownSpells = []) {
-      /** @type {!Array<!Object>} */
+    constructor(items = [], knownSpells = [], activeSpell = null, equipped = null) {
+      /** @type {!Array} */
       this.items = items;
       /** @type {!Array<string>} */
       this.knownSpells = knownSpells;
+      /** @type {?string} */
+      this.activeSpell = activeSpell;
+      /** @type {!Object} */
+      this.equipped = equipped || { weapon: null, armor: null, ring: null, amulet: null };
+    }
+  
+    clear() {
+      this.items = [];
+      this.knownSpells = [];
+      this.activeSpell = null;
+      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
     }
   
     /**
-     * @param {!Object} item
+     * @return {boolean}
+     */
+    isFull() {
+      return this.items.length >= MAX_INVENTORY_SIZE;
+    }
+  
+    /**
+     * @param {*} item
      */
     add(item) {
       this.items.push(item);
@@ -4295,13 +4346,82 @@ const modules = {
   
     /**
      * @param {number} index
-     * @return {!Object|null}
+     * @return {?}
      */
     removeAt(index) {
       if (index < 0 || index >= this.items.length) {
         return null;
       }
       return this.items.splice(index, 1)[0];
+    }
+  
+    /**
+     * Equips the item at index, returning the previously equipped item (if any) to items.
+     * @param {number} index
+     * @return {?} The newly equipped item, or null if invalid.
+     */
+    equip(index) {
+      const item = this.items[index];
+      if (!item || !item.slot) {
+        return null;
+      }
+      const previous = this.equipped[item.slot] || null;
+      this.equipped[item.slot] = item;
+      this.items.splice(index, 1);
+      if (previous) {
+        this.items.push(previous);
+      }
+      return item;
+    }
+  
+    /**
+     * Unequips the item in slot and moves it to items if not full.
+     * @param {string} slot
+     * @return {?} The unequipped item, or null if empty or full.
+     */
+    unequip(slot) {
+      const item = this.equipped[slot];
+      if (!item || this.isFull()) {
+        return null;
+      }
+      this.equipped[slot] = null;
+      this.items.push(item);
+      return item;
+    }
+  
+    /**
+     * Learns a spell from the spellbook item at index.
+     * @param {number} index
+     * @return {{ learned: boolean, spell: ?string }}
+     */
+    learnSpell(index) {
+      const item = this.items[index];
+      if (!item || !item.spell) {
+        return { learned: false, spell: null };
+      }
+      if (this.knownSpells.includes(item.spell)) {
+        return { learned: false, spell: item.spell };
+      }
+      this.knownSpells.push(item.spell);
+      if (!this.activeSpell) {
+        this.activeSpell = item.spell;
+      }
+      this.items.splice(index, 1);
+      return { learned: true, spell: item.spell };
+    }
+  
+    /**
+     * Cycles activeSpell among knownSpells when at least 2 spells are known.
+     * @return {?string}
+     */
+    cycleActiveSpell() {
+      if (this.knownSpells.length < 2) {
+        return null;
+      }
+      const idx = this.activeSpell ? this.knownSpells.indexOf(this.activeSpell) : -1;
+      const nextIdx = (idx + 1) % this.knownSpells.length;
+      this.activeSpell = this.knownSpells[nextIdx];
+      return this.activeSpell;
     }
   }
   exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
@@ -4401,7 +4521,7 @@ const modules = {
     }
   
     /**
-     * @param {!Array<!Object>} items
+     * @param {!Array} items
      * @param {!Array<string>} knownSpells
      * @param {?Object=} equipped
      * @return {boolean} Whether the inventory UI was re-rendered.
@@ -4416,7 +4536,7 @@ const modules = {
     }
   
     /**
-     * @param {!Array<!Object>=} items
+     * @param {!Array=} items
      * @param {!Array<string>=} knownSpells
      * @param {?Object=} equipped
      */
@@ -6133,8 +6253,7 @@ const modules = {
      */
     loadPlayersIntoMap(entries, targetMap) {
       for (const pd of entries) {
-        const p = new Player(pd['x'], pd['y'], pd['id']);
-        Object.assign(p, pd);
+        const p = Player.deserialize(pd);
         targetMap.set(p.id, p);
       }
     }
@@ -6245,7 +6364,6 @@ const modules = {
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
-  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage, DamageOptions } = require('combat.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -6999,14 +7117,10 @@ const modules = {
      * @return {boolean}
      */
     dropInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
+      const item = player.inventoryData.removeAt(index);
       if (!item) {
         return false;
       }
-      player.inventory.splice(index, 1);
       const angle = Math.random() * Math.PI * 2;
       const dropDist = 44;
       const dx = player.x + Math.cos(angle) * dropDist;
@@ -7029,14 +7143,10 @@ const modules = {
      * @return {boolean}
      */
     destroyInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
+      const item = player.inventoryData.removeAt(index);
       if (!item) {
         return false;
       }
-      player.inventory.splice(index, 1);
       this.maybeAddFloatingTextAbovePlayer(player, `Destroyed ${item.name}`, '#ef4444', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
@@ -7049,35 +7159,22 @@ const modules = {
      * @return {boolean}
      */
     consumeInventoryItem(player, index) {
-      if (!player || !player.inventory) {
-        return false;
-      }
-      const item = player.inventory[index];
-      if (!item) {
-        return false;
-      }
-      if (item.slot && player.equipped) {
-        const previous = player.equipped[item.slot] || null;
-        player.equipped[item.slot] = item;
-        player.inventory.splice(index, 1);
-        if (previous) {
-          player.inventory.push(previous);
-        }
-        this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${item.name}`, '#a78bfa', 1.0);
+      const equippedItem = player.inventoryData.equip(index);
+      if (equippedItem) {
+        this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
         this.maybeRenderInventory();
         this.maybeUpdateHeadsUpDisplay();
         return true;
       }
-      if (player.knownSpells.includes(item.spell)) {
+      const result = player.inventoryData.learnSpell(index);
+      if (!result.spell) {
+        return false;
+      }
+      if (!result.learned) {
         this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
         return false;
       }
-      player.knownSpells.push(item.spell);
-      if (!player.activeSpell) {
-        player.activeSpell = item.spell;
-      }
-      player.inventory.splice(index, 1);
-      const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      const label = result.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
       this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
       this.maybeUpdateHeadsUpDisplay();
       this.maybeRenderInventory();
@@ -7098,13 +7195,11 @@ const modules = {
      * @param {!Player} player
      */
     cycleActiveSpell(player) {
-      if (!player || player.knownSpells.length < 2) {
+      const activeSpell = player ? player.inventoryData.cycleActiveSpell() : null;
+      if (!activeSpell) {
         return;
       }
-      const idx = player.knownSpells.indexOf(player.activeSpell);
-      const nextIdx = (idx + 1) % player.knownSpells.length;
-      player.activeSpell = player.knownSpells[nextIdx];
-      const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      const label = activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
       this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
@@ -7115,16 +7210,14 @@ const modules = {
      * @return {boolean}
      */
     unequipSlot(player, slot) {
-      if (!player || !player.equipped || !player.equipped[slot]) {
+      if (!player || !player.inventoryData.equipped[slot]) {
         return false;
       }
-      if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+      const item = player.inventoryData.unequip(slot);
+      if (!item) {
         this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
         return false;
       }
-      const item = player.equipped[slot];
-      player.equipped[slot] = null;
-      player.inventory.push(item);
       this.maybeAddFloatingTextAbovePlayer(player, `Unequipped ${item.name}`, '#94a3b8', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
@@ -7156,18 +7249,30 @@ const modules = {
       const maxR = Math.min(rows - 1, pr + radius);
   
       for (let r = minR; r <= maxR; r++) {
-        const dr = r - pr;
         for (let c = minC; c <= maxC; c++) {
-          const dc = c - pc;
-          if (dc * dc + dr * dr <= r2) {
-            const tile = this.floorState.map.tiles[r][c];
-            if (!tile.explored) {
-              tile.explored = true;
-              if (this.gameContext.renderer) {
-                this.gameContext.renderer.minimapDirty = true;
-              }
-            }
-          }
+          this.revealMinimapTile(r, c, pr, pc, r2);
+        }
+      }
+    }
+  
+    /**
+     * @param {number} tileRow
+     * @param {number} tileColumn
+     * @param {number} playerTileRow
+     * @param {number} playerTileColumn
+     * @param {number} radiusSquared
+     */
+    revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared) {
+      const rowDelta = tileRow - playerTileRow;
+      const columnDelta = tileColumn - playerTileColumn;
+      if (columnDelta * columnDelta + rowDelta * rowDelta > radiusSquared) {
+        return;
+      }
+      const tile = this.floorState.map.tiles[tileRow][tileColumn];
+      if (!tile.explored) {
+        tile.explored = true;
+        if (this.gameContext.renderer) {
+          this.gameContext.renderer.minimapDirty = true;
         }
       }
     }
@@ -7326,12 +7431,13 @@ const modules = {
      * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
-      if (!player || !player.activeSpell) {
+      const activeSpell = player.inventoryData.activeSpell;
+      if (!activeSpell) {
         return;
       }
-      if (player.activeSpell === 'fireball') {
+      if (activeSpell === 'fireball') {
         this.castFireball(player, targetX, targetY);
-      } else if (player.activeSpell === 'frostnova') {
+      } else if (activeSpell === 'frostnova') {
         this.castFrostNova(player);
       }
     }
@@ -11006,7 +11112,7 @@ const modules = {
   
     renderInventory() {
       const player = this.state.getPlayer();
-      inventory.render(player.inventory, player.knownSpells, player.equipped);
+      inventory.render(player.inventoryData.items, player.inventoryData.knownSpells, player.inventoryData.equipped);
       heroStatsPanel.syncWithInventory(player);
     }
   
@@ -11339,20 +11445,20 @@ const modules = {
         kills: p.kills
       });
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
-      document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
-      if (inventory.isOpen() && inventory.renderIfChanged(p.inventory, p.knownSpells, p.equipped)) {
+      document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
+      if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
         heroStatsPanel.syncWithInventory(p);
       }
   
       const spellBtn = document.getElementById('spellBtn');
       const cycleBtn = document.getElementById('cycleSpellBtn');
-      if (p.knownSpells.length >= 1) {
+      if (p.inventoryData.knownSpells.length >= 1) {
         spellBtn.classList.remove('hidden');
-        document.getElementById('spellName').textContent = p.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+        document.getElementById('spellName').textContent = p.inventoryData.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
       } else {
         spellBtn.classList.add('hidden');
       }
-      if (p.knownSpells.length >= 2) {
+      if (p.inventoryData.knownSpells.length >= 2) {
         cycleBtn.classList.remove('hidden');
       } else {
         cycleBtn.classList.add('hidden');
@@ -11565,7 +11671,7 @@ const modules = {
     game.initialize();
     game.startNewRun(true);
     const g = game;
-    assert(g.state.getPlayer().knownSpells.length === 0, 'Expected 0 starting spells');
+    assert(g.state.getPlayer().inventoryData.knownSpells.length === 0, 'Expected 0 starting spells');
     assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
   }
   
@@ -11574,14 +11680,14 @@ const modules = {
     game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
-    player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    assert(player.activeSpell === 'fireball', 'Expected fireball active');
+    assert(player.inventoryData.activeSpell === 'fireball', 'Expected fireball active');
     assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
   
-    player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    assert(player.inventory.length === 1, 'Duplicate spellbook should stay in inventory');
+    assert(player.inventoryData.items.length === 1, 'Duplicate spellbook should stay in inventory');
   }
   
   function testCycleActiveSpell() {
@@ -11589,13 +11695,13 @@ const modules = {
     game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
-    player.inventory.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    player.inventory.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
+    player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
     g.consumeInventoryItem(0);
     assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
     g.cycleActiveSpell();
-    assert(player.activeSpell === 'frostnova', 'Expected frostnova after cycle');
+    assert(player.inventoryData.activeSpell === 'frostnova', 'Expected frostnova after cycle');
   }
   
   function testDoorToggleAndLight() {
@@ -11740,8 +11846,8 @@ const modules = {
     assert(inventoryBody.classList.contains('hidden'), 'Expected inventoryBody to start hidden');
   
     const player = game.state.getPlayer();
-    player.inventory.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
-    player.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
+    player.inventoryData.items.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
+    player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
   
     inventoryBtn.click();
     assert(!inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn to open inventoryBody');
@@ -13685,7 +13791,11 @@ const modules = {
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
     state.map = map;
     state.map.findPath = () => [];
-    const enemy = { x: 120, y: 100, hp: 50, path: [], speed: 0, radius: 14, attackCooldown: 99, pathTimer: 99 };
+    const enemy = createEnemy(120, 100, 'skeleton');
+    enemy.hp = 50;
+    enemy.speed = 0;
+    enemy.attackCooldown = 99;
+    enemy.pathTimer = 99;
     state.enemies = [enemy];
   
     const engine = new FloorEngine(state, {
@@ -13794,7 +13904,7 @@ const modules = {
   function testEngineDropInventoryItem() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.inventory = [
+    player.inventoryData.items = [
       { name: 'Iron Sword', slot: 'weapon' }
     ];
     state.players.set('p1', player);
@@ -13811,7 +13921,7 @@ const modules = {
   
     assert(!engine.dropInventoryItem(player, 5), 'dropInventoryItem should return false for invalid index');
     assert(engine.dropInventoryItem(player, 0), 'dropInventoryItem should return true for valid index');
-    assert(player.inventory.length === 0, 'dropInventoryItem should remove item from inventory');
+    assert(player.inventoryData.items.length === 0, 'dropInventoryItem should remove item from inventory');
     assert(state.loot.length === 1 && state.loot[0].equipment && state.loot[0].equipment.name === 'Iron Sword', 'dropInventoryItem should spawn equipment loot');
     assert(floatingMessages[0] === 'Dropped Iron Sword', 'dropInventoryItem should show dropped floating text');
     assert(renderCalls === 1 && hudCalls === 1, 'dropInventoryItem should refresh inventory and HUD');
@@ -13820,7 +13930,7 @@ const modules = {
   function testEngineDestroyInventoryItem() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.inventory = [
+    player.inventoryData.items = [
       { name: 'Health Potion', kind: 'potion' }
     ];
     state.players.set('p1', player);
@@ -13837,7 +13947,7 @@ const modules = {
   
     assert(!engine.destroyInventoryItem(player, 5), 'destroyInventoryItem should return false for invalid index');
     assert(engine.destroyInventoryItem(player, 0), 'destroyInventoryItem should return true for valid index');
-    assert(player.inventory.length === 0, 'destroyInventoryItem should remove item from inventory');
+    assert(player.inventoryData.items.length === 0, 'destroyInventoryItem should remove item from inventory');
     assert(state.loot.length === 0, 'destroyInventoryItem should not spawn loot');
     assert(floatingMessages[0] === 'Destroyed Health Potion', 'destroyInventoryItem should show destroyed floating text');
     assert(renderCalls === 1 && hudCalls === 1, 'destroyInventoryItem should refresh inventory and HUD');
@@ -13846,13 +13956,13 @@ const modules = {
   function testEngineConsumeInventoryItem() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
-    player.inventory = [
+    player.inventoryData.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
+    player.inventoryData.items = [
       { name: 'Iron Sword', slot: 'weapon' },
       { name: 'Fireball Tome', spell: 'fireball' }
     ];
-    player.knownSpells = [];
-    player.activeSpell = null;
+    player.inventoryData.knownSpells = [];
+    player.inventoryData.activeSpell = null;
     state.players.set('p1', player);
   
     let floatingMessages = [];
@@ -13870,23 +13980,23 @@ const modules = {
   
     // Equipping swaps with previous weapon.
     assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should equip weapon');
-    assert(player.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
-    assert(player.inventory.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
+    assert(player.inventoryData.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
+    assert(player.inventoryData.items.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
   
     // Consuming spellbook learns spell and sets activeSpell.
     assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-    assert(player.knownSpells.includes('fireball') && player.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+    assert(player.inventoryData.knownSpells.includes('fireball') && player.inventoryData.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
   
     // Duplicate spellbook returns false.
-    player.inventory.push({ name: 'Fireball Tome', spell: 'fireball' });
-    assert(!engine.consumeInventoryItem(player, player.inventory.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
+    player.inventoryData.items.push({ name: 'Fireball Tome', spell: 'fireball' });
+    assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
   }
   
   function testEngineUnequipSlot() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
-    player.inventory = [];
+    player.inventoryData.equipped = { weapon: { name: 'Iron Sword', slot: 'weapon' }, armor: null };
+    player.inventoryData.items = [];
     state.players.set('p1', player);
   
     const engine = new FloorEngine(state, {
@@ -13898,7 +14008,7 @@ const modules = {
     });
     assert(!engine.unequipSlot(player, 'armor'), 'unequipSlot should return false for empty slot');
     assert(engine.unequipSlot(player, 'weapon'), 'unequipSlot should return true for equipped slot');
-    assert(player.equipped.weapon === null && player.inventory.length === 1 && player.inventory[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
+    assert(player.inventoryData.equipped.weapon === null && player.inventoryData.items.length === 1 && player.inventoryData.items[0].name === 'Iron Sword', 'unequipSlot should move item to inventory');
   }
   
   function testEngineRevealMinimap() {
@@ -13937,8 +14047,8 @@ const modules = {
   function testEngineCycleActiveSpell() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.knownSpells = ['fireball', 'frost_nova'];
-    player.activeSpell = 'fireball';
+    player.inventoryData.knownSpells = ['fireball', 'frost_nova'];
+    player.inventoryData.activeSpell = 'fireball';
     state.players.set('p1', player);
   
     const engine = new FloorEngine(state, {
@@ -13949,9 +14059,9 @@ const modules = {
       }
     });
     engine.cycleActiveSpell(player);
-    assert(player.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+    assert(player.inventoryData.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
     engine.cycleActiveSpell(player);
-    assert(player.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+    assert(player.inventoryData.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
   }
   
   function testEngineEntityEffects() {
@@ -14213,8 +14323,8 @@ const modules = {
     const player = new Player(100, 100, 'p1');
     player.hp = 50;
     player.potions = 2;
-    player.knownSpells = ['fireball', 'frostnova'];
-    player.activeSpell = 'fireball';
+    player.inventoryData.knownSpells = ['fireball', 'frostnova'];
+    player.inventoryData.activeSpell = 'fireball';
     state.players.set('p1', player);
     state.map = createMockMap();
   
@@ -14232,7 +14342,7 @@ const modules = {
     engine.updateFloor(0.016, { p1: actions }, [player]);
   
     assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-    assert(player.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.activeSpell}`);
+    assert(player.inventoryData.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
   }
   
   function testEnginePersistsMoveActionAcrossTicks() {
@@ -14375,10 +14485,10 @@ const modules = {
     hero.maxHp = 130;
     hero.hp = 0;
     hero.gold = 250;
-    hero.inventory.push({ kind: 'potion', name: 'Potion' });
-    hero.equipped.weapon = { name: 'Iron Sword' };
-    hero.knownSpells.push('fireball');
-    hero.activeSpell = 'fireball';
+    hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
+    hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
+    hero.inventoryData.knownSpells.push('fireball');
+    hero.inventoryData.activeSpell = 'fireball';
     state.players.set('hero', hero);
     state.localPlayerId = 'hero';
   
@@ -14405,9 +14515,9 @@ const modules = {
     assert(hero.level === 1 && hero.xp === 0, 'expected hero level and xp to reset');
     assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
     assert(hero.gold === 0, 'expected hero gold to reset to 0');
-    assert(hero.inventory.length === 0, 'expected hero inventory to be cleared');
-    assert(hero.equipped.weapon === null, 'expected hero equipment to be cleared');
-    assert(hero.knownSpells.length === 0 && hero.activeSpell === null, 'expected hero spells to be cleared');
+    assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
+    assert(hero.inventoryData.equipped.weapon === null, 'expected hero equipment to be cleared');
+    assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
     assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
     assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
     assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
@@ -14658,7 +14768,7 @@ const modules = {
     hostState.players.set('host', hostPlayer);
     const guestPlayerOnHost = new Player(120, 100, 'guest');
     guestPlayerOnHost.floor = 0;
-    guestPlayerOnHost.inventory.push({ id: 'bone_charm', name: 'Bone Charm', slot: 'amulet', stats: { hp: 10 } });
+    guestPlayerOnHost.inventoryData.items.push({ id: 'bone_charm', name: 'Bone Charm', slot: 'amulet', stats: { hp: 10 } });
     hostState.players.set('guest', guestPlayerOnHost);
   
     const townMap = createWalkableMap(10, 10);
@@ -14700,7 +14810,7 @@ const modules = {
     const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
     assert(initialDiff !== null, 'host should build initial state_difference');
     guestSession.handleStateDifference(initialDiff);
-    assert(guestState.getPlayer().inventory.length === 1, 'guest should receive initial inventory item');
+    assert(guestState.getPlayer().inventoryData.items.length === 1, 'guest should receive initial inventory item');
   
     // Guest sends consumeInventoryItem action to equip Bone Charm.
     hostSession.handlePlayerActions({
@@ -14713,10 +14823,10 @@ const modules = {
     assert(equipDiff !== null, 'host should build state_difference after equip');
     guestSession.handleStateDifference(equipDiff);
   
-    assert(guestPlayerOnHost.inventory.length === 0, 'host should remove equipped item from guest inventory');
-    assert(guestPlayerOnHost.equipped['amulet'] && guestPlayerOnHost.equipped['amulet'].name === 'Bone Charm', 'host should equip Bone Charm');
-    assert(guestState.getPlayer().inventory.length === 0, 'guest inventory should be empty after equip');
-    assert(guestState.getPlayer().equipped['amulet'] && guestState.getPlayer().equipped['amulet'].name === 'Bone Charm', 'guest should receive equipped Bone Charm');
+    assert(guestPlayerOnHost.inventoryData.items.length === 0, 'host should remove equipped item from guest inventory');
+    assert(guestPlayerOnHost.inventoryData.equipped['amulet'] && guestPlayerOnHost.inventoryData.equipped['amulet'].name === 'Bone Charm', 'host should equip Bone Charm');
+    assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after equip');
+    assert(guestState.getPlayer().inventoryData.equipped['amulet'] && guestState.getPlayer().inventoryData.equipped['amulet'].name === 'Bone Charm', 'guest should receive equipped Bone Charm');
     assert(guestHudUpdates >= 2, 'guest HUD should update after equip');
   }
   
@@ -14768,6 +14878,7 @@ const modules = {
    */
   
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { InventoryData } = require('inventory_data.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { assert } = require('test_utilities.js');
   
@@ -14792,7 +14903,7 @@ const modules = {
     const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'boss' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
     assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
   
-    const mockPlayer = { potions: 1, gold: 0, inventory: [] };
+    const mockPlayer = { potions: 1, gold: 0, inventoryData: new InventoryData() };
     const potionMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'potion', 1));
     assert(mockPlayer.potions === 2 && potionMsg.text === '+1 Potion', 'Expected potion pickup');
   
@@ -14800,12 +14911,12 @@ const modules = {
     assert(mockPlayer.gold === 10 && goldMsg.text === '+10 Gold', 'Expected gold pickup');
   
     const bookMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'spellbook_fireball', 1));
-    assert(mockPlayer.inventory.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
+    assert(mockPlayer.inventoryData.items.length === 1 && bookMsg.text === '+Tome of Fireball', 'Expected spellbook pickup');
   
     const equipDrop = new LootItem(0, 0, 'equipment', 1);
     equipDrop.equipment = { name: 'Iron Sword', slot: 'weapon' };
     const equipMsg = collectLootItem(mockPlayer, equipDrop);
-    assert(mockPlayer.inventory.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
+    assert(mockPlayer.inventoryData.items.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
   }
   
   function runLootTests() {

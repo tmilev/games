@@ -91,7 +91,7 @@ class Inventory {
   }
 
   /**
-   * @param {!Array<!Object>} items
+   * @param {!Array} items
    * @param {!Array<string>} knownSpells
    * @param {?Object=} equipped
    * @return {boolean} Whether the inventory UI was re-rendered.
@@ -106,7 +106,7 @@ class Inventory {
   }
 
   /**
-   * @param {!Array<!Object>=} items
+   * @param {!Array=} items
    * @param {!Array<string>=} knownSpells
    * @param {?Object=} equipped
    */

@@ -681,7 +681,7 @@ export class DRPGGame {
 
   renderInventory() {
     const player = this.state.getPlayer();
-    inventory.render(player.inventory, player.knownSpells, player.equipped);
+    inventory.render(player.inventoryData.items, player.inventoryData.knownSpells, player.inventoryData.equipped);
     heroStatsPanel.syncWithInventory(player);
   }
 
@@ -1014,20 +1014,20 @@ export class DRPGGame {
       kills: p.kills
     });
     document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
-    document.getElementById('inventoryCount').textContent = `Inventory (${p.inventory.length})`;
-    if (inventory.isOpen() && inventory.renderIfChanged(p.inventory, p.knownSpells, p.equipped)) {
+    document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
+    if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
       heroStatsPanel.syncWithInventory(p);
     }
 
     const spellBtn = document.getElementById('spellBtn');
     const cycleBtn = document.getElementById('cycleSpellBtn');
-    if (p.knownSpells.length >= 1) {
+    if (p.inventoryData.knownSpells.length >= 1) {
       spellBtn.classList.remove('hidden');
-      document.getElementById('spellName').textContent = p.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+      document.getElementById('spellName').textContent = p.inventoryData.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
     } else {
       spellBtn.classList.add('hidden');
     }
-    if (p.knownSpells.length >= 2) {
+    if (p.inventoryData.knownSpells.length >= 2) {
       cycleBtn.classList.remove('hidden');
     } else {
       cycleBtn.classList.add('hidden');

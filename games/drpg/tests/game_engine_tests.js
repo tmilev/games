@@ -80,10 +80,10 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   hero.maxHp = 130;
   hero.hp = 0;
   hero.gold = 250;
-  hero.inventory.push({ kind: 'potion', name: 'Potion' });
-  hero.equipped.weapon = { name: 'Iron Sword' };
-  hero.knownSpells.push('fireball');
-  hero.activeSpell = 'fireball';
+  hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
+  hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
+  hero.inventoryData.knownSpells.push('fireball');
+  hero.inventoryData.activeSpell = 'fireball';
   state.players.set('hero', hero);
   state.localPlayerId = 'hero';
 
@@ -110,9 +110,9 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(hero.level === 1 && hero.xp === 0, 'expected hero level and xp to reset');
   assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
   assert(hero.gold === 0, 'expected hero gold to reset to 0');
-  assert(hero.inventory.length === 0, 'expected hero inventory to be cleared');
-  assert(hero.equipped.weapon === null, 'expected hero equipment to be cleared');
-  assert(hero.knownSpells.length === 0 && hero.activeSpell === null, 'expected hero spells to be cleared');
+  assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
+  assert(hero.inventoryData.equipped.weapon === null, 'expected hero equipment to be cleared');
+  assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
   assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
   assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
   assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');

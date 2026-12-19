@@ -8,7 +8,6 @@ import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
-import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage, DamageOptions } from './combat.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -762,14 +761,10 @@ export class FloorEngine {
    * @return {boolean}
    */
   dropInventoryItem(player, index) {
-    if (!player || !player.inventory) {
-      return false;
-    }
-    const item = player.inventory[index];
+    const item = player.inventoryData.removeAt(index);
     if (!item) {
       return false;
     }
-    player.inventory.splice(index, 1);
     const angle = Math.random() * Math.PI * 2;
     const dropDist = 44;
     const dx = player.x + Math.cos(angle) * dropDist;
@@ -792,14 +787,10 @@ export class FloorEngine {
    * @return {boolean}
    */
   destroyInventoryItem(player, index) {
-    if (!player || !player.inventory) {
-      return false;
-    }
-    const item = player.inventory[index];
+    const item = player.inventoryData.removeAt(index);
     if (!item) {
       return false;
     }
-    player.inventory.splice(index, 1);
     this.maybeAddFloatingTextAbovePlayer(player, `Destroyed ${item.name}`, '#ef4444', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
@@ -812,35 +803,22 @@ export class FloorEngine {
    * @return {boolean}
    */
   consumeInventoryItem(player, index) {
-    if (!player || !player.inventory) {
-      return false;
-    }
-    const item = player.inventory[index];
-    if (!item) {
-      return false;
-    }
-    if (item.slot && player.equipped) {
-      const previous = player.equipped[item.slot] || null;
-      player.equipped[item.slot] = item;
-      player.inventory.splice(index, 1);
-      if (previous) {
-        player.inventory.push(previous);
-      }
-      this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${item.name}`, '#a78bfa', 1.0);
+    const equippedItem = player.inventoryData.equip(index);
+    if (equippedItem) {
+      this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
     }
-    if (player.knownSpells.includes(item.spell)) {
+    const result = player.inventoryData.learnSpell(index);
+    if (!result.spell) {
+      return false;
+    }
+    if (!result.learned) {
       this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
       return false;
     }
-    player.knownSpells.push(item.spell);
-    if (!player.activeSpell) {
-      player.activeSpell = item.spell;
-    }
-    player.inventory.splice(index, 1);
-    const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    const label = result.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
     this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeRenderInventory();
@@ -861,13 +839,11 @@ export class FloorEngine {
    * @param {!Player} player
    */
   cycleActiveSpell(player) {
-    if (!player || player.knownSpells.length < 2) {
+    const activeSpell = player ? player.inventoryData.cycleActiveSpell() : null;
+    if (!activeSpell) {
       return;
     }
-    const idx = player.knownSpells.indexOf(player.activeSpell);
-    const nextIdx = (idx + 1) % player.knownSpells.length;
-    player.activeSpell = player.knownSpells[nextIdx];
-    const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    const label = activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
     this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
@@ -878,16 +854,14 @@ export class FloorEngine {
    * @return {boolean}
    */
   unequipSlot(player, slot) {
-    if (!player || !player.equipped || !player.equipped[slot]) {
+    if (!player || !player.inventoryData.equipped[slot]) {
       return false;
     }
-    if (player.inventory.length >= MAX_INVENTORY_SIZE) {
+    const item = player.inventoryData.unequip(slot);
+    if (!item) {
       this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
       return false;
     }
-    const item = player.equipped[slot];
-    player.equipped[slot] = null;
-    player.inventory.push(item);
     this.maybeAddFloatingTextAbovePlayer(player, `Unequipped ${item.name}`, '#94a3b8', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
@@ -919,18 +893,30 @@ export class FloorEngine {
     const maxR = Math.min(rows - 1, pr + radius);
 
     for (let r = minR; r <= maxR; r++) {
-      const dr = r - pr;
       for (let c = minC; c <= maxC; c++) {
-        const dc = c - pc;
-        if (dc * dc + dr * dr <= r2) {
-          const tile = this.floorState.map.tiles[r][c];
-          if (!tile.explored) {
-            tile.explored = true;
-            if (this.gameContext.renderer) {
-              this.gameContext.renderer.minimapDirty = true;
-            }
-          }
-        }
+        this.revealMinimapTile(r, c, pr, pc, r2);
+      }
+    }
+  }
+
+  /**
+   * @param {number} tileRow
+   * @param {number} tileColumn
+   * @param {number} playerTileRow
+   * @param {number} playerTileColumn
+   * @param {number} radiusSquared
+   */
+  revealMinimapTile(tileRow, tileColumn, playerTileRow, playerTileColumn, radiusSquared) {
+    const rowDelta = tileRow - playerTileRow;
+    const columnDelta = tileColumn - playerTileColumn;
+    if (columnDelta * columnDelta + rowDelta * rowDelta > radiusSquared) {
+      return;
+    }
+    const tile = this.floorState.map.tiles[tileRow][tileColumn];
+    if (!tile.explored) {
+      tile.explored = true;
+      if (this.gameContext.renderer) {
+        this.gameContext.renderer.minimapDirty = true;
       }
     }
   }
@@ -1089,12 +1075,13 @@ export class FloorEngine {
    * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
-    if (!player || !player.activeSpell) {
+    const activeSpell = player.inventoryData.activeSpell;
+    if (!activeSpell) {
       return;
     }
-    if (player.activeSpell === 'fireball') {
+    if (activeSpell === 'fireball') {
       this.castFireball(player, targetX, targetY);
-    } else if (player.activeSpell === 'frostnova') {
+    } else if (activeSpell === 'frostnova') {
       this.castFrostNova(player);
     }
   }

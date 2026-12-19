@@ -174,13 +174,13 @@ export function collectLootItem(player, item) {
   if (item.kind.startsWith('spellbook_')) {
     const spell = item.kind.replace('spellbook_', '');
     const name = SPELLBOOK_NAMES[spell] || spell;
-    player.inventory.push({ kind: item.kind, spell: spell, name: name });
+    player.inventoryData.add({ kind: item.kind, spell: spell, name: name });
     return { text: `+${name}`, color: '#38bdf8' };
   }
 
   const equipment = item.equipment || item.equipmentItem;
   if (item.kind === 'equipment' && equipment) {
-    player.inventory.push(equipment);
+    player.inventoryData.add(equipment);
     return { text: `+${equipment.name}`, color: '#a78bfa' };
   }
 
