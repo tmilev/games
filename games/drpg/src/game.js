@@ -7,6 +7,7 @@ import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
+import { getSpellDisplayName } from './data/spells.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -1023,7 +1024,7 @@ export class DRPGGame {
     const cycleBtn = document.getElementById('cycleSpellBtn');
     if (p.inventoryData.knownSpells.length >= 1) {
       spellBtn.classList.remove('hidden');
-      document.getElementById('spellName').textContent = p.inventoryData.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+      document.getElementById('spellName').textContent = getSpellDisplayName(p.inventoryData.activeSpell);
     } else {
       spellBtn.classList.add('hidden');
     }

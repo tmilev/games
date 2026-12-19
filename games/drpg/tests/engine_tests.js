@@ -9,6 +9,7 @@ import { TILE_SIZE } from '../src/room.js';
 import { Player, createEnemy } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { LootItem } from '../src/loot_item.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
 import { assert } from './test_utilities.js';
 
 function createFloorTestState() {
@@ -434,7 +435,7 @@ function testEngineConsumeInventoryItem() {
   player.inventoryData.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
   player.inventoryData.items = [
     { name: 'Iron Sword', slot: 'weapon' },
-    { name: 'Fireball Tome', spell: 'fireball' }
+    { name: 'Fireball Tome', spell: SPELL_FIREBALL }
   ];
   player.inventoryData.knownSpells = [];
   player.inventoryData.activeSpell = null;
@@ -460,10 +461,10 @@ function testEngineConsumeInventoryItem() {
 
   // Consuming spellbook learns spell and sets activeSpell.
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-  assert(player.inventoryData.knownSpells.includes('fireball') && player.inventoryData.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+  assert(player.inventoryData.knownSpells.includes(SPELL_FIREBALL) && player.inventoryData.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
 
   // Duplicate spellbook returns false.
-  player.inventoryData.items.push({ name: 'Fireball Tome', spell: 'fireball' });
+  player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
   assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
 }
 
@@ -522,8 +523,8 @@ function testEngineFindEnemyNear() {
 function testEngineCycleActiveSpell() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.inventoryData.knownSpells = ['fireball', 'frost_nova'];
-  player.inventoryData.activeSpell = 'fireball';
+  player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+  player.inventoryData.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
 
   const engine = new FloorEngine(state, {
@@ -534,9 +535,9 @@ function testEngineCycleActiveSpell() {
     }
   });
   engine.cycleActiveSpell(player);
-  assert(player.inventoryData.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
   engine.cycleActiveSpell(player);
-  assert(player.inventoryData.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+  assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
 }
 
 function testEngineEntityEffects() {
@@ -656,7 +657,7 @@ function testEngineImpFireballAppliesBurning() {
   // Step so imp fires a fireball toward the player
   engine.updateFloor(0.016, { p1: [] }, Array.from(state.players.values()));
   assert(state.projectiles.length === 1, 'imp should fire a projectile');
-  assert(state.projectiles[0].projectileType === 'fireball', 'imp projectile should be fireball');
+  assert(state.projectiles[0].projectileType === SPELL_FIREBALL, 'imp projectile should be fireball');
 
   // Move fireball onto player and step
   state.projectiles[0].x = player.x;
@@ -798,8 +799,8 @@ function testEngineProcessesQueuedPlayerActions() {
   const player = new Player(100, 100, 'p1');
   player.hp = 50;
   player.potions = 2;
-  player.inventoryData.knownSpells = ['fireball', 'frostnova'];
-  player.inventoryData.activeSpell = 'fireball';
+  player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+  player.inventoryData.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
   state.map = createMockMap();
 
@@ -817,7 +818,7 @@ function testEngineProcessesQueuedPlayerActions() {
   engine.updateFloor(0.016, { p1: actions }, [player]);
 
   assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-  assert(player.inventoryData.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
+  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
 }
 
 function testEnginePersistsMoveActionAcrossTicks() {

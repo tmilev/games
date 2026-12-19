@@ -34,6 +34,7 @@ SRCS := \
 	src/data/armor.js \
 	src/data/rings.js \
 	src/data/amulets.js \
+	src/data/spells.js \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \
 	src/data/enemies.js \

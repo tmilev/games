@@ -4,6 +4,7 @@ import { GameState } from './game_state.js';
 import { Player } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { SPELL_FIREBALL } from './data/spells.js';
 import { SpriteCache } from './sprites.js';
 
 /**
@@ -268,7 +269,7 @@ export class Renderer {
           ctx.restore();
           continue;
         }
-        if (projectile.projectileType === 'fireball') {
+        if (projectile.projectileType === SPELL_FIREBALL) {
           // Fireball
           ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
           ctx.beginPath();

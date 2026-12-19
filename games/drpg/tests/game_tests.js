@@ -3,6 +3,7 @@
  */
 
 import { game } from '../src/game.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -18,12 +19,12 @@ function testLearnAndDuplicateSpellbook() {
   game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
-  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.inventoryData.activeSpell === 'fireball', 'Expected fireball active');
+  assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
   assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
 
-  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
   assert(player.inventoryData.items.length === 1, 'Duplicate spellbook should stay in inventory');
 }
@@ -33,13 +34,13 @@ function testCycleActiveSpell() {
   game.startNewRun(true);
   const g = game;
   const player = g.state.getPlayer();
-  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
+  player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
   g.consumeInventoryItem(0);
   assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
   g.cycleActiveSpell();
-  assert(player.inventoryData.activeSpell === 'frostnova', 'Expected frostnova after cycle');
+  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
 }
 
 function testDoorToggleAndLight() {

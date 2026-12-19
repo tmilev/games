@@ -2,6 +2,8 @@
  * DRPG — Loot Tables & Item Display Data
  */
 
+import { SPELL_FIREBALL, SPELL_FROST_NOVA } from './spells.js';
+
 /**
  * @typedef {{
  *   basicDropChance: number,
@@ -39,8 +41,8 @@ export class LootTable {
 
 /** @type {!Object<string, string>} */
 export const SPELLBOOK_NAMES = {
-  fireball: 'Tome of Fireball',
-  frostnova: 'Tome of Frost Nova'
+  [SPELL_FIREBALL]: 'Tome of Fireball',
+  [SPELL_FROST_NOVA]: 'Tome of Frost Nova'
 };
 
 /** @type {!Object<string, !Object<string, number>>} */

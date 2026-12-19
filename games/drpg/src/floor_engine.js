@@ -9,6 +9,7 @@ import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage, DamageOptions } from './combat.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -452,7 +453,7 @@ export class FloorEngine {
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
         this.damagePlayer(player, projectile.damage);
-        if (projectile.projectileType === 'fireball') {
+        if (projectile.projectileType === SPELL_FIREBALL) {
           player.applyEffect('burning', 3.0, 5);
         } else if (projectile.projectileType === 'slime') {
           player.applyEffect('poison', 4.0, 4);
@@ -818,7 +819,7 @@ export class FloorEngine {
       this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
       return false;
     }
-    const label = result.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    const label = getSpellDisplayName(result.spell);
     this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeRenderInventory();
@@ -843,7 +844,7 @@ export class FloorEngine {
     if (!activeSpell) {
       return;
     }
-    const label = activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+    const label = getSpellDisplayName(activeSpell);
     this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
@@ -1079,9 +1080,9 @@ export class FloorEngine {
     if (!activeSpell) {
       return;
     }
-    if (activeSpell === 'fireball') {
+    if (activeSpell === SPELL_FIREBALL) {
       this.castFireball(player, targetX, targetY);
-    } else if (activeSpell === 'frostnova') {
+    } else if (activeSpell === SPELL_FROST_NOVA) {
       this.castFrostNova(player);
     }
   }

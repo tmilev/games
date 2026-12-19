@@ -8,6 +8,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
+import { SPELL_FIREBALL } from '../src/data/spells.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
   const map = new DungeonMap(cols, rows, 1);
@@ -82,8 +83,8 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   hero.gold = 250;
   hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
   hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
-  hero.inventoryData.knownSpells.push('fireball');
-  hero.inventoryData.activeSpell = 'fireball';
+  hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
+  hero.inventoryData.activeSpell = SPELL_FIREBALL;
   state.players.set('hero', hero);
   state.localPlayerId = 'hero';
 

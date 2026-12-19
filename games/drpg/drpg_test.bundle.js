@@ -776,10 +776,38 @@ const modules = {
   ];
   exports.AMULETS = AMULETS;
   },
+  'spells.js': (exports, require) => {
+  /**
+   * DRPG — Spell Constants & Display Names
+   */
+  
+  /** @const {string} */
+  const SPELL_FIREBALL = 'fireball';
+  
+  /** @const {string} */
+  const SPELL_FROST_NOVA = 'frostnova';
+  
+  /**
+   * Returns the UI display name for a spell identifier.
+   * @param {?string} spell
+   * @return {string}
+   */
+  function getSpellDisplayName(spell) {
+    if (spell === SPELL_FROST_NOVA) {
+      return 'Frost Nova';
+    }
+    return 'Fireball';
+  }
+  exports.SPELL_FIREBALL = SPELL_FIREBALL;
+  exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
+  exports.getSpellDisplayName = getSpellDisplayName;
+  },
   'loot_tables.js': (exports, require) => {
   /**
    * DRPG — Loot Tables & Item Display Data
    */
+  
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   
   /**
    * @typedef {{
@@ -818,8 +846,8 @@ const modules = {
   
   /** @type {!Object<string, string>} */
   const SPELLBOOK_NAMES = {
-    fireball: 'Tome of Fireball',
-    frostnova: 'Tome of Frost Nova'
+    [SPELL_FIREBALL]: 'Tome of Fireball',
+    [SPELL_FROST_NOVA]: 'Tome of Frost Nova'
   };
   
   /** @type {!Object<string, !Object<string, number>>} */
@@ -6365,6 +6393,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage, DamageOptions } = require('combat.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -6808,7 +6837,7 @@ const modules = {
       for (const player of playersInFloor) {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
           this.damagePlayer(player, projectile.damage);
-          if (projectile.projectileType === 'fireball') {
+          if (projectile.projectileType === SPELL_FIREBALL) {
             player.applyEffect('burning', 3.0, 5);
           } else if (projectile.projectileType === 'slime') {
             player.applyEffect('poison', 4.0, 4);
@@ -7174,7 +7203,7 @@ const modules = {
         this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
         return false;
       }
-      const label = result.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      const label = getSpellDisplayName(result.spell);
       this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
       this.maybeUpdateHeadsUpDisplay();
       this.maybeRenderInventory();
@@ -7199,7 +7228,7 @@ const modules = {
       if (!activeSpell) {
         return;
       }
-      const label = activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
+      const label = getSpellDisplayName(activeSpell);
       this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
@@ -7435,9 +7464,9 @@ const modules = {
       if (!activeSpell) {
         return;
       }
-      if (activeSpell === 'fireball') {
+      if (activeSpell === SPELL_FIREBALL) {
         this.castFireball(player, targetX, targetY);
-      } else if (activeSpell === 'frostnova') {
+      } else if (activeSpell === SPELL_FROST_NOVA) {
         this.castFrostNova(player);
       }
     }
@@ -7970,6 +7999,7 @@ const modules = {
   const { Player } = require('entities.js');
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { SPELL_FIREBALL } = require('spells.js');
   const { SpriteCache } = require('sprites.js');
   
   /**
@@ -8234,7 +8264,7 @@ const modules = {
             ctx.restore();
             continue;
           }
-          if (projectile.projectileType === 'fireball') {
+          if (projectile.projectileType === SPELL_FIREBALL) {
             // Fireball
             ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
             ctx.beginPath();
@@ -10438,6 +10468,7 @@ const modules = {
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
+  const { getSpellDisplayName } = require('spells.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
@@ -11454,7 +11485,7 @@ const modules = {
       const cycleBtn = document.getElementById('cycleSpellBtn');
       if (p.inventoryData.knownSpells.length >= 1) {
         spellBtn.classList.remove('hidden');
-        document.getElementById('spellName').textContent = p.inventoryData.activeSpell === 'frostnova' ? 'Frost Nova' : 'Fireball';
+        document.getElementById('spellName').textContent = getSpellDisplayName(p.inventoryData.activeSpell);
       } else {
         spellBtn.classList.add('hidden');
       }
@@ -11665,6 +11696,7 @@ const modules = {
    */
   
   const { game } = require('game.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -11680,12 +11712,12 @@ const modules = {
     game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
-    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    assert(player.inventoryData.activeSpell === 'fireball', 'Expected fireball active');
+    assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
     assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
   
-    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
     assert(player.inventoryData.items.length === 1, 'Duplicate spellbook should stay in inventory');
   }
@@ -11695,13 +11727,13 @@ const modules = {
     game.startNewRun(true);
     const g = game;
     const player = g.state.getPlayer();
-    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: 'frostnova', name: 'Tome of Frost Nova' });
+    player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
     g.consumeInventoryItem(0);
     assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
     g.cycleActiveSpell();
-    assert(player.inventoryData.activeSpell === 'frostnova', 'Expected frostnova after cycle');
+    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
   }
   
   function testDoorToggleAndLight() {
@@ -13534,6 +13566,7 @@ const modules = {
   const { Player, createEnemy } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { LootItem } = require('loot_item.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   const { assert } = require('test_utilities.js');
   
   function createFloorTestState() {
@@ -13959,7 +13992,7 @@ const modules = {
     player.inventoryData.equipped = { weapon: { name: 'Rusty Dagger', slot: 'weapon' } };
     player.inventoryData.items = [
       { name: 'Iron Sword', slot: 'weapon' },
-      { name: 'Fireball Tome', spell: 'fireball' }
+      { name: 'Fireball Tome', spell: SPELL_FIREBALL }
     ];
     player.inventoryData.knownSpells = [];
     player.inventoryData.activeSpell = null;
@@ -13985,10 +14018,10 @@ const modules = {
   
     // Consuming spellbook learns spell and sets activeSpell.
     assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-    assert(player.inventoryData.knownSpells.includes('fireball') && player.inventoryData.activeSpell === 'fireball', 'consumeInventoryItem should learn and activate spell');
+    assert(player.inventoryData.knownSpells.includes(SPELL_FIREBALL) && player.inventoryData.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
   
     // Duplicate spellbook returns false.
-    player.inventoryData.items.push({ name: 'Fireball Tome', spell: 'fireball' });
+    player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
     assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
   }
   
@@ -14047,8 +14080,8 @@ const modules = {
   function testEngineCycleActiveSpell() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.inventoryData.knownSpells = ['fireball', 'frost_nova'];
-    player.inventoryData.activeSpell = 'fireball';
+    player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+    player.inventoryData.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
   
     const engine = new FloorEngine(state, {
@@ -14059,9 +14092,9 @@ const modules = {
       }
     });
     engine.cycleActiveSpell(player);
-    assert(player.inventoryData.activeSpell === 'frost_nova', 'cycleActiveSpell should cycle to frost_nova');
+    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
     engine.cycleActiveSpell(player);
-    assert(player.inventoryData.activeSpell === 'fireball', 'cycleActiveSpell should wrap back to fireball');
+    assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
   }
   
   function testEngineEntityEffects() {
@@ -14181,7 +14214,7 @@ const modules = {
     // Step so imp fires a fireball toward the player
     engine.updateFloor(0.016, { p1: [] }, Array.from(state.players.values()));
     assert(state.projectiles.length === 1, 'imp should fire a projectile');
-    assert(state.projectiles[0].projectileType === 'fireball', 'imp projectile should be fireball');
+    assert(state.projectiles[0].projectileType === SPELL_FIREBALL, 'imp projectile should be fireball');
   
     // Move fireball onto player and step
     state.projectiles[0].x = player.x;
@@ -14323,8 +14356,8 @@ const modules = {
     const player = new Player(100, 100, 'p1');
     player.hp = 50;
     player.potions = 2;
-    player.inventoryData.knownSpells = ['fireball', 'frostnova'];
-    player.inventoryData.activeSpell = 'fireball';
+    player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+    player.inventoryData.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
     state.map = createMockMap();
   
@@ -14342,7 +14375,7 @@ const modules = {
     engine.updateFloor(0.016, { p1: actions }, [player]);
   
     assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-    assert(player.inventoryData.activeSpell === 'frostnova', `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
+    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
   }
   
   function testEnginePersistsMoveActionAcrossTicks() {
@@ -14413,6 +14446,7 @@ const modules = {
   const { Player } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
+  const { SPELL_FIREBALL } = require('spells.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
     const map = new DungeonMap(cols, rows, 1);
@@ -14487,8 +14521,8 @@ const modules = {
     hero.gold = 250;
     hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
     hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
-    hero.inventoryData.knownSpells.push('fireball');
-    hero.inventoryData.activeSpell = 'fireball';
+    hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
+    hero.inventoryData.activeSpell = SPELL_FIREBALL;
     state.players.set('hero', hero);
     state.localPlayerId = 'hero';
   
