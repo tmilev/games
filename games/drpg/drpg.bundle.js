@@ -8857,6 +8857,8 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { multiplayerClient } = require('multiplayer.js');
   
+  const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
+  
   /**
    * @typedef {{
    *   applyLoadedState: function(!Object): void,
@@ -8900,6 +8902,8 @@ const modules = {
       this.lastTrafficUiAt = 0;
       /** @type {string} */
       this.lastBroadcastPlayersJson = '';
+      /** @type {number} */
+      this.lastPlayersBroadcastAt = 0;
     }
   
     reset() {
@@ -8913,6 +8917,7 @@ const modules = {
       this.playerTraffic.clear();
       this.lastTrafficUiAt = 0;
       this.lastBroadcastPlayersJson = '';
+      this.lastPlayersBroadcastAt = 0;
     }
   
     /**
@@ -9342,6 +9347,10 @@ const modules = {
       if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
         return;
       }
+      const now = Date.now();
+      if (now - this.lastPlayersBroadcastAt < PLAYERS_STATE_BROADCAST_INTERVAL_MS) {
+        return;
+      }
       const playersList = [];
       for (const entry of this.state.players.entries()) {
         const id = /** @type {string} */ (entry[0]);
@@ -9366,6 +9375,7 @@ const modules = {
         return;
       }
       this.lastBroadcastPlayersJson = serialized;
+      this.lastPlayersBroadcastAt = now;
       multiplayerClient.send({ type: 'players_state', players: playersList });
     }
   
@@ -9428,6 +9438,8 @@ const modules = {
   const { GameEngine, SWORD_REACH } = require('game_engine.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');
+  
+  const ACTION_BATCH_INTERVAL_MS = 50;
   
   class Profiler {
     constructor() {
@@ -9524,6 +9536,8 @@ const modules = {
       this.pendingActions = [];
       /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+      /** @type {number} */
+      this.lastActionFlushAt = 0;
       /** @type {?Element} */
       this.fpsLabel = null;
       /** @type {?Element} */
@@ -9998,6 +10012,7 @@ const modules = {
       this.multiplayerSession.reset();
       this.pendingActions = [];
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+      this.lastActionFlushAt = 0;
       this.resetUiForNewRun();
       this.state.clear();
       this.engine.clear();
@@ -10169,6 +10184,7 @@ const modules = {
       this.multiplayerSessionEnded = true;
       this.pendingActions = [];
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+      this.lastActionFlushAt = 0;
       this.state.clear();
       this.engine.clear();
       this.renderer.floatingTexts.clear();
@@ -10207,10 +10223,9 @@ const modules = {
     }
   
     /**
-     * Samples continuous movement state when active or changed, and drains queued PlayerActions.
-     * @return {!Array<!PlayerAction>}
+     * Samples continuous movement state when active or changed, queueing a 'move' PlayerAction.
      */
-    drainPendingActions() {
+    sampleMovementAction() {
       let moveX = 0;
       let moveY = 0;
       if (this.keys['w'] || this.keys['arrowup']) {
@@ -10243,9 +10258,40 @@ const modules = {
           framesSinceMoveInput: this.framesSinceMoveInput
         });
       }
+    }
+  
+    /**
+     * @return {!Array<!PlayerAction>}
+     */
+    drainPendingActions() {
+      this.sampleMovementAction();
       const actions = this.pendingActions;
       this.pendingActions = [];
       return actions;
+    }
+  
+    /**
+     * Flushes guest actions every ACTION_BATCH_INTERVAL_MS, or immediately on discrete/stop actions.
+     * @param {number} now
+     * @return {boolean}
+     */
+    shouldFlushGuestActions(now) {
+      if (this.pendingActions.length === 0) {
+        return false;
+      }
+      if (now - this.lastActionFlushAt >= ACTION_BATCH_INTERVAL_MS) {
+        return true;
+      }
+      for (let i = 0; i < this.pendingActions.length; i++) {
+        const action = this.pendingActions[i];
+        if (action.type !== 'move') {
+          return true;
+        }
+        if (action.moveX === 0 && action.moveY === 0 && !action.isMaintainingDesignatedMoveTarget) {
+          return true;
+        }
+      }
+      return false;
     }
   
     update(dt) {
@@ -10263,8 +10309,12 @@ const modules = {
           localPlayer.isDead = true;
           this.onHeroDied(localPlayer);
         }
-        const actions = this.drainPendingActions();
-        if (actions.length > 0) {
+        this.sampleMovementAction();
+        const now = Date.now();
+        if (this.shouldFlushGuestActions(now)) {
+          const actions = this.pendingActions;
+          this.pendingActions = [];
+          this.lastActionFlushAt = now;
           multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
         }
         this.setCamera(localPlayer.x, localPlayer.y);

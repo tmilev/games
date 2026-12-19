@@ -7,6 +7,8 @@ import { GameEngine } from './game_engine.js';
 import { PlayerAction } from './player_action.js';
 import { multiplayerClient } from './multiplayer.js';
 
+const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
+
 /**
  * @typedef {{
  *   applyLoadedState: function(!Object): void,
@@ -50,6 +52,8 @@ export class MultiplayerSession {
     this.lastTrafficUiAt = 0;
     /** @type {string} */
     this.lastBroadcastPlayersJson = '';
+    /** @type {number} */
+    this.lastPlayersBroadcastAt = 0;
   }
 
   reset() {
@@ -63,6 +67,7 @@ export class MultiplayerSession {
     this.playerTraffic.clear();
     this.lastTrafficUiAt = 0;
     this.lastBroadcastPlayersJson = '';
+    this.lastPlayersBroadcastAt = 0;
   }
 
   /**
@@ -492,6 +497,10 @@ export class MultiplayerSession {
     if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
       return;
     }
+    const now = Date.now();
+    if (now - this.lastPlayersBroadcastAt < PLAYERS_STATE_BROADCAST_INTERVAL_MS) {
+      return;
+    }
     const playersList = [];
     for (const entry of this.state.players.entries()) {
       const id = /** @type {string} */ (entry[0]);
@@ -516,6 +525,7 @@ export class MultiplayerSession {
       return;
     }
     this.lastBroadcastPlayersJson = serialized;
+    this.lastPlayersBroadcastAt = now;
     multiplayerClient.send({ type: 'players_state', players: playersList });
   }
 

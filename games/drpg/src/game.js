@@ -17,6 +17,8 @@ import { GameEngine, SWORD_REACH } from './game_engine.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
 
+const ACTION_BATCH_INTERVAL_MS = 50;
+
 export class Profiler {
   constructor() {
     this.tickStart = 0;
@@ -112,6 +114,8 @@ export class DRPGGame {
     this.pendingActions = [];
     /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+    /** @type {number} */
+    this.lastActionFlushAt = 0;
     /** @type {?Element} */
     this.fpsLabel = null;
     /** @type {?Element} */
@@ -586,6 +590,7 @@ export class DRPGGame {
     this.multiplayerSession.reset();
     this.pendingActions = [];
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+    this.lastActionFlushAt = 0;
     this.resetUiForNewRun();
     this.state.clear();
     this.engine.clear();
@@ -757,6 +762,7 @@ export class DRPGGame {
     this.multiplayerSessionEnded = true;
     this.pendingActions = [];
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
+    this.lastActionFlushAt = 0;
     this.state.clear();
     this.engine.clear();
     this.renderer.floatingTexts.clear();
@@ -795,10 +801,9 @@ export class DRPGGame {
   }
 
   /**
-   * Samples continuous movement state when active or changed, and drains queued PlayerActions.
-   * @return {!Array<!PlayerAction>}
+   * Samples continuous movement state when active or changed, queueing a 'move' PlayerAction.
    */
-  drainPendingActions() {
+  sampleMovementAction() {
     let moveX = 0;
     let moveY = 0;
     if (this.keys['w'] || this.keys['arrowup']) {
@@ -831,9 +836,40 @@ export class DRPGGame {
         framesSinceMoveInput: this.framesSinceMoveInput
       });
     }
+  }
+
+  /**
+   * @return {!Array<!PlayerAction>}
+   */
+  drainPendingActions() {
+    this.sampleMovementAction();
     const actions = this.pendingActions;
     this.pendingActions = [];
     return actions;
+  }
+
+  /**
+   * Flushes guest actions every ACTION_BATCH_INTERVAL_MS, or immediately on discrete/stop actions.
+   * @param {number} now
+   * @return {boolean}
+   */
+  shouldFlushGuestActions(now) {
+    if (this.pendingActions.length === 0) {
+      return false;
+    }
+    if (now - this.lastActionFlushAt >= ACTION_BATCH_INTERVAL_MS) {
+      return true;
+    }
+    for (let i = 0; i < this.pendingActions.length; i++) {
+      const action = this.pendingActions[i];
+      if (action.type !== 'move') {
+        return true;
+      }
+      if (action.moveX === 0 && action.moveY === 0 && !action.isMaintainingDesignatedMoveTarget) {
+        return true;
+      }
+    }
+    return false;
   }
 
   update(dt) {
@@ -851,8 +887,12 @@ export class DRPGGame {
         localPlayer.isDead = true;
         this.onHeroDied(localPlayer);
       }
-      const actions = this.drainPendingActions();
-      if (actions.length > 0) {
+      this.sampleMovementAction();
+      const now = Date.now();
+      if (this.shouldFlushGuestActions(now)) {
+        const actions = this.pendingActions;
+        this.pendingActions = [];
+        this.lastActionFlushAt = now;
         multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
       }
       this.setCamera(localPlayer.x, localPlayer.y);
