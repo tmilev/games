@@ -5895,7 +5895,7 @@ const modules = {
      */
     updatePlayers(dt, inputsByPlayerId, playersInFloor) {
       for (const player of playersInFloor) {
-        this.updatePlayer(dt, player, inputsByPlayerId[player.id]);
+        this.updatePlayer(dt, player, inputsByPlayerId[player.id] || new PlayerInput());
       }
     }
   

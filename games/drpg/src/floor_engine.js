@@ -161,7 +161,8 @@ export class FloorEngine {
    */
   updatePlayers(dt, inputsByPlayerId, playersInFloor) {
     for (const player of playersInFloor) {
-      this.updatePlayer(dt, player, inputsByPlayerId[player.id]);
+      const playerInput = inputsByPlayerId[player.id] || new PlayerInput();
+      this.updatePlayer(dt, player, playerInput);
     }
   }
 

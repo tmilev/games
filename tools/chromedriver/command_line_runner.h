@@ -19,6 +19,8 @@ struct CommandLineArguments {
   std::string dragTargetSelector;
   int tabIndex = -1;
   std::string tabId;
+  std::string tabUrl;
+  std::string tabUrlContains;
   bool listOnly = false;
   std::string newTabUrl;
   std::string closeTabId;
@@ -38,6 +40,10 @@ class CommandLineRunner {
   std::string resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const;
 
  private:
+  std::string resolveTargetById(const std::vector<cdp::TargetPage>& pages) const;
+  std::string resolveTargetByUrl(const std::vector<cdp::TargetPage>& pages) const;
+  std::string resolveTargetByUrlContains(const std::vector<cdp::TargetPage>& pages) const;
+  std::string resolveTargetByIndex(const std::vector<cdp::TargetPage>& pages) const;
   bool validateWorkingDirectory() const;
   bool openAndConnectNewTab();
   bool runActions();

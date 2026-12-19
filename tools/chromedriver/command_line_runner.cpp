@@ -181,20 +181,62 @@ bool CommandLineRunner::validateWorkingDirectory() const {
   return false;
 }
 
-std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const {
-  if (!this->args_.tabId.empty()) {
-    for (size_t i = 0; i < pages.size(); ++i) {
-      if (pages[i].id == this->args_.tabId) {
-        std::cout << "[+] Selected tab ID: " << pages[i].id << "\n";
-        return pages[i].webSocketDebuggerUrl;
+std::string CommandLineRunner::resolveTargetById(const std::vector<cdp::TargetPage>& pages) const {
+  for (size_t i = 0; i < pages.size(); ++i) {
+    if (pages[i].id == this->args_.tabId) {
+      std::cout << "[+] Selected tab ID: " << pages[i].id << "\n";
+      return pages[i].webSocketDebuggerUrl;
+    }
+  }
+  std::cerr << "[-] Tab ID not found: " << this->args_.tabId << "\n";
+  return "";
+}
+
+std::string CommandLineRunner::resolveTargetByUrl(const std::vector<cdp::TargetPage>& pages) const {
+  for (size_t i = 0; i < pages.size(); ++i) {
+    if (pages[i].url == this->args_.tabUrl) {
+      std::cout << "[+] Selected tab ID: " << pages[i].id << "\n";
+      return pages[i].webSocketDebuggerUrl;
+    }
+  }
+  std::cerr << "[-] Tab URL not found: " << this->args_.tabUrl << "\n";
+  return "";
+}
+
+std::string CommandLineRunner::resolveTargetByUrlContains(const std::vector<cdp::TargetPage>& pages) const {
+  const cdp::TargetPage* bestMatch = nullptr;
+  for (size_t i = 0; i < pages.size(); ++i) {
+    if (pages[i].url.find(this->args_.tabUrlContains) != std::string::npos) {
+      if (bestMatch == nullptr || pages[i].url.size() < bestMatch->url.size()) {
+        bestMatch = &pages[i];
       }
     }
-    std::cerr << "[-] Tab ID not found: " << this->args_.tabId << "\n";
-    return "";
+  }
+  if (bestMatch != nullptr) {
+    std::cout << "[+] Selected tab ID: " << bestMatch->id << "\n";
+    return bestMatch->webSocketDebuggerUrl;
+  }
+  std::cerr << "[-] No tab URL contains: " << this->args_.tabUrlContains << "\n";
+  return "";
+}
+
+std::string CommandLineRunner::resolveTargetByIndex(const std::vector<cdp::TargetPage>& pages) const {
+  std::cout << "[+] Selected tab ID: " << pages[this->args_.tabIndex].id << "\n";
+  return pages[this->args_.tabIndex].webSocketDebuggerUrl;
+}
+
+std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::TargetPage>& pages) const {
+  if (!this->args_.tabId.empty()) {
+    return this->resolveTargetById(pages);
+  }
+  if (!this->args_.tabUrl.empty()) {
+    return this->resolveTargetByUrl(pages);
+  }
+  if (!this->args_.tabUrlContains.empty()) {
+    return this->resolveTargetByUrlContains(pages);
   }
   if (this->args_.tabIndex >= 0 && static_cast<size_t>(this->args_.tabIndex) < pages.size()) {
-    std::cout << "[+] Selected tab ID: " << pages[this->args_.tabIndex].id << "\n";
-    return pages[this->args_.tabIndex].webSocketDebuggerUrl;
+    return this->resolveTargetByIndex(pages);
   }
   return selectGameTabWebSocketUrl(pages);
 }
@@ -421,6 +463,10 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.tabIndex = std::atoi(argv[++i]);
     } else if (arg == "--tab-id" && i + 1 < argc) {
       args.tabId = argv[++i];
+    } else if (arg == "--tab-url" && i + 1 < argc) {
+      args.tabUrl = argv[++i];
+    } else if (arg == "--tab-url-contains" && i + 1 < argc) {
+      args.tabUrlContains = argv[++i];
     } else if (arg == "--console" || arg == "--logs" || arg == "--console-logs") {
       args.showConsole = true;
     } else {

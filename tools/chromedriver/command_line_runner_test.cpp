@@ -34,6 +34,33 @@ void testResolveTargetWebSocket() {
   missingId.tabId = "nonexistent";
   assert(CommandLineRunner(missingId).resolveTargetWebSocket(pages).empty());
 
+  // Match by exact tabUrl.
+  CommandLineArguments byExactUrl;
+  byExactUrl.tabUrl = "https://example.com";
+  assert(CommandLineRunner(byExactUrl).resolveTargetWebSocket(pages) ==
+         "ws://127.0.0.1:9222/devtools/page/id-0");
+
+  // Missing exact tabUrl returns empty.
+  CommandLineArguments missingExactUrl;
+  missingExactUrl.tabUrl = "https://example.com/other";
+  assert(CommandLineRunner(missingExactUrl).resolveTargetWebSocket(pages).empty());
+
+  // Match by tabUrlContains (shortest match wins when one URL is a prefix of another).
+  cdp::TargetPage pLong = p1;
+  pLong.id = "id-long";
+  pLong.url = "http://127.0.0.1:8080/games?join=ABC";
+  pLong.webSocketDebuggerUrl = "ws://127.0.0.1:9222/devtools/page/id-long";
+  std::vector<cdp::TargetPage> prefixPages = {pLong, p1};
+  CommandLineArguments byUrl;
+  byUrl.tabUrlContains = "/games";
+  assert(CommandLineRunner(byUrl).resolveTargetWebSocket(prefixPages) ==
+         "ws://127.0.0.1:9222/devtools/page/id-1");
+
+  // Missing tabUrlContains returns empty.
+  CommandLineArguments missingUrl;
+  missingUrl.tabUrlContains = "/nonexistent";
+  assert(CommandLineRunner(missingUrl).resolveTargetWebSocket(pages).empty());
+
   // Match by tabIndex.
   CommandLineArguments byIndex;
   byIndex.tabIndex = 0;
@@ -98,6 +125,10 @@ void testParseCommandLineArguments() {
   testParseUnknownFlag();
   testParseCloseCreatedTab();
   testParseCloseTabById();
+  const char* argv[] = {"chromedriver_cli", "--tab-url", "https://example.com", "--tab-url-contains", "join="};
+  CommandLineArguments urlArgs = parseCommandLineArguments(5, const_cast<char**>(argv));
+  assert(urlArgs.tabUrl == "https://example.com");
+  assert(urlArgs.tabUrlContains == "join=");
   testParseRejectsAbsoluteScreenshotPath();
 }
 

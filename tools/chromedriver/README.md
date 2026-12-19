@@ -28,6 +28,8 @@ chromedriver_cli [OPTIONS]
 | `--foreground` | | None | Open `--new-tab` in the foreground instead of background | `false` |
 | `--tab` | | `<index>` | Target tab by 0-based index | `0` |
 | `--tab-id` | | `<id>` | Target tab by its CDP target ID | N/A |
+| `--tab-url` | | `<url>` | Target open tab with exact URL `<url>` | N/A |
+| `--tab-url-contains` | | `<substring>` | Target open tab whose URL contains `<substring>` (shortest match if multiple) | N/A |
 | `--click` | | `<selector>` | Click element matching CSS selector (with pointer/mouse event cascade) | N/A |
 | `--dblclick` | | `<selector>` | Double-click element matching CSS selector (with 2x event cascade & dblclick) | N/A |
 | `--drag` | | `<source> <target>` | Drag `<source>` element onto `<target>` element (4.0s visual trail) | N/A |
