@@ -303,6 +303,107 @@ export class Player extends Entity {
       equipped: this.equipped
     };
   }
+
+  /**
+   * Serializes live player state and visual timers for multiplayer network sync.
+   * @return {!Object}
+   */
+  serializeForNetwork() {
+    return {
+      id: this.id,
+      x: this.x,
+      y: this.y,
+      floor: this.floor ?? 0,
+      facing: this.facing,
+      moveAngle: this.moveAngle,
+      isMoving: this.isMoving,
+      walkTimer: this.walkTimer,
+      slashTimer: this.slashTimer,
+      slashAngle: this.slashAngle,
+      hp: this.hp,
+      maxHp: this.maxHp,
+      mp: this.mp,
+      maxMp: this.maxMp,
+      level: this.level,
+      xp: this.xp,
+      xpToNext: this.xpToNext,
+      gold: this.gold,
+      kills: this.kills,
+      potions: this.potions,
+      activeSpell: this.activeSpell,
+      knownSpells: this.knownSpells,
+      inventory: this.inventory,
+      equipped: this.equipped,
+      isDead: this.isDead
+    };
+  }
+
+  /**
+   * Applies live multiplayer state received from the host.
+   * @param {!Object} entry
+   */
+  applyNetworkState(entry) {
+    this.x = entry['x'];
+    this.y = entry['y'];
+    this.facing = entry['facing'];
+    if (entry['moveAngle'] !== undefined) {
+      this.moveAngle = entry['moveAngle'];
+    }
+    if (entry['floor'] !== undefined) {
+      this.floor = entry['floor'];
+    }
+    this.isMoving = entry['isMoving'];
+    if (entry['walkTimer'] !== undefined) {
+      this.walkTimer = entry['walkTimer'];
+    }
+    if (entry['slashTimer'] !== undefined) {
+      this.slashTimer = entry['slashTimer'];
+    }
+    if (entry['slashAngle'] !== undefined) {
+      this.slashAngle = entry['slashAngle'];
+    }
+    this.hp = entry['hp'];
+    this.maxHp = entry['maxHp'];
+    if (entry['mp'] !== undefined) {
+      this.mp = entry['mp'];
+    }
+    if (entry['maxMp'] !== undefined) {
+      this.maxMp = entry['maxMp'];
+    }
+    if (entry['level'] !== undefined) {
+      this.level = entry['level'];
+    }
+    if (entry['xp'] !== undefined) {
+      this.xp = entry['xp'];
+    }
+    if (entry['xpToNext'] !== undefined) {
+      this.xpToNext = entry['xpToNext'];
+    }
+    if (entry['gold'] !== undefined) {
+      this.gold = entry['gold'];
+    }
+    if (entry['kills'] !== undefined) {
+      this.kills = entry['kills'];
+    }
+    if (entry['potions'] !== undefined) {
+      this.potions = entry['potions'];
+    }
+    if (entry['activeSpell'] !== undefined) {
+      this.activeSpell = entry['activeSpell'];
+    }
+    if (Array.isArray(entry['knownSpells'])) {
+      this.knownSpells = entry['knownSpells'];
+    }
+    if (Array.isArray(entry['inventory'])) {
+      this.inventory = entry['inventory'];
+    }
+    if (entry['equipped']) {
+      this.equipped = entry['equipped'];
+    }
+    if (entry['isDead'] !== undefined) {
+      this.isDead = entry['isDead'];
+    }
+  }
 }
 
 export class Enemy extends Entity {
@@ -351,6 +452,43 @@ export class Enemy extends Entity {
       speed: this.speed,
       xpValue: this.xpValue
     };
+  }
+
+  /**
+   * Serializes live enemy position and animation timers for multiplayer network sync.
+   * @return {!Object}
+   */
+  serializeForNetwork() {
+    return {
+      x: Math.round(this.x * 10) / 10,
+      y: Math.round(this.y * 10) / 10,
+      kind: this.kind,
+      hp: this.hp,
+      maxHp: this.maxHp,
+      facingAngle: this.facingAngle,
+      walkTimer: this.walkTimer,
+      attackAnimTimer: this.attackAnimTimer,
+      hitFlash: this.hitFlash,
+      chillTimer: this.chillTimer
+    };
+  }
+
+  /**
+   * Reconstructs an Enemy from live multiplayer state.
+   * @param {number} floorNumber
+   * @param {!Object} enemyData
+   * @return {!Enemy}
+   */
+  static deserializeForNetwork(floorNumber, enemyData) {
+    const enemy = createEnemy(enemyData['x'], enemyData['y'], enemyData['kind'], floorNumber);
+    enemy.hp = enemyData['hp'];
+    enemy.maxHp = enemyData['maxHp'];
+    enemy.facingAngle = enemyData['facingAngle'] ?? 0;
+    enemy.walkTimer = enemyData['walkTimer'] ?? 0;
+    enemy.attackAnimTimer = enemyData['attackAnimTimer'] ?? 0;
+    enemy.hitFlash = enemyData['hitFlash'] ?? 0;
+    enemy.chillTimer = enemyData['chillTimer'] ?? 0;
+    return enemy;
   }
 }
 
@@ -404,6 +542,43 @@ export class Projectile {
     this.fromEnemy = false;
     this.projectileType = 'arrow';
     this.life = 1.6;
+  }
+
+  /**
+   * Serializes live projectile state for multiplayer network sync.
+   * @return {!Object}
+   */
+  serializeForNetwork() {
+    return {
+      x: Math.round(this.x * 10) / 10,
+      y: Math.round(this.y * 10) / 10,
+      vx: this.vx,
+      vy: this.vy,
+      color: this.color,
+      radius: this.radius,
+      fromEnemy: this.fromEnemy,
+      projectileType: this.projectileType
+    };
+  }
+
+  /**
+   * Reconstructs a Projectile from live multiplayer state.
+   * @param {!Object} projectileData
+   * @return {!Projectile}
+   */
+  static deserializeForNetwork(projectileData) {
+    const projectile = new Projectile(
+      projectileData['x'],
+      projectileData['y'],
+      projectileData['vx'] ?? 0,
+      projectileData['vy'] ?? 0,
+      0,
+      projectileData['color'] || '#f97316'
+    );
+    projectile.radius = projectileData['radius'] ?? 7;
+    projectile.fromEnemy = Boolean(projectileData['fromEnemy']);
+    projectile.projectileType = projectileData['projectileType'] || 'arrow';
+    return projectile;
   }
 }
 

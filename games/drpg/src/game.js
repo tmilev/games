@@ -117,6 +117,8 @@ export class DRPGGame {
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     /** @type {number} */
     this.lastActionFlushAt = 0;
+    /** @type {boolean} */
+    this.deathHandledForGuest = false;
     /** @type {?Element} */
     this.fpsLabel = null;
     /** @type {?Element} */
@@ -592,6 +594,7 @@ export class DRPGGame {
     this.pendingActions = [];
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     this.lastActionFlushAt = 0;
+    this.deathHandledForGuest = false;
     this.resetUiForNewRun();
     this.state.clear();
     this.engine.clear();
@@ -764,6 +767,7 @@ export class DRPGGame {
     this.pendingActions = [];
     this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
     this.lastActionFlushAt = 0;
+    this.deathHandledForGuest = false;
     this.state.clear();
     this.engine.clear();
     this.renderer.floatingTexts.clear();
@@ -906,9 +910,13 @@ export class DRPGGame {
       this.multiplayerSession.broadcastPlayersState();
     } else if (this.state.getPlayer()) {
       const localPlayer = this.state.getPlayer();
-      if (localPlayer.hp <= 0 && !localPlayer.isDead) {
-        localPlayer.isDead = true;
-        this.onHeroDied(localPlayer);
+      if (localPlayer.hp <= 0 || localPlayer.isDead) {
+        if (!this.deathHandledForGuest) {
+          this.deathHandledForGuest = true;
+          this.onHeroDied(localPlayer);
+        }
+      } else {
+        this.deathHandledForGuest = false;
       }
       this.sampleMovementAction();
       const now = Date.now();

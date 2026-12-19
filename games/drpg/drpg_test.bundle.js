@@ -3627,6 +3627,107 @@ const modules = {
         equipped: this.equipped
       };
     }
+  
+    /**
+     * Serializes live player state and visual timers for multiplayer network sync.
+     * @return {!Object}
+     */
+    serializeForNetwork() {
+      return {
+        id: this.id,
+        x: this.x,
+        y: this.y,
+        floor: this.floor ?? 0,
+        facing: this.facing,
+        moveAngle: this.moveAngle,
+        isMoving: this.isMoving,
+        walkTimer: this.walkTimer,
+        slashTimer: this.slashTimer,
+        slashAngle: this.slashAngle,
+        hp: this.hp,
+        maxHp: this.maxHp,
+        mp: this.mp,
+        maxMp: this.maxMp,
+        level: this.level,
+        xp: this.xp,
+        xpToNext: this.xpToNext,
+        gold: this.gold,
+        kills: this.kills,
+        potions: this.potions,
+        activeSpell: this.activeSpell,
+        knownSpells: this.knownSpells,
+        inventory: this.inventory,
+        equipped: this.equipped,
+        isDead: this.isDead
+      };
+    }
+  
+    /**
+     * Applies live multiplayer state received from the host.
+     * @param {!Object} entry
+     */
+    applyNetworkState(entry) {
+      this.x = entry['x'];
+      this.y = entry['y'];
+      this.facing = entry['facing'];
+      if (entry['moveAngle'] !== undefined) {
+        this.moveAngle = entry['moveAngle'];
+      }
+      if (entry['floor'] !== undefined) {
+        this.floor = entry['floor'];
+      }
+      this.isMoving = entry['isMoving'];
+      if (entry['walkTimer'] !== undefined) {
+        this.walkTimer = entry['walkTimer'];
+      }
+      if (entry['slashTimer'] !== undefined) {
+        this.slashTimer = entry['slashTimer'];
+      }
+      if (entry['slashAngle'] !== undefined) {
+        this.slashAngle = entry['slashAngle'];
+      }
+      this.hp = entry['hp'];
+      this.maxHp = entry['maxHp'];
+      if (entry['mp'] !== undefined) {
+        this.mp = entry['mp'];
+      }
+      if (entry['maxMp'] !== undefined) {
+        this.maxMp = entry['maxMp'];
+      }
+      if (entry['level'] !== undefined) {
+        this.level = entry['level'];
+      }
+      if (entry['xp'] !== undefined) {
+        this.xp = entry['xp'];
+      }
+      if (entry['xpToNext'] !== undefined) {
+        this.xpToNext = entry['xpToNext'];
+      }
+      if (entry['gold'] !== undefined) {
+        this.gold = entry['gold'];
+      }
+      if (entry['kills'] !== undefined) {
+        this.kills = entry['kills'];
+      }
+      if (entry['potions'] !== undefined) {
+        this.potions = entry['potions'];
+      }
+      if (entry['activeSpell'] !== undefined) {
+        this.activeSpell = entry['activeSpell'];
+      }
+      if (Array.isArray(entry['knownSpells'])) {
+        this.knownSpells = entry['knownSpells'];
+      }
+      if (Array.isArray(entry['inventory'])) {
+        this.inventory = entry['inventory'];
+      }
+      if (entry['equipped']) {
+        this.equipped = entry['equipped'];
+      }
+      if (entry['isDead'] !== undefined) {
+        this.isDead = entry['isDead'];
+      }
+    }
   }
   
   class Enemy extends Entity {
@@ -3675,6 +3776,43 @@ const modules = {
         speed: this.speed,
         xpValue: this.xpValue
       };
+    }
+  
+    /**
+     * Serializes live enemy position and animation timers for multiplayer network sync.
+     * @return {!Object}
+     */
+    serializeForNetwork() {
+      return {
+        x: Math.round(this.x * 10) / 10,
+        y: Math.round(this.y * 10) / 10,
+        kind: this.kind,
+        hp: this.hp,
+        maxHp: this.maxHp,
+        facingAngle: this.facingAngle,
+        walkTimer: this.walkTimer,
+        attackAnimTimer: this.attackAnimTimer,
+        hitFlash: this.hitFlash,
+        chillTimer: this.chillTimer
+      };
+    }
+  
+    /**
+     * Reconstructs an Enemy from live multiplayer state.
+     * @param {number} floorNumber
+     * @param {!Object} enemyData
+     * @return {!Enemy}
+     */
+    static deserializeForNetwork(floorNumber, enemyData) {
+      const enemy = createEnemy(enemyData['x'], enemyData['y'], enemyData['kind'], floorNumber);
+      enemy.hp = enemyData['hp'];
+      enemy.maxHp = enemyData['maxHp'];
+      enemy.facingAngle = enemyData['facingAngle'] ?? 0;
+      enemy.walkTimer = enemyData['walkTimer'] ?? 0;
+      enemy.attackAnimTimer = enemyData['attackAnimTimer'] ?? 0;
+      enemy.hitFlash = enemyData['hitFlash'] ?? 0;
+      enemy.chillTimer = enemyData['chillTimer'] ?? 0;
+      return enemy;
     }
   }
   
@@ -3728,6 +3866,43 @@ const modules = {
       this.fromEnemy = false;
       this.projectileType = 'arrow';
       this.life = 1.6;
+    }
+  
+    /**
+     * Serializes live projectile state for multiplayer network sync.
+     * @return {!Object}
+     */
+    serializeForNetwork() {
+      return {
+        x: Math.round(this.x * 10) / 10,
+        y: Math.round(this.y * 10) / 10,
+        vx: this.vx,
+        vy: this.vy,
+        color: this.color,
+        radius: this.radius,
+        fromEnemy: this.fromEnemy,
+        projectileType: this.projectileType
+      };
+    }
+  
+    /**
+     * Reconstructs a Projectile from live multiplayer state.
+     * @param {!Object} projectileData
+     * @return {!Projectile}
+     */
+    static deserializeForNetwork(projectileData) {
+      const projectile = new Projectile(
+        projectileData['x'],
+        projectileData['y'],
+        projectileData['vx'] ?? 0,
+        projectileData['vy'] ?? 0,
+        0,
+        projectileData['color'] || '#f97316'
+      );
+      projectile.radius = projectileData['radius'] ?? 7;
+      projectile.fromEnemy = Boolean(projectileData['fromEnemy']);
+      projectile.projectileType = projectileData['projectileType'] || 'arrow';
+      return projectile;
     }
   }
   
@@ -8929,7 +9104,10 @@ const modules = {
   /**
    * DRPG — MultiplayerSession (coordinates host/guest state sync and protocol messages)
    */
-  const { Player } = require('entities.js');
+  const { Player, Projectile, Enemy } = require('entities.js');
+  const { TileObject } = require('tile_object.js');
+  const { LootItem } = require('loot_item.js');
+  const { FloorState } = require('floor_state.js');
   const { GameState } = require('game_state.js');
   const { GameEngine } = require('game_engine.js');
   const { PlayerAction } = require('player_action.js');
@@ -9337,35 +9515,117 @@ const modules = {
       return drained;
     }
   
+    /**
+     * @param {!FloorState} floorState
+     * @param {number} floorNumber
+     * @param {!Array<!Object>} enemyDataList
+     */
+    applyDynamicEnemies(floorState, floorNumber, enemyDataList) {
+      const enemies = [];
+      for (const enemyData of enemyDataList) {
+        enemies.push(Enemy.deserializeForNetwork(floorNumber, enemyData));
+      }
+      floorState.enemies = enemies;
+    }
+  
+    /**
+     * @param {!FloorState} floorState
+     * @param {!Array<!Object>} projectileDataList
+     */
+    applyDynamicProjectiles(floorState, projectileDataList) {
+      const projectiles = [];
+      for (const projectileData of projectileDataList) {
+        projectiles.push(Projectile.deserializeForNetwork(projectileData));
+      }
+      floorState.projectiles = projectiles;
+    }
+  
+    /**
+     * @param {!FloorState} floorState
+     * @param {!TileObject} tileObject
+     * @param {boolean} isOpen
+     */
+    applyDynamicDoorState(floorState, tileObject, isOpen) {
+      if (tileObject.isOpen === isOpen) {
+        return;
+      }
+      tileObject.isOpen = isOpen;
+      tileObject.solid = !isOpen;
+      tileObject.blocksLight = !isOpen;
+      if (floorState.map && floorState.map.onDoorToggle) {
+        floorState.map.onDoorToggle(tileObject);
+      }
+    }
+  
+    /**
+     * @param {!FloorState} floorState
+     * @param {!Array<boolean>} doorStates
+     */
+    applyDynamicDoors(floorState, doorStates) {
+      if (!floorState.map || !floorState.map.objects) {
+        return;
+      }
+      let doorIndex = 0;
+      for (let i = 0; i < floorState.map.objects.length && doorIndex < doorStates.length; i++) {
+        const tileObject = floorState.map.objects[i];
+        if (tileObject.kind === 'door') {
+          this.applyDynamicDoorState(floorState, tileObject, Boolean(doorStates[doorIndex++]));
+        }
+      }
+    }
+  
+    /**
+     * Applies dynamic enemies, projectiles, loot, and corpses received from the host for a floor.
+     * @param {number} floorNumber
+     * @param {!Object} floorData
+     */
+    applyDynamicFloorEntities(floorNumber, floorData) {
+      if (!this.state.floorStates.has(floorNumber)) {
+        return;
+      }
+      const floorState = this.state.getFloorState(floorNumber);
+      if (Array.isArray(floorData['enemies'])) {
+        this.applyDynamicEnemies(floorState, floorNumber, floorData['enemies']);
+      }
+      if (Array.isArray(floorData['projectiles'])) {
+        this.applyDynamicProjectiles(floorState, floorData['projectiles']);
+      }
+      if (Array.isArray(floorData['loot'])) {
+        floorState.loot = floorData['loot'].map((lootData) => LootItem.deserialize(lootData));
+      }
+      if (Array.isArray(floorData['corpses'])) {
+        floorState.corpses = floorData['corpses'];
+      }
+      if (Array.isArray(floorData['doors'])) {
+        this.applyDynamicDoors(floorState, floorData['doors']);
+      }
+    }
+  
+    /**
+     * Applies a single player state entry from a host players_state broadcast.
+     * @param {!Object} entry
+     */
+    applyPlayerStateEntry(entry) {
+      const id = String(entry['id']);
+      let player = this.state.players.get(id);
+      if (!player) {
+        player = new Player(entry['x'] || 0, entry['y'] || 0, id);
+        this.state.players.set(id, player);
+      }
+      player.applyNetworkState(entry);
+    }
+  
     handlePlayersState(message) {
       for (const entry of message.players) {
-        let p = this.state.players.get(entry.id);
-        if (!p) {
-          p = new Player(entry.x || 0, entry.y || 0, entry.id);
-          this.state.players.set(entry.id, p);
-        }
-        p.x = entry.x;
-        p.y = entry.y;
-        p.facing = entry.facing;
-        if (entry.moveAngle !== undefined) {
-          p.moveAngle = entry.moveAngle;
-        }
-        if (entry.floor !== undefined) {
-          p.floor = entry.floor;
-        }
-        p.isMoving = entry.isMoving;
-        if (entry.walkTimer !== undefined) {
-          p.walkTimer = entry.walkTimer;
-        }
-        if (entry.slashTimer !== undefined) {
-          p.slashTimer = entry.slashTimer;
-        }
-        if (entry.slashAngle !== undefined) {
-          p.slashAngle = entry.slashAngle;
-        }
-        p.hp = entry.hp;
-        p.maxHp = entry.maxHp;
+        this.applyPlayerStateEntry(entry);
       }
+      if (message.floors && typeof message.floors === 'object') {
+        const floors = /** @type {!Object} */ (message.floors);
+        for (const floorKey of Object.keys(floors)) {
+          this.applyDynamicFloorEntities(Number(floorKey), floors[floorKey]);
+        }
+      }
+      this.callbacks.updateHeadsUpDisplay();
     }
   
     handleFloorChangeRequest(message) {
@@ -9503,31 +9763,33 @@ const modules = {
         return;
       }
       const playersList = [];
-      for (const entry of this.state.players.entries()) {
-        const id = /** @type {string} */ (entry[0]);
-        const p = /** @type {!Player} */ (entry[1]);
-        playersList.push({
-          id,
-          x: p.x,
-          y: p.y,
-          floor: p.floor ?? 0,
-          facing: p.facing,
-          moveAngle: p.moveAngle,
-          isMoving: p.isMoving,
-          walkTimer: p.walkTimer,
-          slashTimer: p.slashTimer,
-          slashAngle: p.slashAngle,
-          hp: p.hp,
-          maxHp: p.maxHp
-        });
+      for (const player of this.state.players.values()) {
+        playersList.push(player.serializeForNetwork());
       }
-      const serialized = JSON.stringify(playersList);
+      const floors = {};
+      for (const floorNumber of this.engine.floorsWithPlayers().keys()) {
+        const floorState = this.state.getFloorState(floorNumber);
+        if (!floorState) {
+          continue;
+        }
+        floors[String(floorNumber)] = {
+          enemies: floorState.enemies.map((enemy) => enemy.serializeForNetwork()),
+          projectiles: floorState.projectiles.map((projectile) => projectile.serializeForNetwork()),
+          loot: floorState.loot.map((lootItem) => lootItem.serialize()),
+          corpses: floorState.corpses,
+          doors: floorState.map && floorState.map.objects
+            ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
+            : []
+        };
+      }
+      const payload = { players: playersList, floors };
+      const serialized = JSON.stringify(payload);
       if (serialized === this.lastBroadcastPlayersJson) {
         return;
       }
       this.lastBroadcastPlayersJson = serialized;
       this.lastPlayersBroadcastAt = now;
-      multiplayerClient.send({ type: 'players_state', players: playersList });
+      multiplayerClient.send({ type: 'players_state', players: playersList, floors });
     }
   
     requestFloorChange(direction) {
@@ -9690,6 +9952,8 @@ const modules = {
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
       /** @type {number} */
       this.lastActionFlushAt = 0;
+      /** @type {boolean} */
+      this.deathHandledForGuest = false;
       /** @type {?Element} */
       this.fpsLabel = null;
       /** @type {?Element} */
@@ -10165,6 +10429,7 @@ const modules = {
       this.pendingActions = [];
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
       this.lastActionFlushAt = 0;
+      this.deathHandledForGuest = false;
       this.resetUiForNewRun();
       this.state.clear();
       this.engine.clear();
@@ -10337,6 +10602,7 @@ const modules = {
       this.pendingActions = [];
       this.lastMoveState = { moveX: 0, moveY: 0, isMaintainingDesignatedMoveTarget: false };
       this.lastActionFlushAt = 0;
+      this.deathHandledForGuest = false;
       this.state.clear();
       this.engine.clear();
       this.renderer.floatingTexts.clear();
@@ -10479,9 +10745,13 @@ const modules = {
         this.multiplayerSession.broadcastPlayersState();
       } else if (this.state.getPlayer()) {
         const localPlayer = this.state.getPlayer();
-        if (localPlayer.hp <= 0 && !localPlayer.isDead) {
-          localPlayer.isDead = true;
-          this.onHeroDied(localPlayer);
+        if (localPlayer.hp <= 0 || localPlayer.isDead) {
+          if (!this.deathHandledForGuest) {
+            this.deathHandledForGuest = true;
+            this.onHeroDied(localPlayer);
+          }
+        } else {
+          this.deathHandledForGuest = false;
         }
         this.sampleMovementAction();
         const now = Date.now();
