@@ -17,7 +17,8 @@ const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
  *   applyLoadedState: function(!Object): void,
  *   updateHeadsUpDisplay: function(): void,
  *   startMainLoop: function(): void,
- *   endSessionToBlankScreen: function(): void
+ *   endSessionToBlankScreen: function(): void,
+ *   addFloatingText: (function(number, number, number, string, string, number): void|undefined)
  * }}
  */
 export let MultiplayerSessionCallbacks;
@@ -834,6 +835,11 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    if (floorState.pendingFloatingTexts && floorState.pendingFloatingTexts.length > 0) {
+      floorDifference['floatingTexts'] = floorState.pendingFloatingTexts;
+      hasChanges = true;
+    }
+
     return hasChanges ? floorDifference : null;
   }
 
@@ -927,6 +933,11 @@ export class MultiplayerSession {
         }
       }
     }
+    if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
+      for (const ft of floorDifference['floatingTexts']) {
+        this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+      }
+    }
   }
 
   /**
@@ -1003,10 +1014,16 @@ export class MultiplayerSession {
       }
     }
     if (!hasTargets) {
+      for (const floorState of this.state.floorStates.values()) {
+        floorState.pendingFloatingTexts = [];
+      }
       return;
     }
     this.lastPlayersBroadcastAt = now;
     multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
+    for (const floorState of this.state.floorStates.values()) {
+      floorState.pendingFloatingTexts = [];
+    }
   }
 
   requestFloorChange(direction) {

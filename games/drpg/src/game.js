@@ -87,7 +87,10 @@ export class DRPGGame {
       applyLoadedState: (state) => this.applyLoadedState(state),
       updateHeadsUpDisplay: () => this.updateHeadsUpDisplay(),
       startMainLoop: () => this.startMainLoop(),
-      endSessionToBlankScreen: () => this.endSessionToBlankScreen()
+      endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
+      addFloatingText: (floor, x, y, text, color, life) => {
+        this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+      }
     });
     /** @type {!Object<string, boolean>} */
     this.keys = {};
@@ -646,8 +649,8 @@ export class DRPGGame {
       this.state.getPlayer().inventory,
       this.state.getPlayer().knownSpells,
       (i) => this.queueAction('consumeInventoryItem', { index: i }),
-      (i) => this.dropInventoryItem(i),
-      (i) => this.destroyInventoryItem(i)
+      (i) => this.queueAction('dropInventoryItem', { index: i }),
+      (i) => this.queueAction('destroyInventoryItem', { index: i })
     );
     inventory.toggle(forceState);
     this.renderEquippedSlots();
@@ -659,8 +662,8 @@ export class DRPGGame {
       this.state.getPlayer().inventory,
       this.state.getPlayer().knownSpells,
       (i) => this.queueAction('consumeInventoryItem', { index: i }),
-      (i) => this.dropInventoryItem(i),
-      (i) => this.destroyInventoryItem(i)
+      (i) => this.queueAction('dropInventoryItem', { index: i }),
+      (i) => this.queueAction('destroyInventoryItem', { index: i })
     );
     inventory.render(
       this.state.getPlayer().knownSpells,
@@ -933,6 +936,10 @@ export class DRPGGame {
         multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
       }
       this.setCamera(localPlayer.x, localPlayer.y);
+      if (this.state.floorStates.has(localPlayer.floor)) {
+        const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
+        floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+      }
     }
   }
 

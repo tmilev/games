@@ -52,6 +52,22 @@ export class FloorEngine {
   }
 
   /**
+   * @param {!Player} player
+   * @param {string} text
+   * @param {string} color
+   * @param {number} [life]
+   */
+  maybeAddFloatingTextAbovePlayer(player, text, color, life = 1.0) {
+    const localPlayerId = this.gameContext.state ? this.gameContext.state.localPlayerId : null;
+    if (player && (!localPlayerId || player.id === localPlayerId)) {
+      this.maybeAddFloatingTextAboveLocalPlayer(text, color, life);
+    }
+    if (player && this.floorState.pendingFloatingTexts) {
+      this.floorState.pendingFloatingTexts.push({ 'x': player.x, 'y': player.y - 24, 'text': text, 'color': color, 'life': life });
+    }
+  }
+
+  /**
    * @param {string} text
    * @param {string} color
    * @param {number} [life]
@@ -89,10 +105,17 @@ export class FloorEngine {
    * @param {number} y
    * @param {string} text
    * @param {string} color
+   * @param {number} [life]
    */
-  maybeAddFloatingText(x, y, text, color) {
+  maybeAddFloatingText(x, y, text, color, life = 0.9) {
     if (this.gameContext.renderer && this.gameContext.state) {
-      this.gameContext.renderer.getFloatingTexts(this.gameContext.state.getPlayer().floor).push({ x, y, text, color, life: 0.9 });
+      const localFloor = this.gameContext.state.getPlayer().floor;
+      if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
+        this.gameContext.renderer.getFloatingTexts(localFloor).push({ x, y, text, color, life });
+      }
+    }
+    if (this.floorState.pendingFloatingTexts) {
+      this.floorState.pendingFloatingTexts.push({ 'x': x, 'y': y, 'text': text, 'color': color, 'life': life });
     }
   }
 
@@ -523,7 +546,7 @@ export class FloorEngine {
         if (collected) {
           this.floorState.loot.splice(i, 1);
           lootPickedUp = true;
-          this.maybeAddFloatingTextAboveLocalPlayer(collected.text, collected.color, 1.0);
+          this.maybeAddFloatingTextAbovePlayer(p, collected.text, collected.color, 1.0);
         }
       }
     }
@@ -609,6 +632,10 @@ export class FloorEngine {
       this.closeNearbyDoors(player);
     } else if (type === 'consumeInventoryItem' && action.index !== null) {
       this.consumeInventoryItem(player, action.index);
+    } else if (type === 'dropInventoryItem' && action.index !== null) {
+      this.dropInventoryItem(player, action.index);
+    } else if (type === 'destroyInventoryItem' && action.index !== null) {
+      this.destroyInventoryItem(player, action.index);
     } else if (type === 'unequipSlot' && action.slot) {
       this.unequipSlot(player, action.slot);
     }
@@ -753,7 +780,7 @@ export class FloorEngine {
       lootDrop.equipment = item;
     }
     this.floorState.loot.push(lootDrop);
-    this.maybeAddFloatingTextAboveLocalPlayer(`Dropped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `Dropped ${item.name}`, '#94a3b8', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
@@ -773,7 +800,7 @@ export class FloorEngine {
       return false;
     }
     player.inventory.splice(index, 1);
-    this.maybeAddFloatingTextAboveLocalPlayer(`Destroyed ${item.name}`, '#ef4444', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `Destroyed ${item.name}`, '#ef4444', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
@@ -799,13 +826,13 @@ export class FloorEngine {
       if (previous) {
         player.inventory.push(previous);
       }
-      this.maybeAddFloatingTextAboveLocalPlayer(`Equipped ${item.name}`, '#a78bfa', 1.0);
+      this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${item.name}`, '#a78bfa', 1.0);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
     }
     if (player.knownSpells.includes(item.spell)) {
-      this.maybeAddFloatingTextAboveLocalPlayer('Already known!', '#fbbf24', 1.0);
+      this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
       return false;
     }
     player.knownSpells.push(item.spell);
@@ -814,7 +841,7 @@ export class FloorEngine {
     }
     player.inventory.splice(index, 1);
     const label = item.spell === 'fireball' ? 'Fireball' : 'Frost Nova';
-    this.maybeAddFloatingTextAboveLocalPlayer(`Learned ${label}!`, '#38bdf8', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeRenderInventory();
     return true;
@@ -841,7 +868,7 @@ export class FloorEngine {
     const nextIdx = (idx + 1) % player.knownSpells.length;
     player.activeSpell = player.knownSpells[nextIdx];
     const label = player.activeSpell === 'fireball' ? 'Fireball' : 'Frost Nova';
-    this.maybeAddFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
 
@@ -855,13 +882,13 @@ export class FloorEngine {
       return false;
     }
     if (player.inventory.length >= MAX_INVENTORY_SIZE) {
-      this.maybeAddFloatingTextAboveLocalPlayer('Inventory full!', '#fbbf24', 1.0);
+      this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
       return false;
     }
     const item = player.equipped[slot];
     player.equipped[slot] = null;
     player.inventory.push(item);
-    this.maybeAddFloatingTextAboveLocalPlayer(`Unequipped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `Unequipped ${item.name}`, '#94a3b8', 1.0);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
@@ -966,7 +993,7 @@ export class FloorEngine {
       const player = this.gameContext.state.getPlayer();
       player.kills++;
       if (player.gainXp(enemy.xpValue)) {
-        this.maybeAddFloatingTextAboveLocalPlayer('LEVEL UP!', '#c084fc', 1.0);
+        this.maybeAddFloatingTextAbovePlayer(player, 'LEVEL UP!', '#c084fc', 1.0);
       }
       const drops = rollEnemyLoot(enemy, this.gameContext.state.randomGenerator, enemy.floor);
       for (let i = 0; i < drops.length; i++) {
@@ -1042,7 +1069,7 @@ export class FloorEngine {
       }
     }
     if (!toggled && blockedByPlayer) {
-      this.maybeAddFloatingTextAboveLocalPlayer("Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      this.maybeAddFloatingTextAbovePlayer(player, "Doorway's blocked—step aside!", '#fbbf24', 1.0);
     }
   }
 
@@ -1137,7 +1164,7 @@ export class FloorEngine {
     player.potions--;
     const heal = 45;
     player.hp = Math.min(player.maxHp, player.hp + heal);
-    this.maybeAddFloatingTextAboveLocalPlayer(`+${heal} HP`, '#4ade80', 1.0);
+    this.maybeAddFloatingTextAbovePlayer(player, `+${heal} HP`, '#4ade80', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
 }
