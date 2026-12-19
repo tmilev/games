@@ -6072,10 +6072,44 @@ const modules = {
       if (typeof inventoryOpen !== 'boolean') {
         throw new Error('serializeSaveStateLocally: inventoryOpen (boolean) is required');
       }
-      return Object.assign({
+      // For the purposes of local saves, all players other 
+      // than the local one are regarded as
+      // disconnected so reloading a savefile preserves
+      // their characters without spawning them as
+      // active until those guests rejoin.
+      const playersForSavefile = [];
+      const disconnectedPlayersForSavefile = [];
+      for (const p of this.players.values()) {
+        if (p.id === this.localPlayerId) {
+          playersForSavefile.push(p.serialize());
+        } else {
+          disconnectedPlayersForSavefile.push(p.serialize());
+        }
+      }
+      for (const p of this.disconnectedPlayers.values()) {
+        disconnectedPlayersForSavefile.push(p.serialize());
+      }
+      const netState = this.serializeSaveStateForNetwork();
+      return {
         inventoryOpen,
-        localPlayerId: this.localPlayerId
-      }, this.serializeSaveStateForNetwork());
+        localPlayerId: this.localPlayerId,
+        players: playersForSavefile,
+        disconnectedPlayers: disconnectedPlayersForSavefile,
+        lootSeed: netState['lootSeed'],
+        floors: netState['floors']
+      };
+    }
+  
+    /**
+     * @param {!Array<!Object>} entries
+     * @param {!Map<string, !Player>} targetMap
+     */
+    loadPlayersIntoMap(entries, targetMap) {
+      for (const pd of entries) {
+        const p = new Player(pd['x'], pd['y'], pd['id']);
+        Object.assign(p, pd);
+        targetMap.set(p.id, p);
+      }
     }
   
     /**
@@ -6090,11 +6124,8 @@ const modules = {
       this.projectiles = [];
       this.localPlayerId = state['localPlayerId'] || localPlayerId;
   
-      for (const pd of (state['players'] || [])) {
-        const p = new Player(pd['x'], pd['y'], pd['id']);
-        Object.assign(p, pd);
-        this.players.set(p.id, p);
-      }
+      this.loadPlayersIntoMap(state['players'] || [], this.players);
+      this.loadPlayersIntoMap(state['disconnectedPlayers'] || [], this.disconnectedPlayers);
   
       for (const [floorKey, fd] of Object.entries(state['floors'] || {})) {
         const floor = Number(floorKey);
@@ -11752,6 +11783,18 @@ const modules = {
     assert(fs2.corpses.length === 1 && fs2.corpses[0].facingAngle === 2.1, 'corpses restored');
     assert(fs2.loot.length === 1 && fs2.loot[0].amount === 42, 'loot restored');
     assert(fs2.map.rooms.length === 1 && fs2.map.stairsPosition.x === 4, 'map restored');
+  
+    const gs3 = new GameState();
+    const p2Connected = new Player(30, 40, 'p2');
+    const p3Disconnected = new Player(50, 60, 'p3');
+    gs.players.set('p2', p2Connected);
+    gs.disconnectedPlayers.set('p3', p3Disconnected);
+    const multiSaved = gs.serializeSaveStateLocally(false);
+    assert(multiSaved.players.length === 1 && multiSaved.players[0].id === 'p1', 'local save keeps only local player in players');
+    assert(multiSaved.disconnectedPlayers.length === 2, 'local save stores non-local and disconnected players in disconnectedPlayers');
+    gs3.loadSaveState(multiSaved, 'p1');
+    assert(gs3.players.size === 1 && gs3.players.has('p1'), 'loaded state has only local player active');
+    assert(gs3.disconnectedPlayers.size === 2 && gs3.disconnectedPlayers.has('p2') && gs3.disconnectedPlayers.has('p3'), 'loaded state restores non-local players as disconnected');
   }
   
   function testFullMapJsonRoundTrip() {
@@ -11830,6 +11873,7 @@ const modules = {
         }
       }
     ],
+    "disconnectedPlayers": [],
     "lootSeed": {
       "state": 999,
       "increment": 2368228343

@@ -71,6 +71,18 @@ function testSerializeAndLoadGoldenState() {
   assert(fs2.corpses.length === 1 && fs2.corpses[0].facingAngle === 2.1, 'corpses restored');
   assert(fs2.loot.length === 1 && fs2.loot[0].amount === 42, 'loot restored');
   assert(fs2.map.rooms.length === 1 && fs2.map.stairsPosition.x === 4, 'map restored');
+
+  const gs3 = new GameState();
+  const p2Connected = new Player(30, 40, 'p2');
+  const p3Disconnected = new Player(50, 60, 'p3');
+  gs.players.set('p2', p2Connected);
+  gs.disconnectedPlayers.set('p3', p3Disconnected);
+  const multiSaved = gs.serializeSaveStateLocally(false);
+  assert(multiSaved.players.length === 1 && multiSaved.players[0].id === 'p1', 'local save keeps only local player in players');
+  assert(multiSaved.disconnectedPlayers.length === 2, 'local save stores non-local and disconnected players in disconnectedPlayers');
+  gs3.loadSaveState(multiSaved, 'p1');
+  assert(gs3.players.size === 1 && gs3.players.has('p1'), 'loaded state has only local player active');
+  assert(gs3.disconnectedPlayers.size === 2 && gs3.disconnectedPlayers.has('p2') && gs3.disconnectedPlayers.has('p3'), 'loaded state restores non-local players as disconnected');
 }
 
 function testFullMapJsonRoundTrip() {
@@ -149,6 +161,7 @@ const GOLDEN_DUNGEON_STATE = {
       }
     }
   ],
+  "disconnectedPlayers": [],
   "lootSeed": {
     "state": 999,
     "increment": 2368228343

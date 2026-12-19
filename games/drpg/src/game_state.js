@@ -195,10 +195,45 @@ export class GameState {
     if (typeof inventoryOpen !== 'boolean') {
       throw new Error('serializeSaveStateLocally: inventoryOpen (boolean) is required');
     }
-    return Object.assign({
+    // When loading local saves, 
+    // all players other than the local one will be
+    // disconnected, so we store them in 
+    // disconnectedPlayers to preserve their
+    // characters without spawning them as
+    // active until those guests rejoin.
+    const playersForSavefile = [];
+    const disconnectedPlayersForSavefile = [];
+    for (const p of this.players.values()) {
+      if (p.id === this.localPlayerId) {
+        playersForSavefile.push(p.serialize());
+      } else {
+        disconnectedPlayersForSavefile.push(p.serialize());
+      }
+    }
+    for (const p of this.disconnectedPlayers.values()) {
+      disconnectedPlayersForSavefile.push(p.serialize());
+    }
+    const netState = this.serializeSaveStateForNetwork();
+    return {
       inventoryOpen,
-      localPlayerId: this.localPlayerId
-    }, this.serializeSaveStateForNetwork());
+      localPlayerId: this.localPlayerId,
+      players: playersForSavefile,
+      disconnectedPlayers: disconnectedPlayersForSavefile,
+      lootSeed: netState['lootSeed'],
+      floors: netState['floors']
+    };
+  }
+
+  /**
+   * @param {!Array<!Object>} entries
+   * @param {!Map<string, !Player>} targetMap
+   */
+  loadPlayersIntoMap(entries, targetMap) {
+    for (const pd of entries) {
+      const p = new Player(pd['x'], pd['y'], pd['id']);
+      Object.assign(p, pd);
+      targetMap.set(p.id, p);
+    }
   }
 
   /**
@@ -213,11 +248,8 @@ export class GameState {
     this.projectiles = [];
     this.localPlayerId = state['localPlayerId'] || localPlayerId;
 
-    for (const pd of (state['players'] || [])) {
-      const p = new Player(pd['x'], pd['y'], pd['id']);
-      Object.assign(p, pd);
-      this.players.set(p.id, p);
-    }
+    this.loadPlayersIntoMap(state['players'] || [], this.players);
+    this.loadPlayersIntoMap(state['disconnectedPlayers'] || [], this.disconnectedPlayers);
 
     for (const [floorKey, fd] of Object.entries(state['floors'] || {})) {
       const floor = Number(floorKey);
