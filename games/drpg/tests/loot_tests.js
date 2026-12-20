@@ -66,7 +66,7 @@ function testFloorRangesValid() {
   }
   const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
   for (let floor = 1; floor <= 13; floor++) {
-    if (floor <= 5) {
+    if (floor <= 8) {
       assert(Object.values(ENEMY_TYPES).some((e) => !e.isBoss && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
     }
     const bossesOnFloor = Object.values(ENEMY_TYPES).filter((e) => e.isBoss && isInFloorRange(e.floorRange, floor));
