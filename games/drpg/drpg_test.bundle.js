@@ -2404,8 +2404,22 @@ const modules = {
     stairsBg: '#f59e0b',
     stairsStep: '#0f172a'
   };
+  
+  /** @const {number} */
+  const FLOORS_PER_PHASE = 4;
+  
+  /** @const {!Array<{ floorEven: string, floorOdd: string }>} */
+  const PHASE_FLOOR_COLORS = [
+    { floorEven: '#1c2230', floorOdd: '#181e2b' }, // Phase 1 (Floors 1-4): Cathedral Slate
+    { floorEven: '#1a2722', floorOdd: '#15201c' }, // Phase 2 (Floors 5-8): Mossy Catacombs
+    { floorEven: '#2b221a', floorOdd: '#231c15' }, // Phase 3 (Floors 9-12): Cavern Earth
+    { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 13-16): Obsidian Chasm
+    { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floors 17-20): Hell Basalt
+  ];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
+  exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
+  exports.PHASE_FLOOR_COLORS = PHASE_FLOOR_COLORS;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -9734,7 +9748,7 @@ const modules = {
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE, MAP_COLORS } = require('render_constants.js');
+  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } = require('render_constants.js');
   const { DungeonMap } = require('map.js');
   const { GameState } = require('game_state.js');
   const { Player } = require('entities.js');
@@ -10381,6 +10395,19 @@ const modules = {
       }
     }
   
+    /**
+     * Returns the floor tile palette for a given dungeon floor number (1-indexed).
+     * @param {number} floorNumber
+     * @return {{ floorEven: string, floorOdd: string }}
+     */
+    getPhaseFloorColors(floorNumber) {
+      const index = Math.max(0, Math.min(
+        PHASE_FLOOR_COLORS.length - 1,
+        Math.floor((floorNumber - 1) / FLOORS_PER_PHASE)
+      ));
+      return PHASE_FLOOR_COLORS[index];
+    }
+  
     renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
       if (!map) {
         return;
@@ -10392,6 +10419,7 @@ const modules = {
   
       this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
   
+      const floorColors = this.getPhaseFloorColors(this.getFloor());
       const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
       const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
       for (let r = minRow; r <= maxRow; r++) {
@@ -10409,7 +10437,7 @@ const modules = {
               }
               ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
             } else {
-              ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+              ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
             }
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
           }

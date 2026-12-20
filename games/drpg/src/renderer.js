@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } from './data/render_constants.js';
 import { DungeonMap } from './map.js';
 import { GameState } from './game_state.js';
 import { Player } from './entities.js';
@@ -645,6 +645,19 @@ export class Renderer {
     }
   }
 
+  /**
+   * Returns the floor tile palette for a given dungeon floor number (1-indexed).
+   * @param {number} floorNumber
+   * @return {{ floorEven: string, floorOdd: string }}
+   */
+  getPhaseFloorColors(floorNumber) {
+    const index = Math.max(0, Math.min(
+      PHASE_FLOOR_COLORS.length - 1,
+      Math.floor((floorNumber - 1) / FLOORS_PER_PHASE)
+    ));
+    return PHASE_FLOOR_COLORS[index];
+  }
+
   renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
     if (!map) {
       return;
@@ -656,6 +669,7 @@ export class Renderer {
 
     this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
 
+    const floorColors = this.getPhaseFloorColors(this.getFloor());
     const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
     const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
     for (let r = minRow; r <= maxRow; r++) {
@@ -673,7 +687,7 @@ export class Renderer {
             }
             ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
           } else {
-            ctx.fillStyle = ((r + c) % 2 === 0) ? MAP_COLORS.floorEven : MAP_COLORS.floorOdd;
+            ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
           }
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
         }

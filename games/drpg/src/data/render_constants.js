@@ -14,3 +14,15 @@ export const MAP_COLORS = {
   stairsBg: '#f59e0b',
   stairsStep: '#0f172a'
 };
+
+/** @const {number} */
+export const FLOORS_PER_PHASE = 4;
+
+/** @const {!Array<{ floorEven: string, floorOdd: string }>} */
+export const PHASE_FLOOR_COLORS = [
+  { floorEven: '#1c2230', floorOdd: '#181e2b' }, // Phase 1 (Floors 1-4): Cathedral Slate
+  { floorEven: '#1a2722', floorOdd: '#15201c' }, // Phase 2 (Floors 5-8): Mossy Catacombs
+  { floorEven: '#2b221a', floorOdd: '#231c15' }, // Phase 3 (Floors 9-12): Cavern Earth
+  { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 13-16): Obsidian Chasm
+  { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floors 17-20): Hell Basalt
+];
