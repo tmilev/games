@@ -406,12 +406,17 @@ class Deployer {
       }
       const auto& arr = resp["artworks"].asArray();
       size_t count = 0;
+      size_t skipped = 0;
       const std::string prefix = "data:image/png;base64,";
       for (const auto& item : arr) {
         if (!item->isObject() || !item->contains("name") || !item->contains("dataUrl")) {
           continue;
         }
         std::string name = (*item)["name"].asString();
+        if (name.empty() || name.front() == '/' || name.find('/') == std::string::npos || name.find("..") != std::string::npos) {
+          ++skipped;
+          continue;
+        }
         std::string dataUrl = (*item)["dataUrl"].asString();
         if (dataUrl.rfind(prefix, 0) != 0) {
           continue;
@@ -424,6 +429,9 @@ class Deployer {
         ++count;
       }
       std::cout << "[devserver] Pulled " << count << " artwork(s) from " << host << ":" << port << ".\n";
+      if (skipped > 0) {
+        std::cout << "[devserver] Skipped " << skipped << " non-relative artwork(s).\n";
+      }
       return 0;
     }
 
