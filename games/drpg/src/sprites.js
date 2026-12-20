@@ -111,12 +111,7 @@ export class SpriteCache {
 
     const loadPotionSprite = (key, iconName, fallback) => {
       if (typeof Image !== 'undefined') {
-        const img = new Image();
-        try {
-          img.src = require(iconName).default;
-        } catch (e) {
-          img.src = `assets/items/${iconName}`;
-        }
+        const img = this.getItemIconImage(iconName);
         this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
         img.onload = () => {
           this.sprites[key] = img;
