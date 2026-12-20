@@ -90,7 +90,12 @@ export class FloorEngine {
 
   maybeAddNovaEffect(x, y, radius, maxRadius, life) {
     if (this.gameContext.addNovaEffect) {
-      this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+      if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
+        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+      }
+    }
+    if (this.floorState.pendingNovaEffects) {
+      this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life });
     }
   }
 

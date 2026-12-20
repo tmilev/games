@@ -24,6 +24,8 @@ export class FloorState {
     this.novaEffects = [];
     /** @type {!Array<!Object>} */
     this.pendingFloatingTexts = [];
+    /** @type {!Array<!Object>} */
+    this.pendingNovaEffects = [];
   }
 
   /**

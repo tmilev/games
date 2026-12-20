@@ -94,6 +94,9 @@ export class DRPGGame {
       addFloatingText: (floor, x, y, text, color, life) => {
         this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
       },
+      addNovaEffect: (x, y, radius, maxRadius, life) => {
+        this.addNovaEffect(x, y, radius, maxRadius, life);
+      },
       markMinimapDirty: () => {
         this.renderer.minimapDirty = true;
       }
@@ -1001,6 +1004,7 @@ export class DRPGGame {
       if (this.state.floorStates.has(localPlayer.floor)) {
         const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
         floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+        floorEngine.updateNovaEffects(dt, this.renderer.novaEffects);
         floorEngine.revealMinimap(localPlayer);
       }
     }

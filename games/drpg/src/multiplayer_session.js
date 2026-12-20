@@ -874,6 +874,11 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    if (floorState.pendingNovaEffects && floorState.pendingNovaEffects.length > 0) {
+      floorDifference['novaEffects'] = floorState.pendingNovaEffects;
+      hasChanges = true;
+    }
+
     if (previousFloor.pendingExploredTiles.length > 0) {
       floorDifference['exploredTiles'] = previousFloor.pendingExploredTiles;
       previousFloor.pendingExploredTiles = [];
@@ -991,6 +996,11 @@ export class MultiplayerSession {
         this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
       }
     }
+    if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {
+      for (const ne of floorDifference['novaEffects']) {
+        this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life']);
+      }
+    }
     if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
       let revealedAny = false;
       for (const pair of floorDifference['exploredTiles']) {
@@ -1085,6 +1095,7 @@ export class MultiplayerSession {
     if (!hasTargets) {
       for (const floorState of this.state.floorStates.values()) {
         floorState.pendingFloatingTexts = [];
+        floorState.pendingNovaEffects = [];
       }
       return;
     }
@@ -1092,6 +1103,7 @@ export class MultiplayerSession {
     multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
     for (const floorState of this.state.floorStates.values()) {
       floorState.pendingFloatingTexts = [];
+      floorState.pendingNovaEffects = [];
     }
   }
 

@@ -553,6 +553,60 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   assert(guestState.getPlayer().gold > 60, 'guest gold should increase after sell diff');
 }
 
+function testFrostNovaEffectSyncsToGuestViaStateDifference() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostPlayer = new Player(100, 100, 'host');
+  hostPlayer.inventoryData.knownSpells.push('frostnova');
+  hostPlayer.inventoryData.activeSpell = 'frostnova';
+  const guestPlayerOnHost = new Player(120, 100, 'guest');
+  hostState.players.set('host', hostPlayer);
+  hostState.players.set('guest', guestPlayerOnHost);
+
+  const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  const hostFloorEngine = hostEngine.maybeBuildFloorEngine(0);
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostSession.connectionToPlayer.set(1, 'guest');
+  hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest';
+  guestState.players.set('guest', new Player(120, 100, 'guest'));
+  const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  guestEngine.maybeBuildFloorEngine(0);
+  const guestNovaEffects = [];
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {},
+    addNovaEffect: (x, y, radius, maxRadius, life) => {
+      guestNovaEffects.push({ x, y, radius, maxRadius, life });
+    }
+  });
+
+  // Establish initial baseline.
+  const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(initialDiff !== null, 'host should build initial state_difference');
+  guestSession.handleStateDifference(initialDiff);
+
+  // Host casts Frost Nova.
+  hostFloorEngine.castFrostNova(hostPlayer);
+  const novaDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(novaDiff !== null && novaDiff.floors && novaDiff.floors['0'] && Array.isArray(novaDiff.floors['0'].novaEffects), 'host should include novaEffects in floor state_difference');
+  assert(novaDiff.floors['0'].novaEffects.length === 1, 'novaEffects diff should contain 1 nova ring');
+
+  guestSession.handleStateDifference(novaDiff);
+  assert(guestNovaEffects.length === 1, 'guest should receive and trigger addNovaEffect');
+  assert(guestNovaEffects[0].x === hostPlayer.x && guestNovaEffects[0].y === hostPlayer.y, 'guest nova effect should match caster position');
+  assert(guestNovaEffects[0].maxRadius === 120 && guestNovaEffects[0].life === 0.35, 'guest nova effect should match radius and life');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -563,4 +617,5 @@ export function runMultiplayerTests() {
   testGuestKillGrantsXpToGuestViaStateDifference();
   testGuestRejoinFromDisconnectedPlayersStartsMainLoop();
   testGuestBuyAndSellSyncsViaStateDifference();
+  testFrostNovaEffectSyncsToGuestViaStateDifference();
 }

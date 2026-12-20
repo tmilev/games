@@ -6750,6 +6750,7 @@ const modules = {
    *   startMainLoop: function(): void,
    *   endSessionToBlankScreen: function(): void,
    *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   addNovaEffect: (function(number, number, number, number, number): void|undefined),
    *   markMinimapDirty: (function(): void|undefined)
    * }}
    */
@@ -6785,6 +6786,8 @@ const modules = {
       this.novaEffects = [];
       /** @type {!Array<!Object>} */
       this.pendingFloatingTexts = [];
+      /** @type {!Array<!Object>} */
+      this.pendingNovaEffects = [];
     }
   
     /**
@@ -7308,7 +7311,12 @@ const modules = {
   
     maybeAddNovaEffect(x, y, radius, maxRadius, life) {
       if (this.gameContext.addNovaEffect) {
-        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+        if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
+          this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+        }
+      }
+      if (this.floorState.pendingNovaEffects) {
+        this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life });
       }
     }
   
@@ -11285,6 +11293,11 @@ const modules = {
         hasChanges = true;
       }
   
+      if (floorState.pendingNovaEffects && floorState.pendingNovaEffects.length > 0) {
+        floorDifference['novaEffects'] = floorState.pendingNovaEffects;
+        hasChanges = true;
+      }
+  
       if (previousFloor.pendingExploredTiles.length > 0) {
         floorDifference['exploredTiles'] = previousFloor.pendingExploredTiles;
         previousFloor.pendingExploredTiles = [];
@@ -11402,6 +11415,11 @@ const modules = {
           this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
         }
       }
+      if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {
+        for (const ne of floorDifference['novaEffects']) {
+          this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life']);
+        }
+      }
       if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
         let revealedAny = false;
         for (const pair of floorDifference['exploredTiles']) {
@@ -11496,6 +11514,7 @@ const modules = {
       if (!hasTargets) {
         for (const floorState of this.state.floorStates.values()) {
           floorState.pendingFloatingTexts = [];
+          floorState.pendingNovaEffects = [];
         }
         return;
       }
@@ -11503,6 +11522,7 @@ const modules = {
       multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
       for (const floorState of this.state.floorStates.values()) {
         floorState.pendingFloatingTexts = [];
+        floorState.pendingNovaEffects = [];
       }
     }
   
@@ -11641,6 +11661,9 @@ const modules = {
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+        },
+        addNovaEffect: (x, y, radius, maxRadius, life) => {
+          this.addNovaEffect(x, y, radius, maxRadius, life);
         },
         markMinimapDirty: () => {
           this.renderer.minimapDirty = true;
@@ -12549,6 +12572,7 @@ const modules = {
         if (this.state.floorStates.has(localPlayer.floor)) {
           const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
           floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
+          floorEngine.updateNovaEffects(dt, this.renderer.novaEffects);
           floorEngine.revealMinimap(localPlayer);
         }
       }
@@ -16708,6 +16732,60 @@ const modules = {
     assert(guestState.getPlayer().gold > 60, 'guest gold should increase after sell diff');
   }
   
+  function testFrostNovaEffectSyncsToGuestViaStateDifference() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostPlayer = new Player(100, 100, 'host');
+    hostPlayer.inventoryData.knownSpells.push('frostnova');
+    hostPlayer.inventoryData.activeSpell = 'frostnova';
+    const guestPlayerOnHost = new Player(120, 100, 'guest');
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+    const hostFloorEngine = hostEngine.maybeBuildFloorEngine(0);
+    const hostSession = new MultiplayerSession(hostState, hostEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostSession.connectionToPlayer.set(1, 'guest');
+    hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    guestState.players.set('guest', new Player(120, 100, 'guest'));
+    const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+    guestEngine.maybeBuildFloorEngine(0);
+    const guestNovaEffects = [];
+    const guestSession = new MultiplayerSession(guestState, guestEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {},
+      addNovaEffect: (x, y, radius, maxRadius, life) => {
+        guestNovaEffects.push({ x, y, radius, maxRadius, life });
+      }
+    });
+  
+    // Establish initial baseline.
+    const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(initialDiff !== null, 'host should build initial state_difference');
+    guestSession.handleStateDifference(initialDiff);
+  
+    // Host casts Frost Nova.
+    hostFloorEngine.castFrostNova(hostPlayer);
+    const novaDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(novaDiff !== null && novaDiff.floors && novaDiff.floors['0'] && Array.isArray(novaDiff.floors['0'].novaEffects), 'host should include novaEffects in floor state_difference');
+    assert(novaDiff.floors['0'].novaEffects.length === 1, 'novaEffects diff should contain 1 nova ring');
+  
+    guestSession.handleStateDifference(novaDiff);
+    assert(guestNovaEffects.length === 1, 'guest should receive and trigger addNovaEffect');
+    assert(guestNovaEffects[0].x === hostPlayer.x && guestNovaEffects[0].y === hostPlayer.y, 'guest nova effect should match caster position');
+    assert(guestNovaEffects[0].maxRadius === 120 && guestNovaEffects[0].life === 0.35, 'guest nova effect should match radius and life');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -16718,6 +16796,7 @@ const modules = {
     testGuestKillGrantsXpToGuestViaStateDifference();
     testGuestRejoinFromDisconnectedPlayersStartsMainLoop();
     testGuestBuyAndSellSyncsViaStateDifference();
+    testFrostNovaEffectSyncsToGuestViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },
