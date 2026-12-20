@@ -767,6 +767,29 @@ export class FloorEngine {
   }
 
   /**
+   * Finds a non-solid drop position near (x, y), falling back to (x, y) if surrounded.
+   * @param {number} x
+   * @param {number} y
+   * @param {number=} dropDist
+   * @return {{ x: number, y: number }}
+   */
+  findWalkableDropPosition(x, y, dropDist = 44) {
+    const baseAngle = Math.random() * Math.PI * 2;
+    const distances = [dropDist, dropDist * 0.5];
+    for (const dist of distances) {
+      for (let i = 0; i < 8; i++) {
+        const angle = baseAngle + i * (Math.PI / 4);
+        const cx = x + Math.cos(angle) * dist;
+        const cy = y + Math.sin(angle) * dist;
+        if (!this.floorState.map.isSolidAtPixel(cx, cy)) {
+          return { x: cx, y: cy };
+        }
+      }
+    }
+    return { x, y };
+  }
+
+  /**
    * @param {!Player} player
    * @param {number} index
    * @return {boolean}
@@ -776,12 +799,9 @@ export class FloorEngine {
     if (!item) {
       return false;
     }
-    const angle = Math.random() * Math.PI * 2;
-    const dropDist = 44;
-    const dx = player.x + Math.cos(angle) * dropDist;
-    const dy = player.y + Math.sin(angle) * dropDist;
+    const dropPosition = this.findWalkableDropPosition(player.x, player.y, 44);
     const kind = item.slot ? 'equipment' : item.kind;
-    const lootDrop = new LootItem(dx, dy, kind, 1);
+    const lootDrop = new LootItem(dropPosition.x, dropPosition.y, kind, 1);
     if (item.slot) {
       lootDrop.equipment = item;
     }

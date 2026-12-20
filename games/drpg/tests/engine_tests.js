@@ -43,6 +43,7 @@ function createMockMap() {
     objects: [],
     isSolidTile() { return false; },
     isSolidAt() { return false; },
+    isSolidAtPixel() { return false; },
     findPath() { return []; },
     clearEntityTileAdjacencies() { },
     clearEntityCollectionTileAdjacencies() { },
@@ -853,6 +854,30 @@ function testEnginePersistsMoveActionAcrossTicks() {
   assert(player.x === xAfterTick2, `Expected player to stop after moveX=0 action, got x=${player.x} vs ${xAfterTick2}`);
 }
 
+function testEngineDropInventoryItemAvoidsWall() {
+  const state = createFloorTestState();
+  const map = createMockMap();
+  // Only the player's own tile (col 2, row 2) is walkable; all surrounding tiles are solid.
+  const px = 2 * TILE_SIZE + TILE_SIZE / 2;
+  const py = 2 * TILE_SIZE + TILE_SIZE / 2;
+  map.isSolidAtPixel = (x, y) => {
+    const c = Math.floor(x / TILE_SIZE);
+    const r = Math.floor(y / TILE_SIZE);
+    return !(c === 2 && r === 2);
+  };
+  state.map = map;
+
+  const player = new Player(px, py, 'p1');
+  player.inventoryData.add({ kind: 'potion', name: 'Health Potion' });
+  state.players.set('p1', player);
+
+  const engine = createTestFloorEngine(state, { player });
+  const dropped = engine.dropInventoryItem(player, 0);
+  assert(dropped, 'dropInventoryItem should succeed');
+  assert(state.loot.length === 1, 'one loot item should be spawned');
+  assert(!map.isSolidAtPixel(state.loot[0].x, state.loot[0].y), 'dropped item must not land on a solid wall tile');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -869,6 +894,7 @@ export function runEngineTests() {
   testEngineEnemyApproachesPlayer();
   testEngineEnemyNavigatesAroundWall();
   testEngineDropInventoryItem();
+  testEngineDropInventoryItemAvoidsWall();
   testEngineDestroyInventoryItem();
   testEngineConsumeInventoryItem();
   testEngineUnequipSlot();
