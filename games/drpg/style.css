@@ -745,6 +745,11 @@ html, body {
   justify-content: space-between;
 }
 
+.hero-stats-divider {
+  border-top: 1px solid #334155;
+  margin: 2px 0;
+}
+
 .hero-stats-label {
   color: #94a3b8;
 }

@@ -5518,7 +5518,7 @@ const modules = {
    * Displays detailed hero stats alongside the inventory panel when open.
    */
   
-  const { getEffectiveStats } = require('combat.js');
+  const { getEffectiveStats, BASE_DAMAGE } = require('combat.js');
   const { Player } = require('entities.js');
   
   class HeroStatsPanel {
@@ -5534,9 +5534,15 @@ const modules = {
       /** @type {!Element|null} */
       this.attackValue = null;
       /** @type {!Element|null} */
+      this.damageValue = null;
+      /** @type {!Element|null} */
       this.defenseValue = null;
       /** @type {!Element|null} */
       this.critValue = null;
+      /** @type {!Element|null} */
+      this.hpRegenValue = null;
+      /** @type {!Element|null} */
+      this.mpRegenValue = null;
     }
   
     /**
@@ -5584,6 +5590,12 @@ const modules = {
       this.attackValue = this.createRow(rows, 'Attack');
       this.defenseValue = this.createRow(rows, 'Defense');
       this.critValue = this.createRow(rows, 'Crit');
+      this.hpRegenValue = this.createRow(rows, 'HP Regen');
+      this.mpRegenValue = this.createRow(rows, 'MP Regen');
+      const divider = document.createElement('div');
+      divider.className = 'hero-stats-divider';
+      rows.appendChild(divider);
+      this.damageValue = this.createRow(rows, 'Dmg vs 0 def');
       panel.appendChild(rows);
   
       root.appendChild(panel);
@@ -5605,8 +5617,11 @@ const modules = {
       this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
       this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
       this.attackValue.textContent = `${stats.attack}`;
+      this.damageValue.textContent = `${BASE_DAMAGE.cleave + stats.attack}`;
       this.defenseValue.textContent = `${stats.defense}`;
       this.critValue.textContent = `${critPct}%`;
+      this.hpRegenValue.textContent = `${stats.hpRegen || 0}/s`;
+      this.mpRegenValue.textContent = `${stats.mpRegen || 0}/s`;
     }
   
     /**
