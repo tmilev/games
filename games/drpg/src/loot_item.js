@@ -83,7 +83,8 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
  */
 export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
   if (pseudoRandomGenerator.chance(table.potionChance)) {
-    return new LootItem(enemy.x, enemy.y, 'potion', 1);
+    const kind = pseudoRandomGenerator.chance(0.45) ? 'mana_potion' : 'potion';
+    return new LootItem(enemy.x, enemy.y, kind, 1);
   }
   const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
   return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
@@ -169,6 +170,10 @@ export function collectLootItem(player, item) {
   if (item.kind === 'potion') {
     player.potions += item.amount;
     return { text: `+${item.amount} Potion`, color: '#f87171' };
+  }
+  if (item.kind === 'mana_potion') {
+    player.manaPotions += item.amount;
+    return { text: `+${item.amount} Mana Potion`, color: '#60a5fa' };
   }
 
   if (item.kind.startsWith('spellbook_')) {

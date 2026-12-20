@@ -150,6 +150,7 @@ const GOLDEN_DUNGEON_STATE = {
       "gold": 0,
       "kills": 0,
       "potions": 2,
+      "manaPotions": 2,
       "knownSpells": [],
       "activeSpell": null,
       "inventory": [],

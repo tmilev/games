@@ -1157,12 +1157,21 @@ const modules = {
       description: 'Restores HP when pressed with Q.',
       item: null
     },
+    {
+      id: 'mana_potion',
+      name: 'Mana Potion',
+      slot: 'mana_potion',
+      price: 15,
+      description: 'Restores MP when pressed with R.',
+      item: null
+    },
     makeGearEntry(WEAPONS[1], 45),
-    makeGearEntry(WEAPONS[3], 90),
+    makeGearEntry(WEAPONS[0], 25),
+    makeGearEntry(ARMOR[0], 20),
     makeGearEntry(ARMOR[1], 40),
-    makeGearEntry(ARMOR[3], 85),
-    makeGearEntry(RINGS[3], 55),
-    makeGearEntry(AMULETS[2], 60)
+    makeGearEntry(RINGS[0], 25),
+    makeGearEntry(AMULETS[0], 25),
+    makeGearEntry(AMULETS[1], 35)
   ];
   
   /**
@@ -2511,6 +2520,15 @@ const modules = {
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(3, 4, 6, 6);
         ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(4, 5, 2, 2);
+      });
+  
+      this.sprites.mana_potion = this.createPixelSprite(12, (ctx) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(5, 1, 2, 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(3, 4, 6, 6);
+        ctx.fillStyle = '#93c5fd';
         ctx.fillRect(4, 5, 2, 2);
       });
   
@@ -4135,6 +4153,7 @@ const modules = {
       this.gold = 0;
       this.kills = 0;
       this.potions = 2;
+      this.manaPotions = 2;
       this.speed = 210;
       this.attackCooldown = 0;
       this.moveTarget = null;
@@ -4179,6 +4198,7 @@ const modules = {
       this.mp = 60;
       this.gold = 0;
       this.potions = 2;
+      this.manaPotions = 2;
       this.inventoryData.clear();
       this.effects = [];
       this.moveX = 0;
@@ -4231,6 +4251,7 @@ const modules = {
         gold: this.gold,
         kills: this.kills,
         potions: this.potions,
+        manaPotions: this.manaPotions,
         knownSpells: this.inventoryData.knownSpells,
         activeSpell: this.inventoryData.activeSpell,
         inventory: this.inventoryData.items,
@@ -4264,6 +4285,7 @@ const modules = {
         'gold': this.gold,
         'kills': this.kills,
         'potions': this.potions,
+        'manaPotions': this.manaPotions,
         'activeSpell': this.inventoryData.activeSpell,
         'knownSpells': this.inventoryData.knownSpells.slice(),
         'inventory': this.inventoryData.items.slice(),
@@ -4333,6 +4355,9 @@ const modules = {
       }
       if (entry['potions'] !== undefined) {
         this.potions = entry['potions'];
+      }
+      if (entry['manaPotions'] !== undefined) {
+        this.manaPotions = entry['manaPotions'];
       }
       if (entry['activeSpell'] !== undefined) {
         this.inventoryData.activeSpell = entry['activeSpell'];
@@ -4779,7 +4804,8 @@ const modules = {
    */
   function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
     if (pseudoRandomGenerator.chance(table.potionChance)) {
-      return new LootItem(enemy.x, enemy.y, 'potion', 1);
+      const kind = pseudoRandomGenerator.chance(0.45) ? 'mana_potion' : 'potion';
+      return new LootItem(enemy.x, enemy.y, kind, 1);
     }
     const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
     return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
@@ -4865,6 +4891,10 @@ const modules = {
     if (item.kind === 'potion') {
       player.potions += item.amount;
       return { text: `+${item.amount} Potion`, color: '#f87171' };
+    }
+    if (item.kind === 'mana_potion') {
+      player.manaPotions += item.amount;
+      return { text: `+${item.amount} Mana Potion`, color: '#60a5fa' };
     }
   
     if (item.kind.startsWith('spellbook_')) {
@@ -7827,6 +7857,8 @@ const modules = {
         this.cycleActiveSpell(player);
       } else if (type === 'drinkPotion') {
         this.drinkPotion(player);
+      } else if (type === 'drinkManaPotion') {
+        this.drinkManaPotion(player);
       } else if (type === 'toggleDoors') {
         this.closeNearbyDoors(player);
       } else if (type === 'consumeInventoryItem' && action.index !== null) {
@@ -8063,6 +8095,9 @@ const modules = {
       if (entry.slot === 'potion') {
         player.gold -= entry.price;
         player.potions += 1;
+      } else if (entry.slot === 'mana_potion') {
+        player.gold -= entry.price;
+        player.manaPotions += 1;
       } else {
         if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
@@ -8459,6 +8494,24 @@ const modules = {
       const heal = 45;
       player.hp = Math.min(player.maxHp, player.hp + heal);
       this.maybeAddFloatingTextAbovePlayer(player, `+${heal} HP`, '#4ade80', 1.0);
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * @param {!Player} player
+     */
+    drinkManaPotion(player) {
+      if (
+        !player ||
+        player.manaPotions <= 0 ||
+        player.mp >= player.maxMp
+      ) {
+        return;
+      }
+      player.manaPotions--;
+      const restore = 35;
+      player.mp = Math.min(player.maxMp, player.mp + restore);
+      this.maybeAddFloatingTextAbovePlayer(player, `+${restore} MP`, '#60a5fa', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
   }
@@ -11872,6 +11925,12 @@ const modules = {
       document.getElementById('potionBtn').onclick = () => {
         this.queueAction('drinkPotion');
       };
+      const manaPotionBtn = document.getElementById('manaPotionBtn');
+      if (manaPotionBtn) {
+        manaPotionBtn.onclick = () => {
+          this.queueAction('drinkManaPotion');
+        };
+      }
     }
   
     /** @param {!Event} e */
@@ -11902,6 +11961,8 @@ const modules = {
         this.toggleInventory();
       } else if (k === 'q') {
         this.queueAction('drinkPotion');
+      } else if (k === 'r') {
+        this.queueAction('drinkManaPotion');
       } else if (k === 'c') {
         this.queueAction('toggleDoors');
       } else if (k === 'e') {
@@ -12558,6 +12619,10 @@ const modules = {
         kills: p.kills
       });
       document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
+      const manaPotionCount = document.getElementById('manaPotionCount');
+      if (manaPotionCount) {
+        manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
+      }
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
       if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
         heroStatsPanel.syncWithInventory(p);

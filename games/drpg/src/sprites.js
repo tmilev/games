@@ -118,6 +118,15 @@ export class SpriteCache {
       ctx.fillRect(4, 5, 2, 2);
     });
 
+    this.sprites.mana_potion = this.createPixelSprite(12, (ctx) => {
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(5, 1, 2, 2);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(3, 4, 6, 6);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(4, 5, 2, 2);
+    });
+
     this.sprites.gold = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(3, 3, 6, 6);

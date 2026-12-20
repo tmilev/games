@@ -213,6 +213,7 @@ export class Player extends Entity {
     this.gold = 0;
     this.kills = 0;
     this.potions = 2;
+    this.manaPotions = 2;
     this.speed = 210;
     this.attackCooldown = 0;
     this.moveTarget = null;
@@ -257,6 +258,7 @@ export class Player extends Entity {
     this.mp = 60;
     this.gold = 0;
     this.potions = 2;
+    this.manaPotions = 2;
     this.inventoryData.clear();
     this.effects = [];
     this.moveX = 0;
@@ -309,6 +311,7 @@ export class Player extends Entity {
       gold: this.gold,
       kills: this.kills,
       potions: this.potions,
+      manaPotions: this.manaPotions,
       knownSpells: this.inventoryData.knownSpells,
       activeSpell: this.inventoryData.activeSpell,
       inventory: this.inventoryData.items,
@@ -342,6 +345,7 @@ export class Player extends Entity {
       'gold': this.gold,
       'kills': this.kills,
       'potions': this.potions,
+      'manaPotions': this.manaPotions,
       'activeSpell': this.inventoryData.activeSpell,
       'knownSpells': this.inventoryData.knownSpells.slice(),
       'inventory': this.inventoryData.items.slice(),
@@ -411,6 +415,9 @@ export class Player extends Entity {
     }
     if (entry['potions'] !== undefined) {
       this.potions = entry['potions'];
+    }
+    if (entry['manaPotions'] !== undefined) {
+      this.manaPotions = entry['manaPotions'];
     }
     if (entry['activeSpell'] !== undefined) {
       this.inventoryData.activeSpell = entry['activeSpell'];

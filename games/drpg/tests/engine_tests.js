@@ -926,6 +926,21 @@ function testDungeonAllRoomsAndStairsReachable() {
   );
 }
 
+function testEngineDrinkManaPotion() {
+  const state = createFloorTestState();
+  const player = new Player(100, 100, 'p1');
+  player.mp = 10;
+  player.manaPotions = 2;
+  state.players.set('p1', player);
+  state.map = createMockMap();
+
+  const engine = createTestFloorEngine(state, { player });
+  engine.updateFloor(0.05, { p1: [new PlayerAction({ type: 'drinkManaPotion' })] }, [player]);
+
+  assert(player.manaPotions === 1, 'drinkManaPotion should decrement manaPotions');
+  assert(player.mp === 45, 'drinkManaPotion should restore 35 MP');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -958,4 +973,5 @@ export function runEngineTests() {
   testEngineEnemiesBumpIntoEachOther();
   testEngineCleaveBlockedByClosedDoor();
   testDungeonAllRoomsAndStairsReachable();
+  testEngineDrinkManaPotion();
 }

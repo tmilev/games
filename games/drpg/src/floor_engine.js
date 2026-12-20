@@ -647,6 +647,8 @@ export class FloorEngine {
       this.cycleActiveSpell(player);
     } else if (type === 'drinkPotion') {
       this.drinkPotion(player);
+    } else if (type === 'drinkManaPotion') {
+      this.drinkManaPotion(player);
     } else if (type === 'toggleDoors') {
       this.closeNearbyDoors(player);
     } else if (type === 'consumeInventoryItem' && action.index !== null) {
@@ -883,6 +885,9 @@ export class FloorEngine {
     if (entry.slot === 'potion') {
       player.gold -= entry.price;
       player.potions += 1;
+    } else if (entry.slot === 'mana_potion') {
+      player.gold -= entry.price;
+      player.manaPotions += 1;
     } else {
       if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
@@ -1279,6 +1284,24 @@ export class FloorEngine {
     const heal = 45;
     player.hp = Math.min(player.maxHp, player.hp + heal);
     this.maybeAddFloatingTextAbovePlayer(player, `+${heal} HP`, '#4ade80', 1.0);
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * @param {!Player} player
+   */
+  drinkManaPotion(player) {
+    if (
+      !player ||
+      player.manaPotions <= 0 ||
+      player.mp >= player.maxMp
+    ) {
+      return;
+    }
+    player.manaPotions--;
+    const restore = 35;
+    player.mp = Math.min(player.maxMp, player.mp + restore);
+    this.maybeAddFloatingTextAbovePlayer(player, `+${restore} MP`, '#60a5fa', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
 }

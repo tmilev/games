@@ -385,6 +385,12 @@ export class DRPGGame {
     document.getElementById('potionBtn').onclick = () => {
       this.queueAction('drinkPotion');
     };
+    const manaPotionBtn = document.getElementById('manaPotionBtn');
+    if (manaPotionBtn) {
+      manaPotionBtn.onclick = () => {
+        this.queueAction('drinkManaPotion');
+      };
+    }
   }
 
   /** @param {!Event} e */
@@ -415,6 +421,8 @@ export class DRPGGame {
       this.toggleInventory();
     } else if (k === 'q') {
       this.queueAction('drinkPotion');
+    } else if (k === 'r') {
+      this.queueAction('drinkManaPotion');
     } else if (k === 'c') {
       this.queueAction('toggleDoors');
     } else if (k === 'e') {
@@ -1071,6 +1079,10 @@ export class DRPGGame {
       kills: p.kills
     });
     document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
+    const manaPotionCount = document.getElementById('manaPotionCount');
+    if (manaPotionCount) {
+      manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
+    }
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
     if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
       heroStatsPanel.syncWithInventory(p);

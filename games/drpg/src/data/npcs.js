@@ -95,12 +95,21 @@ export const SHOP_CATALOG = [
     description: 'Restores HP when pressed with Q.',
     item: null
   },
+  {
+    id: 'mana_potion',
+    name: 'Mana Potion',
+    slot: 'mana_potion',
+    price: 15,
+    description: 'Restores MP when pressed with R.',
+    item: null
+  },
   makeGearEntry(WEAPONS[1], 45),
-  makeGearEntry(WEAPONS[3], 90),
+  makeGearEntry(WEAPONS[0], 25),
+  makeGearEntry(ARMOR[0], 20),
   makeGearEntry(ARMOR[1], 40),
-  makeGearEntry(ARMOR[3], 85),
-  makeGearEntry(RINGS[3], 55),
-  makeGearEntry(AMULETS[2], 60)
+  makeGearEntry(RINGS[0], 25),
+  makeGearEntry(AMULETS[0], 25),
+  makeGearEntry(AMULETS[1], 35)
 ];
 
 /**

@@ -521,12 +521,12 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   assert(initialDiff !== null, 'host should build initial state_difference');
   guestSession.handleStateDifference(initialDiff);
 
-  // Guest buys a potion (index 0) and a weapon (index 1).
+  // Guest buys a potion (index 0) and a weapon (index 2).
   hostSession.handlePlayerActions({
     id: 'guest',
     actions: [
       { type: 'buyShopItem', index: 0, timestamp: 1 },
-      { type: 'buyShopItem', index: 1, timestamp: 2 }
+      { type: 'buyShopItem', index: 2, timestamp: 2 }
     ]
   });
   hostEngine.update(0.05, hostSession.drainRemoteActions());
