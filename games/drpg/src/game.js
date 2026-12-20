@@ -7,7 +7,7 @@ import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
-import { getSpellDisplayName } from './data/spells.js';
+import { getSpellDisplayName, getSpellManaCost } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice, formatItemStats } from './data/npcs.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
@@ -378,7 +378,7 @@ export class DRPGGame {
       this.queueAction('respawn');
     };
     document.getElementById('spellBtn').onclick = () => {
-      this.queueAction('castSpell');
+      this.tryCastSpell();
       document.getElementById('spellBtn').blur();
     };
     document.getElementById('cycleSpellBtn').onclick = () => {
@@ -416,7 +416,7 @@ export class DRPGGame {
     } else if (k === '1') {
       this.queueAction('attackMelee');
     } else if (k === '2') {
-      this.queueAction('castSpell');
+      this.tryCastSpell();
     } else if (ke.code === 'Tab') {
       ke.preventDefault();
       this.queueAction('cycleSpell');
@@ -465,7 +465,33 @@ export class DRPGGame {
    */
   handleRightMouseDown(worldX, worldY) {
     this.mouse.rightDown = true;
-    this.queueAction('castSpell', { targetX: worldX, targetY: worldY });
+    this.tryCastSpell({ targetX: worldX, targetY: worldY });
+  }
+
+  /**
+   * Queues a spell cast if the player has enough mana, otherwise flashes the mana orb once.
+   * @param {!Object=} params
+   */
+  tryCastSpell(params = {}) {
+    const player = this.state.getPlayer();
+    if (player && player.inventoryData && player.inventoryData.activeSpell) {
+      const manaCost = getSpellManaCost(player.inventoryData.activeSpell);
+      if (player.mp < manaCost) {
+        this.flashManaOrbBorder();
+        return;
+      }
+    }
+    this.queueAction('castSpell', params);
+  }
+
+  flashManaOrbBorder() {
+    const manaOrb = /** @type {?HTMLElement} */ (document.querySelector('.mana-orb'));
+    if (!manaOrb) {
+      return;
+    }
+    manaOrb.classList.remove('depleted-flash');
+    void manaOrb.offsetWidth;
+    manaOrb.classList.add('depleted-flash');
   }
 
   /**
@@ -1114,10 +1140,6 @@ export class DRPGGame {
     this.updatePlayerEffectsHud(p);
     document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
     document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
-    const manaOrb = document.querySelector('.mana-orb');
-    if (manaOrb) {
-      manaOrb.classList.toggle('depleted', p.mp < 15);
-    }
 
     document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
     document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;

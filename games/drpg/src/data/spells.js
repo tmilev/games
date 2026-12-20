@@ -19,3 +19,18 @@ export function getSpellDisplayName(spell) {
   }
   return 'Fireball';
 }
+
+/**
+ * Returns the mana cost for a spell identifier.
+ * @param {?string} spell
+ * @return {number}
+ */
+export function getSpellManaCost(spell) {
+  if (spell === SPELL_FROST_NOVA) {
+    return 25;
+  }
+  if (spell === SPELL_FIREBALL) {
+    return 15;
+  }
+  return 0;
+}
