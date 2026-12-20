@@ -5568,6 +5568,162 @@ const modules = {
   const heroStatsPanel = new HeroStatsPanel();
   exports.heroStatsPanel = heroStatsPanel;
   },
+  'message_log.js': (exports, require) => {
+  /**
+   * DRPG — Message Log
+   * Displays a scrollable circular-buffer log of gameplay events and hero quotes,
+   * expiring oldest entries once total text exceeds 10 KB.
+   */
+  
+  const MAX_LOG_BYTES = 10 * 1024;
+  const INITIAL_BUFFER_CAPACITY = 128;
+  
+  class MessageLog {
+    constructor() {
+      /** @type {?HTMLElement} */
+      this.panelEl = null;
+      /** @type {?HTMLElement} */
+      this.listEl = null;
+      /** @type {?HTMLButtonElement} */
+      this.toggleBtn = null;
+      /** @type {boolean} */
+      this.collapsed = false;
+      /** @type {!Array<?{ text: string, color: string, bytes: number }>} */
+      this.buffer = new Array(INITIAL_BUFFER_CAPACITY).fill(null);
+      /** @type {number} */
+      this.head = 0;
+      /** @type {number} */
+      this.count = 0;
+      /** @type {number} */
+      this.totalBytes = 0;
+    }
+  
+    initialize() {
+      if (typeof document === 'undefined') {
+        return;
+      }
+      this.panelEl = /** @type {?HTMLElement} */ (document.getElementById('messageLogPanel'));
+      this.listEl = /** @type {?HTMLElement} */ (document.getElementById('messageLogList'));
+      this.toggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('messageLogToggleBtn'));
+      if (this.toggleBtn && !this.toggleBtn.dataset['bound']) {
+        this.toggleBtn.dataset['bound'] = '1';
+        this.toggleBtn.addEventListener('click', () => this.toggleCollapsed());
+      }
+    }
+  
+    toggleCollapsed() {
+      if (!this.panelEl) {
+        this.initialize();
+      }
+      this.collapsed = !this.collapsed;
+      if (this.panelEl) {
+        this.panelEl.classList.toggle('collapsed', this.collapsed);
+      }
+      if (this.toggleBtn) {
+        this.toggleBtn.textContent = this.collapsed ? '▴' : '▾';
+      }
+    }
+  
+    clear() {
+      this.head = 0;
+      this.count = 0;
+      this.totalBytes = 0;
+      this.buffer.fill(null);
+      if (!this.listEl) {
+        this.initialize();
+      }
+      if (this.listEl) {
+        this.listEl.textContent = '';
+      }
+    }
+  
+    /**
+     * Doubles circular buffer capacity when full while preserving chronological order.
+     */
+    growBuffer() {
+      const nextCapacity = this.buffer.length * 2;
+      const nextBuffer = new Array(nextCapacity).fill(null);
+      for (let i = 0; i < this.count; i++) {
+        nextBuffer[i] = this.buffer[(this.head + i) % this.buffer.length];
+      }
+      this.buffer = nextBuffer;
+      this.head = 0;
+    }
+  
+    /**
+     * @return {!Array<{ text: string, color: string, bytes: number }>}
+     */
+    getEntries() {
+      const result = [];
+      for (let i = 0; i < this.count; i++) {
+        const entry = this.buffer[(this.head + i) % this.buffer.length];
+        if (entry) {
+          result.push(entry);
+        }
+      }
+      return result;
+    }
+  
+    /**
+     * Appends a non-numeric gameplay message or quote to the circular buffer.
+     * @param {string} text
+     * @param {string=} color
+     */
+    add(text, color = '#e2e8f0') {
+      if (!text) {
+        return;
+      }
+      const trimmed = String(text).trim();
+      if (!trimmed || /^[+-]?\d+$/.test(trimmed)) {
+        return;
+      }
+      if (this.count === this.buffer.length) {
+        this.growBuffer();
+      }
+      const entry = { text: trimmed, color: color || '#e2e8f0', bytes: trimmed.length };
+      const tailIndex = (this.head + this.count) % this.buffer.length;
+      this.buffer[tailIndex] = entry;
+      this.count++;
+      this.totalBytes += entry.bytes;
+  
+      if (typeof document !== 'undefined') {
+        if (!this.listEl) {
+          this.initialize();
+        }
+        if (this.listEl) {
+          const el = document.createElement('div');
+          el.className = 'message-log-entry';
+          el.textContent = entry.text;
+          el.style.color = entry.color;
+          this.listEl.appendChild(el);
+        }
+      }
+  
+      while (this.totalBytes > MAX_LOG_BYTES && this.count > 1) {
+        const oldest = this.buffer[this.head];
+        if (oldest) {
+          this.totalBytes -= oldest.bytes;
+        }
+        this.buffer[this.head] = null;
+        this.head = (this.head + 1) % this.buffer.length;
+        this.count--;
+        if (this.listEl && this.listEl.firstElementChild) {
+          this.listEl.removeChild(this.listEl.firstElementChild);
+        }
+      }
+  
+      if (this.listEl) {
+        this.listEl.scrollTop = this.listEl.scrollHeight;
+      }
+    }
+  }
+  
+  /** @const {!MessageLog} */
+  const messageLog = new MessageLog();
+  exports.MAX_LOG_BYTES = MAX_LOG_BYTES;
+  exports.MessageLog = MessageLog;
+  exports.messageLog = messageLog;
+  },
   'javascript_dom_printer.js': (exports, require) => {
   /**
    * DRPG — JavaScript DOM Printer
@@ -7264,6 +7420,7 @@ const modules = {
    * @property {function(): void} [updateHeadsUpDisplay]
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
+   * @property {function(string, string=): void} [addLogMessage]
    * @property {function(number, number): void} [rebakeTorchesNear]
    * @property {function(number): boolean} [restoreFloorState]
    * @property {function(): void} [initMinimap]
@@ -7364,6 +7521,9 @@ const modules = {
         const localFloor = this.gameContext.state.getPlayer().floor;
         if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
           this.gameContext.renderer.getFloatingTexts(localFloor).push({ x, y, text, color, life });
+          if (this.gameContext.addLogMessage) {
+            this.gameContext.addLogMessage(text, color);
+          }
         }
       }
       if (this.floorState.pendingFloatingTexts) {
@@ -11611,6 +11771,7 @@ const modules = {
   const { controlPanel } = require('control_panel.js');
   const { statsPanel } = require('stats_panel.js');
   const { heroStatsPanel } = require('hero_stats_panel.js');
+  const { messageLog } = require('message_log.js');
   const { USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -11701,6 +11862,7 @@ const modules = {
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+          messageLog.add(text, color);
         },
         addNovaEffect: (x, y, radius, maxRadius, life) => {
           this.addNovaEffect(x, y, radius, maxRadius, life);
@@ -11786,6 +11948,15 @@ const modules = {
   
     addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
       this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
+      messageLog.add(text, color);
+    }
+  
+    /**
+     * @param {string} text
+     * @param {string=} color
+     */
+    addLogMessage(text, color = '#e2e8f0') {
+      messageLog.add(text, color);
     }
   
     addNovaEffect(x, y, radius, maxRadius, life) {
@@ -11793,6 +11964,7 @@ const modules = {
     }
   
     async initializeAndStartMainLoop() {
+      messageLog.initialize();
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
         this.initializeGameState();
@@ -12670,6 +12842,7 @@ const modules = {
         this.lastQuoteTimes.set(quote, now);
       }
       const msg = quote.format(params);
+      messageLog.add(msg, quote.color);
       const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
       const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
       this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(
@@ -13104,6 +13277,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
+  const { MessageLog, MAX_LOG_BYTES } = require('message_log.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -13432,6 +13606,22 @@ const modules = {
     assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');
   }
   
+  function testMessageLogCircularBufferExpiresAt10Kb() {
+    const log = new MessageLog();
+    log.add('-25', '#ef4444');
+    assert(log.getEntries().length === 0, 'Expected numeric damage text to be skipped');
+  
+    const chunk = 'A'.repeat(2048);
+    for (let i = 0; i < 6; i++) {
+      log.add(`${i}:${chunk}`, '#e2e8f0');
+    }
+    assert(log.totalBytes <= MAX_LOG_BYTES, `Expected totalBytes <= ${MAX_LOG_BYTES}, got ${log.totalBytes}`);
+    const entries = log.getEntries();
+    assert(entries.length === 4, `Expected 4 remaining 2KB+ entries under 10KB, got ${entries.length}`);
+    assert(entries[0].text.startsWith('2:'), 'Expected oldest entries 0 and 1 to be expired');
+    assert(entries[entries.length - 1].text.startsWith('5:'), 'Expected newest entry 5 to be retained');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -13445,6 +13635,7 @@ const modules = {
     testNewRunStartsMainLoopAndClosesMultiplayerModal();
     testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
     testTownNpcsAndTrading();
+    testMessageLogCircularBufferExpiresAt10Kb();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }

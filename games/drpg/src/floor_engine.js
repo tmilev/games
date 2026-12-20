@@ -27,6 +27,7 @@ const STUCK_EPSILON = 0.5;
  * @property {function(): void} [updateHeadsUpDisplay]
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
+ * @property {function(string, string=): void} [addLogMessage]
  * @property {function(number, number): void} [rebakeTorchesNear]
  * @property {function(number): boolean} [restoreFloorState]
  * @property {function(): void} [initMinimap]
@@ -127,6 +128,9 @@ export class FloorEngine {
       const localFloor = this.gameContext.state.getPlayer().floor;
       if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
         this.gameContext.renderer.getFloatingTexts(localFloor).push({ x, y, text, color, life });
+        if (this.gameContext.addLogMessage) {
+          this.gameContext.addLogMessage(text, color);
+        }
       }
     }
     if (this.floorState.pendingFloatingTexts) {

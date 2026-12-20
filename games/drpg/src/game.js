@@ -3,6 +3,7 @@ import { inventory } from './inventory.js';
 import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
+import { messageLog } from './message_log.js';
 import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -93,6 +94,7 @@ export class DRPGGame {
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
       addFloatingText: (floor, x, y, text, color, life) => {
         this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+        messageLog.add(text, color);
       },
       addNovaEffect: (x, y, radius, maxRadius, life) => {
         this.addNovaEffect(x, y, radius, maxRadius, life);
@@ -178,6 +180,15 @@ export class DRPGGame {
 
   addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
     this.renderer.addFloatingTextAboveLocalPlayer(text, color, life);
+    messageLog.add(text, color);
+  }
+
+  /**
+   * @param {string} text
+   * @param {string=} color
+   */
+  addLogMessage(text, color = '#e2e8f0') {
+    messageLog.add(text, color);
   }
 
   addNovaEffect(x, y, radius, maxRadius, life) {
@@ -185,6 +196,7 @@ export class DRPGGame {
   }
 
   async initializeAndStartMainLoop() {
+    messageLog.initialize();
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
       this.initializeGameState();
@@ -1062,6 +1074,7 @@ export class DRPGGame {
       this.lastQuoteTimes.set(quote, now);
     }
     const msg = quote.format(params);
+    messageLog.add(msg, quote.color);
     const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
     const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
     this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(
