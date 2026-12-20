@@ -7598,7 +7598,7 @@ const modules = {
       const dy = p.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-      enemy.aggro = distance < 320;
+      enemy.aggro = distance < 320 || enemy.path.length > 0;
       if (enemy.aggro) {
         enemy.facingAngle = Math.atan2(dy, dx);
       }
@@ -7607,8 +7607,9 @@ const modules = {
       enemy.pathTimer -= dt;
       if (enemy.aggro && enemy.pathTimer <= 0) {
         enemy.pathTimer = 0.45;
-        enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, 8);
-        enemy.pathExpiryTimer = 4.0;
+        const pathRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+        enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, pathRadiusTiles);
+        enemy.pathExpiryTimer = Math.max(4.0, enemy.path.length * 0.5);
       }
   
       let moveDx = dx;
@@ -8356,6 +8357,26 @@ const modules = {
     }
   
     /**
+     * Aggros a surviving enemy toward `attacker` if a clear path exists.
+     * @param {!Enemy} enemy
+     * @param {?Player} attacker
+     */
+    aggroEnemyOnHit(enemy, attacker) {
+      if (!enemy || enemy.hp <= 0 || !attacker || !this.floorState.map) {
+        return;
+      }
+      const distance = Math.hypot(attacker.x - enemy.x, attacker.y - enemy.y);
+      const maxRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+      const path = this.floorState.map.findPath(enemy.x, enemy.y, attacker.x, attacker.y, maxRadiusTiles);
+      if (path.length > 0) {
+        enemy.aggro = true;
+        enemy.path = path;
+        enemy.pathTimer = 0.45;
+        enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);
+      }
+    }
+  
+    /**
      * @param {!Enemy} enemy
      * @param {number} index
      * @param {number} amount
@@ -8363,6 +8384,9 @@ const modules = {
      */
     damageEnemyAndKillIfDead(enemy, index, amount, attacker = null) {
       this.applyEnemyDamage(enemy, amount);
+      if (enemy.hp > 0) {
+        this.aggroEnemyOnHit(enemy, attacker);
+      }
       this.killEnemyIfDead(enemy, index, attacker);
     }
   

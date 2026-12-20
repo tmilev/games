@@ -941,6 +941,55 @@ function testEngineDrinkManaPotion() {
   assert(player.mp === 45, 'drinkManaPotion should restore 35 MP');
 }
 
+function testEngineLongDistanceHitAggrosAndPathsEnemy() {
+  const state = createFloorTestState();
+  const map = new DungeonMap(16, 16, 1);
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 16; c++) {
+      map.tiles[r][c] = new Tile(0);
+    }
+  }
+  map.stairsPosition = { x: 0, y: 0 };
+
+  const player = new Player(1 * TILE_SIZE + TILE_SIZE / 2, 1 * TILE_SIZE + TILE_SIZE / 2, 'p1');
+  const farEnemy = createEnemy(12 * TILE_SIZE + TILE_SIZE / 2, 1 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
+  farEnemy.hp = 50;
+  farEnemy.maxHp = 50;
+  state.players.set('p1', player);
+  state.map = map;
+  state.enemies = [farEnemy];
+
+  const engine = createTestFloorEngine(state, {
+    player,
+    state: {
+      getPlayer() { return player; },
+      randomGenerator: state.randomGenerator
+    }
+  });
+
+  // Hit from > 320px away with a clear path -> should aggro and assign a path to the player.
+  engine.damageEnemyAndKillIfDead(farEnemy, 0, 10, player);
+  assert(farEnemy.aggro === true, 'long-distance hit with clear path should aggro enemy');
+  assert(farEnemy.path.length > 0, 'long-distance hit with clear path should assign path to enemy');
+
+  // Stepping should keep the enemy aggroed and moving closer even while still > 320px away.
+  const startX = farEnemy.x;
+  engine.updateFloor(0.2, { p1: [] }, [player]);
+  assert(farEnemy.aggro === true, 'enemy should stay aggroed while following long-distance path');
+  assert(farEnemy.x < startX, 'enemy should move toward player along long-distance path');
+
+  // If completely walled off, long-distance hit should not aggro or assign a path.
+  for (let r = 0; r < 16; r++) {
+    map.tiles[r][6] = new Tile(1);
+  }
+  const walledEnemy = createEnemy(12 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
+  walledEnemy.hp = 50;
+  state.enemies = [walledEnemy];
+  engine.damageEnemyAndKillIfDead(walledEnemy, 0, 10, player);
+  assert(walledEnemy.aggro === false, 'long-distance hit without clear path should not aggro enemy');
+  assert(walledEnemy.path.length === 0, 'long-distance hit without clear path should not assign path');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -974,4 +1023,5 @@ export function runEngineTests() {
   testEngineCleaveBlockedByClosedDoor();
   testDungeonAllRoomsAndStairsReachable();
   testEngineDrinkManaPotion();
+  testEngineLongDistanceHitAggrosAndPathsEnemy();
 }
