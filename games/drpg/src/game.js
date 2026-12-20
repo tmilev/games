@@ -206,6 +206,7 @@ export class DRPGGame {
   async initializeAndStartMainLoop() {
     messageLog.initialize();
     chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
+    chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
       this.initializeGameState();
@@ -1169,6 +1170,7 @@ export class DRPGGame {
   }
 
   updateHeadsUpDisplay() {
+    chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     const p = this.state.getPlayer();
     statsPanel.update({
       floor: p.floor,

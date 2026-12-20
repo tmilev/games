@@ -662,6 +662,7 @@ export class MultiplayerSession {
     } else if (role === 'guest') {
       multiplayerClient.send({ type: 'list_players' });
     }
+    this.callbacks.updateHeadsUpDisplay();
   }
 
   handleMessage(message) {

@@ -69,6 +69,15 @@ export class ChatPanel {
     }
   }
 
+  /**
+   * @param {boolean} visible
+   */
+  setVisible(visible) {
+    if (this.panelElement) {
+      this.panelElement.classList.toggle('hidden', !visible);
+    }
+  }
+
   toggleCollapsed() {
     if (!this.panelElement) {
       return;
@@ -78,6 +87,9 @@ export class ChatPanel {
   }
 
   focusInput() {
+    if (this.panelElement && this.panelElement.classList.contains('hidden')) {
+      return;
+    }
     if (this.collapsed && this.panelElement) {
       this.collapsed = false;
       this.panelElement.classList.remove('collapsed');

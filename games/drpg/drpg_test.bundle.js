@@ -5765,6 +5765,15 @@ const modules = {
       }
     }
   
+    /**
+     * @param {boolean} visible
+     */
+    setVisible(visible) {
+      if (this.panelElement) {
+        this.panelElement.classList.toggle('hidden', !visible);
+      }
+    }
+  
     toggleCollapsed() {
       if (!this.panelElement) {
         return;
@@ -5774,6 +5783,9 @@ const modules = {
     }
   
     focusInput() {
+      if (this.panelElement && this.panelElement.classList.contains('hidden')) {
+        return;
+      }
       if (this.collapsed && this.panelElement) {
         this.collapsed = false;
         this.panelElement.classList.remove('collapsed');
@@ -11424,6 +11436,7 @@ const modules = {
       } else if (role === 'guest') {
         multiplayerClient.send({ type: 'list_players' });
       }
+      this.callbacks.updateHeadsUpDisplay();
     }
   
     handleMessage(message) {
@@ -12168,6 +12181,7 @@ const modules = {
     async initializeAndStartMainLoop() {
       messageLog.initialize();
       chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
+      chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
         this.initializeGameState();
@@ -13131,6 +13145,7 @@ const modules = {
     }
   
     updateHeadsUpDisplay() {
+      chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       const p = this.state.getPlayer();
       statsPanel.update({
         floor: p.floor,

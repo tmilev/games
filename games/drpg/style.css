@@ -487,6 +487,10 @@ html, body {
   pointer-events: auto;
 }
 
+.chat-panel.hidden {
+  display: none;
+}
+
 .chat-header,
 .message-log-header {
   display: flex;
