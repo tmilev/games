@@ -12,6 +12,45 @@ export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 
 
+export class TileSetWithValues {
+  /**
+   * @param {number} cols
+   */
+  constructor(cols) {
+    /** @type {number} */
+    this.cols = cols;
+    /** @type {!Map<number, *>} */
+    this.tiles = new Map();
+  }
+
+  /**
+   * @param {number} r
+   * @param {number} c
+   * @param {*=} value
+   */
+  setTile(r, c, value = true) {
+    this.tiles.set(r * this.cols + c, value);
+  }
+
+  /**
+   * @param {number} r
+   * @param {number} c
+   * @return {boolean}
+   */
+  hasTile(r, c) {
+    return this.tiles.has(r * this.cols + c);
+  }
+
+  /**
+   * @param {number} r
+   * @param {number} c
+   * @return {*}
+   */
+  getTile(r, c) {
+    return this.tiles.get(r * this.cols + c);
+  }
+}
+
 export class Tile {
   constructor(type = 1, explored = false) {
     this.type = type; // 0 = floor, 1 = wall
@@ -90,13 +129,17 @@ export class DungeonMap {
 
   /**
    * @param {!Room} room
-   * @returns {!Room}
+   * @param {?TileSetWithValues=} reachableSet Optional reachable tile set to restrict candidates.
+   * @return {!Room}
    */
-  findNearestRoom(room) {
+  findNearestRoom(room, reachableSet = null) {
     let nearest = this.rooms[0];
     let bestDist = Infinity;
     for (let i = 0; i < this.rooms.length; i++) {
       const candidate = this.rooms[i];
+      if (reachableSet && !reachableSet.hasTile(candidate.cy, candidate.cx)) {
+        continue;
+      }
       const dx = candidate.cx - room.cx;
       const dy = candidate.cy - room.cy;
       const dist = dx * dx + dy * dy;
@@ -222,7 +265,251 @@ export class DungeonMap {
       x: upCol * TILE_SIZE + TILE_SIZE / 2,
       y: upRow * TILE_SIZE + TILE_SIZE / 2
     };
+    this.ensureAllRoomsConnected();
     this.generateRoomObjects();
+    this.ensurePassableAfterObjects();
+  }
+
+  /**
+   * Returns true if tile (r, c) is walkable for connectivity checks.
+   * Doors are treated as passable since players/enemies can open them.
+   * @param {number} r
+   * @param {number} c
+   * @param {boolean} ignoreNonDoorObjects
+   * @return {boolean}
+   */
+  isTilePassableForConnectivity(r, c, ignoreNonDoorObjects) {
+    if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
+      return false;
+    }
+    if (!this.tiles[r][c] || this.tiles[r][c].type !== 0) {
+      return false;
+    }
+    if (!ignoreNonDoorObjects) {
+      const obj = this.tiles[r][c].object;
+      if (obj && obj.solid && obj.kind !== 'door') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Computes all tiles reachable via 4-neighbor BFS from (startRow, startCol).
+   * @param {number} startRow
+   * @param {number} startCol
+   * @param {boolean} ignoreNonDoorObjects
+   * @return {!TileSetWithValues}
+   */
+  computeReachableTiles(startRow, startCol, ignoreNonDoorObjects) {
+    const visited = new TileSetWithValues(this.cols);
+    if (!this.isTilePassableForConnectivity(startRow, startCol, ignoreNonDoorObjects)) {
+      return visited;
+    }
+    const queue = [startRow, startCol];
+    visited.setTile(startRow, startCol);
+    const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    let head = 0;
+    while (head < queue.length) {
+      const r = queue[head++];
+      const c = queue[head++];
+      for (let i = 0; i < directions.length; i++) {
+        const nr = r + directions[i][0];
+        const nc = c + directions[i][1];
+        if (!visited.hasTile(nr, nc) && this.isTilePassableForConnectivity(nr, nc, ignoreNonDoorObjects)) {
+          visited.setTile(nr, nc);
+          queue.push(nr, nc);
+        }
+      }
+    }
+    return visited;
+  }
+
+  /**
+   * Expands 4-connected floor neighbors of `(r, c)` toward any tile in `targetSet`.
+   * @param {number} r
+   * @param {number} c
+   * @param {!TileSetWithValues} targetSet
+   * @param {!TileSetWithValues} parent
+   * @param {!Array<number>} queue
+   * @return {?Array<number>} The first reached `[row, col]` in `targetSet`, or null.
+   */
+  expandPathNeighborsToSet(r, c, targetSet, parent, queue) {
+    const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (let i = 0; i < directions.length; i++) {
+      const nr = r + directions[i][0];
+      const nc = c + directions[i][1];
+      if (!parent.hasTile(nr, nc) && this.isTilePassableForConnectivity(nr, nc, true)) {
+        parent.setTile(nr, nc, [r, c]);
+        if (targetSet.hasTile(nr, nc)) {
+          return [nr, nc];
+        }
+        queue.push(nr, nc);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Finds a shortest 4-connected floor-tile path from `(startRow, startCol)`
+   * to the nearest tile in `targetSet`, ignoring non-door objects.
+   * @param {number} startRow
+   * @param {number} startCol
+   * @param {!TileSetWithValues} targetSet
+   * @return {!Array<!Array<number>>} Path `[start, ..., target]` or `[]` if unreachable.
+   */
+  findShortestFloorPathToSet(startRow, startCol, targetSet) {
+    const parent = new TileSetWithValues(this.cols);
+    parent.setTile(startRow, startCol, null);
+    const queue = [startRow, startCol];
+    let head = 0;
+    let reachedTile = targetSet.hasTile(startRow, startCol) ? [startRow, startCol] : null;
+    while (head < queue.length && !reachedTile) {
+      const r = queue[head++];
+      const c = queue[head++];
+      reachedTile = this.expandPathNeighborsToSet(r, c, targetSet, parent, queue);
+    }
+    if (!reachedTile) {
+      return [];
+    }
+    const path = [];
+    let current = reachedTile;
+    while (current) {
+      path.push(current);
+      current = /** @type {?Array<number>} */ (parent.getTile(current[0], current[1]));
+    }
+    path.reverse();
+    return path;
+  }
+
+  /**
+   * Removes a non-door solid object at (r, c) if present.
+   * @param {number} r
+   * @param {number} c
+   * @return {boolean}
+   */
+  removeNonDoorObjectAt(r, c) {
+    const tile = this.tiles[r] && this.tiles[r][c];
+    if (!tile || !tile.object || tile.object.kind === 'door' || !tile.object.solid) {
+      return false;
+    }
+    const obj = tile.object;
+    for (let i = 0; i < obj.tileIndices.length; i++) {
+      const [tr, tc] = obj.tileIndices[i];
+      if (this.tiles[tr] && this.tiles[tr][tc] && this.tiles[tr][tc].object === obj) {
+        this.tiles[tr][tc].object = null;
+      }
+    }
+    const idx = this.objects.indexOf(obj);
+    if (idx !== -1) {
+      this.objects.splice(idx, 1);
+    }
+    return true;
+  }
+
+  /**
+   * Returns the first room whose center is not in `reachable`, or null if all are reachable.
+   * @param {!TileSetWithValues} reachable
+   * @return {?Room}
+   */
+  findFirstUnreachableRoom(reachable) {
+    for (let i = 1; i < this.rooms.length; i++) {
+      const room = this.rooms[i];
+      if (!reachable.hasTile(room.cy, room.cx)) {
+        return room;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Connects one room not reachable from `this.rooms[0]` to its nearest reachable room.
+   * @return {boolean} True if a corridor was carved, false if all rooms are already reachable.
+   */
+  connectOneUnreachableRoom() {
+    const reachable = this.computeReachableTiles(this.rooms[0].cy, this.rooms[0].cx, true);
+    const unreachableRoom = this.findFirstUnreachableRoom(reachable);
+    if (!unreachableRoom) {
+      return false;
+    }
+    const nearest = this.findNearestRoom(unreachableRoom, reachable);
+    this.carveCorridor(nearest.cx, nearest.cy, unreachableRoom.cx, unreachableRoom.cy);
+    return true;
+  }
+
+  /**
+   * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles.
+   */
+  ensureAllRoomsConnected() {
+    if (this.rooms.length <= 1) {
+      return;
+    }
+    while (this.connectOneUnreachableRoom()) {
+    }
+  }
+
+  /**
+   * Returns `[r, c]` for the first passable tile not in `reachable`, or null if all are reachable.
+   * @param {!TileSetWithValues} reachable
+   * @return {?Array<number>}
+   */
+  findFirstUnreachablePassableTile(reachable) {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.isTilePassableForConnectivity(r, c, false) && !reachable.hasTile(r, c)) {
+          return [r, c];
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Clears non-door solid objects blocking a shortest floor path from (startRow, startCol)
+   * to the first unreachable passable tile.
+   * @param {number} startRow
+   * @param {number} startCol
+   * @return {boolean} True if at least one blocking object was removed.
+   */
+  clearObjectsBlockingOneTile(startRow, startCol) {
+    const reachable = this.computeReachableTiles(startRow, startCol, false);
+    const blockedTarget = this.findFirstUnreachablePassableTile(reachable);
+    if (!blockedTarget) {
+      return false;
+    }
+    const path = this.findShortestFloorPathToSet(
+      blockedTarget[0],
+      blockedTarget[1],
+      reachable
+    );
+    let removedAny = false;
+    for (let i = 0; i < path.length; i++) {
+      if (this.removeNonDoorObjectAt(path[i][0], path[i][1])) {
+        removedAny = true;
+      }
+    }
+    return removedAny;
+  }
+
+  /**
+   * Verifies every passable tile on the map is reachable from the spawn tile
+   * (below the up-stairs) after placing furniture, removing any blocking non-door
+   * solid objects along a shortest floor path.
+   */
+  ensurePassableAfterObjects() {
+    if (this.rooms.length === 0) {
+      return;
+    }
+    const startRow = this.upStairsPosition
+      ? Math.floor(this.upStairsPosition.y / TILE_SIZE) + 1
+      : this.rooms[0].cy;
+    const startCol = this.upStairsPosition
+      ? Math.floor(this.upStairsPosition.x / TILE_SIZE)
+      : this.rooms[0].cx;
+    this.removeNonDoorObjectAt(startRow, startCol);
+
+    while (this.clearObjectsBlockingOneTile(startRow, startCol)) {
+    }
   }
 
   placeTileObject(obj) {

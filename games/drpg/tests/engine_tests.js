@@ -7,7 +7,8 @@ import { FloorEngine } from '../src/floor_engine.js';
 import { GameEngine } from '../src/game_engine.js';
 import { TILE_SIZE } from '../src/room.js';
 import { Player, createEnemy } from '../src/entities.js';
-import { DungeonMap, Tile } from '../src/map.js';
+import { DungeonMap, Tile, TileSetWithValues } from '../src/map.js';
+import { TileObject } from '../src/tile_object.js';
 import { LootItem } from '../src/loot_item.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
@@ -878,6 +879,42 @@ function testEngineDropInventoryItemAvoidsWall() {
   assert(!map.isSolidAtPixel(state.loot[0].x, state.loot[0].y), 'dropped item must not land on a solid wall tile');
 }
 
+function testDungeonAllRoomsAndStairsReachable() {
+  for (let seed = 1; seed <= 30; seed++) {
+    const map = new DungeonMap(80, 60, seed);
+    assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
+    const startRow = Math.floor(map.upStairsPosition.y / TILE_SIZE) + 1;
+    const startCol = Math.floor(map.upStairsPosition.x / TILE_SIZE);
+    const reachable = map.computeReachableTiles(startRow, startCol, false);
+    for (let r = 0; r < map.rows; r++) {
+      for (let c = 0; c < map.cols; c++) {
+        if (map.isTilePassableForConnectivity(r, c, false)) {
+          assert(
+            reachable.hasTile(r, c),
+            `Passable tile (${r}, ${c}) should be reachable for seed ${seed}`
+          );
+        }
+      }
+    }
+  }
+
+  // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
+  const map = new DungeonMap(30, 20, 42);
+  const targetRoom = map.rooms[map.rooms.length - 1];
+  const startSet = new TileSetWithValues(map.cols);
+  startSet.setTile(map.rooms[0].cy, map.rooms[0].cx);
+  const path = map.findShortestFloorPathToSet(targetRoom.cy, targetRoom.cx, startSet);
+  assert(path.length > 2, 'Expected non-trivial floor path to last room');
+  const [br, bc] = path[Math.floor(path.length / 2)];
+  map.placeTileObject(new TileObject('table', bc * TILE_SIZE + TILE_SIZE / 2, br * TILE_SIZE + TILE_SIZE / 2, [[br, bc]]));
+  map.ensurePassableAfterObjects();
+  const afterReachable = map.computeReachableTiles(map.rooms[0].cy, map.rooms[0].cx, false);
+  assert(
+    afterReachable.hasTile(targetRoom.cy, targetRoom.cx),
+    'ensurePassableAfterObjects should clear blocking furniture on path to room'
+  );
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -909,4 +946,5 @@ export function runEngineTests() {
   testEnginePoisonSlimeAppliesPoison();
   testEngineEnemiesBumpIntoEachOther();
   testEngineCleaveBlockedByClosedDoor();
+  testDungeonAllRoomsAndStairsReachable();
 }
