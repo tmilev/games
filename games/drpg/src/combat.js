@@ -8,7 +8,7 @@ import { Player, Enemy } from './entities.js';
 /**
  * Sums an entity's base stats with any equipped item bonuses.
  * @param {!Player|!Enemy} entity
- * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
+ * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
  */
 export function getEffectiveStats(entity) {
   const totals = {
@@ -16,7 +16,9 @@ export function getEffectiveStats(entity) {
     defense: entity.defense || 0,
     maxHp: entity.maxHp || 0,
     maxMp: entity.maxMp || 0,
-    critChance: entity.critChance || 0
+    critChance: entity.critChance || 0,
+    hpRegen: 0,
+    mpRegen: 0
   };
   const equipped = entity.getEquipped();
   if (!equipped) {
@@ -33,6 +35,8 @@ export function getEffectiveStats(entity) {
     totals.maxHp += item.stats.maxHp || 0;
     totals.maxMp += item.stats.maxMp || 0;
     totals.critChance += item.stats.critChance || 0;
+    totals.hpRegen += item.stats.hpRegen || 0;
+    totals.mpRegen += item.stats.mpRegen || 0;
   }
   return totals;
 }

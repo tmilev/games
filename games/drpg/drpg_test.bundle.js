@@ -1123,6 +1123,12 @@ const modules = {
     if (stats['critChance']) {
       parts.push(`+${Math.round(stats['critChance'] * 100)}% Crit`);
     }
+    if (stats['hpRegen']) {
+      parts.push(`+${stats['hpRegen']} HP/s`);
+    }
+    if (stats['mpRegen']) {
+      parts.push(`+${stats['mpRegen']} MP/s`);
+    }
     return parts.join(', ');
   }
   
@@ -3807,7 +3813,7 @@ const modules = {
      *   icon: string,
      *   rarity: (string|undefined),
      *   minFloor: (number|undefined),
-     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined) }|undefined)
+     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
     constructor(config) {
@@ -3824,7 +3830,7 @@ const modules = {
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
       const stats = /** @type {*} */ (config.stats || {});
-      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
         attack: stats['attack'] || 0,
         defense: stats['defense'] || 0,
@@ -3832,6 +3838,12 @@ const modules = {
         maxMp: stats['maxMp'] || 0,
         critChance: stats['critChance'] || 0
       };
+      if (stats['hpRegen']) {
+        this.stats.hpRegen = stats['hpRegen'];
+      }
+      if (stats['mpRegen']) {
+        this.stats.mpRegen = stats['mpRegen'];
+      }
     }
   }
   exports.Weapon = Weapon;
@@ -3851,7 +3863,7 @@ const modules = {
      *   icon: string,
      *   rarity: (string|undefined),
      *   minFloor: (number|undefined),
-     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined) }|undefined)
+     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
     constructor(slot, config) {
@@ -3868,7 +3880,7 @@ const modules = {
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
       const stats = /** @type {*} */ (config.stats || {});
-      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }} */
+      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
         attack: stats['attack'] || 0,
         defense: stats['defense'] || 0,
@@ -3876,6 +3888,12 @@ const modules = {
         maxMp: stats['maxMp'] || 0,
         critChance: stats['critChance'] || 0
       };
+      if (stats['hpRegen']) {
+        this.stats.hpRegen = stats['hpRegen'];
+      }
+      if (stats['mpRegen']) {
+        this.stats.mpRegen = stats['mpRegen'];
+      }
     }
   }
   
@@ -4602,7 +4620,7 @@ const modules = {
   /**
    * Sums an entity's base stats with any equipped item bonuses.
    * @param {!Player|!Enemy} entity
-   * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number }}
+   * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
    */
   function getEffectiveStats(entity) {
     const totals = {
@@ -4610,7 +4628,9 @@ const modules = {
       defense: entity.defense || 0,
       maxHp: entity.maxHp || 0,
       maxMp: entity.maxMp || 0,
-      critChance: entity.critChance || 0
+      critChance: entity.critChance || 0,
+      hpRegen: 0,
+      mpRegen: 0
     };
     const equipped = entity.getEquipped();
     if (!equipped) {
@@ -4627,6 +4647,8 @@ const modules = {
       totals.maxHp += item.stats.maxHp || 0;
       totals.maxMp += item.stats.maxMp || 0;
       totals.critChance += item.stats.critChance || 0;
+      totals.hpRegen += item.stats.hpRegen || 0;
+      totals.mpRegen += item.stats.mpRegen || 0;
     }
     return totals;
   }
@@ -7166,7 +7188,7 @@ const modules = {
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
-  const { computeDamage, DamageOptions } = require('combat.js');
+  const { computeDamage, getEffectiveStats, DamageOptions } = require('combat.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -7681,7 +7703,13 @@ const modules = {
         p.hp = 0;
         return;
       }
-      p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
+      const effectiveStats = getEffectiveStats(p);
+      if (effectiveStats.hpRegen > 0) {
+        p.hp = Math.min(p.maxHp, p.hp + effectiveStats.hpRegen * dt);
+      }
+      if (effectiveStats.mpRegen > 0) {
+        p.mp = Math.min(p.maxMp, p.mp + effectiveStats.mpRegen * dt);
+      }
       if (p.attackCooldown > 0) {
         p.attackCooldown -= dt;
       }
@@ -15022,8 +15050,19 @@ const modules = {
     });
     engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));
   
-    assert(player.mp === 11, 'mp regenerated by 4 * dt');
+    assert(player.mp === 10, 'mp should not regenerate by default without regen items');
     assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
+  
+    player.hp = 50;
+    player.inventoryData.equipped['ring'] = {
+      id: 'regen_ring',
+      name: 'Ring of Renewal',
+      slot: 'ring',
+      stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
+    };
+    engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));
+    assert(player.hp === 52, 'hp should regenerate from equipped hpRegen item');
+    assert(player.mp === 11, 'mp should regenerate from equipped mpRegen item');
   }
   
   function testEngineStairTransitions() {

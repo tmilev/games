@@ -8,7 +8,7 @@ import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
-import { computeDamage, DamageOptions } from './combat.js';
+import { computeDamage, getEffectiveStats, DamageOptions } from './combat.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -523,7 +523,13 @@ export class FloorEngine {
       p.hp = 0;
       return;
     }
-    p.mp = Math.min(p.maxMp, p.mp + 4 * dt);
+    const effectiveStats = getEffectiveStats(p);
+    if (effectiveStats.hpRegen > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + effectiveStats.hpRegen * dt);
+    }
+    if (effectiveStats.mpRegen > 0) {
+      p.mp = Math.min(p.maxMp, p.mp + effectiveStats.mpRegen * dt);
+    }
     if (p.attackCooldown > 0) {
       p.attackCooldown -= dt;
     }

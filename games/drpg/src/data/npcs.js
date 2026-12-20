@@ -61,6 +61,12 @@ export function formatItemStats(stats) {
   if (stats['critChance']) {
     parts.push(`+${Math.round(stats['critChance'] * 100)}% Crit`);
   }
+  if (stats['hpRegen']) {
+    parts.push(`+${stats['hpRegen']} HP/s`);
+  }
+  if (stats['mpRegen']) {
+    parts.push(`+${stats['mpRegen']} MP/s`);
+  }
   return parts.join(', ');
 }
 
