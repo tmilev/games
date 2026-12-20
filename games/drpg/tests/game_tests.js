@@ -245,6 +245,21 @@ async function testResolveLocalPlayerIdentityWhenSignedIn() {
   assert(game.state.localPlayerId === 'hero@gmail.com', 'Expected localPlayerId to update to signed-in email');
 }
 
+function testNewRunStartsMainLoopAndClosesMultiplayerModal() {
+  game.initialize();
+  game.isLoopRunning = false;
+  multiplayerClient.openModal('join');
+  const overlay = document.getElementById('multiplayerOverlay');
+  assert(overlay && !overlay.classList.contains('hidden'), 'Expected multiplayerOverlay to be open');
+
+  const newRunBtn = document.getElementById('newRunBtn');
+  assert(newRunBtn, 'Expected newRunBtn element');
+  newRunBtn.click();
+
+  assert(game.isLoopRunning, 'Expected startNewRun to start main loop when not running');
+  assert(overlay.classList.contains('hidden'), 'Expected startNewRun to close multiplayerOverlay');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -255,6 +270,7 @@ async function runGameTests() {
   testPlayerEffectsHud();
   testInventoryUiBindingAndRender();
   testGuestUpdateRevealsMinimap();
+  testNewRunStartsMainLoopAndClosesMultiplayerModal();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }

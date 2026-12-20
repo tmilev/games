@@ -10866,6 +10866,12 @@ const modules = {
       this.renderer.registerEnemySprites();
     }
   
+    onNewRun() {
+      this.startNewRun(USE_TEST_DUNGEON);
+      multiplayerClient.hideModal();
+      this.startMainLoop();
+    }
+  
     bindUI() {
       if (this.isBound) {
         return;
@@ -10898,7 +10904,7 @@ const modules = {
       }
       controlPanel.initialize({
         onSave: () => this.saveGame(),
-        onNewRun: () => this.startNewRun(USE_TEST_DUNGEON)
+        onNewRun: () => this.onNewRun()
       });
       const inventoryBtn = document.getElementById('inventoryBtn');
       if (inventoryBtn) {
@@ -11211,6 +11217,7 @@ const modules = {
       const startRoom = startFloorState.map.rooms[0];
       localPlayer.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
       localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      multiplayerClient.clearStartingLinkState();
       this.updateHeadsUpDisplay();
     }
   
@@ -12049,6 +12056,21 @@ const modules = {
     assert(game.state.localPlayerId === 'hero@gmail.com', 'Expected localPlayerId to update to signed-in email');
   }
   
+  function testNewRunStartsMainLoopAndClosesMultiplayerModal() {
+    game.initialize();
+    game.isLoopRunning = false;
+    multiplayerClient.openModal('join');
+    const overlay = document.getElementById('multiplayerOverlay');
+    assert(overlay && !overlay.classList.contains('hidden'), 'Expected multiplayerOverlay to be open');
+  
+    const newRunBtn = document.getElementById('newRunBtn');
+    assert(newRunBtn, 'Expected newRunBtn element');
+    newRunBtn.click();
+  
+    assert(game.isLoopRunning, 'Expected startNewRun to start main loop when not running');
+    assert(overlay.classList.contains('hidden'), 'Expected startNewRun to close multiplayerOverlay');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -12059,6 +12081,7 @@ const modules = {
     testPlayerEffectsHud();
     testInventoryUiBindingAndRender();
     testGuestUpdateRevealsMinimap();
+    testNewRunStartsMainLoopAndClosesMultiplayerModal();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }

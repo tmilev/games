@@ -311,6 +311,12 @@ export class DRPGGame {
     this.renderer.registerEnemySprites();
   }
 
+  onNewRun() {
+    this.startNewRun(USE_TEST_DUNGEON);
+    multiplayerClient.hideModal();
+    this.startMainLoop();
+  }
+
   bindUI() {
     if (this.isBound) {
       return;
@@ -343,7 +349,7 @@ export class DRPGGame {
     }
     controlPanel.initialize({
       onSave: () => this.saveGame(),
-      onNewRun: () => this.startNewRun(USE_TEST_DUNGEON)
+      onNewRun: () => this.onNewRun()
     });
     const inventoryBtn = document.getElementById('inventoryBtn');
     if (inventoryBtn) {
@@ -656,6 +662,7 @@ export class DRPGGame {
     const startRoom = startFloorState.map.rooms[0];
     localPlayer.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
     localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    multiplayerClient.clearStartingLinkState();
     this.updateHeadsUpDisplay();
   }
 
