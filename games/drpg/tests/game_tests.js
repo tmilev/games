@@ -315,6 +315,9 @@ function testTownNpcsAndTrading() {
   for (let i = 0; i < descs.length; i++) {
     assert(!descs[i].textContent.includes('undefined'), 'Expected shop item description not to contain undefined');
   }
+  const firstBuyButton = overlay.querySelector('#npcTradeList button');
+  game.renderNpcTradeList();
+  assert(firstBuyButton && firstBuyButton === overlay.querySelector('#npcTradeList button'), 'Expected re-rendering trade list not to recreate Buy buttons');
 
   game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
   assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');

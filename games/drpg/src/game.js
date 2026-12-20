@@ -10,7 +10,7 @@ import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellDisplayName, getSpellManaCost } from './data/spells.js';
-import { SHOP_CATALOG, getSellPrice, formatItemStats } from './data/npcs.js';
+import { SHOP_CATALOG } from './data/npcs.js';
 import { computeDamage, SWORD_REACH } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -21,6 +21,7 @@ import { GameEngine } from './game_engine.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { User } from '../../authentication/authentication.js';
+import { npcPanel } from './npc_panel.js';
 
 const ACTION_BATCH_INTERVAL_MS = 50;
 const ENABLE_ACTION_COALESCING = true;
@@ -206,6 +207,10 @@ export class DRPGGame {
   async initializeAndStartMainLoop() {
     messageLog.initialize();
     chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
+    npcPanel.initialize(
+      (index) => this.queueAction('buyShopItem', { index }),
+      (index) => this.queueAction('sellInventoryItem', { index })
+    );
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
@@ -1274,110 +1279,21 @@ export class DRPGGame {
   /** @param {!Object} npc */
   openNpcDialog(npc) {
     this.activeNpc = npc;
-    const overlay = document.getElementById('npcOverlay');
-    if (!overlay) {
-      return;
-    }
-    document.getElementById('npcDialogName').textContent = npc['name'] || 'Townsperson';
-    document.getElementById('npcDialogTitle').textContent = npc['title'] ? `— ${npc['title']}` : '';
-    document.getElementById('npcGreeting').textContent = npc['greeting'] || '';
-    overlay.classList.remove('hidden');
+    npcPanel.open(npc);
     this.renderNpcTradeList();
   }
 
   closeNpcDialog() {
     this.activeNpc = null;
-    const overlay = document.getElementById('npcOverlay');
-    if (overlay) {
-      overlay.classList.add('hidden');
-    }
+    npcPanel.close();
   }
 
   renderNpcTradeList() {
     const p = this.state.getPlayer();
-    const listEl = document.getElementById('npcTradeList');
-    const goldEl = document.getElementById('npcPlayerGold');
-    if (!listEl || !p || !this.activeNpc) {
+    if (!p || !this.activeNpc) {
       return;
     }
-    if (goldEl) {
-      goldEl.textContent = `Gold: ${p.gold}`;
-    }
-    listEl.textContent = '';
-
-    if (this.activeNpc['role'] === 'chill') {
-      return;
-    }
-
-    if (this.activeNpc['role'] === 'buy') {
-      for (let i = 0; i < SHOP_CATALOG.length; i++) {
-        const entry = SHOP_CATALOG[i];
-        const row = document.createElement('div');
-        row.className = 'npc-trade-row';
-
-        const info = document.createElement('div');
-        info.className = 'npc-trade-info';
-        const nameEl = document.createElement('span');
-        nameEl.className = 'npc-trade-name';
-        nameEl.textContent = entry.name;
-        const descEl = document.createElement('span');
-        descEl.className = 'npc-trade-desc';
-        descEl.textContent = entry.description;
-        info.appendChild(nameEl);
-        info.appendChild(descEl);
-
-        const buyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-        buyBtn.type = 'button';
-        buyBtn.className = 'hud-btn primary';
-        buyBtn.textContent = `Buy (${entry.price}g)`;
-        buyBtn.disabled = p.gold < entry.price;
-        buyBtn.addEventListener('click', () => this.queueAction('buyShopItem', { index: i }));
-
-        row.appendChild(info);
-        row.appendChild(buyBtn);
-        listEl.appendChild(row);
-      }
-      return;
-    }
-
-    if (this.activeNpc['role'] === 'sell') {
-      const items = p.inventoryData.items;
-      if (items.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'npc-empty';
-        empty.textContent = 'Your inventory is empty.';
-        listEl.appendChild(empty);
-        return;
-      }
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        const value = getSellPrice(item);
-        const row = document.createElement('div');
-        row.className = 'npc-trade-row';
-
-        const info = document.createElement('div');
-        info.className = 'npc-trade-info';
-        const nameEl = document.createElement('span');
-        nameEl.className = 'npc-trade-name';
-        nameEl.textContent = item.name || 'Item';
-        const descEl = document.createElement('span');
-        descEl.className = 'npc-trade-desc';
-        const statText = formatItemStats(item.stats);
-        descEl.textContent = statText ? `${item.slot || 'gear'} · ${statText}` : (item.slot || 'gear');
-        info.appendChild(nameEl);
-        info.appendChild(descEl);
-
-        const sellBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-        sellBtn.type = 'button';
-        sellBtn.className = 'hud-btn success';
-        sellBtn.textContent = `Sell (+${value}g)`;
-        sellBtn.addEventListener('click', () => this.queueAction('sellInventoryItem', { index: i }));
-
-        row.appendChild(info);
-        row.appendChild(sellBtn);
-        listEl.appendChild(row);
-      }
-    }
+    npcPanel.renderTradeList(p.gold, p.inventoryData.items);
   }
 
   /** @param {!Object} entry */
