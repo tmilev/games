@@ -5057,6 +5057,12 @@ const modules = {
   const { formatItemStats } = require('npcs.js');
   { MAX_INVENTORY_SIZE };
   
+  /**
+   * @param {string} icon
+   * @param {string} alt
+   * @param {number} sizePx
+   * @return {!HTMLImageElement}
+   */
   function createItemIconImg(icon, alt, sizePx) {
     const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
     iconImg.className = 'inventory-item-icon';
@@ -5070,9 +5076,14 @@ const modules = {
     return iconImg;
   }
   
+  /**
+   * @param {{name: (string|undefined), stats: (?Object|undefined)}} item
+   * @param {string=} actionHint
+   * @return {string}
+   */
   function formatItemTooltip(item, actionHint) {
     const parts = [item.name || 'Item'];
-    const statsText = formatItemStats(item.stats);
+    const statsText = formatItemStats(item.stats || null);
     if (statsText) {
       parts.push(statsText);
     }
