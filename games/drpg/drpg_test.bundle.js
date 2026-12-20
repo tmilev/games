@@ -5208,7 +5208,7 @@ const modules = {
      * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
      */
     constructor(options = {}) {
-      this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
+      this.enteredThroughJoinLink = new URLSearchParams(window.location.search).has('join');
       this.onMessage = options['onMessage'] || null;
       this.onOpen = options['onOpen'] || null;
       this.onTraffic = options['onTraffic'] || null;
@@ -5224,6 +5224,10 @@ const modules = {
       this.heartbeatTimer = null;
       /** @type {*} */
       this.elements = {};
+    }
+  
+    clearStartingLinkState() {
+      this.enteredThroughJoinLink = false;
     }
   
     /**
@@ -10730,9 +10734,12 @@ const modules = {
     }
   
     async initializeAndStartMainLoop() {
-      await this.initialize();
-      if (!multiplayerClient.isJoiningOnline) {
+      await this.initializeWithoutGameState();
+      if (!multiplayerClient.enteredThroughJoinLink) {
+        this.initializeGameState();
         this.startMainLoop();
+      } else {
+        multiplayerClient.clearStartingLinkState();
       }
     }
   
@@ -10741,9 +10748,15 @@ const modules = {
       this.initializeMultiplayer();
       this.initializeGameUi();
       this.initializeRunUi();
-      if (!multiplayerClient.isJoiningOnline) {
-        this.initializeGameState();
-      }
+      this.initializeGameState();
+    }
+  
+  
+    async initializeWithoutGameState() {
+      await this.resolveLocalPlayerIdentity();
+      this.initializeMultiplayer();
+      this.initializeGameUi();
+      this.initializeRunUi();
     }
   
     async resolveLocalPlayerIdentity() {
@@ -11699,7 +11712,7 @@ const modules = {
     constructor(role = 'host', localPlayerId = role) {
       this.role = role;
       this.localPlayerId = localPlayerId;
-      this.isJoiningOnline = false;
+      this.enteredThroughJoinLink = false;
       this.sessionCode = 'TEST';
       this.guestCount = role === 'host' ? 1 : 0;
       this.onOpen = null;
@@ -11721,7 +11734,7 @@ const modules = {
       }
     }
   
-    initialize() {}
+    initialize() { }
   
     /**
      * @param {Object} message

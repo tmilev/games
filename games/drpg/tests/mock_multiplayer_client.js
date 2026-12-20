@@ -9,7 +9,7 @@ export class MockMultiplayerClient {
   constructor(role = 'host', localPlayerId = role) {
     this.role = role;
     this.localPlayerId = localPlayerId;
-    this.isJoiningOnline = false;
+    this.enteredThroughJoinLink = false;
     this.sessionCode = 'TEST';
     this.guestCount = role === 'host' ? 1 : 0;
     this.onOpen = null;
@@ -31,7 +31,7 @@ export class MockMultiplayerClient {
     }
   }
 
-  initialize() {}
+  initialize() { }
 
   /**
    * @param {Object} message

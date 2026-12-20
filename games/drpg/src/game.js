@@ -179,9 +179,12 @@ export class DRPGGame {
   }
 
   async initializeAndStartMainLoop() {
-    await this.initialize();
-    if (!multiplayerClient.isJoiningOnline) {
+    await this.initializeWithoutGameState();
+    if (!multiplayerClient.enteredThroughJoinLink) {
+      this.initializeGameState();
       this.startMainLoop();
+    } else {
+      multiplayerClient.clearStartingLinkState();
     }
   }
 
@@ -190,9 +193,15 @@ export class DRPGGame {
     this.initializeMultiplayer();
     this.initializeGameUi();
     this.initializeRunUi();
-    if (!multiplayerClient.isJoiningOnline) {
-      this.initializeGameState();
-    }
+    this.initializeGameState();
+  }
+
+
+  async initializeWithoutGameState() {
+    await this.resolveLocalPlayerIdentity();
+    this.initializeMultiplayer();
+    this.initializeGameUi();
+    this.initializeRunUi();
   }
 
   async resolveLocalPlayerIdentity() {

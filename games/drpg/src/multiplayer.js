@@ -8,7 +8,7 @@ export class MultiplayerClient {
    * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
    */
   constructor(options = {}) {
-    this.isJoiningOnline = new URLSearchParams(window.location.search).has('join');
+    this.enteredThroughJoinLink = new URLSearchParams(window.location.search).has('join');
     this.onMessage = options['onMessage'] || null;
     this.onOpen = options['onOpen'] || null;
     this.onTraffic = options['onTraffic'] || null;
@@ -24,6 +24,10 @@ export class MultiplayerClient {
     this.heartbeatTimer = null;
     /** @type {*} */
     this.elements = {};
+  }
+
+  clearStartingLinkState() {
+    this.enteredThroughJoinLink = false;
   }
 
   /**
