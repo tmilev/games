@@ -5321,53 +5321,53 @@ const modules = {
         container.removeChild(container.firstChild);
       }
   
+      const headingRow = document.createElement('div');
+      headingRow.style.display = 'flex';
+      headingRow.style.alignItems = 'center';
+      headingRow.style.justifyContent = 'space-between';
+      headingRow.style.gap = '6px';
+  
       const heading = document.createElement('div');
       heading.textContent = `Current ID: ${currentId}`;
       heading.style.fontSize = '12px';
       heading.style.color = '#94a3b8';
-      container.appendChild(heading);
+      headingRow.appendChild(heading);
+  
+      if (onRandomizeId) {
+        const randomBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        randomBtn.id = 'mpRandomPlayerIdBtn';
+        randomBtn.type = 'button';
+        randomBtn.className = 'hud-btn';
+        randomBtn.style.whiteSpace = 'nowrap';
+        randomBtn.textContent = '🎲 New ID';
+        randomBtn.title = 'Select a new random player ID';
+        randomBtn.onclick = () => onRandomizeId();
+        headingRow.appendChild(randomBtn);
+      }
+      container.appendChild(headingRow);
   
       const hasCurrentPlayer = players.some((p) => !p['isHost'] && p['id'] === currentId);
       if (!hasCurrentPlayer) {
-        const joinRow = document.createElement('div');
-        joinRow.style.display = 'flex';
-        joinRow.style.gap = '6px';
-        joinRow.style.alignItems = 'center';
-  
         const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         newBtn.id = 'mpJoinAsCurrentBtn';
         newBtn.type = 'button';
         newBtn.className = 'hud-btn primary';
-        newBtn.style.flex = '1';
         newBtn.textContent = `Join as ${currentId}`;
         newBtn.onclick = () => onSelectPlayer(currentId);
-        joinRow.appendChild(newBtn);
+        container.appendChild(newBtn);
         requestAnimationFrame(() => {
           newBtn.classList.add('mp-flash-highlight');
         });
-  
-        if (onRandomizeId) {
-          const randomBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-          randomBtn.id = 'mpRandomPlayerIdBtn';
-          randomBtn.type = 'button';
-          randomBtn.className = 'hud-btn';
-          randomBtn.style.whiteSpace = 'nowrap';
-          randomBtn.textContent = '🎲 New ID';
-          randomBtn.title = 'Select a new random player ID';
-          randomBtn.onclick = () => onRandomizeId();
-          joinRow.appendChild(randomBtn);
-        }
-  
-        container.appendChild(joinRow);
       }
   
       for (const p of players) {
         if (p['isHost']) {
           continue;
         }
+        const isDefaultChoice = p['id'] === currentId && !p['connected'];
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
-        btn.className = 'hud-btn';
+        btn.className = isDefaultChoice ? 'hud-btn primary' : 'hud-btn';
         const label = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
         if (p['connected']) {
           btn.disabled = true;
@@ -5377,6 +5377,11 @@ const modules = {
           btn.onclick = () => onSelectPlayer(p['id']);
         }
         container.appendChild(btn);
+        if (isDefaultChoice) {
+          requestAnimationFrame(() => {
+            btn.classList.add('mp-flash-highlight');
+          });
+        }
       }
     }
   
@@ -5559,9 +5564,13 @@ const modules = {
         }
       });
       this.elements['joinCodeInput'].addEventListener('keydown', (e) => {
+        e.stopPropagation();
         if (e.key === 'Enter' && this.role !== 'guest') {
           this.joinGame(this.elements['joinCodeInput'].value);
         }
+      });
+      this.elements['joinCodeInput'].addEventListener('keyup', (e) => {
+        e.stopPropagation();
       });
       this.elements['copyLinkBtn'].addEventListener('click', () => {
         this.copyInviteLink();
