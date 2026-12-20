@@ -31,6 +31,15 @@ export class MockMultiplayerClient {
     }
   }
 
+  /**
+   * @param {string} playerId
+   */
+  setLocalPlayerId(playerId) {
+    if (playerId) {
+      this.localPlayerId = playerId;
+    }
+  }
+
   initialize() { }
 
   /**

@@ -306,6 +306,7 @@ export class MultiplayerSession {
       const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
       disconnectedList.push({
         id,
+        isLocal: false,
         connectionId: null,
         floor: p.floor ?? 0,
         msgs,
@@ -622,6 +623,18 @@ export class MultiplayerSession {
       this.state.players.set(this.state.localPlayerId, localPlayer);
     }
     this.callbacks.startMainLoop();
+  }
+
+  /**
+   * Handles WebSocket connection open for the active multiplayer role.
+   * @param {string} role
+   */
+  handleOpen(role) {
+    if (role === 'host') {
+      this.updateHostPlayersTable();
+    } else if (role === 'guest') {
+      multiplayerClient.send({ type: 'list_players' });
+    }
   }
 
   handleMessage(message) {

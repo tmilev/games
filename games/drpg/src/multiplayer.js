@@ -38,14 +38,27 @@ export class MultiplayerClient {
 
   /**
    * Registers lifecycle callbacks for the game engine.
-   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined), playerId: (string|undefined) }} handlers
+   * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined) }} handlers
    */
   setHandlers(handlers) {
-    this.onOpen = handlers.onOpen || null;
-    this.onMessage = handlers.onMessage || null;
-    this.onTraffic = handlers.onTraffic || null;
-    if (handlers.playerId) {
-      this.localPlayerId = handlers.playerId;
+    if (handlers.onOpen !== undefined) {
+      this.onOpen = handlers.onOpen;
+    }
+    if (handlers.onMessage !== undefined) {
+      this.onMessage = handlers.onMessage;
+    }
+    if (handlers.onTraffic !== undefined) {
+      this.onTraffic = handlers.onTraffic;
+    }
+  }
+
+  /**
+   * Sets the local player ID used when rendering host player rows.
+   * @param {string} playerId
+   */
+  setLocalPlayerId(playerId) {
+    if (playerId) {
+      this.localPlayerId = playerId;
     }
   }
 
@@ -203,7 +216,9 @@ export class MultiplayerClient {
    */
   makePlayerRow(p) {
     const row = document.createElement('tr');
-    const isLocal = Boolean(p['isLocal'] || p['id'] === this.localPlayerId);
+    const isLocal = p['isLocal'] !== undefined
+      ? Boolean(p['isLocal'])
+      : p['id'] === this.localPlayerId;
     let connectionStatus = "";
     let connectionColor = '#4ade80';
     if (isLocal) {

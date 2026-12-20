@@ -5238,14 +5238,27 @@ const modules = {
   
     /**
      * Registers lifecycle callbacks for the game engine.
-     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined), playerId: (string|undefined) }} handlers
+     * @param {{ onOpen: (function(string): void|undefined), onMessage: (function(!Object): void|undefined), onTraffic: (function(string, number, !Object): void|undefined) }} handlers
      */
     setHandlers(handlers) {
-      this.onOpen = handlers.onOpen || null;
-      this.onMessage = handlers.onMessage || null;
-      this.onTraffic = handlers.onTraffic || null;
-      if (handlers.playerId) {
-        this.localPlayerId = handlers.playerId;
+      if (handlers.onOpen !== undefined) {
+        this.onOpen = handlers.onOpen;
+      }
+      if (handlers.onMessage !== undefined) {
+        this.onMessage = handlers.onMessage;
+      }
+      if (handlers.onTraffic !== undefined) {
+        this.onTraffic = handlers.onTraffic;
+      }
+    }
+  
+    /**
+     * Sets the local player ID used when rendering host player rows.
+     * @param {string} playerId
+     */
+    setLocalPlayerId(playerId) {
+      if (playerId) {
+        this.localPlayerId = playerId;
       }
     }
   
@@ -5403,7 +5416,9 @@ const modules = {
      */
     makePlayerRow(p) {
       const row = document.createElement('tr');
-      const isLocal = Boolean(p['isLocal'] || p['id'] === this.localPlayerId);
+      const isLocal = p['isLocal'] !== undefined
+        ? Boolean(p['isLocal'])
+        : p['id'] === this.localPlayerId;
       let connectionStatus = "";
       let connectionColor = '#4ade80';
       if (isLocal) {
@@ -9832,6 +9847,7 @@ const modules = {
         const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
         disconnectedList.push({
           id,
+          isLocal: false,
           connectionId: null,
           floor: p.floor ?? 0,
           msgs,
@@ -10148,6 +10164,18 @@ const modules = {
         this.state.players.set(this.state.localPlayerId, localPlayer);
       }
       this.callbacks.startMainLoop();
+    }
+  
+    /**
+     * Handles WebSocket connection open for the active multiplayer role.
+     * @param {string} role
+     */
+    handleOpen(role) {
+      if (role === 'host') {
+        this.updateHostPlayersTable();
+      } else if (role === 'guest') {
+        multiplayerClient.send({ type: 'list_players' });
+      }
     }
   
     handleMessage(message) {
@@ -10889,13 +10917,9 @@ const modules = {
     }
   
     initializeMultiplayer() {
+      multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
       multiplayerClient.setHandlers({
-        playerId: this.state.localPlayerId,
-        onOpen: (role) => {
-          if (role === 'guest') {
-            multiplayerClient.send({ type: 'list_players' });
-          }
-        },
+        onOpen: (role) => this.multiplayerSession.handleOpen(role),
         onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
         onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
       });
@@ -11234,6 +11258,19 @@ const modules = {
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
       this.engine.loadSaveState(state, this.state.localPlayerId);
+      if (this.user.isSignedIn() && this.state.localPlayerId !== this.user.email) {
+        const email = /** @type {string} */ (this.user.email);
+        const previousId = this.state.localPlayerId;
+        const localPlayer = this.state.players.get(previousId);
+        if (localPlayer && !this.state.players.has(email)) {
+          this.state.players.delete(previousId);
+          localPlayer.id = email;
+          this.state.players.set(email, localPlayer);
+        }
+        this.state.disconnectedPlayers.delete(email);
+        this.state.localPlayerId = email;
+      }
+      multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
       this.renderer.floatingTexts.clear();
       this.bakeTorchLights();
       this.setInventoryOpen(Boolean(state.inventoryOpen));
@@ -11809,6 +11846,15 @@ const modules = {
       }
     }
   
+    /**
+     * @param {string} playerId
+     */
+    setLocalPlayerId(playerId) {
+      if (playerId) {
+        this.localPlayerId = playerId;
+      }
+    }
+  
     initialize() { }
   
     /**
@@ -12139,6 +12185,34 @@ const modules = {
     assert(overlay.classList.contains('hidden'), 'Expected startNewRun to close multiplayerOverlay');
   }
   
+  function testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail() {
+    game.initialize();
+    game.startNewRun(false);
+    const saved = game.state.serializeSaveStateLocally(false);
+    saved['localPlayerId'] = 'player_anon123';
+    saved['players'][0]['id'] = 'player_anon123';
+    saved['players'][0]['gold'] = 77;
+    saved['disconnectedPlayers'] = [Object.assign({}, saved['players'][0], { id: 'hero@gmail.com', gold: 5 })];
+  
+    const prevEmail = game.user.email;
+    game.user.email = 'hero@gmail.com';
+    game.state.localPlayerId = 'hero@gmail.com';
+    try {
+      game.applyLoadedState(saved);
+      assert(game.state.localPlayerId === 'hero@gmail.com', 'Expected localPlayerId to stay signed-in email');
+      assert(game.state.getPlayer().id === 'hero@gmail.com', 'Expected migrated player id to match signed-in email');
+      assert(game.state.getPlayer().gold === 77, 'Expected migrated player to keep saved gold');
+      assert(!game.state.players.has('player_anon123'), 'Expected old anonymous player id to be removed');
+      assert(!game.state.disconnectedPlayers.has('hero@gmail.com'), 'Expected duplicate disconnected email entry to be removed');
+      assert(multiplayerClient.localPlayerId === 'hero@gmail.com', 'Expected multiplayerClient.localPlayerId to sync');
+      assert(typeof multiplayerClient.onOpen === 'function', 'Expected multiplayerClient.onOpen to be preserved');
+      assert(typeof multiplayerClient.onMessage === 'function', 'Expected multiplayerClient.onMessage to be preserved');
+      assert(typeof multiplayerClient.onTraffic === 'function', 'Expected multiplayerClient.onTraffic to be preserved');
+    } finally {
+      game.user.email = prevEmail;
+    }
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -12150,6 +12224,7 @@ const modules = {
     testInventoryUiBindingAndRender();
     testGuestUpdateRevealsMinimap();
     testNewRunStartsMainLoopAndClosesMultiplayerModal();
+    testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }

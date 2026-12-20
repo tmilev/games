@@ -260,6 +260,34 @@ function testNewRunStartsMainLoopAndClosesMultiplayerModal() {
   assert(overlay.classList.contains('hidden'), 'Expected startNewRun to close multiplayerOverlay');
 }
 
+function testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail() {
+  game.initialize();
+  game.startNewRun(false);
+  const saved = game.state.serializeSaveStateLocally(false);
+  saved['localPlayerId'] = 'player_anon123';
+  saved['players'][0]['id'] = 'player_anon123';
+  saved['players'][0]['gold'] = 77;
+  saved['disconnectedPlayers'] = [Object.assign({}, saved['players'][0], { id: 'hero@gmail.com', gold: 5 })];
+
+  const prevEmail = game.user.email;
+  game.user.email = 'hero@gmail.com';
+  game.state.localPlayerId = 'hero@gmail.com';
+  try {
+    game.applyLoadedState(saved);
+    assert(game.state.localPlayerId === 'hero@gmail.com', 'Expected localPlayerId to stay signed-in email');
+    assert(game.state.getPlayer().id === 'hero@gmail.com', 'Expected migrated player id to match signed-in email');
+    assert(game.state.getPlayer().gold === 77, 'Expected migrated player to keep saved gold');
+    assert(!game.state.players.has('player_anon123'), 'Expected old anonymous player id to be removed');
+    assert(!game.state.disconnectedPlayers.has('hero@gmail.com'), 'Expected duplicate disconnected email entry to be removed');
+    assert(multiplayerClient.localPlayerId === 'hero@gmail.com', 'Expected multiplayerClient.localPlayerId to sync');
+    assert(typeof multiplayerClient.onOpen === 'function', 'Expected multiplayerClient.onOpen to be preserved');
+    assert(typeof multiplayerClient.onMessage === 'function', 'Expected multiplayerClient.onMessage to be preserved');
+    assert(typeof multiplayerClient.onTraffic === 'function', 'Expected multiplayerClient.onTraffic to be preserved');
+  } finally {
+    game.user.email = prevEmail;
+  }
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -271,6 +299,7 @@ async function runGameTests() {
   testInventoryUiBindingAndRender();
   testGuestUpdateRevealsMinimap();
   testNewRunStartsMainLoopAndClosesMultiplayerModal();
+  testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }

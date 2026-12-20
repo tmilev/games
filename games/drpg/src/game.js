@@ -266,13 +266,9 @@ export class DRPGGame {
   }
 
   initializeMultiplayer() {
+    multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
     multiplayerClient.setHandlers({
-      playerId: this.state.localPlayerId,
-      onOpen: (role) => {
-        if (role === 'guest') {
-          multiplayerClient.send({ type: 'list_players' });
-        }
-      },
+      onOpen: (role) => this.multiplayerSession.handleOpen(role),
       onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
       onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
     });
@@ -611,6 +607,19 @@ export class DRPGGame {
     document.getElementById('gameOverOverlay').classList.add('hidden');
 
     this.engine.loadSaveState(state, this.state.localPlayerId);
+    if (this.user.isSignedIn() && this.state.localPlayerId !== this.user.email) {
+      const email = /** @type {string} */ (this.user.email);
+      const previousId = this.state.localPlayerId;
+      const localPlayer = this.state.players.get(previousId);
+      if (localPlayer && !this.state.players.has(email)) {
+        this.state.players.delete(previousId);
+        localPlayer.id = email;
+        this.state.players.set(email, localPlayer);
+      }
+      this.state.disconnectedPlayers.delete(email);
+      this.state.localPlayerId = email;
+    }
+    multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
     this.renderer.floatingTexts.clear();
     this.bakeTorchLights();
     this.setInventoryOpen(Boolean(state.inventoryOpen));
