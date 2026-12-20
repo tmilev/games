@@ -10752,7 +10752,7 @@ const modules = {
       if (!email || email === this.state.localPlayerId) {
         return;
       }
-      const current = this.state.getPlayer();
+      const current = this.state.players.get(this.state.localPlayerId);
       this.state.players.delete(this.state.localPlayerId);
       this.state.localPlayerId = email;
       if (current) {
@@ -12014,6 +12014,19 @@ const modules = {
     assert(game.renderer.minimapDirty, 'Expected guest update to mark minimap dirty');
   }
   
+  async function testResolveLocalPlayerIdentityWhenSignedIn() {
+    game.state.clear();
+    game.state.localPlayerId = 'player_temp';
+    const prevFetchSession = game.user.fetchSession;
+    game.user.fetchSession = async () => 'hero@gmail.com';
+    try {
+      await game.resolveLocalPlayerIdentity();
+    } finally {
+      game.user.fetchSession = prevFetchSession;
+    }
+    assert(game.state.localPlayerId === 'hero@gmail.com', 'Expected localPlayerId to update to signed-in email');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -12024,6 +12037,7 @@ const modules = {
     testPlayerEffectsHud();
     testInventoryUiBindingAndRender();
     testGuestUpdateRevealsMinimap();
+    await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }
   

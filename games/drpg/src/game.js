@@ -209,7 +209,7 @@ export class DRPGGame {
     if (!email || email === this.state.localPlayerId) {
       return;
     }
-    const current = this.state.getPlayer();
+    const current = this.state.players.get(this.state.localPlayerId);
     this.state.players.delete(this.state.localPlayerId);
     this.state.localPlayerId = email;
     if (current) {
