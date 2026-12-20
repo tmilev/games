@@ -480,6 +480,79 @@ function testGuestRejoinFromDisconnectedPlayersStartsMainLoop() {
   assert(guestState.getPlayer().id === 'guest@gmail.com', 'guest should have its local player after floor_snapshot');
 }
 
+function testGuestBuyAndSellSyncsViaStateDifference() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostPlayer = new Player(100, 100, 'host');
+  const guestPlayerOnHost = new Player(120, 100, 'guest');
+  guestPlayerOnHost.gold = 100;
+  const startPotions = guestPlayerOnHost.potions;
+  hostState.players.set('host', hostPlayer);
+  hostState.players.set('guest', guestPlayerOnHost);
+
+  const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  hostEngine.maybeBuildFloorEngine(0);
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostSession.connectionToPlayer.set(1, 'guest');
+  hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest';
+  const guestPlayer = new Player(120, 100, 'guest');
+  guestPlayer.gold = 100;
+  guestState.players.set('guest', guestPlayer);
+  const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  guestEngine.maybeBuildFloorEngine(0);
+  let hudUpdates = 0;
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => { hudUpdates++; },
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  // Establish initial baseline.
+  const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(initialDiff !== null, 'host should build initial state_difference');
+  guestSession.handleStateDifference(initialDiff);
+
+  // Guest buys a potion (index 0) and a weapon (index 1).
+  hostSession.handlePlayerActions({
+    id: 'guest',
+    actions: [
+      { type: 'buyShopItem', index: 0, timestamp: 1 },
+      { type: 'buyShopItem', index: 1, timestamp: 2 }
+    ]
+  });
+  hostEngine.update(0.05, hostSession.drainRemoteActions());
+
+  const buyDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(buyDiff !== null, 'host should emit state_difference after guest buyShopItem');
+  guestSession.handleStateDifference(buyDiff);
+  assert(guestState.getPlayer().gold === 40, `guest gold should be 40 after buying potion+weapon, got ${guestState.getPlayer().gold}`);
+  assert(guestState.getPlayer().potions === startPotions + 1, 'guest potions should increment via state_difference');
+  assert(guestState.getPlayer().inventoryData.items.length === 1, 'guest inventory should receive bought item via state_difference');
+  assert(hudUpdates >= 1, 'guest HUD should update after buy diff');
+
+  // Guest sells the bought weapon (index 0).
+  hostSession.handlePlayerActions({
+    id: 'guest',
+    actions: [{ type: 'sellInventoryItem', index: 0, timestamp: 3 }]
+  });
+  hostEngine.update(0.05, hostSession.drainRemoteActions());
+
+  const sellDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(sellDiff !== null, 'host should emit state_difference after guest sellInventoryItem');
+  guestSession.handleStateDifference(sellDiff);
+  assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after sell diff');
+  assert(guestState.getPlayer().gold > 40, 'guest gold should increase after sell diff');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -489,4 +562,5 @@ export function runMultiplayerTests() {
   testHostRevealMinimapSyncsToGuestViaStateDifference();
   testGuestKillGrantsXpToGuestViaStateDifference();
   testGuestRejoinFromDisconnectedPlayersStartsMainLoop();
+  testGuestBuyAndSellSyncsViaStateDifference();
 }

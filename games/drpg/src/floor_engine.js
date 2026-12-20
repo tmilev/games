@@ -10,6 +10,8 @@ import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage, DamageOptions } from './combat.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
+import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
+import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -648,6 +650,10 @@ export class FloorEngine {
       this.destroyInventoryItem(player, action.index);
     } else if (type === 'unequipSlot' && action.slot) {
       this.unequipSlot(player, action.slot);
+    } else if (type === 'buyShopItem' && action.index !== null) {
+      this.buyShopItem(player, action.index);
+    } else if (type === 'sellInventoryItem' && action.index !== null) {
+      this.sellInventoryItem(player, action.index);
     }
   }
 
@@ -853,6 +859,64 @@ export class FloorEngine {
     this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeRenderInventory();
+    return true;
+  }
+
+  /**
+   * Buys an item from `SHOP_CATALOG` by index for the given player.
+   * @param {!Player} player
+   * @param {number} catalogIndex
+   * @return {boolean}
+   */
+  buyShopItem(player, catalogIndex) {
+    const entry = SHOP_CATALOG[catalogIndex];
+    if (!player || !entry || player.gold < entry.price) {
+      return false;
+    }
+    if (entry.slot === 'potion') {
+      player.gold -= entry.price;
+      player.potions += 1;
+    } else {
+      if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
+        return false;
+      }
+      player.gold -= entry.price;
+      const src = entry.item || entry;
+      player.inventoryData.items.push({
+        id: src.id,
+        name: src.name,
+        slot: src.slot,
+        icon: src.icon || null,
+        rarity: src.rarity || 'common',
+        stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
+      });
+    }
+    this.maybeAddFloatingTextAbovePlayer(player, `Bought ${entry.name}`, '#38bdf8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * Sells an item from the player's inventory by index.
+   * @param {!Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  sellInventoryItem(player, index) {
+    if (!player || index < 0 || index >= player.inventoryData.items.length) {
+      return false;
+    }
+    const item = player.inventoryData.removeAt(index);
+    if (!item) {
+      return false;
+    }
+    const value = getSellPrice(item);
+    player.gold += value;
+    this.maybeAddFloatingTextAbovePlayer(player, `Sold ${item.name || 'Item'} (+${value}g)`, '#fbbf24', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
     return true;
   }
 

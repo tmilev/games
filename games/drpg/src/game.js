@@ -9,7 +9,6 @@ import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice, formatItemStats } from './data/npcs.js';
-import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -123,6 +122,8 @@ export class DRPGGame {
     this.isLoopRunning = false;
     /** @type {boolean} */
     this.multiplayerSessionEnded = false;
+    /** @type {?Object} */
+    this.activeNpc = null;
     /** @type {!Array<!PlayerAction>} */
     this.pendingActions = [];
     /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
@@ -463,7 +464,7 @@ export class DRPGGame {
   handleLeftMouseDown(worldX, worldY) {
     const p = this.state.getPlayer();
     const clickedNpc = this.findNpcNear(worldX, worldY, 32);
-    if (clickedNpc && p && Math.hypot(clickedNpc.x - p.x, clickedNpc.y - p.y) <= 80) {
+    if (clickedNpc && p && Math.hypot(clickedNpc['x'] - p.x, clickedNpc['y'] - p.y) <= 80) {
       this.openNpcDialog(clickedNpc);
       return;
     }
@@ -1073,6 +1074,9 @@ export class DRPGGame {
     if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
       heroStatsPanel.syncWithInventory(p);
     }
+    if (this.activeNpc) {
+      this.renderNpcTradeList();
+    }
 
     const spellBtn = document.getElementById('spellBtn');
     const cycleBtn = document.getElementById('cycleSpellBtn');
@@ -1162,9 +1166,9 @@ export class DRPGGame {
     if (!overlay) {
       return;
     }
-    document.getElementById('npcDialogName').textContent = npc.name || 'Townsperson';
-    document.getElementById('npcDialogTitle').textContent = npc.title ? `— ${npc.title}` : '';
-    document.getElementById('npcGreeting').textContent = npc.greeting || '';
+    document.getElementById('npcDialogName').textContent = npc['name'] || 'Townsperson';
+    document.getElementById('npcDialogTitle').textContent = npc['title'] ? `— ${npc['title']}` : '';
+    document.getElementById('npcGreeting').textContent = npc['greeting'] || '';
     overlay.classList.remove('hidden');
     this.renderNpcTradeList();
   }
@@ -1189,11 +1193,11 @@ export class DRPGGame {
     }
     listEl.textContent = '';
 
-    if (this.activeNpc.role === 'chill') {
+    if (this.activeNpc['role'] === 'chill') {
       return;
     }
 
-    if (this.activeNpc.role === 'buy') {
+    if (this.activeNpc['role'] === 'buy') {
       for (let i = 0; i < SHOP_CATALOG.length; i++) {
         const entry = SHOP_CATALOG[i];
         const row = document.createElement('div');
@@ -1210,12 +1214,12 @@ export class DRPGGame {
         info.appendChild(nameEl);
         info.appendChild(descEl);
 
-        const buyBtn = document.createElement('button');
+        const buyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         buyBtn.type = 'button';
         buyBtn.className = 'hud-btn primary';
         buyBtn.textContent = `Buy (${entry.price}g)`;
         buyBtn.disabled = p.gold < entry.price;
-        buyBtn.addEventListener('click', () => this.buyShopItem(entry));
+        buyBtn.addEventListener('click', () => this.queueAction('buyShopItem', { index: i }));
 
         row.appendChild(info);
         row.appendChild(buyBtn);
@@ -1224,7 +1228,7 @@ export class DRPGGame {
       return;
     }
 
-    if (this.activeNpc.role === 'sell') {
+    if (this.activeNpc['role'] === 'sell') {
       const items = p.inventoryData.items;
       if (items.length === 0) {
         const empty = document.createElement('p');
@@ -1251,11 +1255,11 @@ export class DRPGGame {
         info.appendChild(nameEl);
         info.appendChild(descEl);
 
-        const sellBtn = document.createElement('button');
+        const sellBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         sellBtn.type = 'button';
         sellBtn.className = 'hud-btn success';
         sellBtn.textContent = `Sell (+${value}g)`;
-        sellBtn.addEventListener('click', () => this.sellInventoryItem(i));
+        sellBtn.addEventListener('click', () => this.queueAction('sellInventoryItem', { index: i }));
 
         row.appendChild(info);
         row.appendChild(sellBtn);
@@ -1266,49 +1270,15 @@ export class DRPGGame {
 
   /** @param {!Object} entry */
   buyShopItem(entry) {
-    const p = this.state.getPlayer();
-    if (!p || p.gold < entry.price) {
-      return;
+    const catalogIndex = SHOP_CATALOG.findIndex((item) => item.id === entry['id']);
+    if (catalogIndex >= 0) {
+      this.engine.buyShopItem(this.state.getPlayer(), catalogIndex);
     }
-    if (entry.slot === 'potion') {
-      p.gold -= entry.price;
-      p.potions += 1;
-    } else {
-      if (p.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
-        this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
-        return;
-      }
-      p.gold -= entry.price;
-      const src = entry.item || entry;
-      p.inventoryData.items.push({
-        id: src.id,
-        name: src.name,
-        slot: src.slot,
-        icon: src.icon || null,
-        rarity: src.rarity || 'common',
-        stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
-      });
-    }
-    this.updateHeadsUpDisplay();
-    this.renderInventory();
-    this.renderNpcTradeList();
-    this.saveGame(true);
   }
 
   /** @param {number} index */
   sellInventoryItem(index) {
-    const p = this.state.getPlayer();
-    if (!p || index < 0 || index >= p.inventoryData.items.length) {
-      return;
-    }
-    const item = p.inventoryData.items[index];
-    const value = getSellPrice(item);
-    p.inventoryData.items.splice(index, 1);
-    p.gold += value;
-    this.updateHeadsUpDisplay();
-    this.renderInventory();
-    this.renderNpcTradeList();
-    this.saveGame(true);
+    this.engine.sellInventoryItem(this.state.getPlayer(), index);
   }
 }
 

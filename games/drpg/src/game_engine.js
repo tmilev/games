@@ -429,6 +429,24 @@ export class GameEngine {
 
   /**
    * @param {!Player} player
+   * @param {number} catalogIndex
+   * @return {boolean}
+   */
+  buyShopItem(player, catalogIndex) {
+    return this.getExistingFloorEngine(player.floor).buyShopItem(player, catalogIndex);
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {number} index
+   * @return {boolean}
+   */
+  sellInventoryItem(player, index) {
+    return this.getExistingFloorEngine(player.floor).sellInventoryItem(player, index);
+  }
+
+  /**
+   * @param {!Player} player
    * @param {number} index
    */
   consumeInventoryItem(player, index) {

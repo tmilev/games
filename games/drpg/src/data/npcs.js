@@ -46,31 +46,36 @@ export function formatItemStats(stats) {
     return '';
   }
   const parts = [];
-  if (stats.attack) {
-    parts.push(`+${stats.attack} ATK`);
+  if (stats['attack']) {
+    parts.push(`+${stats['attack']} ATK`);
   }
-  if (stats.defense) {
-    parts.push(`+${stats.defense} DEF`);
+  if (stats['defense']) {
+    parts.push(`+${stats['defense']} DEF`);
   }
-  if (stats.maxHp) {
-    parts.push(`+${stats.maxHp} HP`);
+  if (stats['maxHp']) {
+    parts.push(`+${stats['maxHp']} HP`);
   }
-  if (stats.maxMp) {
-    parts.push(`+${stats.maxMp} MP`);
+  if (stats['maxMp']) {
+    parts.push(`+${stats['maxMp']} MP`);
   }
-  if (stats.critChance) {
-    parts.push(`+${Math.round(stats.critChance * 100)}% Crit`);
+  if (stats['critChance']) {
+    parts.push(`+${Math.round(stats['critChance'] * 100)}% Crit`);
   }
   return parts.join(', ');
 }
 
+/**
+ * @param {!Object} item
+ * @param {number} price
+ * @return {!Object}
+ */
 function makeGearEntry(item, price) {
   return {
-    id: item.id,
-    name: item.name,
-    slot: item.slot,
+    id: item['id'],
+    name: item['name'],
+    slot: item['slot'],
     price,
-    description: formatItemStats(item.stats),
+    description: formatItemStats(item['stats']),
     item
   };
 }
@@ -98,11 +103,11 @@ export const SHOP_CATALOG = [
  * @return {number}
  */
 export function getSellPrice(item) {
-  const s = item && item.stats ? item.stats : null;
+  const s = item && item['stats'] ? item['stats'] : null;
   if (!s) {
     return 10;
   }
-  const score = (s.attack || 0) * 5 + (s.defense || 0) * 6 +
-    Math.floor((s.maxHp || 0) / 2) + Math.floor((s.maxMp || 0) / 3);
+  const score = (s['attack'] || 0) * 5 + (s['defense'] || 0) * 6 +
+    Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3);
   return Math.max(8, score);
 }
