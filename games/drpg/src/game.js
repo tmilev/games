@@ -998,8 +998,11 @@ export class DRPGGame {
     }
   }
 
-  /** @param {!HeroQuote} quote */
-  heroQuoteToFloatingText(quote) {
+  /**
+   * @param {!HeroQuote} quote
+   * @param {!Object<string, *>=} params
+   */
+  heroQuoteToFloatingText(quote, params = {}) {
     if (quote.requireMoveToRepeat) {
       const lastPosition = this.lastQuotePositions.get(quote);
       if (lastPosition && Math.hypot(this.state.getPlayer().x - lastPosition.x, this.state.getPlayer().y - lastPosition.y) < 1) {
@@ -1015,9 +1018,7 @@ export class DRPGGame {
       }
       this.lastQuoteTimes.set(quote, now);
     }
-    const msg = quote.texts
-      ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
-      : quote.text;
+    const msg = quote.format(params);
     const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
     const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
     this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(

@@ -935,6 +935,20 @@ const modules = {
       /** @type {boolean} */
       this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
     }
+  
+    /**
+     * Picks a quote string and substitutes `{key}` placeholders from `params`.
+     * @param {!Object<string, *>=} params
+     * @return {string}
+     */
+    format(params = {}) {
+      const template = this.texts
+        ? this.texts[Math.floor(Math.random() * this.texts.length)]
+        : (this.text || '');
+      return template.replace(/\{(\w+)\}/g, (match, key) =>
+        Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match
+      );
+    }
   }
   
   /** @type {!Object<string, !HeroQuoteSpec>} */
@@ -1013,6 +1027,26 @@ const modules = {
         "Okay, who moved the floor into my face?",
         "I meant to do a tactical retreat to Town!",
         "Good news: I lived. Bad news: the goblins kept my lunch money."
+      ]
+    },
+    SHOP_BUY: {
+      offsetX: 0,
+      offsetY: -28,
+      color: "#38bdf8",
+      texts: [
+        "One {item}! Put it on my tab... oh wait, I paid {price}g.",
+        "Take my {price}g! Surely {item} will prevent embarrassing deaths!",
+        "Bought {item} for {price}g! Wait, no refunds?"
+      ]
+    },
+    SHOP_SELL: {
+      offsetX: 0,
+      offsetY: -28,
+      color: "#fbbf24",
+      texts: [
+        "Sold {item} for {gold}g! One hero's junk is a merchant's retirement fund!",
+        "{gold}g for {item}? Pleasure doing questionable business!",
+        "Pocketed {gold}g for {item}! Don't ask where I looted it!"
       ]
     }
   };
@@ -6824,6 +6858,7 @@ const modules = {
   const { computeDamage, DamageOptions } = require('combat.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   
@@ -7691,7 +7726,8 @@ const modules = {
         player.potions += 1;
       } else {
         if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
-          this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
+          const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
           return false;
         }
         player.gold -= entry.price;
@@ -7705,7 +7741,13 @@ const modules = {
           stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
         });
       }
-      this.maybeAddFloatingTextAbovePlayer(player, `Bought ${entry.name}`, '#38bdf8', 1.0);
+      const buyQuote = HERO_QUOTES['SHOP_BUY'];
+      this.maybeAddFloatingTextAbovePlayer(
+        player,
+        buyQuote.format({ item: entry.name, price: entry.price }),
+        buyQuote.color,
+        2.5
+      );
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
@@ -7727,7 +7769,13 @@ const modules = {
       }
       const value = getSellPrice(item);
       player.gold += value;
-      this.maybeAddFloatingTextAbovePlayer(player, `Sold ${item.name || 'Item'} (+${value}g)`, '#fbbf24', 1.0);
+      const sellQuote = HERO_QUOTES['SHOP_SELL'];
+      this.maybeAddFloatingTextAbovePlayer(
+        player,
+        sellQuote.format({ item: item.name || 'Item', gold: value }),
+        sellQuote.color,
+        2.5
+      );
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
@@ -12098,8 +12146,11 @@ const modules = {
       }
     }
   
-    /** @param {!HeroQuote} quote */
-    heroQuoteToFloatingText(quote) {
+    /**
+     * @param {!HeroQuote} quote
+     * @param {!Object<string, *>=} params
+     */
+    heroQuoteToFloatingText(quote, params = {}) {
       if (quote.requireMoveToRepeat) {
         const lastPosition = this.lastQuotePositions.get(quote);
         if (lastPosition && Math.hypot(this.state.getPlayer().x - lastPosition.x, this.state.getPlayer().y - lastPosition.y) < 1) {
@@ -12115,9 +12166,7 @@ const modules = {
         }
         this.lastQuoteTimes.set(quote, now);
       }
-      const msg = quote.texts
-        ? quote.texts[Math.floor(Math.random() * quote.texts.length)]
-        : quote.text;
+      const msg = quote.format(params);
       const offsetX = quote.offsetX !== undefined ? quote.offsetX : 0;
       const offsetY = quote.offsetY !== undefined ? quote.offsetY : -28;
       this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(
@@ -12551,6 +12600,7 @@ const modules = {
   const { multiplayerClient } = require('multiplayer.js');
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -12871,6 +12921,9 @@ const modules = {
     game.sellInventoryItem(0);
     assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
     assert(player.gold > 40, 'Expected selling item to award gold');
+  
+    const formattedBuy = HERO_QUOTES['SHOP_BUY'].format({ item: 'Iron Sword', price: 45 });
+    assert(formattedBuy.includes('Iron Sword') && formattedBuy.includes('45g'), 'Expected SHOP_BUY quote to substitute item and price');
   
     game.closeNpcDialog();
     assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');

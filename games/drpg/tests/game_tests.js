@@ -6,6 +6,7 @@ import { game } from '../src/game.js';
 import { multiplayerClient } from '../src/multiplayer.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
+import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -326,6 +327,9 @@ function testTownNpcsAndTrading() {
   game.sellInventoryItem(0);
   assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
   assert(player.gold > 40, 'Expected selling item to award gold');
+
+  const formattedBuy = HERO_QUOTES['SHOP_BUY'].format({ item: 'Iron Sword', price: 45 });
+  assert(formattedBuy.includes('Iron Sword') && formattedBuy.includes('45g'), 'Expected SHOP_BUY quote to substitute item and price');
 
   game.closeNpcDialog();
   assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');

@@ -35,6 +35,20 @@ export class HeroQuote {
     /** @type {boolean} */
     this.requireMoveToRepeat = Boolean(config.requireMoveToRepeat);
   }
+
+  /**
+   * Picks a quote string and substitutes `{key}` placeholders from `params`.
+   * @param {!Object<string, *>=} params
+   * @return {string}
+   */
+  format(params = {}) {
+    const template = this.texts
+      ? this.texts[Math.floor(Math.random() * this.texts.length)]
+      : (this.text || '');
+    return template.replace(/\{(\w+)\}/g, (match, key) =>
+      Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : match
+    );
+  }
 }
 
 /** @type {!Object<string, !HeroQuoteSpec>} */
@@ -113,6 +127,26 @@ const HERO_QUOTES_JSON = {
       "Okay, who moved the floor into my face?",
       "I meant to do a tactical retreat to Town!",
       "Good news: I lived. Bad news: the goblins kept my lunch money."
+    ]
+  },
+  SHOP_BUY: {
+    offsetX: 0,
+    offsetY: -28,
+    color: "#38bdf8",
+    texts: [
+      "One {item}! Put it on my tab... oh wait, I paid {price}g.",
+      "Take my {price}g! Surely {item} will prevent embarrassing deaths!",
+      "Bought {item} for {price}g! Wait, no refunds?"
+    ]
+  },
+  SHOP_SELL: {
+    offsetX: 0,
+    offsetY: -28,
+    color: "#fbbf24",
+    texts: [
+      "Sold {item} for {gold}g! One hero's junk is a merchant's retirement fund!",
+      "{gold}g for {item}? Pleasure doing questionable business!",
+      "Pocketed {gold}g for {item}! Don't ask where I looted it!"
     ]
   }
 };

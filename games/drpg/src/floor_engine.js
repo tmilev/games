@@ -11,6 +11,7 @@ import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage, DamageOptions } from './combat.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
+import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 
@@ -878,7 +879,8 @@ export class FloorEngine {
       player.potions += 1;
     } else {
       if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
-        this.maybeAddFloatingTextAbovePlayer(player, 'Inventory full!', '#fbbf24', 1.0);
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
         return false;
       }
       player.gold -= entry.price;
@@ -892,7 +894,13 @@ export class FloorEngine {
         stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
       });
     }
-    this.maybeAddFloatingTextAbovePlayer(player, `Bought ${entry.name}`, '#38bdf8', 1.0);
+    const buyQuote = HERO_QUOTES['SHOP_BUY'];
+    this.maybeAddFloatingTextAbovePlayer(
+      player,
+      buyQuote.format({ item: entry.name, price: entry.price }),
+      buyQuote.color,
+      2.5
+    );
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
@@ -914,7 +922,13 @@ export class FloorEngine {
     }
     const value = getSellPrice(item);
     player.gold += value;
-    this.maybeAddFloatingTextAbovePlayer(player, `Sold ${item.name || 'Item'} (+${value}g)`, '#fbbf24', 1.0);
+    const sellQuote = HERO_QUOTES['SHOP_SELL'];
+    this.maybeAddFloatingTextAbovePlayer(
+      player,
+      sellQuote.format({ item: item.name || 'Item', gold: value }),
+      sellQuote.color,
+      2.5
+    );
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
