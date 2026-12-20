@@ -95,7 +95,7 @@ export function buildTestDungeon() {
       name: 'Fine Iron Sword',
       icon: WEAPONS[1].icon,
       rarity: 'rare',
-      minFloor: WEAPONS[1].minFloor,
+      floorRange: WEAPONS[1].floorRange,
       stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
     })
   ];

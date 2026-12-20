@@ -9,7 +9,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_bone_charm.png',
     rarity: 'common',
-    minFloor: 1,
+    floorRange: [1, 3],
     stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
   },
   {
@@ -18,7 +18,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_silver_locket.png',
     rarity: 'common',
-    minFloor: 1,
+    floorRange: [1, 3],
     stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
   },
   {
@@ -27,7 +27,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_jade_pendant.png',
     rarity: 'magic',
-    minFloor: 2,
+    floorRange: [2, 4],
     stats: { damageBonus: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
   },
   {
@@ -36,7 +36,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_arcane_talisman.png',
     rarity: 'magic',
-    minFloor: 3,
+    floorRange: [3, 5],
     stats: { damageBonus: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
   },
   {
@@ -45,7 +45,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_heart_of_the_deep.png',
     rarity: 'unique',
-    minFloor: 4,
+    floorRange: [4, null],
     stats: { damageBonus: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
   }
 ];

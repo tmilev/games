@@ -9,7 +9,7 @@ export const RINGS = [
     slot: 'ring',
     icon: 'ring_copper_band.png',
     rarity: 'common',
-    minFloor: 1,
+    floorRange: [1, 3],
     stats: { damageBonus: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
   },
   {
@@ -18,7 +18,7 @@ export const RINGS = [
     slot: 'ring',
     icon: 'ring_ruby.png',
     rarity: 'magic',
-    minFloor: 2,
+    floorRange: [2, 4],
     stats: { damageBonus: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
   },
   {
@@ -27,7 +27,7 @@ export const RINGS = [
     slot: 'ring',
     icon: 'ring_sapphire.png',
     rarity: 'magic',
-    minFloor: 2,
+    floorRange: [2, 4],
     stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
   },
   {
@@ -36,7 +36,7 @@ export const RINGS = [
     slot: 'ring',
     icon: 'ring_iron_signet.png',
     rarity: 'magic',
-    minFloor: 3,
+    floorRange: [3, 5],
     stats: { damageBonus: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
   },
   {
@@ -45,7 +45,7 @@ export const RINGS = [
     slot: 'ring',
     icon: 'ring_of_embers.png',
     rarity: 'unique',
-    minFloor: 4,
+    floorRange: [4, null],
     stats: { damageBonus: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
   }
 ];

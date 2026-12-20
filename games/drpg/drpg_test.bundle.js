@@ -587,7 +587,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_rusty_dagger.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -596,7 +596,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_iron_sword.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
@@ -605,7 +605,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_oak_staff.png',
       rarity: 'magic',
-      minFloor: 2,
+      floorRange: [2, 4],
       stats: { damageBonusMin: 3, damageBonusMax: 5, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
     },
     {
@@ -614,7 +614,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_battle_axe.png',
       rarity: 'magic',
-      minFloor: 3,
+      floorRange: [3, 5],
       stats: { damageBonusMin: 7, damageBonusMax: 15, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
     },
     {
@@ -623,7 +623,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_sunblade.png',
       rarity: 'unique',
-      minFloor: 4,
+      floorRange: [4, null],
       stats: { damageBonusMin: 12, damageBonusMax: 20, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
     }
   ];
@@ -641,7 +641,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_padded_tunic.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
@@ -650,7 +650,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_leather_jerkin.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonus: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
@@ -659,7 +659,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_apprentice_robe.png',
       rarity: 'magic',
-      minFloor: 2,
+      floorRange: [2, 4],
       stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
     },
     {
@@ -668,7 +668,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_chainmail.png',
       rarity: 'magic',
-      minFloor: 3,
+      floorRange: [3, 5],
       stats: { damageBonus: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
     },
     {
@@ -677,7 +677,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_obsidian_plate.png',
       rarity: 'unique',
-      minFloor: 4,
+      floorRange: [4, null],
       stats: { damageBonus: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
     }
   ];
@@ -695,7 +695,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_copper_band.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonus: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
     },
     {
@@ -704,7 +704,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_ruby.png',
       rarity: 'magic',
-      minFloor: 2,
+      floorRange: [2, 4],
       stats: { damageBonus: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
@@ -713,7 +713,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_sapphire.png',
       rarity: 'magic',
-      minFloor: 2,
+      floorRange: [2, 4],
       stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
     },
     {
@@ -722,7 +722,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_iron_signet.png',
       rarity: 'magic',
-      minFloor: 3,
+      floorRange: [3, 5],
       stats: { damageBonus: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
     },
     {
@@ -731,7 +731,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_of_embers.png',
       rarity: 'unique',
-      minFloor: 4,
+      floorRange: [4, null],
       stats: { damageBonus: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
     }
   ];
@@ -749,7 +749,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_bone_charm.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
@@ -758,7 +758,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_silver_locket.png',
       rarity: 'common',
-      minFloor: 1,
+      floorRange: [1, 3],
       stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
     },
     {
@@ -767,7 +767,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_jade_pendant.png',
       rarity: 'magic',
-      minFloor: 2,
+      floorRange: [2, 4],
       stats: { damageBonus: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
     },
     {
@@ -776,7 +776,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_arcane_talisman.png',
       rarity: 'magic',
-      minFloor: 3,
+      floorRange: [3, 5],
       stats: { damageBonus: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
     },
     {
@@ -785,7 +785,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_heart_of_the_deep.png',
       rarity: 'unique',
-      minFloor: 4,
+      floorRange: [4, null],
       stats: { damageBonus: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
     }
   ];
@@ -1298,7 +1298,7 @@ const modules = {
    *   speed: number,
    *   xpValue: number,
    *   maxActionCounter: (number|undefined),
-   *   minFloor: (number|undefined),
+   *   floorRange: !Array<?number>,
    *   spriteBase: (string|undefined),
    *   spriteFilter: (string|undefined),
    *   attackRange: (number|undefined),
@@ -1335,8 +1335,8 @@ const modules = {
       this.xpValue = config.xpValue;
       /** @type {number} */
       this.maxActionCounter = config.maxActionCounter || 15;
-      /** @type {number} */
-      this.minFloor = config.minFloor || 1;
+      /** @type {!Array<?number>} */
+      this.floorRange = config.floorRange.slice();
       /** @type {?string} */
       this.spriteBase = config.spriteBase || null;
       /** @type {?string} */
@@ -1368,6 +1368,7 @@ const modules = {
       baseDamage: 18,
       speed: 95,
       xpValue: 60,
+      floorRange: [1, null],
       sprites: {
         idle: "boss.png",
         walk1: "boss_walk1.png",
@@ -1386,6 +1387,7 @@ const modules = {
       baseDamage: 9,
       speed: 130,
       xpValue: 18,
+      floorRange: [1, 3],
       sprites: {
         idle: "goblin.png",
         walk1: "goblin_walk1.png",
@@ -1403,6 +1405,7 @@ const modules = {
       baseDamage: 12,
       speed: 105,
       xpValue: 22,
+      floorRange: [1, 3],
       sprites: {
         idle: "skeleton.png",
         walk1: "skeleton_walk1.png",
@@ -1421,6 +1424,7 @@ const modules = {
       baseDamage: 10,
       speed: 95,
       xpValue: 20,
+      floorRange: [1, 3],
       attackRange: 220,
       projectileColor: "#d97706",
       projectileType: "arrow",
@@ -1440,7 +1444,7 @@ const modules = {
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(300deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 15,
       baseHp: 65,
       baseDamage: 14,
@@ -1452,7 +1456,7 @@ const modules = {
       spriteBase: "skeleton",
       spriteFilter: "hue-rotate(190deg) brightness(0.9)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 14,
       baseHp: 85,
       baseDamage: 16,
@@ -1465,7 +1469,7 @@ const modules = {
       spriteBase: "archer",
       spriteFilter: "hue-rotate(250deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 55,
       baseDamage: 15,
@@ -1482,7 +1486,7 @@ const modules = {
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(330deg) saturate(1.8) brightness(0.85)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 16,
       baseHp: 110,
       baseDamage: 22,
@@ -1494,7 +1498,7 @@ const modules = {
       spriteBase: "archer",
       spriteFilter: "hue-rotate(170deg) saturate(1.6)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 14,
       baseHp: 75,
       baseDamage: 20,
@@ -1508,7 +1512,7 @@ const modules = {
     tentacle: {
       kind: "tentacle",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 15,
       baseHp: 65,
       baseDamage: 14,
@@ -1528,7 +1532,7 @@ const modules = {
       spriteBase: "tentacle",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 15,
       baseHp: 78,
       baseDamage: 16,
@@ -1540,7 +1544,7 @@ const modules = {
       spriteBase: "tentacle",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 15,
       baseHp: 91,
       baseDamage: 19,
@@ -1550,7 +1554,7 @@ const modules = {
     charging_beast: {
       kind: "charging_beast",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 16,
       baseHp: 80,
       baseDamage: 18,
@@ -1570,7 +1574,7 @@ const modules = {
       spriteBase: "charging_beast",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 16,
       baseHp: 96,
       baseDamage: 21,
@@ -1582,7 +1586,7 @@ const modules = {
       spriteBase: "charging_beast",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 16,
       baseHp: 112,
       baseDamage: 25,
@@ -1592,7 +1596,7 @@ const modules = {
     poison_slime: {
       kind: "poison_slime",
       attackType: "ranged",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 13,
       baseHp: 45,
       baseDamage: 11,
@@ -1616,7 +1620,7 @@ const modules = {
       spriteBase: "poison_slime",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 54,
       baseDamage: 13,
@@ -1632,7 +1636,7 @@ const modules = {
       spriteBase: "poison_slime",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
@@ -1647,7 +1651,7 @@ const modules = {
       kind: "knight",
       canOpenDoors: true,
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 15,
       baseHp: 95,
       baseDamage: 16,
@@ -1668,7 +1672,7 @@ const modules = {
       spriteBase: "knight",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 15,
       baseHp: 114,
       baseDamage: 19,
@@ -1681,7 +1685,7 @@ const modules = {
       spriteBase: "knight",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 5,
+      floorRange: [5, null],
       radius: 15,
       baseHp: 133,
       baseDamage: 22,
@@ -1691,7 +1695,7 @@ const modules = {
     bat: {
       kind: "bat",
       attackType: "melee",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 11,
       baseHp: 28,
       baseDamage: 8,
@@ -1711,7 +1715,7 @@ const modules = {
       spriteBase: "bat",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 11,
       baseHp: 33,
       baseDamage: 9,
@@ -1723,7 +1727,7 @@ const modules = {
       spriteBase: "bat",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 11,
       baseHp: 39,
       baseDamage: 11,
@@ -1733,7 +1737,7 @@ const modules = {
     ghost: {
       kind: "ghost",
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 52,
       baseDamage: 13,
@@ -1757,7 +1761,7 @@ const modules = {
       spriteBase: "ghost",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 13,
       baseHp: 62,
       baseDamage: 15,
@@ -1773,7 +1777,7 @@ const modules = {
       spriteBase: "ghost",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 13,
       baseHp: 72,
       baseDamage: 18,
@@ -1788,7 +1792,7 @@ const modules = {
       kind: "orc",
       canOpenDoors: true,
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 15,
       baseHp: 78,
       baseDamage: 15,
@@ -1811,7 +1815,7 @@ const modules = {
       spriteBase: "orc",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 15,
       baseHp: 93,
       baseDamage: 18,
@@ -1824,7 +1828,7 @@ const modules = {
       spriteBase: "orc",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 15,
       baseHp: 109,
       baseDamage: 21,
@@ -1835,7 +1839,7 @@ const modules = {
       kind: "imp",
       canOpenDoors: true,
       attackType: "ranged",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 12,
       baseHp: 38,
       baseDamage: 12,
@@ -1860,7 +1864,7 @@ const modules = {
       spriteBase: "imp",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 12,
       baseHp: 45,
       baseDamage: 14,
@@ -1877,7 +1881,7 @@ const modules = {
       spriteBase: "imp",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 12,
       baseHp: 53,
       baseDamage: 16,
@@ -1891,7 +1895,7 @@ const modules = {
     golem: {
       kind: "golem",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 17,
       baseHp: 120,
       baseDamage: 20,
@@ -1911,7 +1915,7 @@ const modules = {
       spriteBase: "golem",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 17,
       baseHp: 144,
       baseDamage: 24,
@@ -1923,7 +1927,7 @@ const modules = {
       spriteBase: "golem",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 5,
+      floorRange: [5, null],
       radius: 17,
       baseHp: 168,
       baseDamage: 28,
@@ -1934,7 +1938,7 @@ const modules = {
       kind: "witch",
       canOpenDoors: true,
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 55,
       baseDamage: 16,
@@ -1959,7 +1963,7 @@ const modules = {
       spriteBase: "witch",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 13,
       baseHp: 66,
       baseDamage: 19,
@@ -1976,7 +1980,7 @@ const modules = {
       spriteBase: "witch",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 13,
       baseHp: 77,
       baseDamage: 22,
@@ -1990,7 +1994,7 @@ const modules = {
     mimic: {
       kind: "mimic",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 14,
       baseHp: 70,
       baseDamage: 17,
@@ -2010,7 +2014,7 @@ const modules = {
       spriteBase: "mimic",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 14,
       baseHp: 84,
       baseDamage: 20,
@@ -2022,7 +2026,7 @@ const modules = {
       spriteBase: "mimic",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 14,
       baseHp: 98,
       baseDamage: 23,
@@ -2032,7 +2036,7 @@ const modules = {
     rat: {
       kind: "rat",
       attackType: "melee",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 10,
       baseHp: 24,
       baseDamage: 7,
@@ -2052,7 +2056,7 @@ const modules = {
       spriteBase: "rat",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 10,
       baseHp: 28,
       baseDamage: 8,
@@ -2064,7 +2068,7 @@ const modules = {
       spriteBase: "rat",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 10,
       baseHp: 33,
       baseDamage: 9,
@@ -2074,7 +2078,7 @@ const modules = {
     wolf: {
       kind: "wolf",
       attackType: "melee",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
@@ -2096,7 +2100,7 @@ const modules = {
       spriteBase: "wolf",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 14,
       baseHp: 64,
       baseDamage: 15,
@@ -2110,7 +2114,7 @@ const modules = {
       spriteBase: "wolf",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 14,
       baseHp: 75,
       baseDamage: 18,
@@ -2121,7 +2125,7 @@ const modules = {
       kind: "cultist",
       canOpenDoors: true,
       attackType: "ranged",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 50,
       baseDamage: 14,
@@ -2146,7 +2150,7 @@ const modules = {
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 13,
       baseHp: 60,
       baseDamage: 16,
@@ -2163,7 +2167,7 @@ const modules = {
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 13,
       baseHp: 70,
       baseDamage: 19,
@@ -2178,7 +2182,7 @@ const modules = {
       kind: "bandit",
       canOpenDoors: true,
       attackType: "melee",
-      minFloor: 1,
+      floorRange: [1, 3],
       radius: 13,
       baseHp: 58,
       baseDamage: 13,
@@ -2199,7 +2203,7 @@ const modules = {
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 69,
       baseDamage: 15,
@@ -2214,7 +2218,7 @@ const modules = {
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 13,
       baseHp: 81,
       baseDamage: 18,
@@ -2225,7 +2229,7 @@ const modules = {
       kind: "lizardman",
       canOpenDoors: true,
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
@@ -2248,7 +2252,7 @@ const modules = {
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 14,
       baseHp: 81,
       baseDamage: 18,
@@ -2261,7 +2265,7 @@ const modules = {
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 14,
       baseHp: 95,
       baseDamage: 21,
@@ -2271,7 +2275,7 @@ const modules = {
     wraith: {
       kind: "wraith",
       attackType: "ranged",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 14,
       baseHp: 72,
       baseDamage: 18,
@@ -2295,7 +2299,7 @@ const modules = {
       spriteBase: "wraith",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "ranged",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 14,
       baseHp: 86,
       baseDamage: 21,
@@ -2311,7 +2315,7 @@ const modules = {
       spriteBase: "wraith",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "ranged",
-      minFloor: 5,
+      floorRange: [5, null],
       radius: 14,
       baseHp: 100,
       baseDamage: 25,
@@ -2327,7 +2331,7 @@ const modules = {
       spriteBase: "golem",
       spriteFilter: "saturate(0.3) brightness(1.2)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 17,
       baseHp: 150,
       baseDamage: 24,
@@ -2340,7 +2344,7 @@ const modules = {
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(170deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 2,
+      floorRange: [2, 4],
       radius: 13,
       baseHp: 45,
       baseDamage: 12,
@@ -2353,7 +2357,7 @@ const modules = {
       spriteBase: "goblin_brute",
       spriteFilter: "hue-rotate(120deg) saturate(1.4)",
       attackType: "melee",
-      minFloor: 3,
+      floorRange: [3, 5],
       radius: 16,
       baseHp: 102,
       baseDamage: 20,
@@ -2366,7 +2370,7 @@ const modules = {
       spriteBase: "goblin_brute",
       spriteFilter: "hue-rotate(240deg) saturate(1.5)",
       attackType: "melee",
-      minFloor: 4,
+      floorRange: [4, null],
       radius: 16,
       baseHp: 119,
       baseDamage: 24,
@@ -3937,7 +3941,7 @@ const modules = {
      *   name: string,
      *   icon: string,
      *   rarity: (string|undefined),
-     *   minFloor: (number|undefined),
+     *   floorRange: (!Array<?number>|undefined),
      *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
@@ -3952,8 +3956,8 @@ const modules = {
       this.icon = config.icon;
       /** @type {string} */
       this.rarity = config.rarity || 'common';
-      /** @type {number} */
-      this.minFloor = config.minFloor || 1;
+      /** @type {!Array<?number>} */
+      this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
       const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
@@ -3995,7 +3999,7 @@ const modules = {
      *   name: string,
      *   icon: string,
      *   rarity: (string|undefined),
-     *   minFloor: (number|undefined),
+     *   floorRange: (!Array<?number>|undefined),
      *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
@@ -4010,8 +4014,8 @@ const modules = {
       this.icon = config.icon;
       /** @type {string} */
       this.rarity = config.rarity || 'common';
-      /** @type {number} */
-      this.minFloor = config.minFloor || 1;
+      /** @type {!Array<?number>} */
+      this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
       const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
@@ -4055,10 +4059,26 @@ const modules = {
       super('amulet', config);
     }
   }
+  
+  /**
+   * Returns true if `floor` falls within the inclusive `[min, max]` `floorRange` (`null` max = unbounded).
+   * @param {?Array<?number>|undefined} floorRange
+   * @param {number} floor
+   * @return {boolean}
+   */
+  function isInFloorRange(floorRange, floor) {
+    if (!floorRange || floorRange.length === 0) {
+      return true;
+    }
+    const minFloor = floorRange[0] ?? 1;
+    const maxFloor = floorRange[1] ?? null;
+    return floor >= minFloor && (maxFloor === null || floor <= maxFloor);
+  }
   exports.EquipmentItem = EquipmentItem;
   exports.Armor = Armor;
   exports.Ring = Ring;
   exports.Amulet = Amulet;
+  exports.isInFloorRange = isInFloorRange;
   },
   'entities.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
@@ -4880,7 +4900,7 @@ const modules = {
   const { RINGS } = require('rings.js');
   const { AMULETS } = require('amulets.js');
   const { Weapon } = require('weapon.js');
-  const { Armor, Ring, Amulet } = require('equipment.js');
+  const { Armor, Ring, Amulet, isInFloorRange } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { Player } = require('entities.js');
   
@@ -4973,7 +4993,7 @@ const modules = {
       ...ARMOR.map((config) => ({ config, Constructor: Armor })),
       ...RINGS.map((config) => ({ config, Constructor: Ring })),
       ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
-    ].filter((entry) => (entry.config.minFloor || 1) <= floor);
+    ].filter((entry) => isInFloorRange(entry.config.floorRange, floor));
   
     if (allEquipment.length === 0) {
       return null;
@@ -5608,8 +5628,6 @@ const modules = {
       /** @type {!Element|null} */
       this.mpValue = null;
       /** @type {!Element|null} */
-      this.attackValue = null;
-      /** @type {!Element|null} */
       this.damageValue = null;
       /** @type {!Element|null} */
       this.defenseValue = null;
@@ -5624,11 +5642,15 @@ const modules = {
     /**
      * @param {!Element} container
      * @param {string} labelText
+     * @param {string=} tooltip
      * @returns {!Element}
      */
-    createRow(container, labelText) {
+    createRow(container, labelText, tooltip) {
       const row = document.createElement('div');
       row.className = 'hero-stats-row';
+      if (tooltip) {
+        row.setAttribute('title', tooltip);
+      }
   
       const label = document.createElement('span');
       label.className = 'hero-stats-label';
@@ -5663,15 +5685,11 @@ const modules = {
       this.levelValue = this.createRow(rows, 'Level');
       this.hpValue = this.createRow(rows, 'HP');
       this.mpValue = this.createRow(rows, 'MP');
-      this.attackValue = this.createRow(rows, 'Dmg Bonus');
+      this.damageValue = this.createRow(rows, 'Damage', 'Damage against a 0 defense monster (before crits).');
       this.defenseValue = this.createRow(rows, 'Defense');
       this.critValue = this.createRow(rows, 'Crit');
       this.hpRegenValue = this.createRow(rows, 'HP Regen');
       this.mpRegenValue = this.createRow(rows, 'MP Regen');
-      const divider = document.createElement('div');
-      divider.className = 'hero-stats-divider';
-      rows.appendChild(divider);
-      this.damageValue = this.createRow(rows, 'Dmg vs 0 def');
       panel.appendChild(rows);
   
       root.appendChild(panel);
@@ -5695,9 +5713,6 @@ const modules = {
       this.levelValue.textContent = `${player.level}`;
       this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
       this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
-      this.attackValue.textContent = stats.damageBonusMin === stats.damageBonusMax
-        ? `${stats.damageBonusMin}`
-        : `${stats.damageBonusMin}-${stats.damageBonusMax}`;
       this.damageValue.textContent = minDmg === maxDmg ? `${minDmg}` : `${minDmg}-${maxDmg}`;
       this.defenseValue.textContent = `${stats.defense}`;
       this.critValue.textContent = `${critPct}%`;
@@ -6408,7 +6423,7 @@ const modules = {
         name: 'Fine Iron Sword',
         icon: WEAPONS[1].icon,
         rarity: 'rare',
-        minFloor: WEAPONS[1].minFloor,
+        floorRange: WEAPONS[1].floorRange,
         stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
       })
     ];
@@ -9264,13 +9279,14 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { createEnemy, Player, Enemy } = require('entities.js');
   const { GameState } = require('game_state.js');
+  const { isInFloorRange } = require('equipment.js');
   const { PlayerAction } = require('player_action.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   
-  const MAX_FLOOR_NUMBER = 10;
+  const MAX_FLOOR_NUMBER = 20;
   
   class GameEngine {
     /**
@@ -9406,7 +9422,7 @@ const modules = {
       map.generate(floorNumber === 0);
       const enemies = [];
       const pool = Object.values(ENEMY_TYPES)
-        .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= floorNumber)
+        .filter((c) => c.kind !== 'boss' && isInFloorRange(c.floorRange, floorNumber))
         .map((c) => c.kind);
       for (let i = 1; i < map.rooms.length; i++) {
         const room = map.rooms[i];
@@ -15733,7 +15749,7 @@ const modules = {
               "slot": "weapon",
               "icon": "weapon_iron_sword.png",
               "rarity": "common",
-              "minFloor": 1,
+              "floorRange": [1, 3],
               "stats": {
                 "damageBonus": 0,
                 "damageBonusMin": 4,
@@ -15756,7 +15772,7 @@ const modules = {
               "slot": "armor",
               "icon": "armor_padded_tunic.png",
               "rarity": "common",
-              "minFloor": 1,
+              "floorRange": [1, 3],
               "stats": {
                 "damageBonus": 0,
                 "defense": 1,
@@ -15777,7 +15793,7 @@ const modules = {
               "slot": "ring",
               "icon": "ring_copper_band.png",
               "rarity": "common",
-              "minFloor": 1,
+              "floorRange": [1, 3],
               "stats": {
                 "damageBonus": 1,
                 "defense": 0,
@@ -15798,7 +15814,7 @@ const modules = {
               "slot": "amulet",
               "icon": "amulet_bone_charm.png",
               "rarity": "common",
-              "minFloor": 1,
+              "floorRange": [1, 3],
               "stats": {
                 "damageBonus": 0,
                 "defense": 0,
@@ -15819,7 +15835,7 @@ const modules = {
               "slot": "weapon",
               "icon": "weapon_iron_sword.png",
               "rarity": "rare",
-              "minFloor": 1,
+              "floorRange": [1, 3],
               "stats": {
                 "damageBonus": 0,
                 "damageBonusMin": 8,
@@ -17753,6 +17769,12 @@ const modules = {
   const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
   const { InventoryData } = require('inventory_data.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { ENEMY_TYPES } = require('enemies.js');
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { isInFloorRange } = require('equipment.js');
   const { assert } = require('test_utilities.js');
   
   function testLootRollingAndCollection() {
@@ -17792,8 +17814,30 @@ const modules = {
     assert(mockPlayer.inventoryData.items.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
   }
   
+  function testFloorRangesValid() {
+    const allEntries = [
+      ...Object.values(ENEMY_TYPES),
+      ...WEAPONS,
+      ...ARMOR,
+      ...RINGS,
+      ...AMULETS
+    ];
+    for (let i = 0; i < allEntries.length; i++) {
+      const range = allEntries[i].floorRange;
+      assert(Array.isArray(range) && range.length === 2, 'Expected floorRange [min, max] tuple');
+      assert(typeof range[0] === 'number' && range[0] >= 1, 'Expected floorRange min >= 1');
+      assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
+    }
+    const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+    for (let floor = 1; floor <= 20; floor++) {
+      assert(Object.values(ENEMY_TYPES).some((e) => e.kind !== 'boss' && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+      assert(allEquipment.some((item) => isInFloorRange(item.floorRange, floor)), `Expected equipment drop on floor ${floor}`);
+    }
+  }
+  
   function runLootTests() {
     testLootRollingAndCollection();
+    testFloorRangesValid();
   }
   exports.runLootTests = runLootTests;
   },

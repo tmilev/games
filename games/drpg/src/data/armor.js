@@ -9,7 +9,7 @@ export const ARMOR = [
     slot: 'armor',
     icon: 'armor_padded_tunic.png',
     rarity: 'common',
-    minFloor: 1,
+    floorRange: [1, 3],
     stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
   },
   {
@@ -18,7 +18,7 @@ export const ARMOR = [
     slot: 'armor',
     icon: 'armor_leather_jerkin.png',
     rarity: 'common',
-    minFloor: 1,
+    floorRange: [1, 3],
     stats: { damageBonus: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
   },
   {
@@ -27,7 +27,7 @@ export const ARMOR = [
     slot: 'armor',
     icon: 'armor_apprentice_robe.png',
     rarity: 'magic',
-    minFloor: 2,
+    floorRange: [2, 4],
     stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
   },
   {
@@ -36,7 +36,7 @@ export const ARMOR = [
     slot: 'armor',
     icon: 'armor_chainmail.png',
     rarity: 'magic',
-    minFloor: 3,
+    floorRange: [3, 5],
     stats: { damageBonus: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
   },
   {
@@ -45,7 +45,7 @@ export const ARMOR = [
     slot: 'armor',
     icon: 'armor_obsidian_plate.png',
     rarity: 'unique',
-    minFloor: 4,
+    floorRange: [4, null],
     stats: { damageBonus: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
   }
 ];

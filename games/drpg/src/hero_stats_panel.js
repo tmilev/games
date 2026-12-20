@@ -17,8 +17,6 @@ class HeroStatsPanel {
     /** @type {!Element|null} */
     this.mpValue = null;
     /** @type {!Element|null} */
-    this.attackValue = null;
-    /** @type {!Element|null} */
     this.damageValue = null;
     /** @type {!Element|null} */
     this.defenseValue = null;
@@ -33,11 +31,15 @@ class HeroStatsPanel {
   /**
    * @param {!Element} container
    * @param {string} labelText
+   * @param {string=} tooltip
    * @returns {!Element}
    */
-  createRow(container, labelText) {
+  createRow(container, labelText, tooltip) {
     const row = document.createElement('div');
     row.className = 'hero-stats-row';
+    if (tooltip) {
+      row.setAttribute('title', tooltip);
+    }
 
     const label = document.createElement('span');
     label.className = 'hero-stats-label';
@@ -72,15 +74,11 @@ class HeroStatsPanel {
     this.levelValue = this.createRow(rows, 'Level');
     this.hpValue = this.createRow(rows, 'HP');
     this.mpValue = this.createRow(rows, 'MP');
-    this.attackValue = this.createRow(rows, 'Dmg Bonus');
+    this.damageValue = this.createRow(rows, 'Damage', 'Damage against a 0 defense monster (before crits).');
     this.defenseValue = this.createRow(rows, 'Defense');
     this.critValue = this.createRow(rows, 'Crit');
     this.hpRegenValue = this.createRow(rows, 'HP Regen');
     this.mpRegenValue = this.createRow(rows, 'MP Regen');
-    const divider = document.createElement('div');
-    divider.className = 'hero-stats-divider';
-    rows.appendChild(divider);
-    this.damageValue = this.createRow(rows, 'Dmg vs 0 def');
     panel.appendChild(rows);
 
     root.appendChild(panel);
@@ -104,9 +102,6 @@ class HeroStatsPanel {
     this.levelValue.textContent = `${player.level}`;
     this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
     this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
-    this.attackValue.textContent = stats.damageBonusMin === stats.damageBonusMax
-      ? `${stats.damageBonusMin}`
-      : `${stats.damageBonusMin}-${stats.damageBonusMax}`;
     this.damageValue.textContent = minDmg === maxDmg ? `${minDmg}` : `${minDmg}-${maxDmg}`;
     this.defenseValue.textContent = `${stats.defense}`;
     this.critValue.textContent = `${critPct}%`;

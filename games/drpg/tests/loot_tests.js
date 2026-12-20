@@ -5,6 +5,12 @@
 import { LootItem, rollEnemyLoot, collectLootItem } from '../src/loot_item.js';
 import { InventoryData } from '../src/inventory_data.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
+import { ENEMY_TYPES } from '../src/data/enemies.js';
+import { WEAPONS } from '../src/data/weapons.js';
+import { ARMOR } from '../src/data/armor.js';
+import { RINGS } from '../src/data/rings.js';
+import { AMULETS } from '../src/data/amulets.js';
+import { isInFloorRange } from '../src/equipment.js';
 import { assert } from './test_utilities.js';
 
 function testLootRollingAndCollection() {
@@ -44,6 +50,28 @@ function testLootRollingAndCollection() {
   assert(mockPlayer.inventoryData.items.length === 2 && equipMsg.text === '+Iron Sword', 'Expected equipment pickup');
 }
 
+function testFloorRangesValid() {
+  const allEntries = [
+    ...Object.values(ENEMY_TYPES),
+    ...WEAPONS,
+    ...ARMOR,
+    ...RINGS,
+    ...AMULETS
+  ];
+  for (let i = 0; i < allEntries.length; i++) {
+    const range = allEntries[i].floorRange;
+    assert(Array.isArray(range) && range.length === 2, 'Expected floorRange [min, max] tuple');
+    assert(typeof range[0] === 'number' && range[0] >= 1, 'Expected floorRange min >= 1');
+    assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
+  }
+  const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+  for (let floor = 1; floor <= 20; floor++) {
+    assert(Object.values(ENEMY_TYPES).some((e) => e.kind !== 'boss' && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+    assert(allEquipment.some((item) => isInFloorRange(item.floorRange, floor)), `Expected equipment drop on floor ${floor}`);
+  }
+}
+
 export function runLootTests() {
   testLootRollingAndCollection();
+  testFloorRangesValid();
 }

@@ -10,7 +10,7 @@ import { ARMOR } from './data/armor.js';
 import { RINGS } from './data/rings.js';
 import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
-import { Armor, Ring, Amulet } from './equipment.js';
+import { Armor, Ring, Amulet, isInFloorRange } from './equipment.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { Player } from './entities.js';
 
@@ -103,7 +103,7 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     ...ARMOR.map((config) => ({ config, Constructor: Armor })),
     ...RINGS.map((config) => ({ config, Constructor: Ring })),
     ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
-  ].filter((entry) => (entry.config.minFloor || 1) <= floor);
+  ].filter((entry) => isInFloorRange(entry.config.floorRange, floor));
 
   if (allEquipment.length === 0) {
     return null;

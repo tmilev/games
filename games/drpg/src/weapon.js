@@ -10,7 +10,7 @@ export class Weapon {
    *   name: string,
    *   icon: string,
    *   rarity: (string|undefined),
-   *   minFloor: (number|undefined),
+   *   floorRange: (!Array<?number>|undefined),
    *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
    * }} config
    */
@@ -25,8 +25,8 @@ export class Weapon {
     this.icon = config.icon;
     /** @type {string} */
     this.rarity = config.rarity || 'common';
-    /** @type {number} */
-    this.minFloor = config.minFloor || 1;
+    /** @type {!Array<?number>} */
+    this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
     const stats = /** @type {*} */ (config.stats || {});
     /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
     this.stats = {

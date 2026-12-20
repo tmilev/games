@@ -7,13 +7,14 @@ import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { createEnemy, Player, Enemy } from './entities.js';
 import { GameState } from './game_state.js';
+import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 
-const MAX_FLOOR_NUMBER = 10;
+const MAX_FLOOR_NUMBER = 20;
 
 export class GameEngine {
   /**
@@ -149,7 +150,7 @@ export class GameEngine {
     map.generate(floorNumber === 0);
     const enemies = [];
     const pool = Object.values(ENEMY_TYPES)
-      .filter((c) => c.kind !== 'boss' && (c.minFloor || 1) <= floorNumber)
+      .filter((c) => c.kind !== 'boss' && isInFloorRange(c.floorRange, floorNumber))
       .map((c) => c.kind);
     for (let i = 1; i < map.rooms.length; i++) {
       const room = map.rooms[i];
