@@ -235,6 +235,37 @@ export class SpriteCache {
       ctx.strokeRect(0.25, 0.25, 31.5, 7.5);
     });
 
+    // Town NPCs (loaded from assets/npcs/*.png with canvas fallback)
+    const npcConfigs = [
+      { key: 'npc_buy', cloak: '#0284c7', trim: '#075985', hat: '#38bdf8' },
+      { key: 'npc_sell', cloak: '#d97706', trim: '#78350f', hat: '#fbbf24' },
+      { key: 'npc_chill', cloak: '#7c3aed', trim: '#4c1d95', hat: '#a78bfa' }
+    ];
+    for (let i = 0; i < npcConfigs.length; i++) {
+      const cfg = npcConfigs[i];
+      const fallback = this.createPixelSprite(32, (ctx) => {
+        ctx.fillStyle = cfg.cloak;
+        ctx.beginPath();
+        ctx.ellipse(14, 16, 8, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = cfg.hat;
+        ctx.beginPath();
+        ctx.arc(15, 16, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      if (typeof Image !== 'undefined') {
+        const img = new Image();
+        const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/npcs/${cfg.key}.png`] : null;
+        img.src = bundled || `assets/npcs/${cfg.key}.png`;
+        this.sprites[cfg.key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+        img.onload = () => {
+          this.sprites[cfg.key] = img;
+        };
+      } else {
+        this.sprites[cfg.key] = fallback;
+      }
+    }
+
     // Open wooden door swung aside (full tile height, with iron reinforcement bands)
     this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
       ctx.fillStyle = '#78350f';

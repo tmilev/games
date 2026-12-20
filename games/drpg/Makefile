@@ -5,6 +5,7 @@ SRCS := \
 	$(wildcard assets/hero/*.png) \
 	$(wildcard assets/items/*.png) \
 	$(wildcard assets/town/*.png) \
+	$(wildcard assets/npcs/*.png) \
 	assets/enemies/archer.png \
 	assets/enemies/archer_walk1.png \
 	assets/enemies/archer_walk2.png \
@@ -37,6 +38,7 @@ SRCS := \
 	src/data/spells.js \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \
+	src/data/npcs.js \
 	src/data/enemies.js \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \

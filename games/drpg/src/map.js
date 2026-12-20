@@ -7,6 +7,7 @@ import { TileObject } from './tile_object.js';
 import { Room, TILE_SIZE } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
+import { NPC_TYPES } from './data/npcs.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 
@@ -50,6 +51,8 @@ export class DungeonMap {
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
     this.houses = [];
+    /** @type {!Array<!Object>} */
+    this.npcs = [];
     this.grassTileImage = null;
     this.houseRoofImage = null;
     if (typeof Image !== 'undefined') {
@@ -148,6 +151,7 @@ export class DungeonMap {
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
     this.houses = [];
+    this.npcs = [];
 
     if (isTown) {
       this.generateTown();
@@ -535,6 +539,8 @@ export class DungeonMap {
     addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
     addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
 
+    this.populateTownNpcs();
+
     // Outdoor plaza seating
     addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
     addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
@@ -552,6 +558,37 @@ export class DungeonMap {
       y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
     };
     this.upStairsPosition = null;
+  }
+
+  populateTownNpcs() {
+    const plaza = {
+      x: Math.floor((this.cols - 40) / 2),
+      y: Math.floor((this.rows - 30) / 2),
+      w: 40,
+      h: 30,
+      cx: Math.floor(this.cols / 2)
+    };
+    this.npcs = [];
+    const addNpc = (kind, col, row) => {
+      const def = NPC_TYPES[kind];
+      if (!def) {
+        return;
+      }
+      this.npcs.push({
+        kind: def.kind,
+        name: def.name,
+        title: def.title,
+        role: def.role,
+        sprite: def.sprite,
+        color: def.color,
+        greeting: def.greeting,
+        x: col * TILE_SIZE + TILE_SIZE / 2,
+        y: row * TILE_SIZE + TILE_SIZE / 2
+      });
+    };
+    addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
+    addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
+    addNpc('villager_chill', plaza.cx, plaza.y + 6);
   }
 
   carveRoom(room) {

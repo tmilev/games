@@ -827,3 +827,81 @@ html, body {
 .hud-btn.mp-copy-flash {
   animation: mp-copy-button-flash 2.1s ease-in-out 1;
 }
+
+.npc-card {
+  width: min(440px, 92vw);
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.npc-title-badge {
+  margin-left: 8px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.npc-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.npc-gold-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.npc-greeting {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.55);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.npc-trade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 45vh;
+}
+
+.npc-trade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.npc-trade-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.npc-trade-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.npc-trade-desc {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.npc-empty {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+}

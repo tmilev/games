@@ -404,6 +404,24 @@ export class Renderer {
       }
     }
 
+    const npcs = map && map.npcs ? map.npcs : [];
+    const localPlayer = this.state.getPlayer();
+    for (let i = 0; i < npcs.length; i++) {
+      const npc = npcs[i];
+      this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, 0, false, true);
+      const dist = localPlayer ? Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) : 999;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const label = dist <= 80
+        ? `${npc.name} [E]`
+        : npc.name;
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
+      ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
+      ctx.fillText(label, npc.x, npc.y - 20);
+    }
+
     if (this.getFloor() === 0) {
       this.renderHouseRoofs(map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
     }

@@ -124,10 +124,29 @@
           <li><strong>Tab:</strong> Switch Active Spell</li>
           <li><strong>Q:</strong> Drink Health Potion</li>
           <li><strong>C:</strong> Open / Close Nearby Doors</li>
+          <li><strong>E:</strong> Talk / Trade with NPC</li>
           <li><strong>I:</strong> Toggle Inventory</li>
         </ul>
         </div>
         <pre id="helpTabFormula" class="help-formula hidden"></pre>
+      </div>
+    </div>
+
+    <!-- NPC Interaction Overlay -->
+    <div id="npcOverlay" class="overlay hidden">
+      <div class="overlay-card npc-card">
+        <div class="inventory-header">
+          <div>
+            <strong id="npcDialogName">Townsperson</strong>
+            <span id="npcDialogTitle" class="npc-title-badge"></span>
+          </div>
+          <div class="npc-header-right">
+            <span id="npcPlayerGold" class="npc-gold-badge">Gold: 0</span>
+            <button id="closeNpcBtn" class="hud-btn" type="button" title="Close">✕</button>
+          </div>
+        </div>
+        <p id="npcGreeting" class="npc-greeting"></p>
+        <div id="npcTradeList" class="npc-trade-list"></div>
       </div>
     </div>
 

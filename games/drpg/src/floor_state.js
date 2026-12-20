@@ -31,18 +31,22 @@ export class FloorState {
    * @return {!Object}
    */
   serialize(encodeTiles) {
+    const serializedMap = {
+      seed: this.map.seed,
+      mapSeed: this.map.pseudoRandomGenerator.serialize(),
+      tiles: encodeTiles(this.map.tiles),
+      rooms: this.map.rooms,
+      stairsPosition: this.map.stairsPosition,
+      upStairsPosition: this.map.upStairsPosition || null,
+      houses: this.map.houses || [],
+      torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
+      objects: this.map.objects
+    };
+    if (this.map.npcs && this.map.npcs.length > 0) {
+      serializedMap.npcs = this.map.npcs;
+    }
     return {
-      map: {
-        seed: this.map.seed,
-        mapSeed: this.map.pseudoRandomGenerator.serialize(),
-        tiles: encodeTiles(this.map.tiles),
-        rooms: this.map.rooms,
-        stairsPosition: this.map.stairsPosition,
-        upStairsPosition: this.map.upStairsPosition || null,
-        houses: this.map.houses || [],
-        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-        objects: this.map.objects
-      },
+      map: serializedMap,
       enemies: this.enemies.map((e) => e.serialize()),
       corpses: this.corpses,
       loot: this.loot.map((l) => l.serialize())
@@ -69,6 +73,10 @@ export class FloorState {
     map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
     map.upStairsPosition = mapData['upStairsPosition'] || null;
     map.houses = mapData['houses'] || [];
+    map.npcs = mapData['npcs'] || [];
+    if (floor === 0 && map.npcs.length === 0) {
+      map.populateTownNpcs();
+    }
     if (mapData['torches']) {
       map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
     }

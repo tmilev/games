@@ -92,6 +92,15 @@ const modules = {
   'house_roof.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAM0lEQVR4nGPc4GLzn4ECwPLkwydK9DMwUaSbgYGB5ca7D5QZ4KIkR5kBo2EwGgYMwyIMAOMSGeG4187nAAAAAElFTkSuQmCC';
   },
+  'npc_buy.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR4nO2WMW7CQBBFPwGExBHoKKNUNJEiOnwATMkdopRpqLkASpk+ZcwBoEOW3LhCKdNxh4giaTxmWXZnZ8Cu4lfBeDz/exjGCzQ0/Hda2ht68+WvHfv5WKjrqA24hKswIrrBFD8+TC6ud/db08QMQCI1cHeruB3vzZefAGKpgY400RR5fBpdXM9w3onCRBKqy3aAnj4kTnHKK7pAJljYGbAN+MRNdvers+/twSs7E94OXCMOAOOvFwyjNYbRWpQfHEKNOEN8kwEtg7cNvjdTUW4tBjTUYuDwHFU7A3UiWkRZmqsGUfr7A0wHip1ebrcszUUF7T0QgutAYgdCncjSHP33I4DTA/hqEewM2F0gEZ845VniLKEZSOhDd78tt6LLhPUictZwEfwXmIcMn4jjPCASB6o/EanEVQYKYuNV6xMWi19joDTiiYuFGxqIP7GNebKhLxU4AAAAAElFTkSuQmCC';
+  },
+  'npc_chill.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABWElEQVR4nO2Wv07DMBDGP/5siBdAytCZhVdAXSs1XapK3VhZmGBmhAkhdWVDqro4lVgRr9AlM0MeIWKGxReMa5/v2mQi35ReLvf7fL04Bnr1+u860D4wyhbffuytulbXURsIgdswInrAhV9ks637m2rpmpgAKKQGDveF+/FRtjAAcqmBY2miCzmfnG4nmNmfTlgTRaou2wFafRJu45Rnu0AmWIk7wMHd+/fzL/vr0QDA0dktOxPRDvirT8FJq9cbDIZrDIZrUX5yCDVwRvleBrR6uPrA5/tYlNuJAY06MXD3ctnuDHQp0WtYmlo1iNL/H2A6YPf0ZncrTS0qOJ0/ieEA34HCD6Q6UZoa4+cTAL8LiNUisTPgd4EgMTjleXBWqRko6GJTLZtdMWTC+xAFa4SUfAvcQ0YMEjgPiOBA+yciFVxlwCp3PrUxsBi+i4HGSCQuBvfqRfoB/Dl4lxgiY9MAAAAASUVORK5CYII=';
+  },
+  'npc_sell.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUUlEQVR4nGNgGAWjYKQDRlI1VJjy/0cX6zj9kWRzSHYANoup4RCiNCBbnuj0HUN+/j5OZEcEMjAwbCDWAUyUWo4uXmHKv56BgSGAWAewEKsQ2RIlDzlMeYZHKCEBdcQGQubiDQGY7wlZDhOHqYOGAswReAHeNIDuAFyWIwMm9TQUPrNUGd40gTMKyLGcgYGB4d/NWQzKWeIMDAwMDPf3+hNUTzARkmI5HhCAS4LoREgKuDvtJUZU4AJEhQAtAU0coJwlzqDovHHgHEAKICoN3NvxiKSESEzqhwGcIQAt0+Gl270dj4gzkMjEBwMkFUQMDPiz5L0diOIY5gEo2IBLD940gB4KMEtItBwvIJQGNsAY8/dxwkMCmyPQKiKsZmADBHMBciMDlyVY2gNEWc7AQP0WEUmWk+QAKAhAqmpxWUy05eQ4AO4QHOJEWzwKRgEMAABPjHgeQ/ZuHwAAAABJRU5ErkJggg==';
+  },
   'archer.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAwklEQVR4nGNgGAWjYBSQAUSCdf+jY7paLrbYCwODxG+Ws4Ex3S2nmyOIccAkBz4wHjAHgNRRxRGuUsz/sWG6OqDClB+O76ipgWlCDuAX1/r/6MWHExQ7At0BMIwvF/zdVQLGNHEALAREG2wxygAQBonT1AEwDLIIhJWOxoExjI/LAWQ7Al8I0M0B2DDdHIANgFI43dIALgfQLRdgA8SUhFQrB8h1AEgdzeqDIeGAAa8NB6xRQhfLkR0xYG3CUTAKqA0AbQ8S0RuSXFAAAAAASUVORK5CYII=';
   },
@@ -1015,6 +1024,123 @@ const modules = {
   }
   exports.HeroQuote = HeroQuote;
   exports.HERO_QUOTES = HERO_QUOTES;
+  },
+  'npcs.js': (exports, require) => {
+  /**
+   * DRPG — Town NPC Definitions & Shop Catalog
+   */
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  
+  const NPC_TYPES = {
+    shopkeeper_buy: {
+      kind: 'shopkeeper_buy',
+      name: 'Pip',
+      title: 'Item Shopkeeper',
+      role: 'buy',
+      sprite: 'npc_buy',
+      color: '#38bdf8',
+      greeting: 'Welcome! Take a look at my wares.'
+    },
+    shopkeeper_sell: {
+      kind: 'shopkeeper_sell',
+      name: 'Garrick',
+      title: 'Salvage Trader',
+      role: 'sell',
+      sprite: 'npc_sell',
+      color: '#f59e0b',
+      greeting: 'Got spare loot? I will pay good gold for it!'
+    },
+    villager_chill: {
+      kind: 'villager_chill',
+      name: 'Barnaby',
+      title: 'Innkeeper',
+      role: 'chill',
+      sprite: 'npc_chill',
+      color: '#a78bfa',
+      greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!'
+    }
+  };
+  
+  const SHOP_CATALOG = [
+    {
+      id: 'potion',
+      name: 'Health Potion',
+      slot: 'potion',
+      price: 15,
+      description: 'Restores HP when pressed with Q.',
+      icon: null
+    },
+    {
+      id: 'iron_sword',
+      name: WEAPONS[1].name,
+      slot: 'weapon',
+      price: 45,
+      power: WEAPONS[1].power,
+      description: `+${WEAPONS[1].power} ATK`,
+      icon: WEAPONS[1].icon
+    },
+    {
+      id: 'battle_axe',
+      name: WEAPONS[3].name,
+      slot: 'weapon',
+      price: 90,
+      power: WEAPONS[3].power,
+      description: `+${WEAPONS[3].power} ATK`,
+      icon: WEAPONS[3].icon
+    },
+    {
+      id: 'leather_jerkin',
+      name: ARMOR[1].name,
+      slot: 'armor',
+      price: 40,
+      power: ARMOR[1].power,
+      description: `+${ARMOR[1].power} DEF`,
+      icon: ARMOR[1].icon
+    },
+    {
+      id: 'chainmail',
+      name: ARMOR[2].name,
+      slot: 'armor',
+      price: 85,
+      power: ARMOR[2].power,
+      description: `+${ARMOR[2].power} DEF`,
+      icon: ARMOR[2].icon
+    },
+    {
+      id: 'iron_signet',
+      name: RINGS[1].name,
+      slot: 'ring',
+      price: 55,
+      power: RINGS[1].power,
+      description: `+${RINGS[1].power} Power`,
+      icon: RINGS[1].icon
+    },
+    {
+      id: 'jade_pendant',
+      name: AMULETS[1].name,
+      slot: 'amulet',
+      price: 60,
+      power: AMULETS[1].power,
+      description: `+${AMULETS[1].power} Power`,
+      icon: AMULETS[1].icon
+    }
+  ];
+  
+  /**
+   * Computes the gold sell value for an inventory item.
+   * @param {!Object} item
+   * @return {number}
+   */
+  function getSellPrice(item) {
+    const power = typeof item.power === 'number' ? item.power : 5;
+    return Math.max(5, Math.floor(power * 3));
+  }
+  exports.NPC_TYPES = NPC_TYPES;
+  exports.SHOP_CATALOG = SHOP_CATALOG;
+  exports.getSellPrice = getSellPrice;
   },
   'enemies.js': (exports, require) => {
   /**
@@ -2463,6 +2589,37 @@ const modules = {
         ctx.strokeRect(0.25, 0.25, 31.5, 7.5);
       });
   
+      // Town NPCs (loaded from assets/npcs/*.png with canvas fallback)
+      const npcConfigs = [
+        { key: 'npc_buy', cloak: '#0284c7', trim: '#075985', hat: '#38bdf8' },
+        { key: 'npc_sell', cloak: '#d97706', trim: '#78350f', hat: '#fbbf24' },
+        { key: 'npc_chill', cloak: '#7c3aed', trim: '#4c1d95', hat: '#a78bfa' }
+      ];
+      for (let i = 0; i < npcConfigs.length; i++) {
+        const cfg = npcConfigs[i];
+        const fallback = this.createPixelSprite(32, (ctx) => {
+          ctx.fillStyle = cfg.cloak;
+          ctx.beginPath();
+          ctx.ellipse(14, 16, 8, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = cfg.hat;
+          ctx.beginPath();
+          ctx.arc(15, 16, 6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        if (typeof Image !== 'undefined') {
+          const img = new Image();
+          const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/npcs/${cfg.key}.png`] : null;
+          img.src = bundled || `assets/npcs/${cfg.key}.png`;
+          this.sprites[cfg.key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+          img.onload = () => {
+            this.sprites[cfg.key] = img;
+          };
+        } else {
+          this.sprites[cfg.key] = fallback;
+        }
+      }
+  
       // Open wooden door swung aside (full tile height, with iron reinforcement bands)
       this.sprites.door_open = this.createPixelSprite(32, (ctx) => {
         ctx.fillStyle = '#78350f';
@@ -2627,6 +2784,7 @@ const modules = {
   const { Room, TILE_SIZE } = require('room.js');
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { NPC_TYPES } = require('npcs.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
   
@@ -2670,6 +2828,8 @@ const modules = {
       /** @type {?function(!Object): void} */
       this.onDoorToggle = null;
       this.houses = [];
+      /** @type {!Array<!Object>} */
+      this.npcs = [];
       this.grassTileImage = null;
       this.houseRoofImage = null;
       if (typeof Image !== 'undefined') {
@@ -2768,6 +2928,7 @@ const modules = {
       /** @type {?function(!Object): void} */
       this.onDoorToggle = null;
       this.houses = [];
+      this.npcs = [];
   
       if (isTown) {
         this.generateTown();
@@ -3155,6 +3316,8 @@ const modules = {
       addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
       addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
   
+      this.populateTownNpcs();
+  
       // Outdoor plaza seating
       addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
       addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
@@ -3172,6 +3335,37 @@ const modules = {
         y: (plaza.y + plaza.h - 4) * TILE_SIZE + TILE_SIZE / 2
       };
       this.upStairsPosition = null;
+    }
+  
+    populateTownNpcs() {
+      const plaza = {
+        x: Math.floor((this.cols - 40) / 2),
+        y: Math.floor((this.rows - 30) / 2),
+        w: 40,
+        h: 30,
+        cx: Math.floor(this.cols / 2)
+      };
+      this.npcs = [];
+      const addNpc = (kind, col, row) => {
+        const def = NPC_TYPES[kind];
+        if (!def) {
+          return;
+        }
+        this.npcs.push({
+          kind: def.kind,
+          name: def.name,
+          title: def.title,
+          role: def.role,
+          sprite: def.sprite,
+          color: def.color,
+          greeting: def.greeting,
+          x: col * TILE_SIZE + TILE_SIZE / 2,
+          y: row * TILE_SIZE + TILE_SIZE / 2
+        });
+      };
+      addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
+      addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
+      addNpc('villager_chill', plaza.cx, plaza.y + 6);
     }
   
     carveRoom(room) {
@@ -6152,18 +6346,22 @@ const modules = {
      * @return {!Object}
      */
     serialize(encodeTiles) {
+      const serializedMap = {
+        seed: this.map.seed,
+        mapSeed: this.map.pseudoRandomGenerator.serialize(),
+        tiles: encodeTiles(this.map.tiles),
+        rooms: this.map.rooms,
+        stairsPosition: this.map.stairsPosition,
+        upStairsPosition: this.map.upStairsPosition || null,
+        houses: this.map.houses || [],
+        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
+        objects: this.map.objects
+      };
+      if (this.map.npcs && this.map.npcs.length > 0) {
+        serializedMap.npcs = this.map.npcs;
+      }
       return {
-        map: {
-          seed: this.map.seed,
-          mapSeed: this.map.pseudoRandomGenerator.serialize(),
-          tiles: encodeTiles(this.map.tiles),
-          rooms: this.map.rooms,
-          stairsPosition: this.map.stairsPosition,
-          upStairsPosition: this.map.upStairsPosition || null,
-          houses: this.map.houses || [],
-          torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-          objects: this.map.objects
-        },
+        map: serializedMap,
         enemies: this.enemies.map((e) => e.serialize()),
         corpses: this.corpses,
         loot: this.loot.map((l) => l.serialize())
@@ -6190,6 +6388,10 @@ const modules = {
       map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
       map.upStairsPosition = mapData['upStairsPosition'] || null;
       map.houses = mapData['houses'] || [];
+      map.npcs = mapData['npcs'] || [];
+      if (floor === 0 && map.npcs.length === 0) {
+        map.populateTownNpcs();
+      }
       if (mapData['torches']) {
         map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
       }
@@ -8627,6 +8829,24 @@ const modules = {
         }
       }
   
+      const npcs = map && map.npcs ? map.npcs : [];
+      const localPlayer = this.state.getPlayer();
+      for (let i = 0; i < npcs.length; i++) {
+        const npc = npcs[i];
+        this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, 0, false, true);
+        const dist = localPlayer ? Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) : 999;
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const label = dist <= 80
+          ? `${npc.name} [E]`
+          : npc.name;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
+        ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
+        ctx.fillText(label, npc.x, npc.y - 20);
+      }
+  
       if (this.getFloor() === 0) {
         this.renderHouseRoofs(map, ctx, Math.floor(this.state.getPlayer().x / TILE_SIZE), Math.floor(this.state.getPlayer().y / TILE_SIZE), (wx, wy) => this.extrudePoint(wx, wy, WALL_EXTRUDE));
       }
@@ -10765,6 +10985,8 @@ const modules = {
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellDisplayName } = require('spells.js');
+  const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
+  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
@@ -11119,6 +11341,10 @@ const modules = {
           closeDoorsBtn.blur();
         };
       }
+      const closeNpcBtn = document.getElementById('closeNpcBtn');
+      if (closeNpcBtn) {
+        closeNpcBtn.onclick = () => this.closeNpcDialog();
+      }
       document.getElementById('respawnBtn').onclick = () => {
         this.keys = {};
         document.getElementById('gameOverOverlay').classList.add('hidden');
@@ -11167,6 +11393,14 @@ const modules = {
         this.queueAction('drinkPotion');
       } else if (k === 'c') {
         this.queueAction('toggleDoors');
+      } else if (k === 'e') {
+        const p = this.state.getPlayer();
+        const npc = p ? this.findNpcNear(p.x, p.y, 80) : null;
+        if (npc) {
+          this.openNpcDialog(npc);
+        }
+      } else if (ke.key === 'Escape') {
+        this.closeNpcDialog();
       }
     }
   
@@ -11204,6 +11438,12 @@ const modules = {
      * @param {number} worldY
      */
     handleLeftMouseDown(worldX, worldY) {
+      const p = this.state.getPlayer();
+      const clickedNpc = this.findNpcNear(worldX, worldY, 32);
+      if (clickedNpc && p && Math.hypot(clickedNpc.x - p.x, clickedNpc.y - p.y) <= 80) {
+        this.openNpcDialog(clickedNpc);
+        return;
+      }
       const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
       const desiredDistance = SWORD_REACH - 10;
       const inRange = clickedEnemy &&
@@ -11866,6 +12106,182 @@ const modules = {
   
     render() {
       this.renderer.render();
+    }
+  
+    /**
+     * Finds the nearest Town NPC within `maxDist` pixels of `(x, y)`.
+     * @param {number} x
+     * @param {number} y
+     * @param {number} maxDist
+     * @return {?Object}
+     */
+    findNpcNear(x, y, maxDist) {
+      const p = this.state.getPlayer();
+      const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
+      const npcs = fs && fs.map && fs.map.npcs ? fs.map.npcs : [];
+      let best = null;
+      let bestDist = maxDist;
+      for (let i = 0; i < npcs.length; i++) {
+        const npc = npcs[i];
+        const d = Math.hypot(npc.x - x, npc.y - y);
+        if (d <= bestDist) {
+          best = npc;
+          bestDist = d;
+        }
+      }
+      return best;
+    }
+  
+    /** @param {!Object} npc */
+    openNpcDialog(npc) {
+      this.activeNpc = npc;
+      const overlay = document.getElementById('npcOverlay');
+      if (!overlay) {
+        return;
+      }
+      document.getElementById('npcDialogName').textContent = npc.name || 'Townsperson';
+      document.getElementById('npcDialogTitle').textContent = npc.title ? `— ${npc.title}` : '';
+      document.getElementById('npcGreeting').textContent = npc.greeting || '';
+      overlay.classList.remove('hidden');
+      this.renderNpcTradeList();
+    }
+  
+    closeNpcDialog() {
+      this.activeNpc = null;
+      const overlay = document.getElementById('npcOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+      }
+    }
+  
+    renderNpcTradeList() {
+      const p = this.state.getPlayer();
+      const listEl = document.getElementById('npcTradeList');
+      const goldEl = document.getElementById('npcPlayerGold');
+      if (!listEl || !p || !this.activeNpc) {
+        return;
+      }
+      if (goldEl) {
+        goldEl.textContent = `Gold: ${p.gold}`;
+      }
+      listEl.textContent = '';
+  
+      if (this.activeNpc.role === 'chill') {
+        return;
+      }
+  
+      if (this.activeNpc.role === 'buy') {
+        for (let i = 0; i < SHOP_CATALOG.length; i++) {
+          const entry = SHOP_CATALOG[i];
+          const row = document.createElement('div');
+          row.className = 'npc-trade-row';
+  
+          const info = document.createElement('div');
+          info.className = 'npc-trade-info';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'npc-trade-name';
+          nameEl.textContent = entry.name;
+          const descEl = document.createElement('span');
+          descEl.className = 'npc-trade-desc';
+          descEl.textContent = entry.description;
+          info.appendChild(nameEl);
+          info.appendChild(descEl);
+  
+          const buyBtn = document.createElement('button');
+          buyBtn.type = 'button';
+          buyBtn.className = 'hud-btn primary';
+          buyBtn.textContent = `Buy (${entry.price}g)`;
+          buyBtn.disabled = p.gold < entry.price;
+          buyBtn.addEventListener('click', () => this.buyShopItem(entry));
+  
+          row.appendChild(info);
+          row.appendChild(buyBtn);
+          listEl.appendChild(row);
+        }
+        return;
+      }
+  
+      if (this.activeNpc.role === 'sell') {
+        const items = p.inventoryData.items;
+        if (items.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'npc-empty';
+          empty.textContent = 'Your inventory is empty.';
+          listEl.appendChild(empty);
+          return;
+        }
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const value = getSellPrice(item);
+          const row = document.createElement('div');
+          row.className = 'npc-trade-row';
+  
+          const info = document.createElement('div');
+          info.className = 'npc-trade-info';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'npc-trade-name';
+          nameEl.textContent = item.name || 'Item';
+          const descEl = document.createElement('span');
+          descEl.className = 'npc-trade-desc';
+          descEl.textContent = `${item.slot || 'gear'} · Power ${item.power || 0}`;
+          info.appendChild(nameEl);
+          info.appendChild(descEl);
+  
+          const sellBtn = document.createElement('button');
+          sellBtn.type = 'button';
+          sellBtn.className = 'hud-btn success';
+          sellBtn.textContent = `Sell (+${value}g)`;
+          sellBtn.addEventListener('click', () => this.sellInventoryItem(i));
+  
+          row.appendChild(info);
+          row.appendChild(sellBtn);
+          listEl.appendChild(row);
+        }
+      }
+    }
+  
+    /** @param {!Object} entry */
+    buyShopItem(entry) {
+      const p = this.state.getPlayer();
+      if (!p || p.gold < entry.price) {
+        return;
+      }
+      if (entry.slot === 'potion') {
+        p.gold -= entry.price;
+        p.potions += 1;
+      } else {
+        if (p.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
+          this.heroQuoteToFloatingText(HERO_QUOTES.INVENTORY_FULL);
+          return;
+        }
+        p.gold -= entry.price;
+        p.inventoryData.items.push({
+          name: entry.name,
+          slot: entry.slot,
+          power: entry.power || 0,
+          icon: entry.icon || null
+        });
+      }
+      this.updateHud();
+      this.renderInventory();
+      this.renderNpcTradeList();
+      this.saveGame(true);
+    }
+  
+    /** @param {number} index */
+    sellInventoryItem(index) {
+      const p = this.state.getPlayer();
+      if (!p || index < 0 || index >= p.inventoryData.items.length) {
+        return;
+      }
+      const item = p.inventoryData.items[index];
+      const value = getSellPrice(item);
+      p.inventoryData.items.splice(index, 1);
+      p.gold += value;
+      this.updateHud();
+      this.renderInventory();
+      this.renderNpcTradeList();
+      this.saveGame(true);
     }
   }
   
