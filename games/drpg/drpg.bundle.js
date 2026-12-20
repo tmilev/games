@@ -3048,27 +3048,60 @@ const modules = {
       }
     }
   
-    generateRoomObjects() {
+    /**
+     * Returns true if (r, c) is the down-stairs tile or the tile directly below it.
+     * @param {number} r
+     * @param {number} c
+     * @return {boolean}
+     */
+    isStairsOrBelow(r, c) {
       const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
       const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
-      const hasTorchAt = (r, c) => {
-        for (let i = 0; i < this.torches.length; i++) {
-          const tc = Math.floor(this.torches[i].x / TILE_SIZE);
-          const tr = Math.floor(this.torches[i].y / TILE_SIZE);
-          if (tr === r && tc === c) {
-            return true;
-          }
-        }
-        return false;
-      };
+      return c === stairsCol && (r === stairsRow || r === stairsRow + 1);
+    }
   
+    /**
+     * Returns true if a torch is mounted on tile (r, c).
+     * @param {number} r
+     * @param {number} c
+     * @return {boolean}
+     */
+    hasTorchAt(r, c) {
+      for (let i = 0; i < this.torches.length; i++) {
+        const tc = Math.floor(this.torches[i].x / TILE_SIZE);
+        const tr = Math.floor(this.torches[i].y / TILE_SIZE);
+        if (tr === r && tc === c) {
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    /**
+     * Attempts to place a door on a corridor entrance tile if walls flank it.
+     * @param {number} dr
+     * @param {number} dc
+     * @param {number} angle
+     */
+    tryPlaceDoor(dr, dc, angle) {
+      if (this.isSolidTile(dr, dc) || this.hasTorchAt(dr, dc) || this.isStairsOrBelow(dr, dc)) {
+        return;
+      }
+      const horiz = angle === 0 && this.isSolidTile(dr, dc - 1) && this.isSolidTile(dr, dc + 1);
+      const vert = angle !== 0 && this.isSolidTile(dr - 1, dc) && this.isSolidTile(dr + 1, dc);
+      if ((horiz || vert) && this.generateRandom() < 0.55) {
+        this.placeTileObject(new TileObject('door', dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]], angle));
+      }
+    }
+  
+    generateRoomObjects() {
       for (let i = 1; i < this.rooms.length; i++) {
         const room = this.rooms[i];
         // Bookshelves along north wall
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
           const tr = room.y;
           if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-            !hasTorchAt(tr, tc) && (tr !== stairsRow || tc !== stairsCol) && this.generateRandom() < 0.3) {
+            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.3) {
             this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           }
         }
@@ -3077,14 +3110,14 @@ const modules = {
         if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.45) {
           const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
           const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
-          if (!this.isSolidTile(tr, tc) && (tr !== stairsRow || tc !== stairsCol)) {
+          if (!this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc)) {
             this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
             const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
             for (let k = 0; k < chairOffsets.length; k++) {
               const [dr, dc, angle] = chairOffsets[k];
               const cr = tr + dr;
               const cc = tc + dc;
-              if (!this.isSolidTile(cr, cc) && (cr !== stairsRow || cc !== stairsCol) && this.generateRandom() < 0.4) {
+              if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
                 this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
               }
             }
@@ -3092,23 +3125,13 @@ const modules = {
         }
   
         // Doors at room corridor entrances
-        const tryDoor = (dr, dc, angle) => {
-          if (this.isSolidTile(dr, dc) || hasTorchAt(dr, dc) || (dr === stairsRow && dc === stairsCol)) {
-            return;
-          }
-          const horiz = angle === 0 && this.isSolidTile(dr, dc - 1) && this.isSolidTile(dr, dc + 1);
-          const vert = angle !== 0 && this.isSolidTile(dr - 1, dc) && this.isSolidTile(dr + 1, dc);
-          if ((horiz || vert) && this.generateRandom() < 0.55) {
-            this.placeTileObject(new TileObject('door', dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]], angle));
-          }
-        };
         for (let tc = room.x; tc < room.x + room.w; tc++) {
-          tryDoor(room.y - 1, tc, 0);
-          tryDoor(room.y + room.h, tc, 0);
+          this.tryPlaceDoor(room.y - 1, tc, 0);
+          this.tryPlaceDoor(room.y + room.h, tc, 0);
         }
         for (let tr = room.y; tr < room.y + room.h; tr++) {
-          tryDoor(tr, room.x - 1, Math.PI / 2);
-          tryDoor(tr, room.x + room.w, Math.PI / 2);
+          this.tryPlaceDoor(tr, room.x - 1, Math.PI / 2);
+          this.tryPlaceDoor(tr, room.x + room.w, Math.PI / 2);
         }
       }
     }
