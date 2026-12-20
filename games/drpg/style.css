@@ -662,8 +662,24 @@ html, body {
 }
 
 .mp-card {
-  width: 360px;
+  position: relative;
+  width: 420px;
+  height: auto;
   max-width: calc(100vw - 32px);
+  padding: 18px 20px;
+}
+
+.mp-header {
+  display: flex;
+  align-items: flex-start;
+  padding-right: 36px;
+  min-height: 24px;
+}
+
+.mp-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
 }
 
 .mp-section {
@@ -673,8 +689,8 @@ html, body {
 }
 
 .mp-section.hidden,
-.mp-active.hidden,
-.stat-badge.hidden {
+.stat-badge.hidden,
+.hud-btn.hidden {
   display: none;
 }
 
@@ -706,6 +722,19 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-height: 420px;
+  opacity: 1;
+  margin-top: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.25s ease, margin-top 0.3s ease;
+}
+
+.mp-active.hidden {
+  display: flex;
+  max-height: 0;
+  opacity: 0;
+  margin-top: -12px;
+  pointer-events: none;
 }
 
 .mp-status {
@@ -717,4 +746,77 @@ html, body {
 
 .mp-status.error {
   color: #fca5a5;
+}
+
+.mp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.mp-player-cell {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-btn.danger {
+  border-color: #7f1d1d;
+  color: #fca5a5;
+}
+
+.mp-invisible {
+  visibility: hidden;
+}
+
+.hud-btn.mp-host-toggle-btn {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-width: 104px;
+  text-align: center;
+}
+
+@keyframes mp-button-flash {
+  0%, 100% {
+    box-shadow: none;
+  }
+  50% {
+    background: #d97706;
+    border-color: #fde047;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.85);
+  }
+}
+
+.hud-btn.mp-flash-highlight {
+  animation: mp-button-flash 2.1s ease-in-out 1;
+}
+
+.hud-btn.success {
+  background: #15803d;
+  border-color: #22c55e;
+}
+
+.hud-btn.success:hover {
+  background: #166534;
+}
+
+@keyframes mp-copy-button-flash {
+  0%, 100% {
+    box-shadow: none;
+  }
+  50% {
+    background: #16a34a;
+    border-color: #86efac;
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.85);
+  }
+}
+
+.hud-btn.mp-copy-flash {
+  animation: mp-copy-button-flash 2.1s ease-in-out 1;
 }

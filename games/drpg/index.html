@@ -134,24 +134,25 @@
     <!-- Multiplayer Panel (Non-Modal) -->
     <div id="multiplayerOverlay" class="mp-panel-wrap hidden">
       <div class="overlay-card help-card mp-card">
-        <div class="inventory-header">
-          <h3 id="mpModalTitle" class="mp-title">Game Host</h3>
-          <button id="closeMultiplayerBtn" class="hud-btn" type="button" title="Close">✕</button>
+        <div class="mp-header">
+          <span id="mpModalTitle" class="mp-desc">Open your current game for other players to join.</span>
+          <button id="closeMultiplayerBtn" class="hud-btn mp-close-btn" type="button" title="Hide">✕</button>
         </div>
         <div id="mpTabOpen" class="mp-section">
-          <p class="mp-desc">Open your current game for other players to join.</p>
-          <div id="mpHostSetupPanel" class="mp-row">
-            <input id="mpHostCodeInput" class="mp-input" type="text" maxlength="24" placeholder="Session code" />
-            <button id="mpStartHostBtn" class="hud-btn primary" type="button">Open Game</button>
+          <div class="mp-row">
+            <span>Code: <strong id="mpHostCodeDisplay"></strong></span>
+            <div class="mp-actions">
+              <button id="mpCopyLinkBtn" class="hud-btn success mp-invisible" type="button" title="Copy invite link and paste it to your teammates so they can join" disabled>📋 Copy Link <span id="mpCopyCheckmark" class="mp-invisible">✓</span></button>
+              <button id="mpStartHostBtn" class="hud-btn primary mp-host-toggle-btn" type="button">Open Game</button>
+            </div>
           </div>
           <div id="mpHostActivePanel" class="mp-active hidden">
             <div class="mp-row">
-              <span>Code: <strong id="mpHostCodeDisplay"></strong></span>
-              <button id="mpCopyLinkBtn" class="hud-btn" type="button">📋 Copy Invite Link</button>
-            </div>
-            <div class="mp-row">
               <span id="mpGuestCount">Guests connected: 0</span>
-              <span id="mpPingLatency">Ping: --</span>
+              <div class="mp-actions">
+                <span id="mpPingLatency">Ping: --</span>
+                <button id="mpToggleStatsBtn" class="hud-btn" type="button">Stats</button>
+              </div>
             </div>
           </div>
         </div>

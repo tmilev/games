@@ -22,6 +22,12 @@ export class MultiplayerClient {
     this.connectedGuests = new Map();
     this.guestCount = 0;
     this.heartbeatTimer = null;
+    /** @type {string} */
+    this.pendingHostCode = '';
+    /** @type {boolean} */
+    this.showHostStats = false;
+    /** @type {!Array<!Object>} */
+    this.lastHostPlayers = [];
     /** @type {*} */
     this.elements = {};
   }
@@ -52,7 +58,10 @@ export class MultiplayerClient {
       return;
     }
     this.bindEvents();
-    this.elements['hostCodeInput'].value = this.generateSessionCode();
+    this.pendingHostCode = this.generateSessionCode();
+    if (this.elements['hostCodeDisplay']) {
+      this.elements['hostCodeDisplay'].textContent = this.pendingHostCode;
+    }
 
     const params = new URLSearchParams(window.location.search);
     const joinCode = (params.get('join') || '').trim();
@@ -138,27 +147,38 @@ export class MultiplayerClient {
    * @param {!Array<{ id: string, floor: number, msgs: number, bytes: number, msgsPerSec: number, kbPerSec: number, connected: boolean }>} players
    */
   renderHostPlayersTable(players) {
+    this.lastHostPlayers = players;
     const parent = this.elements['hostActivePanel'];
     if (!parent) {
       return;
+    }
+    let wrap = document.getElementById('mpHostPlayersTableWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'mpHostPlayersTableWrap';
+      wrap.className = 'mp-table-wrap';
+      wrap.style.marginTop = '6px';
+      parent.appendChild(wrap);
     }
     let table = document.getElementById('mpHostPlayersTable');
     if (!table) {
       table = document.createElement('table');
       table.id = 'mpHostPlayersTable';
       table.style.width = '100%';
-      table.style.marginTop = '10px';
       table.style.borderCollapse = 'collapse';
       table.style.fontSize = '12px';
-      parent.appendChild(table);
+      wrap.appendChild(table);
     }
     while (table.firstChild) {
       table.removeChild(table.firstChild);
     }
 
+    const headers = this.showHostStats
+      ? ['Player', 'Conn', 'Floor', 'Msgs', 'KB', 'Msgs/s', 'KB/s', 'Status']
+      : ['Player', 'Floor', 'Status'];
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    for (const label of ['Player ID', 'Conn', 'Floor', 'Msgs', 'KB', 'Msgs/s', 'KB/s', 'Status']) {
+    for (const label of headers) {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.textAlign = 'left';
@@ -203,25 +223,21 @@ export class MultiplayerClient {
     const msgsPerSecText = (p['msgsPerSec'] ?? 0).toFixed(1);
     const kbPerSecText = (p['kbPerSec'] ?? 0).toFixed(1);
     const playerLabel = isLocal ? `${p['id']} [You]` : p['id'];
-    const cells = [
-      playerLabel,
-      connText,
-      String(p['floor']),
-      msgsText,
-      kbText,
-      msgsPerSecText,
-      kbPerSecText,
-      connectionStatus,
-    ];
+    const cells = this.showHostStats
+      ? [playerLabel, connText, String(p['floor']), msgsText, kbText, msgsPerSecText, kbPerSecText, connectionStatus]
+      : [playerLabel, String(p['floor']), connectionStatus];
+    const statusIndex = cells.length - 1;
     for (let i = 0; i < cells.length; i++) {
       const cell = document.createElement('td');
       cell.textContent = cells[i];
       cell.style.padding = '4px';
       cell.style.borderBottom = '1px solid #1e293b';
-      if (i === 7) {
+      if (i === statusIndex) {
         cell.style.color = connectionColor;
       }
       if (i === 0) {
+        cell.classList.add('mp-player-cell');
+        cell.setAttribute('title', playerLabel);
         cell.style.fontWeight = 'bold';
         if (isLocal) {
           cell.style.color = '#38bdf8';
@@ -247,12 +263,12 @@ export class MultiplayerClient {
       modalTitle: document.getElementById('mpModalTitle'),
       tabOpen: document.getElementById('mpTabOpen'),
       tabJoin: document.getElementById('mpTabJoin'),
-      hostSetupPanel: document.getElementById('mpHostSetupPanel'),
       hostActivePanel: document.getElementById('mpHostActivePanel'),
-      hostCodeInput: document.getElementById('mpHostCodeInput'),
       hostCodeDisplay: document.getElementById('mpHostCodeDisplay'),
       startHostBtn: document.getElementById('mpStartHostBtn'),
       copyLinkBtn: document.getElementById('mpCopyLinkBtn'),
+      copyCheckmark: document.getElementById('mpCopyCheckmark'),
+      toggleStatsBtn: document.getElementById('mpToggleStatsBtn'),
       guestCount: document.getElementById('mpGuestCount'),
       pingLatency: document.getElementById('mpPingLatency'),
       joinSetupPanel: document.getElementById('mpJoinSetupPanel'),
@@ -292,7 +308,7 @@ export class MultiplayerClient {
       if (this.role === 'host') {
         this.disconnect();
       } else {
-        this.openGame(this.elements['hostCodeInput'].value);
+        this.openGame(this.pendingHostCode);
       }
     });
     this.elements['joinBtn'].addEventListener('click', () => {
@@ -301,6 +317,18 @@ export class MultiplayerClient {
     this.elements['copyLinkBtn'].addEventListener('click', () => {
       this.copyInviteLink();
     });
+    if (this.elements['stopHostBtn']) {
+      this.elements['stopHostBtn'].addEventListener('click', () => {
+        this.disconnect();
+      });
+    }
+    if (this.elements['toggleStatsBtn']) {
+      this.elements['toggleStatsBtn'].addEventListener('click', () => {
+        this.showHostStats = !this.showHostStats;
+        this.elements['toggleStatsBtn'].textContent = this.showHostStats ? 'Hide Stats' : 'Stats';
+        this.renderHostPlayersTable(this.lastHostPlayers);
+      });
+    }
     this.elements['leaveBtn'].addEventListener('click', () => {
       this.disconnect();
     });
@@ -342,10 +370,23 @@ export class MultiplayerClient {
   switchTab(tab) {
     const isOpen = tab === 'open';
     if (this.elements['modalTitle']) {
-      this.elements['modalTitle'].textContent = isOpen ? 'Game Host' : 'Join Online Game';
+      if (isOpen) {
+        this.elements['modalTitle'].textContent = 'Open your current game for other players to join.';
+        this.elements['modalTitle'].classList.toggle('mp-invisible', this.role === 'host');
+      } else {
+        this.elements['modalTitle'].textContent = 'Join Online Game';
+        this.elements['modalTitle'].classList.remove('mp-invisible');
+      }
     }
     this.elements['tabOpen'].classList.toggle('hidden', !isOpen);
     this.elements['tabJoin'].classList.toggle('hidden', isOpen);
+    if (isOpen && this.role !== 'host' && this.elements['startHostBtn']) {
+      const btn = this.elements['startHostBtn'];
+      btn.classList.remove('mp-flash-highlight');
+      requestAnimationFrame(() => {
+        btn.classList.add('mp-flash-highlight');
+      });
+    }
   }
 
   /**
@@ -601,6 +642,9 @@ export class MultiplayerClient {
     url.searchParams.set('join', this.sessionCode);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url.toString()).then(() => {
+        if (this.elements['copyCheckmark']) {
+          this.elements['copyCheckmark'].classList.remove('mp-invisible');
+        }
         this.setStatus('Invite link copied to clipboard.', false);
       }).catch(() => {
         this.setStatus('Could not copy link automatically.', true);
@@ -617,15 +661,39 @@ export class MultiplayerClient {
     const isHost = this.role === 'host';
     const isGuest = this.role === 'guest';
 
-    this.elements['hostCodeInput'].disabled = isHost;
+    if (this.elements['modalTitle'] && this.elements['tabOpen'] && !this.elements['tabOpen'].classList.contains('hidden')) {
+      this.elements['modalTitle'].textContent = 'Open your current game for other players to join.';
+      this.elements['modalTitle'].classList.toggle('mp-invisible', isHost);
+    }
     this.elements['startHostBtn'].textContent = isHost ? 'Close Game' : 'Open Game';
     this.elements['startHostBtn'].classList.toggle('primary', !isHost);
+    this.elements['startHostBtn'].classList.toggle('danger', isHost);
+    const copyBtn = this.elements['copyLinkBtn'];
+    const copyWasHidden = copyBtn.classList.contains('mp-invisible');
+    copyBtn.classList.toggle('mp-invisible', !isHost);
+    copyBtn.disabled = !isHost;
+    if (isHost && copyWasHidden) {
+      copyBtn.classList.remove('mp-copy-flash');
+      requestAnimationFrame(() => {
+        copyBtn.classList.add('mp-copy-flash');
+      });
+    } else if (!isHost) {
+      copyBtn.classList.remove('mp-copy-flash');
+      if (this.elements['copyCheckmark']) {
+        this.elements['copyCheckmark'].classList.add('mp-invisible');
+      }
+    }
     this.elements['hostActivePanel'].classList.toggle('hidden', !isHost);
+    if (this.elements['toggleStatsBtn']) {
+      this.elements['toggleStatsBtn'].textContent = this.showHostStats ? 'Hide Stats' : 'Stats';
+    }
     this.elements['joinSetupPanel'].classList.toggle('hidden', isGuest);
     this.elements['joinActivePanel'].classList.toggle('hidden', !isGuest);
 
+    if (this.elements['hostCodeDisplay']) {
+      this.elements['hostCodeDisplay'].textContent = isHost ? this.sessionCode : this.pendingHostCode;
+    }
     if (isHost) {
-      this.elements['hostCodeDisplay'].textContent = this.sessionCode;
       this.elements['guestCount'].textContent = `Guests connected: ${this.guestCount}`;
     }
     if (isGuest) {
