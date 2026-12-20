@@ -8439,7 +8439,7 @@ const modules = {
         ? Math.atan2(targetY - player.y, targetX - player.x)
         : player.moveAngle;
       const speed = 420;
-      const dmg = 34 + (player.level - 1) * 8;
+      const dmg = 10;
       const projectile = new Projectile(
         player.x,
         player.y,
