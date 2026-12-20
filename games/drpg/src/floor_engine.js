@@ -8,7 +8,7 @@ import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
-import { computeDamage, getEffectiveStats, DamageOptions } from './combat.js';
+import { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } from './combat.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -38,7 +38,6 @@ const STUCK_EPSILON = 0.5;
  * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
  */
 
-export const SWORD_REACH = 52;
 export const STAIRCASE_TRIGGER_RADIUS = 41;
 
 export class FloorEngine {
@@ -474,9 +473,9 @@ export class FloorEngine {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
         this.damagePlayer(player, projectile.damage);
         if (projectile.projectileType === SPELL_FIREBALL) {
-          player.applyEffect('burning', 3.0, 5);
+          player.applyEffect('burning', PROJECTILE_EFFECTS.burning.duration, PROJECTILE_EFFECTS.burning.damagePerSecond);
         } else if (projectile.projectileType === 'slime') {
-          player.applyEffect('poison', 4.0, 4);
+          player.applyEffect('poison', PROJECTILE_EFFECTS.poison.duration, PROJECTILE_EFFECTS.poison.damagePerSecond);
         }
         this.floorState.projectiles.splice(projectileIndex, 1);
         return true;
@@ -599,7 +598,7 @@ export class FloorEngine {
    */
   cleaveOneEnemy(player, enemy, enemyIndex, angle) {
     const pointBlankReach = 32;
-    const dmg = 22;
+    const dmg = BASE_DAMAGE.cleave;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -1265,7 +1264,7 @@ export class FloorEngine {
       ? Math.atan2(targetY - player.y, targetX - player.x)
       : player.moveAngle;
     const speed = 420;
-    const dmg = 10;
+    const dmg = BASE_DAMAGE.fireball;
     const projectile = new Projectile(
       player.x,
       player.y,
@@ -1290,7 +1289,7 @@ export class FloorEngine {
     player.isMoving = false;
     player.mp -= 25;
     this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-    const dmg = 26;
+    const dmg = BASE_DAMAGE.frostNova;
     for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
       const enemy = this.floorState.enemies[i];
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {

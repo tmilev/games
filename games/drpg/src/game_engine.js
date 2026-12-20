@@ -1,7 +1,7 @@
 /**
  * DRPG — GameEngine (coordinates multi-floor simulation via FloorEngine)
  */
-import { FloorEngine, SWORD_REACH, STAIRCASE_TRIGGER_RADIUS } from './floor_engine.js';
+import { FloorEngine, STAIRCASE_TRIGGER_RADIUS } from './floor_engine.js';
 import { FloorState } from './floor_state.js';
 import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
@@ -12,8 +12,6 @@ import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
-
-export { SWORD_REACH };
 
 const MAX_FLOOR_NUMBER = 10;
 

@@ -4673,6 +4673,22 @@ const modules = {
   
   const { Player, Enemy } = require('entities.js');
   
+  /** @const {{ cleave: number, fireball: number, frostNova: number }} */
+  const BASE_DAMAGE = {
+    cleave: 22,
+    fireball: 10,
+    frostNova: 26
+  };
+  
+  /** @const {number} */
+  const SWORD_REACH = 52;
+  
+  /** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
+  const PROJECTILE_EFFECTS = {
+    burning: { duration: 3.0, damagePerSecond: 5 },
+    poison: { duration: 4.0, damagePerSecond: 4 }
+  };
+  
   /**
    * Sums an entity's base stats with any equipped item bonuses.
    * @param {!Player|!Enemy} entity
@@ -4745,6 +4761,9 @@ const modules = {
   
     return { damage: mitigated, isCrit };
   }
+  exports.BASE_DAMAGE = BASE_DAMAGE;
+  exports.SWORD_REACH = SWORD_REACH;
+  exports.PROJECTILE_EFFECTS = PROJECTILE_EFFECTS;
   exports.getEffectiveStats = getEffectiveStats;
   exports.DamageOptions = DamageOptions;
   exports.computeDamage = computeDamage;
@@ -7574,7 +7593,7 @@ const modules = {
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
-  const { computeDamage, getEffectiveStats, DamageOptions } = require('combat.js');
+  const { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } = require('combat.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -7604,7 +7623,6 @@ const modules = {
    * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
    */
   
-  const SWORD_REACH = 52;
   const STAIRCASE_TRIGGER_RADIUS = 41;
   
   class FloorEngine {
@@ -8040,9 +8058,9 @@ const modules = {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
           this.damagePlayer(player, projectile.damage);
           if (projectile.projectileType === SPELL_FIREBALL) {
-            player.applyEffect('burning', 3.0, 5);
+            player.applyEffect('burning', PROJECTILE_EFFECTS.burning.duration, PROJECTILE_EFFECTS.burning.damagePerSecond);
           } else if (projectile.projectileType === 'slime') {
-            player.applyEffect('poison', 4.0, 4);
+            player.applyEffect('poison', PROJECTILE_EFFECTS.poison.duration, PROJECTILE_EFFECTS.poison.damagePerSecond);
           }
           this.floorState.projectiles.splice(projectileIndex, 1);
           return true;
@@ -8165,7 +8183,7 @@ const modules = {
      */
     cleaveOneEnemy(player, enemy, enemyIndex, angle) {
       const pointBlankReach = 32;
-      const dmg = 22;
+      const dmg = BASE_DAMAGE.cleave;
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       const distance = Math.hypot(dx, dy);
@@ -8831,7 +8849,7 @@ const modules = {
         ? Math.atan2(targetY - player.y, targetX - player.x)
         : player.moveAngle;
       const speed = 420;
-      const dmg = 10;
+      const dmg = BASE_DAMAGE.fireball;
       const projectile = new Projectile(
         player.x,
         player.y,
@@ -8856,7 +8874,7 @@ const modules = {
       player.isMoving = false;
       player.mp -= 25;
       this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = 26;
+      const dmg = BASE_DAMAGE.frostNova;
       for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
         const enemy = this.floorState.enemies[i];
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
@@ -8904,7 +8922,6 @@ const modules = {
       this.maybeUpdateHeadsUpDisplay();
     }
   }
-  exports.SWORD_REACH = SWORD_REACH;
   exports.STAIRCASE_TRIGGER_RADIUS = STAIRCASE_TRIGGER_RADIUS;
   exports.FloorEngine = FloorEngine;
   },
@@ -8912,7 +8929,7 @@ const modules = {
   /**
    * DRPG — GameEngine (coordinates multi-floor simulation via FloorEngine)
    */
-  const { FloorEngine, SWORD_REACH, STAIRCASE_TRIGGER_RADIUS } = require('floor_engine.js');
+  const { FloorEngine, STAIRCASE_TRIGGER_RADIUS } = require('floor_engine.js');
   const { FloorState } = require('floor_state.js');
   const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
   const { TILE_SIZE } = require('room.js');
@@ -8923,8 +8940,6 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
-  
-  { SWORD_REACH };
   
   const MAX_FLOOR_NUMBER = 10;
   
@@ -9371,7 +9386,6 @@ const modules = {
       this.getExistingFloorEngine(player.floor).drinkPotion(player);
     }
   }
-  exports.SWORD_REACH = SWORD_REACH;
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
@@ -12004,13 +12018,13 @@ const modules = {
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellDisplayName, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice, formatItemStats } = require('npcs.js');
-  const { computeDamage } = require('combat.js');
+  const { computeDamage, SWORD_REACH } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
   const { GameState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
-  const { GameEngine, SWORD_REACH } = require('game_engine.js');
+  const { GameEngine } = require('game_engine.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { User } = require('authentication.js');

@@ -5,6 +5,22 @@
 
 import { Player, Enemy } from './entities.js';
 
+/** @const {{ cleave: number, fireball: number, frostNova: number }} */
+export const BASE_DAMAGE = {
+  cleave: 22,
+  fireball: 10,
+  frostNova: 26
+};
+
+/** @const {number} */
+export const SWORD_REACH = 52;
+
+/** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
+export const PROJECTILE_EFFECTS = {
+  burning: { duration: 3.0, damagePerSecond: 5 },
+  poison: { duration: 4.0, damagePerSecond: 4 }
+};
+
 /**
  * Sums an entity's base stats with any equipped item bonuses.
  * @param {!Player|!Enemy} entity
