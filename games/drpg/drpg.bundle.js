@@ -4655,7 +4655,33 @@ const modules = {
    */
   
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
+  const { formatItemStats } = require('npcs.js');
   { MAX_INVENTORY_SIZE };
+  
+  function createItemIconImg(icon, alt, sizePx) {
+    const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
+    iconImg.className = 'inventory-item-icon';
+    iconImg.alt = alt || '';
+    try {
+      iconImg.src = require(icon).default;
+    } catch (e) {
+      iconImg.src = `assets/items/${icon}`;
+    }
+    iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
+    return iconImg;
+  }
+  
+  function formatItemTooltip(item, actionHint) {
+    const parts = [item.name || 'Item'];
+    const statsText = formatItemStats(item.stats);
+    if (statsText) {
+      parts.push(statsText);
+    }
+    if (actionHint) {
+      parts.push(actionHint);
+    }
+    return parts.join('\n');
+  }
   
   const silhouetteSource = require('character_silhouette.png').default;
   
@@ -4729,7 +4755,18 @@ const modules = {
         const el = /** @type {!HTMLElement} */ (slots[i]);
         const slot = el.dataset['slot'];
         const item = equipped ? equipped[slot] : null;
-        el.textContent = item ? item.name : labels[slot];
+        el.textContent = '';
+        if (item) {
+          if (item.icon) {
+            el.appendChild(createItemIconImg(item.icon, item.name, 52));
+          } else {
+            el.textContent = item.name;
+          }
+          el.title = formatItemTooltip(item, 'Click to unequip');
+        } else {
+          el.textContent = labels[slot];
+          el.title = '';
+        }
       }
     }
   
@@ -4789,33 +4826,35 @@ const modules = {
       title.className = 'inventory-item-name';
       title.textContent = item.name;
       if (item.icon) {
-        const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
-        iconImg.className = 'inventory-item-icon';
-        iconImg.alt = item.name;
-        try {
-          iconImg.src = require(item.icon).default;
-        } catch (e) {
-          iconImg.src = `assets/items/${item.icon}`;
+        info.appendChild(createItemIconImg(item.icon, item.name, 32));
+        const textWrap = document.createElement('div');
+        textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
+        textWrap.appendChild(title);
+        const statsText = formatItemStats(item.stats);
+        if (statsText) {
+          const desc = document.createElement('div');
+          desc.className = 'inventory-item-sub';
+          desc.textContent = statsText;
+          textWrap.appendChild(desc);
         }
-        iconImg.style.cssText = 'width:24px;height:24px;image-rendering:pixelated;flex-shrink:0;';
-        info.appendChild(iconImg);
-        card.title = 'Left-click to equip';
+        info.appendChild(textWrap);
+        card.title = formatItemTooltip(item, 'Left-click to equip');
       } else {
         const badge = document.createElement('span');
         badge.className = 'inventory-item-sub';
         if (item.slot) {
           badge.textContent = '🛡️';
-          card.title = 'Left-click to equip';
+          card.title = formatItemTooltip(item, 'Left-click to equip');
         } else if (knownSpells.includes(item.spell)) {
           badge.textContent = '✅';
-          card.title = 'Already known';
+          card.title = `${item.name}\nAlready known`;
         } else {
           badge.textContent = '📖';
-          card.title = 'Left-click to learn spell';
+          card.title = `${item.name}\nLeft-click to learn spell`;
         }
         info.appendChild(badge);
+        info.appendChild(title);
       }
-      info.appendChild(title);
       card.appendChild(info);
       if (onConsume) {
         card.addEventListener('click', (e) => {

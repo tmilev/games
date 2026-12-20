@@ -354,9 +354,11 @@ html, body {
 }
 
 .inventory-card {
-  width: 440px;
-  max-height: calc(100vh - 286px);
+  width: min(420px, 85vw);
+  max-height: calc(100vh - 220px);
   overflow-y: auto;
+  text-align: left;
+  padding: 14px 16px;
 }
 
 .inventory-toggle-btn {
@@ -370,30 +372,32 @@ html, body {
   display: none;
 }
 
-.inventory-card {
-  width: min(440px, 85vw);
-  text-align: left;
-  padding: 12px 14px;
-}
-
 .equipment-placeholder {
-  min-height: 160px;
-  padding-bottom: 10px;
+  min-height: 260px;
+  padding: 8px 0 12px 0;
   margin-bottom: 10px;
   border-bottom: 1px solid #334155;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
+  image-rendering: pixelated;
 }
 
 .equipment-slots {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, 84px);
+  justify-content: space-between;
+  row-gap: 88px;
 }
 
 .equipment-slot {
-  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  box-sizing: border-box;
+  padding: 6px;
   border: 1px dashed #475569;
   border-radius: 6px;
   background: rgba(15, 23, 42, 0.55);
@@ -515,7 +519,7 @@ html, body {
 .hero-stats-panel {
   position: fixed;
   top: 64px;
-  left: 470px;
+  left: 452px;
   width: 190px;
   background: rgba(15, 23, 42, 0.94);
   border: 1px solid #334155;
