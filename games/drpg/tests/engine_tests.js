@@ -580,13 +580,18 @@ function testEngineEntityEffects() {
       randomGenerator: state.randomGenerator
     }
   });
-  // Step 0.6s -> 1 tick (0.5s) of poison (5 dmg) and burning (10 dmg)
+  // Step 0.6s -> no 1.0s tick yet
   engine.updateFloor(0.6, { p1: [] }, Array.from(state.players.values()));
-  assert(player.hp === 95, `Expected player hp 95 after poison tick, got ${player.hp}`);
-  assert(enemy.hp === 40, `Expected enemy hp 40 after burning tick, got ${enemy.hp}`);
+  assert(player.hp === 100, `Expected player hp 100 before 1.0s poison tick, got ${player.hp}`);
+  assert(enemy.hp === 50, `Expected enemy hp 50 before 1.0s burning tick, got ${enemy.hp}`);
 
-  // Step another 0.7s -> total 1.3s > 1.2s, both effects expire
-  engine.updateFloor(0.7, { p1: [] }, Array.from(state.players.values()));
+  // Step another 0.5s -> total 1.1s -> 1 tick (1.0s) of poison (10 dmg) and burning (20 dmg)
+  engine.updateFloor(0.5, { p1: [] }, Array.from(state.players.values()));
+  assert(player.hp === 90, `Expected player hp 90 after poison tick, got ${player.hp}`);
+  assert(enemy.hp === 30, `Expected enemy hp 30 after burning tick, got ${enemy.hp}`);
+
+  // Step another 0.2s -> total 1.3s > 1.2s, both effects expire
+  engine.updateFloor(0.2, { p1: [] }, Array.from(state.players.values()));
   assert(player.effects.length === 0, 'poison effect should expire');
   assert(enemy.effects.length === 0, 'burning effect should expire');
 }
@@ -649,8 +654,8 @@ function testEngineEffectsLethalDamage() {
     }
   });
 
-  // Step 0.6s -> 1 tick (0.5s) of 5 dmg kills both enemy and player
-  engine.updateFloor(0.6, { p1: [] }, Array.from(state.players.values()));
+  // Step 1.1s -> 1 tick (1.0s) of 10 dmg kills both enemy and player
+  engine.updateFloor(1.1, { p1: [] }, Array.from(state.players.values()));
   assert(state.enemies.length === 0, 'lethal effect kills and removes enemy');
   assert(state.corpses.length === 1, 'lethal effect spawns enemy corpse');
   assert(player.hp === 0, `Expected player hp 0, got ${player.hp}`);

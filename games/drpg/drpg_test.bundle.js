@@ -814,23 +814,34 @@ const modules = {
     return 'Fireball';
   }
   
+  /** @const {!Object<string, number>} */
+  const SPELL_BASE_DAMAGE = {
+    [SPELL_FIREBALL]: 7,
+    [SPELL_FROST_NOVA]: 14
+  };
+  
+  /** @const {!Object<string, number>} */
+  const SPELL_MANA_COST = {
+    [SPELL_FIREBALL]: 15,
+    [SPELL_FROST_NOVA]: 25
+  };
+  
   /**
    * Returns the mana cost for a spell identifier.
-   * @param {?string} spell
+   * @param {string} spell
    * @return {number}
    */
   function getSpellManaCost(spell) {
-    if (spell === SPELL_FROST_NOVA) {
-      return 25;
+    if (!spell || SPELL_MANA_COST[spell] === undefined) {
+      throw new Error(`Unknown spell: ${spell}`);
     }
-    if (spell === SPELL_FIREBALL) {
-      return 15;
-    }
-    return 0;
+    return SPELL_MANA_COST[spell];
   }
   exports.SPELL_FIREBALL = SPELL_FIREBALL;
   exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
   exports.getSpellDisplayName = getSpellDisplayName;
+  exports.SPELL_BASE_DAMAGE = SPELL_BASE_DAMAGE;
+  exports.SPELL_MANA_COST = SPELL_MANA_COST;
   exports.getSpellManaCost = getSpellManaCost;
   },
   'loot_tables.js': (exports, require) => {
@@ -1235,6 +1246,8 @@ const modules = {
    *   projectileSpeed: (number|undefined),
    *   projectileColor: (string|undefined),
    *   projectileType: (string|undefined),
+   *   effectDuration: (number|undefined),
+   *   effectDamagePerSecond: (number|undefined),
    *   sprites: (!Object<string, string>|undefined)
    * }}
    */
@@ -1277,6 +1290,10 @@ const modules = {
       this.projectileColor = config.projectileColor || null;
       /** @type {?string} */
       this.projectileType = config.projectileType || null;
+      /** @type {number} */
+      this.effectDuration = config.effectDuration || 0;
+      /** @type {number} */
+      this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
       /** @type {?Object} */
       this.sprites = config.sprites || null;
     }
@@ -4442,6 +4459,10 @@ const modules = {
       this.projectileSpeed = 0;
       this.projectileColor = '#f97316';
       this.projectileType = 'arrow';
+      /** @type {number} */
+      this.effectDuration = config.effectDuration || 0;
+      /** @type {number} */
+      this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
       this.canOpenDoors = Boolean(config.canOpenDoors);
       /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
       this.actionCounter = 0;
@@ -4603,6 +4624,10 @@ const modules = {
       this.radius = 7;
       this.fromEnemy = false;
       this.projectileType = 'arrow';
+      /** @type {number} */
+      this.effectDuration = 0;
+      /** @type {number} */
+      this.effectDamagePerSecond = 0;
       this.life = 1.6;
       /** @type {?string} */
       this.ownerPlayerId = null;
@@ -4673,11 +4698,9 @@ const modules = {
   
   const { Player, Enemy } = require('entities.js');
   
-  /** @const {{ cleave: number, fireball: number, frostNova: number }} */
+  /** @const {{ cleave: number }} */
   const BASE_DAMAGE = {
-    cleave: 22,
-    fireball: 10,
-    frostNova: 26
+    cleave: 2
   };
   
   /** @const {number} */
@@ -4685,8 +4708,8 @@ const modules = {
   
   /** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
   const PROJECTILE_EFFECTS = {
-    burning: { duration: 3.0, damagePerSecond: 5 },
-    poison: { duration: 4.0, damagePerSecond: 4 }
+    burning: { duration: 3.0, damagePerSecond: 2 },
+    poison: { duration: 4.0, damagePerSecond: 1 }
   };
   
   /**
@@ -7796,7 +7819,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } = require('combat.js');
-  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
@@ -8012,7 +8035,7 @@ const modules = {
       if (!entity || !entity.effects || entity.effects.length === 0) {
         return;
       }
-      const tickInterval = 0.5;
+      const tickInterval = 1.0;
       for (let i = entity.effects.length - 1; i >= 0; i--) {
         const effect = entity.effects[i];
         effect.remaining -= dt;
@@ -8216,6 +8239,8 @@ const modules = {
           );
           projectile.fromEnemy = true;
           projectile.projectileType = enemy.projectileType || 'arrow';
+          projectile.effectDuration = enemy.effectDuration || 0;
+          projectile.effectDamagePerSecond = enemy.effectDamagePerSecond || 0;
           this.floorState.projectiles.push(projectile);
         }
       } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
@@ -8256,13 +8281,18 @@ const modules = {
     }
   
     handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
+      const effectByProjectileType = {
+        [SPELL_FIREBALL]: { kind: 'burning', defaults: PROJECTILE_EFFECTS.burning },
+        'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
+      };
       for (const player of playersInFloor) {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
           this.damagePlayer(player, projectile.damage);
-          if (projectile.projectileType === SPELL_FIREBALL) {
-            player.applyEffect('burning', PROJECTILE_EFFECTS.burning.duration, PROJECTILE_EFFECTS.burning.damagePerSecond);
-          } else if (projectile.projectileType === 'slime') {
-            player.applyEffect('poison', PROJECTILE_EFFECTS.poison.duration, PROJECTILE_EFFECTS.poison.damagePerSecond);
+          const effectSpec = effectByProjectileType[projectile.projectileType];
+          if (effectSpec) {
+            const duration = projectile.effectDuration > 0 ? projectile.effectDuration : effectSpec.defaults.duration;
+            const dps = projectile.effectDamagePerSecond > 0 ? projectile.effectDamagePerSecond : effectSpec.defaults.damagePerSecond;
+            player.applyEffect(effectSpec.kind, duration, dps);
           }
           this.floorState.projectiles.splice(projectileIndex, 1);
           return true;
@@ -9041,17 +9071,18 @@ const modules = {
      * @param {?number=} targetY
      */
     castFireball(player, targetX, targetY) {
-      if (!player || player.mp < 15) {
+      const manaCost = SPELL_MANA_COST[SPELL_FIREBALL];
+      if (!player || player.mp < manaCost) {
         return;
       }
       player.moveTarget = null;
       player.isMoving = false;
-      player.mp -= 15;
+      player.mp -= manaCost;
       const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
         ? Math.atan2(targetY - player.y, targetX - player.x)
         : player.moveAngle;
       const speed = 420;
-      const dmg = BASE_DAMAGE.fireball;
+      const dmg = SPELL_BASE_DAMAGE[SPELL_FIREBALL];
       const projectile = new Projectile(
         player.x,
         player.y,
@@ -9069,14 +9100,15 @@ const modules = {
      * @param {!Player} player
      */
     castFrostNova(player) {
-      if (!player || player.mp < 25) {
+      const manaCost = SPELL_MANA_COST[SPELL_FROST_NOVA];
+      if (!player || player.mp < manaCost) {
         return;
       }
       player.moveTarget = null;
       player.isMoving = false;
-      player.mp -= 25;
+      player.mp -= manaCost;
       this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-      const dmg = BASE_DAMAGE.frostNova;
+      const dmg = SPELL_BASE_DAMAGE[SPELL_FROST_NOVA];
       for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
         const enemy = this.floorState.enemies[i];
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
@@ -16288,13 +16320,18 @@ const modules = {
         randomGenerator: state.randomGenerator
       }
     });
-    // Step 0.6s -> 1 tick (0.5s) of poison (5 dmg) and burning (10 dmg)
+    // Step 0.6s -> no 1.0s tick yet
     engine.updateFloor(0.6, { p1: [] }, Array.from(state.players.values()));
-    assert(player.hp === 95, `Expected player hp 95 after poison tick, got ${player.hp}`);
-    assert(enemy.hp === 40, `Expected enemy hp 40 after burning tick, got ${enemy.hp}`);
+    assert(player.hp === 100, `Expected player hp 100 before 1.0s poison tick, got ${player.hp}`);
+    assert(enemy.hp === 50, `Expected enemy hp 50 before 1.0s burning tick, got ${enemy.hp}`);
   
-    // Step another 0.7s -> total 1.3s > 1.2s, both effects expire
-    engine.updateFloor(0.7, { p1: [] }, Array.from(state.players.values()));
+    // Step another 0.5s -> total 1.1s -> 1 tick (1.0s) of poison (10 dmg) and burning (20 dmg)
+    engine.updateFloor(0.5, { p1: [] }, Array.from(state.players.values()));
+    assert(player.hp === 90, `Expected player hp 90 after poison tick, got ${player.hp}`);
+    assert(enemy.hp === 30, `Expected enemy hp 30 after burning tick, got ${enemy.hp}`);
+  
+    // Step another 0.2s -> total 1.3s > 1.2s, both effects expire
+    engine.updateFloor(0.2, { p1: [] }, Array.from(state.players.values()));
     assert(player.effects.length === 0, 'poison effect should expire');
     assert(enemy.effects.length === 0, 'burning effect should expire');
   }
@@ -16357,8 +16394,8 @@ const modules = {
       }
     });
   
-    // Step 0.6s -> 1 tick (0.5s) of 5 dmg kills both enemy and player
-    engine.updateFloor(0.6, { p1: [] }, Array.from(state.players.values()));
+    // Step 1.1s -> 1 tick (1.0s) of 10 dmg kills both enemy and player
+    engine.updateFloor(1.1, { p1: [] }, Array.from(state.players.values()));
     assert(state.enemies.length === 0, 'lethal effect kills and removes enemy');
     assert(state.corpses.length === 1, 'lethal effect spawns enemy corpse');
     assert(player.hp === 0, `Expected player hp 0, got ${player.hp}`);

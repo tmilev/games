@@ -20,6 +20,8 @@
  *   projectileSpeed: (number|undefined),
  *   projectileColor: (string|undefined),
  *   projectileType: (string|undefined),
+ *   effectDuration: (number|undefined),
+ *   effectDamagePerSecond: (number|undefined),
  *   sprites: (!Object<string, string>|undefined)
  * }}
  */
@@ -62,6 +64,10 @@ export class EnemyConfig {
     this.projectileColor = config.projectileColor || null;
     /** @type {?string} */
     this.projectileType = config.projectileType || null;
+    /** @type {number} */
+    this.effectDuration = config.effectDuration || 0;
+    /** @type {number} */
+    this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
     /** @type {?Object} */
     this.sprites = config.sprites || null;
   }

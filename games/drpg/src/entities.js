@@ -471,6 +471,10 @@ export class Enemy extends Entity {
     this.projectileSpeed = 0;
     this.projectileColor = '#f97316';
     this.projectileType = 'arrow';
+    /** @type {number} */
+    this.effectDuration = config.effectDuration || 0;
+    /** @type {number} */
+    this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
     this.canOpenDoors = Boolean(config.canOpenDoors);
     /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
     this.actionCounter = 0;
@@ -632,6 +636,10 @@ export class Projectile {
     this.radius = 7;
     this.fromEnemy = false;
     this.projectileType = 'arrow';
+    /** @type {number} */
+    this.effectDuration = 0;
+    /** @type {number} */
+    this.effectDamagePerSecond = 0;
     this.life = 1.6;
     /** @type {?string} */
     this.ownerPlayerId = null;

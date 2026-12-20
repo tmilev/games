@@ -5,11 +5,9 @@
 
 import { Player, Enemy } from './entities.js';
 
-/** @const {{ cleave: number, fireball: number, frostNova: number }} */
+/** @const {{ cleave: number }} */
 export const BASE_DAMAGE = {
-  cleave: 22,
-  fireball: 10,
-  frostNova: 26
+  cleave: 2
 };
 
 /** @const {number} */
@@ -17,8 +15,8 @@ export const SWORD_REACH = 52;
 
 /** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
 export const PROJECTILE_EFFECTS = {
-  burning: { duration: 3.0, damagePerSecond: 5 },
-  poison: { duration: 4.0, damagePerSecond: 4 }
+  burning: { duration: 3.0, damagePerSecond: 2 },
+  poison: { duration: 4.0, damagePerSecond: 1 }
 };
 
 /**

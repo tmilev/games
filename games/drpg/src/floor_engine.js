@@ -9,7 +9,7 @@ import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } from './combat.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -225,7 +225,7 @@ export class FloorEngine {
     if (!entity || !entity.effects || entity.effects.length === 0) {
       return;
     }
-    const tickInterval = 0.5;
+    const tickInterval = 1.0;
     for (let i = entity.effects.length - 1; i >= 0; i--) {
       const effect = entity.effects[i];
       effect.remaining -= dt;
@@ -429,6 +429,8 @@ export class FloorEngine {
         );
         projectile.fromEnemy = true;
         projectile.projectileType = enemy.projectileType || 'arrow';
+        projectile.effectDuration = enemy.effectDuration || 0;
+        projectile.effectDamagePerSecond = enemy.effectDamagePerSecond || 0;
         this.floorState.projectiles.push(projectile);
       }
     } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
@@ -469,13 +471,18 @@ export class FloorEngine {
   }
 
   handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
+    const effectByProjectileType = {
+      [SPELL_FIREBALL]: { kind: 'burning', defaults: PROJECTILE_EFFECTS.burning },
+      'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
+    };
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
         this.damagePlayer(player, projectile.damage);
-        if (projectile.projectileType === SPELL_FIREBALL) {
-          player.applyEffect('burning', PROJECTILE_EFFECTS.burning.duration, PROJECTILE_EFFECTS.burning.damagePerSecond);
-        } else if (projectile.projectileType === 'slime') {
-          player.applyEffect('poison', PROJECTILE_EFFECTS.poison.duration, PROJECTILE_EFFECTS.poison.damagePerSecond);
+        const effectSpec = effectByProjectileType[projectile.projectileType];
+        if (effectSpec) {
+          const duration = projectile.effectDuration > 0 ? projectile.effectDuration : effectSpec.defaults.duration;
+          const dps = projectile.effectDamagePerSecond > 0 ? projectile.effectDamagePerSecond : effectSpec.defaults.damagePerSecond;
+          player.applyEffect(effectSpec.kind, duration, dps);
         }
         this.floorState.projectiles.splice(projectileIndex, 1);
         return true;
@@ -1254,17 +1261,18 @@ export class FloorEngine {
    * @param {?number=} targetY
    */
   castFireball(player, targetX, targetY) {
-    if (!player || player.mp < 15) {
+    const manaCost = SPELL_MANA_COST[SPELL_FIREBALL];
+    if (!player || player.mp < manaCost) {
       return;
     }
     player.moveTarget = null;
     player.isMoving = false;
-    player.mp -= 15;
+    player.mp -= manaCost;
     const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
       ? Math.atan2(targetY - player.y, targetX - player.x)
       : player.moveAngle;
     const speed = 420;
-    const dmg = BASE_DAMAGE.fireball;
+    const dmg = SPELL_BASE_DAMAGE[SPELL_FIREBALL];
     const projectile = new Projectile(
       player.x,
       player.y,
@@ -1282,14 +1290,15 @@ export class FloorEngine {
    * @param {!Player} player
    */
   castFrostNova(player) {
-    if (!player || player.mp < 25) {
+    const manaCost = SPELL_MANA_COST[SPELL_FROST_NOVA];
+    if (!player || player.mp < manaCost) {
       return;
     }
     player.moveTarget = null;
     player.isMoving = false;
-    player.mp -= 25;
+    player.mp -= manaCost;
     this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-    const dmg = BASE_DAMAGE.frostNova;
+    const dmg = SPELL_BASE_DAMAGE[SPELL_FROST_NOVA];
     for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
       const enemy = this.floorState.enemies[i];
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {

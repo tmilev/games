@@ -20,17 +20,26 @@ export function getSpellDisplayName(spell) {
   return 'Fireball';
 }
 
+/** @const {!Object<string, number>} */
+export const SPELL_BASE_DAMAGE = {
+  [SPELL_FIREBALL]: 7,
+  [SPELL_FROST_NOVA]: 14
+};
+
+/** @const {!Object<string, number>} */
+export const SPELL_MANA_COST = {
+  [SPELL_FIREBALL]: 15,
+  [SPELL_FROST_NOVA]: 25
+};
+
 /**
  * Returns the mana cost for a spell identifier.
- * @param {?string} spell
+ * @param {string} spell
  * @return {number}
  */
 export function getSpellManaCost(spell) {
-  if (spell === SPELL_FROST_NOVA) {
-    return 25;
+  if (!spell || SPELL_MANA_COST[spell] === undefined) {
+    throw new Error(`Unknown spell: ${spell}`);
   }
-  if (spell === SPELL_FIREBALL) {
-    return 15;
-  }
-  return 0;
+  return SPELL_MANA_COST[spell];
 }
