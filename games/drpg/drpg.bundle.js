@@ -1165,13 +1165,10 @@ const modules = {
       description: 'Restores MP when pressed with R.',
       item: null
     },
-    makeGearEntry(WEAPONS[1], 45),
     makeGearEntry(WEAPONS[0], 25),
     makeGearEntry(ARMOR[0], 20),
-    makeGearEntry(ARMOR[1], 40),
     makeGearEntry(RINGS[0], 25),
     makeGearEntry(AMULETS[0], 25),
-    makeGearEntry(AMULETS[1], 35)
   ];
   
   /**

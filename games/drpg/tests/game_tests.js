@@ -319,14 +319,14 @@ function testTownNpcsAndTrading() {
   assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');
   assert(player.potions === startPotions + 1, 'Expected buying potion to increment potion count');
 
-  game.buyShopItem({ id: 'iron_sword', name: 'Iron Sword', slot: 'weapon', price: 45, power: 5 });
-  assert(player.gold === 40, 'Expected buying weapon to deduct 45 gold');
+  game.buyShopItem({ id: 'rusty_dagger', name: 'Rusty Dagger', slot: 'weapon', price: 25, power: 3 });
+  assert(player.gold === 60, 'Expected buying weapon to deduct 25 gold');
   assert(player.inventoryData.items.length === 1, 'Expected bought weapon in inventory');
 
   game.openNpcDialog(sellNpc);
   game.sellInventoryItem(0);
   assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
-  assert(player.gold > 40, 'Expected selling item to award gold');
+  assert(player.gold > 60, 'Expected selling item to award gold');
 
   const formattedBuy = HERO_QUOTES['SHOP_BUY'].format({ item: 'Iron Sword', price: 45 });
   assert(formattedBuy.includes('Iron Sword') && formattedBuy.includes('45g'), 'Expected SHOP_BUY quote to substitute item and price');
