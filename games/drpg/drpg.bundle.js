@@ -5693,6 +5693,179 @@ const modules = {
   exports.MessageLog = MessageLog;
   exports.messageLog = messageLog;
   },
+  'chat_panel.js': (exports, require) => {
+  /**
+   * DRPG — Chat Panel
+   * Collapsible multiplayer/local chat widget positioned above the message log.
+   */
+  
+  const MAX_CHAT_ENTRIES = 50;
+  const MAX_CHAT_LENGTH = 200;
+  
+  class ChatPanel {
+    constructor() {
+      /** @type {?HTMLElement} */
+      this.panelElement = null;
+      /** @type {?HTMLElement} */
+      this.listElement = null;
+      /** @type {?HTMLInputElement} */
+      this.inputElement = null;
+      /** @type {?HTMLButtonElement} */
+      this.sendButton = null;
+      /** @type {?function(string): void} */
+      this.onSend = null;
+      /** @type {boolean} */
+      this.collapsed = false;
+      /** @type {!Array<?{ senderId: string, text: string }>} */
+      this.buffer = new Array(MAX_CHAT_ENTRIES).fill(null);
+      /** @type {number} */
+      this.head = 0;
+      /** @type {number} */
+      this.count = 0;
+    }
+  
+    /**
+     * @param {function(string): void} onSend
+     */
+    initialize(onSend) {
+      this.onSend = onSend;
+      if (typeof document === 'undefined') {
+        return;
+      }
+      this.panelElement = /** @type {?HTMLElement} */ (document.getElementById('chatPanel'));
+      this.listElement = /** @type {?HTMLElement} */ (document.getElementById('chatMessages'));
+      this.inputElement = /** @type {?HTMLInputElement} */ (document.getElementById('chatInput'));
+      this.sendButton = /** @type {?HTMLButtonElement} */ (document.getElementById('chatSendButton'));
+  
+      const headerElement = this.panelElement
+        ? /** @type {?HTMLElement} */ (this.panelElement.querySelector('.chat-header'))
+        : null;
+      if (headerElement && !headerElement.dataset['bound']) {
+        headerElement.dataset['bound'] = '1';
+        headerElement.addEventListener('click', () => this.toggleCollapsed());
+      }
+      if (this.sendButton && !this.sendButton.dataset['bound']) {
+        this.sendButton.dataset['bound'] = '1';
+        this.sendButton.addEventListener('click', () => this.submitInput());
+      }
+      if (this.inputElement && !this.inputElement.dataset['bound']) {
+        this.inputElement.dataset['bound'] = '1';
+        this.inputElement.addEventListener('keydown', (event) => {
+          event.stopPropagation();
+          const keyboardEvent = /** @type {!KeyboardEvent} */ (event);
+          if (keyboardEvent.key === 'Enter') {
+            keyboardEvent.preventDefault();
+            this.submitInput();
+          } else if (keyboardEvent.key === 'Escape' && this.inputElement) {
+            this.inputElement.blur();
+          }
+        });
+        this.inputElement.addEventListener('keyup', (event) => event.stopPropagation());
+        this.inputElement.addEventListener('keypress', (event) => event.stopPropagation());
+      }
+    }
+  
+    toggleCollapsed() {
+      if (!this.panelElement) {
+        return;
+      }
+      this.collapsed = !this.collapsed;
+      this.panelElement.classList.toggle('collapsed', this.collapsed);
+    }
+  
+    focusInput() {
+      if (this.collapsed && this.panelElement) {
+        this.collapsed = false;
+        this.panelElement.classList.remove('collapsed');
+      }
+      if (this.inputElement) {
+        this.inputElement.focus();
+      }
+    }
+  
+    submitInput() {
+      if (!this.inputElement) {
+        return;
+      }
+      const text = this.inputElement.value.trim().slice(0, MAX_CHAT_LENGTH);
+      this.inputElement.value = '';
+      if (!text) {
+        return;
+      }
+      if (this.onSend) {
+        this.onSend(text);
+      }
+    }
+  
+    clear() {
+      this.head = 0;
+      this.count = 0;
+      this.buffer.fill(null);
+      if (this.listElement) {
+        this.listElement.textContent = '';
+      }
+    }
+  
+    /**
+     * @return {!Array<{ senderId: string, text: string }>}
+     */
+    getEntries() {
+      const result = [];
+      for (let i = 0; i < this.count; i++) {
+        const entry = this.buffer[(this.head + i) % MAX_CHAT_ENTRIES];
+        if (entry) {
+          result.push(entry);
+        }
+      }
+      return result;
+    }
+  
+    /**
+     * @param {string} senderId
+     * @param {string} text
+     * @param {boolean=} isSelf
+     */
+    addMessage(senderId, text, isSelf = false) {
+      const trimmed = String(text || '').trim().slice(0, MAX_CHAT_LENGTH);
+      if (!trimmed) {
+        return;
+      }
+      const entry = { senderId: String(senderId || 'Player'), text: trimmed };
+      if (this.count === MAX_CHAT_ENTRIES) {
+        this.buffer[this.head] = entry;
+        this.head = (this.head + 1) % MAX_CHAT_ENTRIES;
+        if (this.listElement && this.listElement.firstElementChild) {
+          this.listElement.removeChild(this.listElement.firstElementChild);
+        }
+      } else {
+        const tailIndex = (this.head + this.count) % MAX_CHAT_ENTRIES;
+        this.buffer[tailIndex] = entry;
+        this.count++;
+      }
+  
+      if (this.listElement && typeof document !== 'undefined') {
+        const row = document.createElement('div');
+        row.className = 'chat-entry';
+        const senderSpan = document.createElement('span');
+        senderSpan.className = isSelf ? 'chat-sender self' : 'chat-sender';
+        senderSpan.textContent = `${entry.senderId}: `;
+        const textSpan = document.createElement('span');
+        textSpan.className = 'chat-text';
+        textSpan.textContent = entry.text;
+        row.appendChild(senderSpan);
+        row.appendChild(textSpan);
+        this.listElement.appendChild(row);
+        this.listElement.scrollTop = this.listElement.scrollHeight;
+      }
+    }
+  }
+  
+  /** @const {!ChatPanel} */
+  const chatPanel = new ChatPanel();
+  exports.MAX_CHAT_ENTRIES = MAX_CHAT_ENTRIES;
+  exports.ChatPanel = ChatPanel;
+  exports.chatPanel = chatPanel;
+  },
   'javascript_dom_printer.js': (exports, require) => {
   /**
    * DRPG — JavaScript DOM Printer
@@ -6892,6 +7065,7 @@ const modules = {
    *   endSessionToBlankScreen: function(): void,
    *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
    *   addNovaEffect: (function(number, number, number, number, number): void|undefined),
+   *   addChatMessage: (function(string, string): void|undefined),
    *   markMinimapDirty: (function(): void|undefined)
    * }}
    */
@@ -11304,8 +11478,59 @@ const modules = {
         this.handleWorldSnapshot(message);
         return;
       }
+      if (message.type === 'chat_message') {
+        this.handleChatMessage(message);
+        return;
+      }
       if (message.type === 'host_left') {
         this.callbacks.endSessionToBlankScreen();
+      }
+    }
+  
+    /**
+     * Sends a chat message locally and broadcasts it across the multiplayer session.
+     * @param {string} text
+     */
+    sendChatMessage(text) {
+      const trimmed = String(text || '').trim().slice(0, 200);
+      if (!trimmed) {
+        return;
+      }
+      const senderId = this.state.localPlayerId || 'Player';
+      if (this.callbacks.addChatMessage) {
+        this.callbacks.addChatMessage(senderId, trimmed);
+      }
+      if (multiplayerClient.role === 'host' || multiplayerClient.role === 'guest') {
+        multiplayerClient.send({
+          'type': 'chat_message',
+          'senderId': senderId,
+          'text': trimmed
+        });
+      }
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleChatMessage(message) {
+      const senderId = String(message['senderId'] || 'Player');
+      const text = String(message['text'] || '').trim().slice(0, 200);
+      if (!text) {
+        return;
+      }
+      if (multiplayerClient.role === 'host') {
+        if (this.callbacks.addChatMessage) {
+          this.callbacks.addChatMessage(senderId, text);
+        }
+        multiplayerClient.send({
+          'type': 'chat_message',
+          'senderId': senderId,
+          'text': text
+        });
+      } else if (multiplayerClient.role === 'guest' && senderId !== this.state.localPlayerId) {
+        if (this.callbacks.addChatMessage) {
+          this.callbacks.addChatMessage(senderId, text);
+        }
       }
     }
   
@@ -11741,6 +11966,7 @@ const modules = {
   const { statsPanel } = require('stats_panel.js');
   const { heroStatsPanel } = require('hero_stats_panel.js');
   const { messageLog } = require('message_log.js');
+  const { chatPanel } = require('chat_panel.js');
   const { USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -11835,6 +12061,9 @@ const modules = {
         },
         addNovaEffect: (x, y, radius, maxRadius, life) => {
           this.addNovaEffect(x, y, radius, maxRadius, life);
+        },
+        addChatMessage: (senderId, text) => {
+          chatPanel.addMessage(senderId, text, senderId === this.state.localPlayerId);
         },
         markMinimapDirty: () => {
           this.renderer.minimapDirty = true;
@@ -11938,6 +12167,7 @@ const modules = {
   
     async initializeAndStartMainLoop() {
       messageLog.initialize();
+      chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
         this.initializeGameState();
@@ -12196,6 +12426,9 @@ const modules = {
         if (npc) {
           this.openNpcDialog(npc);
         }
+      } else if (ke.key === 'Enter') {
+        ke.preventDefault();
+        chatPanel.focusInput();
       } else if (ke.key === 'Escape') {
         this.closeNpcDialog();
       }

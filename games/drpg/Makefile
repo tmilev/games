@@ -57,6 +57,7 @@ SRCS := \
 	src/stats_panel.js \
 	src/hero_stats_panel.js \
 	src/message_log.js \
+	src/chat_panel.js \
 	src/javascript_dom_printer.js \
 	src/test_dungeon.js \
 	../authentication/authentication.js \

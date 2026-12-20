@@ -4,6 +4,7 @@ import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
 import { messageLog } from './message_log.js';
+import { chatPanel } from './chat_panel.js';
 import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -98,6 +99,9 @@ export class DRPGGame {
       },
       addNovaEffect: (x, y, radius, maxRadius, life) => {
         this.addNovaEffect(x, y, radius, maxRadius, life);
+      },
+      addChatMessage: (senderId, text) => {
+        chatPanel.addMessage(senderId, text, senderId === this.state.localPlayerId);
       },
       markMinimapDirty: () => {
         this.renderer.minimapDirty = true;
@@ -201,6 +205,7 @@ export class DRPGGame {
 
   async initializeAndStartMainLoop() {
     messageLog.initialize();
+    chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
       this.initializeGameState();
@@ -459,6 +464,9 @@ export class DRPGGame {
       if (npc) {
         this.openNpcDialog(npc);
       }
+    } else if (ke.key === 'Enter') {
+      ke.preventDefault();
+      chatPanel.focusInput();
     } else if (ke.key === 'Escape') {
       this.closeNpcDialog();
     }

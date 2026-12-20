@@ -716,8 +716,59 @@ export class MultiplayerSession {
       this.handleWorldSnapshot(message);
       return;
     }
+    if (message.type === 'chat_message') {
+      this.handleChatMessage(message);
+      return;
+    }
     if (message.type === 'host_left') {
       this.callbacks.endSessionToBlankScreen();
+    }
+  }
+
+  /**
+   * Sends a chat message locally and broadcasts it across the multiplayer session.
+   * @param {string} text
+   */
+  sendChatMessage(text) {
+    const trimmed = String(text || '').trim().slice(0, 200);
+    if (!trimmed) {
+      return;
+    }
+    const senderId = this.state.localPlayerId || 'Player';
+    if (this.callbacks.addChatMessage) {
+      this.callbacks.addChatMessage(senderId, trimmed);
+    }
+    if (multiplayerClient.role === 'host' || multiplayerClient.role === 'guest') {
+      multiplayerClient.send({
+        'type': 'chat_message',
+        'senderId': senderId,
+        'text': trimmed
+      });
+    }
+  }
+
+  /**
+   * @param {!Object} message
+   */
+  handleChatMessage(message) {
+    const senderId = String(message['senderId'] || 'Player');
+    const text = String(message['text'] || '').trim().slice(0, 200);
+    if (!text) {
+      return;
+    }
+    if (multiplayerClient.role === 'host') {
+      if (this.callbacks.addChatMessage) {
+        this.callbacks.addChatMessage(senderId, text);
+      }
+      multiplayerClient.send({
+        'type': 'chat_message',
+        'senderId': senderId,
+        'text': text
+      });
+    } else if (multiplayerClient.role === 'guest' && senderId !== this.state.localPlayerId) {
+      if (this.callbacks.addChatMessage) {
+        this.callbacks.addChatMessage(senderId, text);
+      }
     }
   }
 

@@ -607,6 +607,59 @@ function testFrostNovaEffectSyncsToGuestViaStateDifference() {
   assert(guestNovaEffects[0].maxRadius === 120 && guestNovaEffects[0].life === 0.35, 'guest nova effect should match radius and life');
 }
 
+function testMultiplayerChatRelaysAcrossHostAndGuests() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  const hostMessages = [];
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {},
+    addChatMessage: (senderId, text) => {
+      hostMessages.push({ senderId, text });
+    }
+  });
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest2';
+  const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+  const guestMessages = [];
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {},
+    addChatMessage: (senderId, text) => {
+      guestMessages.push({ senderId, text });
+    }
+  });
+
+  const prevRole = multiplayerClient.role;
+  const prevSend = multiplayerClient.send;
+  const sentPayloads = [];
+  try {
+    multiplayerClient.role = 'host';
+    multiplayerClient.send = (payload) => { sentPayloads.push(payload); };
+    hostSession.handleMessage({ type: 'chat_message', senderId: 'guest1', text: 'hello dungeon!' });
+    assert(hostMessages.length === 1 && hostMessages[0].senderId === 'guest1' && hostMessages[0].text === 'hello dungeon!', 'host should display guest chat message');
+    assert(sentPayloads.length === 1 && sentPayloads[0].type === 'chat_message', 'host should relay chat_message to guests');
+
+    multiplayerClient.role = 'guest';
+    guestSession.handleMessage(sentPayloads[0]);
+    assert(guestMessages.length === 1 && guestMessages[0].text === 'hello dungeon!', 'other guest should receive relayed chat message');
+
+    // Originating guest should ignore its own echoed chat_message.
+    guestState.localPlayerId = 'guest1';
+    guestSession.handleMessage(sentPayloads[0]);
+    assert(guestMessages.length === 1, 'originating guest should ignore echoed chat_message');
+  } finally {
+    multiplayerClient.role = prevRole;
+    multiplayerClient.send = prevSend;
+  }
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -618,4 +671,5 @@ export function runMultiplayerTests() {
   testGuestRejoinFromDisconnectedPlayersStartsMainLoop();
   testGuestBuyAndSellSyncsViaStateDifference();
   testFrostNovaEffectSyncsToGuestViaStateDifference();
+  testMultiplayerChatRelaysAcrossHostAndGuests();
 }

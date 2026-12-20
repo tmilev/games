@@ -22,6 +22,7 @@ export const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
  *   endSessionToBlankScreen: function(): void,
  *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
  *   addNovaEffect: (function(number, number, number, number, number): void|undefined),
+ *   addChatMessage: (function(string, string): void|undefined),
  *   markMinimapDirty: (function(): void|undefined)
  * }}
  */
