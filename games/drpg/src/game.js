@@ -177,6 +177,7 @@ export class DRPGGame {
   addNovaEffect(x, y, radius, maxRadius, life) {
     this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
   }
+
   async initializeAndStartMainLoop() {
     await this.initialize();
     if (!multiplayerClient.isJoiningOnline) {

@@ -287,6 +287,7 @@ export class MultiplayerSession {
       const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
       connectedList.push({
         id,
+        isLocal: id === this.state.localPlayerId,
         connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
         floor: p.floor ?? 0,
         msgs,
@@ -599,6 +600,7 @@ export class MultiplayerSession {
       this.state.getPlayer().moveTarget = null;
     }
     this.callbacks.updateHeadsUpDisplay();
+    this.callbacks.startMainLoop();
   }
 
   handleWorldSnapshot(message) {

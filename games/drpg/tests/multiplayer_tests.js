@@ -6,6 +6,7 @@ import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { PlayerAction } from '../src/player_action.js';
+import { multiplayerClient } from '../src/multiplayer.js';
 import { MultiplayerSession } from '../src/multiplayer_session.js';
 import { Player, createEnemy } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
@@ -419,6 +420,66 @@ function testGuestKillGrantsXpToGuestViaStateDifference() {
   assert(guestHudUpdates >= 1, 'guest HUD should update after XP gain');
 }
 
+function testGuestRejoinFromDisconnectedPlayersStartsMainLoop() {
+  const { host: hostClient, guest: guestClient } = createMockMultiplayerPair();
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostMap = createWalkableMap(10, 10);
+  hostState.floorStates.set(0, new FloorState(hostMap));
+  const hostPlayer = new Player(100, 100, 'host');
+  hostState.players.set('host', hostPlayer);
+  const disconnectedGuest = new Player(140, 140, 'guest@gmail.com');
+  disconnectedGuest.floor = 0;
+  hostState.disconnectedPlayers.set('guest@gmail.com', disconnectedGuest);
+
+  const hostEngine = new GameEngine(hostState, {
+    player: hostPlayer,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  hostEngine.maybeBuildFloorEngine(0);
+  const hostSession = new MultiplayerSession(hostState, hostEngine, {
+    applyLoadedState: () => {},
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest@gmail.com';
+  const guestEngine = new GameEngine(guestState, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  let guestMainLoopStarted = 0;
+  const guestSession = new MultiplayerSession(guestState, guestEngine, {
+    applyLoadedState: (loaded) => {
+      guestEngine.loadSaveState(loaded, guestState.localPlayerId);
+    },
+    updateHeadsUpDisplay: () => {},
+    startMainLoop: () => {
+      guestMainLoopStarted++;
+    },
+    endSessionToBlankScreen: () => {}
+  });
+
+  let sentSnapshot = null;
+  const prevSend = multiplayerClient.send;
+  multiplayerClient.send = (msg) => {
+    if (msg && msg.type === 'floor_snapshot') {
+      sentSnapshot = msg;
+    }
+  };
+  try {
+    hostSession.handleJoinRequest({ type: 'join_request', playerId: 'guest@gmail.com' });
+  } finally {
+    multiplayerClient.send = prevSend;
+  }
+  assert(sentSnapshot !== null, 'host should send floor_snapshot for rejoining disconnected guest');
+  guestSession.handleFloorSnapshot(sentSnapshot);
+
+  assert(guestMainLoopStarted === 1, 'guest rejoining from disconnectedPlayers via floor_snapshot should start main loop');
+  assert(guestState.getPlayer().id === 'guest@gmail.com', 'guest should have its local player after floor_snapshot');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -427,4 +488,5 @@ export function runMultiplayerTests() {
   testGuestEquipItemSyncsViaStateDifference();
   testHostRevealMinimapSyncsToGuestViaStateDifference();
   testGuestKillGrantsXpToGuestViaStateDifference();
+  testGuestRejoinFromDisconnectedPlayersStartsMainLoop();
 }

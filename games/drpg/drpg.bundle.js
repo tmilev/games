@@ -5379,9 +5379,11 @@ const modules = {
      */
     makePlayerRow(p) {
       const row = document.createElement('tr');
+      const isLocal = Boolean(p['isLocal'] || p['id'] === this.localPlayerId);
       let connectionStatus = "";
       let connectionColor = '#4ade80';
-      if (p['id'] === this.localPlayerId) {
+      if (isLocal) {
+        row.style.background = 'rgba(56, 189, 248, 0.12)';
         connectionStatus = '(You)';
       } else if (p['connected']) {
         connectionStatus = 'Connected';
@@ -5396,8 +5398,9 @@ const modules = {
       const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
       const msgsPerSecText = (p['msgsPerSec'] ?? 0).toFixed(1);
       const kbPerSecText = (p['kbPerSec'] ?? 0).toFixed(1);
+      const playerLabel = isLocal ? `${p['id']} [You]` : p['id'];
       const cells = [
-        p['id'],
+        playerLabel,
         connText,
         String(p['floor']),
         msgsText,
@@ -5416,6 +5419,9 @@ const modules = {
         }
         if (i === 0) {
           cell.style.fontWeight = 'bold';
+          if (isLocal) {
+            cell.style.color = '#38bdf8';
+          }
         }
         row.appendChild(cell);
       }
@@ -9735,6 +9741,7 @@ const modules = {
         const bytes = traffic ? (traffic.sentBytes + traffic.receivedBytes) : 0;
         connectedList.push({
           id,
+          isLocal: id === this.state.localPlayerId,
           connectionId: id === this.state.localPlayerId ? 0 : (playerToConn.has(id) ? playerToConn.get(id) : null),
           floor: p.floor ?? 0,
           msgs,
@@ -10047,6 +10054,7 @@ const modules = {
         this.state.getPlayer().moveTarget = null;
       }
       this.callbacks.updateHeadsUpDisplay();
+      this.callbacks.startMainLoop();
     }
   
     handleWorldSnapshot(message) {
@@ -10720,6 +10728,7 @@ const modules = {
     addNovaEffect(x, y, radius, maxRadius, life) {
       this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
     }
+  
     async initializeAndStartMainLoop() {
       await this.initialize();
       if (!multiplayerClient.isJoiningOnline) {

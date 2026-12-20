@@ -179,9 +179,11 @@ export class MultiplayerClient {
    */
   makePlayerRow(p) {
     const row = document.createElement('tr');
+    const isLocal = Boolean(p['isLocal'] || p['id'] === this.localPlayerId);
     let connectionStatus = "";
     let connectionColor = '#4ade80';
-    if (p['id'] === this.localPlayerId) {
+    if (isLocal) {
+      row.style.background = 'rgba(56, 189, 248, 0.12)';
       connectionStatus = '(You)';
     } else if (p['connected']) {
       connectionStatus = 'Connected';
@@ -196,8 +198,9 @@ export class MultiplayerClient {
     const kbText = ((p['bytes'] ?? 0) / 1024).toFixed(1);
     const msgsPerSecText = (p['msgsPerSec'] ?? 0).toFixed(1);
     const kbPerSecText = (p['kbPerSec'] ?? 0).toFixed(1);
+    const playerLabel = isLocal ? `${p['id']} [You]` : p['id'];
     const cells = [
-      p['id'],
+      playerLabel,
       connText,
       String(p['floor']),
       msgsText,
@@ -216,6 +219,9 @@ export class MultiplayerClient {
       }
       if (i === 0) {
         cell.style.fontWeight = 'bold';
+        if (isLocal) {
+          cell.style.color = '#38bdf8';
+        }
       }
       row.appendChild(cell);
     }
