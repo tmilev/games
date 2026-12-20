@@ -199,7 +199,7 @@ export class Renderer {
       }
       const cfg = ENEMY_TYPES[c.kind];
       const base = cfg?.spriteBase || c.kind;
-      const size = (c.kind === 'boss') ? 48 : 34;
+      const size = cfg?.isBoss ? 48 : 34;
       const filter = cfg?.spriteFilter || null;
       this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
     }
@@ -208,7 +208,7 @@ export class Renderer {
     const enemies = this.getEnemies();
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
-      const size = e.kind === 'boss' ? 44 : 34;
+      const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
       let eSprite = e.kind;
       let sway = 0;
       if (e.attackAnimTimer > 0) {
@@ -431,7 +431,7 @@ export class Renderer {
     const mouseWorldY = this.hoverScreenY + this.camera.y;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
-      const size = e.kind === 'boss' ? 44 : 34;
+      const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
       ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';

@@ -1290,6 +1290,7 @@ const modules = {
   /**
    * @typedef {{
    *   kind: string,
+   *   isBoss: (boolean|undefined),
    *   canOpenDoors: (boolean|undefined),
    *   attackType: string,
    *   radius: number,
@@ -1319,6 +1320,8 @@ const modules = {
     constructor(config) {
       /** @type {string} */
       this.kind = config.kind;
+      /** @type {boolean} */
+      this.isBoss = Boolean(config.isBoss);
       /** @type {boolean} */
       this.canOpenDoors = Boolean(config.canOpenDoors);
       /** @type {string} */
@@ -1360,24 +1363,6 @@ const modules = {
   
   /** @type {!Object<string, !EnemyConfigSpec>} */
   const ENEMY_TYPES_JSON = {
-    boss: {
-      kind: "boss",
-      attackType: "melee",
-      radius: 18,
-      baseHp: 130,
-      baseDamage: 18,
-      speed: 95,
-      xpValue: 60,
-      floorRange: [1, null],
-      sprites: {
-        idle: "boss.png",
-        walk1: "boss_walk1.png",
-        walk2: "boss_walk2.png",
-        atk1: "boss_atk1.png",
-        atk2: "boss_atk2.png",
-        corpse: "boss_corpse.png"
-      }
-    },
     goblin: {
       kind: "goblin",
       canOpenDoors: true,
@@ -1438,6 +1423,145 @@ const modules = {
         corpse: "archer_corpse.png"
       }
     },
+    poison_slime: {
+      kind: "poison_slime",
+      attackType: "ranged",
+      floorRange: [1, 3],
+      radius: 13,
+      baseHp: 45,
+      baseDamage: 11,
+      speed: 100,
+      xpValue: 24,
+      attackRange: 220,
+      projectileSpeed: 280,
+      projectileColor: "#22c55e",
+      projectileType: "slime",
+      sprites: {
+        idle: "poison_slime.png",
+        walk1: "poison_slime_walk1.png",
+        walk2: "poison_slime_walk2.png",
+        atk1: "poison_slime_atk1.png",
+        atk2: "poison_slime_atk2.png",
+        corpse: "poison_slime_corpse.png"
+      }
+    },
+    bat: {
+      kind: "bat",
+      attackType: "melee",
+      floorRange: [1, 3],
+      radius: 11,
+      baseHp: 28,
+      baseDamage: 8,
+      speed: 165,
+      xpValue: 16,
+      sprites: {
+        idle: "bat.png",
+        walk1: "bat_walk1.png",
+        walk2: "bat_walk2.png",
+        atk1: "bat_atk1.png",
+        atk2: "bat_atk2.png",
+        corpse: "bat_corpse.png"
+      }
+    },
+    imp: {
+      kind: "imp",
+      canOpenDoors: true,
+      attackType: "ranged",
+      floorRange: [1, 3],
+      radius: 12,
+      baseHp: 38,
+      baseDamage: 12,
+      speed: 140,
+      xpValue: 22,
+      attackRange: 220,
+      projectileColor: "#f97316",
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      sprites: {
+        idle: "imp.png",
+        walk1: "imp_walk1.png",
+        walk2: "imp_walk2.png",
+        atk1: "imp_atk1.png",
+        atk2: "imp_atk2.png",
+        corpse: "imp_corpse.png"
+      }
+    },
+    rat: {
+      kind: "rat",
+      attackType: "melee",
+      floorRange: [1, 3],
+      radius: 10,
+      baseHp: 24,
+      baseDamage: 7,
+      speed: 155,
+      xpValue: 14,
+      sprites: {
+        idle: "rat.png",
+        walk1: "rat_walk1.png",
+        walk2: "rat_walk2.png",
+        atk1: "rat_atk1.png",
+        atk2: "rat_atk2.png",
+        corpse: "rat_corpse.png"
+      }
+    },
+    wolf: {
+      kind: "wolf",
+      attackType: "melee",
+      floorRange: [1, 3],
+      radius: 14,
+      baseHp: 68,
+      baseDamage: 15,
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
+      speed: 160,
+      xpValue: 30,
+      sprites: {
+        idle: "wolf.png",
+        walk1: "wolf_walk1.png",
+        walk2: "wolf_walk2.png",
+        atk1: "wolf_atk1.png",
+        atk2: "wolf_atk2.png",
+        corpse: "wolf_corpse.png"
+      }
+    },
+    bandit: {
+      kind: "bandit",
+      canOpenDoors: true,
+      attackType: "melee",
+      floorRange: [1, 3],
+      radius: 13,
+      baseHp: 58,
+      baseDamage: 13,
+      speed: 135,
+      xpValue: 25,
+      sprites: {
+        idle: "bandit.png",
+        walk1: "bandit_walk1.png",
+        walk2: "bandit_walk2.png",
+        atk1: "bandit_atk1.png",
+        atk2: "bandit_atk2.png",
+        corpse: "bandit_corpse.png"
+      }
+    },
+    boss: {
+      kind: "boss",
+      isBoss: true,
+      attackType: "melee",
+      radius: 18,
+      baseHp: 130,
+      baseDamage: 18,
+      speed: 95,
+      xpValue: 60,
+      floorRange: [1, 3],
+      sprites: {
+        idle: "boss.png",
+        walk1: "boss_walk1.png",
+        walk2: "boss_walk2.png",
+        atk1: "boss_atk1.png",
+        atk2: "boss_atk2.png",
+        corpse: "boss_corpse.png"
+      }
+    },
     goblin_brute: {
       kind: "goblin_brute",
       canOpenDoors: true,
@@ -1480,6 +1604,269 @@ const modules = {
       projectileSpeed: 320,
       projectileColor: "#ef4444"
     },
+    charging_beast: {
+      kind: "charging_beast",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 16,
+      baseHp: 80,
+      baseDamage: 18,
+      speed: 175,
+      xpValue: 34,
+      sprites: {
+        idle: "charging_beast.png",
+        walk1: "charging_beast_walk1.png",
+        walk2: "charging_beast_walk2.png",
+        atk1: "charging_beast_atk1.png",
+        atk2: "charging_beast_atk2.png",
+        corpse: "charging_beast_corpse.png"
+      }
+    },
+    azure_poison_slime: {
+      kind: "azure_poison_slime",
+      spriteBase: "poison_slime",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 54,
+      baseDamage: 13,
+      speed: 108,
+      xpValue: 28,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    azure_bat: {
+      kind: "azure_bat",
+      spriteBase: "bat",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 11,
+      baseHp: 33,
+      baseDamage: 9,
+      speed: 173,
+      xpValue: 19
+    },
+    ghost: {
+      kind: "ghost",
+      attackType: "ranged",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 52,
+      baseDamage: 13,
+      speed: 120,
+      xpValue: 26,
+      attackRange: 220,
+      projectileColor: "#f97316",
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      sprites: {
+        idle: "ghost.png",
+        walk1: "ghost_walk1.png",
+        walk2: "ghost_walk2.png",
+        atk1: "ghost_atk1.png",
+        atk2: "ghost_atk2.png",
+        corpse: "ghost_corpse.png"
+      }
+    },
+    orc: {
+      kind: "orc",
+      canOpenDoors: true,
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 15,
+      baseHp: 78,
+      baseDamage: 15,
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
+      speed: 115,
+      xpValue: 30,
+      sprites: {
+        idle: "orc.png",
+        walk1: "orc_walk1.png",
+        walk2: "orc_walk2.png",
+        atk1: "orc_atk1.png",
+        atk2: "orc_atk2.png",
+        corpse: "orc_corpse.png"
+      }
+    },
+    azure_imp: {
+      kind: "azure_imp",
+      canOpenDoors: true,
+      spriteBase: "imp",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "ranged",
+      floorRange: [2, 4],
+      radius: 12,
+      baseHp: 45,
+      baseDamage: 14,
+      speed: 148,
+      xpValue: 26,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    witch: {
+      kind: "witch",
+      canOpenDoors: true,
+      attackType: "ranged",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 55,
+      baseDamage: 16,
+      speed: 105,
+      xpValue: 30,
+      attackRange: 220,
+      projectileColor: "#f97316",
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      sprites: {
+        idle: "witch.png",
+        walk1: "witch_walk1.png",
+        walk2: "witch_walk2.png",
+        atk1: "witch_atk1.png",
+        atk2: "witch_atk2.png",
+        corpse: "witch_corpse.png"
+      }
+    },
+    mimic: {
+      kind: "mimic",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 14,
+      baseHp: 70,
+      baseDamage: 17,
+      speed: 110,
+      xpValue: 35,
+      sprites: {
+        idle: "mimic.png",
+        walk1: "mimic_walk1.png",
+        walk2: "mimic_walk2.png",
+        atk1: "mimic_atk1.png",
+        atk2: "mimic_atk2.png",
+        corpse: "mimic_corpse.png"
+      }
+    },
+    azure_rat: {
+      kind: "azure_rat",
+      spriteBase: "rat",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 10,
+      baseHp: 28,
+      baseDamage: 8,
+      speed: 163,
+      xpValue: 16
+    },
+    azure_wolf: {
+      kind: "azure_wolf",
+      spriteBase: "wolf",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 14,
+      baseHp: 64,
+      baseDamage: 15,
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
+      speed: 168,
+      xpValue: 28
+    },
+    cultist: {
+      kind: "cultist",
+      canOpenDoors: true,
+      attackType: "ranged",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 50,
+      baseDamage: 14,
+      speed: 110,
+      xpValue: 26,
+      attackRange: 220,
+      projectileColor: "#f97316",
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      sprites: {
+        idle: "cultist.png",
+        walk1: "cultist_walk1.png",
+        walk2: "cultist_walk2.png",
+        atk1: "cultist_atk1.png",
+        atk2: "cultist_atk2.png",
+        corpse: "cultist_corpse.png"
+      }
+    },
+    azure_bandit: {
+      kind: "azure_bandit",
+      canOpenDoors: true,
+      spriteBase: "bandit",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 69,
+      baseDamage: 15,
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
+      speed: 143,
+      xpValue: 30
+    },
+    lizardman: {
+      kind: "lizardman",
+      canOpenDoors: true,
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 14,
+      baseHp: 68,
+      baseDamage: 15,
+      projectileColor: "#a855f7",
+      projectileType: "arrow",
+      speed: 125,
+      xpValue: 28,
+      sprites: {
+        idle: "lizardman.png",
+        walk1: "lizardman_walk1.png",
+        walk2: "lizardman_walk2.png",
+        atk1: "lizardman_atk1.png",
+        atk2: "lizardman_atk2.png",
+        corpse: "lizardman_corpse.png"
+      }
+    },
+    azure_goblin: {
+      kind: "azure_goblin",
+      canOpenDoors: true,
+      spriteBase: "goblin",
+      spriteFilter: "hue-rotate(170deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 13,
+      baseHp: 45,
+      baseDamage: 12,
+      speed: 140,
+      xpValue: 24
+    },
+    tentacle: {
+      kind: "tentacle",
+      attackType: "melee",
+      floorRange: [2, 4],
+      radius: 15,
+      baseHp: 65,
+      baseDamage: 14,
+      speed: 95,
+      xpValue: 28,
+      sprites: {
+        idle: "tentacle.png",
+        walk1: "tentacle_walk1.png",
+        walk2: "tentacle_walk2.png",
+        atk1: "tentacle_atk1.png",
+        atk2: "tentacle_atk2.png",
+        corpse: "tentacle_corpse.png"
+      }
+    },
     orc_berserker: {
       kind: "orc_berserker",
       canOpenDoors: true,
@@ -1508,25 +1895,7 @@ const modules = {
       projectileSpeed: 300,
       projectileColor: "#a855f7"
     }
-  ,
-    tentacle: {
-      kind: "tentacle",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 15,
-      baseHp: 65,
-      baseDamage: 14,
-      speed: 95,
-      xpValue: 28,
-      sprites: {
-        idle: "tentacle.png",
-        walk1: "tentacle_walk1.png",
-        walk2: "tentacle_walk2.png",
-        atk1: "tentacle_atk1.png",
-        atk2: "tentacle_atk2.png",
-        corpse: "tentacle_corpse.png"
-      }
-    },
+    ,
     azure_tentacle: {
       kind: "azure_tentacle",
       spriteBase: "tentacle",
@@ -1539,36 +1908,6 @@ const modules = {
       speed: 103,
       xpValue: 33
     },
-    crimson_tentacle: {
-      kind: "crimson_tentacle",
-      spriteBase: "tentacle",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 15,
-      baseHp: 91,
-      baseDamage: 19,
-      speed: 111,
-      xpValue: 39
-    },
-    charging_beast: {
-      kind: "charging_beast",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 16,
-      baseHp: 80,
-      baseDamage: 18,
-      speed: 175,
-      xpValue: 34,
-      sprites: {
-        idle: "charging_beast.png",
-        walk1: "charging_beast_walk1.png",
-        walk2: "charging_beast_walk2.png",
-        atk1: "charging_beast_atk1.png",
-        atk2: "charging_beast_atk2.png",
-        corpse: "charging_beast_corpse.png"
-      }
-    },
     azure_charging_beast: {
       kind: "azure_charging_beast",
       spriteBase: "charging_beast",
@@ -1580,56 +1919,6 @@ const modules = {
       baseDamage: 21,
       speed: 183,
       xpValue: 40
-    },
-    crimson_charging_beast: {
-      kind: "crimson_charging_beast",
-      spriteBase: "charging_beast",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 16,
-      baseHp: 112,
-      baseDamage: 25,
-      speed: 191,
-      xpValue: 47
-    },
-    poison_slime: {
-      kind: "poison_slime",
-      attackType: "ranged",
-      floorRange: [1, 3],
-      radius: 13,
-      baseHp: 45,
-      baseDamage: 11,
-      speed: 100,
-      xpValue: 24,
-      attackRange: 220,
-      projectileSpeed: 280,
-      projectileColor: "#22c55e",
-      projectileType: "slime",
-      sprites: {
-        idle: "poison_slime.png",
-        walk1: "poison_slime_walk1.png",
-        walk2: "poison_slime_walk2.png",
-        atk1: "poison_slime_atk1.png",
-        atk2: "poison_slime_atk2.png",
-        corpse: "poison_slime_corpse.png"
-      }
-    },
-    azure_poison_slime: {
-      kind: "azure_poison_slime",
-      spriteBase: "poison_slime",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "ranged",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 54,
-      baseDamage: 13,
-      speed: 108,
-      xpValue: 28,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
     },
     crimson_poison_slime: {
       kind: "crimson_poison_slime",
@@ -1666,62 +1955,6 @@ const modules = {
         corpse: "knight_corpse.png"
       }
     },
-    azure_knight: {
-      kind: "azure_knight",
-      canOpenDoors: true,
-      spriteBase: "knight",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 15,
-      baseHp: 114,
-      baseDamage: 19,
-      speed: 113,
-      xpValue: 43
-    },
-    crimson_knight: {
-      kind: "crimson_knight",
-      canOpenDoors: true,
-      spriteBase: "knight",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [5, null],
-      radius: 15,
-      baseHp: 133,
-      baseDamage: 22,
-      speed: 121,
-      xpValue: 50
-    },
-    bat: {
-      kind: "bat",
-      attackType: "melee",
-      floorRange: [1, 3],
-      radius: 11,
-      baseHp: 28,
-      baseDamage: 8,
-      speed: 165,
-      xpValue: 16,
-      sprites: {
-        idle: "bat.png",
-        walk1: "bat_walk1.png",
-        walk2: "bat_walk2.png",
-        atk1: "bat_atk1.png",
-        atk2: "bat_atk2.png",
-        corpse: "bat_corpse.png"
-      }
-    },
-    azure_bat: {
-      kind: "azure_bat",
-      spriteBase: "bat",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 11,
-      baseHp: 33,
-      baseDamage: 9,
-      speed: 173,
-      xpValue: 19
-    },
     crimson_bat: {
       kind: "crimson_bat",
       spriteBase: "bat",
@@ -1733,28 +1966,6 @@ const modules = {
       baseDamage: 11,
       speed: 181,
       xpValue: 22
-    },
-    ghost: {
-      kind: "ghost",
-      attackType: "ranged",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 52,
-      baseDamage: 13,
-      speed: 120,
-      xpValue: 26,
-      attackRange: 220,
-      projectileColor: "#f97316",
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      sprites: {
-        idle: "ghost.png",
-        walk1: "ghost_walk1.png",
-        walk2: "ghost_walk2.png",
-        atk1: "ghost_atk1.png",
-        atk2: "ghost_atk2.png",
-        corpse: "ghost_corpse.png"
-      }
     },
     azure_ghost: {
       kind: "azure_ghost",
@@ -1772,43 +1983,6 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: "#22c55e"
     },
-    crimson_ghost: {
-      kind: "crimson_ghost",
-      spriteBase: "ghost",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "ranged",
-      floorRange: [4, null],
-      radius: 13,
-      baseHp: 72,
-      baseDamage: 18,
-      speed: 136,
-      xpValue: 36,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
-    },
-    orc: {
-      kind: "orc",
-      canOpenDoors: true,
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 15,
-      baseHp: 78,
-      baseDamage: 15,
-      projectileColor: "#a855f7",
-      projectileType: "arrow",
-      speed: 115,
-      xpValue: 30,
-      sprites: {
-        idle: "orc.png",
-        walk1: "orc_walk1.png",
-        walk2: "orc_walk2.png",
-        atk1: "orc_atk1.png",
-        atk2: "orc_atk2.png",
-        corpse: "orc_corpse.png"
-      }
-    },
     azure_orc: {
       kind: "azure_orc",
       canOpenDoors: true,
@@ -1821,59 +1995,6 @@ const modules = {
       baseDamage: 18,
       speed: 123,
       xpValue: 36
-    },
-    crimson_orc: {
-      kind: "crimson_orc",
-      canOpenDoors: true,
-      spriteBase: "orc",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 15,
-      baseHp: 109,
-      baseDamage: 21,
-      speed: 131,
-      xpValue: 42
-    },
-    imp: {
-      kind: "imp",
-      canOpenDoors: true,
-      attackType: "ranged",
-      floorRange: [1, 3],
-      radius: 12,
-      baseHp: 38,
-      baseDamage: 12,
-      speed: 140,
-      xpValue: 22,
-      attackRange: 220,
-      projectileColor: "#f97316",
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      sprites: {
-        idle: "imp.png",
-        walk1: "imp_walk1.png",
-        walk2: "imp_walk2.png",
-        atk1: "imp_atk1.png",
-        atk2: "imp_atk2.png",
-        corpse: "imp_corpse.png"
-      }
-    },
-    azure_imp: {
-      kind: "azure_imp",
-      canOpenDoors: true,
-      spriteBase: "imp",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "ranged",
-      floorRange: [2, 4],
-      radius: 12,
-      baseHp: 45,
-      baseDamage: 14,
-      speed: 148,
-      xpValue: 26,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
     },
     crimson_imp: {
       kind: "crimson_imp",
@@ -1910,53 +2031,6 @@ const modules = {
         corpse: "golem_corpse.png"
       }
     },
-    azure_golem: {
-      kind: "azure_golem",
-      spriteBase: "golem",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 17,
-      baseHp: 144,
-      baseDamage: 24,
-      speed: 83,
-      xpValue: 50
-    },
-    crimson_golem: {
-      kind: "crimson_golem",
-      spriteBase: "golem",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [5, null],
-      radius: 17,
-      baseHp: 168,
-      baseDamage: 28,
-      speed: 91,
-      xpValue: 58
-    },
-    witch: {
-      kind: "witch",
-      canOpenDoors: true,
-      attackType: "ranged",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 55,
-      baseDamage: 16,
-      speed: 105,
-      xpValue: 30,
-      attackRange: 220,
-      projectileColor: "#f97316",
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      sprites: {
-        idle: "witch.png",
-        walk1: "witch_walk1.png",
-        walk2: "witch_walk2.png",
-        atk1: "witch_atk1.png",
-        atk2: "witch_atk2.png",
-        corpse: "witch_corpse.png"
-      }
-    },
     azure_witch: {
       kind: "azure_witch",
       canOpenDoors: true,
@@ -1974,41 +2048,6 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: "#22c55e"
     },
-    crimson_witch: {
-      kind: "crimson_witch",
-      canOpenDoors: true,
-      spriteBase: "witch",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "ranged",
-      floorRange: [4, null],
-      radius: 13,
-      baseHp: 77,
-      baseDamage: 22,
-      speed: 121,
-      xpValue: 42,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
-    },
-    mimic: {
-      kind: "mimic",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 14,
-      baseHp: 70,
-      baseDamage: 17,
-      speed: 110,
-      xpValue: 35,
-      sprites: {
-        idle: "mimic.png",
-        walk1: "mimic_walk1.png",
-        walk2: "mimic_walk2.png",
-        atk1: "mimic_atk1.png",
-        atk2: "mimic_atk2.png",
-        corpse: "mimic_corpse.png"
-      }
-    },
     azure_mimic: {
       kind: "azure_mimic",
       spriteBase: "mimic",
@@ -2020,48 +2059,6 @@ const modules = {
       baseDamage: 20,
       speed: 118,
       xpValue: 42
-    },
-    crimson_mimic: {
-      kind: "crimson_mimic",
-      spriteBase: "mimic",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 14,
-      baseHp: 98,
-      baseDamage: 23,
-      speed: 126,
-      xpValue: 49
-    },
-    rat: {
-      kind: "rat",
-      attackType: "melee",
-      floorRange: [1, 3],
-      radius: 10,
-      baseHp: 24,
-      baseDamage: 7,
-      speed: 155,
-      xpValue: 14,
-      sprites: {
-        idle: "rat.png",
-        walk1: "rat_walk1.png",
-        walk2: "rat_walk2.png",
-        atk1: "rat_atk1.png",
-        atk2: "rat_atk2.png",
-        corpse: "rat_corpse.png"
-      }
-    },
-    azure_rat: {
-      kind: "azure_rat",
-      spriteBase: "rat",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 10,
-      baseHp: 28,
-      baseDamage: 8,
-      speed: 163,
-      xpValue: 16
     },
     crimson_rat: {
       kind: "crimson_rat",
@@ -2075,40 +2072,6 @@ const modules = {
       speed: 171,
       xpValue: 19
     },
-    wolf: {
-      kind: "wolf",
-      attackType: "melee",
-      floorRange: [1, 3],
-      radius: 14,
-      baseHp: 68,
-      baseDamage: 15,
-      projectileColor: "#a855f7",
-      projectileType: "arrow",
-      speed: 160,
-      xpValue: 30,
-      sprites: {
-        idle: "wolf.png",
-        walk1: "wolf_walk1.png",
-        walk2: "wolf_walk2.png",
-        atk1: "wolf_atk1.png",
-        atk2: "wolf_atk2.png",
-        corpse: "wolf_corpse.png"
-      }
-    },
-    azure_wolf: {
-      kind: "azure_wolf",
-      spriteBase: "wolf",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 14,
-      baseHp: 64,
-      baseDamage: 15,
-      projectileColor: "#a855f7",
-      projectileType: "arrow",
-      speed: 168,
-      xpValue: 28
-    },
     crimson_wolf: {
       kind: "crimson_wolf",
       spriteBase: "wolf",
@@ -2120,29 +2083,6 @@ const modules = {
       baseDamage: 18,
       speed: 176,
       xpValue: 33
-    },
-    cultist: {
-      kind: "cultist",
-      canOpenDoors: true,
-      attackType: "ranged",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 50,
-      baseDamage: 14,
-      speed: 110,
-      xpValue: 26,
-      attackRange: 220,
-      projectileColor: "#f97316",
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      sprites: {
-        idle: "cultist.png",
-        walk1: "cultist_walk1.png",
-        walk2: "cultist_walk2.png",
-        atk1: "cultist_atk1.png",
-        atk2: "cultist_atk2.png",
-        corpse: "cultist_corpse.png"
-      }
     },
     azure_cultist: {
       kind: "azure_cultist",
@@ -2161,57 +2101,6 @@ const modules = {
       projectileSpeed: 280,
       projectileColor: "#22c55e"
     },
-    crimson_cultist: {
-      kind: "crimson_cultist",
-      canOpenDoors: true,
-      spriteBase: "cultist",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "ranged",
-      floorRange: [4, null],
-      radius: 13,
-      baseHp: 70,
-      baseDamage: 19,
-      speed: 126,
-      xpValue: 36,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
-    },
-    bandit: {
-      kind: "bandit",
-      canOpenDoors: true,
-      attackType: "melee",
-      floorRange: [1, 3],
-      radius: 13,
-      baseHp: 58,
-      baseDamage: 13,
-      speed: 135,
-      xpValue: 25,
-      sprites: {
-        idle: "bandit.png",
-        walk1: "bandit_walk1.png",
-        walk2: "bandit_walk2.png",
-        atk1: "bandit_atk1.png",
-        atk2: "bandit_atk2.png",
-        corpse: "bandit_corpse.png"
-      }
-    },
-    azure_bandit: {
-      kind: "azure_bandit",
-      canOpenDoors: true,
-      spriteBase: "bandit",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 69,
-      baseDamage: 15,
-      projectileColor: "#a855f7",
-      projectileType: "arrow",
-      speed: 143,
-      xpValue: 30
-    },
     crimson_bandit: {
       kind: "crimson_bandit",
       canOpenDoors: true,
@@ -2225,27 +2114,6 @@ const modules = {
       speed: 151,
       xpValue: 35
     },
-    lizardman: {
-      kind: "lizardman",
-      canOpenDoors: true,
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 14,
-      baseHp: 68,
-      baseDamage: 15,
-      projectileColor: "#a855f7",
-      projectileType: "arrow",
-      speed: 125,
-      xpValue: 28,
-      sprites: {
-        idle: "lizardman.png",
-        walk1: "lizardman_walk1.png",
-        walk2: "lizardman_walk2.png",
-        atk1: "lizardman_atk1.png",
-        atk2: "lizardman_atk2.png",
-        corpse: "lizardman_corpse.png"
-      }
-    },
     azure_lizardman: {
       kind: "azure_lizardman",
       canOpenDoors: true,
@@ -2258,19 +2126,6 @@ const modules = {
       baseDamage: 18,
       speed: 133,
       xpValue: 33
-    },
-    crimson_lizardman: {
-      kind: "crimson_lizardman",
-      canOpenDoors: true,
-      spriteBase: "lizardman",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [4, null],
-      radius: 14,
-      baseHp: 95,
-      baseDamage: 21,
-      speed: 141,
-      xpValue: 39
     },
     wraith: {
       kind: "wraith",
@@ -2294,6 +2149,169 @@ const modules = {
         corpse: "wraith_corpse.png"
       }
     },
+    azure_goblin_brute: {
+      kind: "azure_goblin_brute",
+      canOpenDoors: true,
+      spriteBase: "goblin_brute",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [3, 5],
+      radius: 16,
+      baseHp: 102,
+      baseDamage: 20,
+      speed: 113,
+      xpValue: 41
+    },
+    crypt_overlord: {
+      kind: "crypt_overlord",
+      isBoss: true,
+      spriteBase: "boss",
+      spriteFilter: "hue-rotate(110deg) saturate(1.2)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 190,
+      baseDamage: 24,
+      speed: 98,
+      xpValue: 90,
+      floorRange: [4, 6]
+    },
+    crimson_tentacle: {
+      kind: "crimson_tentacle",
+      spriteBase: "tentacle",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 15,
+      baseHp: 91,
+      baseDamage: 19,
+      speed: 111,
+      xpValue: 39
+    },
+    crimson_charging_beast: {
+      kind: "crimson_charging_beast",
+      spriteBase: "charging_beast",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 16,
+      baseHp: 112,
+      baseDamage: 25,
+      speed: 191,
+      xpValue: 47
+    },
+    azure_knight: {
+      kind: "azure_knight",
+      canOpenDoors: true,
+      spriteBase: "knight",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 15,
+      baseHp: 114,
+      baseDamage: 19,
+      speed: 113,
+      xpValue: 43
+    },
+    crimson_ghost: {
+      kind: "crimson_ghost",
+      spriteBase: "ghost",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
+      floorRange: [4, null],
+      radius: 13,
+      baseHp: 72,
+      baseDamage: 18,
+      speed: 136,
+      xpValue: 36,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    crimson_orc: {
+      kind: "crimson_orc",
+      canOpenDoors: true,
+      spriteBase: "orc",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 15,
+      baseHp: 109,
+      baseDamage: 21,
+      speed: 131,
+      xpValue: 42
+    },
+    azure_golem: {
+      kind: "azure_golem",
+      spriteBase: "golem",
+      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 17,
+      baseHp: 144,
+      baseDamage: 24,
+      speed: 83,
+      xpValue: 50
+    },
+    crimson_witch: {
+      kind: "crimson_witch",
+      canOpenDoors: true,
+      spriteBase: "witch",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
+      floorRange: [4, null],
+      radius: 13,
+      baseHp: 77,
+      baseDamage: 22,
+      speed: 121,
+      xpValue: 42,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    crimson_mimic: {
+      kind: "crimson_mimic",
+      spriteBase: "mimic",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 14,
+      baseHp: 98,
+      baseDamage: 23,
+      speed: 126,
+      xpValue: 49
+    },
+    crimson_cultist: {
+      kind: "crimson_cultist",
+      canOpenDoors: true,
+      spriteBase: "cultist",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
+      floorRange: [4, null],
+      radius: 13,
+      baseHp: 70,
+      baseDamage: 19,
+      speed: 126,
+      xpValue: 36,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    crimson_lizardman: {
+      kind: "crimson_lizardman",
+      canOpenDoors: true,
+      spriteBase: "lizardman",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [4, null],
+      radius: 14,
+      baseHp: 95,
+      baseDamage: 21,
+      speed: 141,
+      xpValue: 39
+    },
     azure_wraith: {
       kind: "azure_wraith",
       spriteBase: "wraith",
@@ -2305,22 +2323,6 @@ const modules = {
       baseDamage: 21,
       speed: 138,
       xpValue: 40,
-      attackRange: 220,
-      projectileType: "fireball",
-      projectileSpeed: 280,
-      projectileColor: "#22c55e"
-    },
-    crimson_wraith: {
-      kind: "crimson_wraith",
-      spriteBase: "wraith",
-      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
-      attackType: "ranged",
-      floorRange: [5, null],
-      radius: 14,
-      baseHp: 100,
-      baseDamage: 25,
-      speed: 146,
-      xpValue: 47,
       attackRange: 220,
       projectileType: "fireball",
       projectileSpeed: 280,
@@ -2338,32 +2340,6 @@ const modules = {
       speed: 80,
       xpValue: 52
     },
-    azure_goblin: {
-      kind: "azure_goblin",
-      canOpenDoors: true,
-      spriteBase: "goblin",
-      spriteFilter: "hue-rotate(170deg) saturate(1.5)",
-      attackType: "melee",
-      floorRange: [2, 4],
-      radius: 13,
-      baseHp: 45,
-      baseDamage: 12,
-      speed: 140,
-      xpValue: 24
-    },
-    azure_goblin_brute: {
-      kind: "azure_goblin_brute",
-      canOpenDoors: true,
-      spriteBase: "goblin_brute",
-      spriteFilter: "hue-rotate(120deg) saturate(1.4)",
-      attackType: "melee",
-      floorRange: [3, 5],
-      radius: 16,
-      baseHp: 102,
-      baseDamage: 20,
-      speed: 113,
-      xpValue: 41
-    },
     crimson_goblin_brute: {
       kind: "crimson_goblin_brute",
       canOpenDoors: true,
@@ -2376,6 +2352,86 @@ const modules = {
       baseDamage: 24,
       speed: 121,
       xpValue: 48
+    },
+    crimson_knight: {
+      kind: "crimson_knight",
+      canOpenDoors: true,
+      spriteBase: "knight",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [5, null],
+      radius: 15,
+      baseHp: 133,
+      baseDamage: 22,
+      speed: 121,
+      xpValue: 50
+    },
+    crimson_golem: {
+      kind: "crimson_golem",
+      spriteBase: "golem",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "melee",
+      floorRange: [5, null],
+      radius: 17,
+      baseHp: 168,
+      baseDamage: 28,
+      speed: 91,
+      xpValue: 58
+    },
+    crimson_wraith: {
+      kind: "crimson_wraith",
+      spriteBase: "wraith",
+      spriteFilter: "hue-rotate(240deg) saturate(1.5)",
+      attackType: "ranged",
+      floorRange: [5, null],
+      radius: 14,
+      baseHp: 100,
+      baseDamage: 25,
+      speed: 146,
+      xpValue: 47,
+      attackRange: 220,
+      projectileType: "fireball",
+      projectileSpeed: 280,
+      projectileColor: "#22c55e"
+    },
+    cavern_warlord: {
+      kind: "cavern_warlord",
+      isBoss: true,
+      spriteBase: "boss",
+      spriteFilter: "hue-rotate(40deg) saturate(1.4)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 260,
+      baseDamage: 30,
+      speed: 102,
+      xpValue: 125,
+      floorRange: [7, 9]
+    },
+    obsidian_archon: {
+      kind: "obsidian_archon",
+      isBoss: true,
+      spriteBase: "boss",
+      spriteFilter: "hue-rotate(250deg) saturate(1.3)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 340,
+      baseDamage: 36,
+      speed: 106,
+      xpValue: 165,
+      floorRange: [10, 12]
+    },
+    hell_overlord: {
+      kind: "hell_overlord",
+      isBoss: true,
+      spriteBase: "boss",
+      spriteFilter: "hue-rotate(330deg) saturate(1.6) brightness(0.95)",
+      attackType: "melee",
+      radius: 20,
+      baseHp: 440,
+      baseDamage: 44,
+      speed: 110,
+      xpValue: 220,
+      floorRange: [13, 13]
     }
   };
   
@@ -2406,15 +2462,15 @@ const modules = {
   };
   
   /** @const {number} */
-  const FLOORS_PER_PHASE = 4;
+  const FLOORS_PER_PHASE = 3;
   
   /** @const {!Array<{ floorEven: string, floorOdd: string }>} */
   const PHASE_FLOOR_COLORS = [
-    { floorEven: '#1c2230', floorOdd: '#181e2b' }, // Phase 1 (Floors 1-4): Cathedral Slate
-    { floorEven: '#1a2722', floorOdd: '#15201c' }, // Phase 2 (Floors 5-8): Mossy Catacombs
-    { floorEven: '#2b221a', floorOdd: '#231c15' }, // Phase 3 (Floors 9-12): Cavern Earth
-    { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 13-16): Obsidian Chasm
-    { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floors 17-20): Hell Basalt
+    { floorEven: '#1c2230', floorOdd: '#181e2b' }, // Phase 1 (Floors 1-3): Cathedral Slate
+    { floorEven: '#1a2722', floorOdd: '#15201c' }, // Phase 2 (Floors 4-6): Mossy Catacombs
+    { floorEven: '#2b221a', floorOdd: '#231c15' }, // Phase 3 (Floors 7-9): Cavern Earth
+    { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 10-12): Obsidian Chasm
+    { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floor 13): Hell Basalt
   ];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
@@ -4917,6 +4973,7 @@ const modules = {
   const { Armor, Ring, Amulet, isInFloorRange } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { Player } = require('entities.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -5013,7 +5070,8 @@ const modules = {
       return null;
     }
   
-    const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS['default'];
+    const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
+    const tierWeights = RARITY_TIER_WEIGHTS[lootKey] || RARITY_TIER_WEIGHTS['default'];
     const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
     const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
     const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -5037,8 +5095,9 @@ const modules = {
     if (!pseudoRandomGenerator) {
       throw new Error('pseudoRandomGenerator is required');
     }
+    const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
     /** @type {!LootTable} */
-    const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES['default'];
+    const table = LOOT_TABLES[lootKey] || LOOT_TABLES['default'];
     const drops = [];
   
     if (pseudoRandomGenerator.chance(table.basicDropChance)) {
@@ -9300,7 +9359,34 @@ const modules = {
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   
-  const MAX_FLOOR_NUMBER = 20;
+  const MAX_FLOOR_NUMBER = 13;
+  
+  /**
+   * Returns a random world-space point inside the interior of `room`.
+   * @param {{ x: number, y: number, w: number, h: number }} room
+   * @return {{ x: number, y: number }}
+   */
+  function randomPointInRoom(room) {
+    return {
+      x: (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE,
+      y: (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE
+    };
+  }
+  
+  /**
+   * Returns true if `(x, y)` is within one tile of either staircase on `map`.
+   * @param {!DungeonMap} map
+   * @param {number} x
+   * @param {number} y
+   * @return {boolean}
+   */
+  function isNearStairs(map, x, y) {
+    const downStairs = map.stairsPosition;
+    const upStairs = map.upStairsPosition;
+    const nearDown = downStairs && Math.hypot(x - downStairs.x, y - downStairs.y) < TILE_SIZE;
+    const nearUp = upStairs && Math.hypot(x - upStairs.x, y - upStairs.y) < TILE_SIZE;
+    return Boolean(nearDown || nearUp);
+  }
   
   class GameEngine {
     /**
@@ -9436,26 +9522,32 @@ const modules = {
       map.generate(floorNumber === 0);
       const enemies = [];
       const pool = Object.values(ENEMY_TYPES)
-        .filter((c) => c.kind !== 'boss' && isInFloorRange(c.floorRange, floorNumber))
+        .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
         .map((c) => c.kind);
+      const bossConfig = Object.values(ENEMY_TYPES)
+        .find((c) => c.isBoss && isInFloorRange(c.floorRange, floorNumber));
       for (let i = 1; i < map.rooms.length; i++) {
         const room = map.rooms[i];
         const count = 2 + Math.floor(Math.random() * 5);
         for (let j = 0; j < count; j++) {
-          const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-          const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-          const downStairs = map.stairsPosition;
-          const upStairs = map.upStairsPosition;
-          const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
-          const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
-          if (nearDown || nearUp) {
+          const pos = randomPointInRoom(room);
+          if (isNearStairs(map, pos.x, pos.y)) {
             continue;
           }
-          const kind = (i === map.rooms.length - 1 && j === 0)
-            ? 'boss'
-            : pool[Math.floor(Math.random() * pool.length)];
-          enemies.push(createEnemy(ex, ey, kind, floorNumber));
+          const kind = pool[Math.floor(Math.random() * pool.length)];
+          enemies.push(createEnemy(pos.x, pos.y, kind, floorNumber));
         }
+      }
+      if (map.rooms.length > 1 && bossConfig) {
+        const lastRoom = map.rooms[map.rooms.length - 1];
+        let pos = randomPointInRoom(lastRoom);
+        if (isNearStairs(map, pos.x, pos.y)) {
+          pos = {
+            x: (lastRoom.x + 1.5) * TILE_SIZE,
+            y: (lastRoom.y + 1.5) * TILE_SIZE
+          };
+        }
+        enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
       }
       return new FloorState(map, enemies);
     }
@@ -9949,7 +10041,7 @@ const modules = {
         }
         const cfg = ENEMY_TYPES[c.kind];
         const base = cfg?.spriteBase || c.kind;
-        const size = (c.kind === 'boss') ? 48 : 34;
+        const size = cfg?.isBoss ? 48 : 34;
         const filter = cfg?.spriteFilter || null;
         this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
       }
@@ -9958,7 +10050,7 @@ const modules = {
       const enemies = this.getEnemies();
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        const size = e.kind === 'boss' ? 44 : 34;
+        const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
         let eSprite = e.kind;
         let sway = 0;
         if (e.attackAnimTimer > 0) {
@@ -10181,7 +10273,7 @@ const modules = {
       const mouseWorldY = this.hoverScreenY + this.camera.y;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
-        const size = e.kind === 'boss' ? 44 : 34;
+        const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
         ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
@@ -15042,17 +15134,6 @@ const modules = {
             "id": 3,
             "x": 2472,
             "y": 2472,
-            "kind": "boss",
-            "hp": 130,
-            "maxHp": 130,
-            "damage": 18,
-            "speed": 95,
-            "xpValue": 60
-          },
-          {
-            "id": 4,
-            "x": 2520,
-            "y": 2472,
             "kind": "goblin",
             "hp": 35,
             "maxHp": 35,
@@ -15061,8 +15142,8 @@ const modules = {
             "xpValue": 18
           },
           {
-            "id": 5,
-            "x": 2568,
+            "id": 4,
+            "x": 2520,
             "y": 2472,
             "kind": "skeleton",
             "hp": 48,
@@ -15072,8 +15153,8 @@ const modules = {
             "xpValue": 22
           },
           {
-            "id": 6,
-            "x": 2616,
+            "id": 5,
+            "x": 2568,
             "y": 2472,
             "kind": "archer",
             "hp": 32,
@@ -15083,9 +15164,86 @@ const modules = {
             "xpValue": 20
           },
           {
+            "id": 6,
+            "x": 2616,
+            "y": 2472,
+            "kind": "poison_slime",
+            "hp": 45,
+            "maxHp": 45,
+            "damage": 11,
+            "speed": 100,
+            "xpValue": 24
+          },
+          {
             "id": 7,
             "x": 2664,
             "y": 2472,
+            "kind": "bat",
+            "hp": 28,
+            "maxHp": 28,
+            "damage": 8,
+            "speed": 165,
+            "xpValue": 16
+          },
+          {
+            "id": 8,
+            "x": 2712,
+            "y": 2472,
+            "kind": "imp",
+            "hp": 38,
+            "maxHp": 38,
+            "damage": 12,
+            "speed": 140,
+            "xpValue": 22
+          },
+          {
+            "id": 9,
+            "x": 2760,
+            "y": 2472,
+            "kind": "rat",
+            "hp": 24,
+            "maxHp": 24,
+            "damage": 7,
+            "speed": 155,
+            "xpValue": 14
+          },
+          {
+            "id": 10,
+            "x": 2808,
+            "y": 2472,
+            "kind": "wolf",
+            "hp": 68,
+            "maxHp": 68,
+            "damage": 15,
+            "speed": 160,
+            "xpValue": 30
+          },
+          {
+            "id": 11,
+            "x": 2472,
+            "y": 2568,
+            "kind": "bandit",
+            "hp": 58,
+            "maxHp": 58,
+            "damage": 13,
+            "speed": 135,
+            "xpValue": 25
+          },
+          {
+            "id": 12,
+            "x": 2520,
+            "y": 2568,
+            "kind": "boss",
+            "hp": 130,
+            "maxHp": 130,
+            "damage": 18,
+            "speed": 95,
+            "xpValue": 60
+          },
+          {
+            "id": 13,
+            "x": 2568,
+            "y": 2568,
             "kind": "goblin_brute",
             "hp": 65,
             "maxHp": 65,
@@ -15094,9 +15252,9 @@ const modules = {
             "xpValue": 30
           },
           {
-            "id": 8,
-            "x": 2712,
-            "y": 2472,
+            "id": 14,
+            "x": 2616,
+            "y": 2568,
             "kind": "skeleton_knight",
             "hp": 85,
             "maxHp": 85,
@@ -15105,9 +15263,9 @@ const modules = {
             "xpValue": 35
           },
           {
-            "id": 9,
-            "x": 2760,
-            "y": 2472,
+            "id": 15,
+            "x": 2664,
+            "y": 2568,
             "kind": "dark_archer",
             "hp": 55,
             "maxHp": 55,
@@ -15116,63 +15274,8 @@ const modules = {
             "xpValue": 32
           },
           {
-            "id": 10,
-            "x": 2808,
-            "y": 2472,
-            "kind": "orc_berserker",
-            "hp": 110,
-            "maxHp": 110,
-            "damage": 22,
-            "speed": 125,
-            "xpValue": 45
-          },
-          {
-            "id": 11,
-            "x": 2472,
-            "y": 2568,
-            "kind": "bone_mage",
-            "hp": 75,
-            "maxHp": 75,
-            "damage": 20,
-            "speed": 95,
-            "xpValue": 42
-          },
-          {
-            "id": 12,
-            "x": 2520,
-            "y": 2568,
-            "kind": "tentacle",
-            "hp": 65,
-            "maxHp": 65,
-            "damage": 14,
-            "speed": 95,
-            "xpValue": 28
-          },
-          {
-            "id": 13,
-            "x": 2568,
-            "y": 2568,
-            "kind": "azure_tentacle",
-            "hp": 78,
-            "maxHp": 78,
-            "damage": 16,
-            "speed": 103,
-            "xpValue": 33
-          },
-          {
-            "id": 14,
-            "x": 2616,
-            "y": 2568,
-            "kind": "crimson_tentacle",
-            "hp": 91,
-            "maxHp": 91,
-            "damage": 19,
-            "speed": 111,
-            "xpValue": 39
-          },
-          {
-            "id": 15,
-            "x": 2664,
+            "id": 16,
+            "x": 2712,
             "y": 2568,
             "kind": "charging_beast",
             "hp": 80,
@@ -15182,42 +15285,9 @@ const modules = {
             "xpValue": 34
           },
           {
-            "id": 16,
-            "x": 2712,
-            "y": 2568,
-            "kind": "azure_charging_beast",
-            "hp": 96,
-            "maxHp": 96,
-            "damage": 21,
-            "speed": 183,
-            "xpValue": 40
-          },
-          {
             "id": 17,
             "x": 2760,
             "y": 2568,
-            "kind": "crimson_charging_beast",
-            "hp": 112,
-            "maxHp": 112,
-            "damage": 25,
-            "speed": 191,
-            "xpValue": 47
-          },
-          {
-            "id": 18,
-            "x": 2808,
-            "y": 2568,
-            "kind": "poison_slime",
-            "hp": 45,
-            "maxHp": 45,
-            "damage": 11,
-            "speed": 100,
-            "xpValue": 24
-          },
-          {
-            "id": 19,
-            "x": 2472,
-            "y": 2664,
             "kind": "azure_poison_slime",
             "hp": 54,
             "maxHp": 54,
@@ -15226,64 +15296,9 @@ const modules = {
             "xpValue": 28
           },
           {
-            "id": 20,
-            "x": 2520,
-            "y": 2664,
-            "kind": "crimson_poison_slime",
-            "hp": 62,
-            "maxHp": 62,
-            "damage": 15,
-            "speed": 116,
-            "xpValue": 33
-          },
-          {
-            "id": 21,
-            "x": 2568,
-            "y": 2664,
-            "kind": "knight",
-            "hp": 95,
-            "maxHp": 95,
-            "damage": 16,
-            "speed": 105,
-            "xpValue": 36
-          },
-          {
-            "id": 22,
-            "x": 2616,
-            "y": 2664,
-            "kind": "azure_knight",
-            "hp": 114,
-            "maxHp": 114,
-            "damage": 19,
-            "speed": 113,
-            "xpValue": 43
-          },
-          {
-            "id": 23,
-            "x": 2664,
-            "y": 2664,
-            "kind": "crimson_knight",
-            "hp": 133,
-            "maxHp": 133,
-            "damage": 22,
-            "speed": 121,
-            "xpValue": 50
-          },
-          {
-            "id": 24,
-            "x": 2712,
-            "y": 2664,
-            "kind": "bat",
-            "hp": 28,
-            "maxHp": 28,
-            "damage": 8,
-            "speed": 165,
-            "xpValue": 16
-          },
-          {
-            "id": 25,
-            "x": 2760,
-            "y": 2664,
+            "id": 18,
+            "x": 2808,
+            "y": 2568,
             "kind": "azure_bat",
             "hp": 33,
             "maxHp": 33,
@@ -15292,20 +15307,9 @@ const modules = {
             "xpValue": 19
           },
           {
-            "id": 26,
-            "x": 2808,
-            "y": 2664,
-            "kind": "crimson_bat",
-            "hp": 39,
-            "maxHp": 39,
-            "damage": 11,
-            "speed": 181,
-            "xpValue": 22
-          },
-          {
-            "id": 27,
+            "id": 19,
             "x": 2472,
-            "y": 2760,
+            "y": 2664,
             "kind": "ghost",
             "hp": 52,
             "maxHp": 52,
@@ -15314,31 +15318,9 @@ const modules = {
             "xpValue": 26
           },
           {
-            "id": 28,
+            "id": 20,
             "x": 2520,
-            "y": 2760,
-            "kind": "azure_ghost",
-            "hp": 62,
-            "maxHp": 62,
-            "damage": 15,
-            "speed": 128,
-            "xpValue": 31
-          },
-          {
-            "id": 29,
-            "x": 2568,
-            "y": 2760,
-            "kind": "crimson_ghost",
-            "hp": 72,
-            "maxHp": 72,
-            "damage": 18,
-            "speed": 136,
-            "xpValue": 36
-          },
-          {
-            "id": 30,
-            "x": 2616,
-            "y": 2760,
+            "y": 2664,
             "kind": "orc",
             "hp": 78,
             "maxHp": 78,
@@ -15347,42 +15329,9 @@ const modules = {
             "xpValue": 30
           },
           {
-            "id": 31,
-            "x": 2664,
-            "y": 2760,
-            "kind": "azure_orc",
-            "hp": 93,
-            "maxHp": 93,
-            "damage": 18,
-            "speed": 123,
-            "xpValue": 36
-          },
-          {
-            "id": 32,
-            "x": 2712,
-            "y": 2760,
-            "kind": "crimson_orc",
-            "hp": 109,
-            "maxHp": 109,
-            "damage": 21,
-            "speed": 131,
-            "xpValue": 42
-          },
-          {
-            "id": 33,
-            "x": 2760,
-            "y": 2760,
-            "kind": "imp",
-            "hp": 38,
-            "maxHp": 38,
-            "damage": 12,
-            "speed": 140,
-            "xpValue": 22
-          },
-          {
-            "id": 34,
-            "x": 2808,
-            "y": 2760,
+            "id": 21,
+            "x": 2568,
+            "y": 2664,
             "kind": "azure_imp",
             "hp": 45,
             "maxHp": 45,
@@ -15391,8 +15340,206 @@ const modules = {
             "xpValue": 26
           },
           {
+            "id": 22,
+            "x": 2616,
+            "y": 2664,
+            "kind": "witch",
+            "hp": 55,
+            "maxHp": 55,
+            "damage": 16,
+            "speed": 105,
+            "xpValue": 30
+          },
+          {
+            "id": 23,
+            "x": 2664,
+            "y": 2664,
+            "kind": "mimic",
+            "hp": 70,
+            "maxHp": 70,
+            "damage": 17,
+            "speed": 110,
+            "xpValue": 35
+          },
+          {
+            "id": 24,
+            "x": 2712,
+            "y": 2664,
+            "kind": "azure_rat",
+            "hp": 28,
+            "maxHp": 28,
+            "damage": 8,
+            "speed": 163,
+            "xpValue": 16
+          },
+          {
+            "id": 25,
+            "x": 2760,
+            "y": 2664,
+            "kind": "azure_wolf",
+            "hp": 64,
+            "maxHp": 64,
+            "damage": 15,
+            "speed": 168,
+            "xpValue": 28
+          },
+          {
+            "id": 26,
+            "x": 2808,
+            "y": 2664,
+            "kind": "cultist",
+            "hp": 50,
+            "maxHp": 50,
+            "damage": 14,
+            "speed": 110,
+            "xpValue": 26
+          },
+          {
+            "id": 27,
+            "x": 2472,
+            "y": 2760,
+            "kind": "azure_bandit",
+            "hp": 69,
+            "maxHp": 69,
+            "damage": 15,
+            "speed": 143,
+            "xpValue": 30
+          },
+          {
+            "id": 28,
+            "x": 2520,
+            "y": 2760,
+            "kind": "lizardman",
+            "hp": 68,
+            "maxHp": 68,
+            "damage": 15,
+            "speed": 125,
+            "xpValue": 28
+          },
+          {
+            "id": 29,
+            "x": 2568,
+            "y": 2760,
+            "kind": "azure_goblin",
+            "hp": 45,
+            "maxHp": 45,
+            "damage": 12,
+            "speed": 140,
+            "xpValue": 24
+          },
+          {
+            "id": 30,
+            "x": 2616,
+            "y": 2760,
+            "kind": "tentacle",
+            "hp": 65,
+            "maxHp": 65,
+            "damage": 14,
+            "speed": 95,
+            "xpValue": 28
+          },
+          {
+            "id": 31,
+            "x": 2664,
+            "y": 2760,
+            "kind": "orc_berserker",
+            "hp": 110,
+            "maxHp": 110,
+            "damage": 22,
+            "speed": 125,
+            "xpValue": 45
+          },
+          {
+            "id": 32,
+            "x": 2712,
+            "y": 2760,
+            "kind": "bone_mage",
+            "hp": 75,
+            "maxHp": 75,
+            "damage": 20,
+            "speed": 95,
+            "xpValue": 42
+          },
+          {
+            "id": 33,
+            "x": 2760,
+            "y": 2760,
+            "kind": "azure_tentacle",
+            "hp": 78,
+            "maxHp": 78,
+            "damage": 16,
+            "speed": 103,
+            "xpValue": 33
+          },
+          {
+            "id": 34,
+            "x": 2808,
+            "y": 2760,
+            "kind": "azure_charging_beast",
+            "hp": 96,
+            "maxHp": 96,
+            "damage": 21,
+            "speed": 183,
+            "xpValue": 40
+          },
+          {
             "id": 35,
             "x": 2472,
+            "y": 2856,
+            "kind": "crimson_poison_slime",
+            "hp": 62,
+            "maxHp": 62,
+            "damage": 15,
+            "speed": 116,
+            "xpValue": 33
+          },
+          {
+            "id": 36,
+            "x": 2520,
+            "y": 2856,
+            "kind": "knight",
+            "hp": 95,
+            "maxHp": 95,
+            "damage": 16,
+            "speed": 105,
+            "xpValue": 36
+          },
+          {
+            "id": 37,
+            "x": 2568,
+            "y": 2856,
+            "kind": "crimson_bat",
+            "hp": 39,
+            "maxHp": 39,
+            "damage": 11,
+            "speed": 181,
+            "xpValue": 22
+          },
+          {
+            "id": 38,
+            "x": 2616,
+            "y": 2856,
+            "kind": "azure_ghost",
+            "hp": 62,
+            "maxHp": 62,
+            "damage": 15,
+            "speed": 128,
+            "xpValue": 31
+          },
+          {
+            "id": 39,
+            "x": 2664,
+            "y": 2856,
+            "kind": "azure_orc",
+            "hp": 93,
+            "maxHp": 93,
+            "damage": 18,
+            "speed": 123,
+            "xpValue": 36
+          },
+          {
+            "id": 40,
+            "x": 2712,
             "y": 2856,
             "kind": "crimson_imp",
             "hp": 53,
@@ -15402,8 +15549,8 @@ const modules = {
             "xpValue": 30
           },
           {
-            "id": 36,
-            "x": 2520,
+            "id": 41,
+            "x": 2760,
             "y": 2856,
             "kind": "golem",
             "hp": 120,
@@ -15413,41 +15560,8 @@ const modules = {
             "xpValue": 42
           },
           {
-            "id": 37,
-            "x": 2568,
-            "y": 2856,
-            "kind": "azure_golem",
-            "hp": 144,
-            "maxHp": 144,
-            "damage": 24,
-            "speed": 83,
-            "xpValue": 50
-          },
-          {
-            "id": 38,
-            "x": 2616,
-            "y": 2856,
-            "kind": "crimson_golem",
-            "hp": 168,
-            "maxHp": 168,
-            "damage": 28,
-            "speed": 91,
-            "xpValue": 58
-          },
-          {
-            "id": 39,
-            "x": 2664,
-            "y": 2856,
-            "kind": "witch",
-            "hp": 55,
-            "maxHp": 55,
-            "damage": 16,
-            "speed": 105,
-            "xpValue": 30
-          },
-          {
-            "id": 40,
-            "x": 2712,
+            "id": 42,
+            "x": 2808,
             "y": 2856,
             "kind": "azure_witch",
             "hp": 66,
@@ -15455,28 +15569,6 @@ const modules = {
             "damage": 19,
             "speed": 113,
             "xpValue": 36
-          },
-          {
-            "id": 41,
-            "x": 2760,
-            "y": 2856,
-            "kind": "crimson_witch",
-            "hp": 77,
-            "maxHp": 77,
-            "damage": 22,
-            "speed": 121,
-            "xpValue": 42
-          },
-          {
-            "id": 42,
-            "x": 2808,
-            "y": 2856,
-            "kind": "mimic",
-            "hp": 70,
-            "maxHp": 70,
-            "damage": 17,
-            "speed": 110,
-            "xpValue": 35
           },
           {
             "id": 43,
@@ -15493,39 +15585,6 @@ const modules = {
             "id": 44,
             "x": 2520,
             "y": 2952,
-            "kind": "crimson_mimic",
-            "hp": 98,
-            "maxHp": 98,
-            "damage": 23,
-            "speed": 126,
-            "xpValue": 49
-          },
-          {
-            "id": 45,
-            "x": 2568,
-            "y": 2952,
-            "kind": "rat",
-            "hp": 24,
-            "maxHp": 24,
-            "damage": 7,
-            "speed": 155,
-            "xpValue": 14
-          },
-          {
-            "id": 46,
-            "x": 2616,
-            "y": 2952,
-            "kind": "azure_rat",
-            "hp": 28,
-            "maxHp": 28,
-            "damage": 8,
-            "speed": 163,
-            "xpValue": 16
-          },
-          {
-            "id": 47,
-            "x": 2664,
-            "y": 2952,
             "kind": "crimson_rat",
             "hp": 33,
             "maxHp": 33,
@@ -15534,30 +15593,8 @@ const modules = {
             "xpValue": 19
           },
           {
-            "id": 48,
-            "x": 2712,
-            "y": 2952,
-            "kind": "wolf",
-            "hp": 68,
-            "maxHp": 68,
-            "damage": 15,
-            "speed": 160,
-            "xpValue": 30
-          },
-          {
-            "id": 49,
-            "x": 2760,
-            "y": 2952,
-            "kind": "azure_wolf",
-            "hp": 64,
-            "maxHp": 64,
-            "damage": 15,
-            "speed": 168,
-            "xpValue": 28
-          },
-          {
-            "id": 50,
-            "x": 2808,
+            "id": 45,
+            "x": 2568,
             "y": 2952,
             "kind": "crimson_wolf",
             "hp": 75,
@@ -15567,20 +15604,9 @@ const modules = {
             "xpValue": 33
           },
           {
-            "id": 51,
-            "x": 2472,
-            "y": 3048,
-            "kind": "cultist",
-            "hp": 50,
-            "maxHp": 50,
-            "damage": 14,
-            "speed": 110,
-            "xpValue": 26
-          },
-          {
-            "id": 52,
-            "x": 2520,
-            "y": 3048,
+            "id": 46,
+            "x": 2616,
+            "y": 2952,
             "kind": "azure_cultist",
             "hp": 60,
             "maxHp": 60,
@@ -15589,42 +15615,9 @@ const modules = {
             "xpValue": 31
           },
           {
-            "id": 53,
-            "x": 2568,
-            "y": 3048,
-            "kind": "crimson_cultist",
-            "hp": 70,
-            "maxHp": 70,
-            "damage": 19,
-            "speed": 126,
-            "xpValue": 36
-          },
-          {
-            "id": 54,
-            "x": 2616,
-            "y": 3048,
-            "kind": "bandit",
-            "hp": 58,
-            "maxHp": 58,
-            "damage": 13,
-            "speed": 135,
-            "xpValue": 25
-          },
-          {
-            "id": 55,
+            "id": 47,
             "x": 2664,
-            "y": 3048,
-            "kind": "azure_bandit",
-            "hp": 69,
-            "maxHp": 69,
-            "damage": 15,
-            "speed": 143,
-            "xpValue": 30
-          },
-          {
-            "id": 56,
-            "x": 2712,
-            "y": 3048,
+            "y": 2952,
             "kind": "crimson_bandit",
             "hp": 81,
             "maxHp": 81,
@@ -15633,20 +15626,9 @@ const modules = {
             "xpValue": 35
           },
           {
-            "id": 57,
-            "x": 2760,
-            "y": 3048,
-            "kind": "lizardman",
-            "hp": 68,
-            "maxHp": 68,
-            "damage": 15,
-            "speed": 125,
-            "xpValue": 28
-          },
-          {
-            "id": 58,
-            "x": 2808,
-            "y": 3048,
+            "id": 48,
+            "x": 2712,
+            "y": 2952,
             "kind": "azure_lizardman",
             "hp": 81,
             "maxHp": 81,
@@ -15655,8 +15637,140 @@ const modules = {
             "xpValue": 33
           },
           {
+            "id": 49,
+            "x": 2760,
+            "y": 2952,
+            "kind": "wraith",
+            "hp": 72,
+            "maxHp": 72,
+            "damage": 18,
+            "speed": 130,
+            "xpValue": 34
+          },
+          {
+            "id": 50,
+            "x": 2808,
+            "y": 2952,
+            "kind": "azure_goblin_brute",
+            "hp": 102,
+            "maxHp": 102,
+            "damage": 20,
+            "speed": 113,
+            "xpValue": 41
+          },
+          {
+            "id": 51,
+            "x": 2472,
+            "y": 3048,
+            "kind": "crypt_overlord",
+            "hp": 190,
+            "maxHp": 190,
+            "damage": 24,
+            "speed": 98,
+            "xpValue": 90
+          },
+          {
+            "id": 52,
+            "x": 2520,
+            "y": 3048,
+            "kind": "crimson_tentacle",
+            "hp": 91,
+            "maxHp": 91,
+            "damage": 19,
+            "speed": 111,
+            "xpValue": 39
+          },
+          {
+            "id": 53,
+            "x": 2568,
+            "y": 3048,
+            "kind": "crimson_charging_beast",
+            "hp": 112,
+            "maxHp": 112,
+            "damage": 25,
+            "speed": 191,
+            "xpValue": 47
+          },
+          {
+            "id": 54,
+            "x": 2616,
+            "y": 3048,
+            "kind": "azure_knight",
+            "hp": 114,
+            "maxHp": 114,
+            "damage": 19,
+            "speed": 113,
+            "xpValue": 43
+          },
+          {
+            "id": 55,
+            "x": 2664,
+            "y": 3048,
+            "kind": "crimson_ghost",
+            "hp": 72,
+            "maxHp": 72,
+            "damage": 18,
+            "speed": 136,
+            "xpValue": 36
+          },
+          {
+            "id": 56,
+            "x": 2712,
+            "y": 3048,
+            "kind": "crimson_orc",
+            "hp": 109,
+            "maxHp": 109,
+            "damage": 21,
+            "speed": 131,
+            "xpValue": 42
+          },
+          {
+            "id": 57,
+            "x": 2760,
+            "y": 3048,
+            "kind": "azure_golem",
+            "hp": 144,
+            "maxHp": 144,
+            "damage": 24,
+            "speed": 83,
+            "xpValue": 50
+          },
+          {
+            "id": 58,
+            "x": 2808,
+            "y": 3048,
+            "kind": "crimson_witch",
+            "hp": 77,
+            "maxHp": 77,
+            "damage": 22,
+            "speed": 121,
+            "xpValue": 42
+          },
+          {
             "id": 59,
             "x": 2472,
+            "y": 3144,
+            "kind": "crimson_mimic",
+            "hp": 98,
+            "maxHp": 98,
+            "damage": 23,
+            "speed": 126,
+            "xpValue": 49
+          },
+          {
+            "id": 60,
+            "x": 2520,
+            "y": 3144,
+            "kind": "crimson_cultist",
+            "hp": 70,
+            "maxHp": 70,
+            "damage": 19,
+            "speed": 126,
+            "xpValue": 36
+          },
+          {
+            "id": 61,
+            "x": 2568,
             "y": 3144,
             "kind": "crimson_lizardman",
             "hp": 95,
@@ -15666,19 +15780,8 @@ const modules = {
             "xpValue": 39
           },
           {
-            "id": 60,
-            "x": 2520,
-            "y": 3144,
-            "kind": "wraith",
-            "hp": 72,
-            "maxHp": 72,
-            "damage": 18,
-            "speed": 130,
-            "xpValue": 34
-          },
-          {
-            "id": 61,
-            "x": 2568,
+            "id": 62,
+            "x": 2616,
             "y": 3144,
             "kind": "azure_wraith",
             "hp": 86,
@@ -15686,17 +15789,6 @@ const modules = {
             "damage": 21,
             "speed": 138,
             "xpValue": 40
-          },
-          {
-            "id": 62,
-            "x": 2616,
-            "y": 3144,
-            "kind": "crimson_wraith",
-            "hp": 100,
-            "maxHp": 100,
-            "damage": 25,
-            "speed": 146,
-            "xpValue": 47
           },
           {
             "id": 63,
@@ -15713,34 +15805,78 @@ const modules = {
             "id": 64,
             "x": 2712,
             "y": 3144,
-            "kind": "azure_goblin",
-            "hp": 45,
-            "maxHp": 45,
-            "damage": 12,
-            "speed": 140,
-            "xpValue": 24
-          },
-          {
-            "id": 65,
-            "x": 2760,
-            "y": 3144,
-            "kind": "azure_goblin_brute",
-            "hp": 102,
-            "maxHp": 102,
-            "damage": 20,
-            "speed": 113,
-            "xpValue": 41
-          },
-          {
-            "id": 66,
-            "x": 2808,
-            "y": 3144,
             "kind": "crimson_goblin_brute",
             "hp": 119,
             "maxHp": 119,
             "damage": 24,
             "speed": 121,
             "xpValue": 48
+          },
+          {
+            "id": 65,
+            "x": 2760,
+            "y": 3144,
+            "kind": "crimson_knight",
+            "hp": 133,
+            "maxHp": 133,
+            "damage": 22,
+            "speed": 121,
+            "xpValue": 50
+          },
+          {
+            "id": 66,
+            "x": 2808,
+            "y": 3144,
+            "kind": "crimson_golem",
+            "hp": 168,
+            "maxHp": 168,
+            "damage": 28,
+            "speed": 91,
+            "xpValue": 58
+          },
+          {
+            "id": 67,
+            "x": 2472,
+            "y": 3240,
+            "kind": "crimson_wraith",
+            "hp": 100,
+            "maxHp": 100,
+            "damage": 25,
+            "speed": 146,
+            "xpValue": 47
+          },
+          {
+            "id": 68,
+            "x": 2520,
+            "y": 3240,
+            "kind": "cavern_warlord",
+            "hp": 260,
+            "maxHp": 260,
+            "damage": 30,
+            "speed": 102,
+            "xpValue": 125
+          },
+          {
+            "id": 69,
+            "x": 2568,
+            "y": 3240,
+            "kind": "obsidian_archon",
+            "hp": 340,
+            "maxHp": 340,
+            "damage": 36,
+            "speed": 106,
+            "xpValue": 165
+          },
+          {
+            "id": 70,
+            "x": 2616,
+            "y": 3240,
+            "kind": "hell_overlord",
+            "hp": 440,
+            "maxHp": 440,
+            "damage": 44,
+            "speed": 110,
+            "xpValue": 220
           }
         ],
         "corpses": [],
@@ -17857,8 +17993,10 @@ const modules = {
       assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
     }
     const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
-    for (let floor = 1; floor <= 20; floor++) {
-      assert(Object.values(ENEMY_TYPES).some((e) => e.kind !== 'boss' && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+    for (let floor = 1; floor <= 13; floor++) {
+      assert(Object.values(ENEMY_TYPES).some((e) => !e.isBoss && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+      const bossesOnFloor = Object.values(ENEMY_TYPES).filter((e) => e.isBoss && isInFloorRange(e.floorRange, floor));
+      assert(bossesOnFloor.length === 1, `Expected exactly 1 boss enemy on floor ${floor}`);
       assert(allEquipment.some((item) => isInFloorRange(item.floorRange, floor)), `Expected equipment drop on floor ${floor}`);
     }
   }

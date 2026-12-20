@@ -14,7 +14,34 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 
-const MAX_FLOOR_NUMBER = 20;
+const MAX_FLOOR_NUMBER = 13;
+
+/**
+ * Returns a random world-space point inside the interior of `room`.
+ * @param {{ x: number, y: number, w: number, h: number }} room
+ * @return {{ x: number, y: number }}
+ */
+function randomPointInRoom(room) {
+  return {
+    x: (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE,
+    y: (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE
+  };
+}
+
+/**
+ * Returns true if `(x, y)` is within one tile of either staircase on `map`.
+ * @param {!DungeonMap} map
+ * @param {number} x
+ * @param {number} y
+ * @return {boolean}
+ */
+function isNearStairs(map, x, y) {
+  const downStairs = map.stairsPosition;
+  const upStairs = map.upStairsPosition;
+  const nearDown = downStairs && Math.hypot(x - downStairs.x, y - downStairs.y) < TILE_SIZE;
+  const nearUp = upStairs && Math.hypot(x - upStairs.x, y - upStairs.y) < TILE_SIZE;
+  return Boolean(nearDown || nearUp);
+}
 
 export class GameEngine {
   /**
@@ -150,26 +177,32 @@ export class GameEngine {
     map.generate(floorNumber === 0);
     const enemies = [];
     const pool = Object.values(ENEMY_TYPES)
-      .filter((c) => c.kind !== 'boss' && isInFloorRange(c.floorRange, floorNumber))
+      .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
       .map((c) => c.kind);
+    const bossConfig = Object.values(ENEMY_TYPES)
+      .find((c) => c.isBoss && isInFloorRange(c.floorRange, floorNumber));
     for (let i = 1; i < map.rooms.length; i++) {
       const room = map.rooms[i];
       const count = 2 + Math.floor(Math.random() * 5);
       for (let j = 0; j < count; j++) {
-        const ex = (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE;
-        const ey = (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE;
-        const downStairs = map.stairsPosition;
-        const upStairs = map.upStairsPosition;
-        const nearDown = downStairs && Math.hypot(ex - downStairs.x, ey - downStairs.y) < TILE_SIZE;
-        const nearUp = upStairs && Math.hypot(ex - upStairs.x, ey - upStairs.y) < TILE_SIZE;
-        if (nearDown || nearUp) {
+        const pos = randomPointInRoom(room);
+        if (isNearStairs(map, pos.x, pos.y)) {
           continue;
         }
-        const kind = (i === map.rooms.length - 1 && j === 0)
-          ? 'boss'
-          : pool[Math.floor(Math.random() * pool.length)];
-        enemies.push(createEnemy(ex, ey, kind, floorNumber));
+        const kind = pool[Math.floor(Math.random() * pool.length)];
+        enemies.push(createEnemy(pos.x, pos.y, kind, floorNumber));
       }
+    }
+    if (map.rooms.length > 1 && bossConfig) {
+      const lastRoom = map.rooms[map.rooms.length - 1];
+      let pos = randomPointInRoom(lastRoom);
+      if (isNearStairs(map, pos.x, pos.y)) {
+        pos = {
+          x: (lastRoom.x + 1.5) * TILE_SIZE,
+          y: (lastRoom.y + 1.5) * TILE_SIZE
+        };
+      }
+      enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
     }
     return new FloorState(map, enemies);
   }

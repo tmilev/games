@@ -65,8 +65,10 @@ function testFloorRangesValid() {
     assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
   }
   const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
-  for (let floor = 1; floor <= 20; floor++) {
-    assert(Object.values(ENEMY_TYPES).some((e) => e.kind !== 'boss' && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+  for (let floor = 1; floor <= 13; floor++) {
+    assert(Object.values(ENEMY_TYPES).some((e) => !e.isBoss && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
+    const bossesOnFloor = Object.values(ENEMY_TYPES).filter((e) => e.isBoss && isInFloorRange(e.floorRange, floor));
+    assert(bossesOnFloor.length === 1, `Expected exactly 1 boss enemy on floor ${floor}`);
     assert(allEquipment.some((item) => isInFloorRange(item.floorRange, floor)), `Expected equipment drop on floor ${floor}`);
   }
 }

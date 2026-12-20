@@ -13,6 +13,7 @@ import { Weapon } from './weapon.js';
 import { Armor, Ring, Amulet, isInFloorRange } from './equipment.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { Player } from './entities.js';
+import { ENEMY_TYPES } from './data/enemies.js';
 
 export class LootItem {
   constructor(x, y, kind, amount) {
@@ -109,7 +110,8 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     return null;
   }
 
-  const tierWeights = RARITY_TIER_WEIGHTS[enemy.kind || ''] || RARITY_TIER_WEIGHTS['default'];
+  const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
+  const tierWeights = RARITY_TIER_WEIGHTS[lootKey] || RARITY_TIER_WEIGHTS['default'];
   const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
   const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
   const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
@@ -133,8 +135,9 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
     throw new Error('pseudoRandomGenerator is required');
   }
+  const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
   /** @type {!LootTable} */
-  const table = LOOT_TABLES[enemy.kind || ''] || LOOT_TABLES['default'];
+  const table = LOOT_TABLES[lootKey] || LOOT_TABLES['default'];
   const drops = [];
 
   if (pseudoRandomGenerator.chance(table.basicDropChance)) {

@@ -811,17 +811,6 @@ const GOLDEN_DUNGEON_STATE = {
           "id": 3,
           "x": 2472,
           "y": 2472,
-          "kind": "boss",
-          "hp": 130,
-          "maxHp": 130,
-          "damage": 18,
-          "speed": 95,
-          "xpValue": 60
-        },
-        {
-          "id": 4,
-          "x": 2520,
-          "y": 2472,
           "kind": "goblin",
           "hp": 35,
           "maxHp": 35,
@@ -830,8 +819,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 18
         },
         {
-          "id": 5,
-          "x": 2568,
+          "id": 4,
+          "x": 2520,
           "y": 2472,
           "kind": "skeleton",
           "hp": 48,
@@ -841,8 +830,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 22
         },
         {
-          "id": 6,
-          "x": 2616,
+          "id": 5,
+          "x": 2568,
           "y": 2472,
           "kind": "archer",
           "hp": 32,
@@ -852,9 +841,86 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 20
         },
         {
+          "id": 6,
+          "x": 2616,
+          "y": 2472,
+          "kind": "poison_slime",
+          "hp": 45,
+          "maxHp": 45,
+          "damage": 11,
+          "speed": 100,
+          "xpValue": 24
+        },
+        {
           "id": 7,
           "x": 2664,
           "y": 2472,
+          "kind": "bat",
+          "hp": 28,
+          "maxHp": 28,
+          "damage": 8,
+          "speed": 165,
+          "xpValue": 16
+        },
+        {
+          "id": 8,
+          "x": 2712,
+          "y": 2472,
+          "kind": "imp",
+          "hp": 38,
+          "maxHp": 38,
+          "damage": 12,
+          "speed": 140,
+          "xpValue": 22
+        },
+        {
+          "id": 9,
+          "x": 2760,
+          "y": 2472,
+          "kind": "rat",
+          "hp": 24,
+          "maxHp": 24,
+          "damage": 7,
+          "speed": 155,
+          "xpValue": 14
+        },
+        {
+          "id": 10,
+          "x": 2808,
+          "y": 2472,
+          "kind": "wolf",
+          "hp": 68,
+          "maxHp": 68,
+          "damage": 15,
+          "speed": 160,
+          "xpValue": 30
+        },
+        {
+          "id": 11,
+          "x": 2472,
+          "y": 2568,
+          "kind": "bandit",
+          "hp": 58,
+          "maxHp": 58,
+          "damage": 13,
+          "speed": 135,
+          "xpValue": 25
+        },
+        {
+          "id": 12,
+          "x": 2520,
+          "y": 2568,
+          "kind": "boss",
+          "hp": 130,
+          "maxHp": 130,
+          "damage": 18,
+          "speed": 95,
+          "xpValue": 60
+        },
+        {
+          "id": 13,
+          "x": 2568,
+          "y": 2568,
           "kind": "goblin_brute",
           "hp": 65,
           "maxHp": 65,
@@ -863,9 +929,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
-          "id": 8,
-          "x": 2712,
-          "y": 2472,
+          "id": 14,
+          "x": 2616,
+          "y": 2568,
           "kind": "skeleton_knight",
           "hp": 85,
           "maxHp": 85,
@@ -874,9 +940,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 35
         },
         {
-          "id": 9,
-          "x": 2760,
-          "y": 2472,
+          "id": 15,
+          "x": 2664,
+          "y": 2568,
           "kind": "dark_archer",
           "hp": 55,
           "maxHp": 55,
@@ -885,63 +951,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 32
         },
         {
-          "id": 10,
-          "x": 2808,
-          "y": 2472,
-          "kind": "orc_berserker",
-          "hp": 110,
-          "maxHp": 110,
-          "damage": 22,
-          "speed": 125,
-          "xpValue": 45
-        },
-        {
-          "id": 11,
-          "x": 2472,
-          "y": 2568,
-          "kind": "bone_mage",
-          "hp": 75,
-          "maxHp": 75,
-          "damage": 20,
-          "speed": 95,
-          "xpValue": 42
-        },
-        {
-          "id": 12,
-          "x": 2520,
-          "y": 2568,
-          "kind": "tentacle",
-          "hp": 65,
-          "maxHp": 65,
-          "damage": 14,
-          "speed": 95,
-          "xpValue": 28
-        },
-        {
-          "id": 13,
-          "x": 2568,
-          "y": 2568,
-          "kind": "azure_tentacle",
-          "hp": 78,
-          "maxHp": 78,
-          "damage": 16,
-          "speed": 103,
-          "xpValue": 33
-        },
-        {
-          "id": 14,
-          "x": 2616,
-          "y": 2568,
-          "kind": "crimson_tentacle",
-          "hp": 91,
-          "maxHp": 91,
-          "damage": 19,
-          "speed": 111,
-          "xpValue": 39
-        },
-        {
-          "id": 15,
-          "x": 2664,
+          "id": 16,
+          "x": 2712,
           "y": 2568,
           "kind": "charging_beast",
           "hp": 80,
@@ -951,42 +962,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 34
         },
         {
-          "id": 16,
-          "x": 2712,
-          "y": 2568,
-          "kind": "azure_charging_beast",
-          "hp": 96,
-          "maxHp": 96,
-          "damage": 21,
-          "speed": 183,
-          "xpValue": 40
-        },
-        {
           "id": 17,
           "x": 2760,
           "y": 2568,
-          "kind": "crimson_charging_beast",
-          "hp": 112,
-          "maxHp": 112,
-          "damage": 25,
-          "speed": 191,
-          "xpValue": 47
-        },
-        {
-          "id": 18,
-          "x": 2808,
-          "y": 2568,
-          "kind": "poison_slime",
-          "hp": 45,
-          "maxHp": 45,
-          "damage": 11,
-          "speed": 100,
-          "xpValue": 24
-        },
-        {
-          "id": 19,
-          "x": 2472,
-          "y": 2664,
           "kind": "azure_poison_slime",
           "hp": 54,
           "maxHp": 54,
@@ -995,64 +973,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 28
         },
         {
-          "id": 20,
-          "x": 2520,
-          "y": 2664,
-          "kind": "crimson_poison_slime",
-          "hp": 62,
-          "maxHp": 62,
-          "damage": 15,
-          "speed": 116,
-          "xpValue": 33
-        },
-        {
-          "id": 21,
-          "x": 2568,
-          "y": 2664,
-          "kind": "knight",
-          "hp": 95,
-          "maxHp": 95,
-          "damage": 16,
-          "speed": 105,
-          "xpValue": 36
-        },
-        {
-          "id": 22,
-          "x": 2616,
-          "y": 2664,
-          "kind": "azure_knight",
-          "hp": 114,
-          "maxHp": 114,
-          "damage": 19,
-          "speed": 113,
-          "xpValue": 43
-        },
-        {
-          "id": 23,
-          "x": 2664,
-          "y": 2664,
-          "kind": "crimson_knight",
-          "hp": 133,
-          "maxHp": 133,
-          "damage": 22,
-          "speed": 121,
-          "xpValue": 50
-        },
-        {
-          "id": 24,
-          "x": 2712,
-          "y": 2664,
-          "kind": "bat",
-          "hp": 28,
-          "maxHp": 28,
-          "damage": 8,
-          "speed": 165,
-          "xpValue": 16
-        },
-        {
-          "id": 25,
-          "x": 2760,
-          "y": 2664,
+          "id": 18,
+          "x": 2808,
+          "y": 2568,
           "kind": "azure_bat",
           "hp": 33,
           "maxHp": 33,
@@ -1061,20 +984,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 19
         },
         {
-          "id": 26,
-          "x": 2808,
-          "y": 2664,
-          "kind": "crimson_bat",
-          "hp": 39,
-          "maxHp": 39,
-          "damage": 11,
-          "speed": 181,
-          "xpValue": 22
-        },
-        {
-          "id": 27,
+          "id": 19,
           "x": 2472,
-          "y": 2760,
+          "y": 2664,
           "kind": "ghost",
           "hp": 52,
           "maxHp": 52,
@@ -1083,31 +995,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 26
         },
         {
-          "id": 28,
+          "id": 20,
           "x": 2520,
-          "y": 2760,
-          "kind": "azure_ghost",
-          "hp": 62,
-          "maxHp": 62,
-          "damage": 15,
-          "speed": 128,
-          "xpValue": 31
-        },
-        {
-          "id": 29,
-          "x": 2568,
-          "y": 2760,
-          "kind": "crimson_ghost",
-          "hp": 72,
-          "maxHp": 72,
-          "damage": 18,
-          "speed": 136,
-          "xpValue": 36
-        },
-        {
-          "id": 30,
-          "x": 2616,
-          "y": 2760,
+          "y": 2664,
           "kind": "orc",
           "hp": 78,
           "maxHp": 78,
@@ -1116,42 +1006,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
-          "id": 31,
-          "x": 2664,
-          "y": 2760,
-          "kind": "azure_orc",
-          "hp": 93,
-          "maxHp": 93,
-          "damage": 18,
-          "speed": 123,
-          "xpValue": 36
-        },
-        {
-          "id": 32,
-          "x": 2712,
-          "y": 2760,
-          "kind": "crimson_orc",
-          "hp": 109,
-          "maxHp": 109,
-          "damage": 21,
-          "speed": 131,
-          "xpValue": 42
-        },
-        {
-          "id": 33,
-          "x": 2760,
-          "y": 2760,
-          "kind": "imp",
-          "hp": 38,
-          "maxHp": 38,
-          "damage": 12,
-          "speed": 140,
-          "xpValue": 22
-        },
-        {
-          "id": 34,
-          "x": 2808,
-          "y": 2760,
+          "id": 21,
+          "x": 2568,
+          "y": 2664,
           "kind": "azure_imp",
           "hp": 45,
           "maxHp": 45,
@@ -1160,8 +1017,206 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 26
         },
         {
+          "id": 22,
+          "x": 2616,
+          "y": 2664,
+          "kind": "witch",
+          "hp": 55,
+          "maxHp": 55,
+          "damage": 16,
+          "speed": 105,
+          "xpValue": 30
+        },
+        {
+          "id": 23,
+          "x": 2664,
+          "y": 2664,
+          "kind": "mimic",
+          "hp": 70,
+          "maxHp": 70,
+          "damage": 17,
+          "speed": 110,
+          "xpValue": 35
+        },
+        {
+          "id": 24,
+          "x": 2712,
+          "y": 2664,
+          "kind": "azure_rat",
+          "hp": 28,
+          "maxHp": 28,
+          "damage": 8,
+          "speed": 163,
+          "xpValue": 16
+        },
+        {
+          "id": 25,
+          "x": 2760,
+          "y": 2664,
+          "kind": "azure_wolf",
+          "hp": 64,
+          "maxHp": 64,
+          "damage": 15,
+          "speed": 168,
+          "xpValue": 28
+        },
+        {
+          "id": 26,
+          "x": 2808,
+          "y": 2664,
+          "kind": "cultist",
+          "hp": 50,
+          "maxHp": 50,
+          "damage": 14,
+          "speed": 110,
+          "xpValue": 26
+        },
+        {
+          "id": 27,
+          "x": 2472,
+          "y": 2760,
+          "kind": "azure_bandit",
+          "hp": 69,
+          "maxHp": 69,
+          "damage": 15,
+          "speed": 143,
+          "xpValue": 30
+        },
+        {
+          "id": 28,
+          "x": 2520,
+          "y": 2760,
+          "kind": "lizardman",
+          "hp": 68,
+          "maxHp": 68,
+          "damage": 15,
+          "speed": 125,
+          "xpValue": 28
+        },
+        {
+          "id": 29,
+          "x": 2568,
+          "y": 2760,
+          "kind": "azure_goblin",
+          "hp": 45,
+          "maxHp": 45,
+          "damage": 12,
+          "speed": 140,
+          "xpValue": 24
+        },
+        {
+          "id": 30,
+          "x": 2616,
+          "y": 2760,
+          "kind": "tentacle",
+          "hp": 65,
+          "maxHp": 65,
+          "damage": 14,
+          "speed": 95,
+          "xpValue": 28
+        },
+        {
+          "id": 31,
+          "x": 2664,
+          "y": 2760,
+          "kind": "orc_berserker",
+          "hp": 110,
+          "maxHp": 110,
+          "damage": 22,
+          "speed": 125,
+          "xpValue": 45
+        },
+        {
+          "id": 32,
+          "x": 2712,
+          "y": 2760,
+          "kind": "bone_mage",
+          "hp": 75,
+          "maxHp": 75,
+          "damage": 20,
+          "speed": 95,
+          "xpValue": 42
+        },
+        {
+          "id": 33,
+          "x": 2760,
+          "y": 2760,
+          "kind": "azure_tentacle",
+          "hp": 78,
+          "maxHp": 78,
+          "damage": 16,
+          "speed": 103,
+          "xpValue": 33
+        },
+        {
+          "id": 34,
+          "x": 2808,
+          "y": 2760,
+          "kind": "azure_charging_beast",
+          "hp": 96,
+          "maxHp": 96,
+          "damage": 21,
+          "speed": 183,
+          "xpValue": 40
+        },
+        {
           "id": 35,
           "x": 2472,
+          "y": 2856,
+          "kind": "crimson_poison_slime",
+          "hp": 62,
+          "maxHp": 62,
+          "damage": 15,
+          "speed": 116,
+          "xpValue": 33
+        },
+        {
+          "id": 36,
+          "x": 2520,
+          "y": 2856,
+          "kind": "knight",
+          "hp": 95,
+          "maxHp": 95,
+          "damage": 16,
+          "speed": 105,
+          "xpValue": 36
+        },
+        {
+          "id": 37,
+          "x": 2568,
+          "y": 2856,
+          "kind": "crimson_bat",
+          "hp": 39,
+          "maxHp": 39,
+          "damage": 11,
+          "speed": 181,
+          "xpValue": 22
+        },
+        {
+          "id": 38,
+          "x": 2616,
+          "y": 2856,
+          "kind": "azure_ghost",
+          "hp": 62,
+          "maxHp": 62,
+          "damage": 15,
+          "speed": 128,
+          "xpValue": 31
+        },
+        {
+          "id": 39,
+          "x": 2664,
+          "y": 2856,
+          "kind": "azure_orc",
+          "hp": 93,
+          "maxHp": 93,
+          "damage": 18,
+          "speed": 123,
+          "xpValue": 36
+        },
+        {
+          "id": 40,
+          "x": 2712,
           "y": 2856,
           "kind": "crimson_imp",
           "hp": 53,
@@ -1171,8 +1226,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 30
         },
         {
-          "id": 36,
-          "x": 2520,
+          "id": 41,
+          "x": 2760,
           "y": 2856,
           "kind": "golem",
           "hp": 120,
@@ -1182,41 +1237,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 42
         },
         {
-          "id": 37,
-          "x": 2568,
-          "y": 2856,
-          "kind": "azure_golem",
-          "hp": 144,
-          "maxHp": 144,
-          "damage": 24,
-          "speed": 83,
-          "xpValue": 50
-        },
-        {
-          "id": 38,
-          "x": 2616,
-          "y": 2856,
-          "kind": "crimson_golem",
-          "hp": 168,
-          "maxHp": 168,
-          "damage": 28,
-          "speed": 91,
-          "xpValue": 58
-        },
-        {
-          "id": 39,
-          "x": 2664,
-          "y": 2856,
-          "kind": "witch",
-          "hp": 55,
-          "maxHp": 55,
-          "damage": 16,
-          "speed": 105,
-          "xpValue": 30
-        },
-        {
-          "id": 40,
-          "x": 2712,
+          "id": 42,
+          "x": 2808,
           "y": 2856,
           "kind": "azure_witch",
           "hp": 66,
@@ -1224,28 +1246,6 @@ const GOLDEN_DUNGEON_STATE = {
           "damage": 19,
           "speed": 113,
           "xpValue": 36
-        },
-        {
-          "id": 41,
-          "x": 2760,
-          "y": 2856,
-          "kind": "crimson_witch",
-          "hp": 77,
-          "maxHp": 77,
-          "damage": 22,
-          "speed": 121,
-          "xpValue": 42
-        },
-        {
-          "id": 42,
-          "x": 2808,
-          "y": 2856,
-          "kind": "mimic",
-          "hp": 70,
-          "maxHp": 70,
-          "damage": 17,
-          "speed": 110,
-          "xpValue": 35
         },
         {
           "id": 43,
@@ -1262,39 +1262,6 @@ const GOLDEN_DUNGEON_STATE = {
           "id": 44,
           "x": 2520,
           "y": 2952,
-          "kind": "crimson_mimic",
-          "hp": 98,
-          "maxHp": 98,
-          "damage": 23,
-          "speed": 126,
-          "xpValue": 49
-        },
-        {
-          "id": 45,
-          "x": 2568,
-          "y": 2952,
-          "kind": "rat",
-          "hp": 24,
-          "maxHp": 24,
-          "damage": 7,
-          "speed": 155,
-          "xpValue": 14
-        },
-        {
-          "id": 46,
-          "x": 2616,
-          "y": 2952,
-          "kind": "azure_rat",
-          "hp": 28,
-          "maxHp": 28,
-          "damage": 8,
-          "speed": 163,
-          "xpValue": 16
-        },
-        {
-          "id": 47,
-          "x": 2664,
-          "y": 2952,
           "kind": "crimson_rat",
           "hp": 33,
           "maxHp": 33,
@@ -1303,30 +1270,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 19
         },
         {
-          "id": 48,
-          "x": 2712,
-          "y": 2952,
-          "kind": "wolf",
-          "hp": 68,
-          "maxHp": 68,
-          "damage": 15,
-          "speed": 160,
-          "xpValue": 30
-        },
-        {
-          "id": 49,
-          "x": 2760,
-          "y": 2952,
-          "kind": "azure_wolf",
-          "hp": 64,
-          "maxHp": 64,
-          "damage": 15,
-          "speed": 168,
-          "xpValue": 28
-        },
-        {
-          "id": 50,
-          "x": 2808,
+          "id": 45,
+          "x": 2568,
           "y": 2952,
           "kind": "crimson_wolf",
           "hp": 75,
@@ -1336,20 +1281,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
-          "id": 51,
-          "x": 2472,
-          "y": 3048,
-          "kind": "cultist",
-          "hp": 50,
-          "maxHp": 50,
-          "damage": 14,
-          "speed": 110,
-          "xpValue": 26
-        },
-        {
-          "id": 52,
-          "x": 2520,
-          "y": 3048,
+          "id": 46,
+          "x": 2616,
+          "y": 2952,
           "kind": "azure_cultist",
           "hp": 60,
           "maxHp": 60,
@@ -1358,42 +1292,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 31
         },
         {
-          "id": 53,
-          "x": 2568,
-          "y": 3048,
-          "kind": "crimson_cultist",
-          "hp": 70,
-          "maxHp": 70,
-          "damage": 19,
-          "speed": 126,
-          "xpValue": 36
-        },
-        {
-          "id": 54,
-          "x": 2616,
-          "y": 3048,
-          "kind": "bandit",
-          "hp": 58,
-          "maxHp": 58,
-          "damage": 13,
-          "speed": 135,
-          "xpValue": 25
-        },
-        {
-          "id": 55,
+          "id": 47,
           "x": 2664,
-          "y": 3048,
-          "kind": "azure_bandit",
-          "hp": 69,
-          "maxHp": 69,
-          "damage": 15,
-          "speed": 143,
-          "xpValue": 30
-        },
-        {
-          "id": 56,
-          "x": 2712,
-          "y": 3048,
+          "y": 2952,
           "kind": "crimson_bandit",
           "hp": 81,
           "maxHp": 81,
@@ -1402,20 +1303,9 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 35
         },
         {
-          "id": 57,
-          "x": 2760,
-          "y": 3048,
-          "kind": "lizardman",
-          "hp": 68,
-          "maxHp": 68,
-          "damage": 15,
-          "speed": 125,
-          "xpValue": 28
-        },
-        {
-          "id": 58,
-          "x": 2808,
-          "y": 3048,
+          "id": 48,
+          "x": 2712,
+          "y": 2952,
           "kind": "azure_lizardman",
           "hp": 81,
           "maxHp": 81,
@@ -1424,8 +1314,140 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 33
         },
         {
+          "id": 49,
+          "x": 2760,
+          "y": 2952,
+          "kind": "wraith",
+          "hp": 72,
+          "maxHp": 72,
+          "damage": 18,
+          "speed": 130,
+          "xpValue": 34
+        },
+        {
+          "id": 50,
+          "x": 2808,
+          "y": 2952,
+          "kind": "azure_goblin_brute",
+          "hp": 102,
+          "maxHp": 102,
+          "damage": 20,
+          "speed": 113,
+          "xpValue": 41
+        },
+        {
+          "id": 51,
+          "x": 2472,
+          "y": 3048,
+          "kind": "crypt_overlord",
+          "hp": 190,
+          "maxHp": 190,
+          "damage": 24,
+          "speed": 98,
+          "xpValue": 90
+        },
+        {
+          "id": 52,
+          "x": 2520,
+          "y": 3048,
+          "kind": "crimson_tentacle",
+          "hp": 91,
+          "maxHp": 91,
+          "damage": 19,
+          "speed": 111,
+          "xpValue": 39
+        },
+        {
+          "id": 53,
+          "x": 2568,
+          "y": 3048,
+          "kind": "crimson_charging_beast",
+          "hp": 112,
+          "maxHp": 112,
+          "damage": 25,
+          "speed": 191,
+          "xpValue": 47
+        },
+        {
+          "id": 54,
+          "x": 2616,
+          "y": 3048,
+          "kind": "azure_knight",
+          "hp": 114,
+          "maxHp": 114,
+          "damage": 19,
+          "speed": 113,
+          "xpValue": 43
+        },
+        {
+          "id": 55,
+          "x": 2664,
+          "y": 3048,
+          "kind": "crimson_ghost",
+          "hp": 72,
+          "maxHp": 72,
+          "damage": 18,
+          "speed": 136,
+          "xpValue": 36
+        },
+        {
+          "id": 56,
+          "x": 2712,
+          "y": 3048,
+          "kind": "crimson_orc",
+          "hp": 109,
+          "maxHp": 109,
+          "damage": 21,
+          "speed": 131,
+          "xpValue": 42
+        },
+        {
+          "id": 57,
+          "x": 2760,
+          "y": 3048,
+          "kind": "azure_golem",
+          "hp": 144,
+          "maxHp": 144,
+          "damage": 24,
+          "speed": 83,
+          "xpValue": 50
+        },
+        {
+          "id": 58,
+          "x": 2808,
+          "y": 3048,
+          "kind": "crimson_witch",
+          "hp": 77,
+          "maxHp": 77,
+          "damage": 22,
+          "speed": 121,
+          "xpValue": 42
+        },
+        {
           "id": 59,
           "x": 2472,
+          "y": 3144,
+          "kind": "crimson_mimic",
+          "hp": 98,
+          "maxHp": 98,
+          "damage": 23,
+          "speed": 126,
+          "xpValue": 49
+        },
+        {
+          "id": 60,
+          "x": 2520,
+          "y": 3144,
+          "kind": "crimson_cultist",
+          "hp": 70,
+          "maxHp": 70,
+          "damage": 19,
+          "speed": 126,
+          "xpValue": 36
+        },
+        {
+          "id": 61,
+          "x": 2568,
           "y": 3144,
           "kind": "crimson_lizardman",
           "hp": 95,
@@ -1435,19 +1457,8 @@ const GOLDEN_DUNGEON_STATE = {
           "xpValue": 39
         },
         {
-          "id": 60,
-          "x": 2520,
-          "y": 3144,
-          "kind": "wraith",
-          "hp": 72,
-          "maxHp": 72,
-          "damage": 18,
-          "speed": 130,
-          "xpValue": 34
-        },
-        {
-          "id": 61,
-          "x": 2568,
+          "id": 62,
+          "x": 2616,
           "y": 3144,
           "kind": "azure_wraith",
           "hp": 86,
@@ -1455,17 +1466,6 @@ const GOLDEN_DUNGEON_STATE = {
           "damage": 21,
           "speed": 138,
           "xpValue": 40
-        },
-        {
-          "id": 62,
-          "x": 2616,
-          "y": 3144,
-          "kind": "crimson_wraith",
-          "hp": 100,
-          "maxHp": 100,
-          "damage": 25,
-          "speed": 146,
-          "xpValue": 47
         },
         {
           "id": 63,
@@ -1482,34 +1482,78 @@ const GOLDEN_DUNGEON_STATE = {
           "id": 64,
           "x": 2712,
           "y": 3144,
-          "kind": "azure_goblin",
-          "hp": 45,
-          "maxHp": 45,
-          "damage": 12,
-          "speed": 140,
-          "xpValue": 24
-        },
-        {
-          "id": 65,
-          "x": 2760,
-          "y": 3144,
-          "kind": "azure_goblin_brute",
-          "hp": 102,
-          "maxHp": 102,
-          "damage": 20,
-          "speed": 113,
-          "xpValue": 41
-        },
-        {
-          "id": 66,
-          "x": 2808,
-          "y": 3144,
           "kind": "crimson_goblin_brute",
           "hp": 119,
           "maxHp": 119,
           "damage": 24,
           "speed": 121,
           "xpValue": 48
+        },
+        {
+          "id": 65,
+          "x": 2760,
+          "y": 3144,
+          "kind": "crimson_knight",
+          "hp": 133,
+          "maxHp": 133,
+          "damage": 22,
+          "speed": 121,
+          "xpValue": 50
+        },
+        {
+          "id": 66,
+          "x": 2808,
+          "y": 3144,
+          "kind": "crimson_golem",
+          "hp": 168,
+          "maxHp": 168,
+          "damage": 28,
+          "speed": 91,
+          "xpValue": 58
+        },
+        {
+          "id": 67,
+          "x": 2472,
+          "y": 3240,
+          "kind": "crimson_wraith",
+          "hp": 100,
+          "maxHp": 100,
+          "damage": 25,
+          "speed": 146,
+          "xpValue": 47
+        },
+        {
+          "id": 68,
+          "x": 2520,
+          "y": 3240,
+          "kind": "cavern_warlord",
+          "hp": 260,
+          "maxHp": 260,
+          "damage": 30,
+          "speed": 102,
+          "xpValue": 125
+        },
+        {
+          "id": 69,
+          "x": 2568,
+          "y": 3240,
+          "kind": "obsidian_archon",
+          "hp": 340,
+          "maxHp": 340,
+          "damage": 36,
+          "speed": 106,
+          "xpValue": 165
+        },
+        {
+          "id": 70,
+          "x": 2616,
+          "y": 3240,
+          "kind": "hell_overlord",
+          "hp": 440,
+          "maxHp": 440,
+          "damage": 44,
+          "speed": 110,
+          "xpValue": 220
         }
       ],
       "corpses": [],
