@@ -119,7 +119,7 @@ function testEngineRegensMpAndTicksCooldown() {
     id: 'regen_ring',
     name: 'Ring of Renewal',
     slot: 'ring',
-    stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
+    stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
   };
   engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));
   assert(player.hp === 52, 'hp should regenerate from equipped hpRegen item');

@@ -190,7 +190,7 @@ function testInventoryUiBindingAndRender() {
 
   const player = game.state.getPlayer();
   player.inventoryData.items.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
-  player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
+  player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { damageBonus: 5 } };
 
   inventoryBtn.click();
   assert(!inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn to open inventoryBody');

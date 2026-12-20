@@ -96,7 +96,7 @@ export function buildTestDungeon() {
       icon: WEAPONS[1].icon,
       rarity: 'rare',
       minFloor: WEAPONS[1].minFloor,
-      stats: { ...WEAPONS[1].stats, attack: 10 }
+      stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
     })
   ];
   for (let i = 0; i < starterEquipment.length; i++) {

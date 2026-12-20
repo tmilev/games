@@ -1,6 +1,7 @@
 import { TILE_SIZE } from './room.js';
 import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
 import { InventoryData } from './inventory_data.js';
 
 export class Effect {
@@ -32,7 +33,7 @@ export class Entity {
     this.facing = 1;
     this.moveAngle = 0;
     this.isPlayer = false;
-    this.attack = 0;
+    this.damage = 0;
     this.defense = 0;
     this.critChance = 0;
     /** @type {!Array<!Tile>} Runtime-only list of adjacent map tiles (not serialized). */
@@ -196,25 +197,26 @@ export class Player extends Entity {
     if (!id) {
       throw new Error('Player id is required');
     }
-    super(x, y, 16, 0);
+    super(x, y, HERO_RADIUS, 0);
     /** @type {string} */
     this.id = id;
     this.isPlayer = true;
     this.floor = 0;
     /** @type {!InventoryData} */
     this.inventoryData = new InventoryData();
-    this.maxHp = 100;
-    this.hp = 100;
-    this.maxMp = 60;
-    this.mp = 60;
+    this.maxHp = HERO_BASE_MAX_HP;
+    this.hp = HERO_BASE_MAX_HP;
+    this.maxMp = HERO_BASE_MAX_MP;
+    this.mp = HERO_BASE_MAX_MP;
     this.level = 1;
     this.xp = 0;
-    this.xpToNext = 50;
+    this.xpToNext = HERO_BASE_XP_TO_NEXT;
     this.gold = 0;
     this.kills = 0;
-    this.potions = 2;
-    this.manaPotions = 2;
-    this.speed = 210;
+    this.potions = HERO_STARTING_POTIONS;
+    this.manaPotions = HERO_STARTING_MANA_POTIONS;
+    this.speed = HERO_SPEED;
+    this.damage = HERO_BASE_DAMAGE;
     this.attackCooldown = 0;
     this.moveTarget = null;
     this.moveX = 0;
@@ -251,14 +253,14 @@ export class Player extends Entity {
     this.y = townY;
     this.level = 1;
     this.xp = 0;
-    this.xpToNext = 50;
-    this.maxHp = 100;
-    this.hp = 100;
-    this.maxMp = 60;
-    this.mp = 60;
+    this.xpToNext = HERO_BASE_XP_TO_NEXT;
+    this.maxHp = HERO_BASE_MAX_HP;
+    this.hp = HERO_BASE_MAX_HP;
+    this.maxMp = HERO_BASE_MAX_MP;
+    this.mp = HERO_BASE_MAX_MP;
     this.gold = 0;
-    this.potions = 2;
-    this.manaPotions = 2;
+    this.potions = HERO_STARTING_POTIONS;
+    this.manaPotions = HERO_STARTING_MANA_POTIONS;
     this.inventoryData.clear();
     this.effects = [];
     this.moveX = 0;
@@ -282,10 +284,10 @@ export class Player extends Entity {
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
-      this.xpToNext = Math.floor(this.xpToNext * 1.45);
-      this.maxHp += 10;
+      this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
+      this.maxHp += HERO_HP_PER_LEVEL;
       this.hp = this.maxHp;
-      this.maxMp += 5;
+      this.maxMp += HERO_MP_PER_LEVEL;
       this.mp = this.maxMp;
       leveledUp = true;
     }

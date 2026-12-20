@@ -5,14 +5,6 @@
 
 import { Player, Enemy } from './entities.js';
 
-/** @const {{ cleave: number }} */
-export const BASE_DAMAGE = {
-  cleave: 2
-};
-
-/** @const {number} */
-export const SWORD_REACH = 52;
-
 /** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
 export const PROJECTILE_EFFECTS = {
   burning: { duration: 3.0, damagePerSecond: 2 },
@@ -22,11 +14,13 @@ export const PROJECTILE_EFFECTS = {
 /**
  * Sums an entity's base stats with any equipped item bonuses.
  * @param {!Player|!Enemy} entity
- * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
+ * @return {{ baseDamage: number, damageBonusMin: number, damageBonusMax: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
  */
 export function getEffectiveStats(entity) {
   const totals = {
-    attack: entity.attack || 0,
+    baseDamage: entity.damage || 0,
+    damageBonusMin: 0,
+    damageBonusMax: 0,
     defense: entity.defense || 0,
     maxHp: entity.maxHp || 0,
     maxMp: entity.maxMp || 0,
@@ -44,7 +38,14 @@ export function getEffectiveStats(entity) {
     if (!item || !item.stats) {
       continue;
     }
-    totals.attack += item.stats.attack || 0;
+    if (item.stats.damageBonusMin !== undefined || item.stats.damageBonusMax !== undefined) {
+      totals.damageBonusMin += item.stats.damageBonusMin || 0;
+      totals.damageBonusMax += item.stats.damageBonusMax || 0;
+    } else {
+      const flatBonus = item.stats.damageBonus || 0;
+      totals.damageBonusMin += flatBonus;
+      totals.damageBonusMax += flatBonus;
+    }
     totals.defense += item.stats.defense || 0;
     totals.maxHp += item.stats.maxHp || 0;
     totals.maxMp += item.stats.maxMp || 0;
@@ -69,25 +70,25 @@ export class DamageOptions {
 }
 
 /**
- * Computes final damage dealt by an attacker's hit against a defender.
+ * Computes final melee damage dealt by an attacker's hit against a defender.
  * @param {!Player|!Enemy} attacker
- * @param {number} attackPower - Base or skill damage before stat/crit scaling
  * @param {!Player|!Enemy} defender
  * @param {!DamageOptions} options
  * @return {{ damage: number, isCrit: boolean }}
  */
-export function computeDamage(attacker, attackPower, defender, options) {
+export function computeMeleeDamage(attacker, defender, options) {
   const attackStats = getEffectiveStats(attacker);
   const defenseStats = getEffectiveStats(defender);
-
   const canCrit = options.canCrit !== false;
   const critMultiplier = options.critMultiplier || 1.75;
   const isCrit = canCrit && Math.random() < attackStats.critChance;
-
-  // attackPower = skill/swing power; attackStats.attack = gear + hero attack
-  const raw = attackPower + attackStats.attack;
+  const minBonus = attackStats.damageBonusMin;
+  const maxBonus = attackStats.damageBonusMax;
+  // Math.random() is in [0, 1), so + 1 makes [minBonus, maxBonus] inclusive and uniform.
+  // e.g. 2-4: Math.random() * 3 is in [0, 3) -> [0, 1) => 2, [1, 2) => 3, [2, 3) => 4.
+  const rolledBonus = minBonus + Math.floor(Math.random() * (maxBonus - minBonus + 1));
+  const raw = attackStats.baseDamage + rolledBonus;
   const scaled = isCrit ? raw * critMultiplier : raw;
   const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
-
   return { damage: mitigated, isCrit };
 }

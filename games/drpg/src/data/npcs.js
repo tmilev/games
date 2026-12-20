@@ -46,8 +46,10 @@ export function formatItemStats(stats) {
     return '';
   }
   const parts = [];
-  if (stats['attack']) {
-    parts.push(`+${stats['attack']} ATK`);
+  if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
+    parts.push(`+${stats['damageBonusMin']}-${stats['damageBonusMax']} DMG`);
+  } else if (stats['damageBonus']) {
+    parts.push(`+${stats['damageBonus']} DMG`);
   }
   if (stats['defense']) {
     parts.push(`+${stats['defense']} DEF`);
@@ -119,7 +121,10 @@ export function getSellPrice(item) {
   if (!s) {
     return 10;
   }
-  const score = (s['attack'] || 0) * 5 + (s['defense'] || 0) * 6 +
+  const avgDmgBonus = (s['damageBonusMin'] !== undefined && s['damageBonusMax'] !== undefined)
+    ? ((s['damageBonusMin'] || 0) + (s['damageBonusMax'] || 0)) / 2
+    : (s['damageBonus'] || 0);
+  const score = avgDmgBonus * 5 + (s['defense'] || 0) * 6 +
     Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3);
   return Math.max(8, score);
 }

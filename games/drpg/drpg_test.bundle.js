@@ -588,7 +588,7 @@ const modules = {
       icon: 'weapon_rusty_dagger.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 3, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
+      stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
     },
     {
       id: 'iron_sword',
@@ -597,7 +597,7 @@ const modules = {
       icon: 'weapon_iron_sword.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 6, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
+      stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
       id: 'oak_staff',
@@ -606,7 +606,7 @@ const modules = {
       icon: 'weapon_oak_staff.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 4, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
+      stats: { damageBonusMin: 3, damageBonusMax: 5, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
     },
     {
       id: 'battle_axe',
@@ -615,7 +615,7 @@ const modules = {
       icon: 'weapon_battle_axe.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 11, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
+      stats: { damageBonusMin: 7, damageBonusMax: 15, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
     },
     {
       id: 'sunblade',
@@ -624,7 +624,7 @@ const modules = {
       icon: 'weapon_sunblade.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 16, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
+      stats: { damageBonusMin: 12, damageBonusMax: 20, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
     }
   ];
   exports.WEAPONS = WEAPONS;
@@ -642,7 +642,7 @@ const modules = {
       icon: 'armor_padded_tunic.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
       id: 'leather_jerkin',
@@ -651,7 +651,7 @@ const modules = {
       icon: 'armor_leather_jerkin.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
+      stats: { damageBonus: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
       id: 'apprentice_robe',
@@ -660,7 +660,7 @@ const modules = {
       icon: 'armor_apprentice_robe.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
+      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
     },
     {
       id: 'chainmail',
@@ -669,7 +669,7 @@ const modules = {
       icon: 'armor_chainmail.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
     },
     {
       id: 'obsidian_plate',
@@ -678,7 +678,7 @@ const modules = {
       icon: 'armor_obsidian_plate.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
     }
   ];
   exports.ARMOR = ARMOR;
@@ -696,7 +696,7 @@ const modules = {
       icon: 'ring_copper_band.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
     },
     {
       id: 'ruby_ring',
@@ -705,7 +705,7 @@ const modules = {
       icon: 'ring_ruby.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
+      stats: { damageBonus: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
       id: 'sapphire_ring',
@@ -714,7 +714,7 @@ const modules = {
       icon: 'ring_sapphire.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
+      stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
     },
     {
       id: 'iron_signet',
@@ -723,7 +723,7 @@ const modules = {
       icon: 'ring_iron_signet.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
     },
     {
       id: 'ring_of_embers',
@@ -732,7 +732,7 @@ const modules = {
       icon: 'ring_of_embers.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
+      stats: { damageBonus: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
     }
   ];
   exports.RINGS = RINGS;
@@ -750,7 +750,7 @@ const modules = {
       icon: 'amulet_bone_charm.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
+      stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
       id: 'silver_locket',
@@ -759,7 +759,7 @@ const modules = {
       icon: 'amulet_silver_locket.png',
       rarity: 'common',
       minFloor: 1,
-      stats: { attack: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
+      stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
     },
     {
       id: 'jade_pendant',
@@ -768,7 +768,7 @@ const modules = {
       icon: 'amulet_jade_pendant.png',
       rarity: 'magic',
       minFloor: 2,
-      stats: { attack: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
+      stats: { damageBonus: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
     },
     {
       id: 'arcane_talisman',
@@ -777,7 +777,7 @@ const modules = {
       icon: 'amulet_arcane_talisman.png',
       rarity: 'magic',
       minFloor: 3,
-      stats: { attack: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
+      stats: { damageBonus: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
     },
     {
       id: 'heart_of_the_deep',
@@ -786,7 +786,7 @@ const modules = {
       icon: 'amulet_heart_of_the_deep.png',
       rarity: 'unique',
       minFloor: 4,
-      stats: { attack: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
+      stats: { damageBonus: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
     }
   ];
   exports.AMULETS = AMULETS;
@@ -1092,6 +1092,60 @@ const modules = {
   exports.HeroQuote = HeroQuote;
   exports.HERO_QUOTES = HERO_QUOTES;
   },
+  'hero.js': (exports, require) => {
+  /**
+   * DRPG — Main Hero Configuration (pure data)
+   * Starting stats, progression constants, and melee reach for the player hero.
+   */
+  
+  /** @const {number} */
+  const HERO_RADIUS = 16;
+  
+  /** @const {number} */
+  const HERO_BASE_MAX_HP = 100;
+  
+  /** @const {number} */
+  const HERO_BASE_MAX_MP = 60;
+  
+  /** @const {number} */
+  const HERO_BASE_DAMAGE = 2;
+  
+  /** @const {number} */
+  const HERO_SPEED = 210;
+  
+  /** @const {number} */
+  const HERO_BASE_XP_TO_NEXT = 50;
+  
+  /** @const {number} */
+  const HERO_XP_SCALE_PER_LEVEL = 1.45;
+  
+  /** @const {number} */
+  const HERO_HP_PER_LEVEL = 10;
+  
+  /** @const {number} */
+  const HERO_MP_PER_LEVEL = 5;
+  
+  /** @const {number} */
+  const HERO_STARTING_POTIONS = 2;
+  
+  /** @const {number} */
+  const HERO_STARTING_MANA_POTIONS = 2;
+  
+  /** @const {number} */
+  const SWORD_REACH = 52;
+  exports.HERO_RADIUS = HERO_RADIUS;
+  exports.HERO_BASE_MAX_HP = HERO_BASE_MAX_HP;
+  exports.HERO_BASE_MAX_MP = HERO_BASE_MAX_MP;
+  exports.HERO_BASE_DAMAGE = HERO_BASE_DAMAGE;
+  exports.HERO_SPEED = HERO_SPEED;
+  exports.HERO_BASE_XP_TO_NEXT = HERO_BASE_XP_TO_NEXT;
+  exports.HERO_XP_SCALE_PER_LEVEL = HERO_XP_SCALE_PER_LEVEL;
+  exports.HERO_HP_PER_LEVEL = HERO_HP_PER_LEVEL;
+  exports.HERO_MP_PER_LEVEL = HERO_MP_PER_LEVEL;
+  exports.HERO_STARTING_POTIONS = HERO_STARTING_POTIONS;
+  exports.HERO_STARTING_MANA_POTIONS = HERO_STARTING_MANA_POTIONS;
+  exports.SWORD_REACH = SWORD_REACH;
+  },
   'npcs.js': (exports, require) => {
   /**
    * DRPG — Town NPC Definitions & Shop Catalog
@@ -1141,8 +1195,10 @@ const modules = {
       return '';
     }
     const parts = [];
-    if (stats['attack']) {
-      parts.push(`+${stats['attack']} ATK`);
+    if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
+      parts.push(`+${stats['damageBonusMin']}-${stats['damageBonusMax']} DMG`);
+    } else if (stats['damageBonus']) {
+      parts.push(`+${stats['damageBonus']} DMG`);
     }
     if (stats['defense']) {
       parts.push(`+${stats['defense']} DEF`);
@@ -1214,7 +1270,10 @@ const modules = {
     if (!s) {
       return 10;
     }
-    const score = (s['attack'] || 0) * 5 + (s['defense'] || 0) * 6 +
+    const avgDmgBonus = (s['damageBonusMin'] !== undefined && s['damageBonusMax'] !== undefined)
+      ? ((s['damageBonusMin'] || 0) + (s['damageBonusMax'] || 0)) / 2
+      : (s['damageBonus'] || 0);
+    const score = avgDmgBonus * 5 + (s['defense'] || 0) * 6 +
       Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3);
     return Math.max(8, score);
   }
@@ -3879,7 +3938,7 @@ const modules = {
      *   icon: string,
      *   rarity: (string|undefined),
      *   minFloor: (number|undefined),
-     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
+     *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
     constructor(config) {
@@ -3896,14 +3955,22 @@ const modules = {
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
       const stats = /** @type {*} */ (config.stats || {});
-      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
+      /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
-        attack: stats['attack'] || 0,
+        damageBonus: stats['damageBonus'] || stats['attack'] || 0,
+        damageBonusMin: stats['damageBonusMin'],
+        damageBonusMax: stats['damageBonusMax'],
         defense: stats['defense'] || 0,
         maxHp: stats['maxHp'] || 0,
         maxMp: stats['maxMp'] || 0,
         critChance: stats['critChance'] || 0
       };
+      if (stats['damageBonusMin'] === undefined) {
+        delete this.stats.damageBonusMin;
+      }
+      if (stats['damageBonusMax'] === undefined) {
+        delete this.stats.damageBonusMax;
+      }
       if (stats['hpRegen']) {
         this.stats.hpRegen = stats['hpRegen'];
       }
@@ -3929,7 +3996,7 @@ const modules = {
      *   icon: string,
      *   rarity: (string|undefined),
      *   minFloor: (number|undefined),
-     *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
+     *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
     constructor(slot, config) {
@@ -3946,14 +4013,22 @@ const modules = {
       /** @type {number} */
       this.minFloor = config.minFloor || 1;
       const stats = /** @type {*} */ (config.stats || {});
-      /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
+      /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
-        attack: stats['attack'] || 0,
+        damageBonus: stats['damageBonus'] || stats['attack'] || 0,
+        damageBonusMin: stats['damageBonusMin'],
+        damageBonusMax: stats['damageBonusMax'],
         defense: stats['defense'] || 0,
         maxHp: stats['maxHp'] || 0,
         maxMp: stats['maxMp'] || 0,
         critChance: stats['critChance'] || 0
       };
+      if (stats['damageBonusMin'] === undefined) {
+        delete this.stats.damageBonusMin;
+      }
+      if (stats['damageBonusMax'] === undefined) {
+        delete this.stats.damageBonusMax;
+      }
       if (stats['hpRegen']) {
         this.stats.hpRegen = stats['hpRegen'];
       }
@@ -3989,6 +4064,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Tile } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
   
   class Effect {
@@ -4020,7 +4096,7 @@ const modules = {
       this.facing = 1;
       this.moveAngle = 0;
       this.isPlayer = false;
-      this.attack = 0;
+      this.damage = 0;
       this.defense = 0;
       this.critChance = 0;
       /** @type {!Array<!Tile>} Runtime-only list of adjacent map tiles (not serialized). */
@@ -4184,25 +4260,26 @@ const modules = {
       if (!id) {
         throw new Error('Player id is required');
       }
-      super(x, y, 16, 0);
+      super(x, y, HERO_RADIUS, 0);
       /** @type {string} */
       this.id = id;
       this.isPlayer = true;
       this.floor = 0;
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
-      this.maxHp = 100;
-      this.hp = 100;
-      this.maxMp = 60;
-      this.mp = 60;
+      this.maxHp = HERO_BASE_MAX_HP;
+      this.hp = HERO_BASE_MAX_HP;
+      this.maxMp = HERO_BASE_MAX_MP;
+      this.mp = HERO_BASE_MAX_MP;
       this.level = 1;
       this.xp = 0;
-      this.xpToNext = 50;
+      this.xpToNext = HERO_BASE_XP_TO_NEXT;
       this.gold = 0;
       this.kills = 0;
-      this.potions = 2;
-      this.manaPotions = 2;
-      this.speed = 210;
+      this.potions = HERO_STARTING_POTIONS;
+      this.manaPotions = HERO_STARTING_MANA_POTIONS;
+      this.speed = HERO_SPEED;
+      this.damage = HERO_BASE_DAMAGE;
       this.attackCooldown = 0;
       this.moveTarget = null;
       this.moveX = 0;
@@ -4239,14 +4316,14 @@ const modules = {
       this.y = townY;
       this.level = 1;
       this.xp = 0;
-      this.xpToNext = 50;
-      this.maxHp = 100;
-      this.hp = 100;
-      this.maxMp = 60;
-      this.mp = 60;
+      this.xpToNext = HERO_BASE_XP_TO_NEXT;
+      this.maxHp = HERO_BASE_MAX_HP;
+      this.hp = HERO_BASE_MAX_HP;
+      this.maxMp = HERO_BASE_MAX_MP;
+      this.mp = HERO_BASE_MAX_MP;
       this.gold = 0;
-      this.potions = 2;
-      this.manaPotions = 2;
+      this.potions = HERO_STARTING_POTIONS;
+      this.manaPotions = HERO_STARTING_MANA_POTIONS;
       this.inventoryData.clear();
       this.effects = [];
       this.moveX = 0;
@@ -4270,10 +4347,10 @@ const modules = {
       while (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.floor(this.xpToNext * 1.45);
-        this.maxHp += 10;
+        this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
+        this.maxHp += HERO_HP_PER_LEVEL;
         this.hp = this.maxHp;
-        this.maxMp += 5;
+        this.maxMp += HERO_MP_PER_LEVEL;
         this.mp = this.maxMp;
         leveledUp = true;
       }
@@ -4698,14 +4775,6 @@ const modules = {
   
   const { Player, Enemy } = require('entities.js');
   
-  /** @const {{ cleave: number }} */
-  const BASE_DAMAGE = {
-    cleave: 2
-  };
-  
-  /** @const {number} */
-  const SWORD_REACH = 52;
-  
   /** @const {{ burning: { duration: number, damagePerSecond: number }, poison: { duration: number, damagePerSecond: number } }} */
   const PROJECTILE_EFFECTS = {
     burning: { duration: 3.0, damagePerSecond: 2 },
@@ -4715,11 +4784,13 @@ const modules = {
   /**
    * Sums an entity's base stats with any equipped item bonuses.
    * @param {!Player|!Enemy} entity
-   * @return {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
+   * @return {{ baseDamage: number, damageBonusMin: number, damageBonusMax: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: number, mpRegen: number }}
    */
   function getEffectiveStats(entity) {
     const totals = {
-      attack: entity.attack || 0,
+      baseDamage: entity.damage || 0,
+      damageBonusMin: 0,
+      damageBonusMax: 0,
       defense: entity.defense || 0,
       maxHp: entity.maxHp || 0,
       maxMp: entity.maxMp || 0,
@@ -4737,7 +4808,14 @@ const modules = {
       if (!item || !item.stats) {
         continue;
       }
-      totals.attack += item.stats.attack || 0;
+      if (item.stats.damageBonusMin !== undefined || item.stats.damageBonusMax !== undefined) {
+        totals.damageBonusMin += item.stats.damageBonusMin || 0;
+        totals.damageBonusMax += item.stats.damageBonusMax || 0;
+      } else {
+        const flatBonus = item.stats.damageBonus || 0;
+        totals.damageBonusMin += flatBonus;
+        totals.damageBonusMax += flatBonus;
+      }
       totals.defense += item.stats.defense || 0;
       totals.maxHp += item.stats.maxHp || 0;
       totals.maxMp += item.stats.maxMp || 0;
@@ -4762,34 +4840,32 @@ const modules = {
   }
   
   /**
-   * Computes final damage dealt by an attacker's hit against a defender.
+   * Computes final melee damage dealt by an attacker's hit against a defender.
    * @param {!Player|!Enemy} attacker
-   * @param {number} attackPower - Base or skill damage before stat/crit scaling
    * @param {!Player|!Enemy} defender
    * @param {!DamageOptions} options
    * @return {{ damage: number, isCrit: boolean }}
    */
-  function computeDamage(attacker, attackPower, defender, options) {
+  function computeMeleeDamage(attacker, defender, options) {
     const attackStats = getEffectiveStats(attacker);
     const defenseStats = getEffectiveStats(defender);
-  
     const canCrit = options.canCrit !== false;
     const critMultiplier = options.critMultiplier || 1.75;
     const isCrit = canCrit && Math.random() < attackStats.critChance;
-  
-    // attackPower = skill/swing power; attackStats.attack = gear + hero attack
-    const raw = attackPower + attackStats.attack;
+    const minBonus = attackStats.damageBonusMin;
+    const maxBonus = attackStats.damageBonusMax;
+    // Math.random() is in [0, 1), so + 1 makes [minBonus, maxBonus] inclusive and uniform.
+    // e.g. 2-4: Math.random() * 3 is in [0, 3) -> [0, 1) => 2, [1, 2) => 3, [2, 3) => 4.
+    const rolledBonus = minBonus + Math.floor(Math.random() * (maxBonus - minBonus + 1));
+    const raw = attackStats.baseDamage + rolledBonus;
     const scaled = isCrit ? raw * critMultiplier : raw;
     const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
-  
     return { damage: mitigated, isCrit };
   }
-  exports.BASE_DAMAGE = BASE_DAMAGE;
-  exports.SWORD_REACH = SWORD_REACH;
   exports.PROJECTILE_EFFECTS = PROJECTILE_EFFECTS;
   exports.getEffectiveStats = getEffectiveStats;
   exports.DamageOptions = DamageOptions;
-  exports.computeDamage = computeDamage;
+  exports.computeMeleeDamage = computeMeleeDamage;
   },
   'loot_item.js': (exports, require) => {
   /**
@@ -5518,7 +5594,7 @@ const modules = {
    * Displays detailed hero stats alongside the inventory panel when open.
    */
   
-  const { getEffectiveStats, BASE_DAMAGE } = require('combat.js');
+  const { getEffectiveStats } = require('combat.js');
   const { Player } = require('entities.js');
   
   class HeroStatsPanel {
@@ -5587,7 +5663,7 @@ const modules = {
       this.levelValue = this.createRow(rows, 'Level');
       this.hpValue = this.createRow(rows, 'HP');
       this.mpValue = this.createRow(rows, 'MP');
-      this.attackValue = this.createRow(rows, 'Attack');
+      this.attackValue = this.createRow(rows, 'Dmg Bonus');
       this.defenseValue = this.createRow(rows, 'Defense');
       this.critValue = this.createRow(rows, 'Crit');
       this.hpRegenValue = this.createRow(rows, 'HP Regen');
@@ -5613,11 +5689,16 @@ const modules = {
       const stats = getEffectiveStats(player);
       const critPct = Math.round((stats.critChance || 0) * 100);
   
+      const minDmg = Math.max(1, stats.baseDamage + stats.damageBonusMin);
+      const maxDmg = Math.max(1, stats.baseDamage + stats.damageBonusMax);
+  
       this.levelValue.textContent = `${player.level}`;
       this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
       this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
-      this.attackValue.textContent = `${stats.attack}`;
-      this.damageValue.textContent = `${BASE_DAMAGE.cleave + stats.attack}`;
+      this.attackValue.textContent = stats.damageBonusMin === stats.damageBonusMax
+        ? `${stats.damageBonusMin}`
+        : `${stats.damageBonusMin}-${stats.damageBonusMax}`;
+      this.damageValue.textContent = minDmg === maxDmg ? `${minDmg}` : `${minDmg}-${maxDmg}`;
       this.defenseValue.textContent = `${stats.defense}`;
       this.critValue.textContent = `${critPct}%`;
       this.hpRegenValue.textContent = `${stats.hpRegen || 0}/s`;
@@ -6328,7 +6409,7 @@ const modules = {
         icon: WEAPONS[1].icon,
         rarity: 'rare',
         minFloor: WEAPONS[1].minFloor,
-        stats: { ...WEAPONS[1].stats, attack: 10 }
+        stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
       })
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
@@ -7833,7 +7914,8 @@ const modules = {
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
-  const { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } = require('combat.js');
+  const { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
+  const { SWORD_REACH } = require('hero.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -8267,7 +8349,7 @@ const modules = {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);
         }
       } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
-        const hit = computeDamage(enemy, enemy.damage, p, new DamageOptions(false, 1.75));
+        const hit = computeMeleeDamage(enemy, p, new DamageOptions(false, 1.75));
         p.hp -= hit.damage;
         p.hitFlash = 0.16;
         enemy.attackCooldown = 1.0;
@@ -8430,7 +8512,6 @@ const modules = {
      */
     cleaveOneEnemy(player, enemy, enemyIndex, angle) {
       const pointBlankReach = 32;
-      const dmg = BASE_DAMAGE.cleave;
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       const distance = Math.hypot(dx, dy);
@@ -8449,7 +8530,7 @@ const modules = {
       ) {
         return;
       }
-      const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
+      const hit = computeMeleeDamage(player, enemy, new DamageOptions(true, 1.75));
       this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
     }
   
@@ -8743,7 +8824,7 @@ const modules = {
           slot: src.slot,
           icon: src.icon || null,
           rarity: src.rarity || 'common',
-          stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
+          stats: src.stats ? Object.assign({}, src.stats) : { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
         });
       }
       const buyQuote = HERO_QUOTES['SHOP_BUY'];
@@ -9128,8 +9209,7 @@ const modules = {
         const enemy = this.floorState.enemies[i];
         if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
           enemy.chillTimer = 2.5;
-          const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-          this.damageEnemyAndKillIfDead(enemy, i, hit.damage, player);
+          this.damageEnemyAndKillIfDead(enemy, i, dmg, player);
         }
       }
       this.maybeUpdateHeadsUpDisplay();
@@ -12267,7 +12347,8 @@ const modules = {
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellDisplayName, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
-  const { computeDamage, SWORD_REACH } = require('combat.js');
+  const { computeMeleeDamage } = require('combat.js');
+  const { SWORD_REACH } = require('hero.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
@@ -12867,7 +12948,7 @@ const modules = {
         while (helpTabFormula.firstChild) {
           helpTabFormula.removeChild(helpTabFormula.firstChild);
         }
-        helpTabFormula.appendChild(functionToDomElement(computeDamage));
+        helpTabFormula.appendChild(functionToDomElement(computeMeleeDamage));
       }
       if (helpControlsTabBtn && helpFormulaTabBtn && helpTabControls && helpTabFormula) {
         helpControlsTabBtn.addEventListener('click', () => {
@@ -13919,7 +14000,7 @@ const modules = {
   
     const player = game.state.getPlayer();
     player.inventoryData.items.push({ id: 'test_potion', name: 'Test Tonic', kind: 'potion' });
-    player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { attack: 5 } };
+    player.inventoryData.equipped['weapon'] = { name: 'Iron Blade', slot: 'weapon', stats: { damageBonus: 5 } };
   
     inventoryBtn.click();
     assert(!inventoryBody.classList.contains('hidden'), 'Expected clicking inventoryBtn to open inventoryBody');
@@ -15654,7 +15735,9 @@ const modules = {
               "rarity": "common",
               "minFloor": 1,
               "stats": {
-                "attack": 6,
+                "damageBonus": 0,
+                "damageBonusMin": 4,
+                "damageBonusMax": 8,
                 "defense": 0,
                 "maxHp": 0,
                 "maxMp": 0,
@@ -15675,7 +15758,7 @@ const modules = {
               "rarity": "common",
               "minFloor": 1,
               "stats": {
-                "attack": 0,
+                "damageBonus": 0,
                 "defense": 1,
                 "maxHp": 10,
                 "maxMp": 0,
@@ -15696,7 +15779,7 @@ const modules = {
               "rarity": "common",
               "minFloor": 1,
               "stats": {
-                "attack": 1,
+                "damageBonus": 1,
                 "defense": 0,
                 "maxHp": 5,
                 "maxMp": 0,
@@ -15717,7 +15800,7 @@ const modules = {
               "rarity": "common",
               "minFloor": 1,
               "stats": {
-                "attack": 0,
+                "damageBonus": 0,
                 "defense": 0,
                 "maxHp": 10,
                 "maxMp": 0,
@@ -15738,7 +15821,9 @@ const modules = {
               "rarity": "rare",
               "minFloor": 1,
               "stats": {
-                "attack": 10,
+                "damageBonus": 0,
+                "damageBonusMin": 8,
+                "damageBonusMax": 12,
                 "defense": 0,
                 "maxHp": 0,
                 "maxMp": 0,
@@ -15874,7 +15959,7 @@ const modules = {
       id: 'regen_ring',
       name: 'Ring of Renewal',
       slot: 'ring',
-      stats: { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
+      stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
     };
     engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));
     assert(player.hp === 52, 'hp should regenerate from equipped hpRegen item');

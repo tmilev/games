@@ -38,6 +38,7 @@ SRCS := \
 	src/data/spells.js \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \
+	src/data/hero.js \
 	src/data/npcs.js \
 	src/data/enemies.js \
 	src/data/render_constants.js \

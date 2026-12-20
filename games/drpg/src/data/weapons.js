@@ -10,7 +10,7 @@ export const WEAPONS = [
     icon: 'weapon_rusty_dagger.png',
     rarity: 'common',
     minFloor: 1,
-    stats: { attack: 3, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
+    stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
   },
   {
     id: 'iron_sword',
@@ -19,7 +19,7 @@ export const WEAPONS = [
     icon: 'weapon_iron_sword.png',
     rarity: 'common',
     minFloor: 1,
-    stats: { attack: 6, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
+    stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
   },
   {
     id: 'oak_staff',
@@ -28,7 +28,7 @@ export const WEAPONS = [
     icon: 'weapon_oak_staff.png',
     rarity: 'magic',
     minFloor: 2,
-    stats: { attack: 4, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
+    stats: { damageBonusMin: 3, damageBonusMax: 5, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
   },
   {
     id: 'battle_axe',
@@ -37,7 +37,7 @@ export const WEAPONS = [
     icon: 'weapon_battle_axe.png',
     rarity: 'magic',
     minFloor: 3,
-    stats: { attack: 11, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
+    stats: { damageBonusMin: 7, damageBonusMax: 15, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
   },
   {
     id: 'sunblade',
@@ -46,6 +46,6 @@ export const WEAPONS = [
     icon: 'weapon_sunblade.png',
     rarity: 'unique',
     minFloor: 4,
-    stats: { attack: 16, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
+    stats: { damageBonusMin: 12, damageBonusMax: 20, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
   }
 ];

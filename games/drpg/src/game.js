@@ -11,7 +11,8 @@ import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellDisplayName, getSpellManaCost } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
-import { computeDamage, SWORD_REACH } from './combat.js';
+import { computeMeleeDamage } from './combat.js';
+import { SWORD_REACH } from './data/hero.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
 import { MultiplayerSession } from './multiplayer_session.js';
@@ -611,7 +612,7 @@ export class DRPGGame {
       while (helpTabFormula.firstChild) {
         helpTabFormula.removeChild(helpTabFormula.firstChild);
       }
-      helpTabFormula.appendChild(functionToDomElement(computeDamage));
+      helpTabFormula.appendChild(functionToDomElement(computeMeleeDamage));
     }
     if (helpControlsTabBtn && helpFormulaTabBtn && helpTabControls && helpTabFormula) {
       helpControlsTabBtn.addEventListener('click', () => {

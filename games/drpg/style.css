@@ -799,9 +799,9 @@ html, body {
 }
 
 .help-card {
-  width: 730px;
-  height: 420px;
-  max-width: 90vw;
+  width: 840px;
+  height: 450px;
+  max-width: 95vw;
   max-height: 85vh;
   overflow: auto;
 }

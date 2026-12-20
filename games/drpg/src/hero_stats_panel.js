@@ -3,7 +3,7 @@
  * Displays detailed hero stats alongside the inventory panel when open.
  */
 
-import { getEffectiveStats, BASE_DAMAGE } from './combat.js';
+import { getEffectiveStats } from './combat.js';
 import { Player } from './entities.js';
 
 class HeroStatsPanel {
@@ -72,7 +72,7 @@ class HeroStatsPanel {
     this.levelValue = this.createRow(rows, 'Level');
     this.hpValue = this.createRow(rows, 'HP');
     this.mpValue = this.createRow(rows, 'MP');
-    this.attackValue = this.createRow(rows, 'Attack');
+    this.attackValue = this.createRow(rows, 'Dmg Bonus');
     this.defenseValue = this.createRow(rows, 'Defense');
     this.critValue = this.createRow(rows, 'Crit');
     this.hpRegenValue = this.createRow(rows, 'HP Regen');
@@ -98,11 +98,16 @@ class HeroStatsPanel {
     const stats = getEffectiveStats(player);
     const critPct = Math.round((stats.critChance || 0) * 100);
 
+    const minDmg = Math.max(1, stats.baseDamage + stats.damageBonusMin);
+    const maxDmg = Math.max(1, stats.baseDamage + stats.damageBonusMax);
+
     this.levelValue.textContent = `${player.level}`;
     this.hpValue.textContent = `${Math.ceil(player.hp)} / ${stats.maxHp}`;
     this.mpValue.textContent = `${Math.floor(player.mp)} / ${stats.maxMp}`;
-    this.attackValue.textContent = `${stats.attack}`;
-    this.damageValue.textContent = `${BASE_DAMAGE.cleave + stats.attack}`;
+    this.attackValue.textContent = stats.damageBonusMin === stats.damageBonusMax
+      ? `${stats.damageBonusMin}`
+      : `${stats.damageBonusMin}-${stats.damageBonusMax}`;
+    this.damageValue.textContent = minDmg === maxDmg ? `${minDmg}` : `${minDmg}-${maxDmg}`;
     this.defenseValue.textContent = `${stats.defense}`;
     this.critValue.textContent = `${critPct}%`;
     this.hpRegenValue.textContent = `${stats.hpRegen || 0}/s`;

@@ -1548,7 +1548,9 @@ const GOLDEN_DUNGEON_STATE = {
             "rarity": "common",
             "minFloor": 1,
             "stats": {
-              "attack": 6,
+              "damageBonus": 0,
+              "damageBonusMin": 4,
+              "damageBonusMax": 8,
               "defense": 0,
               "maxHp": 0,
               "maxMp": 0,
@@ -1569,7 +1571,7 @@ const GOLDEN_DUNGEON_STATE = {
             "rarity": "common",
             "minFloor": 1,
             "stats": {
-              "attack": 0,
+              "damageBonus": 0,
               "defense": 1,
               "maxHp": 10,
               "maxMp": 0,
@@ -1590,7 +1592,7 @@ const GOLDEN_DUNGEON_STATE = {
             "rarity": "common",
             "minFloor": 1,
             "stats": {
-              "attack": 1,
+              "damageBonus": 1,
               "defense": 0,
               "maxHp": 5,
               "maxMp": 0,
@@ -1611,7 +1613,7 @@ const GOLDEN_DUNGEON_STATE = {
             "rarity": "common",
             "minFloor": 1,
             "stats": {
-              "attack": 0,
+              "damageBonus": 0,
               "defense": 0,
               "maxHp": 10,
               "maxMp": 0,
@@ -1632,7 +1634,9 @@ const GOLDEN_DUNGEON_STATE = {
             "rarity": "rare",
             "minFloor": 1,
             "stats": {
-              "attack": 10,
+              "damageBonus": 0,
+              "damageBonusMin": 8,
+              "damageBonusMax": 12,
               "defense": 0,
               "maxHp": 0,
               "maxMp": 0,

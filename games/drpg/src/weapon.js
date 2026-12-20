@@ -11,7 +11,7 @@ export class Weapon {
    *   icon: string,
    *   rarity: (string|undefined),
    *   minFloor: (number|undefined),
-   *   stats: ({ attack: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
+   *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
    * }} config
    */
   constructor(config) {
@@ -28,14 +28,22 @@ export class Weapon {
     /** @type {number} */
     this.minFloor = config.minFloor || 1;
     const stats = /** @type {*} */ (config.stats || {});
-    /** @type {{ attack: number, defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
+    /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
     this.stats = {
-      attack: stats['attack'] || 0,
+      damageBonus: stats['damageBonus'] || stats['attack'] || 0,
+      damageBonusMin: stats['damageBonusMin'],
+      damageBonusMax: stats['damageBonusMax'],
       defense: stats['defense'] || 0,
       maxHp: stats['maxHp'] || 0,
       maxMp: stats['maxMp'] || 0,
       critChance: stats['critChance'] || 0
     };
+    if (stats['damageBonusMin'] === undefined) {
+      delete this.stats.damageBonusMin;
+    }
+    if (stats['damageBonusMax'] === undefined) {
+      delete this.stats.damageBonusMax;
+    }
     if (stats['hpRegen']) {
       this.stats.hpRegen = stats['hpRegen'];
     }

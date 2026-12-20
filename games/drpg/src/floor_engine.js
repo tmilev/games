@@ -8,7 +8,8 @@ import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
-import { computeDamage, getEffectiveStats, DamageOptions, BASE_DAMAGE, PROJECTILE_EFFECTS, SWORD_REACH } from './combat.js';
+import { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
+import { SWORD_REACH } from './data/hero.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -442,7 +443,7 @@ export class FloorEngine {
         enemy.facingAngle = Math.atan2(moveDy, moveDx);
       }
     } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
-      const hit = computeDamage(enemy, enemy.damage, p, new DamageOptions(false, 1.75));
+      const hit = computeMeleeDamage(enemy, p, new DamageOptions(false, 1.75));
       p.hp -= hit.damage;
       p.hitFlash = 0.16;
       enemy.attackCooldown = 1.0;
@@ -605,7 +606,6 @@ export class FloorEngine {
    */
   cleaveOneEnemy(player, enemy, enemyIndex, angle) {
     const pointBlankReach = 32;
-    const dmg = BASE_DAMAGE.cleave;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
@@ -624,7 +624,7 @@ export class FloorEngine {
     ) {
       return;
     }
-    const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
+    const hit = computeMeleeDamage(player, enemy, new DamageOptions(true, 1.75));
     this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
   }
 
@@ -918,7 +918,7 @@ export class FloorEngine {
         slot: src.slot,
         icon: src.icon || null,
         rarity: src.rarity || 'common',
-        stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
+        stats: src.stats ? Object.assign({}, src.stats) : { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
       });
     }
     const buyQuote = HERO_QUOTES['SHOP_BUY'];
@@ -1303,8 +1303,7 @@ export class FloorEngine {
       const enemy = this.floorState.enemies[i];
       if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
         enemy.chillTimer = 2.5;
-        const hit = computeDamage(player, dmg, enemy, new DamageOptions(true, 1.75));
-        this.damageEnemyAndKillIfDead(enemy, i, hit.damage, player);
+        this.damageEnemyAndKillIfDead(enemy, i, dmg, player);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
