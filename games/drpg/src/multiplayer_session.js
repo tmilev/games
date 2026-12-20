@@ -69,6 +69,10 @@ export class MultiplayerSession {
     this.engine = engine;
     /** @type {!MultiplayerSessionCallbacks} */
     this.callbacks = callbacks;
+    /** @type {boolean} */
+    this.isSignedIn = false;
+    /** @type {?string} */
+    this.pendingJoinPlayerId = null;
     /** @type {!Map<number, string>} Host-only map from server-assigned WebSocket connectionId to playerId. */
     this.connectionToPlayer = new Map();
     /** @type {!Object<string, !Array<!PlayerAction>>} */
@@ -115,6 +119,7 @@ export class MultiplayerSession {
 
   reset() {
     this.connectionToPlayer.clear();
+    this.pendingJoinPlayerId = null;
     this.remoteActions = {};
     this.lastSyncSentAt = 0;
     this.sentMessages = 0;
@@ -365,14 +370,28 @@ export class MultiplayerSession {
   }
 
   handlePlayerList(message) {
-    multiplayerClient.renderPlayerList(message.players || [], this.state.localPlayerId, (chosenId) => {
-      this.state.localPlayerId = chosenId;
+    const players = message.players || [];
+    const currentId = this.pendingJoinPlayerId || this.state.localPlayerId;
+    const onRandomize = this.isSignedIn
+      ? null
+      : () => {
+        const nextId = `player_${Math.random().toString(36).slice(2, 10)}`;
+        this.pendingJoinPlayerId = nextId;
+        multiplayerClient.setLocalPlayerId(nextId);
+        try {
+          sessionStorage.setItem('drpg_tab_player_id', nextId);
+        } catch (e) { }
+        this.handlePlayerList({ players });
+      };
+    multiplayerClient.renderPlayerList(players, currentId, (chosenId) => {
+      this.pendingJoinPlayerId = chosenId;
+      multiplayerClient.setLocalPlayerId(chosenId);
       try {
         sessionStorage.setItem('drpg_tab_player_id', chosenId);
       } catch (e) { }
       multiplayerClient.clearPlayerList();
       multiplayerClient.send({ type: 'join_request', playerId: chosenId });
-    });
+    }, onRandomize);
   }
 
   handleJoinRequest(message) {
@@ -591,6 +610,10 @@ export class MultiplayerSession {
   }
 
   handleFloorSnapshot(message) {
+    if (this.pendingJoinPlayerId) {
+      this.state.localPlayerId = this.pendingJoinPlayerId;
+      this.pendingJoinPlayerId = null;
+    }
     if (message.state) {
       this.callbacks.applyLoadedState(message.state);
     }
@@ -605,6 +628,10 @@ export class MultiplayerSession {
   }
 
   handleWorldSnapshot(message) {
+    if (this.pendingJoinPlayerId) {
+      this.state.localPlayerId = this.pendingJoinPlayerId;
+      this.pendingJoinPlayerId = null;
+    }
     if (message.state) {
       this.callbacks.applyLoadedState(message.state);
     }

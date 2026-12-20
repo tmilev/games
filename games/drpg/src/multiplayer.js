@@ -100,8 +100,9 @@ export class MultiplayerClient {
    * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
    * @param {string} currentId
    * @param {function(string): void} onSelectPlayer
+   * @param {(function(): void|null)=} onRandomizeId
    */
-  renderPlayerList(players, currentId, onSelectPlayer) {
+  renderPlayerList(players, currentId, onSelectPlayer, onRandomizeId = null) {
     const parent = this.elements['joinActivePanel'] || this.elements['tabJoin'];
     if (!parent) {
       return;
@@ -128,12 +129,33 @@ export class MultiplayerClient {
 
     const hasCurrentPlayer = players.some((p) => !p['isHost'] && p['id'] === currentId);
     if (!hasCurrentPlayer) {
+      const joinRow = document.createElement('div');
+      joinRow.style.display = 'flex';
+      joinRow.style.gap = '6px';
+      joinRow.style.alignItems = 'center';
+
       const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      newBtn.id = 'mpJoinAsCurrentBtn';
       newBtn.type = 'button';
       newBtn.className = 'mp-btn mp-btn-primary';
+      newBtn.style.flex = '1';
       newBtn.textContent = `Join as ${currentId}`;
       newBtn.onclick = () => onSelectPlayer(currentId);
-      container.appendChild(newBtn);
+      joinRow.appendChild(newBtn);
+
+      if (onRandomizeId) {
+        const randomBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        randomBtn.id = 'mpRandomPlayerIdBtn';
+        randomBtn.type = 'button';
+        randomBtn.className = 'mp-btn';
+        randomBtn.style.whiteSpace = 'nowrap';
+        randomBtn.textContent = '🎲 New ID';
+        randomBtn.title = 'Select a new random player ID';
+        randomBtn.onclick = () => onRandomizeId();
+        joinRow.appendChild(randomBtn);
+      }
+
+      container.appendChild(joinRow);
     }
 
     for (const p of players) {

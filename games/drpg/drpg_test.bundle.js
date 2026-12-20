@@ -5300,8 +5300,9 @@ const modules = {
      * @param {!Array<{ id: string, floor: number, level: number, hp: number, maxHp: number, isHost: (boolean|undefined) }>} players
      * @param {string} currentId
      * @param {function(string): void} onSelectPlayer
+     * @param {(function(): void|null)=} onRandomizeId
      */
-    renderPlayerList(players, currentId, onSelectPlayer) {
+    renderPlayerList(players, currentId, onSelectPlayer, onRandomizeId = null) {
       const parent = this.elements['joinActivePanel'] || this.elements['tabJoin'];
       if (!parent) {
         return;
@@ -5328,12 +5329,33 @@ const modules = {
   
       const hasCurrentPlayer = players.some((p) => !p['isHost'] && p['id'] === currentId);
       if (!hasCurrentPlayer) {
+        const joinRow = document.createElement('div');
+        joinRow.style.display = 'flex';
+        joinRow.style.gap = '6px';
+        joinRow.style.alignItems = 'center';
+  
         const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        newBtn.id = 'mpJoinAsCurrentBtn';
         newBtn.type = 'button';
         newBtn.className = 'mp-btn mp-btn-primary';
+        newBtn.style.flex = '1';
         newBtn.textContent = `Join as ${currentId}`;
         newBtn.onclick = () => onSelectPlayer(currentId);
-        container.appendChild(newBtn);
+        joinRow.appendChild(newBtn);
+  
+        if (onRandomizeId) {
+          const randomBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+          randomBtn.id = 'mpRandomPlayerIdBtn';
+          randomBtn.type = 'button';
+          randomBtn.className = 'mp-btn';
+          randomBtn.style.whiteSpace = 'nowrap';
+          randomBtn.textContent = '🎲 New ID';
+          randomBtn.title = 'Select a new random player ID';
+          randomBtn.onclick = () => onRandomizeId();
+          joinRow.appendChild(randomBtn);
+        }
+  
+        container.appendChild(joinRow);
       }
   
       for (const p of players) {
@@ -9610,6 +9632,10 @@ const modules = {
       this.engine = engine;
       /** @type {!MultiplayerSessionCallbacks} */
       this.callbacks = callbacks;
+      /** @type {boolean} */
+      this.isSignedIn = false;
+      /** @type {?string} */
+      this.pendingJoinPlayerId = null;
       /** @type {!Map<number, string>} Host-only map from server-assigned WebSocket connectionId to playerId. */
       this.connectionToPlayer = new Map();
       /** @type {!Object<string, !Array<!PlayerAction>>} */
@@ -9656,6 +9682,7 @@ const modules = {
   
     reset() {
       this.connectionToPlayer.clear();
+      this.pendingJoinPlayerId = null;
       this.remoteActions = {};
       this.lastSyncSentAt = 0;
       this.sentMessages = 0;
@@ -9906,14 +9933,28 @@ const modules = {
     }
   
     handlePlayerList(message) {
-      multiplayerClient.renderPlayerList(message.players || [], this.state.localPlayerId, (chosenId) => {
-        this.state.localPlayerId = chosenId;
+      const players = message.players || [];
+      const currentId = this.pendingJoinPlayerId || this.state.localPlayerId;
+      const onRandomize = this.isSignedIn
+        ? null
+        : () => {
+          const nextId = `player_${Math.random().toString(36).slice(2, 10)}`;
+          this.pendingJoinPlayerId = nextId;
+          multiplayerClient.setLocalPlayerId(nextId);
+          try {
+            sessionStorage.setItem('drpg_tab_player_id', nextId);
+          } catch (e) { }
+          this.handlePlayerList({ players });
+        };
+      multiplayerClient.renderPlayerList(players, currentId, (chosenId) => {
+        this.pendingJoinPlayerId = chosenId;
+        multiplayerClient.setLocalPlayerId(chosenId);
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
         } catch (e) { }
         multiplayerClient.clearPlayerList();
         multiplayerClient.send({ type: 'join_request', playerId: chosenId });
-      });
+      }, onRandomize);
     }
   
     handleJoinRequest(message) {
@@ -10132,6 +10173,10 @@ const modules = {
     }
   
     handleFloorSnapshot(message) {
+      if (this.pendingJoinPlayerId) {
+        this.state.localPlayerId = this.pendingJoinPlayerId;
+        this.pendingJoinPlayerId = null;
+      }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
       }
@@ -10146,6 +10191,10 @@ const modules = {
     }
   
     handleWorldSnapshot(message) {
+      if (this.pendingJoinPlayerId) {
+        this.state.localPlayerId = this.pendingJoinPlayerId;
+        this.pendingJoinPlayerId = null;
+      }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
       }
@@ -10857,6 +10906,7 @@ const modules = {
   
     async resolveLocalPlayerIdentity() {
       const email = await this.user.fetchSession();
+      this.multiplayerSession.isSignedIn = this.user.isSignedIn();
       const userBadge = document.getElementById('userBadge');
       if (userBadge) {
         if (email) {

@@ -206,6 +206,7 @@ export class DRPGGame {
 
   async resolveLocalPlayerIdentity() {
     const email = await this.user.fetchSession();
+    this.multiplayerSession.isSignedIn = this.user.isSignedIn();
     const userBadge = document.getElementById('userBadge');
     if (userBadge) {
       if (email) {

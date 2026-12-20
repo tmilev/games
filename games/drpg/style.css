@@ -707,6 +707,13 @@ html, body {
   gap: 8px;
 }
 
+#mpHostCodeDisplay,
+#mpJoinCodeDisplay {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
 .mp-input {
   flex: 1;
   padding: 8px 10px;
