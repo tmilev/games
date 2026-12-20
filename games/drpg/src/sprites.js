@@ -109,23 +109,40 @@ export class SpriteCache {
       }
     }
 
-    this.sprites.potion = this.createPixelSprite(12, (ctx) => {
+    const loadPotionSprite = (key, iconName, fallback) => {
+      if (typeof Image !== 'undefined') {
+        const img = new Image();
+        try {
+          img.src = require(iconName).default;
+        } catch (e) {
+          img.src = `assets/items/${iconName}`;
+        }
+        this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+        img.onload = () => {
+          this.sprites[key] = img;
+        };
+      } else {
+        this.sprites[key] = fallback;
+      }
+    };
+
+    loadPotionSprite('potion', 'potion.png', this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(5, 1, 2, 2);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(3, 4, 6, 6);
       ctx.fillStyle = '#fca5a5';
       ctx.fillRect(4, 5, 2, 2);
-    });
+    }));
 
-    this.sprites.mana_potion = this.createPixelSprite(12, (ctx) => {
+    loadPotionSprite('mana_potion', 'mana_potion.png', this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(5, 1, 2, 2);
       ctx.fillStyle = '#3b82f6';
       ctx.fillRect(3, 4, 6, 6);
       ctx.fillStyle = '#93c5fd';
       ctx.fillRect(4, 5, 2, 2);
-    });
+    }));
 
     this.sprites.gold = this.createPixelSprite(12, (ctx) => {
       ctx.fillStyle = '#f59e0b';

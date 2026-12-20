@@ -56,6 +56,12 @@ const modules = {
   'armor_padded_tunic.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQcRWCSKwSx0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFfRx9JtBde2IAAAAASUVORK5CYII=';
   },
+  'mana_potion.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAfklEQVR42mNgGAVDEWxpCviPDY86YGQ4YMriHf/x4VEHDGg00C0RjjwHyGla/ycHU9cBVl2kYWo4AMVHZDiA4pDAZjEQ3AFhuoQEsgOsm76RhKnqAJihk4/+hWOiHTHqgGHlALIS4qgDKHYAFJNsOTXrhAGrCwZNbTgKhjUAAATj7MMmm+1HAAAAAElFTkSuQmCC';
+  },
+  'potion.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR42mNgGAVDEWxpCviPDY86YGQ4YMriHf/x4VEHDGg00C0RjjwHyGla/ycHU9UBM6WlScJUcQCyb8hxAMUhgc1iILgDwnQJCWQHvHdxIQlT1QEwQ/8sXQrHxDpi1AHDywHkJMRRB1DsABgm1XKq1gkDVhcMmtpwFAxrAADf9807iTnoFgAAAABJRU5ErkJggg==';
+  },
   'ring_copper_band.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
   },
@@ -2527,23 +2533,40 @@ const modules = {
         }
       }
   
-      this.sprites.potion = this.createPixelSprite(12, (ctx) => {
+      const loadPotionSprite = (key, iconName, fallback) => {
+        if (typeof Image !== 'undefined') {
+          const img = new Image();
+          try {
+            img.src = require(iconName).default;
+          } catch (e) {
+            img.src = `assets/items/${iconName}`;
+          }
+          this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+          img.onload = () => {
+            this.sprites[key] = img;
+          };
+        } else {
+          this.sprites[key] = fallback;
+        }
+      };
+  
+      loadPotionSprite('potion', 'potion.png', this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(5, 1, 2, 2);
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(3, 4, 6, 6);
         ctx.fillStyle = '#fca5a5';
         ctx.fillRect(4, 5, 2, 2);
-      });
+      }));
   
-      this.sprites.mana_potion = this.createPixelSprite(12, (ctx) => {
+      loadPotionSprite('mana_potion', 'mana_potion.png', this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(5, 1, 2, 2);
         ctx.fillStyle = '#3b82f6';
         ctx.fillRect(3, 4, 6, 6);
         ctx.fillStyle = '#93c5fd';
         ctx.fillRect(4, 5, 2, 2);
-      });
+      }));
   
       this.sprites.gold = this.createPixelSprite(12, (ctx) => {
         ctx.fillStyle = '#f59e0b';
@@ -13146,6 +13169,9 @@ const modules = {
   
     updateHeadsUpDisplay() {
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
+      if (!this.state || !this.state.localPlayerId || !this.state.players.has(this.state.localPlayerId)) {
+        return;
+      }
       const p = this.state.getPlayer();
       statsPanel.update({
         floor: p.floor,

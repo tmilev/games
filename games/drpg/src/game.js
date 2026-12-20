@@ -1171,6 +1171,9 @@ export class DRPGGame {
 
   updateHeadsUpDisplay() {
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
+    if (!this.state || !this.state.localPlayerId || !this.state.players.has(this.state.localPlayerId)) {
+      return;
+    }
     const p = this.state.getPlayer();
     statsPanel.update({
       floor: p.floor,
