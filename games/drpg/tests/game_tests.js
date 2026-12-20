@@ -7,7 +7,7 @@ import { multiplayerClient } from '../src/multiplayer.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
-import { MessageLog, MAX_LOG_BYTES } from '../src/message_log.js';
+import { MessageLog, MAX_LOG_ENTRIES } from '../src/message_log.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -336,20 +336,18 @@ function testTownNpcsAndTrading() {
   assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');
 }
 
-function testMessageLogCircularBufferExpiresAt10Kb() {
+function testMessageLogCircularBufferMax50Entries() {
   const log = new MessageLog();
   log.add('-25', '#ef4444');
   assert(log.getEntries().length === 0, 'Expected numeric damage text to be skipped');
 
-  const chunk = 'A'.repeat(2048);
-  for (let i = 0; i < 6; i++) {
-    log.add(`${i}:${chunk}`, '#e2e8f0');
+  for (let i = 0; i < 60; i++) {
+    log.add(`Message ${i}`, '#e2e8f0');
   }
-  assert(log.totalBytes <= MAX_LOG_BYTES, `Expected totalBytes <= ${MAX_LOG_BYTES}, got ${log.totalBytes}`);
   const entries = log.getEntries();
-  assert(entries.length === 4, `Expected 4 remaining 2KB+ entries under 10KB, got ${entries.length}`);
-  assert(entries[0].text.startsWith('2:'), 'Expected oldest entries 0 and 1 to be expired');
-  assert(entries[entries.length - 1].text.startsWith('5:'), 'Expected newest entry 5 to be retained');
+  assert(entries.length === MAX_LOG_ENTRIES && entries.length === 50, `Expected 50 entries, got ${entries.length}`);
+  assert(entries[0].text === 'Message 10', 'Expected oldest 10 entries to be overwritten');
+  assert(entries[entries.length - 1].text === 'Message 59', 'Expected newest entry to be Message 59');
 }
 
 async function runGameTests() {
@@ -365,7 +363,7 @@ async function runGameTests() {
   testNewRunStartsMainLoopAndClosesMultiplayerModal();
   testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
   testTownNpcsAndTrading();
-  testMessageLogCircularBufferExpiresAt10Kb();
+  testMessageLogCircularBufferMax50Entries();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }

@@ -5571,12 +5571,10 @@ const modules = {
   'message_log.js': (exports, require) => {
   /**
    * DRPG — Message Log
-   * Displays a scrollable circular-buffer log of gameplay events and hero quotes,
-   * expiring oldest entries once total text exceeds 10 KB.
+   * Displays a scrollable 50-entry circular-buffer log of gameplay events and hero quotes.
    */
   
-  const MAX_LOG_BYTES = 10 * 1024;
-  const INITIAL_BUFFER_CAPACITY = 128;
+  const MAX_LOG_ENTRIES = 50;
   
   class MessageLog {
     constructor() {
@@ -5588,14 +5586,12 @@ const modules = {
       this.toggleBtn = null;
       /** @type {boolean} */
       this.collapsed = false;
-      /** @type {!Array<?{ text: string, color: string, bytes: number }>} */
-      this.buffer = new Array(INITIAL_BUFFER_CAPACITY).fill(null);
+      /** @type {!Array<?{ text: string, color: string }>} */
+      this.buffer = new Array(MAX_LOG_ENTRIES).fill(null);
       /** @type {number} */
       this.head = 0;
       /** @type {number} */
       this.count = 0;
-      /** @type {number} */
-      this.totalBytes = 0;
     }
   
     initialize() {
@@ -5627,7 +5623,6 @@ const modules = {
     clear() {
       this.head = 0;
       this.count = 0;
-      this.totalBytes = 0;
       this.buffer.fill(null);
       if (!this.listEl) {
         this.initialize();
@@ -5638,25 +5633,12 @@ const modules = {
     }
   
     /**
-     * Doubles circular buffer capacity when full while preserving chronological order.
-     */
-    growBuffer() {
-      const nextCapacity = this.buffer.length * 2;
-      const nextBuffer = new Array(nextCapacity).fill(null);
-      for (let i = 0; i < this.count; i++) {
-        nextBuffer[i] = this.buffer[(this.head + i) % this.buffer.length];
-      }
-      this.buffer = nextBuffer;
-      this.head = 0;
-    }
-  
-    /**
-     * @return {!Array<{ text: string, color: string, bytes: number }>}
+     * @return {!Array<{ text: string, color: string }>}
      */
     getEntries() {
       const result = [];
       for (let i = 0; i < this.count; i++) {
-        const entry = this.buffer[(this.head + i) % this.buffer.length];
+        const entry = this.buffer[(this.head + i) % MAX_LOG_ENTRIES];
         if (entry) {
           result.push(entry);
         }
@@ -5665,7 +5647,7 @@ const modules = {
     }
   
     /**
-     * Appends a non-numeric gameplay message or quote to the circular buffer.
+     * Appends a non-numeric gameplay message or quote to the 50-entry circular buffer.
      * @param {string} text
      * @param {string=} color
      */
@@ -5677,14 +5659,18 @@ const modules = {
       if (!trimmed || /^[+-]?\d+$/.test(trimmed)) {
         return;
       }
-      if (this.count === this.buffer.length) {
-        this.growBuffer();
+      const entry = { text: trimmed, color: color || '#e2e8f0' };
+      if (this.count === MAX_LOG_ENTRIES) {
+        this.buffer[this.head] = entry;
+        this.head = (this.head + 1) % MAX_LOG_ENTRIES;
+        if (this.listEl && this.listEl.firstElementChild) {
+          this.listEl.removeChild(this.listEl.firstElementChild);
+        }
+      } else {
+        const tailIndex = (this.head + this.count) % MAX_LOG_ENTRIES;
+        this.buffer[tailIndex] = entry;
+        this.count++;
       }
-      const entry = { text: trimmed, color: color || '#e2e8f0', bytes: trimmed.length };
-      const tailIndex = (this.head + this.count) % this.buffer.length;
-      this.buffer[tailIndex] = entry;
-      this.count++;
-      this.totalBytes += entry.bytes;
   
       if (typeof document !== 'undefined') {
         if (!this.listEl) {
@@ -5696,31 +5682,15 @@ const modules = {
           el.textContent = entry.text;
           el.style.color = entry.color;
           this.listEl.appendChild(el);
+          this.listEl.scrollTop = this.listEl.scrollHeight;
         }
-      }
-  
-      while (this.totalBytes > MAX_LOG_BYTES && this.count > 1) {
-        const oldest = this.buffer[this.head];
-        if (oldest) {
-          this.totalBytes -= oldest.bytes;
-        }
-        this.buffer[this.head] = null;
-        this.head = (this.head + 1) % this.buffer.length;
-        this.count--;
-        if (this.listEl && this.listEl.firstElementChild) {
-          this.listEl.removeChild(this.listEl.firstElementChild);
-        }
-      }
-  
-      if (this.listEl) {
-        this.listEl.scrollTop = this.listEl.scrollHeight;
       }
     }
   }
   
   /** @const {!MessageLog} */
   const messageLog = new MessageLog();
-  exports.MAX_LOG_BYTES = MAX_LOG_BYTES;
+  exports.MAX_LOG_ENTRIES = MAX_LOG_ENTRIES;
   exports.MessageLog = MessageLog;
   exports.messageLog = messageLog;
   },
@@ -13277,7 +13247,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
-  const { MessageLog, MAX_LOG_BYTES } = require('message_log.js');
+  const { MessageLog, MAX_LOG_ENTRIES } = require('message_log.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -13606,20 +13576,18 @@ const modules = {
     assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');
   }
   
-  function testMessageLogCircularBufferExpiresAt10Kb() {
+  function testMessageLogCircularBufferMax50Entries() {
     const log = new MessageLog();
     log.add('-25', '#ef4444');
     assert(log.getEntries().length === 0, 'Expected numeric damage text to be skipped');
   
-    const chunk = 'A'.repeat(2048);
-    for (let i = 0; i < 6; i++) {
-      log.add(`${i}:${chunk}`, '#e2e8f0');
+    for (let i = 0; i < 60; i++) {
+      log.add(`Message ${i}`, '#e2e8f0');
     }
-    assert(log.totalBytes <= MAX_LOG_BYTES, `Expected totalBytes <= ${MAX_LOG_BYTES}, got ${log.totalBytes}`);
     const entries = log.getEntries();
-    assert(entries.length === 4, `Expected 4 remaining 2KB+ entries under 10KB, got ${entries.length}`);
-    assert(entries[0].text.startsWith('2:'), 'Expected oldest entries 0 and 1 to be expired');
-    assert(entries[entries.length - 1].text.startsWith('5:'), 'Expected newest entry 5 to be retained');
+    assert(entries.length === MAX_LOG_ENTRIES && entries.length === 50, `Expected 50 entries, got ${entries.length}`);
+    assert(entries[0].text === 'Message 10', 'Expected oldest 10 entries to be overwritten');
+    assert(entries[entries.length - 1].text === 'Message 59', 'Expected newest entry to be Message 59');
   }
   
   async function runGameTests() {
@@ -13635,7 +13603,7 @@ const modules = {
     testNewRunStartsMainLoopAndClosesMultiplayerModal();
     testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
     testTownNpcsAndTrading();
-    testMessageLogCircularBufferExpiresAt10Kb();
+    testMessageLogCircularBufferMax50Entries();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }
