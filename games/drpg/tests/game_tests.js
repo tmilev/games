@@ -308,6 +308,11 @@ function testTownNpcsAndTrading() {
   game.openNpcDialog(buyNpc);
   const overlay = document.getElementById('npcOverlay');
   assert(overlay && !overlay.classList.contains('hidden'), 'Expected npcOverlay to open');
+  const descs = overlay.querySelectorAll('.npc-trade-desc');
+  assert(descs.length > 0, 'Expected shop items to render descriptions');
+  for (let i = 0; i < descs.length; i++) {
+    assert(!descs[i].textContent.includes('undefined'), 'Expected shop item description not to contain undefined');
+  }
 
   game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
   assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');

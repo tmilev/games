@@ -1064,6 +1064,45 @@ const modules = {
     }
   };
   
+  /**
+   * Formats an item's `stats` object into a readable summary string.
+   * @param {?Object} stats
+   * @return {string}
+   */
+  function formatItemStats(stats) {
+    if (!stats) {
+      return '';
+    }
+    const parts = [];
+    if (stats.attack) {
+      parts.push(`+${stats.attack} ATK`);
+    }
+    if (stats.defense) {
+      parts.push(`+${stats.defense} DEF`);
+    }
+    if (stats.maxHp) {
+      parts.push(`+${stats.maxHp} HP`);
+    }
+    if (stats.maxMp) {
+      parts.push(`+${stats.maxMp} MP`);
+    }
+    if (stats.critChance) {
+      parts.push(`+${Math.round(stats.critChance * 100)}% Crit`);
+    }
+    return parts.join(', ');
+  }
+  
+  function makeGearEntry(item, price) {
+    return {
+      id: item.id,
+      name: item.name,
+      slot: item.slot,
+      price,
+      description: formatItemStats(item.stats),
+      item
+    };
+  }
+  
   const SHOP_CATALOG = [
     {
       id: 'potion',
@@ -1071,62 +1110,14 @@ const modules = {
       slot: 'potion',
       price: 15,
       description: 'Restores HP when pressed with Q.',
-      icon: null
+      item: null
     },
-    {
-      id: 'iron_sword',
-      name: WEAPONS[1].name,
-      slot: 'weapon',
-      price: 45,
-      power: WEAPONS[1].power,
-      description: `+${WEAPONS[1].power} ATK`,
-      icon: WEAPONS[1].icon
-    },
-    {
-      id: 'battle_axe',
-      name: WEAPONS[3].name,
-      slot: 'weapon',
-      price: 90,
-      power: WEAPONS[3].power,
-      description: `+${WEAPONS[3].power} ATK`,
-      icon: WEAPONS[3].icon
-    },
-    {
-      id: 'leather_jerkin',
-      name: ARMOR[1].name,
-      slot: 'armor',
-      price: 40,
-      power: ARMOR[1].power,
-      description: `+${ARMOR[1].power} DEF`,
-      icon: ARMOR[1].icon
-    },
-    {
-      id: 'chainmail',
-      name: ARMOR[2].name,
-      slot: 'armor',
-      price: 85,
-      power: ARMOR[2].power,
-      description: `+${ARMOR[2].power} DEF`,
-      icon: ARMOR[2].icon
-    },
-    {
-      id: 'iron_signet',
-      name: RINGS[1].name,
-      slot: 'ring',
-      price: 55,
-      power: RINGS[1].power,
-      description: `+${RINGS[1].power} Power`,
-      icon: RINGS[1].icon
-    },
-    {
-      id: 'jade_pendant',
-      name: AMULETS[1].name,
-      slot: 'amulet',
-      price: 60,
-      power: AMULETS[1].power,
-      description: `+${AMULETS[1].power} Power`,
-      icon: AMULETS[1].icon
-    }
+    makeGearEntry(WEAPONS[1], 45),
+    makeGearEntry(WEAPONS[3], 90),
+    makeGearEntry(ARMOR[1], 40),
+    makeGearEntry(ARMOR[3], 85),
+    makeGearEntry(RINGS[3], 55),
+    makeGearEntry(AMULETS[2], 60)
   ];
   
   /**
@@ -1135,10 +1126,16 @@ const modules = {
    * @return {number}
    */
   function getSellPrice(item) {
-    const power = typeof item.power === 'number' ? item.power : 5;
-    return Math.max(5, Math.floor(power * 3));
+    const s = item && item.stats ? item.stats : null;
+    if (!s) {
+      return 10;
+    }
+    const score = (s.attack || 0) * 5 + (s.defense || 0) * 6 +
+      Math.floor((s.maxHp || 0) / 2) + Math.floor((s.maxMp || 0) / 3);
+    return Math.max(8, score);
   }
   exports.NPC_TYPES = NPC_TYPES;
+  exports.formatItemStats = formatItemStats;
   exports.SHOP_CATALOG = SHOP_CATALOG;
   exports.getSellPrice = getSellPrice;
   },
@@ -10985,7 +10982,7 @@ const modules = {
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellDisplayName } = require('spells.js');
-  const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
+  const { SHOP_CATALOG, getSellPrice, formatItemStats } = require('npcs.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { computeDamage } = require('combat.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
@@ -12223,7 +12220,8 @@ const modules = {
           nameEl.textContent = item.name || 'Item';
           const descEl = document.createElement('span');
           descEl.className = 'npc-trade-desc';
-          descEl.textContent = `${item.slot || 'gear'} · Power ${item.power || 0}`;
+          const statText = formatItemStats(item.stats);
+          descEl.textContent = statText ? `${item.slot || 'gear'} · ${statText}` : (item.slot || 'gear');
           info.appendChild(nameEl);
           info.appendChild(descEl);
   
@@ -12255,11 +12253,14 @@ const modules = {
           return;
         }
         p.gold -= entry.price;
+        const src = entry.item || entry;
         p.inventoryData.items.push({
-          name: entry.name,
-          slot: entry.slot,
-          power: entry.power || 0,
-          icon: entry.icon || null
+          id: src.id,
+          name: src.name,
+          slot: src.slot,
+          icon: src.icon || null,
+          rarity: src.rarity || 'common',
+          stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
         });
       }
       this.updateHeadsUpDisplay();
@@ -12756,6 +12757,11 @@ const modules = {
     game.openNpcDialog(buyNpc);
     const overlay = document.getElementById('npcOverlay');
     assert(overlay && !overlay.classList.contains('hidden'), 'Expected npcOverlay to open');
+    const descs = overlay.querySelectorAll('.npc-trade-desc');
+    assert(descs.length > 0, 'Expected shop items to render descriptions');
+    for (let i = 0; i < descs.length; i++) {
+      assert(!descs[i].textContent.includes('undefined'), 'Expected shop item description not to contain undefined');
+    }
   
     game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
     assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');

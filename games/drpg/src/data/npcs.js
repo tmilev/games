@@ -36,6 +36,45 @@ export const NPC_TYPES = {
   }
 };
 
+/**
+ * Formats an item's `stats` object into a readable summary string.
+ * @param {?Object} stats
+ * @return {string}
+ */
+export function formatItemStats(stats) {
+  if (!stats) {
+    return '';
+  }
+  const parts = [];
+  if (stats.attack) {
+    parts.push(`+${stats.attack} ATK`);
+  }
+  if (stats.defense) {
+    parts.push(`+${stats.defense} DEF`);
+  }
+  if (stats.maxHp) {
+    parts.push(`+${stats.maxHp} HP`);
+  }
+  if (stats.maxMp) {
+    parts.push(`+${stats.maxMp} MP`);
+  }
+  if (stats.critChance) {
+    parts.push(`+${Math.round(stats.critChance * 100)}% Crit`);
+  }
+  return parts.join(', ');
+}
+
+function makeGearEntry(item, price) {
+  return {
+    id: item.id,
+    name: item.name,
+    slot: item.slot,
+    price,
+    description: formatItemStats(item.stats),
+    item
+  };
+}
+
 export const SHOP_CATALOG = [
   {
     id: 'potion',
@@ -43,62 +82,14 @@ export const SHOP_CATALOG = [
     slot: 'potion',
     price: 15,
     description: 'Restores HP when pressed with Q.',
-    icon: null
+    item: null
   },
-  {
-    id: 'iron_sword',
-    name: WEAPONS[1].name,
-    slot: 'weapon',
-    price: 45,
-    power: WEAPONS[1].power,
-    description: `+${WEAPONS[1].power} ATK`,
-    icon: WEAPONS[1].icon
-  },
-  {
-    id: 'battle_axe',
-    name: WEAPONS[3].name,
-    slot: 'weapon',
-    price: 90,
-    power: WEAPONS[3].power,
-    description: `+${WEAPONS[3].power} ATK`,
-    icon: WEAPONS[3].icon
-  },
-  {
-    id: 'leather_jerkin',
-    name: ARMOR[1].name,
-    slot: 'armor',
-    price: 40,
-    power: ARMOR[1].power,
-    description: `+${ARMOR[1].power} DEF`,
-    icon: ARMOR[1].icon
-  },
-  {
-    id: 'chainmail',
-    name: ARMOR[2].name,
-    slot: 'armor',
-    price: 85,
-    power: ARMOR[2].power,
-    description: `+${ARMOR[2].power} DEF`,
-    icon: ARMOR[2].icon
-  },
-  {
-    id: 'iron_signet',
-    name: RINGS[1].name,
-    slot: 'ring',
-    price: 55,
-    power: RINGS[1].power,
-    description: `+${RINGS[1].power} Power`,
-    icon: RINGS[1].icon
-  },
-  {
-    id: 'jade_pendant',
-    name: AMULETS[1].name,
-    slot: 'amulet',
-    price: 60,
-    power: AMULETS[1].power,
-    description: `+${AMULETS[1].power} Power`,
-    icon: AMULETS[1].icon
-  }
+  makeGearEntry(WEAPONS[1], 45),
+  makeGearEntry(WEAPONS[3], 90),
+  makeGearEntry(ARMOR[1], 40),
+  makeGearEntry(ARMOR[3], 85),
+  makeGearEntry(RINGS[3], 55),
+  makeGearEntry(AMULETS[2], 60)
 ];
 
 /**
@@ -107,6 +98,11 @@ export const SHOP_CATALOG = [
  * @return {number}
  */
 export function getSellPrice(item) {
-  const power = typeof item.power === 'number' ? item.power : 5;
-  return Math.max(5, Math.floor(power * 3));
+  const s = item && item.stats ? item.stats : null;
+  if (!s) {
+    return 10;
+  }
+  const score = (s.attack || 0) * 5 + (s.defense || 0) * 6 +
+    Math.floor((s.maxHp || 0) / 2) + Math.floor((s.maxMp || 0) / 3);
+  return Math.max(8, score);
 }

@@ -8,7 +8,7 @@ import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellDisplayName } from './data/spells.js';
-import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
+import { SHOP_CATALOG, getSellPrice, formatItemStats } from './data/npcs.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { computeDamage } from './combat.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
@@ -1246,7 +1246,8 @@ export class DRPGGame {
         nameEl.textContent = item.name || 'Item';
         const descEl = document.createElement('span');
         descEl.className = 'npc-trade-desc';
-        descEl.textContent = `${item.slot || 'gear'} · Power ${item.power || 0}`;
+        const statText = formatItemStats(item.stats);
+        descEl.textContent = statText ? `${item.slot || 'gear'} · ${statText}` : (item.slot || 'gear');
         info.appendChild(nameEl);
         info.appendChild(descEl);
 
@@ -1278,11 +1279,14 @@ export class DRPGGame {
         return;
       }
       p.gold -= entry.price;
+      const src = entry.item || entry;
       p.inventoryData.items.push({
-        name: entry.name,
-        slot: entry.slot,
-        power: entry.power || 0,
-        icon: entry.icon || null
+        id: src.id,
+        name: src.name,
+        slot: src.slot,
+        icon: src.icon || null,
+        rarity: src.rarity || 'common',
+        stats: src.stats ? Object.assign({}, src.stats) : { attack: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
       });
     }
     this.updateHeadsUpDisplay();
