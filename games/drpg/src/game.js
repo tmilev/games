@@ -111,6 +111,10 @@ export class DRPGGame {
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     /** @type {number} */
     this.framesSinceMoveInput = 0;
+    /** @type {boolean} */
+    this.ctrlDown = false;
+    /** @type {number} */
+    this.lastHeldAttackAt = 0;
     /** @type {{x: number, y: number}} */
     this.renderer.camera.x = 0;
     this.renderer.camera.y = 0;
@@ -422,6 +426,7 @@ export class DRPGGame {
       return;
     }
     this.keys[k] = true;
+    this.ctrlDown = Boolean(ke.ctrlKey);
     if (ke.code === 'Space' || k === ' ') {
       ke.preventDefault();
       this.queueAction('attackMelee');
@@ -458,11 +463,16 @@ export class DRPGGame {
       ke.preventDefault();
     }
     this.keys[ke.key.toLowerCase()] = false;
+    this.ctrlDown = Boolean(ke.ctrlKey);
+    if (!this.ctrlDown) {
+      this.lastHeldAttackAt = 0;
+    }
   }
 
   /** @param {!Event} e */
   handleMouseMove(e) {
     const me = /** @type {!MouseEvent} */ (e);
+    this.ctrlDown = Boolean(me.ctrlKey);
     const rect = this.renderer.canvas.getBoundingClientRect();
     this.mouse.x = me.clientX - rect.left;
     this.mouse.y = me.clientY - rect.top;
@@ -513,6 +523,8 @@ export class DRPGGame {
    */
   handleLeftMouseDown(worldX, worldY, forceAttack = false) {
     if (forceAttack) {
+      this.mouse.leftDown = true;
+      this.lastHeldAttackAt = Date.now();
       this.queueAction('attackMelee', { targetX: worldX, targetY: worldY });
       return;
     }
@@ -538,6 +550,7 @@ export class DRPGGame {
   /** @param {!Event} e */
   handleMouseDown(e) {
     const me = /** @type {!MouseEvent} */ (e);
+    this.ctrlDown = Boolean(me.ctrlKey);
     const worldX = this.mouse.x + this.renderer.camera.x;
     const worldY = this.mouse.y + this.renderer.camera.y;
     if (me.button === 2) {
@@ -552,6 +565,7 @@ export class DRPGGame {
     const me = /** @type {!MouseEvent} */ (e);
     if (me.button === 0) {
       this.mouse.leftDown = false;
+      this.lastHeldAttackAt = 0;
     } else if (me.button === 2) {
       this.mouse.rightDown = false;
     }
@@ -941,7 +955,12 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
-    const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown);
+    const isCtrlAttacking = Boolean(this.mouse.leftDown && this.ctrlDown);
+    if (isCtrlAttacking) {
+      moveX = 0;
+      moveY = 0;
+    }
+    const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown && !isCtrlAttacking);
     const moveChanged = moveX !== this.lastMoveState.moveX ||
       moveY !== this.lastMoveState.moveY ||
       isMaintainingDesignatedMoveTarget !== this.lastMoveState.isMaintainingDesignatedMoveTarget;
@@ -957,6 +976,16 @@ export class DRPGGame {
         isMaintainingDesignatedMoveTarget,
         framesSinceMoveInput: this.framesSinceMoveInput
       });
+    }
+    if (isCtrlAttacking) {
+      const now = Date.now();
+      if (now - this.lastHeldAttackAt >= 120) {
+        this.lastHeldAttackAt = now;
+        this.queueAction('attackMelee', {
+          targetX: this.mouse.x + this.renderer.camera.x,
+          targetY: this.mouse.y + this.renderer.camera.y
+        });
+      }
     }
   }
 
