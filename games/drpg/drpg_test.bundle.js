@@ -5337,17 +5337,20 @@ const modules = {
         const newBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         newBtn.id = 'mpJoinAsCurrentBtn';
         newBtn.type = 'button';
-        newBtn.className = 'mp-btn mp-btn-primary';
+        newBtn.className = 'hud-btn primary';
         newBtn.style.flex = '1';
         newBtn.textContent = `Join as ${currentId}`;
         newBtn.onclick = () => onSelectPlayer(currentId);
         joinRow.appendChild(newBtn);
+        requestAnimationFrame(() => {
+          newBtn.classList.add('mp-flash-highlight');
+        });
   
         if (onRandomizeId) {
           const randomBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           randomBtn.id = 'mpRandomPlayerIdBtn';
           randomBtn.type = 'button';
-          randomBtn.className = 'mp-btn';
+          randomBtn.className = 'hud-btn';
           randomBtn.style.whiteSpace = 'nowrap';
           randomBtn.textContent = '🎲 New ID';
           randomBtn.title = 'Select a new random player ID';
@@ -5364,7 +5367,7 @@ const modules = {
         }
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
-        btn.className = 'mp-btn';
+        btn.className = 'hud-btn';
         const label = `${p['id']} — Floor ${p['floor']}, Lv ${p['level']} (${Math.round(p['hp'])}/${p['maxHp']} HP)`;
         if (p['connected']) {
           btn.disabled = true;
@@ -5549,7 +5552,16 @@ const modules = {
         }
       });
       this.elements['joinBtn'].addEventListener('click', () => {
-        this.joinGame(this.elements['joinCodeInput'].value);
+        if (this.role === 'guest') {
+          this.disconnect();
+        } else {
+          this.joinGame(this.elements['joinCodeInput'].value);
+        }
+      });
+      this.elements['joinCodeInput'].addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && this.role !== 'guest') {
+          this.joinGame(this.elements['joinCodeInput'].value);
+        }
       });
       this.elements['copyLinkBtn'].addEventListener('click', () => {
         this.copyInviteLink();
@@ -5566,9 +5578,11 @@ const modules = {
           this.renderHostPlayersTable(this.lastHostPlayers);
         });
       }
-      this.elements['leaveBtn'].addEventListener('click', () => {
-        this.disconnect();
-      });
+      if (this.elements['leaveBtn']) {
+        this.elements['leaveBtn'].addEventListener('click', () => {
+          this.disconnect();
+        });
+      }
     }
   
     /**
@@ -5611,17 +5625,19 @@ const modules = {
           this.elements['modalTitle'].textContent = 'Open your current game for other players to join.';
           this.elements['modalTitle'].classList.toggle('mp-invisible', this.role === 'host');
         } else {
-          this.elements['modalTitle'].textContent = 'Join Online Game';
-          this.elements['modalTitle'].classList.remove('mp-invisible');
+          this.elements['modalTitle'].textContent = 'Enter a session code to join an online game.';
+          this.elements['modalTitle'].classList.toggle('mp-invisible', this.role === 'guest');
         }
       }
       this.elements['tabOpen'].classList.toggle('hidden', !isOpen);
       this.elements['tabJoin'].classList.toggle('hidden', isOpen);
-      if (isOpen && this.role !== 'host' && this.elements['startHostBtn']) {
-        const btn = this.elements['startHostBtn'];
-        btn.classList.remove('mp-flash-highlight');
+      const flashBtn = isOpen
+        ? (this.role !== 'host' ? this.elements['startHostBtn'] : null)
+        : (this.role !== 'guest' ? this.elements['joinBtn'] : null);
+      if (flashBtn) {
+        flashBtn.classList.remove('mp-flash-highlight');
         requestAnimationFrame(() => {
-          btn.classList.add('mp-flash-highlight');
+          flashBtn.classList.add('mp-flash-highlight');
         });
       }
     }
@@ -5701,7 +5717,7 @@ const modules = {
         if (this.socket !== socket) {
           return;
         }
-        this.handleIncomingMessage(/** @type {!MessageEvent} */ (event).data);
+        this.handleIncomingMessage(/** @type {!MessageEvent} */(event).data);
       });
   
       socket.addEventListener('close', (event) => {
@@ -5898,9 +5914,15 @@ const modules = {
       const isHost = this.role === 'host';
       const isGuest = this.role === 'guest';
   
-      if (this.elements['modalTitle'] && this.elements['tabOpen'] && !this.elements['tabOpen'].classList.contains('hidden')) {
-        this.elements['modalTitle'].textContent = 'Open your current game for other players to join.';
-        this.elements['modalTitle'].classList.toggle('mp-invisible', isHost);
+      if (this.elements['modalTitle']) {
+        const onOpenTab = this.elements['tabOpen'] && !this.elements['tabOpen'].classList.contains('hidden');
+        if (onOpenTab) {
+          this.elements['modalTitle'].textContent = 'Open your current game for other players to join.';
+          this.elements['modalTitle'].classList.toggle('mp-invisible', isHost);
+        } else if (this.elements['tabJoin'] && !this.elements['tabJoin'].classList.contains('hidden')) {
+          this.elements['modalTitle'].textContent = 'Enter a session code to join an online game.';
+          this.elements['modalTitle'].classList.toggle('mp-invisible', isGuest);
+        }
       }
       this.elements['startHostBtn'].textContent = isHost ? 'Close Game' : 'Open Game';
       this.elements['startHostBtn'].classList.toggle('primary', !isHost);
@@ -5924,7 +5946,13 @@ const modules = {
       if (this.elements['toggleStatsBtn']) {
         this.elements['toggleStatsBtn'].textContent = this.showHostStats ? 'Hide Stats' : 'Stats';
       }
-      this.elements['joinSetupPanel'].classList.toggle('hidden', isGuest);
+      this.elements['joinCodeInput'].readOnly = isGuest;
+      if (isGuest && this.sessionCode) {
+        this.elements['joinCodeInput'].value = this.sessionCode;
+      }
+      this.elements['joinBtn'].textContent = isGuest ? 'Leave Game' : 'Join Game';
+      this.elements['joinBtn'].classList.toggle('primary', !isGuest);
+      this.elements['joinBtn'].classList.toggle('danger', isGuest);
       this.elements['joinActivePanel'].classList.toggle('hidden', !isGuest);
   
       if (this.elements['hostCodeDisplay']) {
@@ -5933,7 +5961,7 @@ const modules = {
       if (isHost) {
         this.elements['guestCount'].textContent = `Guests connected: ${this.guestCount}`;
       }
-      if (isGuest) {
+      if (isGuest && this.elements['joinCodeDisplay']) {
         this.elements['joinCodeDisplay'].textContent = this.sessionCode;
       }
       if (this.elements['hostBtn']) {
