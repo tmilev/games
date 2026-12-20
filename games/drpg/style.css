@@ -484,6 +484,8 @@ html, body {
   padding: 5px 10px;
   border-bottom: 1px solid #334155;
   background: rgba(30, 41, 59, 0.75);
+  cursor: pointer;
+  user-select: none;
 }
 
 .message-log-title {
@@ -502,10 +504,15 @@ html, body {
   font-size: 0.85rem;
   line-height: 1;
   padding: 0 4px;
+  transition: transform 0.22s ease, color 0.15s ease;
 }
 
 .message-log-toggle:hover {
   color: #f8fafc;
+}
+
+.message-log-panel.collapsed .message-log-toggle {
+  transform: rotate(180deg);
 }
 
 .message-log-list {
@@ -517,14 +524,21 @@ html, body {
   gap: 3px;
   font-size: 0.78rem;
   line-height: 1.3;
+  opacity: 1;
+  transition: max-height 0.22s ease, padding-top 0.22s ease, padding-bottom 0.22s ease, opacity 0.18s ease;
 }
 
 .message-log-panel.collapsed .message-log-header {
-  border-bottom: none;
+  border-bottom-color: transparent;
 }
 
 .message-log-panel.collapsed .message-log-list {
-  display: none;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .message-log-entry {

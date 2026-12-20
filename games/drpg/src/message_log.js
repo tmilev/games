@@ -30,9 +30,11 @@ export class MessageLog {
     this.panelEl = /** @type {?HTMLElement} */ (document.getElementById('messageLogPanel'));
     this.listEl = /** @type {?HTMLElement} */ (document.getElementById('messageLogList'));
     this.toggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('messageLogToggleBtn'));
-    if (this.toggleBtn && !this.toggleBtn.dataset['bound']) {
-      this.toggleBtn.dataset['bound'] = '1';
-      this.toggleBtn.addEventListener('click', () => this.toggleCollapsed());
+    const headerEl = this.panelEl ? /** @type {?HTMLElement} */ (this.panelEl.querySelector('.message-log-header')) : null;
+    const clickTarget = headerEl || this.toggleBtn;
+    if (clickTarget && !clickTarget.dataset['bound']) {
+      clickTarget.dataset['bound'] = '1';
+      clickTarget.addEventListener('click', () => this.toggleCollapsed());
     }
   }
 
@@ -43,9 +45,6 @@ export class MessageLog {
     this.collapsed = !this.collapsed;
     if (this.panelEl) {
       this.panelEl.classList.toggle('collapsed', this.collapsed);
-    }
-    if (this.toggleBtn) {
-      this.toggleBtn.textContent = this.collapsed ? '▴' : '▾';
     }
   }
 

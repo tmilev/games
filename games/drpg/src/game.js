@@ -429,7 +429,15 @@ export class DRPGGame {
     this.ctrlDown = Boolean(ke.ctrlKey);
     if (ke.code === 'Space' || k === ' ') {
       ke.preventDefault();
-      this.queueAction('attackMelee');
+      if (this.mouse.leftDown) {
+        this.lastHeldAttackAt = Date.now();
+        this.queueAction('attackMelee', {
+          targetX: this.mouse.x + this.renderer.camera.x,
+          targetY: this.mouse.y + this.renderer.camera.y
+        });
+      } else {
+        this.queueAction('attackMelee');
+      }
     } else if (k === '1') {
       this.queueAction('attackMelee');
     } else if (k === '2') {
@@ -464,7 +472,7 @@ export class DRPGGame {
     }
     this.keys[ke.key.toLowerCase()] = false;
     this.ctrlDown = Boolean(ke.ctrlKey);
-    if (!this.ctrlDown) {
+    if (!this.isAttackModifierDown()) {
       this.lastHeldAttackAt = 0;
     }
   }
@@ -547,6 +555,11 @@ export class DRPGGame {
     this.queueAction('moveTarget', { targetX: worldX, targetY: worldY });
   }
 
+  /** @return {boolean} */
+  isAttackModifierDown() {
+    return this.ctrlDown || Boolean(this.keys[' ']);
+  }
+
   /** @param {!Event} e */
   handleMouseDown(e) {
     const me = /** @type {!MouseEvent} */ (e);
@@ -556,7 +569,7 @@ export class DRPGGame {
     if (me.button === 2) {
       this.handleRightMouseDown(worldX, worldY);
     } else if (me.button === 0) {
-      this.handleLeftMouseDown(worldX, worldY, me.ctrlKey);
+      this.handleLeftMouseDown(worldX, worldY, this.isAttackModifierDown());
     }
   }
 
@@ -955,7 +968,7 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
-    const isCtrlAttacking = Boolean(this.mouse.leftDown && this.ctrlDown);
+    const isCtrlAttacking = Boolean(this.mouse.leftDown && this.isAttackModifierDown());
     if (isCtrlAttacking) {
       moveX = 0;
       moveY = 0;
