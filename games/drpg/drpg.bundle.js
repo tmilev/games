@@ -12262,7 +12262,7 @@ const modules = {
           icon: entry.icon || null
         });
       }
-      this.updateHud();
+      this.updateHeadsUpDisplay();
       this.renderInventory();
       this.renderNpcTradeList();
       this.saveGame(true);
@@ -12278,7 +12278,7 @@ const modules = {
       const value = getSellPrice(item);
       p.inventoryData.items.splice(index, 1);
       p.gold += value;
-      this.updateHud();
+      this.updateHeadsUpDisplay();
       this.renderInventory();
       this.renderNpcTradeList();
       this.saveGame(true);

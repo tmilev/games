@@ -288,6 +288,44 @@ function testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail() {
   }
 }
 
+function testTownNpcsAndTrading() {
+  game.initialize();
+  game.startNewRun(false);
+  const player = game.state.getPlayer();
+  const townFloor = game.state.getFloorState(0);
+  assert(townFloor && townFloor.map && townFloor.map.npcs.length === 3, 'Expected 3 NPCs in Town');
+
+  const buyNpc = townFloor.map.npcs.find((n) => n.role === 'buy');
+  const sellNpc = townFloor.map.npcs.find((n) => n.role === 'sell');
+  const chillNpc = townFloor.map.npcs.find((n) => n.role === 'chill');
+  assert(buyNpc && sellNpc && chillNpc, 'Expected buy, sell, and chill NPCs in Town');
+
+  const found = game.findNpcNear(buyNpc.x, buyNpc.y, 80);
+  assert(found && found.kind === buyNpc.kind, 'Expected findNpcNear to locate nearby NPC');
+
+  player.gold = 100;
+  const startPotions = player.potions;
+  game.openNpcDialog(buyNpc);
+  const overlay = document.getElementById('npcOverlay');
+  assert(overlay && !overlay.classList.contains('hidden'), 'Expected npcOverlay to open');
+
+  game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
+  assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');
+  assert(player.potions === startPotions + 1, 'Expected buying potion to increment potion count');
+
+  game.buyShopItem({ id: 'iron_sword', name: 'Iron Sword', slot: 'weapon', price: 45, power: 5 });
+  assert(player.gold === 40, 'Expected buying weapon to deduct 45 gold');
+  assert(player.inventoryData.items.length === 1, 'Expected bought weapon in inventory');
+
+  game.openNpcDialog(sellNpc);
+  game.sellInventoryItem(0);
+  assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
+  assert(player.gold > 40, 'Expected selling item to award gold');
+
+  game.closeNpcDialog();
+  assert(overlay.classList.contains('hidden'), 'Expected closeNpcDialog to hide npcOverlay');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -300,6 +338,7 @@ async function runGameTests() {
   testGuestUpdateRevealsMinimap();
   testNewRunStartsMainLoopAndClosesMultiplayerModal();
   testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
+  testTownNpcsAndTrading();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }
