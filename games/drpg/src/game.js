@@ -497,8 +497,13 @@ export class DRPGGame {
   /**
    * @param {number} worldX
    * @param {number} worldY
+   * @param {boolean=} forceAttack
    */
-  handleLeftMouseDown(worldX, worldY) {
+  handleLeftMouseDown(worldX, worldY, forceAttack = false) {
+    if (forceAttack) {
+      this.queueAction('attackMelee', { targetX: worldX, targetY: worldY });
+      return;
+    }
     const p = this.state.getPlayer();
     const clickedNpc = this.findNpcNear(worldX, worldY, 32);
     if (clickedNpc && p && Math.hypot(clickedNpc['x'] - p.x, clickedNpc['y'] - p.y) <= 80) {
@@ -526,7 +531,7 @@ export class DRPGGame {
     if (me.button === 2) {
       this.handleRightMouseDown(worldX, worldY);
     } else if (me.button === 0) {
-      this.handleLeftMouseDown(worldX, worldY);
+      this.handleLeftMouseDown(worldX, worldY, me.ctrlKey);
     }
   }
 
