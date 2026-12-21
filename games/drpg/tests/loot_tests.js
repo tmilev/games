@@ -11,6 +11,8 @@ import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
 import { SHIELDS } from '../src/data/shields.js';
 import { AMULETS } from '../src/data/amulets.js';
+import { HELMETS } from '../src/data/helmets.js';
+import { PANTS } from '../src/data/pants.js';
 import { Weapon } from '../src/weapon.js';
 import { Armor, isInFloorRange } from '../src/equipment.js';
 import { assert } from './test_utilities.js';
@@ -108,7 +110,7 @@ function testRarityAffixesScaleByItemFloorRange() {
 }
 
 function testGradePoolsAndOrthogonalDrops() {
-  const slots = [WEAPONS, ARMOR, SHIELDS, AMULETS];
+  const slots = [WEAPONS, ARMOR, SHIELDS, AMULETS, HELMETS, PANTS];
   for (let s = 0; s < slots.length; s++) {
     const list = slots[s];
     assert(list.filter((i) => i.grade === 'ordinary').length === 12, 'Expected 12 ordinary items per slot');

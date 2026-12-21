@@ -23190,6 +23190,8 @@ const modules = {
   const { ARMOR } = require('armor.js');
   const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
   const { Weapon } = require('weapon.js');
   const { Armor, isInFloorRange } = require('equipment.js');
   const { assert } = require('test_utilities.js');
@@ -23287,7 +23289,7 @@ const modules = {
   }
   
   function testGradePoolsAndOrthogonalDrops() {
-    const slots = [WEAPONS, ARMOR, SHIELDS, AMULETS];
+    const slots = [WEAPONS, ARMOR, SHIELDS, AMULETS, HELMETS, PANTS];
     for (let s = 0; s < slots.length; s++) {
       const list = slots[s];
       assert(list.filter((i) => i.grade === 'ordinary').length === 12, 'Expected 12 ordinary items per slot');
