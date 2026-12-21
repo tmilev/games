@@ -1005,19 +1005,38 @@ class AssetEditor {
     label.textContent = `Override which artwork with "${sourceArt.name}"?`;
     box.appendChild(label);
 
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'cloud-filter-input';
+    searchInput.placeholder = 'Type to search target filename...';
+    box.appendChild(searchInput);
+
     const select = document.createElement('select');
     select.className = 'cloud-replace-select';
+    select.size = 5;
     const artworks = this.cloudArtworks || [];
-    for (let i = 0; i < artworks.length; i++) {
-      const target = artworks[i];
-      if (target.id === sourceArt.id) {
-        continue;
+    const populateOptions = (filterText) => {
+      const q = (filterText || '').trim().toLowerCase();
+      select.textContent = '';
+      for (let i = 0; i < artworks.length; i++) {
+        const target = artworks[i];
+        if (target.id === sourceArt.id) {
+          continue;
+        }
+        const tName = target.name || 'untitled.png';
+        if (q && !tName.toLowerCase().includes(q)) {
+          continue;
+        }
+        const opt = document.createElement('option');
+        opt.value = target.name || '';
+        opt.textContent = tName;
+        select.appendChild(opt);
       }
-      const opt = document.createElement('option');
-      opt.value = target.name || '';
-      opt.textContent = target.name || 'untitled.png';
-      select.appendChild(opt);
-    }
+      if (select.options.length > 0) {
+        select.selectedIndex = 0;
+      }
+    };
+    populateOptions('');
     box.appendChild(select);
 
     const btnRow = document.createElement('div');
@@ -1027,13 +1046,35 @@ class AssetEditor {
     confirmBtn.type = 'button';
     confirmBtn.className = 'btn btn-primary';
     confirmBtn.textContent = 'Override';
-    confirmBtn.addEventListener('click', async () => {
+    const doOverride = async () => {
       if (!select.value) {
         return;
       }
       confirmBtn.disabled = true;
       await this.overrideCloudArtwork(sourceArt, select.value);
       box.remove();
+    };
+    confirmBtn.addEventListener('click', doOverride);
+
+    searchInput.addEventListener('input', () => populateOptions(searchInput.value));
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        box.remove();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        doOverride();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        select.focus();
+      }
+    });
+    select.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        box.remove();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        doOverride();
+      }
     });
 
     const cancelBtn = document.createElement('button');
@@ -1046,6 +1087,7 @@ class AssetEditor {
     btnRow.appendChild(cancelBtn);
     box.appendChild(btnRow);
     anchorRow.insertAdjacentElement('afterend', box);
+    searchInput.focus();
   }
 
   async overrideCloudArtwork(sourceArt, targetName) {
