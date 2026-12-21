@@ -14805,19 +14805,15 @@ const modules = {
         } else {
           this.queueAction('attackMelee');
         }
-      } else if (k === '1') {
-        this.queueAction('attackMelee');
-      } else if (k === '2') {
-        this.tryCastSpell();
+      } else if (k === '1' || k === 'q') {
+        this.queueAction('drinkPotion');
+      } else if (k === '2' || k === 'r') {
+        this.queueAction('drinkManaPotion');
       } else if (ke.code === 'Tab') {
         ke.preventDefault();
         this.queueAction('cycleSpell');
       } else if (k === 'i') {
         this.toggleInventory();
-      } else if (k === 'q') {
-        this.queueAction('drinkPotion');
-      } else if (k === 'r') {
-        this.queueAction('drinkManaPotion');
       } else if (k === 'c') {
         this.queueAction('toggleDoors');
       } else if (k === 'e') {
