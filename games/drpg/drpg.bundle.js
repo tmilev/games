@@ -1758,7 +1758,7 @@ const modules = {
   const HERO_BASE_MAX_MP = 60;
   
   /** @const {number} */
-  const HERO_BASE_DAMAGE = 2;
+  const HERO_BASE_DAMAGE = 1;
   
   /** @const {number} */
   const HERO_SPEED = 210;
@@ -5928,6 +5928,19 @@ const modules = {
     }
   }
   
+  /**
+   * Computes the XP required to advance from `level` to `level + 1`.
+   * @param {number} level
+   * @return {number}
+   */
+  function computeXpToNextForLevel(level) {
+    let xpToNext = HERO_BASE_XP_TO_NEXT;
+    for (let i = 1; i < level; i++) {
+      xpToNext = Math.floor(xpToNext * HERO_XP_SCALE_PER_LEVEL);
+    }
+    return xpToNext;
+  }
+  
   class Player extends Entity {
     /**
      * @param {number} x
@@ -5951,14 +5964,15 @@ const modules = {
       this.maxMp = HERO_BASE_MAX_MP;
       this.mp = HERO_BASE_MAX_MP;
       this.level = 1;
-      this.xp = 0;
       this.xpToNext = HERO_BASE_XP_TO_NEXT;
+      this.damage = HERO_BASE_DAMAGE + 1;
+      this.applyLevelStats(1);
+      this.xp = 0;
       this.gold = 0;
       this.kills = 0;
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
       this.speed = HERO_SPEED;
-      this.damage = HERO_BASE_DAMAGE;
       this.attackCooldown = 0;
       this.moveTarget = null;
       this.moveX = 0;
@@ -5993,17 +6007,31 @@ const modules = {
       this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
     }
   
+    /**
+     * Sets level, xpToNext, maxHp, maxMp, base damage, and refills hp/mp for the given level.
+     * @param {number} level
+     */
+    applyLevelStats(level) {
+      this.level = level;
+      this.xpToNext = computeXpToNextForLevel(level);
+      this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
+      this.hp = this.maxHp;
+      this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
+      this.mp = this.maxMp;
+      this.damage = HERO_BASE_DAMAGE + level;
+    }
+  
+    /**
+     * Drops 1 level (minimum 1), zeroes XP, and respawns in Town with starter gear.
+     * @param {number} townX
+     * @param {number} townY
+     */
     resetForRespawn(townX, townY) {
       this.floor = 0;
       this.x = townX;
       this.y = townY;
-      this.level = 1;
       this.xp = 0;
-      this.xpToNext = HERO_BASE_XP_TO_NEXT;
-      this.maxHp = HERO_BASE_MAX_HP;
-      this.hp = HERO_BASE_MAX_HP;
-      this.maxMp = HERO_BASE_MAX_MP;
-      this.mp = HERO_BASE_MAX_MP;
+      this.applyLevelStats(Math.max(1, this.level - 1));
       this.gold = 0;
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
@@ -6033,12 +6061,7 @@ const modules = {
       let leveledUp = false;
       while (this.level < HERO_MAX_LEVEL && this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
-        this.level++;
-        this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
-        this.maxHp += HERO_HP_PER_LEVEL;
-        this.hp = this.maxHp;
-        this.maxMp += HERO_MP_PER_LEVEL;
-        this.mp = this.maxMp;
+        this.applyLevelStats(this.level + 1);
         leveledUp = true;
       }
       if (this.level >= HERO_MAX_LEVEL) {
@@ -6155,6 +6178,7 @@ const modules = {
       }
       if (entry['level'] !== undefined) {
         this.level = entry['level'];
+        this.damage = HERO_BASE_DAMAGE + this.level;
       }
       if (entry['xp'] !== undefined) {
         this.xp = entry['xp'];
@@ -10963,6 +10987,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { LootItem } = require('loot_item.js');
   
   const MAX_FLOOR_NUMBER = 13;
   
@@ -11183,7 +11208,50 @@ const modules = {
     }
   
     /**
-     * Drops a hero corpse on death and notifies the UI to show the respawn modal.
+     * Drops all carried inventory and equipped items onto the floor where the hero died.
+     * @param {!Player} player
+     * @param {!FloorState} deathFloorState
+     */
+    dropPlayerItemsOnFloor(player, deathFloorState) {
+      const deathFloorEngine = this.getExistingFloorEngine(player.floor);
+      const getDropPos = () => {
+        if (deathFloorEngine) {
+          return deathFloorEngine.findWalkableDropPosition(player.x, player.y, 44);
+        }
+        return { x: player.x, y: player.y };
+      };
+      const pushItem = (item) => {
+        const dropPos = getDropPos();
+        const kind = item.slot ? 'equipment' : item.kind;
+        const lootDrop = new LootItem(dropPos.x, dropPos.y, kind, 1);
+        if (item.slot) {
+          lootDrop.equipment = item;
+        }
+        deathFloorState.loot.push(lootDrop);
+      };
+  
+      for (const item of player.inventoryData.items) {
+        if (item) {
+          pushItem(item);
+        }
+      }
+      for (const slot of Object.keys(player.inventoryData.equipped)) {
+        const equippedItem = player.inventoryData.equipped[slot];
+        if (equippedItem) {
+          pushItem(equippedItem);
+          player.inventoryData.equipped[slot] = null;
+        }
+      }
+      player.inventoryData.items = [];
+  
+      if (deathFloorEngine) {
+        deathFloorEngine.maybeRenderInventory();
+        deathFloorEngine.maybeUpdateHeadsUpDisplay();
+      }
+    }
+  
+    /**
+     * Drops a hero corpse and items on death, then notifies the UI to show the respawn modal.
      * @param {!Player} player
      */
     handlePlayerDeath(player) {
@@ -11201,6 +11269,7 @@ const modules = {
         y: player.y,
         facingAngle: player.moveAngle || 0
       });
+      this.dropPlayerItemsOnFloor(player, deathFloorState);
       if (player.id === this.state.localPlayerId && this.context.onHeroDied) {
         this.context.onHeroDied(player);
       }
@@ -11216,6 +11285,10 @@ const modules = {
       const startRoom = townMap.rooms[0];
       const townX = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
       const townY = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      const prevLevel = player.level;
+      const lostXp = player.xp;
+      const lostGold = player.gold;
+      const deathFloor = player.floor;
       player.resetForRespawn(townX, townY);
   
       if (player.id === this.state.localPlayerId) {
@@ -11228,6 +11301,16 @@ const modules = {
         }
         if (this.context.heroQuoteToFloatingText) {
           this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
+        }
+        if (this.context.addLogMessage) {
+          const xpText = player.level < prevLevel
+            ? `Lost ${lostXp} XP and dropped from level ${prevLevel} to ${player.level}.`
+            : `Lost ${lostXp} XP.`;
+          const itemsText = `Your items were dropped on floor ${deathFloor}.`;
+          const goldText = lostGold > 0
+            ? `All ${lostGold} gold was looted by the mobs and is forever lost.`
+            : `All gold was looted by the mobs and is forever lost.`;
+          this.context.addLogMessage(`${xpText} ${itemsText} ${goldText}`, '#f87171');
         }
       } else if (this.context.onRemotePlayerFloorChange) {
         this.context.onRemotePlayerFloorChange(player);

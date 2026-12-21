@@ -189,6 +189,19 @@ export class Entity {
   }
 }
 
+/**
+ * Computes the XP required to advance from `level` to `level + 1`.
+ * @param {number} level
+ * @return {number}
+ */
+function computeXpToNextForLevel(level) {
+  let xpToNext = HERO_BASE_XP_TO_NEXT;
+  for (let i = 1; i < level; i++) {
+    xpToNext = Math.floor(xpToNext * HERO_XP_SCALE_PER_LEVEL);
+  }
+  return xpToNext;
+}
+
 export class Player extends Entity {
   /**
    * @param {number} x
@@ -212,14 +225,15 @@ export class Player extends Entity {
     this.maxMp = HERO_BASE_MAX_MP;
     this.mp = HERO_BASE_MAX_MP;
     this.level = 1;
-    this.xp = 0;
     this.xpToNext = HERO_BASE_XP_TO_NEXT;
+    this.damage = HERO_BASE_DAMAGE + 1;
+    this.applyLevelStats(1);
+    this.xp = 0;
     this.gold = 0;
     this.kills = 0;
     this.potions = HERO_STARTING_POTIONS;
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
     this.speed = HERO_SPEED;
-    this.damage = HERO_BASE_DAMAGE;
     this.attackCooldown = 0;
     this.moveTarget = null;
     this.moveX = 0;
@@ -254,17 +268,31 @@ export class Player extends Entity {
     this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
   }
 
+  /**
+   * Sets level, xpToNext, maxHp, maxMp, base damage, and refills hp/mp for the given level.
+   * @param {number} level
+   */
+  applyLevelStats(level) {
+    this.level = level;
+    this.xpToNext = computeXpToNextForLevel(level);
+    this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
+    this.hp = this.maxHp;
+    this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
+    this.mp = this.maxMp;
+    this.damage = HERO_BASE_DAMAGE + level;
+  }
+
+  /**
+   * Drops 1 level (minimum 1), zeroes XP, and respawns in Town with starter gear.
+   * @param {number} townX
+   * @param {number} townY
+   */
   resetForRespawn(townX, townY) {
     this.floor = 0;
     this.x = townX;
     this.y = townY;
-    this.level = 1;
     this.xp = 0;
-    this.xpToNext = HERO_BASE_XP_TO_NEXT;
-    this.maxHp = HERO_BASE_MAX_HP;
-    this.hp = HERO_BASE_MAX_HP;
-    this.maxMp = HERO_BASE_MAX_MP;
-    this.mp = HERO_BASE_MAX_MP;
+    this.applyLevelStats(Math.max(1, this.level - 1));
     this.gold = 0;
     this.potions = HERO_STARTING_POTIONS;
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
@@ -294,12 +322,7 @@ export class Player extends Entity {
     let leveledUp = false;
     while (this.level < HERO_MAX_LEVEL && this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
-      this.level++;
-      this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
-      this.maxHp += HERO_HP_PER_LEVEL;
-      this.hp = this.maxHp;
-      this.maxMp += HERO_MP_PER_LEVEL;
-      this.mp = this.maxMp;
+      this.applyLevelStats(this.level + 1);
       leveledUp = true;
     }
     if (this.level >= HERO_MAX_LEVEL) {
@@ -416,6 +439,7 @@ export class Player extends Entity {
     }
     if (entry['level'] !== undefined) {
       this.level = entry['level'];
+      this.damage = HERO_BASE_DAMAGE + this.level;
     }
     if (entry['xp'] !== undefined) {
       this.xp = entry['xp'];

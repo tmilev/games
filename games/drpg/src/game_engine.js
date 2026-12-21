@@ -13,6 +13,7 @@ import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
+import { LootItem } from './loot_item.js';
 
 const MAX_FLOOR_NUMBER = 13;
 
@@ -233,7 +234,50 @@ export class GameEngine {
   }
 
   /**
-   * Drops a hero corpse on death and notifies the UI to show the respawn modal.
+   * Drops all carried inventory and equipped items onto the floor where the hero died.
+   * @param {!Player} player
+   * @param {!FloorState} deathFloorState
+   */
+  dropPlayerItemsOnFloor(player, deathFloorState) {
+    const deathFloorEngine = this.getExistingFloorEngine(player.floor);
+    const getDropPos = () => {
+      if (deathFloorEngine) {
+        return deathFloorEngine.findWalkableDropPosition(player.x, player.y, 44);
+      }
+      return { x: player.x, y: player.y };
+    };
+    const pushItem = (item) => {
+      const dropPos = getDropPos();
+      const kind = item.slot ? 'equipment' : item.kind;
+      const lootDrop = new LootItem(dropPos.x, dropPos.y, kind, 1);
+      if (item.slot) {
+        lootDrop.equipment = item;
+      }
+      deathFloorState.loot.push(lootDrop);
+    };
+
+    for (const item of player.inventoryData.items) {
+      if (item) {
+        pushItem(item);
+      }
+    }
+    for (const slot of Object.keys(player.inventoryData.equipped)) {
+      const equippedItem = player.inventoryData.equipped[slot];
+      if (equippedItem) {
+        pushItem(equippedItem);
+        player.inventoryData.equipped[slot] = null;
+      }
+    }
+    player.inventoryData.items = [];
+
+    if (deathFloorEngine) {
+      deathFloorEngine.maybeRenderInventory();
+      deathFloorEngine.maybeUpdateHeadsUpDisplay();
+    }
+  }
+
+  /**
+   * Drops a hero corpse and items on death, then notifies the UI to show the respawn modal.
    * @param {!Player} player
    */
   handlePlayerDeath(player) {
@@ -251,6 +295,7 @@ export class GameEngine {
       y: player.y,
       facingAngle: player.moveAngle || 0
     });
+    this.dropPlayerItemsOnFloor(player, deathFloorState);
     if (player.id === this.state.localPlayerId && this.context.onHeroDied) {
       this.context.onHeroDied(player);
     }
@@ -266,6 +311,10 @@ export class GameEngine {
     const startRoom = townMap.rooms[0];
     const townX = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
     const townY = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    const prevLevel = player.level;
+    const lostXp = player.xp;
+    const lostGold = player.gold;
+    const deathFloor = player.floor;
     player.resetForRespawn(townX, townY);
 
     if (player.id === this.state.localPlayerId) {
@@ -278,6 +327,16 @@ export class GameEngine {
       }
       if (this.context.heroQuoteToFloatingText) {
         this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
+      }
+      if (this.context.addLogMessage) {
+        const xpText = player.level < prevLevel
+          ? `Lost ${lostXp} XP and dropped from level ${prevLevel} to ${player.level}.`
+          : `Lost ${lostXp} XP.`;
+        const itemsText = `Your items were dropped on floor ${deathFloor}.`;
+        const goldText = lostGold > 0
+          ? `All ${lostGold} gold was looted by the mobs and is forever lost.`
+          : `All gold was looted by the mobs and is forever lost.`;
+        this.context.addLogMessage(`${xpText} ${itemsText} ${goldText}`, '#f87171');
       }
     } else if (this.context.onRemotePlayerFloorChange) {
       this.context.onRemotePlayerFloorChange(player);

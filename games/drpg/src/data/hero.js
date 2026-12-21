@@ -13,7 +13,7 @@ export const HERO_BASE_MAX_HP = 100;
 export const HERO_BASE_MAX_MP = 60;
 
 /** @const {number} */
-export const HERO_BASE_DAMAGE = 2;
+export const HERO_BASE_DAMAGE = 1;
 
 /** @const {number} */
 export const HERO_SPEED = 210;
