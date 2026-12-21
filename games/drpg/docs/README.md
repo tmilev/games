@@ -2,7 +2,7 @@
 
 ## Hero Level Progression (Floors 1–13)
 
-Extracted from the deterministic unit test [`testHeroXpProgressionFloors1To13`](tests/game_engine_tests.js) (`new PseudoRandomGenerator(12345, 0x6D2B79F5)`, rolling **150 non-boss mobs + 1 boss** per floor, starting at Level 1 with 0 XP):
+Extracted from the deterministic unit test [`testHeroXpProgressionFloors1To13`](../tests/game_engine_tests.js) (`new PseudoRandomGenerator(12345, 0x6D2B79F5)`, rolling **150 non-boss mobs + 1 boss** per floor, starting at Level 1 with 0 XP):
 
 | Floor Cleared | Floor XP | Cumulative XP | Hero Level |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Extracted from the deterministic unit test [`testHeroXpProgressionFloors1To13`](
 
 ## Enemy XP per Tier (All 40 Mob Types)
 
-Source: [`src/data/enemies.js`](src/data/enemies.js). Each base mob has a 3-floor range (`Base`), followed by `+1` floor range (`azure_*`) and `+2` floor range (`crimson_*`).
+Source: [`src/data/enemies.js`](../src/data/enemies.js). Each base mob has a 3-floor range (`Base`), followed by `+1` floor range (`azure_*`) and `+2` floor range (`crimson_*`).
 
 | Mob | Base Floors | Base | `azure_*` | `crimson_*` |
 | --- | --- | --- | --- | --- |
