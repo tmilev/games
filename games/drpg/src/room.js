@@ -4,6 +4,7 @@
  */
 
 export const TILE_SIZE = 48;
+export const ENEMY_AGGRO_RADIUS = 320;
 
 export class Room {
   constructor(x, y, w, h = w) {

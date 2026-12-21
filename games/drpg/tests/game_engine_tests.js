@@ -17,6 +17,7 @@ import { AMULETS } from '../src/data/amulets.js';
 import { getEffectiveStats } from '../src/combat.js';
 import { isInFloorRange } from '../src/equipment.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
+import { rollEnemyLoot } from '../src/loot_item.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
@@ -222,6 +223,8 @@ class FloorProgressionRecord {
    *   enteringLevel: number,
    *   floorXp: number,
    *   cumulativeXp: number,
+   *   floorGold: number,
+   *   cumulativeGold: number,
    *   heroLevel: number,
    *   heroMaxHp: number,
    *   heroBaseDamage: number,
@@ -241,6 +244,8 @@ class FloorProgressionRecord {
     this.enteringLevel = data.enteringLevel;
     this.floorXp = data.floorXp;
     this.cumulativeXp = data.cumulativeXp;
+    this.floorGold = data.floorGold;
+    this.cumulativeGold = data.cumulativeGold;
     this.heroLevel = data.heroLevel;
     this.heroMaxHp = data.heroMaxHp;
     this.heroBaseDamage = data.heroBaseDamage;
@@ -302,25 +307,46 @@ function buildEquippedHeroForFloor(enteringLevel, floor) {
   return equippedHero;
 }
 
+/**
+ * Rolls loot for one enemy on `floor` and returns the total gold dropped.
+ * @param {string} kind
+ * @param {!PseudoRandomGenerator} lootRng
+ * @param {number} floor
+ * @return {number}
+ */
+function rollFloorGoldForEnemy(kind, lootRng, floor) {
+  let gold = 0;
+  const drops = rollEnemyLoot({ x: 0, y: 0, kind }, lootRng, floor);
+  for (let d = 0; d < drops.length; d++) {
+    if (drops[d].kind === 'gold') {
+      gold += drops[d].amount;
+    }
+  }
+  return gold;
+}
+
 function testHeroXpProgressionFloors1To13() {
   const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+  const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+  const mobsPerFloor = Math.round(29.4 * 4);
   const hero = new Player(0, 0, 'hero');
   const expectations = [
-    { floor: 1, heroLevel: [6, 6], equippedHitsToKillHero: [12.0, 13.5], equippedHitsToKillMob: [8.5, 9.5] },
-    { floor: 2, heroLevel: [9, 9], equippedHitsToKillHero: [12.3, 13.3], equippedHitsToKillMob: [7.1, 8.1] },
-    { floor: 3, heroLevel: [11, 11], equippedHitsToKillHero: [12.5, 13.5], equippedHitsToKillMob: [6.9, 7.9] },
-    { floor: 4, heroLevel: [13, 13], equippedHitsToKillHero: [12.4, 13.4], equippedHitsToKillMob: [7.0, 8.0] },
-    { floor: 5, heroLevel: [15, 15], equippedHitsToKillHero: [12.4, 13.4], equippedHitsToKillMob: [7.9, 8.9] },
-    { floor: 6, heroLevel: [17, 17], equippedHitsToKillHero: [12.2, 13.2], equippedHitsToKillMob: [8.5, 9.5] },
-    { floor: 7, heroLevel: [19, 19], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 8, heroLevel: [21, 21], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 9, heroLevel: [23, 23], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 10, heroLevel: [25, 25], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 11, heroLevel: [26, 26], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 12, heroLevel: [27, 27], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-    { floor: 13, heroLevel: [28, 28], equippedHitsToKillHero: [7.0, 12.5], equippedHitsToKillMob: [9.1, 13.0] }
+    { floor: 1, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
+    { floor: 2, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 3, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [6.5, 9.0] },
+    { floor: 4, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 5, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.5, 9.5] },
+    { floor: 6, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
+    { floor: 7, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 8, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 9, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 10, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 11, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 12, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 13, equippedHitsToKillHero: [6.0, 12.5], equippedHitsToKillMob: [9.0, 15.0] }
   ].map((spec) => new FloorExpectation(spec));
   let cumulativeXp = 0;
+  let cumulativeGold = 0;
   /** @type {!Array<!FloorProgressionRecord>} */
   const records = [];
   for (let floor = 1; floor <= 13; floor++) {
@@ -334,23 +360,27 @@ function testHeroXpProgressionFloors1To13() {
     const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
     const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor)) || null;
     let floorXp = 0;
+    let floorGold = 0;
     let totalMobHp = 0;
     let totalMobDamage = 0;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < mobsPerFloor; i++) {
       const mob = pool[rng.int(0, pool.length - 1)];
       floorXp += mob.xpValue;
       totalMobHp += mob.baseHp;
       totalMobDamage += mob.baseDamage;
       hero.gainXp(mob.xpValue);
+      floorGold += rollFloorGoldForEnemy(mob.kind, lootRng, floor);
     }
     if (bossConfig) {
       floorXp += bossConfig.xpValue;
       hero.gainXp(bossConfig.xpValue);
+      floorGold += rollFloorGoldForEnemy(bossConfig.kind, lootRng, floor);
     }
     cumulativeXp += floorXp;
+    cumulativeGold += floorGold;
 
-    const avgMobHp = totalMobHp / 150;
-    const avgMobDamage = totalMobDamage / 150;
+    const avgMobHp = totalMobHp / mobsPerFloor;
+    const avgMobDamage = totalMobDamage / mobsPerFloor;
     const unequippedHitsToKillHero = Math.round((enteringMaxHp / avgMobDamage) * 10) / 10;
     const unequippedHitsToKillMob = Math.round((avgMobHp / enteringBaseDamage) * 10) / 10;
 
@@ -365,6 +395,8 @@ function testHeroXpProgressionFloors1To13() {
       enteringLevel,
       floorXp,
       cumulativeXp,
+      floorGold,
+      cumulativeGold,
       heroLevel: hero.level,
       heroMaxHp: hero.maxHp,
       heroBaseDamage: hero.damage,

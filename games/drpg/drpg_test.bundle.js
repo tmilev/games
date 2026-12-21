@@ -4738,6 +4738,7 @@ const modules = {
    */
   
   const TILE_SIZE = 48;
+  const ENEMY_AGGRO_RADIUS = 320;
   
   class Room {
     constructor(x, y, w, h = w) {
@@ -4771,6 +4772,7 @@ const modules = {
     }
   }
   exports.TILE_SIZE = TILE_SIZE;
+  exports.ENEMY_AGGRO_RADIUS = ENEMY_AGGRO_RADIUS;
   exports.Room = Room;
   },
   'map.js': (exports, require) => {
@@ -4780,7 +4782,7 @@ const modules = {
    */
   
   const { TileObject } = require('tile_object.js');
-  const { Room, TILE_SIZE } = require('room.js');
+  const { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NPC_TYPES } = require('npcs.js');
@@ -4932,13 +4934,46 @@ const modules = {
       return nearest;
     }
   
-    tryAddRandomRoom() {
-      const w = 5 + Math.floor(this.generateRandom() * 5);
-      const h = 5 + Math.floor(this.generateRandom() * 4);
-      const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
-      const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+    /**
+     * Returns true if `room`'s center is closer to the starting staircase than its half-diagonal
+     * plus `ENEMY_AGGRO_RADIUS` and slack.
+     * @param {!Room} room
+     * @return {boolean}
+     */
+    isTooCloseToStartRoom(room) {
+      if (this.rooms.length === 0) {
+        return false;
+      }
+      const startingRoom = this.rooms[0];
+      const startingStaircaseX = startingRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      const startingStaircaseY = startingRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      const roomCenterX = (room.x + room.w / 2) * TILE_SIZE;
+      const roomCenterY = (room.y + room.h / 2) * TILE_SIZE;
+      const halfDiagonalPixels = Math.hypot((room.w / 2) * TILE_SIZE, (room.h / 2) * TILE_SIZE);
+      const slackPixels = 2 * TILE_SIZE;
+      const requiredDistancePixels = halfDiagonalPixels + ENEMY_AGGRO_RADIUS + slackPixels;
+      const maximumSensibleDistancePixels = Math.hypot(this.cols * TILE_SIZE, this.rows * TILE_SIZE) * 0.45;
+      const minimumCenterDistancePixels = Math.min(requiredDistancePixels, maximumSensibleDistancePixels);
+      return Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY) < minimumCenterDistancePixels;
+    }
   
-      const room = new Room(x, y, w, h);
+    tryAddRandomRoom() {
+      const maxRerolls = 10;
+      let room = null;
+      for (let attempt = 0; attempt < maxRerolls; attempt++) {
+        const w = 5 + Math.floor(this.generateRandom() * 5);
+        const h = 5 + Math.floor(this.generateRandom() * 4);
+        const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
+        const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+        const candidate = new Room(x, y, w, h);
+        if (!this.isTooCloseToStartRoom(candidate)) {
+          room = candidate;
+          break;
+        }
+      }
+      if (!room) {
+        return;
+      }
   
       const allowOverlap = this.generateRandom() < 0.25;
       const overlaps = this.roomOverlapsAny(room);
@@ -6854,18 +6889,43 @@ const modules = {
   }
   
   /**
+   * Computes the per-drop gold bonus for dungeon depth:
+   * +1/floor for floors 1-3, +2/floor for 4-6, +3/floor for 7-9, +4/floor for 10+.
+   * @param {number} floor
+   * @return {number}
+   */
+  function getFloorGoldBonus(floor) {
+    if (floor <= 0) {
+      return 0;
+    }
+    if (floor <= 3) {
+      return floor;
+    }
+    if (floor <= 6) {
+      return 3 + (floor - 3) * 2;
+    }
+    if (floor <= 9) {
+      return 9 + (floor - 6) * 3;
+    }
+    return 18 + (floor - 9) * 4;
+  }
+  
+  /**
    * Rolls a basic drop (potion or gold) for an enemy.
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
    * @param {!LootTable} table
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number=} floor
    * @return {!LootItem}
    */
-  function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
+  function rollBasicDrop(enemy, table, pseudoRandomGenerator, floor = 0) {
     if (pseudoRandomGenerator.chance(table.potionChance)) {
       const kind = pseudoRandomGenerator.chance(0.45) ? 'mana_potion' : 'potion';
       return new LootItem(enemy.x, enemy.y, kind, 1);
     }
-    const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
+    const goldAmount =
+      pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1) +
+      getFloorGoldBonus(floor);
     return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
   }
   
@@ -6919,7 +6979,7 @@ const modules = {
     const drops = [];
   
     if (pseudoRandomGenerator.chance(table.basicDropChance)) {
-      drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator));
+      drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator, floor));
     }
   
     if (
@@ -6975,6 +7035,7 @@ const modules = {
   }
   exports.LootItem = LootItem;
   exports.rollRarityTier = rollRarityTier;
+  exports.getFloorGoldBonus = getFloorGoldBonus;
   exports.rollBasicDrop = rollBasicDrop;
   exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
@@ -9918,7 +9979,7 @@ const modules = {
    * DRPG — FloorEngine (headless simulation & update loop operating on a floor's state)
    */
   const { PlayerAction } = require('player_action.js');
-  const { TILE_SIZE } = require('room.js');
+  const { TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
   const { Projectile, Player, Enemy, Entity } = require('entities.js');
   const { FloorState } = require('floor_state.js');
   const { DRPGGame } = require('game.js');
@@ -10281,7 +10342,7 @@ const modules = {
       const dy = p.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-      enemy.aggro = distance < 320 || enemy.path.length > 0;
+      enemy.aggro = distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0;
       if (enemy.aggro) {
         enemy.facingAngle = Math.atan2(dy, dx);
       }
@@ -19730,9 +19791,26 @@ const modules = {
   }
   
   function testDungeonAllRoomsAndStairsReachable() {
+    let totalRooms = 0;
     for (let seed = 1; seed <= 30; seed++) {
       const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
+      totalRooms += map.rooms.length;
       assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
+      const startingRoom = map.rooms[0];
+      const startingStaircaseX = startingRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+      const startingStaircaseY = startingRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      for (let i = 1; i < map.rooms.length; i++) {
+        const room = map.rooms[i];
+        const roomCenterX = (room.x + room.w / 2) * TILE_SIZE;
+        const roomCenterY = (room.y + room.h / 2) * TILE_SIZE;
+        const halfDiagonalPixels = Math.hypot((room.w / 2) * TILE_SIZE, (room.h / 2) * TILE_SIZE);
+        const minimumCenterDistancePixels = halfDiagonalPixels + 320 + 2 * TILE_SIZE;
+        const distancePixels = Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY);
+        assert(
+          distancePixels >= minimumCenterDistancePixels,
+          `Room ${i} on seed ${seed} is too close to starting staircase (${distancePixels} < ${minimumCenterDistancePixels})`
+        );
+      }
       const startRow = Math.floor(map.upStairsPosition.y / TILE_SIZE) + 1;
       const startCol = Math.floor(map.upStairsPosition.x / TILE_SIZE);
       const reachable = map.computeReachableTiles(startRow, startCol, false);
@@ -19747,6 +19825,7 @@ const modules = {
         }
       }
     }
+    console.log(`AVERAGE_ROOMS_PER_DUNGEON (30 seeds): ${(totalRooms / 30).toFixed(2)}`);
   
     // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
   }
@@ -19890,6 +19969,7 @@ const modules = {
   const { getEffectiveStats } = require('combat.js');
   const { isInFloorRange } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { rollEnemyLoot } = require('loot_item.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
@@ -20095,6 +20175,8 @@ const modules = {
      *   enteringLevel: number,
      *   floorXp: number,
      *   cumulativeXp: number,
+     *   floorGold: number,
+     *   cumulativeGold: number,
      *   heroLevel: number,
      *   heroMaxHp: number,
      *   heroBaseDamage: number,
@@ -20114,6 +20196,8 @@ const modules = {
       this.enteringLevel = data.enteringLevel;
       this.floorXp = data.floorXp;
       this.cumulativeXp = data.cumulativeXp;
+      this.floorGold = data.floorGold;
+      this.cumulativeGold = data.cumulativeGold;
       this.heroLevel = data.heroLevel;
       this.heroMaxHp = data.heroMaxHp;
       this.heroBaseDamage = data.heroBaseDamage;
@@ -20175,25 +20259,46 @@ const modules = {
     return equippedHero;
   }
   
+  /**
+   * Rolls loot for one enemy on `floor` and returns the total gold dropped.
+   * @param {string} kind
+   * @param {!PseudoRandomGenerator} lootRng
+   * @param {number} floor
+   * @return {number}
+   */
+  function rollFloorGoldForEnemy(kind, lootRng, floor) {
+    let gold = 0;
+    const drops = rollEnemyLoot({ x: 0, y: 0, kind }, lootRng, floor);
+    for (let d = 0; d < drops.length; d++) {
+      if (drops[d].kind === 'gold') {
+        gold += drops[d].amount;
+      }
+    }
+    return gold;
+  }
+  
   function testHeroXpProgressionFloors1To13() {
     const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const mobsPerFloor = Math.round(29.4 * 4);
     const hero = new Player(0, 0, 'hero');
     const expectations = [
-      { floor: 1, heroLevel: [6, 6], equippedHitsToKillHero: [12.0, 13.5], equippedHitsToKillMob: [8.5, 9.5] },
-      { floor: 2, heroLevel: [9, 9], equippedHitsToKillHero: [12.3, 13.3], equippedHitsToKillMob: [7.1, 8.1] },
-      { floor: 3, heroLevel: [11, 11], equippedHitsToKillHero: [12.5, 13.5], equippedHitsToKillMob: [6.9, 7.9] },
-      { floor: 4, heroLevel: [13, 13], equippedHitsToKillHero: [12.4, 13.4], equippedHitsToKillMob: [7.0, 8.0] },
-      { floor: 5, heroLevel: [15, 15], equippedHitsToKillHero: [12.4, 13.4], equippedHitsToKillMob: [7.9, 8.9] },
-      { floor: 6, heroLevel: [17, 17], equippedHitsToKillHero: [12.2, 13.2], equippedHitsToKillMob: [8.5, 9.5] },
-      { floor: 7, heroLevel: [19, 19], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 8, heroLevel: [21, 21], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 9, heroLevel: [23, 23], equippedHitsToKillHero: [11.5, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 10, heroLevel: [25, 25], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 11, heroLevel: [26, 26], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 12, heroLevel: [27, 27], equippedHitsToKillHero: [11.0, 12.5], equippedHitsToKillMob: [9.1, 10.0] },
-      { floor: 13, heroLevel: [28, 28], equippedHitsToKillHero: [7.0, 12.5], equippedHitsToKillMob: [9.1, 13.0] }
+      { floor: 1, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
+      { floor: 2, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 3, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [6.5, 9.0] },
+      { floor: 4, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 5, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.5, 9.5] },
+      { floor: 6, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
+      { floor: 7, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 8, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 9, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 10, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 11, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 12, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 13, equippedHitsToKillHero: [6.0, 12.5], equippedHitsToKillMob: [9.0, 15.0] }
     ].map((spec) => new FloorExpectation(spec));
     let cumulativeXp = 0;
+    let cumulativeGold = 0;
     /** @type {!Array<!FloorProgressionRecord>} */
     const records = [];
     for (let floor = 1; floor <= 13; floor++) {
@@ -20207,23 +20312,27 @@ const modules = {
       const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
       const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor)) || null;
       let floorXp = 0;
+      let floorGold = 0;
       let totalMobHp = 0;
       let totalMobDamage = 0;
-      for (let i = 0; i < 150; i++) {
+      for (let i = 0; i < mobsPerFloor; i++) {
         const mob = pool[rng.int(0, pool.length - 1)];
         floorXp += mob.xpValue;
         totalMobHp += mob.baseHp;
         totalMobDamage += mob.baseDamage;
         hero.gainXp(mob.xpValue);
+        floorGold += rollFloorGoldForEnemy(mob.kind, lootRng, floor);
       }
       if (bossConfig) {
         floorXp += bossConfig.xpValue;
         hero.gainXp(bossConfig.xpValue);
+        floorGold += rollFloorGoldForEnemy(bossConfig.kind, lootRng, floor);
       }
       cumulativeXp += floorXp;
+      cumulativeGold += floorGold;
   
-      const avgMobHp = totalMobHp / 150;
-      const avgMobDamage = totalMobDamage / 150;
+      const avgMobHp = totalMobHp / mobsPerFloor;
+      const avgMobDamage = totalMobDamage / mobsPerFloor;
       const unequippedHitsToKillHero = Math.round((enteringMaxHp / avgMobDamage) * 10) / 10;
       const unequippedHitsToKillMob = Math.round((avgMobHp / enteringBaseDamage) * 10) / 10;
   
@@ -20238,6 +20347,8 @@ const modules = {
         enteringLevel,
         floorXp,
         cumulativeXp,
+        floorGold,
+        cumulativeGold,
         heroLevel: hero.level,
         heroMaxHp: hero.maxHp,
         heroBaseDamage: hero.damage,

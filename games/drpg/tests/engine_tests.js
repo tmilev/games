@@ -896,9 +896,26 @@ function testEngineDropInventoryItemAvoidsWall() {
 }
 
 function testDungeonAllRoomsAndStairsReachable() {
+  let totalRooms = 0;
   for (let seed = 1; seed <= 30; seed++) {
     const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
+    totalRooms += map.rooms.length;
     assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
+    const startingRoom = map.rooms[0];
+    const startingStaircaseX = startingRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+    const startingStaircaseY = startingRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    for (let i = 1; i < map.rooms.length; i++) {
+      const room = map.rooms[i];
+      const roomCenterX = (room.x + room.w / 2) * TILE_SIZE;
+      const roomCenterY = (room.y + room.h / 2) * TILE_SIZE;
+      const halfDiagonalPixels = Math.hypot((room.w / 2) * TILE_SIZE, (room.h / 2) * TILE_SIZE);
+      const minimumCenterDistancePixels = halfDiagonalPixels + 320 + 2 * TILE_SIZE;
+      const distancePixels = Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY);
+      assert(
+        distancePixels >= minimumCenterDistancePixels,
+        `Room ${i} on seed ${seed} is too close to starting staircase (${distancePixels} < ${minimumCenterDistancePixels})`
+      );
+    }
     const startRow = Math.floor(map.upStairsPosition.y / TILE_SIZE) + 1;
     const startCol = Math.floor(map.upStairsPosition.x / TILE_SIZE);
     const reachable = map.computeReachableTiles(startRow, startCol, false);
@@ -913,6 +930,7 @@ function testDungeonAllRoomsAndStairsReachable() {
       }
     }
   }
+  console.log(`AVERAGE_ROOMS_PER_DUNGEON (30 seeds): ${(totalRooms / 30).toFixed(2)}`);
 
   // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
 }

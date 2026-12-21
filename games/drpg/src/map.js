@@ -4,7 +4,7 @@
  */
 
 import { TileObject } from './tile_object.js';
-import { Room, TILE_SIZE } from './room.js';
+import { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
@@ -156,13 +156,46 @@ export class DungeonMap {
     return nearest;
   }
 
-  tryAddRandomRoom() {
-    const w = 5 + Math.floor(this.generateRandom() * 5);
-    const h = 5 + Math.floor(this.generateRandom() * 4);
-    const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
-    const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+  /**
+   * Returns true if `room`'s center is closer to the starting staircase than its half-diagonal
+   * plus `ENEMY_AGGRO_RADIUS` and slack.
+   * @param {!Room} room
+   * @return {boolean}
+   */
+  isTooCloseToStartRoom(room) {
+    if (this.rooms.length === 0) {
+      return false;
+    }
+    const startingRoom = this.rooms[0];
+    const startingStaircaseX = startingRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+    const startingStaircaseY = startingRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    const roomCenterX = (room.x + room.w / 2) * TILE_SIZE;
+    const roomCenterY = (room.y + room.h / 2) * TILE_SIZE;
+    const halfDiagonalPixels = Math.hypot((room.w / 2) * TILE_SIZE, (room.h / 2) * TILE_SIZE);
+    const slackPixels = 2 * TILE_SIZE;
+    const requiredDistancePixels = halfDiagonalPixels + ENEMY_AGGRO_RADIUS + slackPixels;
+    const maximumSensibleDistancePixels = Math.hypot(this.cols * TILE_SIZE, this.rows * TILE_SIZE) * 0.45;
+    const minimumCenterDistancePixels = Math.min(requiredDistancePixels, maximumSensibleDistancePixels);
+    return Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY) < minimumCenterDistancePixels;
+  }
 
-    const room = new Room(x, y, w, h);
+  tryAddRandomRoom() {
+    const maxRerolls = 10;
+    let room = null;
+    for (let attempt = 0; attempt < maxRerolls; attempt++) {
+      const w = 5 + Math.floor(this.generateRandom() * 5);
+      const h = 5 + Math.floor(this.generateRandom() * 4);
+      const x = 1 + Math.floor(this.generateRandom() * (this.cols - w - 2));
+      const y = 1 + Math.floor(this.generateRandom() * (this.rows - h - 2));
+      const candidate = new Room(x, y, w, h);
+      if (!this.isTooCloseToStartRoom(candidate)) {
+        room = candidate;
+        break;
+      }
+    }
+    if (!room) {
+      return;
+    }
 
     const allowOverlap = this.generateRandom() < 0.25;
     const overlaps = this.roomOverlapsAny(room);

@@ -2,23 +2,23 @@
 
 ## Hero Level Progression (Floors 1–13)
 
-Extracted from [`testHeroXpProgressionFloors1To13`](../tests/game_engine_tests.js) (`FloorProgressionRecord`, `new PseudoRandomGenerator(12345, 0x6D2B79F5)`, rolling **150 non-boss mobs + 1 boss** per floor, starting at Level 1 with 0 XP; equipped metrics use starter `rusty_dagger` on Floor 1 and the base `floor - 1` gear on Floors 2–13):
+Extracted from [`testHeroXpProgressionFloors1To13`](../tests/game_engine_tests.js) (`FloorProgressionRecord`, `new PseudoRandomGenerator(12345, 0x6D2B79F5)`, rolling **118 non-boss mobs (`29.4 × 4`) + 1 boss** per floor, starting at Level 1 with 0 XP and 0 Gold; equipped metrics use starter `rusty_dagger` on Floor 1 and the base `floor - 1` gear on Floors 2–13):
 
-| Floor | Enter Lvl | Floor XP | Cum XP | Exit Lvl | Hero HP | Hero Base Dmg | Avg Mob HP | Avg Mob Dmg | Unequipped (Die / Kill) | Equipped (Die / Kill) | Boss (`HP / Dmg`) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | 475 | 475 | **6** | 150 | 7 | 47 | 7.9 | 12.6 / 23.7 | 12.6 / 9.1 | `dungeon_warlord` (`130 / 18`) |
-| 2 | 6 | 663 | 1,138 | **9** | 180 | 10 | 87 | 14.7 | 10.2 / 12.4 | 12.8 / 7.6 | `dungeon_warlord` (`130 / 18`) |
-| 3 | 9 | 826 | 1,964 | **11** | 200 | 12 | 119 | 19.9 | 9.1 / 11.9 | 13.0 / 7.4 | `dungeon_warlord` (`130 / 18`) |
-| 4 | 11 | 1,252 | 3,216 | **13** | 220 | 14 | 202 | 24.7 | 8.1 / 16.8 | 12.9 / 7.5 | `crypt_overlord` (`580 / 48`) |
-| 5 | 13 | 1,747 | 4,963 | **15** | 240 | 16 | 323 | 35.6 | 6.2 / 23.0 | 12.9 / 8.4 | `crypt_overlord` (`580 / 48`) |
-| 6 | 15 | 2,398 | 7,361 | **17** | 260 | 18 | 385 | 34.9 | 6.9 / 24.1 | 12.7 / 9.0 | `crypt_overlord` (`580 / 48`) |
-| 7 | 17 | 4,213 | 11,574 | **19** | 280 | 20 | 406 | 41.2 | 6.3 / 22.5 | 12.2 / 9.2 | `hollow_monarch` (`1,050 / 75`) |
-| 8 | 19 | 7,222 | 18,796 | **21** | 300 | 22 | 528 | 45.9 | 6.1 / 26.4 | 12.2 / 9.2 | `hollow_monarch` (`1,050 / 75`) |
-| 9 | 21 | 10,451 | 29,247 | **23** | 320 | 24 | 601 | 55.8 | 5.4 / 27.3 | 12.0 / 9.3 | `hollow_monarch` (`1,050 / 75`) |
-| 10 | 23 | 11,683 | 40,930 | **25** | 340 | 26 | 728 | 56.5 | 5.7 / 30.3 | 11.6 / 9.4 | `void_seraph` (`1,850 / 105`) |
-| 11 | 25 | 13,524 | 54,454 | **26** | 350 | 27 | 824 | 71.3 | 4.8 / 31.7 | 11.7 / 9.5 | `void_seraph` (`1,850 / 105`) |
-| 12 | 26 | 15,746 | 70,200 | **27** | 360 | 28 | 1,036 | 84.4 | 4.1 / 38.4 | 11.5 / 9.6 | `void_seraph` (`1,850 / 105`) |
-| 13 | 27 | 18,459 | 88,659 | **28** | 370 | 29 | 1,334 | 114.5 | 3.1 / 47.6 | 7.6 / 12.1 | `abyssal_overlord` (`3,300 / 170`) |
+| Floor | Enter Lvl | Floor XP | Cum XP | Floor Gold | Cum Gold | Exit Lvl | Hero HP | Hero Base Dmg | Avg Mob HP | Avg Mob Dmg | Unequipped (Die / Kill) | Equipped (Die / Kill) | Boss (`HP / Dmg`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 382 | 382 | 619 | 619 | **5** | 140 | 6 | 47 | 7.9 | 12.7 / 23.4 | 12.7 / 9.0 | `dungeon_warlord` (`130 / 18`) |
+| 2 | 5 | 523 | 905 | 538 | 1,157 | **8** | 170 | 9 | 85 | 14.5 | 9.7 / 14.2 | 12.2 / 8.2 | `dungeon_warlord` (`130 / 18`) |
+| 3 | 8 | 681 | 1,586 | 677 | 1,834 | **10** | 190 | 11 | 121 | 20.5 | 8.3 / 13.4 | 12.0 / 8.0 | `dungeon_warlord` (`130 / 18`) |
+| 4 | 10 | 982 | 2,568 | 768 | 2,602 | **12** | 210 | 13 | 196 | 25.0 | 7.6 / 17.8 | 12.3 / 7.6 | `crypt_overlord` (`580 / 48`) |
+| 5 | 12 | 1,411 | 3,979 | 1,073 | 3,675 | **14** | 230 | 15 | 310 | 37.1 | 5.7 / 23.9 | 11.8 / 8.3 | `crypt_overlord` (`580 / 48`) |
+| 6 | 14 | 1,887 | 5,866 | 1,148 | 4,823 | **16** | 250 | 17 | 401 | 37.0 | 6.2 / 26.8 | 11.5 / 9.6 | `crypt_overlord` (`580 / 48`) |
+| 7 | 16 | 3,575 | 9,441 | 1,210 | 6,033 | **18** | 270 | 19 | 403 | 39.7 | 6.3 / 23.7 | 12.4 / 9.4 | `hollow_monarch` (`1,050 / 75`) |
+| 8 | 18 | 5,737 | 15,178 | 1,341 | 7,374 | **20** | 290 | 21 | 595 | 49.2 | 5.5 / 31.3 | 10.9 / 10.6 | `hollow_monarch` (`1,050 / 75`) |
+| 9 | 20 | 8,086 | 23,264 | 1,397 | 8,771 | **22** | 310 | 23 | 611 | 55.9 | 5.2 / 29.1 | 11.7 / 9.7 | `hollow_monarch` (`1,050 / 75`) |
+| 10 | 22 | 9,604 | 32,868 | 2,023 | 10,794 | **24** | 330 | 25 | 725 | 56.9 | 5.5 / 31.5 | 11.3 / 9.5 | `void_seraph` (`1,850 / 105`) |
+| 11 | 24 | 10,673 | 43,541 | 1,828 | 12,622 | **25** | 340 | 26 | 794 | 70.3 | 4.7 / 31.8 | 11.7 / 9.3 | `void_seraph` (`1,850 / 105`) |
+| 12 | 25 | 12,141 | 55,682 | 2,447 | 15,069 | **26** | 350 | 27 | 1,004 | 81.3 | 4.2 / 38.6 | 12.0 / 9.4 | `void_seraph` (`1,850 / 105`) |
+| 13 | 26 | 14,602 | 70,284 | 2,535 | 17,604 | **27** | 360 | 28 | 1,341 | 115.2 | 3.0 / 49.7 | 7.5 / 12.4 | `abyssal_overlord` (`3,300 / 170`) |
 
 ---
 

@@ -2,7 +2,7 @@
  * DRPG — FloorEngine (headless simulation & update loop operating on a floor's state)
  */
 import { PlayerAction } from './player_action.js';
-import { TILE_SIZE } from './room.js';
+import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Projectile, Player, Enemy, Entity } from './entities.js';
 import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
@@ -365,7 +365,7 @@ export class FloorEngine {
     const dy = p.y - enemy.y;
     const distance = Math.hypot(dx, dy);
     const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-    enemy.aggro = distance < 320 || enemy.path.length > 0;
+    enemy.aggro = distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0;
     if (enemy.aggro) {
       enemy.facingAngle = Math.atan2(dy, dx);
     }

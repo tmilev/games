@@ -76,18 +76,43 @@ export function rollRarityTier(tierWeights, pseudoRandomGenerator) {
 }
 
 /**
+ * Computes the per-drop gold bonus for dungeon depth:
+ * +1/floor for floors 1-3, +2/floor for 4-6, +3/floor for 7-9, +4/floor for 10+.
+ * @param {number} floor
+ * @return {number}
+ */
+export function getFloorGoldBonus(floor) {
+  if (floor <= 0) {
+    return 0;
+  }
+  if (floor <= 3) {
+    return floor;
+  }
+  if (floor <= 6) {
+    return 3 + (floor - 3) * 2;
+  }
+  if (floor <= 9) {
+    return 9 + (floor - 6) * 3;
+  }
+  return 18 + (floor - 9) * 4;
+}
+
+/**
  * Rolls a basic drop (potion or gold) for an enemy.
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
  * @param {!LootTable} table
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {number=} floor
  * @return {!LootItem}
  */
-export function rollBasicDrop(enemy, table, pseudoRandomGenerator) {
+export function rollBasicDrop(enemy, table, pseudoRandomGenerator, floor = 0) {
   if (pseudoRandomGenerator.chance(table.potionChance)) {
     const kind = pseudoRandomGenerator.chance(0.45) ? 'mana_potion' : 'potion';
     return new LootItem(enemy.x, enemy.y, kind, 1);
   }
-  const goldAmount = pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1);
+  const goldAmount =
+    pseudoRandomGenerator.int(table.goldMin, table.goldMin + table.goldRange - 1) +
+    getFloorGoldBonus(floor);
   return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
 }
 
@@ -141,7 +166,7 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   const drops = [];
 
   if (pseudoRandomGenerator.chance(table.basicDropChance)) {
-    drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator));
+    drops.push(rollBasicDrop(enemy, table, pseudoRandomGenerator, floor));
   }
 
   if (
