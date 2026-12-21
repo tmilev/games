@@ -171,17 +171,12 @@ export class GameEngine {
     player.mp = player.maxMp;
     const townEngine = this.floorEngines.get(0);
     if (townEngine) {
+      const healQuote = HERO_QUOTES['INN_HEAL'];
+      townEngine.maybeAddFloatingTextAbovePlayer(player, healQuote.format(), healQuote.color, 2.5);
       townEngine.maybeUpdateHeadsUpDisplay();
     }
-    if (player.id === this.state.localPlayerId) {
-      if (this.context.heroQuoteToFloatingText) {
-        this.context.heroQuoteToFloatingText(HERO_QUOTES['INN_HEAL']);
-      } else if (townEngine) {
-        townEngine.maybeAddFloatingTextAbovePlayer(player, HERO_QUOTES['INN_HEAL'].format(), '#22c55e', 2.0);
-      }
-      if (this.context.addLogMessage) {
-        this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
-      }
+    if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+      this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
     }
     if (this.context.renderNpcTradeList) {
       this.context.renderNpcTradeList();
