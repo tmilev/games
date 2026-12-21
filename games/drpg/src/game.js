@@ -1193,7 +1193,8 @@ export class DRPGGame {
       manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
     }
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
-    if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
+    if (inventory.isOpen()) {
+      inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped);
       heroStatsPanel.syncWithInventory(p);
     }
     if (this.activeNpc) {

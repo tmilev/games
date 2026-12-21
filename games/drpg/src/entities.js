@@ -518,6 +518,7 @@ export class Enemy extends Entity {
     this.speed = config.speed;
     this.xpValue = config.xpValue;
     this.hp = this.maxHp;
+    this.attackCooldownDuration = config.attackCooldown;
     this.attackCooldown = 0;
     this.attackAnimTimer = 0;
     this.chillTimer = 0;

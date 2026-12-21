@@ -161,7 +161,10 @@ const GOLDEN_DUNGEON_STATE = {
           "slot": "weapon",
           "icon": "weapon_rusty_dagger.png",
           "rarity": "common",
-          "floorRange": [1, 5],
+          "floorRange": [
+            1,
+            5
+          ],
           "stats": {
             "damageBonus": 0,
             "damageBonusMin": 2,
@@ -808,7 +811,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "goblin",
           "hp": 35,
           "maxHp": 35,
-          "damage": 9,
+          "damage": 6,
           "speed": 130,
           "xpValue": 18
         },
@@ -819,7 +822,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "archer",
           "hp": 32,
           "maxHp": 32,
-          "damage": 10,
+          "damage": 7,
           "speed": 95,
           "xpValue": 20
         },
@@ -830,7 +833,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "rat",
           "hp": 24,
           "maxHp": 24,
-          "damage": 7,
+          "damage": 5,
           "speed": 155,
           "xpValue": 14
         },
@@ -841,7 +844,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "bat",
           "hp": 28,
           "maxHp": 28,
-          "damage": 8,
+          "damage": 5,
           "speed": 165,
           "xpValue": 16
         },
@@ -852,7 +855,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "goblin",
           "hp": 35,
           "maxHp": 35,
-          "damage": 9,
+          "damage": 6,
           "speed": 130,
           "xpValue": 18
         },
@@ -863,7 +866,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "wolf",
           "hp": 68,
           "maxHp": 68,
-          "damage": 15,
+          "damage": 10,
           "speed": 160,
           "xpValue": 30
         },
@@ -874,7 +877,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "bandit",
           "hp": 58,
           "maxHp": 58,
-          "damage": 13,
+          "damage": 9,
           "speed": 135,
           "xpValue": 25
         },
@@ -885,7 +888,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "archer",
           "hp": 32,
           "maxHp": 32,
-          "damage": 10,
+          "damage": 7,
           "speed": 95,
           "xpValue": 20
         },
@@ -896,7 +899,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "skeleton",
           "hp": 48,
           "maxHp": 48,
-          "damage": 12,
+          "damage": 8,
           "speed": 105,
           "xpValue": 22
         },
@@ -907,7 +910,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "imp",
           "hp": 38,
           "maxHp": 38,
-          "damage": 12,
+          "damage": 8,
           "speed": 140,
           "xpValue": 22
         },
@@ -918,7 +921,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "poison_slime",
           "hp": 45,
           "maxHp": 45,
-          "damage": 11,
+          "damage": 7,
           "speed": 100,
           "xpValue": 24
         },
@@ -929,7 +932,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "charging_beast",
           "hp": 80,
           "maxHp": 80,
-          "damage": 18,
+          "damage": 12,
           "speed": 175,
           "xpValue": 34
         },
@@ -2233,7 +2236,10 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "common",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 4,
@@ -2256,7 +2262,10 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "armor",
             "icon": "armor_padded_tunic.png",
             "rarity": "common",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 0,
               "defense": 1,
@@ -2277,7 +2286,10 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "ring",
             "icon": "ring_copper_band.png",
             "rarity": "common",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 1,
               "defense": 0,
@@ -2298,7 +2310,10 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "amulet",
             "icon": "amulet_bone_charm.png",
             "rarity": "common",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 0,
               "defense": 0,
@@ -2319,7 +2334,10 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "rare",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 8,

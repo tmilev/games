@@ -418,7 +418,7 @@ export class FloorEngine {
         }
       } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
         enemy.facing = dx >= 0 ? 1 : -1;
-        enemy.attackCooldown = 1.4;
+        enemy.attackCooldown = enemy.attackCooldownDuration;
         enemy.attackAnimTimer = 0.22;
         const projectile = new Projectile(
           enemy.x,
@@ -446,7 +446,7 @@ export class FloorEngine {
       const hit = computeMeleeDamage(enemy, p, new DamageOptions(false, 1.75));
       p.hp -= hit.damage;
       p.hitFlash = 0.16;
-      enemy.attackCooldown = 1.0;
+      enemy.attackCooldown = enemy.attackCooldownDuration;
       enemy.attackAnimTimer = 0.22;
       this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
       if (p.hp <= 0) {

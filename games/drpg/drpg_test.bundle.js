@@ -2001,6 +2001,7 @@ const modules = {
    *   radius: number,
    *   baseHp: number,
    *   baseDamage: number,
+   *   attackCooldown: number,
    *   speed: number,
    *   xpValue: number,
    *   maxActionCounter: (number|undefined),
@@ -2038,6 +2039,8 @@ const modules = {
       /** @type {number} */
       this.baseDamage = config.baseDamage;
       /** @type {number} */
+      this.attackCooldown = config.attackCooldown;
+      /** @type {number} */
       this.speed = config.speed;
       /** @type {number} */
       this.xpValue = config.xpValue;
@@ -2074,7 +2077,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 10,
       baseHp: 24,
-      baseDamage: 7,
+      baseDamage: 5,
+      attackCooldown: 1.0,
       speed: 155,
       xpValue: 14,
       sprites: {
@@ -2092,7 +2096,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 11,
       baseHp: 28,
-      baseDamage: 8,
+      baseDamage: 5,
+      attackCooldown: 1.0,
       speed: 165,
       xpValue: 16,
       sprites: {
@@ -2110,7 +2115,8 @@ const modules = {
       attackType: "melee",
       radius: 13,
       baseHp: 35,
-      baseDamage: 9,
+      baseDamage: 6,
+      attackCooldown: 1.0,
       speed: 130,
       xpValue: 18,
       floorRange: [1, 3],
@@ -2129,7 +2135,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 14,
       baseHp: 68,
-      baseDamage: 15,
+      baseDamage: 10,
+      attackCooldown: 1.0,
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 160,
@@ -2150,7 +2157,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 13,
       baseHp: 58,
-      baseDamage: 13,
+      baseDamage: 9,
+      attackCooldown: 1.0,
       speed: 135,
       xpValue: 25,
       sprites: {
@@ -2168,7 +2176,8 @@ const modules = {
       attackType: "ranged",
       radius: 13,
       baseHp: 32,
-      baseDamage: 10,
+      baseDamage: 7,
+      attackCooldown: 1.4,
       speed: 95,
       xpValue: 20,
       floorRange: [1, 3],
@@ -2190,7 +2199,8 @@ const modules = {
       attackType: "melee",
       radius: 13,
       baseHp: 48,
-      baseDamage: 12,
+      baseDamage: 8,
+      attackCooldown: 1.0,
       speed: 105,
       xpValue: 22,
       floorRange: [1, 3],
@@ -2210,7 +2220,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 12,
       baseHp: 38,
-      baseDamage: 12,
+      baseDamage: 8,
+      attackCooldown: 1.4,
       speed: 140,
       xpValue: 22,
       attackRange: 220,
@@ -2232,7 +2243,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 13,
       baseHp: 45,
-      baseDamage: 11,
+      baseDamage: 7,
+      attackCooldown: 1.4,
       speed: 100,
       xpValue: 24,
       attackRange: 220,
@@ -2254,7 +2266,8 @@ const modules = {
       floorRange: [1, 3],
       radius: 16,
       baseHp: 80,
-      baseDamage: 18,
+      baseDamage: 12,
+      attackCooldown: 1.0,
       speed: 175,
       xpValue: 34,
       sprites: {
@@ -2273,6 +2286,7 @@ const modules = {
       radius: 18,
       baseHp: 130,
       baseDamage: 18,
+      attackCooldown: 1.0,
       speed: 95,
       xpValue: 60,
       floorRange: [1, 3],
@@ -2294,6 +2308,7 @@ const modules = {
       radius: 10,
       baseHp: 32,
       baseDamage: 8,
+      attackCooldown: 1.0,
       speed: 163,
       xpValue: 20
     },
@@ -2306,6 +2321,7 @@ const modules = {
       radius: 11,
       baseHp: 38,
       baseDamage: 10,
+      attackCooldown: 1.0,
       speed: 173,
       xpValue: 22
     },
@@ -2319,6 +2335,7 @@ const modules = {
       radius: 13,
       baseHp: 47,
       baseDamage: 11,
+      attackCooldown: 1.0,
       speed: 136,
       xpValue: 25
     },
@@ -2331,6 +2348,7 @@ const modules = {
       radius: 14,
       baseHp: 92,
       baseDamage: 18,
+      attackCooldown: 1.0,
       speed: 168,
       xpValue: 42,
       projectileColor: "#a855f7",
@@ -2346,6 +2364,7 @@ const modules = {
       radius: 13,
       baseHp: 78,
       baseDamage: 16,
+      attackCooldown: 1.0,
       speed: 142,
       xpValue: 35
     },
@@ -2359,6 +2378,7 @@ const modules = {
       radius: 13,
       baseHp: 43,
       baseDamage: 12,
+      attackCooldown: 1.4,
       speed: 100,
       xpValue: 28,
       attackRange: 220,
@@ -2375,6 +2395,7 @@ const modules = {
       radius: 13,
       baseHp: 65,
       baseDamage: 14,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 31
     },
@@ -2388,6 +2409,7 @@ const modules = {
       radius: 12,
       baseHp: 51,
       baseDamage: 14,
+      attackCooldown: 1.4,
       speed: 147,
       xpValue: 31,
       attackRange: 220,
@@ -2404,6 +2426,7 @@ const modules = {
       radius: 13,
       baseHp: 61,
       baseDamage: 13,
+      attackCooldown: 1.4,
       speed: 105,
       xpValue: 34,
       attackRange: 220,
@@ -2420,6 +2443,7 @@ const modules = {
       radius: 16,
       baseHp: 108,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 184,
       xpValue: 48
     },
@@ -2432,6 +2456,7 @@ const modules = {
       radius: 10,
       baseHp: 42,
       baseDamage: 10,
+      attackCooldown: 1.0,
       speed: 170,
       xpValue: 27
     },
@@ -2444,6 +2469,7 @@ const modules = {
       radius: 11,
       baseHp: 49,
       baseDamage: 12,
+      attackCooldown: 1.0,
       speed: 182,
       xpValue: 30
     },
@@ -2457,6 +2483,7 @@ const modules = {
       radius: 13,
       baseHp: 61,
       baseDamage: 13,
+      attackCooldown: 1.0,
       speed: 143,
       xpValue: 34
     },
@@ -2469,6 +2496,7 @@ const modules = {
       radius: 14,
       baseHp: 119,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 176,
       xpValue: 57,
       projectileColor: "#a855f7",
@@ -2484,6 +2512,7 @@ const modules = {
       radius: 13,
       baseHp: 102,
       baseDamage: 19,
+      attackCooldown: 1.0,
       speed: 148,
       xpValue: 48
     },
@@ -2497,6 +2526,7 @@ const modules = {
       radius: 13,
       baseHp: 56,
       baseDamage: 14,
+      attackCooldown: 1.4,
       speed: 105,
       xpValue: 38,
       attackRange: 220,
@@ -2513,6 +2543,7 @@ const modules = {
       radius: 13,
       baseHp: 84,
       baseDamage: 17,
+      attackCooldown: 1.0,
       speed: 116,
       xpValue: 42
     },
@@ -2526,6 +2557,7 @@ const modules = {
       radius: 12,
       baseHp: 66,
       baseDamage: 17,
+      attackCooldown: 1.4,
       speed: 154,
       xpValue: 42,
       attackRange: 220,
@@ -2542,6 +2574,7 @@ const modules = {
       radius: 13,
       baseHp: 79,
       baseDamage: 16,
+      attackCooldown: 1.4,
       speed: 110,
       xpValue: 46,
       attackRange: 220,
@@ -2558,6 +2591,7 @@ const modules = {
       radius: 16,
       baseHp: 140,
       baseDamage: 26,
+      attackCooldown: 1.0,
       speed: 193,
       xpValue: 65
     },
@@ -2569,6 +2603,7 @@ const modules = {
       radius: 15,
       baseHp: 78,
       baseDamage: 15,
+      attackCooldown: 1.0,
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 115,
@@ -2590,6 +2625,7 @@ const modules = {
       radius: 14,
       baseHp: 68,
       baseDamage: 15,
+      attackCooldown: 1.0,
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 125,
@@ -2610,6 +2646,7 @@ const modules = {
       radius: 13,
       baseHp: 52,
       baseDamage: 13,
+      attackCooldown: 1.4,
       speed: 120,
       xpValue: 26,
       attackRange: 220,
@@ -2632,6 +2669,7 @@ const modules = {
       radius: 14,
       baseHp: 72,
       baseDamage: 18,
+      attackCooldown: 1.4,
       speed: 130,
       xpValue: 34,
       attackRange: 220,
@@ -2655,6 +2693,7 @@ const modules = {
       radius: 13,
       baseHp: 50,
       baseDamage: 14,
+      attackCooldown: 1.4,
       speed: 110,
       xpValue: 26,
       attackRange: 220,
@@ -2678,6 +2717,7 @@ const modules = {
       radius: 13,
       baseHp: 55,
       baseDamage: 16,
+      attackCooldown: 1.4,
       speed: 105,
       xpValue: 30,
       attackRange: 220,
@@ -2700,6 +2740,7 @@ const modules = {
       radius: 14,
       baseHp: 70,
       baseDamage: 17,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 35,
       sprites: {
@@ -2718,6 +2759,7 @@ const modules = {
       radius: 15,
       baseHp: 65,
       baseDamage: 14,
+      attackCooldown: 1.0,
       speed: 95,
       xpValue: 28,
       sprites: {
@@ -2737,6 +2779,7 @@ const modules = {
       radius: 15,
       baseHp: 95,
       baseDamage: 16,
+      attackCooldown: 1.0,
       speed: 105,
       xpValue: 36,
       sprites: {
@@ -2755,6 +2798,7 @@ const modules = {
       radius: 17,
       baseHp: 120,
       baseDamage: 20,
+      attackCooldown: 1.0,
       speed: 75,
       xpValue: 42,
       sprites: {
@@ -2775,6 +2819,7 @@ const modules = {
       radius: 18,
       baseHp: 190,
       baseDamage: 24,
+      attackCooldown: 1.0,
       speed: 98,
       xpValue: 90,
       floorRange: [4, 6]
@@ -2789,6 +2834,7 @@ const modules = {
       radius: 15,
       baseHp: 105,
       baseDamage: 18,
+      attackCooldown: 1.0,
       speed: 121,
       xpValue: 42,
       projectileColor: "#a855f7",
@@ -2804,6 +2850,7 @@ const modules = {
       radius: 14,
       baseHp: 92,
       baseDamage: 18,
+      attackCooldown: 1.0,
       speed: 131,
       xpValue: 39,
       projectileColor: "#a855f7",
@@ -2818,6 +2865,7 @@ const modules = {
       radius: 13,
       baseHp: 70,
       baseDamage: 16,
+      attackCooldown: 1.4,
       speed: 126,
       xpValue: 36,
       attackRange: 220,
@@ -2834,6 +2882,7 @@ const modules = {
       radius: 14,
       baseHp: 97,
       baseDamage: 22,
+      attackCooldown: 1.4,
       speed: 136,
       xpValue: 48,
       attackRange: 220,
@@ -2851,6 +2900,7 @@ const modules = {
       radius: 13,
       baseHp: 68,
       baseDamage: 17,
+      attackCooldown: 1.4,
       speed: 116,
       xpValue: 36,
       attackRange: 220,
@@ -2868,6 +2918,7 @@ const modules = {
       radius: 13,
       baseHp: 74,
       baseDamage: 19,
+      attackCooldown: 1.4,
       speed: 110,
       xpValue: 42,
       attackRange: 220,
@@ -2884,6 +2935,7 @@ const modules = {
       radius: 14,
       baseHp: 94,
       baseDamage: 20,
+      attackCooldown: 1.0,
       speed: 116,
       xpValue: 49
     },
@@ -2896,6 +2948,7 @@ const modules = {
       radius: 15,
       baseHp: 88,
       baseDamage: 17,
+      attackCooldown: 1.0,
       speed: 100,
       xpValue: 39
     },
@@ -2909,6 +2962,7 @@ const modules = {
       radius: 15,
       baseHp: 128,
       baseDamage: 19,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 50
     },
@@ -2921,6 +2975,7 @@ const modules = {
       radius: 17,
       baseHp: 162,
       baseDamage: 24,
+      attackCooldown: 1.0,
       speed: 79,
       xpValue: 59
     },
@@ -2934,6 +2989,7 @@ const modules = {
       radius: 15,
       baseHp: 136,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 127,
       xpValue: 57,
       projectileColor: "#a855f7",
@@ -2949,6 +3005,7 @@ const modules = {
       radius: 14,
       baseHp: 119,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 138,
       xpValue: 53,
       projectileColor: "#a855f7",
@@ -2963,6 +3020,7 @@ const modules = {
       radius: 13,
       baseHp: 91,
       baseDamage: 19,
+      attackCooldown: 1.4,
       speed: 132,
       xpValue: 49,
       attackRange: 220,
@@ -2979,6 +3037,7 @@ const modules = {
       radius: 14,
       baseHp: 126,
       baseDamage: 26,
+      attackCooldown: 1.4,
       speed: 143,
       xpValue: 65,
       attackRange: 220,
@@ -2996,6 +3055,7 @@ const modules = {
       radius: 13,
       baseHp: 88,
       baseDamage: 20,
+      attackCooldown: 1.4,
       speed: 121,
       xpValue: 49,
       attackRange: 220,
@@ -3013,6 +3073,7 @@ const modules = {
       radius: 13,
       baseHp: 96,
       baseDamage: 23,
+      attackCooldown: 1.4,
       speed: 116,
       xpValue: 57,
       attackRange: 220,
@@ -3029,6 +3090,7 @@ const modules = {
       radius: 14,
       baseHp: 122,
       baseDamage: 25,
+      attackCooldown: 1.0,
       speed: 121,
       xpValue: 66
     },
@@ -3041,6 +3103,7 @@ const modules = {
       radius: 15,
       baseHp: 114,
       baseDamage: 20,
+      attackCooldown: 1.0,
       speed: 105,
       xpValue: 53
     },
@@ -3054,6 +3117,7 @@ const modules = {
       radius: 15,
       baseHp: 166,
       baseDamage: 23,
+      attackCooldown: 1.0,
       speed: 116,
       xpValue: 68
     },
@@ -3066,6 +3130,7 @@ const modules = {
       radius: 17,
       baseHp: 210,
       baseDamage: 29,
+      attackCooldown: 1.0,
       speed: 82,
       xpValue: 80
     },
@@ -3078,6 +3143,7 @@ const modules = {
       radius: 18,
       baseHp: 260,
       baseDamage: 30,
+      attackCooldown: 1.0,
       speed: 102,
       xpValue: 125,
       floorRange: [7, 9]
@@ -3090,6 +3156,7 @@ const modules = {
       radius: 14,
       baseHp: 115,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 145,
       xpValue: 48,
       sprites: {
@@ -3108,6 +3175,7 @@ const modules = {
       radius: 14,
       baseHp: 95,
       baseDamage: 21,
+      attackCooldown: 1.4,
       speed: 85,
       xpValue: 44,
       attackRange: 240,
@@ -3130,6 +3198,7 @@ const modules = {
       radius: 16,
       baseHp: 145,
       baseDamage: 26,
+      attackCooldown: 1.0,
       speed: 95,
       xpValue: 54,
       sprites: {
@@ -3148,6 +3217,7 @@ const modules = {
       radius: 16,
       baseHp: 170,
       baseDamage: 25,
+      attackCooldown: 1.0,
       speed: 80,
       xpValue: 58,
       sprites: {
@@ -3167,6 +3237,7 @@ const modules = {
       radius: 13,
       baseHp: 110,
       baseDamage: 20,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 46,
       effectDuration: 4.0,
@@ -3187,6 +3258,7 @@ const modules = {
       radius: 13,
       baseHp: 105,
       baseDamage: 23,
+      attackCooldown: 1.0,
       speed: 155,
       xpValue: 48,
       sprites: {
@@ -3205,6 +3277,7 @@ const modules = {
       radius: 13,
       baseHp: 90,
       baseDamage: 20,
+      attackCooldown: 1.4,
       speed: 120,
       xpValue: 45,
       attackRange: 220,
@@ -3227,6 +3300,7 @@ const modules = {
       radius: 15,
       baseHp: 135,
       baseDamage: 22,
+      attackCooldown: 1.0,
       speed: 105,
       xpValue: 50,
       sprites: {
@@ -3245,6 +3319,7 @@ const modules = {
       radius: 15,
       baseHp: 130,
       baseDamage: 24,
+      attackCooldown: 1.0,
       speed: 150,
       xpValue: 52,
       sprites: {
@@ -3263,6 +3338,7 @@ const modules = {
       radius: 13,
       baseHp: 115,
       baseDamage: 21,
+      attackCooldown: 1.0,
       speed: 125,
       xpValue: 46,
       sprites: {
@@ -3284,6 +3360,7 @@ const modules = {
       radius: 14,
       baseHp: 155,
       baseDamage: 26,
+      attackCooldown: 1.0,
       speed: 152,
       xpValue: 67
     },
@@ -3296,6 +3373,7 @@ const modules = {
       radius: 14,
       baseHp: 128,
       baseDamage: 25,
+      attackCooldown: 1.4,
       speed: 89,
       xpValue: 62,
       attackRange: 240,
@@ -3312,6 +3390,7 @@ const modules = {
       radius: 16,
       baseHp: 196,
       baseDamage: 31,
+      attackCooldown: 1.0,
       speed: 100,
       xpValue: 76
     },
@@ -3324,6 +3403,7 @@ const modules = {
       radius: 16,
       baseHp: 230,
       baseDamage: 30,
+      attackCooldown: 1.0,
       speed: 84,
       xpValue: 81
     },
@@ -3337,6 +3417,7 @@ const modules = {
       radius: 13,
       baseHp: 148,
       baseDamage: 24,
+      attackCooldown: 1.0,
       speed: 116,
       xpValue: 64,
       effectDuration: 4.0,
@@ -3351,6 +3432,7 @@ const modules = {
       radius: 13,
       baseHp: 142,
       baseDamage: 28,
+      attackCooldown: 1.0,
       speed: 163,
       xpValue: 67
     },
@@ -3363,6 +3445,7 @@ const modules = {
       radius: 13,
       baseHp: 122,
       baseDamage: 24,
+      attackCooldown: 1.4,
       speed: 126,
       xpValue: 63,
       attackRange: 220,
@@ -3379,6 +3462,7 @@ const modules = {
       radius: 15,
       baseHp: 182,
       baseDamage: 26,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 70
     },
@@ -3391,6 +3475,7 @@ const modules = {
       radius: 15,
       baseHp: 176,
       baseDamage: 29,
+      attackCooldown: 1.0,
       speed: 158,
       xpValue: 73
     },
@@ -3403,6 +3488,7 @@ const modules = {
       radius: 13,
       baseHp: 155,
       baseDamage: 25,
+      attackCooldown: 1.0,
       speed: 131,
       xpValue: 64
     },
@@ -3416,6 +3502,7 @@ const modules = {
       radius: 14,
       baseHp: 201,
       baseDamage: 32,
+      attackCooldown: 1.0,
       speed: 160,
       xpValue: 91
     },
@@ -3428,6 +3515,7 @@ const modules = {
       radius: 14,
       baseHp: 166,
       baseDamage: 30,
+      attackCooldown: 1.4,
       speed: 94,
       xpValue: 84,
       attackRange: 240,
@@ -3444,6 +3532,7 @@ const modules = {
       radius: 16,
       baseHp: 254,
       baseDamage: 38,
+      attackCooldown: 1.0,
       speed: 105,
       xpValue: 103
     },
@@ -3456,6 +3545,7 @@ const modules = {
       radius: 16,
       baseHp: 298,
       baseDamage: 36,
+      attackCooldown: 1.0,
       speed: 88,
       xpValue: 110
     },
@@ -3469,6 +3559,7 @@ const modules = {
       radius: 13,
       baseHp: 192,
       baseDamage: 29,
+      attackCooldown: 1.0,
       speed: 121,
       xpValue: 87,
       effectDuration: 4.0,
@@ -3483,6 +3574,7 @@ const modules = {
       radius: 13,
       baseHp: 184,
       baseDamage: 33,
+      attackCooldown: 1.0,
       speed: 170,
       xpValue: 91
     },
@@ -3495,6 +3587,7 @@ const modules = {
       radius: 13,
       baseHp: 158,
       baseDamage: 29,
+      attackCooldown: 1.4,
       speed: 132,
       xpValue: 86,
       attackRange: 220,
@@ -3511,6 +3604,7 @@ const modules = {
       radius: 15,
       baseHp: 236,
       baseDamage: 32,
+      attackCooldown: 1.0,
       speed: 116,
       xpValue: 95
     },
@@ -3523,6 +3617,7 @@ const modules = {
       radius: 15,
       baseHp: 228,
       baseDamage: 35,
+      attackCooldown: 1.0,
       speed: 165,
       xpValue: 99
     },
@@ -3535,6 +3630,7 @@ const modules = {
       radius: 13,
       baseHp: 201,
       baseDamage: 30,
+      attackCooldown: 1.0,
       speed: 138,
       xpValue: 87
     },
@@ -3547,6 +3643,7 @@ const modules = {
       radius: 18,
       baseHp: 340,
       baseDamage: 36,
+      attackCooldown: 1.0,
       speed: 106,
       xpValue: 165,
       floorRange: [10, 12]
@@ -3558,6 +3655,7 @@ const modules = {
       radius: 15,
       baseHp: 195,
       baseDamage: 29,
+      attackCooldown: 1.4,
       speed: 105,
       xpValue: 72,
       attackRange: 250,
@@ -3580,6 +3678,7 @@ const modules = {
       radius: 14,
       baseHp: 175,
       baseDamage: 27,
+      attackCooldown: 1.4,
       speed: 95,
       xpValue: 68,
       attackRange: 230,
@@ -3602,6 +3701,7 @@ const modules = {
       radius: 14,
       baseHp: 190,
       baseDamage: 31,
+      attackCooldown: 1.0,
       speed: 165,
       xpValue: 74,
       sprites: {
@@ -3620,6 +3720,7 @@ const modules = {
       radius: 13,
       baseHp: 165,
       baseDamage: 28,
+      attackCooldown: 1.4,
       speed: 125,
       xpValue: 66,
       attackRange: 240,
@@ -3642,6 +3743,7 @@ const modules = {
       radius: 14,
       baseHp: 185,
       baseDamage: 30,
+      attackCooldown: 1.0,
       speed: 145,
       xpValue: 70,
       effectDuration: 4.0,
@@ -3662,6 +3764,7 @@ const modules = {
       radius: 16,
       baseHp: 230,
       baseDamage: 32,
+      attackCooldown: 1.0,
       speed: 90,
       xpValue: 78,
       sprites: {
@@ -3680,6 +3783,7 @@ const modules = {
       radius: 14,
       baseHp: 180,
       baseDamage: 30,
+      attackCooldown: 1.0,
       speed: 150,
       xpValue: 72,
       effectDuration: 3.0,
@@ -3700,6 +3804,7 @@ const modules = {
       radius: 16,
       baseHp: 250,
       baseDamage: 33,
+      attackCooldown: 1.0,
       speed: 80,
       xpValue: 80,
       sprites: {
@@ -3718,6 +3823,7 @@ const modules = {
       radius: 14,
       baseHp: 170,
       baseDamage: 31,
+      attackCooldown: 1.0,
       speed: 160,
       xpValue: 74,
       sprites: {
@@ -3736,6 +3842,7 @@ const modules = {
       radius: 15,
       baseHp: 185,
       baseDamage: 29,
+      attackCooldown: 1.4,
       speed: 110,
       xpValue: 72,
       attackRange: 250,
@@ -3760,6 +3867,7 @@ const modules = {
       radius: 15,
       baseHp: 263,
       baseDamage: 35,
+      attackCooldown: 1.4,
       speed: 110,
       xpValue: 101,
       attackRange: 250,
@@ -3776,6 +3884,7 @@ const modules = {
       radius: 14,
       baseHp: 236,
       baseDamage: 32,
+      attackCooldown: 1.4,
       speed: 100,
       xpValue: 95,
       attackRange: 230,
@@ -3792,6 +3901,7 @@ const modules = {
       radius: 14,
       baseHp: 256,
       baseDamage: 37,
+      attackCooldown: 1.0,
       speed: 173,
       xpValue: 104
     },
@@ -3804,6 +3914,7 @@ const modules = {
       radius: 13,
       baseHp: 223,
       baseDamage: 34,
+      attackCooldown: 1.4,
       speed: 131,
       xpValue: 92,
       attackRange: 240,
@@ -3820,6 +3931,7 @@ const modules = {
       radius: 14,
       baseHp: 250,
       baseDamage: 36,
+      attackCooldown: 1.0,
       speed: 152,
       xpValue: 98,
       effectDuration: 4.0,
@@ -3834,6 +3946,7 @@ const modules = {
       radius: 16,
       baseHp: 310,
       baseDamage: 38,
+      attackCooldown: 1.0,
       speed: 94,
       xpValue: 109
     },
@@ -3846,6 +3959,7 @@ const modules = {
       radius: 14,
       baseHp: 243,
       baseDamage: 36,
+      attackCooldown: 1.0,
       speed: 158,
       xpValue: 101,
       effectDuration: 3.0,
@@ -3860,6 +3974,7 @@ const modules = {
       radius: 16,
       baseHp: 338,
       baseDamage: 40,
+      attackCooldown: 1.0,
       speed: 84,
       xpValue: 112
     },
@@ -3872,6 +3987,7 @@ const modules = {
       radius: 14,
       baseHp: 230,
       baseDamage: 37,
+      attackCooldown: 1.0,
       speed: 168,
       xpValue: 104
     },
@@ -3884,6 +4000,7 @@ const modules = {
       radius: 15,
       baseHp: 250,
       baseDamage: 35,
+      attackCooldown: 1.4,
       speed: 116,
       xpValue: 101,
       attackRange: 250,
@@ -3900,6 +4017,7 @@ const modules = {
       radius: 15,
       baseHp: 341,
       baseDamage: 42,
+      attackCooldown: 1.4,
       speed: 116,
       xpValue: 137,
       attackRange: 250,
@@ -3916,6 +4034,7 @@ const modules = {
       radius: 14,
       baseHp: 306,
       baseDamage: 39,
+      attackCooldown: 1.4,
       speed: 105,
       xpValue: 129,
       attackRange: 230,
@@ -3932,6 +4051,7 @@ const modules = {
       radius: 14,
       baseHp: 332,
       baseDamage: 45,
+      attackCooldown: 1.0,
       speed: 182,
       xpValue: 141
     },
@@ -3944,6 +4064,7 @@ const modules = {
       radius: 13,
       baseHp: 289,
       baseDamage: 41,
+      attackCooldown: 1.4,
       speed: 138,
       xpValue: 125,
       attackRange: 240,
@@ -3960,6 +4081,7 @@ const modules = {
       radius: 14,
       baseHp: 324,
       baseDamage: 44,
+      attackCooldown: 1.0,
       speed: 160,
       xpValue: 133,
       effectDuration: 4.0,
@@ -3974,6 +4096,7 @@ const modules = {
       radius: 16,
       baseHp: 402,
       baseDamage: 46,
+      attackCooldown: 1.0,
       speed: 99,
       xpValue: 148
     },
@@ -3986,6 +4109,7 @@ const modules = {
       radius: 14,
       baseHp: 315,
       baseDamage: 44,
+      attackCooldown: 1.0,
       speed: 165,
       xpValue: 137,
       effectDuration: 3.0,
@@ -4000,6 +4124,7 @@ const modules = {
       radius: 16,
       baseHp: 438,
       baseDamage: 48,
+      attackCooldown: 1.0,
       speed: 88,
       xpValue: 152
     },
@@ -4012,6 +4137,7 @@ const modules = {
       radius: 14,
       baseHp: 298,
       baseDamage: 45,
+      attackCooldown: 1.0,
       speed: 176,
       xpValue: 141
     },
@@ -4024,6 +4150,7 @@ const modules = {
       radius: 15,
       baseHp: 324,
       baseDamage: 42,
+      attackCooldown: 1.4,
       speed: 121,
       xpValue: 137,
       attackRange: 250,
@@ -4040,6 +4167,7 @@ const modules = {
       radius: 20,
       baseHp: 440,
       baseDamage: 44,
+      attackCooldown: 1.0,
       speed: 110,
       xpValue: 220,
       floorRange: [13, 13]
@@ -6316,6 +6444,7 @@ const modules = {
       this.speed = config.speed;
       this.xpValue = config.xpValue;
       this.hp = this.maxHp;
+      this.attackCooldownDuration = config.attackCooldown;
       this.attackCooldown = 0;
       this.attackAnimTimer = 0;
       this.chillTimer = 0;
@@ -10088,7 +10217,7 @@ const modules = {
           }
         } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
           enemy.facing = dx >= 0 ? 1 : -1;
-          enemy.attackCooldown = 1.4;
+          enemy.attackCooldown = enemy.attackCooldownDuration;
           enemy.attackAnimTimer = 0.22;
           const projectile = new Projectile(
             enemy.x,
@@ -10116,7 +10245,7 @@ const modules = {
         const hit = computeMeleeDamage(enemy, p, new DamageOptions(false, 1.75));
         p.hp -= hit.damage;
         p.hitFlash = 0.16;
-        enemy.attackCooldown = 1.0;
+        enemy.attackCooldown = enemy.attackCooldownDuration;
         enemy.attackAnimTimer = 0.22;
         this.maybeAddFloatingText(p.x, p.y - 20, `-${hit.damage}`, '#ef4444');
         if (p.hp <= 0) {
@@ -15419,7 +15548,8 @@ const modules = {
         manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
       }
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
-      if (inventory.isOpen() && inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped)) {
+      if (inventory.isOpen()) {
+        inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped);
         heroStatsPanel.syncWithInventory(p);
       }
       if (this.activeNpc) {
@@ -16243,7 +16373,10 @@ const modules = {
             "slot": "weapon",
             "icon": "weapon_rusty_dagger.png",
             "rarity": "common",
-            "floorRange": [1, 5],
+            "floorRange": [
+              1,
+              5
+            ],
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 2,
@@ -16890,7 +17023,7 @@ const modules = {
             "kind": "goblin",
             "hp": 35,
             "maxHp": 35,
-            "damage": 9,
+            "damage": 6,
             "speed": 130,
             "xpValue": 18
           },
@@ -16901,7 +17034,7 @@ const modules = {
             "kind": "archer",
             "hp": 32,
             "maxHp": 32,
-            "damage": 10,
+            "damage": 7,
             "speed": 95,
             "xpValue": 20
           },
@@ -16912,7 +17045,7 @@ const modules = {
             "kind": "rat",
             "hp": 24,
             "maxHp": 24,
-            "damage": 7,
+            "damage": 5,
             "speed": 155,
             "xpValue": 14
           },
@@ -16923,7 +17056,7 @@ const modules = {
             "kind": "bat",
             "hp": 28,
             "maxHp": 28,
-            "damage": 8,
+            "damage": 5,
             "speed": 165,
             "xpValue": 16
           },
@@ -16934,7 +17067,7 @@ const modules = {
             "kind": "goblin",
             "hp": 35,
             "maxHp": 35,
-            "damage": 9,
+            "damage": 6,
             "speed": 130,
             "xpValue": 18
           },
@@ -16945,7 +17078,7 @@ const modules = {
             "kind": "wolf",
             "hp": 68,
             "maxHp": 68,
-            "damage": 15,
+            "damage": 10,
             "speed": 160,
             "xpValue": 30
           },
@@ -16956,7 +17089,7 @@ const modules = {
             "kind": "bandit",
             "hp": 58,
             "maxHp": 58,
-            "damage": 13,
+            "damage": 9,
             "speed": 135,
             "xpValue": 25
           },
@@ -16967,7 +17100,7 @@ const modules = {
             "kind": "archer",
             "hp": 32,
             "maxHp": 32,
-            "damage": 10,
+            "damage": 7,
             "speed": 95,
             "xpValue": 20
           },
@@ -16978,7 +17111,7 @@ const modules = {
             "kind": "skeleton",
             "hp": 48,
             "maxHp": 48,
-            "damage": 12,
+            "damage": 8,
             "speed": 105,
             "xpValue": 22
           },
@@ -16989,7 +17122,7 @@ const modules = {
             "kind": "imp",
             "hp": 38,
             "maxHp": 38,
-            "damage": 12,
+            "damage": 8,
             "speed": 140,
             "xpValue": 22
           },
@@ -17000,7 +17133,7 @@ const modules = {
             "kind": "poison_slime",
             "hp": 45,
             "maxHp": 45,
-            "damage": 11,
+            "damage": 7,
             "speed": 100,
             "xpValue": 24
           },
@@ -17011,7 +17144,7 @@ const modules = {
             "kind": "charging_beast",
             "hp": 80,
             "maxHp": 80,
-            "damage": 18,
+            "damage": 12,
             "speed": 175,
             "xpValue": 34
           },
@@ -18315,7 +18448,10 @@ const modules = {
               "slot": "weapon",
               "icon": "weapon_iron_sword.png",
               "rarity": "common",
-              "floorRange": [1, 5],
+              "floorRange": [
+                1,
+                5
+              ],
               "stats": {
                 "damageBonus": 0,
                 "damageBonusMin": 4,
@@ -18338,7 +18474,10 @@ const modules = {
               "slot": "armor",
               "icon": "armor_padded_tunic.png",
               "rarity": "common",
-              "floorRange": [1, 5],
+              "floorRange": [
+                1,
+                5
+              ],
               "stats": {
                 "damageBonus": 0,
                 "defense": 1,
@@ -18359,7 +18498,10 @@ const modules = {
               "slot": "ring",
               "icon": "ring_copper_band.png",
               "rarity": "common",
-              "floorRange": [1, 5],
+              "floorRange": [
+                1,
+                5
+              ],
               "stats": {
                 "damageBonus": 1,
                 "defense": 0,
@@ -18380,7 +18522,10 @@ const modules = {
               "slot": "amulet",
               "icon": "amulet_bone_charm.png",
               "rarity": "common",
-              "floorRange": [1, 5],
+              "floorRange": [
+                1,
+                5
+              ],
               "stats": {
                 "damageBonus": 0,
                 "defense": 0,
@@ -18401,7 +18546,10 @@ const modules = {
               "slot": "weapon",
               "icon": "weapon_iron_sword.png",
               "rarity": "rare",
-              "floorRange": [1, 5],
+              "floorRange": [
+                1,
+                5
+              ],
               "stats": {
                 "damageBonus": 0,
                 "damageBonusMin": 8,
