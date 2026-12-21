@@ -20,6 +20,12 @@ const modules = {
   'hero.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABAElEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEmUg2nNmDBIxdJgbnY9C7HphBrUMlZdWEEO7tmIkkuuD1XNIoYBwzqKMAKxOS58cq/eviVtg4gBG40z4cwmruWMTAwMDBLlaFHBXUcEOHMjsJfsfcnCl/IcAFR5gy9NEAseHc+gYGBgYGBWaoMr7oBD4FRB9AsDQz/XICe79EBsbmA6lGgUQuptLBURtRxAKllPdUdQCx49OLDMjQhdD6DnIQAI76mUyQDAwODrN8NDI3YwI0AYxT+W6+nDLLi/DjVP375kUFOQoARXy5YzoCjEUFNQLMoYGCA+HIUjIJBDwDRUzW8/kW7jgAAAABJRU5ErkJggg==';
   },
+  'hero_shield_large.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAs0lEQVR4nGNkIAPwi2v9J0X9x5fXGHHJ4ZTABx69+ECSA3T1rbCKf3x5jRGvA3D59PLFY3C28DZprHrfej1lYGBgYGjqmY1VfvXi+QwfX15jZMHnAAYGBobQ2EQGBgYGhoD7dXCxS9mScLajNxNWfTA1AWjiGxSbUPjYddMRDLgDCEYBDKAH3erF8yGMI/j1waIQFyArETIw4M9a1DZjFIyCUTAKRsEoGAWjYBSMglEwvAEAE34sxeUBGIwAAAAASUVORK5CYII=';
+  },
+  'hero_shield_small.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAjklEQVR4nGNgGOmAkVID+MW1/uOS+/jyGkHzKXbAoxcfsDpAV9+KKMeQ7ABkHy+1uQ8Xd/RmgrP3b/3HwMDAwLBBsYmBgYGBYfXi+TgdwEKqAxgYGBhCYxMhjPt15Gin3AEwgOxDhiOocnBHEgAURQEMYAtedHXEJMhRMApGwSgYBaNgFIyCUTAKRsHIBABHfyaUZfrK6wAAAABJRU5ErkJggg==';
+  },
   'hero_walk1.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABG0lEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEWUg0nBrhKMcMdvfvZX7yOweeASCq5B2bOcqIdIGfVhQj2N5sYGBgYGNg1E4m28YHnCwaF7RJEqWUi2lQaAZLTgJg8N175Vw+/MjAwMDDsfvY3iiYOIARuNM+HMJq7ljEwMDAwS5XhdQjZDohwZkfhr9j7E4UvZLiAKHOGXhogFrw7n8DAwMDAwCxVhlfdgIfAqANolgaGfy5Az/fogNhcQPUo0KiFVFq354rSpiiGlfXUAjRLhDDw6MWHZVDmMmzy+ForkQwMDAyyfjewasQFbgQYo/Dfej1lkBXnx6keXy5YzoCjFUNNQPMoYGBgYHj88iM9rBkFo4A8AABdvDt+54paugAAAABJRU5ErkJggg==';
   },
@@ -4740,6 +4746,51 @@ const modules = {
           this.sprites[key] = fallback;
         }
       }
+  
+      const loadHeroShield = (key, drawFallback) => {
+        const fallback = this.createPixelSprite(32, drawFallback);
+        if (typeof Image !== 'undefined') {
+          const shieldImg = new Image();
+          const bundledShield = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
+          shieldImg.src = bundledShield || `assets/hero/${key}.png`;
+          this.sprites[key] = shieldImg.complete && shieldImg.naturalWidth > 0 ? shieldImg : fallback;
+          shieldImg.onload = () => {
+            this.sprites[key] = shieldImg;
+          };
+        } else {
+          this.sprites[key] = fallback;
+        }
+      };
+      loadHeroShield('hero_shield_small', (ctx) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(12, 4, 5, 4);
+        ctx.fillRect(16, 2, 7, 5);
+        ctx.fillRect(22, 3, 4, 5);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(13, 5, 4, 2);
+        ctx.fillRect(22, 4, 3, 3);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(16, 3, 6, 3);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(15, 4, 8, 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(18, 4, 3, 2);
+      });
+      loadHeroShield('hero_shield_large', (ctx) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(7, 2, 7, 6);
+        ctx.fillRect(13, 0, 12, 7);
+        ctx.fillRect(24, 1, 7, 7);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(8, 3, 6, 4);
+        ctx.fillRect(24, 2, 6, 5);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(13, 1, 12, 5);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(10, 3, 18, 3);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(16, 2, 6, 4);
+      });
   
       const loadPotionSprite = (key, iconName, fallback) => {
         if (typeof Image !== 'undefined') {
@@ -13713,6 +13764,11 @@ const modules = {
         sway = Math.sin(p.walkTimer) * 0.08;
       }
       this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+      const equippedShield = p.inventoryData && p.inventoryData.equipped && p.inventoryData.equipped.shield;
+      if (equippedShield) {
+        const shieldSprite = (equippedShield.stats && equippedShield.stats.defense >= 1) ? 'hero_shield_large' : 'hero_shield_small';
+        this.drawSprite(shieldSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+      }
   
       if (p.slashTimer > 0) {
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';

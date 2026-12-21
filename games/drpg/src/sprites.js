@@ -109,6 +109,51 @@ export class SpriteCache {
       }
     }
 
+    const loadHeroShield = (key, drawFallback) => {
+      const fallback = this.createPixelSprite(32, drawFallback);
+      if (typeof Image !== 'undefined') {
+        const shieldImg = new Image();
+        const bundledShield = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
+        shieldImg.src = bundledShield || `assets/hero/${key}.png`;
+        this.sprites[key] = shieldImg.complete && shieldImg.naturalWidth > 0 ? shieldImg : fallback;
+        shieldImg.onload = () => {
+          this.sprites[key] = shieldImg;
+        };
+      } else {
+        this.sprites[key] = fallback;
+      }
+    };
+    loadHeroShield('hero_shield_small', (ctx) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(12, 4, 5, 4);
+      ctx.fillRect(16, 2, 7, 5);
+      ctx.fillRect(22, 3, 4, 5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(13, 5, 4, 2);
+      ctx.fillRect(22, 4, 3, 3);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(16, 3, 6, 3);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(15, 4, 8, 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(18, 4, 3, 2);
+    });
+    loadHeroShield('hero_shield_large', (ctx) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(7, 2, 7, 6);
+      ctx.fillRect(13, 0, 12, 7);
+      ctx.fillRect(24, 1, 7, 7);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(8, 3, 6, 4);
+      ctx.fillRect(24, 2, 6, 5);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(13, 1, 12, 5);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(10, 3, 18, 3);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(16, 2, 6, 4);
+    });
+
     const loadPotionSprite = (key, iconName, fallback) => {
       if (typeof Image !== 'undefined') {
         const img = this.getItemIconImage(iconName);

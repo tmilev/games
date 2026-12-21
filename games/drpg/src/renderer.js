@@ -956,6 +956,11 @@ export class Renderer {
       sway = Math.sin(p.walkTimer) * 0.08;
     }
     this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+    const equippedShield = p.inventoryData && p.inventoryData.equipped && p.inventoryData.equipped.shield;
+    if (equippedShield) {
+      const shieldSprite = (equippedShield.stats && equippedShield.stats.defense >= 1) ? 'hero_shield_large' : 'hero_shield_small';
+      this.drawSprite(shieldSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
+    }
 
     if (p.slashTimer > 0) {
       ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
