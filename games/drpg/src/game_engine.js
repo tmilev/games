@@ -11,7 +11,7 @@ import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { REHAB_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
+import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
@@ -107,24 +107,24 @@ export class GameEngine {
   }
 
   /**
-   * Resets all dungeon floors (floor > 0) for REHAB_COST_GOLD if all players are in town.
+   * Resets all dungeon floors (floor > 0) for RESET_DUNGEON_COST_GOLD if all players are in town.
    * @param {!Player} player
    * @return {boolean}
    */
   resetDungeon(player) {
     if (!this.areAllPlayersInTown()) {
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-        this.context.addLogMessage('All players must be in town to go to rehab.', '#f87171');
+        this.context.addLogMessage('All players must be in town to leave town.', '#f87171');
       }
       return false;
     }
-    if (player.gold < REHAB_COST_GOLD) {
+    if (player.gold < RESET_DUNGEON_COST_GOLD) {
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-        this.context.addLogMessage(`You need ${REHAB_COST_GOLD} gold to go to rehab.`, '#f87171');
+        this.context.addLogMessage(`You need ${RESET_DUNGEON_COST_GOLD} gold to leave town.`, '#f87171');
       }
       return false;
     }
-    player.gold -= REHAB_COST_GOLD;
+    player.gold -= RESET_DUNGEON_COST_GOLD;
     for (const floorNumber of Array.from(this.state.floorStates.keys())) {
       if (floorNumber > 0) {
         this.state.floorStates.delete(floorNumber);
@@ -137,7 +137,7 @@ export class GameEngine {
     }
     if (this.context.addLogMessage) {
       this.context.addLogMessage(
-        `Went to rehab (${REHAB_COST_GOLD}g). All dungeon floors have been reset!`,
+        `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
         '#a78bfa'
       );
     }
@@ -146,6 +146,8 @@ export class GameEngine {
     }
     const townEngine = this.floorEngines.get(0);
     if (townEngine) {
+      const leaveQuote = HERO_QUOTES['LEAVE_TOWN'];
+      townEngine.maybeAddFloatingTextAbovePlayer(player, leaveQuote.format(), leaveQuote.color, 2.5);
       townEngine.maybeUpdateHeadsUpDisplay();
     }
     return true;

@@ -172,6 +172,16 @@ const HERO_QUOTES_JSON = {
       "Ah, Barnaby's mystery stew fixed every bone in my body!",
       "Back to full strength! Don't tell the goblins how cheap this was."
     ]
+  },
+  LEAVE_TOWN: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#a78bfa",
+    texts: [
+      "Oh this town is totally different!",
+      "Wait... didn't we just leave this exact town?",
+      "Fresh dungeon, same Barnaby!"
+    ]
   }
 };
 

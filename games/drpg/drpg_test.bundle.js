@@ -1745,6 +1745,16 @@ const modules = {
         "Ah, Barnaby's mystery stew fixed every bone in my body!",
         "Back to full strength! Don't tell the goblins how cheap this was."
       ]
+    },
+    LEAVE_TOWN: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#a78bfa",
+      texts: [
+        "Oh this town is totally different!",
+        "Wait... didn't we just leave this exact town?",
+        "Fresh dungeon, same Barnaby!"
+      ]
     }
   };
   
@@ -1874,7 +1884,7 @@ const modules = {
   const { RINGS } = require('rings.js');
   const { AMULETS } = require('amulets.js');
   
-  const REHAB_COST_GOLD = 1000;
+  const RESET_DUNGEON_COST_GOLD = 1000;
   const INN_HEAL_COST_GOLD = 2;
   
   const NPC_TYPES = {
@@ -2010,7 +2020,7 @@ const modules = {
     const rarityMultiplier = SELL_RARITY_MULTIPLIER[item['rarity'] || 'common'] || 1;
     return Math.max(8, Math.round(score * rarityMultiplier));
   }
-  exports.REHAB_COST_GOLD = REHAB_COST_GOLD;
+  exports.RESET_DUNGEON_COST_GOLD = RESET_DUNGEON_COST_GOLD;
   exports.INN_HEAL_COST_GOLD = INN_HEAL_COST_GOLD;
   exports.NPC_TYPES = NPC_TYPES;
   exports.formatItemStats = formatItemStats;
@@ -8180,7 +8190,7 @@ const modules = {
    * Manages the Town NPC interaction overlay and buy/sell trade list.
    */
   
-  const { SHOP_CATALOG, REHAB_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
+  const { SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
   
   class NpcPanel {
     constructor() {
@@ -8328,13 +8338,13 @@ const modules = {
             }
           },
           {
-            name: 'Go to rehab',
+            name: 'Leave town',
             desc: allPlayersInTown
               ? 'Resets all dungeon floors so you can clear them again.'
               : 'All players must be in town to reset the dungeon.',
-            buttonText: `Go to rehab (${REHAB_COST_GOLD}g)`,
+            buttonText: `Leave town (${RESET_DUNGEON_COST_GOLD}g)`,
             buttonClass: 'hud-btn primary',
-            disabled: playerGold < REHAB_COST_GOLD || !allPlayersInTown,
+            disabled: playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown,
             onClick: () => {
               this.onResetDungeon();
             }
@@ -11497,7 +11507,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { REHAB_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
+  const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem } = require('loot_item.js');
@@ -11593,24 +11603,24 @@ const modules = {
     }
   
     /**
-     * Resets all dungeon floors (floor > 0) for REHAB_COST_GOLD if all players are in town.
+     * Resets all dungeon floors (floor > 0) for RESET_DUNGEON_COST_GOLD if all players are in town.
      * @param {!Player} player
      * @return {boolean}
      */
     resetDungeon(player) {
       if (!this.areAllPlayersInTown()) {
         if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-          this.context.addLogMessage('All players must be in town to go to rehab.', '#f87171');
+          this.context.addLogMessage('All players must be in town to leave town.', '#f87171');
         }
         return false;
       }
-      if (player.gold < REHAB_COST_GOLD) {
+      if (player.gold < RESET_DUNGEON_COST_GOLD) {
         if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-          this.context.addLogMessage(`You need ${REHAB_COST_GOLD} gold to go to rehab.`, '#f87171');
+          this.context.addLogMessage(`You need ${RESET_DUNGEON_COST_GOLD} gold to leave town.`, '#f87171');
         }
         return false;
       }
-      player.gold -= REHAB_COST_GOLD;
+      player.gold -= RESET_DUNGEON_COST_GOLD;
       for (const floorNumber of Array.from(this.state.floorStates.keys())) {
         if (floorNumber > 0) {
           this.state.floorStates.delete(floorNumber);
@@ -11623,7 +11633,7 @@ const modules = {
       }
       if (this.context.addLogMessage) {
         this.context.addLogMessage(
-          `Went to rehab (${REHAB_COST_GOLD}g). All dungeon floors have been reset!`,
+          `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
           '#a78bfa'
         );
       }
@@ -11632,6 +11642,8 @@ const modules = {
       }
       const townEngine = this.floorEngines.get(0);
       if (townEngine) {
+        const leaveQuote = HERO_QUOTES['LEAVE_TOWN'];
+        townEngine.maybeAddFloatingTextAbovePlayer(player, leaveQuote.format(), leaveQuote.color, 2.5);
         townEngine.maybeUpdateHeadsUpDisplay();
       }
       return true;

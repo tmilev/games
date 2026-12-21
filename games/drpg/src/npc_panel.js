@@ -3,7 +3,7 @@
  * Manages the Town NPC interaction overlay and buy/sell trade list.
  */
 
-import { SHOP_CATALOG, REHAB_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+import { SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
 
 export class NpcPanel {
   constructor() {
@@ -151,13 +151,13 @@ export class NpcPanel {
           }
         },
         {
-          name: 'Go to rehab',
+          name: 'Leave town',
           desc: allPlayersInTown
             ? 'Resets all dungeon floors so you can clear them again.'
             : 'All players must be in town to reset the dungeon.',
-          buttonText: `Go to rehab (${REHAB_COST_GOLD}g)`,
+          buttonText: `Leave town (${RESET_DUNGEON_COST_GOLD}g)`,
           buttonClass: 'hud-btn primary',
-          disabled: playerGold < REHAB_COST_GOLD || !allPlayersInTown,
+          disabled: playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown,
           onClick: () => {
             this.onResetDungeon();
           }
