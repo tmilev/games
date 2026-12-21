@@ -120,6 +120,7 @@ class Inventory {
       const slot = el.dataset['slot'];
       const item = equipped ? equipped[slot] : null;
       el.textContent = '';
+      el.classList.toggle('equipped', Boolean(item));
       if (item) {
         if (item.icon) {
           el.appendChild(createItemIconImg(item.icon, item.name, 52, item.iconFilter));

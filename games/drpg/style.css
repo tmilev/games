@@ -406,6 +406,17 @@ html, body {
   text-align: center;
 }
 
+.equipment-slot.equipped {
+  cursor: pointer;
+  border-style: solid;
+  border-color: #64748b;
+}
+
+.equipment-slot.equipped:hover {
+  border-color: #94a3b8;
+  background: rgba(30, 41, 59, 0.85);
+}
+
 .inventory-section h3 {
   margin: 0 0 6px 0;
   font-size: 15px;
