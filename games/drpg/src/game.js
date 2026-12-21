@@ -450,9 +450,9 @@ export class DRPGGame {
       } else {
         this.queueAction('attackMelee');
       }
-    } else if (k === '1' || k === 'q') {
+    } else if (ke.code === 'Digit1' || k === '1' || k === '!' || k === 'q') {
       this.queueAction('drinkPotion');
-    } else if (k === '2' || k === 'r') {
+    } else if (ke.code === 'Digit2' || k === '2' || k === '@' || k === 'r') {
       this.queueAction('drinkManaPotion');
     } else if (ke.code === 'Tab') {
       ke.preventDefault();
