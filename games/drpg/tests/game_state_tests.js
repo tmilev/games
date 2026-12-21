@@ -956,7 +956,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 32,
           "damage": 8,
           "speed": 163,
-          "xpValue": 20
+          "xpValue": 3
         },
         {
           "id": 15,
@@ -967,7 +967,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 38,
           "damage": 10,
           "speed": 173,
-          "xpValue": 22
+          "xpValue": 3
         },
         {
           "id": 16,
@@ -978,7 +978,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 47,
           "damage": 11,
           "speed": 136,
-          "xpValue": 25
+          "xpValue": 4
         },
         {
           "id": 17,
@@ -1000,7 +1000,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 78,
           "damage": 16,
           "speed": 142,
-          "xpValue": 35
+          "xpValue": 6
         },
         {
           "id": 19,
@@ -1022,7 +1022,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 65,
           "damage": 14,
           "speed": 110,
-          "xpValue": 31
+          "xpValue": 5
         },
         {
           "id": 21,
@@ -1055,7 +1055,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 108,
           "damage": 22,
           "speed": 184,
-          "xpValue": 48
+          "xpValue": 8
         },
         {
           "id": 24,
@@ -1066,7 +1066,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 42,
           "damage": 10,
           "speed": 170,
-          "xpValue": 27
+          "xpValue": 4
         },
         {
           "id": 25,
@@ -1077,7 +1077,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 49,
           "damage": 12,
           "speed": 182,
-          "xpValue": 30
+          "xpValue": 5
         },
         {
           "id": 26,
@@ -1088,7 +1088,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 61,
           "damage": 13,
           "speed": 143,
-          "xpValue": 34
+          "xpValue": 6
         },
         {
           "id": 27,
@@ -1099,7 +1099,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 119,
           "damage": 22,
           "speed": 176,
-          "xpValue": 57
+          "xpValue": 10
         },
         {
           "id": 28,
@@ -1110,7 +1110,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 102,
           "damage": 19,
           "speed": 148,
-          "xpValue": 48
+          "xpValue": 8
         },
         {
           "id": 29,
@@ -1121,7 +1121,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 56,
           "damage": 14,
           "speed": 105,
-          "xpValue": 38
+          "xpValue": 6
         },
         {
           "id": 30,
@@ -1132,7 +1132,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 84,
           "damage": 17,
           "speed": 116,
-          "xpValue": 42
+          "xpValue": 7
         },
         {
           "id": 31,
@@ -1143,7 +1143,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 66,
           "damage": 17,
           "speed": 154,
-          "xpValue": 42
+          "xpValue": 7
         },
         {
           "id": 32,
@@ -1154,7 +1154,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 79,
           "damage": 16,
           "speed": 110,
-          "xpValue": 46
+          "xpValue": 8
         },
         {
           "id": 33,
@@ -1165,7 +1165,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 140,
           "damage": 26,
           "speed": 193,
-          "xpValue": 65
+          "xpValue": 11
         },
         {
           "id": 34,
@@ -1176,7 +1176,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 78,
           "damage": 15,
           "speed": 115,
-          "xpValue": 30
+          "xpValue": 10
         },
         {
           "id": 35,
@@ -1187,7 +1187,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 68,
           "damage": 15,
           "speed": 125,
-          "xpValue": 28
+          "xpValue": 9
         },
         {
           "id": 36,
@@ -1198,7 +1198,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 52,
           "damage": 13,
           "speed": 120,
-          "xpValue": 26
+          "xpValue": 9
         },
         {
           "id": 37,
@@ -1209,7 +1209,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 72,
           "damage": 18,
           "speed": 130,
-          "xpValue": 34
+          "xpValue": 11
         },
         {
           "id": 38,
@@ -1220,7 +1220,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 50,
           "damage": 14,
           "speed": 110,
-          "xpValue": 26
+          "xpValue": 9
         },
         {
           "id": 39,
@@ -1231,7 +1231,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 55,
           "damage": 16,
           "speed": 105,
-          "xpValue": 30
+          "xpValue": 10
         },
         {
           "id": 40,
@@ -1242,7 +1242,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 70,
           "damage": 17,
           "speed": 110,
-          "xpValue": 35
+          "xpValue": 12
         },
         {
           "id": 41,
@@ -1253,7 +1253,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 65,
           "damage": 14,
           "speed": 95,
-          "xpValue": 28
+          "xpValue": 9
         },
         {
           "id": 42,
@@ -1264,7 +1264,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 95,
           "damage": 16,
           "speed": 105,
-          "xpValue": 36
+          "xpValue": 12
         },
         {
           "id": 43,
@@ -1275,7 +1275,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 120,
           "damage": 20,
           "speed": 75,
-          "xpValue": 42
+          "xpValue": 14
         },
         {
           "id": 44,
@@ -1297,7 +1297,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 105,
           "damage": 18,
           "speed": 121,
-          "xpValue": 42
+          "xpValue": 14
         },
         {
           "id": 46,
@@ -1308,7 +1308,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 92,
           "damage": 18,
           "speed": 131,
-          "xpValue": 39
+          "xpValue": 13
         },
         {
           "id": 47,
@@ -1319,7 +1319,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 70,
           "damage": 16,
           "speed": 126,
-          "xpValue": 36
+          "xpValue": 12
         },
         {
           "id": 48,
@@ -1330,7 +1330,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 97,
           "damage": 22,
           "speed": 136,
-          "xpValue": 48
+          "xpValue": 16
         },
         {
           "id": 49,
@@ -1341,7 +1341,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 68,
           "damage": 17,
           "speed": 116,
-          "xpValue": 36
+          "xpValue": 12
         },
         {
           "id": 50,
@@ -1352,7 +1352,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 74,
           "damage": 19,
           "speed": 110,
-          "xpValue": 42
+          "xpValue": 14
         },
         {
           "id": 51,
@@ -1363,7 +1363,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 94,
           "damage": 20,
           "speed": 116,
-          "xpValue": 49
+          "xpValue": 17
         },
         {
           "id": 52,
@@ -1374,7 +1374,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 88,
           "damage": 17,
           "speed": 100,
-          "xpValue": 39
+          "xpValue": 13
         },
         {
           "id": 53,
@@ -1385,7 +1385,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 128,
           "damage": 19,
           "speed": 110,
-          "xpValue": 50
+          "xpValue": 17
         },
         {
           "id": 54,
@@ -1396,7 +1396,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 162,
           "damage": 24,
           "speed": 79,
-          "xpValue": 59
+          "xpValue": 20
         },
         {
           "id": 55,
@@ -1407,7 +1407,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 136,
           "damage": 22,
           "speed": 127,
-          "xpValue": 57
+          "xpValue": 19
         },
         {
           "id": 56,
@@ -1418,7 +1418,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 119,
           "damage": 22,
           "speed": 138,
-          "xpValue": 53
+          "xpValue": 18
         },
         {
           "id": 57,
@@ -1429,7 +1429,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 91,
           "damage": 19,
           "speed": 132,
-          "xpValue": 49
+          "xpValue": 17
         },
         {
           "id": 58,
@@ -1440,7 +1440,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 126,
           "damage": 26,
           "speed": 143,
-          "xpValue": 65
+          "xpValue": 22
         },
         {
           "id": 59,
@@ -1451,7 +1451,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 88,
           "damage": 20,
           "speed": 121,
-          "xpValue": 49
+          "xpValue": 17
         },
         {
           "id": 60,
@@ -1462,7 +1462,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 96,
           "damage": 23,
           "speed": 116,
-          "xpValue": 57
+          "xpValue": 19
         },
         {
           "id": 61,
@@ -1473,7 +1473,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 122,
           "damage": 25,
           "speed": 121,
-          "xpValue": 66
+          "xpValue": 23
         },
         {
           "id": 62,
@@ -1484,7 +1484,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 114,
           "damage": 20,
           "speed": 105,
-          "xpValue": 53
+          "xpValue": 18
         },
         {
           "id": 63,
@@ -1495,7 +1495,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 166,
           "damage": 23,
           "speed": 116,
-          "xpValue": 68
+          "xpValue": 23
         },
         {
           "id": 64,
@@ -1506,7 +1506,7 @@ const GOLDEN_DUNGEON_STATE = {
           "maxHp": 210,
           "damage": 29,
           "speed": 82,
-          "xpValue": 80
+          "xpValue": 28
         },
         {
           "id": 65,

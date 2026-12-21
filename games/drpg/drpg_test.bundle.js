@@ -2310,7 +2310,7 @@ const modules = {
       baseDamage: 8,
       attackCooldown: 1.0,
       speed: 163,
-      xpValue: 20
+      xpValue: 3
     },
     azure_bat: {
       kind: "azure_bat",
@@ -2323,7 +2323,7 @@ const modules = {
       baseDamage: 10,
       attackCooldown: 1.0,
       speed: 173,
-      xpValue: 22
+      xpValue: 3
     },
     azure_goblin: {
       kind: "azure_goblin",
@@ -2337,7 +2337,7 @@ const modules = {
       baseDamage: 11,
       attackCooldown: 1.0,
       speed: 136,
-      xpValue: 25
+      xpValue: 4
     },
     azure_wolf: {
       kind: "azure_wolf",
@@ -2366,7 +2366,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.0,
       speed: 142,
-      xpValue: 35
+      xpValue: 6
     },
     azure_archer: {
       kind: "azure_archer",
@@ -2397,7 +2397,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 31
+      xpValue: 5
     },
     azure_imp: {
       kind: "azure_imp",
@@ -2445,7 +2445,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 184,
-      xpValue: 48
+      xpValue: 8
     },
     crimson_rat: {
       kind: "crimson_rat",
@@ -2458,7 +2458,7 @@ const modules = {
       baseDamage: 10,
       attackCooldown: 1.0,
       speed: 170,
-      xpValue: 27
+      xpValue: 4
     },
     crimson_bat: {
       kind: "crimson_bat",
@@ -2471,7 +2471,7 @@ const modules = {
       baseDamage: 12,
       attackCooldown: 1.0,
       speed: 182,
-      xpValue: 30
+      xpValue: 5
     },
     crimson_goblin: {
       kind: "crimson_goblin",
@@ -2485,7 +2485,7 @@ const modules = {
       baseDamage: 13,
       attackCooldown: 1.0,
       speed: 143,
-      xpValue: 34
+      xpValue: 6
     },
     crimson_wolf: {
       kind: "crimson_wolf",
@@ -2498,7 +2498,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 176,
-      xpValue: 57,
+      xpValue: 10,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2514,7 +2514,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.0,
       speed: 148,
-      xpValue: 48
+      xpValue: 8
     },
     crimson_archer: {
       kind: "crimson_archer",
@@ -2528,7 +2528,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.4,
       speed: 105,
-      xpValue: 38,
+      xpValue: 6,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#d97706",
@@ -2545,7 +2545,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 42
+      xpValue: 7
     },
     crimson_imp: {
       kind: "crimson_imp",
@@ -2559,7 +2559,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.4,
       speed: 154,
-      xpValue: 42,
+      xpValue: 7,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2576,7 +2576,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 46,
+      xpValue: 8,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#22c55e",
@@ -2593,7 +2593,7 @@ const modules = {
       baseDamage: 26,
       attackCooldown: 1.0,
       speed: 193,
-      xpValue: 65
+      xpValue: 11
     },
     orc: {
       kind: "orc",
@@ -2607,7 +2607,7 @@ const modules = {
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 115,
-      xpValue: 30,
+      xpValue: 10,
       sprites: {
         idle: "orc.png",
         walk1: "orc_walk1.png",
@@ -2629,7 +2629,7 @@ const modules = {
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 125,
-      xpValue: 28,
+      xpValue: 9,
       sprites: {
         idle: "lizardman.png",
         walk1: "lizardman_walk1.png",
@@ -2648,7 +2648,7 @@ const modules = {
       baseDamage: 13,
       attackCooldown: 1.4,
       speed: 120,
-      xpValue: 26,
+      xpValue: 9,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2671,7 +2671,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.4,
       speed: 130,
-      xpValue: 34,
+      xpValue: 11,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2695,7 +2695,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 26,
+      xpValue: 9,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2719,7 +2719,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 105,
-      xpValue: 30,
+      xpValue: 10,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2742,7 +2742,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 35,
+      xpValue: 12,
       sprites: {
         idle: "mimic.png",
         walk1: "mimic_walk1.png",
@@ -2761,7 +2761,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.0,
       speed: 95,
-      xpValue: 28,
+      xpValue: 9,
       sprites: {
         idle: "tentacle.png",
         walk1: "tentacle_walk1.png",
@@ -2781,7 +2781,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.0,
       speed: 105,
-      xpValue: 36,
+      xpValue: 12,
       sprites: {
         idle: "knight.png",
         walk1: "knight_walk1.png",
@@ -2800,7 +2800,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 75,
-      xpValue: 42,
+      xpValue: 14,
       sprites: {
         idle: "golem.png",
         walk1: "golem_walk1.png",
@@ -2836,7 +2836,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.0,
       speed: 121,
-      xpValue: 42,
+      xpValue: 14,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2852,7 +2852,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.0,
       speed: 131,
-      xpValue: 39,
+      xpValue: 13,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2867,7 +2867,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 126,
-      xpValue: 36,
+      xpValue: 12,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2884,7 +2884,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.4,
       speed: 136,
-      xpValue: 48,
+      xpValue: 16,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2902,7 +2902,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.4,
       speed: 116,
-      xpValue: 36,
+      xpValue: 12,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2920,7 +2920,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 42,
+      xpValue: 14,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2937,7 +2937,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 49
+      xpValue: 17
     },
     azure_tentacle: {
       kind: "azure_tentacle",
@@ -2950,7 +2950,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 100,
-      xpValue: 39
+      xpValue: 13
     },
     azure_knight: {
       kind: "azure_knight",
@@ -2964,7 +2964,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 50
+      xpValue: 17
     },
     azure_golem: {
       kind: "azure_golem",
@@ -2977,7 +2977,7 @@ const modules = {
       baseDamage: 24,
       attackCooldown: 1.0,
       speed: 79,
-      xpValue: 59
+      xpValue: 20
     },
     crimson_orc: {
       kind: "crimson_orc",
@@ -2991,7 +2991,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 127,
-      xpValue: 57,
+      xpValue: 19,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -3007,7 +3007,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 138,
-      xpValue: 53,
+      xpValue: 18,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -3022,7 +3022,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.4,
       speed: 132,
-      xpValue: 49,
+      xpValue: 17,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3039,7 +3039,7 @@ const modules = {
       baseDamage: 26,
       attackCooldown: 1.4,
       speed: 143,
-      xpValue: 65,
+      xpValue: 22,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3057,7 +3057,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.4,
       speed: 121,
-      xpValue: 49,
+      xpValue: 17,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3075,7 +3075,7 @@ const modules = {
       baseDamage: 23,
       attackCooldown: 1.4,
       speed: 116,
-      xpValue: 57,
+      xpValue: 19,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3092,7 +3092,7 @@ const modules = {
       baseDamage: 25,
       attackCooldown: 1.0,
       speed: 121,
-      xpValue: 66
+      xpValue: 23
     },
     crimson_tentacle: {
       kind: "crimson_tentacle",
@@ -3105,7 +3105,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 105,
-      xpValue: 53
+      xpValue: 18
     },
     crimson_knight: {
       kind: "crimson_knight",
@@ -3119,7 +3119,7 @@ const modules = {
       baseDamage: 23,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 68
+      xpValue: 23
     },
     crimson_golem: {
       kind: "crimson_golem",
@@ -3132,7 +3132,7 @@ const modules = {
       baseDamage: 29,
       attackCooldown: 1.0,
       speed: 82,
-      xpValue: 80
+      xpValue: 28
     },
     cavern_warlord: {
       kind: "cavern_warlord",
@@ -17184,7 +17184,7 @@ const modules = {
             "maxHp": 32,
             "damage": 8,
             "speed": 163,
-            "xpValue": 20
+            "xpValue": 3
           },
           {
             "id": 15,
@@ -17195,7 +17195,7 @@ const modules = {
             "maxHp": 38,
             "damage": 10,
             "speed": 173,
-            "xpValue": 22
+            "xpValue": 3
           },
           {
             "id": 16,
@@ -17206,7 +17206,7 @@ const modules = {
             "maxHp": 47,
             "damage": 11,
             "speed": 136,
-            "xpValue": 25
+            "xpValue": 4
           },
           {
             "id": 17,
@@ -17228,7 +17228,7 @@ const modules = {
             "maxHp": 78,
             "damage": 16,
             "speed": 142,
-            "xpValue": 35
+            "xpValue": 6
           },
           {
             "id": 19,
@@ -17250,7 +17250,7 @@ const modules = {
             "maxHp": 65,
             "damage": 14,
             "speed": 110,
-            "xpValue": 31
+            "xpValue": 5
           },
           {
             "id": 21,
@@ -17283,7 +17283,7 @@ const modules = {
             "maxHp": 108,
             "damage": 22,
             "speed": 184,
-            "xpValue": 48
+            "xpValue": 8
           },
           {
             "id": 24,
@@ -17294,7 +17294,7 @@ const modules = {
             "maxHp": 42,
             "damage": 10,
             "speed": 170,
-            "xpValue": 27
+            "xpValue": 4
           },
           {
             "id": 25,
@@ -17305,7 +17305,7 @@ const modules = {
             "maxHp": 49,
             "damage": 12,
             "speed": 182,
-            "xpValue": 30
+            "xpValue": 5
           },
           {
             "id": 26,
@@ -17316,7 +17316,7 @@ const modules = {
             "maxHp": 61,
             "damage": 13,
             "speed": 143,
-            "xpValue": 34
+            "xpValue": 6
           },
           {
             "id": 27,
@@ -17327,7 +17327,7 @@ const modules = {
             "maxHp": 119,
             "damage": 22,
             "speed": 176,
-            "xpValue": 57
+            "xpValue": 10
           },
           {
             "id": 28,
@@ -17338,7 +17338,7 @@ const modules = {
             "maxHp": 102,
             "damage": 19,
             "speed": 148,
-            "xpValue": 48
+            "xpValue": 8
           },
           {
             "id": 29,
@@ -17349,7 +17349,7 @@ const modules = {
             "maxHp": 56,
             "damage": 14,
             "speed": 105,
-            "xpValue": 38
+            "xpValue": 6
           },
           {
             "id": 30,
@@ -17360,7 +17360,7 @@ const modules = {
             "maxHp": 84,
             "damage": 17,
             "speed": 116,
-            "xpValue": 42
+            "xpValue": 7
           },
           {
             "id": 31,
@@ -17371,7 +17371,7 @@ const modules = {
             "maxHp": 66,
             "damage": 17,
             "speed": 154,
-            "xpValue": 42
+            "xpValue": 7
           },
           {
             "id": 32,
@@ -17382,7 +17382,7 @@ const modules = {
             "maxHp": 79,
             "damage": 16,
             "speed": 110,
-            "xpValue": 46
+            "xpValue": 8
           },
           {
             "id": 33,
@@ -17393,7 +17393,7 @@ const modules = {
             "maxHp": 140,
             "damage": 26,
             "speed": 193,
-            "xpValue": 65
+            "xpValue": 11
           },
           {
             "id": 34,
@@ -17404,7 +17404,7 @@ const modules = {
             "maxHp": 78,
             "damage": 15,
             "speed": 115,
-            "xpValue": 30
+            "xpValue": 10
           },
           {
             "id": 35,
@@ -17415,7 +17415,7 @@ const modules = {
             "maxHp": 68,
             "damage": 15,
             "speed": 125,
-            "xpValue": 28
+            "xpValue": 9
           },
           {
             "id": 36,
@@ -17426,7 +17426,7 @@ const modules = {
             "maxHp": 52,
             "damage": 13,
             "speed": 120,
-            "xpValue": 26
+            "xpValue": 9
           },
           {
             "id": 37,
@@ -17437,7 +17437,7 @@ const modules = {
             "maxHp": 72,
             "damage": 18,
             "speed": 130,
-            "xpValue": 34
+            "xpValue": 11
           },
           {
             "id": 38,
@@ -17448,7 +17448,7 @@ const modules = {
             "maxHp": 50,
             "damage": 14,
             "speed": 110,
-            "xpValue": 26
+            "xpValue": 9
           },
           {
             "id": 39,
@@ -17459,7 +17459,7 @@ const modules = {
             "maxHp": 55,
             "damage": 16,
             "speed": 105,
-            "xpValue": 30
+            "xpValue": 10
           },
           {
             "id": 40,
@@ -17470,7 +17470,7 @@ const modules = {
             "maxHp": 70,
             "damage": 17,
             "speed": 110,
-            "xpValue": 35
+            "xpValue": 12
           },
           {
             "id": 41,
@@ -17481,7 +17481,7 @@ const modules = {
             "maxHp": 65,
             "damage": 14,
             "speed": 95,
-            "xpValue": 28
+            "xpValue": 9
           },
           {
             "id": 42,
@@ -17492,7 +17492,7 @@ const modules = {
             "maxHp": 95,
             "damage": 16,
             "speed": 105,
-            "xpValue": 36
+            "xpValue": 12
           },
           {
             "id": 43,
@@ -17503,7 +17503,7 @@ const modules = {
             "maxHp": 120,
             "damage": 20,
             "speed": 75,
-            "xpValue": 42
+            "xpValue": 14
           },
           {
             "id": 44,
@@ -17525,7 +17525,7 @@ const modules = {
             "maxHp": 105,
             "damage": 18,
             "speed": 121,
-            "xpValue": 42
+            "xpValue": 14
           },
           {
             "id": 46,
@@ -17536,7 +17536,7 @@ const modules = {
             "maxHp": 92,
             "damage": 18,
             "speed": 131,
-            "xpValue": 39
+            "xpValue": 13
           },
           {
             "id": 47,
@@ -17547,7 +17547,7 @@ const modules = {
             "maxHp": 70,
             "damage": 16,
             "speed": 126,
-            "xpValue": 36
+            "xpValue": 12
           },
           {
             "id": 48,
@@ -17558,7 +17558,7 @@ const modules = {
             "maxHp": 97,
             "damage": 22,
             "speed": 136,
-            "xpValue": 48
+            "xpValue": 16
           },
           {
             "id": 49,
@@ -17569,7 +17569,7 @@ const modules = {
             "maxHp": 68,
             "damage": 17,
             "speed": 116,
-            "xpValue": 36
+            "xpValue": 12
           },
           {
             "id": 50,
@@ -17580,7 +17580,7 @@ const modules = {
             "maxHp": 74,
             "damage": 19,
             "speed": 110,
-            "xpValue": 42
+            "xpValue": 14
           },
           {
             "id": 51,
@@ -17591,7 +17591,7 @@ const modules = {
             "maxHp": 94,
             "damage": 20,
             "speed": 116,
-            "xpValue": 49
+            "xpValue": 17
           },
           {
             "id": 52,
@@ -17602,7 +17602,7 @@ const modules = {
             "maxHp": 88,
             "damage": 17,
             "speed": 100,
-            "xpValue": 39
+            "xpValue": 13
           },
           {
             "id": 53,
@@ -17613,7 +17613,7 @@ const modules = {
             "maxHp": 128,
             "damage": 19,
             "speed": 110,
-            "xpValue": 50
+            "xpValue": 17
           },
           {
             "id": 54,
@@ -17624,7 +17624,7 @@ const modules = {
             "maxHp": 162,
             "damage": 24,
             "speed": 79,
-            "xpValue": 59
+            "xpValue": 20
           },
           {
             "id": 55,
@@ -17635,7 +17635,7 @@ const modules = {
             "maxHp": 136,
             "damage": 22,
             "speed": 127,
-            "xpValue": 57
+            "xpValue": 19
           },
           {
             "id": 56,
@@ -17646,7 +17646,7 @@ const modules = {
             "maxHp": 119,
             "damage": 22,
             "speed": 138,
-            "xpValue": 53
+            "xpValue": 18
           },
           {
             "id": 57,
@@ -17657,7 +17657,7 @@ const modules = {
             "maxHp": 91,
             "damage": 19,
             "speed": 132,
-            "xpValue": 49
+            "xpValue": 17
           },
           {
             "id": 58,
@@ -17668,7 +17668,7 @@ const modules = {
             "maxHp": 126,
             "damage": 26,
             "speed": 143,
-            "xpValue": 65
+            "xpValue": 22
           },
           {
             "id": 59,
@@ -17679,7 +17679,7 @@ const modules = {
             "maxHp": 88,
             "damage": 20,
             "speed": 121,
-            "xpValue": 49
+            "xpValue": 17
           },
           {
             "id": 60,
@@ -17690,7 +17690,7 @@ const modules = {
             "maxHp": 96,
             "damage": 23,
             "speed": 116,
-            "xpValue": 57
+            "xpValue": 19
           },
           {
             "id": 61,
@@ -17701,7 +17701,7 @@ const modules = {
             "maxHp": 122,
             "damage": 25,
             "speed": 121,
-            "xpValue": 66
+            "xpValue": 23
           },
           {
             "id": 62,
@@ -17712,7 +17712,7 @@ const modules = {
             "maxHp": 114,
             "damage": 20,
             "speed": 105,
-            "xpValue": 53
+            "xpValue": 18
           },
           {
             "id": 63,
@@ -17723,7 +17723,7 @@ const modules = {
             "maxHp": 166,
             "damage": 23,
             "speed": 116,
-            "xpValue": 68
+            "xpValue": 23
           },
           {
             "id": 64,
@@ -17734,7 +17734,7 @@ const modules = {
             "maxHp": 210,
             "damage": 29,
             "speed": 82,
-            "xpValue": 80
+            "xpValue": 28
           },
           {
             "id": 65,
@@ -19634,6 +19634,9 @@ const modules = {
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL } = require('spells.js');
+  const { ENEMY_TYPES } = require('enemies.js');
+  const { isInFloorRange } = require('equipment.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
@@ -19778,10 +19781,37 @@ const modules = {
     assert(hero.floor === 1, 'expected respawn PlayerAction to be a no-op while hero is alive');
   }
   
+  function testHeroXpProgressionFloors1To13() {
+    const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const hero = new Player(0, 0, 'hero');
+    const expectedLevels = [6, 9, 11, 13, 15, 17, 19, 21, 23, 25, 26, 27, 28];
+    let cumulativeXp = 0;
+    for (let floor = 1; floor <= 13; floor++) {
+      const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
+      const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor));
+      let floorXp = 0;
+      for (let i = 0; i < 150; i++) {
+        const mob = pool[rng.int(0, pool.length - 1)];
+        floorXp += mob.xpValue;
+        hero.gainXp(mob.xpValue);
+      }
+      if (bossConfig) {
+        floorXp += bossConfig.xpValue;
+        hero.gainXp(bossConfig.xpValue);
+      }
+      cumulativeXp += floorXp;
+      assert(
+        hero.level === expectedLevels[floor - 1],
+        `floor ${floor} (${floorXp} XP, cumulative ${cumulativeXp} XP): expected level ${expectedLevels[floor - 1]}, got ${hero.level}`
+      );
+    }
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
     testGameEngineRespawnPlayerAction();
+    testHeroXpProgressionFloors1To13();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },

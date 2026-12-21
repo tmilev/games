@@ -9,6 +9,9 @@ import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL } from '../src/data/spells.js';
+import { ENEMY_TYPES } from '../src/data/enemies.js';
+import { isInFloorRange } from '../src/equipment.js';
+import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
@@ -153,8 +156,35 @@ function testGameEngineRespawnPlayerAction() {
   assert(hero.floor === 1, 'expected respawn PlayerAction to be a no-op while hero is alive');
 }
 
+function testHeroXpProgressionFloors1To13() {
+  const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+  const hero = new Player(0, 0, 'hero');
+  const expectedLevels = [6, 9, 11, 13, 15, 17, 19, 21, 23, 25, 26, 27, 28];
+  let cumulativeXp = 0;
+  for (let floor = 1; floor <= 13; floor++) {
+    const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
+    const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor));
+    let floorXp = 0;
+    for (let i = 0; i < 150; i++) {
+      const mob = pool[rng.int(0, pool.length - 1)];
+      floorXp += mob.xpValue;
+      hero.gainXp(mob.xpValue);
+    }
+    if (bossConfig) {
+      floorXp += bossConfig.xpValue;
+      hero.gainXp(bossConfig.xpValue);
+    }
+    cumulativeXp += floorXp;
+    assert(
+      hero.level === expectedLevels[floor - 1],
+      `floor ${floor} (${floorXp} XP, cumulative ${cumulativeXp} XP): expected level ${expectedLevels[floor - 1]}, got ${hero.level}`
+    );
+  }
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
   testGameEngineRespawnPlayerAction();
+  testHeroXpProgressionFloors1To13();
 }

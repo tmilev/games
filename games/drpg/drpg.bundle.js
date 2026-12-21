@@ -2310,7 +2310,7 @@ const modules = {
       baseDamage: 8,
       attackCooldown: 1.0,
       speed: 163,
-      xpValue: 20
+      xpValue: 3
     },
     azure_bat: {
       kind: "azure_bat",
@@ -2323,7 +2323,7 @@ const modules = {
       baseDamage: 10,
       attackCooldown: 1.0,
       speed: 173,
-      xpValue: 22
+      xpValue: 3
     },
     azure_goblin: {
       kind: "azure_goblin",
@@ -2337,7 +2337,7 @@ const modules = {
       baseDamage: 11,
       attackCooldown: 1.0,
       speed: 136,
-      xpValue: 25
+      xpValue: 4
     },
     azure_wolf: {
       kind: "azure_wolf",
@@ -2366,7 +2366,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.0,
       speed: 142,
-      xpValue: 35
+      xpValue: 6
     },
     azure_archer: {
       kind: "azure_archer",
@@ -2397,7 +2397,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 31
+      xpValue: 5
     },
     azure_imp: {
       kind: "azure_imp",
@@ -2445,7 +2445,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 184,
-      xpValue: 48
+      xpValue: 8
     },
     crimson_rat: {
       kind: "crimson_rat",
@@ -2458,7 +2458,7 @@ const modules = {
       baseDamage: 10,
       attackCooldown: 1.0,
       speed: 170,
-      xpValue: 27
+      xpValue: 4
     },
     crimson_bat: {
       kind: "crimson_bat",
@@ -2471,7 +2471,7 @@ const modules = {
       baseDamage: 12,
       attackCooldown: 1.0,
       speed: 182,
-      xpValue: 30
+      xpValue: 5
     },
     crimson_goblin: {
       kind: "crimson_goblin",
@@ -2485,7 +2485,7 @@ const modules = {
       baseDamage: 13,
       attackCooldown: 1.0,
       speed: 143,
-      xpValue: 34
+      xpValue: 6
     },
     crimson_wolf: {
       kind: "crimson_wolf",
@@ -2498,7 +2498,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 176,
-      xpValue: 57,
+      xpValue: 10,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2514,7 +2514,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.0,
       speed: 148,
-      xpValue: 48
+      xpValue: 8
     },
     crimson_archer: {
       kind: "crimson_archer",
@@ -2528,7 +2528,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.4,
       speed: 105,
-      xpValue: 38,
+      xpValue: 6,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#d97706",
@@ -2545,7 +2545,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 42
+      xpValue: 7
     },
     crimson_imp: {
       kind: "crimson_imp",
@@ -2559,7 +2559,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.4,
       speed: 154,
-      xpValue: 42,
+      xpValue: 7,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2576,7 +2576,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 46,
+      xpValue: 8,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#22c55e",
@@ -2593,7 +2593,7 @@ const modules = {
       baseDamage: 26,
       attackCooldown: 1.0,
       speed: 193,
-      xpValue: 65
+      xpValue: 11
     },
     orc: {
       kind: "orc",
@@ -2607,7 +2607,7 @@ const modules = {
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 115,
-      xpValue: 30,
+      xpValue: 10,
       sprites: {
         idle: "orc.png",
         walk1: "orc_walk1.png",
@@ -2629,7 +2629,7 @@ const modules = {
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 125,
-      xpValue: 28,
+      xpValue: 9,
       sprites: {
         idle: "lizardman.png",
         walk1: "lizardman_walk1.png",
@@ -2648,7 +2648,7 @@ const modules = {
       baseDamage: 13,
       attackCooldown: 1.4,
       speed: 120,
-      xpValue: 26,
+      xpValue: 9,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2671,7 +2671,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.4,
       speed: 130,
-      xpValue: 34,
+      xpValue: 11,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2695,7 +2695,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 26,
+      xpValue: 9,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2719,7 +2719,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 105,
-      xpValue: 30,
+      xpValue: 10,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2742,7 +2742,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 35,
+      xpValue: 12,
       sprites: {
         idle: "mimic.png",
         walk1: "mimic_walk1.png",
@@ -2761,7 +2761,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.0,
       speed: 95,
-      xpValue: 28,
+      xpValue: 9,
       sprites: {
         idle: "tentacle.png",
         walk1: "tentacle_walk1.png",
@@ -2781,7 +2781,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.0,
       speed: 105,
-      xpValue: 36,
+      xpValue: 12,
       sprites: {
         idle: "knight.png",
         walk1: "knight_walk1.png",
@@ -2800,7 +2800,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 75,
-      xpValue: 42,
+      xpValue: 14,
       sprites: {
         idle: "golem.png",
         walk1: "golem_walk1.png",
@@ -2836,7 +2836,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.0,
       speed: 121,
-      xpValue: 42,
+      xpValue: 14,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2852,7 +2852,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.0,
       speed: 131,
-      xpValue: 39,
+      xpValue: 13,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2867,7 +2867,7 @@ const modules = {
       baseDamage: 16,
       attackCooldown: 1.4,
       speed: 126,
-      xpValue: 36,
+      xpValue: 12,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2884,7 +2884,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.4,
       speed: 136,
-      xpValue: 48,
+      xpValue: 16,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2902,7 +2902,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.4,
       speed: 116,
-      xpValue: 36,
+      xpValue: 12,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2920,7 +2920,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.4,
       speed: 110,
-      xpValue: 42,
+      xpValue: 14,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2937,7 +2937,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 49
+      xpValue: 17
     },
     azure_tentacle: {
       kind: "azure_tentacle",
@@ -2950,7 +2950,7 @@ const modules = {
       baseDamage: 17,
       attackCooldown: 1.0,
       speed: 100,
-      xpValue: 39
+      xpValue: 13
     },
     azure_knight: {
       kind: "azure_knight",
@@ -2964,7 +2964,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.0,
       speed: 110,
-      xpValue: 50
+      xpValue: 17
     },
     azure_golem: {
       kind: "azure_golem",
@@ -2977,7 +2977,7 @@ const modules = {
       baseDamage: 24,
       attackCooldown: 1.0,
       speed: 79,
-      xpValue: 59
+      xpValue: 20
     },
     crimson_orc: {
       kind: "crimson_orc",
@@ -2991,7 +2991,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 127,
-      xpValue: 57,
+      xpValue: 19,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -3007,7 +3007,7 @@ const modules = {
       baseDamage: 22,
       attackCooldown: 1.0,
       speed: 138,
-      xpValue: 53,
+      xpValue: 18,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -3022,7 +3022,7 @@ const modules = {
       baseDamage: 19,
       attackCooldown: 1.4,
       speed: 132,
-      xpValue: 49,
+      xpValue: 17,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3039,7 +3039,7 @@ const modules = {
       baseDamage: 26,
       attackCooldown: 1.4,
       speed: 143,
-      xpValue: 65,
+      xpValue: 22,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3057,7 +3057,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.4,
       speed: 121,
-      xpValue: 49,
+      xpValue: 17,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3075,7 +3075,7 @@ const modules = {
       baseDamage: 23,
       attackCooldown: 1.4,
       speed: 116,
-      xpValue: 57,
+      xpValue: 19,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -3092,7 +3092,7 @@ const modules = {
       baseDamage: 25,
       attackCooldown: 1.0,
       speed: 121,
-      xpValue: 66
+      xpValue: 23
     },
     crimson_tentacle: {
       kind: "crimson_tentacle",
@@ -3105,7 +3105,7 @@ const modules = {
       baseDamage: 20,
       attackCooldown: 1.0,
       speed: 105,
-      xpValue: 53
+      xpValue: 18
     },
     crimson_knight: {
       kind: "crimson_knight",
@@ -3119,7 +3119,7 @@ const modules = {
       baseDamage: 23,
       attackCooldown: 1.0,
       speed: 116,
-      xpValue: 68
+      xpValue: 23
     },
     crimson_golem: {
       kind: "crimson_golem",
@@ -3132,7 +3132,7 @@ const modules = {
       baseDamage: 29,
       attackCooldown: 1.0,
       speed: 82,
-      xpValue: 80
+      xpValue: 28
     },
     cavern_warlord: {
       kind: "cavern_warlord",
