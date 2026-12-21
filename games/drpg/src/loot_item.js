@@ -116,6 +116,128 @@ export function rollBasicDrop(enemy, table, pseudoRandomGenerator, floor = 0) {
   return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
 }
 
+/** @const {!Object<string, number>} */
+const RARITY_AFFIX_COUNT = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  legendary: 3
+};
+
+/**
+ * Scales a rolled affix bonus upward for legendary items.
+ * @param {number} value
+ * @param {string} rarity
+ * @return {number}
+ */
+function scaleAffixByRarity(value, rarity) {
+  return rarity === 'legendary' ? Math.ceil(value * 1.5) : value;
+}
+
+/**
+ * @type {!Array<{
+ *   prefix: string,
+ *   apply: function(!Object, number, !PseudoRandomGenerator, string): void
+ * }>}
+ */
+const ITEM_AFFIX_SPECS = [
+  {
+    prefix: 'Sharp',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const bonus = scaleAffixByRarity(
+        pseudoRandomGenerator.int(1, Math.max(2, Math.ceil(itemFloor / 2))),
+        rarity
+      );
+      if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
+        stats['damageBonusMin'] += bonus;
+        stats['damageBonusMax'] += bonus;
+      } else {
+        stats['damageBonus'] = (stats['damageBonus'] || 0) + bonus;
+      }
+    }
+  },
+  {
+    prefix: 'Sturdy',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const bonus = scaleAffixByRarity(
+        pseudoRandomGenerator.int(1, Math.max(1, Math.ceil(itemFloor / 4))),
+        rarity
+      );
+      stats['defense'] = (stats['defense'] || 0) + bonus;
+    }
+  },
+  {
+    prefix: 'Vital',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const step = Math.ceil(itemFloor / 2);
+      const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(5 * step, 10 * step), rarity);
+      stats['maxHp'] = (stats['maxHp'] || 0) + bonus;
+    }
+  },
+  {
+    prefix: 'Arcane',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const step = Math.ceil(itemFloor / 2);
+      const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(5 * step, 10 * step), rarity);
+      stats['maxMp'] = (stats['maxMp'] || 0) + bonus;
+    }
+  },
+  {
+    prefix: 'Keen',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const bonusPct = scaleAffixByRarity(
+        pseudoRandomGenerator.int(1, Math.min(8, 2 + Math.floor(itemFloor / 2))),
+        rarity
+      );
+      stats['critChance'] = Math.round(((stats['critChance'] || 0) + bonusPct / 100) * 100) / 100;
+    }
+  },
+  {
+    prefix: 'Mending',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(1, itemFloor >= 8 ? 2 : 1), rarity);
+      stats['hpRegen'] = (stats['hpRegen'] || 0) + bonus;
+    }
+  },
+  {
+    prefix: 'Flowing',
+    apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+      const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(1, itemFloor >= 8 ? 2 : 1), rarity);
+      stats['mpRegen'] = (stats['mpRegen'] || 0) + bonus;
+    }
+  }
+];
+
+/**
+ * Sets `equipment.rarity` to `tier` and rolls bonus affixes scaled by `equipment.floorRange[0]`.
+ * @param {!Object} equipment
+ * @param {string} tier
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @return {!Object}
+ */
+export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator) {
+  equipment['rarity'] = tier;
+  const count = Math.min(RARITY_AFFIX_COUNT[tier] || 0, ITEM_AFFIX_SPECS.length);
+  if (count <= 0) {
+    return equipment;
+  }
+  const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
+  const pool = ITEM_AFFIX_SPECS.slice();
+  let leadPrefix = '';
+  for (let i = 0; i < count; i++) {
+    const idx = pseudoRandomGenerator.int(0, pool.length - 1);
+    const spec = pool.splice(idx, 1)[0];
+    if (i === 0) {
+      leadPrefix = spec.prefix;
+    }
+    spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, tier);
+  }
+  if (leadPrefix && equipment['name']) {
+    equipment['name'] = `${leadPrefix} ${equipment['name']}`;
+  }
+  return equipment;
+}
+
 /**
  * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
  * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
@@ -138,14 +260,15 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
   const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
   const tierWeights = RARITY_TIER_WEIGHTS[lootKey] || RARITY_TIER_WEIGHTS['default'];
   const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
-  const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
-  const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
+  const picked = pseudoRandomGenerator.pick(allEquipment);
   if (!picked) {
     return null;
   }
 
+  const equipment = new picked.Constructor(picked.config);
+  applyRarityAffixes(equipment, tier, pseudoRandomGenerator);
   const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
-  equipmentDrop.equipment = new picked.Constructor(picked.config);
+  equipmentDrop.equipment = equipment;
   return equipmentDrop;
 }
 

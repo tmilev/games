@@ -6929,6 +6929,128 @@ const modules = {
     return new LootItem(enemy.x, enemy.y, 'gold', goldAmount);
   }
   
+  /** @const {!Object<string, number>} */
+  const RARITY_AFFIX_COUNT = {
+    common: 0,
+    uncommon: 1,
+    rare: 2,
+    legendary: 3
+  };
+  
+  /**
+   * Scales a rolled affix bonus upward for legendary items.
+   * @param {number} value
+   * @param {string} rarity
+   * @return {number}
+   */
+  function scaleAffixByRarity(value, rarity) {
+    return rarity === 'legendary' ? Math.ceil(value * 1.5) : value;
+  }
+  
+  /**
+   * @type {!Array<{
+   *   prefix: string,
+   *   apply: function(!Object, number, !PseudoRandomGenerator, string): void
+   * }>}
+   */
+  const ITEM_AFFIX_SPECS = [
+    {
+      prefix: 'Sharp',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const bonus = scaleAffixByRarity(
+          pseudoRandomGenerator.int(1, Math.max(2, Math.ceil(itemFloor / 2))),
+          rarity
+        );
+        if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
+          stats['damageBonusMin'] += bonus;
+          stats['damageBonusMax'] += bonus;
+        } else {
+          stats['damageBonus'] = (stats['damageBonus'] || 0) + bonus;
+        }
+      }
+    },
+    {
+      prefix: 'Sturdy',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const bonus = scaleAffixByRarity(
+          pseudoRandomGenerator.int(1, Math.max(1, Math.ceil(itemFloor / 4))),
+          rarity
+        );
+        stats['defense'] = (stats['defense'] || 0) + bonus;
+      }
+    },
+    {
+      prefix: 'Vital',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const step = Math.ceil(itemFloor / 2);
+        const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(5 * step, 10 * step), rarity);
+        stats['maxHp'] = (stats['maxHp'] || 0) + bonus;
+      }
+    },
+    {
+      prefix: 'Arcane',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const step = Math.ceil(itemFloor / 2);
+        const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(5 * step, 10 * step), rarity);
+        stats['maxMp'] = (stats['maxMp'] || 0) + bonus;
+      }
+    },
+    {
+      prefix: 'Keen',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const bonusPct = scaleAffixByRarity(
+          pseudoRandomGenerator.int(1, Math.min(8, 2 + Math.floor(itemFloor / 2))),
+          rarity
+        );
+        stats['critChance'] = Math.round(((stats['critChance'] || 0) + bonusPct / 100) * 100) / 100;
+      }
+    },
+    {
+      prefix: 'Mending',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(1, itemFloor >= 8 ? 2 : 1), rarity);
+        stats['hpRegen'] = (stats['hpRegen'] || 0) + bonus;
+      }
+    },
+    {
+      prefix: 'Flowing',
+      apply: (stats, itemFloor, pseudoRandomGenerator, rarity) => {
+        const bonus = scaleAffixByRarity(pseudoRandomGenerator.int(1, itemFloor >= 8 ? 2 : 1), rarity);
+        stats['mpRegen'] = (stats['mpRegen'] || 0) + bonus;
+      }
+    }
+  ];
+  
+  /**
+   * Sets `equipment.rarity` to `tier` and rolls bonus affixes scaled by `equipment.floorRange[0]`.
+   * @param {!Object} equipment
+   * @param {string} tier
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @return {!Object}
+   */
+  function applyRarityAffixes(equipment, tier, pseudoRandomGenerator) {
+    equipment['rarity'] = tier;
+    const count = Math.min(RARITY_AFFIX_COUNT[tier] || 0, ITEM_AFFIX_SPECS.length);
+    if (count <= 0) {
+      return equipment;
+    }
+    const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
+    const pool = ITEM_AFFIX_SPECS.slice();
+    let leadPrefix = '';
+    for (let i = 0; i < count; i++) {
+      const idx = pseudoRandomGenerator.int(0, pool.length - 1);
+      const spec = pool.splice(idx, 1)[0];
+      if (i === 0) {
+        leadPrefix = spec.prefix;
+      }
+      spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, tier);
+    }
+    if (leadPrefix && equipment['name']) {
+      equipment['name'] = `${leadPrefix} ${equipment['name']}`;
+    }
+    return equipment;
+  }
+  
   /**
    * Rolls an equipment drop for an enemy based on floor gating and rarity tier weights.
    * @param {{ x: number, y: number, kind: (string |undefined)}} enemy
@@ -6951,14 +7073,15 @@ const modules = {
     const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
     const tierWeights = RARITY_TIER_WEIGHTS[lootKey] || RARITY_TIER_WEIGHTS['default'];
     const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
-    const tierPool = allEquipment.filter((entry) => (entry.config.rarity || 'common') === tier);
-    const picked = pseudoRandomGenerator.pick(tierPool.length > 0 ? tierPool : allEquipment);
+    const picked = pseudoRandomGenerator.pick(allEquipment);
     if (!picked) {
       return null;
     }
   
+    const equipment = new picked.Constructor(picked.config);
+    applyRarityAffixes(equipment, tier, pseudoRandomGenerator);
     const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
-    equipmentDrop.equipment = new picked.Constructor(picked.config);
+    equipmentDrop.equipment = equipment;
     return equipmentDrop;
   }
   
@@ -7037,6 +7160,7 @@ const modules = {
   exports.rollRarityTier = rollRarityTier;
   exports.getFloorGoldBonus = getFloorGoldBonus;
   exports.rollBasicDrop = rollBasicDrop;
+  exports.applyRarityAffixes = applyRarityAffixes;
   exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
@@ -21191,7 +21315,7 @@ const modules = {
    * DRPG — Loot Unit Tests
    */
   
-  const { LootItem, rollEnemyLoot, collectLootItem } = require('loot_item.js');
+  const { LootItem, rollEnemyLoot, collectLootItem, applyRarityAffixes } = require('loot_item.js');
   const { InventoryData } = require('inventory_data.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { ENEMY_TYPES } = require('enemies.js');
@@ -21199,7 +21323,8 @@ const modules = {
   const { ARMOR } = require('armor.js');
   const { RINGS } = require('rings.js');
   const { AMULETS } = require('amulets.js');
-  const { isInFloorRange } = require('equipment.js');
+  const { Weapon } = require('weapon.js');
+  const { Armor, isInFloorRange } = require('equipment.js');
   const { assert } = require('test_utilities.js');
   
   function testLootRollingAndCollection() {
@@ -21262,9 +21387,38 @@ const modules = {
     }
   }
   
+  function testRarityAffixesScaleByItemFloorRange() {
+    const pseudoRandomGenerator = new PseudoRandomGenerator(4242, 0x6D2B79F5);
+    const baseWeapon = new Weapon(WEAPONS[0]);
+    const commonCopy = applyRarityAffixes(new Weapon(WEAPONS[0]), 'common', pseudoRandomGenerator);
+    assert(commonCopy.rarity === 'common' && commonCopy.name === baseWeapon.name,
+      'common tier should not rename or add affixes');
+    assert(commonCopy.stats.damageBonusMin === baseWeapon.stats.damageBonusMin,
+      'common tier should keep base stats unchanged');
+  
+    const legendaryWeapon = applyRarityAffixes(new Weapon(WEAPONS[0]), 'legendary', pseudoRandomGenerator);
+    assert(legendaryWeapon.rarity === 'legendary' && legendaryWeapon.name !== baseWeapon.name,
+      'legendary tier should set rarity and prepend affix prefix');
+    const totalStatDelta =
+      (legendaryWeapon.stats.damageBonusMin - baseWeapon.stats.damageBonusMin) +
+      (legendaryWeapon.stats.defense - baseWeapon.stats.defense) +
+      (legendaryWeapon.stats.maxHp - baseWeapon.stats.maxHp) +
+      (legendaryWeapon.stats.maxMp - baseWeapon.stats.maxMp) +
+      (legendaryWeapon.stats.critChance - baseWeapon.stats.critChance) +
+      (legendaryWeapon.stats.hpRegen || 0) +
+      (legendaryWeapon.stats.mpRegen || 0);
+    assert(totalStatDelta > 0, 'legendary tier should add positive bonus modifiers');
+  
+    const baseArmor = new Armor(ARMOR[0]);
+    const rareArmor = applyRarityAffixes(new Armor(ARMOR[0]), 'rare', pseudoRandomGenerator);
+    assert(rareArmor.rarity === 'rare' && rareArmor.name.endsWith(baseArmor.name),
+      'rare armor should have prefix and preserve base name');
+  }
+  
   function runLootTests() {
     testLootRollingAndCollection();
     testFloorRangesValid();
+    testRarityAffixesScaleByItemFloorRange();
   }
   exports.runLootTests = runLootTests;
   },

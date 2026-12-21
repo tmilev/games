@@ -2,7 +2,7 @@
  * DRPG — Loot Unit Tests
  */
 
-import { LootItem, rollEnemyLoot, collectLootItem } from '../src/loot_item.js';
+import { LootItem, rollEnemyLoot, collectLootItem, applyRarityAffixes } from '../src/loot_item.js';
 import { InventoryData } from '../src/inventory_data.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
 import { ENEMY_TYPES } from '../src/data/enemies.js';
@@ -10,7 +10,8 @@ import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
 import { RINGS } from '../src/data/rings.js';
 import { AMULETS } from '../src/data/amulets.js';
-import { isInFloorRange } from '../src/equipment.js';
+import { Weapon } from '../src/weapon.js';
+import { Armor, isInFloorRange } from '../src/equipment.js';
 import { assert } from './test_utilities.js';
 
 function testLootRollingAndCollection() {
@@ -73,7 +74,36 @@ function testFloorRangesValid() {
   }
 }
 
+function testRarityAffixesScaleByItemFloorRange() {
+  const pseudoRandomGenerator = new PseudoRandomGenerator(4242, 0x6D2B79F5);
+  const baseWeapon = new Weapon(WEAPONS[0]);
+  const commonCopy = applyRarityAffixes(new Weapon(WEAPONS[0]), 'common', pseudoRandomGenerator);
+  assert(commonCopy.rarity === 'common' && commonCopy.name === baseWeapon.name,
+    'common tier should not rename or add affixes');
+  assert(commonCopy.stats.damageBonusMin === baseWeapon.stats.damageBonusMin,
+    'common tier should keep base stats unchanged');
+
+  const legendaryWeapon = applyRarityAffixes(new Weapon(WEAPONS[0]), 'legendary', pseudoRandomGenerator);
+  assert(legendaryWeapon.rarity === 'legendary' && legendaryWeapon.name !== baseWeapon.name,
+    'legendary tier should set rarity and prepend affix prefix');
+  const totalStatDelta =
+    (legendaryWeapon.stats.damageBonusMin - baseWeapon.stats.damageBonusMin) +
+    (legendaryWeapon.stats.defense - baseWeapon.stats.defense) +
+    (legendaryWeapon.stats.maxHp - baseWeapon.stats.maxHp) +
+    (legendaryWeapon.stats.maxMp - baseWeapon.stats.maxMp) +
+    (legendaryWeapon.stats.critChance - baseWeapon.stats.critChance) +
+    (legendaryWeapon.stats.hpRegen || 0) +
+    (legendaryWeapon.stats.mpRegen || 0);
+  assert(totalStatDelta > 0, 'legendary tier should add positive bonus modifiers');
+
+  const baseArmor = new Armor(ARMOR[0]);
+  const rareArmor = applyRarityAffixes(new Armor(ARMOR[0]), 'rare', pseudoRandomGenerator);
+  assert(rareArmor.rarity === 'rare' && rareArmor.name.endsWith(baseArmor.name),
+    'rare armor should have prefix and preserve base name');
+}
+
 export function runLootTests() {
   testLootRollingAndCollection();
   testFloorRangesValid();
+  testRarityAffixesScaleByItemFloorRange();
 }
