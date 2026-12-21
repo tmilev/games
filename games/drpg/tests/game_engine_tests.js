@@ -245,7 +245,7 @@ function testHealAtInnRestoresHpAndMpInTown() {
   host.gold = 10;
   engine.handlePlayerAction(host, new PlayerAction({ type: 'healAtInn' }));
   assert(host.gold === 8, 'should deduct 2 gold for inn heal');
-  assert(host.hp === host.maxHp && host.mp === host.maxMp, 'should restore full HP and MP in town');
+  assert(host.hp === host.maxHp && host.mp === 5, 'should restore full HP without restoring MP in town');
 }
 
 function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
@@ -284,12 +284,18 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
     'portal should open at center of targeted open tile');
   assert(host.mp === 20, 'should deduct Town Portal mana cost');
   assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
+  assert(state.townPortals[0]['openTimer'] > 0, 'newly cast Town Portal should have an opening timer');
 
-  // Guest steps onto dungeon -> town portal (stays open).
+  // Stepping onto an opening portal does not teleport yet (even at 3s).
   guest.x = state.townPortals[0]['dungeonX'];
   guest.y = state.townPortals[0]['dungeonY'];
   guest.stairCooldown = 0;
-  engine.update(0.05, {});
+  engine.update(3.0, {});
+  assert(guest.floor === 1 && state.townPortals[0]['openTimer'] > 0, 'portal should not teleport while still opening');
+
+  // Finish the 5s opening timer, then guest enters town.
+  engine.update(2.0, {});
+  assert(state.townPortals[0]['openTimer'] === 0, 'portal openTimer should reach 0');
   assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
 
   // Host steps onto dungeon -> town portal (stays open).

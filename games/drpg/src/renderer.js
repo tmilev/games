@@ -566,27 +566,45 @@ export class Renderer {
       } else {
         continue;
       }
-      const outerSize = 36 + Math.sin(time + i) * 3;
-      const half = outerSize / 2;
+      const openTimer = portal['openTimer'] || 0;
+      const isOpening = openTimer > 0;
       ctx.save();
-      ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+      if (isOpening) {
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.02 + i);
+        const progress = Math.max(0, Math.min(1, 1 - openTimer / 5.0));
+        const outerSize = 10 + progress * 20 + pulse * 6;
+        const half = outerSize / 2;
+        ctx.fillStyle = `rgba(139, 92, 246, ${0.08 + pulse * 0.14})`;
+        ctx.fillRect(px - half, py - half, outerSize, outerSize);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = `rgba(192, 132, 252, ${0.35 + pulse * 0.55})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - half, py - half, outerSize, outerSize);
+        ctx.setLineDash([]);
+        ctx.restore();
+        continue;
+      }
+
+      const outerSize = 38 + Math.sin(time + i) * 2.5;
+      const half = outerSize / 2;
+      ctx.fillStyle = 'rgba(139, 92, 246, 0.36)';
       ctx.fillRect(px - half, py - half, outerSize, outerSize);
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       ctx.strokeRect(px - half, py - half, outerSize, outerSize);
 
-      const innerSize = outerSize * 0.56;
+      const innerSize = outerSize * 0.58;
       const innerHalf = innerSize / 2;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
       ctx.fillRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
-      ctx.strokeStyle = '#e879f9';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#f0abfc';
+      ctx.lineWidth = 2;
       ctx.strokeRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
 
-      ctx.font = 'bold 10px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillText(`Town Portal (F${portal['dungeonFloor']})`, px, py - half - 5);
+      const coreSize = outerSize * 0.24;
+      const coreHalf = coreSize / 2;
+      ctx.fillStyle = 'rgba(240, 249, 255, 0.9)';
+      ctx.fillRect(px - coreHalf, py - coreHalf, coreSize, coreSize);
       ctx.restore();
     }
   }

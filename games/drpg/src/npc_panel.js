@@ -134,7 +134,7 @@ export class NpcPanel {
     this.chillContainer.style.display = 'none';
     const healRow = this.createTradeRow(
       'Rest & Heal',
-      'Restores full HP and MP.',
+      'Restores full HP.',
       `Heal (${INN_HEAL_COST_GOLD}g)`,
       'hud-btn success',
       () => this.onHeal()

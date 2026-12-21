@@ -8620,7 +8620,7 @@ const modules = {
       this.chillContainer.style.display = 'none';
       const healRow = this.createTradeRow(
         'Rest & Heal',
-        'Restores full HP and MP.',
+        'Restores full HP.',
         `Heal (${INN_HEAL_COST_GOLD}g)`,
         'hud-btn success',
         () => this.onHeal()
@@ -11914,6 +11914,7 @@ const modules = {
   
   const MAX_FLOOR_NUMBER = 13;
   const PORTAL_TRIGGER_RADIUS = 10;
+  const TOWN_PORTAL_OPEN_DURATION_SECONDS = 5.0;
   
   /**
    * Returns a random world-space point inside the interior of `room`.
@@ -12052,7 +12053,7 @@ const modules = {
     }
   
     /**
-     * Restores a living player in town (floor 0) to full HP and MP for INN_HEAL_COST_GOLD.
+     * Restores a living player in town (floor 0) to full HP for INN_HEAL_COST_GOLD.
      * @param {!Player} player
      * @return {boolean}
      */
@@ -12068,7 +12069,6 @@ const modules = {
       }
       player.gold -= INN_HEAL_COST_GOLD;
       player.hp = player.maxHp;
-      player.mp = player.maxMp;
       const townEngine = this.floorEngines.get(0);
       if (townEngine) {
         const healQuote = HERO_QUOTES['INN_HEAL'];
@@ -12076,7 +12076,7 @@ const modules = {
         townEngine.maybeUpdateHeadsUpDisplay();
       }
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-        this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
+        this.context.addLogMessage(`Barnaby healed you to full HP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
       }
       if (this.context.renderNpcTradeList) {
         this.context.renderNpcTradeList();
@@ -12125,6 +12125,8 @@ const modules = {
         const floorEngine = this.getExistingFloorEngine(floor);
         floorEngine.updateFloor(dt, actionsByPlayerId, playersOnFloor);
       }
+  
+      this.updateTownPortals(dt);
   
       for (const p of this.state.players.values()) {
         if (p.hp <= 0 || p.isDead) {
@@ -12453,6 +12455,22 @@ const modules = {
     }
   
     /**
+     * Ticks down opening timers on any pending Town Portals.
+     * @param {number} dt
+     */
+    updateTownPortals(dt) {
+      if (!this.state.townPortals || this.state.townPortals.length === 0) {
+        return;
+      }
+      for (let i = 0; i < this.state.townPortals.length; i++) {
+        const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          portal['openTimer'] = Math.max(0, portal['openTimer'] - dt);
+        }
+      }
+    }
+  
+    /**
      * Opens a Town Portal for `player` at `portalTile` on their current dungeon floor
      * to the fixed Town square spot. Replaces any existing portal owned by `player`.
      * @param {!Player} player
@@ -12478,12 +12496,13 @@ const modules = {
         'dungeonX': dungeonX,
         'dungeonY': dungeonY,
         'townX': townX,
-        'townY': townY
+        'townY': townY,
+        'openTimer': TOWN_PORTAL_OPEN_DURATION_SECONDS
       });
       player.stairCooldown = 0.5;
       const floorEngine = this.floorEngines.get(player.floor);
       if (floorEngine) {
-        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Town Portal opened!', '#c084fc', 1.5);
+        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Opening Town Portal...', '#c084fc', 1.5);
       }
     }
   
@@ -12519,6 +12538,9 @@ const modules = {
       let matchedIndex = -1;
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          continue;
+        }
         if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
           if (portal['ownerId'] === player.id) {
@@ -12539,6 +12561,9 @@ const modules = {
       let matchedIndex = -1;
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          continue;
+        }
         if (portal['dungeonFloor'] === player.floor &&
             Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
@@ -13286,27 +13311,45 @@ const modules = {
         } else {
           continue;
         }
-        const outerSize = 36 + Math.sin(time + i) * 3;
-        const half = outerSize / 2;
+        const openTimer = portal['openTimer'] || 0;
+        const isOpening = openTimer > 0;
         ctx.save();
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+        if (isOpening) {
+          const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.02 + i);
+          const progress = Math.max(0, Math.min(1, 1 - openTimer / 5.0));
+          const outerSize = 10 + progress * 20 + pulse * 6;
+          const half = outerSize / 2;
+          ctx.fillStyle = `rgba(139, 92, 246, ${0.08 + pulse * 0.14})`;
+          ctx.fillRect(px - half, py - half, outerSize, outerSize);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = `rgba(192, 132, 252, ${0.35 + pulse * 0.55})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px - half, py - half, outerSize, outerSize);
+          ctx.setLineDash([]);
+          ctx.restore();
+          continue;
+        }
+  
+        const outerSize = 38 + Math.sin(time + i) * 2.5;
+        const half = outerSize / 2;
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.36)';
         ctx.fillRect(px - half, py - half, outerSize, outerSize);
         ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.strokeRect(px - half, py - half, outerSize, outerSize);
   
-        const innerSize = outerSize * 0.56;
+        const innerSize = outerSize * 0.58;
         const innerHalf = innerSize / 2;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
         ctx.fillRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
-        ctx.strokeStyle = '#e879f9';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#f0abfc';
+        ctx.lineWidth = 2;
         ctx.strokeRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
   
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillText(`Town Portal (F${portal['dungeonFloor']})`, px, py - half - 5);
+        const coreSize = outerSize * 0.24;
+        const coreHalf = coreSize / 2;
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.9)';
+        ctx.fillRect(px - coreHalf, py - coreHalf, coreSize, coreSize);
         ctx.restore();
       }
     }
@@ -20982,7 +21025,7 @@ const modules = {
     host.gold = 10;
     engine.handlePlayerAction(host, new PlayerAction({ type: 'healAtInn' }));
     assert(host.gold === 8, 'should deduct 2 gold for inn heal');
-    assert(host.hp === host.maxHp && host.mp === host.maxMp, 'should restore full HP and MP in town');
+    assert(host.hp === host.maxHp && host.mp === 5, 'should restore full HP without restoring MP in town');
   }
   
   function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
@@ -21021,12 +21064,18 @@ const modules = {
       'portal should open at center of targeted open tile');
     assert(host.mp === 20, 'should deduct Town Portal mana cost');
     assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
+    assert(state.townPortals[0]['openTimer'] > 0, 'newly cast Town Portal should have an opening timer');
   
-    // Guest steps onto dungeon -> town portal (stays open).
+    // Stepping onto an opening portal does not teleport yet (even at 3s).
     guest.x = state.townPortals[0]['dungeonX'];
     guest.y = state.townPortals[0]['dungeonY'];
     guest.stairCooldown = 0;
-    engine.update(0.05, {});
+    engine.update(3.0, {});
+    assert(guest.floor === 1 && state.townPortals[0]['openTimer'] > 0, 'portal should not teleport while still opening');
+  
+    // Finish the 5s opening timer, then guest enters town.
+    engine.update(2.0, {});
+    assert(state.townPortals[0]['openTimer'] === 0, 'portal openTimer should reach 0');
     assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
   
     // Host steps onto dungeon -> town portal (stays open).

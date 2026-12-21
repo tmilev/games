@@ -68,21 +68,6 @@ const modules = {
   'potion.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACmElEQVR4AexVS2gTURQ9E60JESKVpIpWLQQ/oVAjXbS6iC5EEiEbdSOKn0gRCcWIkEWxRRQEC6Kb4kaDVaS6U1RwpV25E2pVNFawFlGblhRB2wap4zs3M6W4cF7soCB5zLn3zrw395x730vGg388qgKqHXC9A3vWbTB7U15T92y7KiCXCJvJxgLeD3ugK8IVAUtqcyZxfvMgUPsNgx/WiAidLrgjIDKOul1J7OsP4lxDEc/3P0XXoynjrwkYeZI1oiE/6r0r0DG8FE2TwOot3VrnwJUOkKy00o87O9/ifl0RA2NKgU75as28Baw9Mma2xNIqVfki+dDVkMGulJ/83s5LACtn61k9aV4NjIPkjHVRkYBl286YNuzKbfIdqwCK0SW212kLIHEgfAxEy+5OxOJBBJr9CC0HSI4/HFoCmppzZqz1JCLRoICkUGNTDUCocPbitszeaASOAlg589itJjlJiUMXD3IK6esZwdZWP7yRw9o/Qb7sKICLpqJJOmm3BJa5dqLXipR7/UIZ4HgyWJEILQGS2TKs3ArFsXoJlBk9vVFZyGEsLZqW2Mk4CghM1Mu+/5oonl0vj3oOXBJP0+hZAFsE73XgKIBJ+k7FcfdxBlf6MrwVPOzOixdjtZ9xzffF7v8T3gsXAIvEbjm9oGM7eXHbVxRP4/l8GaP9Xe58jAojTIkyAUUopEmqvC1qLnl5tb513IIvEykj69uLNyUfzhqTIoSEc0E6zhM9oQTyD/Sq53uOAriIH5YLH9twY2EbOmfaRQzUePljRmISc+5mQ0I9rezSEsCU7MTQs5TxSZ09ijn6rh23zIyIYtWcy6vKdfeeOQltAVxMfJ1OGRRDkJSolJR5bFQswH7RLV8V8P93wOms/AQAAP//igrpZQAAAAZJREFUAwBDUuNBJHO3SgAAAABJRU5ErkJggg==';
   },
-  'ring_copper_band.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
-  },
-  'ring_iron_signet.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2VywkAIAxD3X8Fz54dURcQaUtSP+SBN0meRbQUIcSL1NbHah0rThGxllMkvOVQCWs4TcIbCBWInAg6hWiQBP4VSL+Eq0D0frdA+kO0C7/6P4CWeyUo5RYRerEQgsEE0yMDvzJSSDcAAAAASUVORK5CYII=';
-  },
-  'ring_of_embers.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDncQlnd1vXUCkLUl9kAP/JDmLaClCiBfprY7VOlacImItp0h4y6ES1nCahDcQKhA5EXQK0SAJ/CuQfglXgej9boH0h2gXfvV/AC33SlDKLSL0YiEEgwkrkLuA3s874gAAAABJRU5ErkJggg==';
-  },
-  'ring_ruby.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2V2wkAIAwDXcgh3H8Fd9EFRNqS1Ac58E+Ss4iWIoR4kV7bWK1jxSki1nKKhLccKmENp0l4A6ECkRNBpxANksC/AumXcBWI3u8WSH+IduFX/wfQcq8EpdwiQi8WQjCYRi2SQGqp1XcAAAAASUVORK5CYII=';
-  },
-  'ring_sapphire.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwD3co5ndMhdAGRtiT1QQ78k+QsoqUIIV6ktj5W61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCapANpwzuMYoQAAAABJRU5ErkJggg==';
-  },
   'shield.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEZElEQVR4nO2Wy2tdVRTGf2vvpOm9ed7bxNg0SZta2kabpKVPpA4cpBZRigiCOFERRNQ/wKF/geBABwXRgU59DAqlYLSgYgtqTbVpbR43zU3avG6T+0py7t7LwbmmKp70Ji046QeHA2ev/a3vrLX2Whse4AHuAS+++oY+ceKU3guHrHfDS6+9rU8+1c/I0DUQ4fy3A4g1iIK1loEzn6+LsyLjF155XcVb3nz5BJfGV7gxOobD8/GH7+NV6e45gIhgrWV71w6+/3oAFRi5OnhX/kiDt955V+tjmyk5ZVf3Hq4M/sqnH52m5BwdcQ9AXY2wq6OFn69PYw2kFg3GGHbv6wXAe48xhuGhy0xP3vhPX1WRypxHRDj9wXsYYxAV2mLL5JYD2rYkAFjIL+FR2pO1zGfzdNR5VAOuDl7CCpS8snvfPryLLpNIAVNTaT775AzbYyUWVwL6OhMsu2qG0vMAqCqoMDefQ1UxVmhriJPNF2mIKZOZPA31ca5f+Q0xJlJA5IoxBi2bCFB0SmtzY/hNHdUYFE9Lsh4RQVSwEobdqUcxqDoAfMmvX0C4E7x4WhNxDIJHMSIYqaIpWYsVg9jQtKGuhpZkLY31MQwGIwpiUQ8i0bUYmQJjqlYr25c8YhS8oho+ouB9+F7V6+/8qYiAKiqARtdAZAQmxlM8duAgqaxQDMCrIBjaWxpCBzZM0dTsYpnGc2u2GAosc9woGHr3H8JsqAaqLM651VoQBSz4kkPFI14wnYcpNPdSvUkQNQSlEsaAUI6SSFgPG4rA2DBdXV14p6vNYnpmYXXbYD5J/8mTiAiXM3EW8kvM5pYxWFRBAXVKOjUW6XxNAaqKRxFTJpMwr+Fbqa7ZxMC5s6RTI4goXsM9Je8oBHc6nHPBmqUeuTR67Xc59+UXPH3qeQxhrxcRbs4vgbc8lLvKeGoYVSERZEKHIqHIcsj7Dh+lkM8xdzMdeQzWPIb9zz6HU4+YEt6WOYygUiJQw1Y/R/3KDC2JTdTFqxEV/F9mxjA+8gdNiea1XKwt4MfvvsGKIbVYhfUGVaUpZhGtAu9oqouztamG29klrK1m65YYN2eLAMwFNZQ8ZOZnNi5geOiyjI6m2H/kGPPZPCqG4opnoVgEY8FoOIoNBEEQEmqYgp5DR7EizN2aXHMiVjSOd+7p0Yc7duBTF7hdCGiMV2PKuU7U15LJ5ikEAB4wNOw+xkRqhLEKxvHarbiMts4OBE8h8Kw4F6pWU26x/+x+Kp702DCG6P7/d1R8e9nZ3aftndsZ/OkC7XHP0vIysc2bAcguLVEfizGRM/QcPoI6z/mzX1XEHTkL/o3MzDTiPI/2HaRw/SIuHHQoYLwgeHoPPc4vF3+gythKaStLAUBmdkoyC3NMjo9St/cYGY2j6nAoGWI0dx9nOp1GBGZvTVQc2XVfSgEe2durzjlyiwt472lMJFFVFhczzN+l6u8rjvc/o8nWbbqlte2eruYbRrKlTRPN2/4f5w9wv/An/bD950qnRX8AAAAASUVORK5CYII=';
   },
@@ -8635,7 +8620,7 @@ const modules = {
       this.chillContainer.style.display = 'none';
       const healRow = this.createTradeRow(
         'Rest & Heal',
-        'Restores full HP and MP.',
+        'Restores full HP.',
         `Heal (${INN_HEAL_COST_GOLD}g)`,
         'hud-btn success',
         () => this.onHeal()
@@ -11929,6 +11914,7 @@ const modules = {
   
   const MAX_FLOOR_NUMBER = 13;
   const PORTAL_TRIGGER_RADIUS = 10;
+  const TOWN_PORTAL_OPEN_DURATION_SECONDS = 5.0;
   
   /**
    * Returns a random world-space point inside the interior of `room`.
@@ -12067,7 +12053,7 @@ const modules = {
     }
   
     /**
-     * Restores a living player in town (floor 0) to full HP and MP for INN_HEAL_COST_GOLD.
+     * Restores a living player in town (floor 0) to full HP for INN_HEAL_COST_GOLD.
      * @param {!Player} player
      * @return {boolean}
      */
@@ -12083,7 +12069,6 @@ const modules = {
       }
       player.gold -= INN_HEAL_COST_GOLD;
       player.hp = player.maxHp;
-      player.mp = player.maxMp;
       const townEngine = this.floorEngines.get(0);
       if (townEngine) {
         const healQuote = HERO_QUOTES['INN_HEAL'];
@@ -12091,7 +12076,7 @@ const modules = {
         townEngine.maybeUpdateHeadsUpDisplay();
       }
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-        this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
+        this.context.addLogMessage(`Barnaby healed you to full HP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
       }
       if (this.context.renderNpcTradeList) {
         this.context.renderNpcTradeList();
@@ -12140,6 +12125,8 @@ const modules = {
         const floorEngine = this.getExistingFloorEngine(floor);
         floorEngine.updateFloor(dt, actionsByPlayerId, playersOnFloor);
       }
+  
+      this.updateTownPortals(dt);
   
       for (const p of this.state.players.values()) {
         if (p.hp <= 0 || p.isDead) {
@@ -12468,6 +12455,22 @@ const modules = {
     }
   
     /**
+     * Ticks down opening timers on any pending Town Portals.
+     * @param {number} dt
+     */
+    updateTownPortals(dt) {
+      if (!this.state.townPortals || this.state.townPortals.length === 0) {
+        return;
+      }
+      for (let i = 0; i < this.state.townPortals.length; i++) {
+        const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          portal['openTimer'] = Math.max(0, portal['openTimer'] - dt);
+        }
+      }
+    }
+  
+    /**
      * Opens a Town Portal for `player` at `portalTile` on their current dungeon floor
      * to the fixed Town square spot. Replaces any existing portal owned by `player`.
      * @param {!Player} player
@@ -12493,12 +12496,13 @@ const modules = {
         'dungeonX': dungeonX,
         'dungeonY': dungeonY,
         'townX': townX,
-        'townY': townY
+        'townY': townY,
+        'openTimer': TOWN_PORTAL_OPEN_DURATION_SECONDS
       });
       player.stairCooldown = 0.5;
       const floorEngine = this.floorEngines.get(player.floor);
       if (floorEngine) {
-        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Town Portal opened!', '#c084fc', 1.5);
+        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Opening Town Portal...', '#c084fc', 1.5);
       }
     }
   
@@ -12534,6 +12538,9 @@ const modules = {
       let matchedIndex = -1;
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          continue;
+        }
         if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
           if (portal['ownerId'] === player.id) {
@@ -12554,6 +12561,9 @@ const modules = {
       let matchedIndex = -1;
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
+        if ((portal['openTimer'] || 0) > 0) {
+          continue;
+        }
         if (portal['dungeonFloor'] === player.floor &&
             Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
@@ -13301,27 +13311,45 @@ const modules = {
         } else {
           continue;
         }
-        const outerSize = 36 + Math.sin(time + i) * 3;
-        const half = outerSize / 2;
+        const openTimer = portal['openTimer'] || 0;
+        const isOpening = openTimer > 0;
         ctx.save();
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+        if (isOpening) {
+          const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.02 + i);
+          const progress = Math.max(0, Math.min(1, 1 - openTimer / 5.0));
+          const outerSize = 10 + progress * 20 + pulse * 6;
+          const half = outerSize / 2;
+          ctx.fillStyle = `rgba(139, 92, 246, ${0.08 + pulse * 0.14})`;
+          ctx.fillRect(px - half, py - half, outerSize, outerSize);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = `rgba(192, 132, 252, ${0.35 + pulse * 0.55})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px - half, py - half, outerSize, outerSize);
+          ctx.setLineDash([]);
+          ctx.restore();
+          continue;
+        }
+  
+        const outerSize = 38 + Math.sin(time + i) * 2.5;
+        const half = outerSize / 2;
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.36)';
         ctx.fillRect(px - half, py - half, outerSize, outerSize);
         ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.strokeRect(px - half, py - half, outerSize, outerSize);
   
-        const innerSize = outerSize * 0.56;
+        const innerSize = outerSize * 0.58;
         const innerHalf = innerSize / 2;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
         ctx.fillRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
-        ctx.strokeStyle = '#e879f9';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#f0abfc';
+        ctx.lineWidth = 2;
         ctx.strokeRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
   
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillText(`Town Portal (F${portal['dungeonFloor']})`, px, py - half - 5);
+        const coreSize = outerSize * 0.24;
+        const coreHalf = coreSize / 2;
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.9)';
+        ctx.fillRect(px - coreHalf, py - coreHalf, coreSize, coreSize);
         ctx.restore();
       }
     }

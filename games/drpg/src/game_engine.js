@@ -18,6 +18,7 @@ import { LootItem } from './loot_item.js';
 
 const MAX_FLOOR_NUMBER = 13;
 const PORTAL_TRIGGER_RADIUS = 10;
+const TOWN_PORTAL_OPEN_DURATION_SECONDS = 5.0;
 
 /**
  * Returns a random world-space point inside the interior of `room`.
@@ -156,7 +157,7 @@ export class GameEngine {
   }
 
   /**
-   * Restores a living player in town (floor 0) to full HP and MP for INN_HEAL_COST_GOLD.
+   * Restores a living player in town (floor 0) to full HP for INN_HEAL_COST_GOLD.
    * @param {!Player} player
    * @return {boolean}
    */
@@ -172,7 +173,6 @@ export class GameEngine {
     }
     player.gold -= INN_HEAL_COST_GOLD;
     player.hp = player.maxHp;
-    player.mp = player.maxMp;
     const townEngine = this.floorEngines.get(0);
     if (townEngine) {
       const healQuote = HERO_QUOTES['INN_HEAL'];
@@ -180,7 +180,7 @@ export class GameEngine {
       townEngine.maybeUpdateHeadsUpDisplay();
     }
     if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
-      this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
+      this.context.addLogMessage(`Barnaby healed you to full HP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
     }
     if (this.context.renderNpcTradeList) {
       this.context.renderNpcTradeList();
@@ -229,6 +229,8 @@ export class GameEngine {
       const floorEngine = this.getExistingFloorEngine(floor);
       floorEngine.updateFloor(dt, actionsByPlayerId, playersOnFloor);
     }
+
+    this.updateTownPortals(dt);
 
     for (const p of this.state.players.values()) {
       if (p.hp <= 0 || p.isDead) {
@@ -557,6 +559,22 @@ export class GameEngine {
   }
 
   /**
+   * Ticks down opening timers on any pending Town Portals.
+   * @param {number} dt
+   */
+  updateTownPortals(dt) {
+    if (!this.state.townPortals || this.state.townPortals.length === 0) {
+      return;
+    }
+    for (let i = 0; i < this.state.townPortals.length; i++) {
+      const portal = this.state.townPortals[i];
+      if ((portal['openTimer'] || 0) > 0) {
+        portal['openTimer'] = Math.max(0, portal['openTimer'] - dt);
+      }
+    }
+  }
+
+  /**
    * Opens a Town Portal for `player` at `portalTile` on their current dungeon floor
    * to the fixed Town square spot. Replaces any existing portal owned by `player`.
    * @param {!Player} player
@@ -582,12 +600,13 @@ export class GameEngine {
       'dungeonX': dungeonX,
       'dungeonY': dungeonY,
       'townX': townX,
-      'townY': townY
+      'townY': townY,
+      'openTimer': TOWN_PORTAL_OPEN_DURATION_SECONDS
     });
     player.stairCooldown = 0.5;
     const floorEngine = this.floorEngines.get(player.floor);
     if (floorEngine) {
-      floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Town Portal opened!', '#c084fc', 1.5);
+      floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Opening Town Portal...', '#c084fc', 1.5);
     }
   }
 
@@ -623,6 +642,9 @@ export class GameEngine {
     let matchedIndex = -1;
     for (let i = 0; i < this.state.townPortals.length; i++) {
       const portal = this.state.townPortals[i];
+      if ((portal['openTimer'] || 0) > 0) {
+        continue;
+      }
       if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < PORTAL_TRIGGER_RADIUS) {
         matchedIndex = i;
         if (portal['ownerId'] === player.id) {
@@ -643,6 +665,9 @@ export class GameEngine {
     let matchedIndex = -1;
     for (let i = 0; i < this.state.townPortals.length; i++) {
       const portal = this.state.townPortals[i];
+      if ((portal['openTimer'] || 0) > 0) {
+        continue;
+      }
       if (portal['dungeonFloor'] === player.floor &&
           Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
         matchedIndex = i;
