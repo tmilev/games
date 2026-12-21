@@ -2080,7 +2080,7 @@ const modules = {
       baseDamage: 5,
       attackCooldown: 1.0,
       speed: 155,
-      xpValue: 3,
+      xpValue: 1,
       sprites: {
         idle: "rat.png",
         walk1: "rat_walk1.png",
@@ -2099,7 +2099,7 @@ const modules = {
       baseDamage: 5,
       attackCooldown: 1.0,
       speed: 165,
-      xpValue: 4,
+      xpValue: 2,
       sprites: {
         idle: "bat.png",
         walk1: "bat_walk1.png",
@@ -2118,7 +2118,7 @@ const modules = {
       baseDamage: 6,
       attackCooldown: 1.0,
       speed: 130,
-      xpValue: 5,
+      xpValue: 2,
       floorRange: [1, 3],
       sprites: {
         idle: "goblin.png",
@@ -2140,7 +2140,7 @@ const modules = {
       projectileColor: "#a855f7",
       projectileType: "arrow",
       speed: 160,
-      xpValue: 8,
+      xpValue: 4,
       sprites: {
         idle: "wolf.png",
         walk1: "wolf_walk1.png",
@@ -2160,7 +2160,7 @@ const modules = {
       baseDamage: 9,
       attackCooldown: 1.0,
       speed: 135,
-      xpValue: 7,
+      xpValue: 3,
       sprites: {
         idle: "bandit.png",
         walk1: "bandit_walk1.png",
@@ -2179,7 +2179,7 @@ const modules = {
       baseDamage: 7,
       attackCooldown: 1.4,
       speed: 95,
-      xpValue: 5,
+      xpValue: 2,
       floorRange: [1, 3],
       attackRange: 220,
       projectileColor: "#d97706",
@@ -2202,7 +2202,7 @@ const modules = {
       baseDamage: 8,
       attackCooldown: 1.0,
       speed: 105,
-      xpValue: 6,
+      xpValue: 3,
       floorRange: [1, 3],
       sprites: {
         idle: "skeleton.png",
@@ -2223,7 +2223,7 @@ const modules = {
       baseDamage: 8,
       attackCooldown: 1.4,
       speed: 140,
-      xpValue: 6,
+      xpValue: 3,
       attackRange: 220,
       projectileColor: "#f97316",
       projectileType: "fireball",
@@ -2246,7 +2246,7 @@ const modules = {
       baseDamage: 7,
       attackCooldown: 1.4,
       speed: 100,
-      xpValue: 6,
+      xpValue: 3,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#22c55e",
@@ -2269,7 +2269,7 @@ const modules = {
       baseDamage: 12,
       attackCooldown: 1.0,
       speed: 175,
-      xpValue: 9,
+      xpValue: 4,
       sprites: {
         idle: "charging_beast.png",
         walk1: "charging_beast_walk1.png",
@@ -2350,7 +2350,7 @@ const modules = {
       baseDamage: 18,
       attackCooldown: 1.0,
       speed: 168,
-      xpValue: 42,
+      xpValue: 7,
       projectileColor: "#a855f7",
       projectileType: "arrow"
     },
@@ -2380,7 +2380,7 @@ const modules = {
       baseDamage: 12,
       attackCooldown: 1.4,
       speed: 100,
-      xpValue: 28,
+      xpValue: 5,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#d97706",
@@ -2411,7 +2411,7 @@ const modules = {
       baseDamage: 14,
       attackCooldown: 1.4,
       speed: 147,
-      xpValue: 31,
+      xpValue: 5,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#f97316",
@@ -2428,7 +2428,7 @@ const modules = {
       baseDamage: 13,
       attackCooldown: 1.4,
       speed: 105,
-      xpValue: 34,
+      xpValue: 6,
       attackRange: 220,
       projectileSpeed: 280,
       projectileColor: "#22c55e",
@@ -17041,7 +17041,7 @@ const modules = {
             "maxHp": 35,
             "damage": 6,
             "speed": 130,
-            "xpValue": 5
+            "xpValue": 2
           },
           {
             "id": 2,
@@ -17052,7 +17052,7 @@ const modules = {
             "maxHp": 32,
             "damage": 7,
             "speed": 95,
-            "xpValue": 5
+            "xpValue": 2
           },
           {
             "id": 3,
@@ -17063,7 +17063,7 @@ const modules = {
             "maxHp": 24,
             "damage": 5,
             "speed": 155,
-            "xpValue": 3
+            "xpValue": 1
           },
           {
             "id": 4,
@@ -17074,7 +17074,7 @@ const modules = {
             "maxHp": 28,
             "damage": 5,
             "speed": 165,
-            "xpValue": 4
+            "xpValue": 2
           },
           {
             "id": 5,
@@ -17085,7 +17085,7 @@ const modules = {
             "maxHp": 35,
             "damage": 6,
             "speed": 130,
-            "xpValue": 5
+            "xpValue": 2
           },
           {
             "id": 6,
@@ -17096,7 +17096,7 @@ const modules = {
             "maxHp": 68,
             "damage": 10,
             "speed": 160,
-            "xpValue": 8
+            "xpValue": 4
           },
           {
             "id": 7,
@@ -17107,7 +17107,7 @@ const modules = {
             "maxHp": 58,
             "damage": 9,
             "speed": 135,
-            "xpValue": 7
+            "xpValue": 3
           },
           {
             "id": 8,
@@ -17118,7 +17118,7 @@ const modules = {
             "maxHp": 32,
             "damage": 7,
             "speed": 95,
-            "xpValue": 5
+            "xpValue": 2
           },
           {
             "id": 9,
@@ -17129,7 +17129,7 @@ const modules = {
             "maxHp": 48,
             "damage": 8,
             "speed": 105,
-            "xpValue": 6
+            "xpValue": 3
           },
           {
             "id": 10,
@@ -17140,7 +17140,7 @@ const modules = {
             "maxHp": 38,
             "damage": 8,
             "speed": 140,
-            "xpValue": 6
+            "xpValue": 3
           },
           {
             "id": 11,
@@ -17151,7 +17151,7 @@ const modules = {
             "maxHp": 45,
             "damage": 7,
             "speed": 100,
-            "xpValue": 6
+            "xpValue": 3
           },
           {
             "id": 12,
@@ -17162,7 +17162,7 @@ const modules = {
             "maxHp": 80,
             "damage": 12,
             "speed": 175,
-            "xpValue": 9
+            "xpValue": 4
           },
           {
             "id": 13,
@@ -17217,7 +17217,7 @@ const modules = {
             "maxHp": 92,
             "damage": 18,
             "speed": 168,
-            "xpValue": 42
+            "xpValue": 7
           },
           {
             "id": 18,
@@ -17239,7 +17239,7 @@ const modules = {
             "maxHp": 43,
             "damage": 12,
             "speed": 100,
-            "xpValue": 28
+            "xpValue": 5
           },
           {
             "id": 20,
@@ -17261,7 +17261,7 @@ const modules = {
             "maxHp": 51,
             "damage": 14,
             "speed": 147,
-            "xpValue": 31
+            "xpValue": 5
           },
           {
             "id": 22,
@@ -17272,7 +17272,7 @@ const modules = {
             "maxHp": 61,
             "damage": 13,
             "speed": 105,
-            "xpValue": 34
+            "xpValue": 6
           },
           {
             "id": 23,
