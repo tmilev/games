@@ -212,33 +212,56 @@ const ITEM_AFFIX_SPECS = [
   }
 ];
 
+/** @const {!Array<string>} */
+const AFFIX_SUPERLATIVES = ['', 'Extra ', 'Ultra ', 'Supreme '];
+
+/**
+ * Formats an affix prefix with a superlative based on how many times it rolled (1..4+).
+ * @param {string} prefix
+ * @param {number} hitCount
+ * @return {string}
+ */
+export function formatAffixSuperlative(prefix, hitCount) {
+  if (!prefix || hitCount <= 0) {
+    return '';
+  }
+  const idx = Math.min(hitCount, AFFIX_SUPERLATIVES.length) - 1;
+  return `${AFFIX_SUPERLATIVES[idx]}${prefix}`;
+}
+
 /**
  * Sets `equipment.rarity` to `tier` and rolls bonus affixes scaled by `equipment.floorRange[0]`.
  * @param {!Object} equipment
  * @param {string} tier
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {!Object<string, number>=} initialAffixCounts
  * @return {!Object}
  */
-export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator) {
+export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator, initialAffixCounts = {}) {
   equipment['rarity'] = tier;
   const count = RARITY_AFFIX_COUNT[tier] || 0;
   if (count <= 0) {
     return equipment;
   }
   const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
-  let leadPrefix = '';
+  const affixCounts = Object.assign({}, initialAffixCounts);
+  let bestPrefix = '';
+  let bestCount = 0;
   for (let i = 0; i < count; i++) {
     const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
     if (!spec) {
       continue;
     }
-    if (i === 0) {
-      leadPrefix = spec.prefix;
+    const nextCount = (affixCounts[spec.prefix] || 0) + 1;
+    affixCounts[spec.prefix] = nextCount;
+    if (nextCount > bestCount) {
+      bestCount = nextCount;
+      bestPrefix = spec.prefix;
     }
     spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, tier);
   }
-  if (leadPrefix && equipment['name']) {
-    equipment['name'] = `${leadPrefix} ${equipment['name']}`;
+  if (bestPrefix && equipment['name']) {
+    equipment['name'] = `${formatAffixSuperlative(bestPrefix, bestCount)} ${equipment['name']}`;
   }
   return equipment;
 }
@@ -306,14 +329,16 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
   }
 
   const equipment = new picked.Constructor(picked.config);
+  const initialAffixCounts = {};
   if (equipment.grade === 'masterwork') {
     const itemFloor = (equipment.floorRange && equipment.floorRange[0]) ? equipment.floorRange[0] : 1;
     const bonusSpec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
     if (bonusSpec) {
       bonusSpec.apply(equipment.stats, itemFloor, pseudoRandomGenerator, 'common');
+      initialAffixCounts[bonusSpec.prefix] = 1;
     }
   }
-  applyRarityAffixes(equipment, tier, pseudoRandomGenerator);
+  applyRarityAffixes(equipment, tier, pseudoRandomGenerator, initialAffixCounts);
   const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
   equipmentDrop.equipment = equipment;
   return equipmentDrop;

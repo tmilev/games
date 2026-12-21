@@ -2,7 +2,7 @@
  * DRPG — Loot Unit Tests
  */
 
-import { LootItem, rollEnemyLoot, collectLootItem, applyRarityAffixes } from '../src/loot_item.js';
+import { LootItem, rollEnemyLoot, collectLootItem, applyRarityAffixes, formatAffixSuperlative } from '../src/loot_item.js';
 import { getSellPrice } from '../src/data/npcs.js';
 import { InventoryData } from '../src/inventory_data.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
@@ -142,6 +142,10 @@ function testGradePoolsAndOrthogonalDrops() {
     'Expected all 4 grades to drop from bosses');
   assert(raritiesSeen.has('common') && raritiesSeen.has('uncommon') && raritiesSeen.has('rare') && raritiesSeen.has('legendary'),
     'Expected all 4 rarities to drop orthogonally from bosses');
+  assert(formatAffixSuperlative('Sharp', 1) === 'Sharp', '1x affix should have base prefix');
+  assert(formatAffixSuperlative('Sharp', 2) === 'Extra Sharp', '2x affix should be Extra Sharp');
+  assert(formatAffixSuperlative('Sharp', 3) === 'Ultra Sharp', '3x affix should be Ultra Sharp');
+  assert(formatAffixSuperlative('Sharp', 4) === 'Supreme Sharp', '4x affix should be Supreme Sharp');
 }
 
 export function runLootTests() {
