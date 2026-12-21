@@ -11,7 +11,7 @@ import { assert, assertJsonEquals } from './test_utilities.js';
 
 function createGoldenState() {
   const gs = new GameState();
-  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
+  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345, 0x6D2B79F5);
   map.tiles = Array.from({ length: MAP_ROWS }, () =>
     Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
   );

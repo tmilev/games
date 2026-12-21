@@ -5,8 +5,8 @@
 
 export class PseudoRandomGenerator {
   /**
-   * @param {number | null} [seed]
-   * @param {number | null} [increment]
+   * @param {?number} seed
+   * @param {?number} increment
    */
   constructor(seed, increment) {
     if (seed === null || seed === undefined) {
@@ -84,8 +84,8 @@ export class PseudoRandomGenerator {
    */
   static deserialize(data) {
     if (!data) {
-      return new PseudoRandomGenerator();
+      return new PseudoRandomGenerator(null, null);
     }
-    return new PseudoRandomGenerator(data.state, data.increment);
+    return new PseudoRandomGenerator(data.state ?? null, data.increment ?? null);
   }
 }

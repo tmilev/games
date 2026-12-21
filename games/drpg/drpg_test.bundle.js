@@ -4096,8 +4096,8 @@ const modules = {
   
   class PseudoRandomGenerator {
     /**
-     * @param {number | null} [seed]
-     * @param {number | null} [increment]
+     * @param {?number} seed
+     * @param {?number} increment
      */
     constructor(seed, increment) {
       if (seed === null || seed === undefined) {
@@ -4175,9 +4175,9 @@ const modules = {
      */
     static deserialize(data) {
       if (!data) {
-        return new PseudoRandomGenerator();
+        return new PseudoRandomGenerator(null, null);
       }
-      return new PseudoRandomGenerator(data.state, data.increment);
+      return new PseudoRandomGenerator(data.state ?? null, data.increment ?? null);
     }
   }
   exports.PseudoRandomGenerator = PseudoRandomGenerator;
@@ -4699,15 +4699,20 @@ const modules = {
      * @param {number} cols
      * @param {number} rows
      * @param {number} seed
+     * @param {number} increment
      */
-    constructor(cols, rows, seed) {
+    constructor(cols, rows, seed, increment) {
       if (typeof seed !== 'number') {
         throw new Error('DungeonMap seed (number) is required');
       }
+      if (typeof increment !== 'number') {
+        throw new Error('DungeonMap increment (number) is required');
+      }
       this.cols = cols;
       this.rows = rows;
-      this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
+      this.pseudoRandomGenerator = new PseudoRandomGenerator(seed, increment);
       this.seed = this.pseudoRandomGenerator.state;
+      this.increment = this.pseudoRandomGenerator.increment;
       this.tiles = [];
       this.rooms = [];
       this.torches = [];
@@ -5067,13 +5072,37 @@ const modules = {
     }
   
     /**
-     * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles.
+     * Returns `[row, col]` of the spawn tile (directly below up-stairs, or room 0 center).
+     * @return {!Array<number>}
+     */
+    getSpawnTile() {
+      if (this.upStairsPosition) {
+        return [
+          Math.floor(this.upStairsPosition.y / TILE_SIZE) + 1,
+          Math.floor(this.upStairsPosition.x / TILE_SIZE)
+        ];
+      }
+      return [this.rooms[0].cy, this.rooms[0].cx];
+    }
+  
+    /**
+     * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles,
+     * and seals any isolated floor stubs (e.g. cut off by up-stairs framing).
      */
     ensureAllRoomsConnected() {
       if (this.rooms.length <= 1) {
         return;
       }
       while (this.connectOneUnreachableRoom()) {
+      }
+      const [startRow, startCol] = this.getSpawnTile();
+      const reachable = this.computeReachableTiles(startRow, startCol, true);
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          if (this.isTilePassableForConnectivity(r, c, true) && !reachable.hasTile(r, c)) {
+            this.tiles[r][c] = new Tile(1, false);
+          }
+        }
       }
     }
   
@@ -5129,12 +5158,7 @@ const modules = {
       if (this.rooms.length === 0) {
         return;
       }
-      const startRow = this.upStairsPosition
-        ? Math.floor(this.upStairsPosition.y / TILE_SIZE) + 1
-        : this.rooms[0].cy;
-      const startCol = this.upStairsPosition
-        ? Math.floor(this.upStairsPosition.x / TILE_SIZE)
-        : this.rooms[0].cx;
+      const [startRow, startCol] = this.getSpawnTile();
       this.removeNonDoorObjectAt(startRow, startCol);
   
       while (this.clearObjectsBlockingOneTile(startRow, startCol)) {
@@ -8076,7 +8100,7 @@ const modules = {
   
   /** @return {!FloorState} */
   function buildTestDungeon() {
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1);
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
     const enemies = [];
     const loot = [];
     for (let r = 0; r < map.rows; r++) {
@@ -9251,7 +9275,8 @@ const modules = {
       const mapData = fd['map'];
       const mapSeed = mapData['mapSeed'];
       const initialMapSeed = mapSeed ? mapSeed['state'] : mapData['seed'];
-      const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+      const initialMapIncrement = mapSeed ? mapSeed['increment'] : 0x6D2B79F5;
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed, initialMapIncrement);
       map.isTown = (floor === 0);
       if (mapSeed) {
         map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(mapSeed);
@@ -9421,7 +9446,7 @@ const modules = {
       /** @type {!Array<!Object>} */
       this.projectiles = [];
       /** @type {!PseudoRandomGenerator} */
-      this.randomGenerator = new PseudoRandomGenerator();
+      this.randomGenerator = new PseudoRandomGenerator(null, null);
       /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
     }
@@ -11171,7 +11196,12 @@ const modules = {
       if (floorNumber === 1 && USE_TEST_DUNGEON) {
         return buildTestDungeon();
       }
-      const map = new DungeonMap(MAP_COLS, MAP_ROWS, this.state.randomGenerator.int(1, 0x7FFFFFFF));
+      const map = new DungeonMap(
+        MAP_COLS,
+        MAP_ROWS,
+        this.state.randomGenerator.int(1, 0x7FFFFFFF),
+        this.state.randomGenerator.int(1, 0x7FFFFFFF)
+      );
       map.generate(floorNumber === 0);
       const enemies = [];
       const pool = Object.values(ENEMY_TYPES)
@@ -16063,7 +16093,7 @@ const modules = {
   
   function createGoldenState() {
     const gs = new GameState();
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345);
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 12345, 0x6D2B79F5);
     map.tiles = Array.from({ length: MAP_ROWS }, () =>
       Array.from({ length: MAP_COLS }, () => new Tile('floor', true))
     );
@@ -18758,7 +18788,7 @@ const modules = {
   
   function testEngineEnemyNavigatesAroundWall() {
     const state = createFloorTestState();
-    const map = new DungeonMap(12, 12, 1);
+    const map = new DungeonMap(12, 12, 1, 0x6D2B79F5);
     for (let r = 0; r < 12; r++) {
       for (let c = 0; c < 12; c++) {
         map.tiles[r][c] = new Tile(0);
@@ -19149,7 +19179,7 @@ const modules = {
     const state = createFloorTestState();
     const player = new Player(500, 500, 'p1');
     state.players.set('p1', player);
-    const map = new DungeonMap(20, 20, 1);
+    const map = new DungeonMap(20, 20, 1, 0x6D2B79F5);
     for (let r = 0; r < 20; r++) {
       for (let c = 0; c < 20; c++) {
         map.tiles[r][c].type = 0;
@@ -19176,7 +19206,7 @@ const modules = {
   
   function testEngineCleaveBlockedByClosedDoor() {
     const state = createFloorTestState();
-    const map = new DungeonMap(10, 10, 1);
+    const map = new DungeonMap(10, 10, 1, 0x6D2B79F5);
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 10; c++) {
         map.tiles[r][c] = new Tile(0, false);
@@ -19289,7 +19319,7 @@ const modules = {
   
   function testDungeonAllRoomsAndStairsReachable() {
     for (let seed = 1; seed <= 30; seed++) {
-      const map = new DungeonMap(80, 60, seed);
+      const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
       assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
       const startRow = Math.floor(map.upStairsPosition.y / TILE_SIZE) + 1;
       const startCol = Math.floor(map.upStairsPosition.x / TILE_SIZE);
@@ -19307,7 +19337,10 @@ const modules = {
     }
   
     // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
-    const map = new DungeonMap(30, 20, 42);
+  }
+  
+  function testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture() {
+    const map = new DungeonMap(30, 20, 42, 0x6D2B79F5);
     const targetRoom = map.rooms[map.rooms.length - 1];
     const startSet = new TileSetWithValues(map.cols);
     startSet.setTile(map.rooms[0].cy, map.rooms[0].cx);
@@ -19340,7 +19373,7 @@ const modules = {
   
   function testEngineLongDistanceHitAggrosAndPathsEnemy() {
     const state = createFloorTestState();
-    const map = new DungeonMap(16, 16, 1);
+    const map = new DungeonMap(16, 16, 1, 0x6D2B79F5);
     for (let r = 0; r < 16; r++) {
       for (let c = 0; c < 16; c++) {
         map.tiles[r][c] = new Tile(0);
@@ -19419,6 +19452,7 @@ const modules = {
     testEngineEnemiesBumpIntoEachOther();
     testEngineCleaveBlockedByClosedDoor();
     testDungeonAllRoomsAndStairsReachable();
+    testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture();
     testEngineDrinkManaPotion();
     testEngineLongDistanceHitAggrosAndPathsEnemy();
   }
@@ -19439,7 +19473,7 @@ const modules = {
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
-    const map = new DungeonMap(cols, rows, 1);
+    const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         map.tiles[r][c] = new Tile(1, false);
@@ -19604,7 +19638,7 @@ const modules = {
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
-    const map = new DungeonMap(cols, rows, 1);
+    const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         map.tiles[r][c] = new Tile(1, false);
@@ -19865,7 +19899,7 @@ const modules = {
   function testHostRevealMinimapSyncsToGuestViaStateDifference() {
     const hostState = new GameState();
     hostState.localPlayerId = 'host';
-    const hostMap = new DungeonMap(20, 20, 1);
+    const hostMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
     for (let r = 0; r < 20; r++) {
       for (let c = 0; c < 20; c++) {
         hostMap.tiles[r][c] = new Tile(0, false);
@@ -19897,7 +19931,7 @@ const modules = {
   
     const guestState = new GameState();
     guestState.localPlayerId = 'guest';
-    const guestMap = new DungeonMap(20, 20, 1);
+    const guestMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
     for (let r = 0; r < 20; r++) {
       for (let c = 0; c < 20; c++) {
         guestMap.tiles[r][c] = new Tile(0, false);

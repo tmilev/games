@@ -109,7 +109,7 @@ export class GameState {
     /** @type {!Array<!Object>} */
     this.projectiles = [];
     /** @type {!PseudoRandomGenerator} */
-    this.randomGenerator = new PseudoRandomGenerator();
+    this.randomGenerator = new PseudoRandomGenerator(null, null);
     /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
   }

@@ -174,7 +174,12 @@ export class GameEngine {
     if (floorNumber === 1 && USE_TEST_DUNGEON) {
       return buildTestDungeon();
     }
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, this.state.randomGenerator.int(1, 0x7FFFFFFF));
+    const map = new DungeonMap(
+      MAP_COLS,
+      MAP_ROWS,
+      this.state.randomGenerator.int(1, 0x7FFFFFFF),
+      this.state.randomGenerator.int(1, 0x7FFFFFFF)
+    );
     map.generate(floorNumber === 0);
     const enemies = [];
     const pool = Object.values(ENEMY_TYPES)

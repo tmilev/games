@@ -65,7 +65,8 @@ export class FloorState {
     const mapData = fd['map'];
     const mapSeed = mapData['mapSeed'];
     const initialMapSeed = mapSeed ? mapSeed['state'] : mapData['seed'];
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed);
+    const initialMapIncrement = mapSeed ? mapSeed['increment'] : 0x6D2B79F5;
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, initialMapSeed, initialMapIncrement);
     map.isTown = (floor === 0);
     if (mapSeed) {
       map.pseudoRandomGenerator = PseudoRandomGenerator.deserialize(mapSeed);

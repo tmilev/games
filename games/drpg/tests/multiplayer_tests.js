@@ -14,7 +14,7 @@ import { TILE_SIZE } from '../src/room.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
-  const map = new DungeonMap(cols, rows, 1);
+  const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       map.tiles[r][c] = new Tile(1, false);
@@ -275,7 +275,7 @@ function testGuestEquipItemSyncsViaStateDifference() {
 function testHostRevealMinimapSyncsToGuestViaStateDifference() {
   const hostState = new GameState();
   hostState.localPlayerId = 'host';
-  const hostMap = new DungeonMap(20, 20, 1);
+  const hostMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
   for (let r = 0; r < 20; r++) {
     for (let c = 0; c < 20; c++) {
       hostMap.tiles[r][c] = new Tile(0, false);
@@ -307,7 +307,7 @@ function testHostRevealMinimapSyncsToGuestViaStateDifference() {
 
   const guestState = new GameState();
   guestState.localPlayerId = 'guest';
-  const guestMap = new DungeonMap(20, 20, 1);
+  const guestMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
   for (let r = 0; r < 20; r++) {
     for (let c = 0; c < 20; c++) {
       guestMap.tiles[r][c] = new Tile(0, false);

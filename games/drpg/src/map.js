@@ -70,15 +70,20 @@ export class DungeonMap {
    * @param {number} cols
    * @param {number} rows
    * @param {number} seed
+   * @param {number} increment
    */
-  constructor(cols, rows, seed) {
+  constructor(cols, rows, seed, increment) {
     if (typeof seed !== 'number') {
       throw new Error('DungeonMap seed (number) is required');
     }
+    if (typeof increment !== 'number') {
+      throw new Error('DungeonMap increment (number) is required');
+    }
     this.cols = cols;
     this.rows = rows;
-    this.pseudoRandomGenerator = new PseudoRandomGenerator(seed);
+    this.pseudoRandomGenerator = new PseudoRandomGenerator(seed, increment);
     this.seed = this.pseudoRandomGenerator.state;
+    this.increment = this.pseudoRandomGenerator.increment;
     this.tiles = [];
     this.rooms = [];
     this.torches = [];
@@ -438,13 +443,37 @@ export class DungeonMap {
   }
 
   /**
-   * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles.
+   * Returns `[row, col]` of the spawn tile (directly below up-stairs, or room 0 center).
+   * @return {!Array<number>}
+   */
+  getSpawnTile() {
+    if (this.upStairsPosition) {
+      return [
+        Math.floor(this.upStairsPosition.y / TILE_SIZE) + 1,
+        Math.floor(this.upStairsPosition.x / TILE_SIZE)
+      ];
+    }
+    return [this.rooms[0].cy, this.rooms[0].cx];
+  }
+
+  /**
+   * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles,
+   * and seals any isolated floor stubs (e.g. cut off by up-stairs framing).
    */
   ensureAllRoomsConnected() {
     if (this.rooms.length <= 1) {
       return;
     }
     while (this.connectOneUnreachableRoom()) {
+    }
+    const [startRow, startCol] = this.getSpawnTile();
+    const reachable = this.computeReachableTiles(startRow, startCol, true);
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.isTilePassableForConnectivity(r, c, true) && !reachable.hasTile(r, c)) {
+          this.tiles[r][c] = new Tile(1, false);
+        }
+      }
     }
   }
 
@@ -500,12 +529,7 @@ export class DungeonMap {
     if (this.rooms.length === 0) {
       return;
     }
-    const startRow = this.upStairsPosition
-      ? Math.floor(this.upStairsPosition.y / TILE_SIZE) + 1
-      : this.rooms[0].cy;
-    const startCol = this.upStairsPosition
-      ? Math.floor(this.upStairsPosition.x / TILE_SIZE)
-      : this.rooms[0].cx;
+    const [startRow, startCol] = this.getSpawnTile();
     this.removeNonDoorObjectAt(startRow, startCol);
 
     while (this.clearObjectsBlockingOneTile(startRow, startCol)) {

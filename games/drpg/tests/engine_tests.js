@@ -366,7 +366,7 @@ function testEngineEnemyApproachesPlayer() {
 
 function testEngineEnemyNavigatesAroundWall() {
   const state = createFloorTestState();
-  const map = new DungeonMap(12, 12, 1);
+  const map = new DungeonMap(12, 12, 1, 0x6D2B79F5);
   for (let r = 0; r < 12; r++) {
     for (let c = 0; c < 12; c++) {
       map.tiles[r][c] = new Tile(0);
@@ -757,7 +757,7 @@ function testEngineEnemiesBumpIntoEachOther() {
   const state = createFloorTestState();
   const player = new Player(500, 500, 'p1');
   state.players.set('p1', player);
-  const map = new DungeonMap(20, 20, 1);
+  const map = new DungeonMap(20, 20, 1, 0x6D2B79F5);
   for (let r = 0; r < 20; r++) {
     for (let c = 0; c < 20; c++) {
       map.tiles[r][c].type = 0;
@@ -784,7 +784,7 @@ function testEngineEnemiesBumpIntoEachOther() {
 
 function testEngineCleaveBlockedByClosedDoor() {
   const state = createFloorTestState();
-  const map = new DungeonMap(10, 10, 1);
+  const map = new DungeonMap(10, 10, 1, 0x6D2B79F5);
   for (let r = 0; r < 10; r++) {
     for (let c = 0; c < 10; c++) {
       map.tiles[r][c] = new Tile(0, false);
@@ -897,7 +897,7 @@ function testEngineDropInventoryItemAvoidsWall() {
 
 function testDungeonAllRoomsAndStairsReachable() {
   for (let seed = 1; seed <= 30; seed++) {
-    const map = new DungeonMap(80, 60, seed);
+    const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
     assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
     const startRow = Math.floor(map.upStairsPosition.y / TILE_SIZE) + 1;
     const startCol = Math.floor(map.upStairsPosition.x / TILE_SIZE);
@@ -915,7 +915,10 @@ function testDungeonAllRoomsAndStairsReachable() {
   }
 
   // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
-  const map = new DungeonMap(30, 20, 42);
+}
+
+function testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture() {
+  const map = new DungeonMap(30, 20, 42, 0x6D2B79F5);
   const targetRoom = map.rooms[map.rooms.length - 1];
   const startSet = new TileSetWithValues(map.cols);
   startSet.setTile(map.rooms[0].cy, map.rooms[0].cx);
@@ -948,7 +951,7 @@ function testEngineDrinkManaPotion() {
 
 function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   const state = createFloorTestState();
-  const map = new DungeonMap(16, 16, 1);
+  const map = new DungeonMap(16, 16, 1, 0x6D2B79F5);
   for (let r = 0; r < 16; r++) {
     for (let c = 0; c < 16; c++) {
       map.tiles[r][c] = new Tile(0);
@@ -1027,6 +1030,7 @@ export function runEngineTests() {
   testEngineEnemiesBumpIntoEachOther();
   testEngineCleaveBlockedByClosedDoor();
   testDungeonAllRoomsAndStairsReachable();
+  testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture();
   testEngineDrinkManaPotion();
   testEngineLongDistanceHitAggrosAndPathsEnemy();
 }

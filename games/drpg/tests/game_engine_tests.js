@@ -12,7 +12,7 @@ import { SPELL_FIREBALL } from '../src/data/spells.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
-  const map = new DungeonMap(cols, rows, 1);
+  const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       map.tiles[r][c] = new Tile(1, false);

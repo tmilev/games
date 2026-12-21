@@ -24,7 +24,7 @@ export const USE_TEST_DUNGEON = new URLSearchParams(
 
 /** @return {!FloorState} */
 export function buildTestDungeon() {
-  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1);
+  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
   const enemies = [];
   const loot = [];
   for (let r = 0; r < map.rows; r++) {
