@@ -3057,6 +3057,18 @@ const modules = {
         "Just five seconds to town... nobody look at me!",
         "You are totally not cheesing the game with the portals!"
       ]
+    },
+    MAX_MANA_TOO_LOW: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#60a5fa",
+      texts: [
+        "Can't cast yet! Brains vast as the ocean... head is only a buoy!",
+        "My brain literally isn't big enough to hold that much mana!",
+        "That spell costs more mana than my entire existence can afford.",
+        "I'd need a second head just to store enough mana for that!",
+        "Even at 100% mana, I'm still too broke to cast this!"
+      ]
     }
   };
   
@@ -13046,6 +13058,21 @@ const modules = {
     }
   
     /**
+     * Returns true if `player` has enough MP (and maxMp) for `manaCost`, showing a quote if maxMp is too low.
+     * @param {!Player} player
+     * @param {number} manaCost
+     * @return {boolean}
+     */
+    hasEnoughManaForSpell(player, manaCost) {
+      if (manaCost > player.maxMp) {
+        const manaQuote = HERO_QUOTES['MAX_MANA_TOO_LOW'];
+        this.maybeAddFloatingTextAbovePlayer(player, manaQuote.format(), manaQuote.color, 2.0);
+        return false;
+      }
+      return player.mp >= manaCost;
+    }
+  
+    /**
      * @param {!Player} player
      * @param {?number=} targetX
      * @param {?number=} targetY
@@ -13055,7 +13082,7 @@ const modules = {
         return;
       }
       const stats = getSpellStats(SPELL_FIREBALL, player.spells.getSpellLevel(SPELL_FIREBALL));
-      if (player.mp < stats.manaCost) {
+      if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
         return;
       }
       player.moveTarget = null;
@@ -13086,7 +13113,7 @@ const modules = {
         return;
       }
       const stats = getSpellStats(SPELL_FROST_NOVA, player.spells.getSpellLevel(SPELL_FROST_NOVA));
-      if (player.mp < stats.manaCost) {
+      if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
         return;
       }
       player.moveTarget = null;
@@ -13137,7 +13164,7 @@ const modules = {
       }
       const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
       const manaCost = stats.manaCost;
-      if (player.mp < manaCost) {
+      if (!this.hasEnoughManaForSpell(player, manaCost)) {
         return;
       }
   
@@ -17313,6 +17340,11 @@ const modules = {
       if (player && player.spells && player.spells.activeSpell) {
         const activeSpell = player.spells.activeSpell;
         const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+        if (manaCost > player.maxMp) {
+          this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
+          this.flashManaOrbBorder();
+          return;
+        }
         if (player.mp < manaCost) {
           this.flashManaOrbBorder();
           return;

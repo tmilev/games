@@ -524,6 +524,11 @@ export class DRPGGame {
     if (player && player.spells && player.spells.activeSpell) {
       const activeSpell = player.spells.activeSpell;
       const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+      if (manaCost > player.maxMp) {
+        this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
+        this.flashManaOrbBorder();
+        return;
+      }
       if (player.mp < manaCost) {
         this.flashManaOrbBorder();
         return;

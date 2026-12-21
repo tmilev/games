@@ -261,6 +261,7 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
   host.floor = 1;
   host.mp = 80;
+  host.maxMp = 80;
   host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
   host.spells.activeSpell = SPELL_TOWN_PORTAL;
 

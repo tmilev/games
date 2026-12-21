@@ -193,6 +193,18 @@ const HERO_QUOTES_JSON = {
       "Just five seconds to town... nobody look at me!",
       "You are totally not cheesing the game with the portals!"
     ]
+  },
+  MAX_MANA_TOO_LOW: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#60a5fa",
+    texts: [
+      "Can't cast yet! Brains vast as the ocean... head is only a buoy!",
+      "My brain literally isn't big enough to hold that much mana!",
+      "That spell costs more mana than my entire existence can afford.",
+      "I'd need a second head just to store enough mana for that!",
+      "Even at 100% mana, I'm still too broke to cast this!"
+    ]
   }
 };
 

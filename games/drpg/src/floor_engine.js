@@ -1322,6 +1322,21 @@ export class FloorEngine {
   }
 
   /**
+   * Returns true if `player` has enough MP (and maxMp) for `manaCost`, showing a quote if maxMp is too low.
+   * @param {!Player} player
+   * @param {number} manaCost
+   * @return {boolean}
+   */
+  hasEnoughManaForSpell(player, manaCost) {
+    if (manaCost > player.maxMp) {
+      const manaQuote = HERO_QUOTES['MAX_MANA_TOO_LOW'];
+      this.maybeAddFloatingTextAbovePlayer(player, manaQuote.format(), manaQuote.color, 2.0);
+      return false;
+    }
+    return player.mp >= manaCost;
+  }
+
+  /**
    * @param {!Player} player
    * @param {?number=} targetX
    * @param {?number=} targetY
@@ -1331,7 +1346,7 @@ export class FloorEngine {
       return;
     }
     const stats = getSpellStats(SPELL_FIREBALL, player.spells.getSpellLevel(SPELL_FIREBALL));
-    if (player.mp < stats.manaCost) {
+    if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
       return;
     }
     player.moveTarget = null;
@@ -1362,7 +1377,7 @@ export class FloorEngine {
       return;
     }
     const stats = getSpellStats(SPELL_FROST_NOVA, player.spells.getSpellLevel(SPELL_FROST_NOVA));
-    if (player.mp < stats.manaCost) {
+    if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
       return;
     }
     player.moveTarget = null;
@@ -1413,7 +1428,7 @@ export class FloorEngine {
     }
     const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
     const manaCost = stats.manaCost;
-    if (player.mp < manaCost) {
+    if (!this.hasEnoughManaForSpell(player, manaCost)) {
       return;
     }
 
