@@ -8196,8 +8196,22 @@ const modules = {
     constructor() {
       /** @type {?Object} */
       this.activeNpc = null;
-      /** @type {boolean} */
-      this.buyListInitialized = false;
+      /** @type {?HTMLElement} */
+      this.chillContainer = null;
+      /** @type {?HTMLElement} */
+      this.buyContainer = null;
+      /** @type {?HTMLElement} */
+      this.sellContainer = null;
+      /** @type {?HTMLButtonElement} */
+      this.healButton = null;
+      /** @type {?HTMLButtonElement} */
+      this.leaveTownButton = null;
+      /** @type {?HTMLElement} */
+      this.leaveTownDesc = null;
+      /** @type {!Array<!HTMLButtonElement>} */
+      this.buyButtons = [];
+      /** @type {string} */
+      this.lastSellSignature = '';
       /** @type {?function(number): void} */
       this.onBuy = null;
       /** @type {?function(number): void} */
@@ -8260,49 +8274,97 @@ const modules = {
     }
   
     /**
-     * Builds the shop buy-list DOM once; calling a second time does nothing.
+     * @param {string} name
+     * @param {string} description
+     * @param {string} buttonText
+     * @param {string} buttonClass
+     * @param {function(): void} onClick
+     * @return {{ row: !HTMLElement, descriptionElement: !HTMLElement, button: !HTMLButtonElement }}
      */
-    initializeBuyList() {
-      if (this.buyListInitialized) {
+    createTradeRow(name, description, buttonText, buttonClass, onClick) {
+      const row = /** @type {!HTMLElement} */ (document.createElement('div'));
+      row.className = 'npc-trade-row';
+  
+      const info = document.createElement('div');
+      info.className = 'npc-trade-info';
+      const nameElement = document.createElement('span');
+      nameElement.className = 'npc-trade-name';
+      nameElement.textContent = name;
+      const descriptionElement = /** @type {!HTMLElement} */ (document.createElement('span'));
+      descriptionElement.className = 'npc-trade-desc';
+      descriptionElement.textContent = description;
+      info.appendChild(nameElement);
+      info.appendChild(descriptionElement);
+  
+      const button = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      button.type = 'button';
+      button.className = buttonClass;
+      button.textContent = buttonText;
+      button.addEventListener('click', onClick);
+  
+      row.appendChild(info);
+      row.appendChild(button);
+      return { row, descriptionElement, button };
+    }
+  
+    /**
+     * Builds the persistent chill, buy, and sell containers once inside `listElement`.
+     * @param {!HTMLElement} listElement
+     */
+    ensureContainers(listElement) {
+      if (this.chillContainer && this.buyContainer && this.sellContainer) {
         return;
       }
-      const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
-      if (!listElement) {
-        return;
-      }
-      this.buyListInitialized = true;
       listElement.textContent = '';
-      listElement.dataset['sellSignature'] = '';
+  
+      this.chillContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
+      this.chillContainer.style.display = 'none';
+      const healRow = this.createTradeRow(
+        'Rest & Heal',
+        'Restores full HP and MP.',
+        `Heal (${INN_HEAL_COST_GOLD}g)`,
+        'hud-btn success',
+        () => this.onHeal()
+      );
+      this.healButton = healRow.button;
+      const leaveRow = this.createTradeRow(
+        'Leave town',
+        'Resets all dungeon floors so you can clear them again.',
+        `Leave town (${RESET_DUNGEON_COST_GOLD}g)`,
+        'hud-btn primary',
+        () => this.onResetDungeon()
+      );
+      this.leaveTownButton = leaveRow.button;
+      this.leaveTownDesc = leaveRow.descriptionElement;
+      this.chillContainer.appendChild(healRow.row);
+      this.chillContainer.appendChild(leaveRow.row);
+  
+      this.buyContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
+      this.buyContainer.style.display = 'none';
+      this.buyButtons = [];
       for (let i = 0; i < SHOP_CATALOG.length; i++) {
         const entry = SHOP_CATALOG[i];
-        const row = document.createElement('div');
-        row.className = 'npc-trade-row';
-  
-        const info = document.createElement('div');
-        info.className = 'npc-trade-info';
-        const nameElement = document.createElement('span');
-        nameElement.className = 'npc-trade-name';
-        nameElement.textContent = entry.name;
-        const descriptionElement = document.createElement('span');
-        descriptionElement.className = 'npc-trade-desc';
-        descriptionElement.textContent = entry.description;
-        info.appendChild(nameElement);
-        info.appendChild(descriptionElement);
-  
-        const buyButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-        buyButton.type = 'button';
-        buyButton.className = 'hud-btn primary';
-        buyButton.textContent = `Buy (${entry.price}g)`;
-        buyButton.addEventListener('click', () => {
-          if (this.onBuy) {
-            this.onBuy(i);
+        const buyRow = this.createTradeRow(
+          entry.name,
+          entry.description,
+          `Buy (${entry.price}g)`,
+          'hud-btn primary',
+          () => {
+            if (this.onBuy) {
+              this.onBuy(i);
+            }
           }
-        });
-  
-        row.appendChild(info);
-        row.appendChild(buyButton);
-        listElement.appendChild(row);
+        );
+        this.buyButtons.push(buyRow.button);
+        this.buyContainer.appendChild(buyRow.row);
       }
+  
+      this.sellContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
+      this.sellContainer.style.display = 'none';
+  
+      listElement.appendChild(this.chillContainer);
+      listElement.appendChild(this.buyContainer);
+      listElement.appendChild(this.sellContainer);
     }
   
     /**
@@ -8320,73 +8382,30 @@ const modules = {
         goldElement.textContent = `Gold: ${playerGold}`;
       }
   
+      this.ensureContainers(listElement);
       const role = this.activeNpc['role'];
+      this.chillContainer.style.display = role === 'chill' ? '' : 'none';
+      this.buyContainer.style.display = role === 'buy' ? '' : 'none';
+      this.sellContainer.style.display = role === 'sell' ? '' : 'none';
+  
       if (role === 'chill') {
-        this.buyListInitialized = false;
-        listElement.textContent = '';
-        listElement.dataset['sellSignature'] = '';
-  
-        const services = [
-          {
-            name: 'Rest & Heal',
-            desc: 'Restores full HP and MP.',
-            buttonText: `Heal (${INN_HEAL_COST_GOLD}g)`,
-            buttonClass: 'hud-btn success',
-            disabled: playerGold < INN_HEAL_COST_GOLD,
-            onClick: () => {
-              this.onHeal();
-            }
-          },
-          {
-            name: 'Leave town',
-            desc: allPlayersInTown
-              ? 'Resets all dungeon floors so you can clear them again.'
-              : 'All players must be in town to reset the dungeon.',
-            buttonText: `Leave town (${RESET_DUNGEON_COST_GOLD}g)`,
-            buttonClass: 'hud-btn primary',
-            disabled: playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown,
-            onClick: () => {
-              this.onResetDungeon();
-            }
-          }
-        ];
-  
-        for (let i = 0; i < services.length; i++) {
-          const service = services[i];
-          const row = document.createElement('div');
-          row.className = 'npc-trade-row';
-  
-          const info = document.createElement('div');
-          info.className = 'npc-trade-info';
-          const nameElement = document.createElement('span');
-          nameElement.className = 'npc-trade-name';
-          nameElement.textContent = service.name;
-          const descriptionElement = document.createElement('span');
-          descriptionElement.className = 'npc-trade-desc';
-          descriptionElement.textContent = service.desc;
-          info.appendChild(nameElement);
-          info.appendChild(descriptionElement);
-  
-          const actionButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-          actionButton.type = 'button';
-          actionButton.className = service.buttonClass;
-          actionButton.textContent = service.buttonText;
-          actionButton.disabled = service.disabled;
-          actionButton.addEventListener('click', service.onClick);
-  
-          row.appendChild(info);
-          row.appendChild(actionButton);
-          listElement.appendChild(row);
+        if (this.healButton) {
+          this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
+        }
+        if (this.leaveTownButton) {
+          this.leaveTownButton.disabled = playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+        }
+        if (this.leaveTownDesc) {
+          this.leaveTownDesc.textContent = allPlayersInTown
+            ? 'Resets all dungeon floors so you can clear them again.'
+            : 'All players must be in town to reset the dungeon.';
         }
         return;
       }
   
       if (role === 'buy') {
-        this.initializeBuyList();
-        const buttons = listElement.querySelectorAll('button');
-        for (let i = 0; i < SHOP_CATALOG.length && i < buttons.length; i++) {
-          const buyButton = /** @type {!HTMLButtonElement} */ (buttons[i]);
-          buyButton.disabled = playerGold < SHOP_CATALOG[i].price;
+        for (let i = 0; i < SHOP_CATALOG.length && i < this.buyButtons.length; i++) {
+          this.buyButtons[i].disabled = playerGold < SHOP_CATALOG[i].price;
         }
         return;
       }
@@ -8395,52 +8414,35 @@ const modules = {
         const sellSignature = inventoryItems
           .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
           .join('|');
-        if (!this.buyListInitialized && listElement.dataset['sellSignature'] === sellSignature && listElement.children.length > 0) {
+        if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
           return;
         }
-        this.buyListInitialized = false;
-        listElement.textContent = '';
-        listElement.dataset['sellSignature'] = sellSignature;
+        this.sellContainer.textContent = '';
+        this.lastSellSignature = sellSignature;
         if (inventoryItems.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'npc-empty';
           empty.textContent = 'Your inventory is empty.';
-          listElement.appendChild(empty);
+          this.sellContainer.appendChild(empty);
           return;
         }
         for (let i = 0; i < inventoryItems.length; i++) {
           const item = inventoryItems[i];
           const value = getSellPrice(item);
-          const row = document.createElement('div');
-          row.className = 'npc-trade-row';
-  
-          const info = document.createElement('div');
-          info.className = 'npc-trade-info';
-          const nameElement = document.createElement('span');
-          nameElement.className = 'npc-trade-name';
-          nameElement.textContent = item['name'] || 'Item';
-          const descriptionElement = document.createElement('span');
-          descriptionElement.className = 'npc-trade-desc';
           const statText = formatItemStats(item['stats']);
-          descriptionElement.textContent = statText
-            ? `${item['slot'] || 'gear'} · ${statText}`
-            : (item['slot'] || 'gear');
-          info.appendChild(nameElement);
-          info.appendChild(descriptionElement);
-  
-          const sellButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-          sellButton.type = 'button';
-          sellButton.className = 'hud-btn success';
-          sellButton.textContent = `Sell (+${value}g)`;
-          sellButton.addEventListener('click', () => {
-            if (this.onSell) {
-              this.onSell(i);
+          const desc = statText ? `${item['slot'] || 'gear'} · ${statText}` : (item['slot'] || 'gear');
+          const sellRow = this.createTradeRow(
+            item['name'] || 'Item',
+            desc,
+            `Sell (+${value}g)`,
+            'hud-btn success',
+            () => {
+              if (this.onSell) {
+                this.onSell(i);
+              }
             }
-          });
-  
-          row.appendChild(info);
-          row.appendChild(sellButton);
-          listElement.appendChild(row);
+          );
+          this.sellContainer.appendChild(sellRow.row);
         }
       }
     }
