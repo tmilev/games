@@ -103,6 +103,7 @@ TEST_SRCS := \
 	tests/game_state_tests.js \
 	tests/engine_tests.js \
 	tests/game_engine_tests.js \
+	tests/game_balance_tests.js \
 	tests/multiplayer_tests.js \
 	tests/pseudo_random_generator_tests.js \
 	tests/loot_tests.js \

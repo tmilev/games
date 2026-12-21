@@ -2357,7 +2357,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 10,
       baseHp: 64,
-      baseDamage: 12,
+      baseDamage: 7,
       attackCooldown: 1.0,
       speed: 163,
       xpValue: 3
@@ -2370,7 +2370,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 11,
       baseHp: 77,
-      baseDamage: 15,
+      baseDamage: 9,
       attackCooldown: 1.0,
       speed: 173,
       xpValue: 3
@@ -2384,7 +2384,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 13,
       baseHp: 94,
-      baseDamage: 16,
+      baseDamage: 10,
       attackCooldown: 1.0,
       speed: 136,
       xpValue: 4
@@ -2397,7 +2397,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 14,
       baseHp: 185,
-      baseDamage: 27,
+      baseDamage: 15,
       attackCooldown: 1.0,
       speed: 168,
       xpValue: 7,
@@ -2413,7 +2413,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 13,
       baseHp: 158,
-      baseDamage: 24,
+      baseDamage: 14,
       attackCooldown: 1.0,
       speed: 142,
       xpValue: 6
@@ -2427,7 +2427,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 13,
       baseHp: 87,
-      baseDamage: 19,
+      baseDamage: 10,
       attackCooldown: 1.4,
       speed: 100,
       xpValue: 5,
@@ -2444,7 +2444,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 13,
       baseHp: 131,
-      baseDamage: 22,
+      baseDamage: 13,
       attackCooldown: 1.0,
       speed: 110,
       xpValue: 5
@@ -2458,7 +2458,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 12,
       baseHp: 103,
-      baseDamage: 22,
+      baseDamage: 13,
       attackCooldown: 1.4,
       speed: 147,
       xpValue: 5,
@@ -2475,7 +2475,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 13,
       baseHp: 123,
-      baseDamage: 20,
+      baseDamage: 11,
       attackCooldown: 1.4,
       speed: 105,
       xpValue: 6,
@@ -2492,7 +2492,7 @@ const modules = {
       floorRange: [2, 4],
       radius: 16,
       baseHp: 218,
-      baseDamage: 34,
+      baseDamage: 18,
       attackCooldown: 1.0,
       speed: 184,
       xpValue: 8
@@ -2505,7 +2505,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 10,
       baseHp: 94,
-      baseDamage: 18,
+      baseDamage: 10,
       attackCooldown: 1.0,
       speed: 170,
       xpValue: 4
@@ -2518,7 +2518,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 11,
       baseHp: 110,
-      baseDamage: 22,
+      baseDamage: 13,
       attackCooldown: 1.0,
       speed: 182,
       xpValue: 5
@@ -2532,7 +2532,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 13,
       baseHp: 137,
-      baseDamage: 23,
+      baseDamage: 13,
       attackCooldown: 1.0,
       speed: 143,
       xpValue: 6
@@ -2545,7 +2545,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 14,
       baseHp: 268,
-      baseDamage: 40,
+      baseDamage: 23,
       attackCooldown: 1.0,
       speed: 176,
       xpValue: 10,
@@ -2561,7 +2561,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 13,
       baseHp: 230,
-      baseDamage: 34,
+      baseDamage: 20,
       attackCooldown: 1.0,
       speed: 148,
       xpValue: 8
@@ -2575,7 +2575,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 13,
       baseHp: 126,
-      baseDamage: 25,
+      baseDamage: 14,
       attackCooldown: 1.4,
       speed: 105,
       xpValue: 6,
@@ -2592,7 +2592,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 13,
       baseHp: 189,
-      baseDamage: 31,
+      baseDamage: 18,
       attackCooldown: 1.0,
       speed: 116,
       xpValue: 7
@@ -2606,7 +2606,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 12,
       baseHp: 148,
-      baseDamage: 31,
+      baseDamage: 18,
       attackCooldown: 1.4,
       speed: 154,
       xpValue: 7,
@@ -2623,7 +2623,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 13,
       baseHp: 178,
-      baseDamage: 29,
+      baseDamage: 16,
       attackCooldown: 1.4,
       speed: 110,
       xpValue: 8,
@@ -2640,7 +2640,7 @@ const modules = {
       floorRange: [3, 5],
       radius: 16,
       baseHp: 315,
-      baseDamage: 47,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 193,
       xpValue: 11
@@ -2652,7 +2652,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 15,
       baseHp: 312,
-      baseDamage: 23,
+      baseDamage: 18,
       attackCooldown: 1.0,
       projectileColor: "#a855f7",
       projectileType: "arrow",
@@ -2674,7 +2674,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 14,
       baseHp: 272,
-      baseDamage: 23,
+      baseDamage: 18,
       attackCooldown: 1.0,
       projectileColor: "#a855f7",
       projectileType: "arrow",
@@ -2695,7 +2695,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 13,
       baseHp: 208,
-      baseDamage: 20,
+      baseDamage: 15,
       attackCooldown: 1.4,
       speed: 120,
       xpValue: 9,
@@ -2718,7 +2718,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 14,
       baseHp: 288,
-      baseDamage: 28,
+      baseDamage: 23,
       attackCooldown: 1.4,
       speed: 130,
       xpValue: 11,
@@ -2742,7 +2742,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 13,
       baseHp: 200,
-      baseDamage: 22,
+      baseDamage: 17,
       attackCooldown: 1.4,
       speed: 110,
       xpValue: 9,
@@ -2766,7 +2766,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 13,
       baseHp: 220,
-      baseDamage: 25,
+      baseDamage: 20,
       attackCooldown: 1.4,
       speed: 105,
       xpValue: 10,
@@ -2789,7 +2789,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 14,
       baseHp: 280,
-      baseDamage: 26,
+      baseDamage: 21,
       attackCooldown: 1.0,
       speed: 110,
       xpValue: 12,
@@ -2808,7 +2808,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 15,
       baseHp: 260,
-      baseDamage: 22,
+      baseDamage: 17,
       attackCooldown: 1.0,
       speed: 95,
       xpValue: 9,
@@ -2828,7 +2828,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 15,
       baseHp: 380,
-      baseDamage: 25,
+      baseDamage: 20,
       attackCooldown: 1.0,
       speed: 105,
       xpValue: 12,
@@ -2847,7 +2847,7 @@ const modules = {
       floorRange: [4, 6],
       radius: 17,
       baseHp: 480,
-      baseDamage: 31,
+      baseDamage: 24,
       attackCooldown: 1.0,
       speed: 75,
       xpValue: 14,
@@ -2883,7 +2883,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 15,
       baseHp: 483,
-      baseDamage: 50,
+      baseDamage: 27,
       attackCooldown: 1.0,
       speed: 121,
       xpValue: 14,
@@ -2899,7 +2899,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 14,
       baseHp: 423,
-      baseDamage: 50,
+      baseDamage: 24,
       attackCooldown: 1.0,
       speed: 131,
       xpValue: 13,
@@ -2914,7 +2914,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 13,
       baseHp: 322,
-      baseDamage: 45,
+      baseDamage: 22,
       attackCooldown: 1.4,
       speed: 126,
       xpValue: 12,
@@ -2931,7 +2931,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 14,
       baseHp: 446,
-      baseDamage: 62,
+      baseDamage: 31,
       attackCooldown: 1.4,
       speed: 136,
       xpValue: 16,
@@ -2949,7 +2949,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 13,
       baseHp: 313,
-      baseDamage: 48,
+      baseDamage: 24,
       attackCooldown: 1.4,
       speed: 116,
       xpValue: 12,
@@ -2967,7 +2967,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 13,
       baseHp: 340,
-      baseDamage: 53,
+      baseDamage: 24,
       attackCooldown: 1.4,
       speed: 110,
       xpValue: 14,
@@ -2984,7 +2984,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 14,
       baseHp: 432,
-      baseDamage: 56,
+      baseDamage: 27,
       attackCooldown: 1.0,
       speed: 116,
       xpValue: 17
@@ -2997,7 +2997,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 15,
       baseHp: 405,
-      baseDamage: 48,
+      baseDamage: 24,
       attackCooldown: 1.0,
       speed: 100,
       xpValue: 13
@@ -3011,7 +3011,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 15,
       baseHp: 589,
-      baseDamage: 53,
+      baseDamage: 24,
       attackCooldown: 1.0,
       speed: 110,
       xpValue: 17
@@ -3024,7 +3024,7 @@ const modules = {
       floorRange: [5, 7],
       radius: 17,
       baseHp: 745,
-      baseDamage: 67,
+      baseDamage: 34,
       attackCooldown: 1.0,
       speed: 79,
       xpValue: 20
@@ -3038,7 +3038,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 15,
       baseHp: 462,
-      baseDamage: 29,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 127,
       xpValue: 19,
@@ -3054,7 +3054,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 14,
       baseHp: 405,
-      baseDamage: 29,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 138,
       xpValue: 18,
@@ -3069,7 +3069,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 13,
       baseHp: 309,
-      baseDamage: 25,
+      baseDamage: 23,
       attackCooldown: 1.4,
       speed: 132,
       xpValue: 17,
@@ -3086,7 +3086,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 14,
       baseHp: 428,
-      baseDamage: 34,
+      baseDamage: 30,
       attackCooldown: 1.4,
       speed: 143,
       xpValue: 22,
@@ -3104,7 +3104,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 13,
       baseHp: 299,
-      baseDamage: 26,
+      baseDamage: 23,
       attackCooldown: 1.4,
       speed: 121,
       xpValue: 17,
@@ -3122,7 +3122,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 13,
       baseHp: 326,
-      baseDamage: 30,
+      baseDamage: 26,
       attackCooldown: 1.4,
       speed: 116,
       xpValue: 19,
@@ -3139,7 +3139,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 14,
       baseHp: 415,
-      baseDamage: 32,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 121,
       xpValue: 23
@@ -3152,7 +3152,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 15,
       baseHp: 388,
-      baseDamage: 26,
+      baseDamage: 23,
       attackCooldown: 1.0,
       speed: 105,
       xpValue: 18
@@ -3166,7 +3166,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 15,
       baseHp: 564,
-      baseDamage: 30,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 116,
       xpValue: 23
@@ -3179,7 +3179,7 @@ const modules = {
       floorRange: [6, 8],
       radius: 17,
       baseHp: 714,
-      baseDamage: 38,
+      baseDamage: 33,
       attackCooldown: 1.0,
       speed: 82,
       xpValue: 28
@@ -3205,7 +3205,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 14,
       baseHp: 299,
-      baseDamage: 36,
+      baseDamage: 44,
       attackCooldown: 1.0,
       speed: 145,
       xpValue: 48,
@@ -3224,7 +3224,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 14,
       baseHp: 247,
-      baseDamage: 35,
+      baseDamage: 26,
       attackCooldown: 1.4,
       speed: 85,
       xpValue: 44,
@@ -3247,7 +3247,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 16,
       baseHp: 377,
-      baseDamage: 43,
+      baseDamage: 31,
       attackCooldown: 1.0,
       speed: 95,
       xpValue: 54,
@@ -3266,7 +3266,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 16,
       baseHp: 442,
-      baseDamage: 41,
+      baseDamage: 29,
       attackCooldown: 1.0,
       speed: 80,
       xpValue: 58,
@@ -3286,7 +3286,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 13,
       baseHp: 286,
-      baseDamage: 33,
+      baseDamage: 23,
       attackCooldown: 1.0,
       speed: 110,
       xpValue: 46,
@@ -3307,7 +3307,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 13,
       baseHp: 273,
-      baseDamage: 38,
+      baseDamage: 27,
       attackCooldown: 1.0,
       speed: 155,
       xpValue: 48,
@@ -3326,7 +3326,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 13,
       baseHp: 234,
-      baseDamage: 33,
+      baseDamage: 23,
       attackCooldown: 1.4,
       speed: 120,
       xpValue: 45,
@@ -3349,7 +3349,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 15,
       baseHp: 351,
-      baseDamage: 36,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 105,
       xpValue: 50,
@@ -3368,7 +3368,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 15,
       baseHp: 338,
-      baseDamage: 40,
+      baseDamage: 29,
       attackCooldown: 1.0,
       speed: 150,
       xpValue: 52,
@@ -3387,7 +3387,7 @@ const modules = {
       floorRange: [7, 9],
       radius: 13,
       baseHp: 299,
-      baseDamage: 35,
+      baseDamage: 26,
       attackCooldown: 1.0,
       speed: 125,
       xpValue: 46,
@@ -3409,7 +3409,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 14,
       baseHp: 837,
-      baseDamage: 70,
+      baseDamage: 33,
       attackCooldown: 1.0,
       speed: 152,
       xpValue: 67
@@ -3422,7 +3422,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 14,
       baseHp: 691,
-      baseDamage: 68,
+      baseDamage: 32,
       attackCooldown: 1.4,
       speed: 89,
       xpValue: 62,
@@ -3439,7 +3439,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 16,
       baseHp: 1058,
-      baseDamage: 84,
+      baseDamage: 39,
       attackCooldown: 1.0,
       speed: 100,
       xpValue: 76
@@ -3452,7 +3452,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 16,
       baseHp: 1242,
-      baseDamage: 81,
+      baseDamage: 38,
       attackCooldown: 1.0,
       speed: 84,
       xpValue: 81
@@ -3466,7 +3466,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 13,
       baseHp: 799,
-      baseDamage: 65,
+      baseDamage: 30,
       attackCooldown: 1.0,
       speed: 116,
       xpValue: 64,
@@ -3481,7 +3481,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 13,
       baseHp: 767,
-      baseDamage: 76,
+      baseDamage: 35,
       attackCooldown: 1.0,
       speed: 163,
       xpValue: 67
@@ -3494,7 +3494,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 13,
       baseHp: 659,
-      baseDamage: 65,
+      baseDamage: 30,
       attackCooldown: 1.4,
       speed: 126,
       xpValue: 63,
@@ -3511,7 +3511,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 15,
       baseHp: 983,
-      baseDamage: 70,
+      baseDamage: 33,
       attackCooldown: 1.0,
       speed: 110,
       xpValue: 70
@@ -3524,7 +3524,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 15,
       baseHp: 950,
-      baseDamage: 78,
+      baseDamage: 37,
       attackCooldown: 1.0,
       speed: 158,
       xpValue: 73
@@ -3537,7 +3537,7 @@ const modules = {
       floorRange: [8, 10],
       radius: 13,
       baseHp: 837,
-      baseDamage: 68,
+      baseDamage: 32,
       attackCooldown: 1.0,
       speed: 131,
       xpValue: 64
@@ -3551,7 +3551,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 14,
       baseHp: 704,
-      baseDamage: 64,
+      baseDamage: 39,
       attackCooldown: 1.0,
       speed: 160,
       xpValue: 91
@@ -3564,7 +3564,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 14,
       baseHp: 581,
-      baseDamage: 60,
+      baseDamage: 37,
       attackCooldown: 1.4,
       speed: 94,
       xpValue: 84,
@@ -3581,7 +3581,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 16,
       baseHp: 889,
-      baseDamage: 76,
+      baseDamage: 46,
       attackCooldown: 1.0,
       speed: 105,
       xpValue: 103
@@ -3594,7 +3594,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 16,
       baseHp: 1043,
-      baseDamage: 72,
+      baseDamage: 44,
       attackCooldown: 1.0,
       speed: 88,
       xpValue: 110
@@ -3608,7 +3608,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 13,
       baseHp: 672,
-      baseDamage: 58,
+      baseDamage: 35,
       attackCooldown: 1.0,
       speed: 121,
       xpValue: 87,
@@ -3623,7 +3623,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 13,
       baseHp: 644,
-      baseDamage: 66,
+      baseDamage: 41,
       attackCooldown: 1.0,
       speed: 170,
       xpValue: 91
@@ -3636,7 +3636,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 13,
       baseHp: 553,
-      baseDamage: 58,
+      baseDamage: 35,
       attackCooldown: 1.4,
       speed: 132,
       xpValue: 86,
@@ -3653,7 +3653,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 15,
       baseHp: 826,
-      baseDamage: 64,
+      baseDamage: 39,
       attackCooldown: 1.0,
       speed: 116,
       xpValue: 95
@@ -3666,7 +3666,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 15,
       baseHp: 798,
-      baseDamage: 70,
+      baseDamage: 44,
       attackCooldown: 1.0,
       speed: 165,
       xpValue: 99
@@ -3679,7 +3679,7 @@ const modules = {
       floorRange: [9, 11],
       radius: 13,
       baseHp: 704,
-      baseDamage: 60,
+      baseDamage: 37,
       attackCooldown: 1.0,
       speed: 138,
       xpValue: 87
@@ -3704,7 +3704,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 15,
       baseHp: 546,
-      baseDamage: 32,
+      baseDamage: 48,
       attackCooldown: 1.4,
       speed: 105,
       xpValue: 72,
@@ -3727,7 +3727,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 14,
       baseHp: 490,
-      baseDamage: 30,
+      baseDamage: 36,
       attackCooldown: 1.4,
       speed: 95,
       xpValue: 68,
@@ -3750,7 +3750,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 14,
       baseHp: 532,
-      baseDamage: 34,
+      baseDamage: 40,
       attackCooldown: 1.0,
       speed: 165,
       xpValue: 74,
@@ -3769,7 +3769,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 13,
       baseHp: 462,
-      baseDamage: 31,
+      baseDamage: 36,
       attackCooldown: 1.4,
       speed: 125,
       xpValue: 66,
@@ -3792,7 +3792,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 14,
       baseHp: 518,
-      baseDamage: 33,
+      baseDamage: 40,
       attackCooldown: 1.0,
       speed: 145,
       xpValue: 70,
@@ -3813,7 +3813,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 16,
       baseHp: 644,
-      baseDamage: 35,
+      baseDamage: 44,
       attackCooldown: 1.0,
       speed: 90,
       xpValue: 78,
@@ -3832,7 +3832,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 14,
       baseHp: 504,
-      baseDamage: 33,
+      baseDamage: 40,
       attackCooldown: 1.0,
       speed: 150,
       xpValue: 72,
@@ -3853,7 +3853,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 16,
       baseHp: 700,
-      baseDamage: 36,
+      baseDamage: 44,
       attackCooldown: 1.0,
       speed: 80,
       xpValue: 80,
@@ -3872,7 +3872,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 14,
       baseHp: 476,
-      baseDamage: 34,
+      baseDamage: 40,
       attackCooldown: 1.0,
       speed: 160,
       xpValue: 74,
@@ -3891,7 +3891,7 @@ const modules = {
       floorRange: [10, 12],
       radius: 15,
       baseHp: 518,
-      baseDamage: 32,
+      baseDamage: 40,
       attackCooldown: 1.4,
       speed: 110,
       xpValue: 72,
@@ -3916,7 +3916,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 15,
       baseHp: 1157,
-      baseDamage: 112,
+      baseDamage: 46,
       attackCooldown: 1.4,
       speed: 110,
       xpValue: 101,
@@ -3933,7 +3933,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 14,
       baseHp: 1038,
-      baseDamage: 102,
+      baseDamage: 41,
       attackCooldown: 1.4,
       speed: 100,
       xpValue: 95,
@@ -3950,7 +3950,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 14,
       baseHp: 1126,
-      baseDamage: 118,
+      baseDamage: 49,
       attackCooldown: 1.0,
       speed: 173,
       xpValue: 104
@@ -3963,7 +3963,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 13,
       baseHp: 981,
-      baseDamage: 109,
+      baseDamage: 45,
       attackCooldown: 1.4,
       speed: 131,
       xpValue: 92,
@@ -3980,7 +3980,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 14,
       baseHp: 1100,
-      baseDamage: 115,
+      baseDamage: 48,
       attackCooldown: 1.0,
       speed: 152,
       xpValue: 98,
@@ -3995,7 +3995,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 16,
       baseHp: 1364,
-      baseDamage: 122,
+      baseDamage: 51,
       attackCooldown: 1.0,
       speed: 94,
       xpValue: 109
@@ -4008,7 +4008,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 14,
       baseHp: 1069,
-      baseDamage: 115,
+      baseDamage: 48,
       attackCooldown: 1.0,
       speed: 158,
       xpValue: 101,
@@ -4023,7 +4023,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 16,
       baseHp: 1487,
-      baseDamage: 128,
+      baseDamage: 53,
       attackCooldown: 1.0,
       speed: 84,
       xpValue: 112
@@ -4036,7 +4036,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 14,
       baseHp: 1012,
-      baseDamage: 118,
+      baseDamage: 49,
       attackCooldown: 1.0,
       speed: 168,
       xpValue: 104
@@ -4049,7 +4049,7 @@ const modules = {
       floorRange: [11, 13],
       radius: 15,
       baseHp: 1100,
-      baseDamage: 112,
+      baseDamage: 46,
       attackCooldown: 1.4,
       speed: 116,
       xpValue: 101,
@@ -4066,7 +4066,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 15,
       baseHp: 1500,
-      baseDamage: 109,
+      baseDamage: 52,
       attackCooldown: 1.4,
       speed: 116,
       xpValue: 137,
@@ -4083,7 +4083,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 14,
       baseHp: 1346,
-      baseDamage: 101,
+      baseDamage: 50,
       attackCooldown: 1.4,
       speed: 105,
       xpValue: 129,
@@ -4100,7 +4100,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 14,
       baseHp: 1461,
-      baseDamage: 117,
+      baseDamage: 60,
       attackCooldown: 1.0,
       speed: 182,
       xpValue: 141
@@ -4113,7 +4113,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 13,
       baseHp: 1272,
-      baseDamage: 107,
+      baseDamage: 53,
       attackCooldown: 1.4,
       speed: 138,
       xpValue: 125,
@@ -4130,7 +4130,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 14,
       baseHp: 1426,
-      baseDamage: 114,
+      baseDamage: 58,
       attackCooldown: 1.0,
       speed: 160,
       xpValue: 133,
@@ -4145,7 +4145,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 16,
       baseHp: 1769,
-      baseDamage: 120,
+      baseDamage: 60,
       attackCooldown: 1.0,
       speed: 99,
       xpValue: 148
@@ -4158,7 +4158,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 14,
       baseHp: 1386,
-      baseDamage: 114,
+      baseDamage: 58,
       attackCooldown: 1.0,
       speed: 165,
       xpValue: 137,
@@ -4173,7 +4173,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 16,
       baseHp: 1927,
-      baseDamage: 125,
+      baseDamage: 64,
       attackCooldown: 1.0,
       speed: 88,
       xpValue: 152
@@ -4186,7 +4186,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 14,
       baseHp: 1311,
-      baseDamage: 117,
+      baseDamage: 60,
       attackCooldown: 1.0,
       speed: 176,
       xpValue: 141
@@ -4199,7 +4199,7 @@ const modules = {
       floorRange: [12, 13],
       radius: 15,
       baseHp: 1426,
-      baseDamage: 109,
+      baseDamage: 56,
       attackCooldown: 1.4,
       speed: 121,
       xpValue: 137,
@@ -17939,7 +17939,7 @@ const modules = {
             "kind": "azure_rat",
             "hp": 64,
             "maxHp": 64,
-            "damage": 12,
+            "damage": 7,
             "speed": 163,
             "xpValue": 3
           },
@@ -17950,7 +17950,7 @@ const modules = {
             "kind": "azure_bat",
             "hp": 77,
             "maxHp": 77,
-            "damage": 15,
+            "damage": 9,
             "speed": 173,
             "xpValue": 3
           },
@@ -17961,7 +17961,7 @@ const modules = {
             "kind": "azure_goblin",
             "hp": 94,
             "maxHp": 94,
-            "damage": 16,
+            "damage": 10,
             "speed": 136,
             "xpValue": 4
           },
@@ -17972,7 +17972,7 @@ const modules = {
             "kind": "azure_wolf",
             "hp": 185,
             "maxHp": 185,
-            "damage": 27,
+            "damage": 15,
             "speed": 168,
             "xpValue": 7
           },
@@ -17983,7 +17983,7 @@ const modules = {
             "kind": "azure_bandit",
             "hp": 158,
             "maxHp": 158,
-            "damage": 24,
+            "damage": 14,
             "speed": 142,
             "xpValue": 6
           },
@@ -17994,7 +17994,7 @@ const modules = {
             "kind": "azure_archer",
             "hp": 87,
             "maxHp": 87,
-            "damage": 19,
+            "damage": 10,
             "speed": 100,
             "xpValue": 5
           },
@@ -18005,7 +18005,7 @@ const modules = {
             "kind": "azure_skeleton",
             "hp": 131,
             "maxHp": 131,
-            "damage": 22,
+            "damage": 13,
             "speed": 110,
             "xpValue": 5
           },
@@ -18016,7 +18016,7 @@ const modules = {
             "kind": "azure_imp",
             "hp": 103,
             "maxHp": 103,
-            "damage": 22,
+            "damage": 13,
             "speed": 147,
             "xpValue": 5
           },
@@ -18027,7 +18027,7 @@ const modules = {
             "kind": "azure_poison_slime",
             "hp": 123,
             "maxHp": 123,
-            "damage": 20,
+            "damage": 11,
             "speed": 105,
             "xpValue": 6
           },
@@ -18038,7 +18038,7 @@ const modules = {
             "kind": "azure_charging_beast",
             "hp": 218,
             "maxHp": 218,
-            "damage": 34,
+            "damage": 18,
             "speed": 184,
             "xpValue": 8
           },
@@ -18049,7 +18049,7 @@ const modules = {
             "kind": "crimson_rat",
             "hp": 94,
             "maxHp": 94,
-            "damage": 18,
+            "damage": 10,
             "speed": 170,
             "xpValue": 4
           },
@@ -18060,7 +18060,7 @@ const modules = {
             "kind": "crimson_bat",
             "hp": 110,
             "maxHp": 110,
-            "damage": 22,
+            "damage": 13,
             "speed": 182,
             "xpValue": 5
           },
@@ -18071,7 +18071,7 @@ const modules = {
             "kind": "crimson_goblin",
             "hp": 137,
             "maxHp": 137,
-            "damage": 23,
+            "damage": 13,
             "speed": 143,
             "xpValue": 6
           },
@@ -18082,7 +18082,7 @@ const modules = {
             "kind": "crimson_wolf",
             "hp": 268,
             "maxHp": 268,
-            "damage": 40,
+            "damage": 23,
             "speed": 176,
             "xpValue": 10
           },
@@ -18093,7 +18093,7 @@ const modules = {
             "kind": "crimson_bandit",
             "hp": 230,
             "maxHp": 230,
-            "damage": 34,
+            "damage": 20,
             "speed": 148,
             "xpValue": 8
           },
@@ -18104,7 +18104,7 @@ const modules = {
             "kind": "crimson_archer",
             "hp": 126,
             "maxHp": 126,
-            "damage": 25,
+            "damage": 14,
             "speed": 105,
             "xpValue": 6
           },
@@ -18115,7 +18115,7 @@ const modules = {
             "kind": "crimson_skeleton",
             "hp": 189,
             "maxHp": 189,
-            "damage": 31,
+            "damage": 18,
             "speed": 116,
             "xpValue": 7
           },
@@ -18126,7 +18126,7 @@ const modules = {
             "kind": "crimson_imp",
             "hp": 148,
             "maxHp": 148,
-            "damage": 31,
+            "damage": 18,
             "speed": 154,
             "xpValue": 7
           },
@@ -18137,7 +18137,7 @@ const modules = {
             "kind": "crimson_poison_slime",
             "hp": 178,
             "maxHp": 178,
-            "damage": 29,
+            "damage": 16,
             "speed": 110,
             "xpValue": 8
           },
@@ -18148,7 +18148,7 @@ const modules = {
             "kind": "crimson_charging_beast",
             "hp": 315,
             "maxHp": 315,
-            "damage": 47,
+            "damage": 26,
             "speed": 193,
             "xpValue": 11
           },
@@ -18159,7 +18159,7 @@ const modules = {
             "kind": "orc",
             "hp": 312,
             "maxHp": 312,
-            "damage": 23,
+            "damage": 18,
             "speed": 115,
             "xpValue": 10
           },
@@ -18170,7 +18170,7 @@ const modules = {
             "kind": "lizardman",
             "hp": 272,
             "maxHp": 272,
-            "damage": 23,
+            "damage": 18,
             "speed": 125,
             "xpValue": 9
           },
@@ -18181,7 +18181,7 @@ const modules = {
             "kind": "ghost",
             "hp": 208,
             "maxHp": 208,
-            "damage": 20,
+            "damage": 15,
             "speed": 120,
             "xpValue": 9
           },
@@ -18192,7 +18192,7 @@ const modules = {
             "kind": "wraith",
             "hp": 288,
             "maxHp": 288,
-            "damage": 28,
+            "damage": 23,
             "speed": 130,
             "xpValue": 11
           },
@@ -18203,7 +18203,7 @@ const modules = {
             "kind": "cultist",
             "hp": 200,
             "maxHp": 200,
-            "damage": 22,
+            "damage": 17,
             "speed": 110,
             "xpValue": 9
           },
@@ -18214,7 +18214,7 @@ const modules = {
             "kind": "witch",
             "hp": 220,
             "maxHp": 220,
-            "damage": 25,
+            "damage": 20,
             "speed": 105,
             "xpValue": 10
           },
@@ -18225,7 +18225,7 @@ const modules = {
             "kind": "mimic",
             "hp": 280,
             "maxHp": 280,
-            "damage": 26,
+            "damage": 21,
             "speed": 110,
             "xpValue": 12
           },
@@ -18236,7 +18236,7 @@ const modules = {
             "kind": "tentacle",
             "hp": 260,
             "maxHp": 260,
-            "damage": 22,
+            "damage": 17,
             "speed": 95,
             "xpValue": 9
           },
@@ -18247,7 +18247,7 @@ const modules = {
             "kind": "knight",
             "hp": 380,
             "maxHp": 380,
-            "damage": 25,
+            "damage": 20,
             "speed": 105,
             "xpValue": 12
           },
@@ -18258,7 +18258,7 @@ const modules = {
             "kind": "golem",
             "hp": 480,
             "maxHp": 480,
-            "damage": 31,
+            "damage": 24,
             "speed": 75,
             "xpValue": 14
           },
@@ -18280,7 +18280,7 @@ const modules = {
             "kind": "azure_orc",
             "hp": 483,
             "maxHp": 483,
-            "damage": 50,
+            "damage": 27,
             "speed": 121,
             "xpValue": 14
           },
@@ -18291,7 +18291,7 @@ const modules = {
             "kind": "azure_lizardman",
             "hp": 423,
             "maxHp": 423,
-            "damage": 50,
+            "damage": 24,
             "speed": 131,
             "xpValue": 13
           },
@@ -18302,7 +18302,7 @@ const modules = {
             "kind": "azure_ghost",
             "hp": 322,
             "maxHp": 322,
-            "damage": 45,
+            "damage": 22,
             "speed": 126,
             "xpValue": 12
           },
@@ -18313,7 +18313,7 @@ const modules = {
             "kind": "azure_wraith",
             "hp": 446,
             "maxHp": 446,
-            "damage": 62,
+            "damage": 31,
             "speed": 136,
             "xpValue": 16
           },
@@ -18324,7 +18324,7 @@ const modules = {
             "kind": "azure_cultist",
             "hp": 313,
             "maxHp": 313,
-            "damage": 48,
+            "damage": 24,
             "speed": 116,
             "xpValue": 12
           },
@@ -18335,7 +18335,7 @@ const modules = {
             "kind": "azure_witch",
             "hp": 340,
             "maxHp": 340,
-            "damage": 53,
+            "damage": 24,
             "speed": 110,
             "xpValue": 14
           },
@@ -18346,7 +18346,7 @@ const modules = {
             "kind": "azure_mimic",
             "hp": 432,
             "maxHp": 432,
-            "damage": 56,
+            "damage": 27,
             "speed": 116,
             "xpValue": 17
           },
@@ -18357,7 +18357,7 @@ const modules = {
             "kind": "azure_tentacle",
             "hp": 405,
             "maxHp": 405,
-            "damage": 48,
+            "damage": 24,
             "speed": 100,
             "xpValue": 13
           },
@@ -18368,7 +18368,7 @@ const modules = {
             "kind": "azure_knight",
             "hp": 589,
             "maxHp": 589,
-            "damage": 53,
+            "damage": 24,
             "speed": 110,
             "xpValue": 17
           },
@@ -18379,7 +18379,7 @@ const modules = {
             "kind": "azure_golem",
             "hp": 745,
             "maxHp": 745,
-            "damage": 67,
+            "damage": 34,
             "speed": 79,
             "xpValue": 20
           },
@@ -18390,7 +18390,7 @@ const modules = {
             "kind": "crimson_orc",
             "hp": 462,
             "maxHp": 462,
-            "damage": 29,
+            "damage": 26,
             "speed": 127,
             "xpValue": 19
           },
@@ -18401,7 +18401,7 @@ const modules = {
             "kind": "crimson_lizardman",
             "hp": 405,
             "maxHp": 405,
-            "damage": 29,
+            "damage": 26,
             "speed": 138,
             "xpValue": 18
           },
@@ -18412,7 +18412,7 @@ const modules = {
             "kind": "crimson_ghost",
             "hp": 309,
             "maxHp": 309,
-            "damage": 25,
+            "damage": 23,
             "speed": 132,
             "xpValue": 17
           },
@@ -18423,7 +18423,7 @@ const modules = {
             "kind": "crimson_wraith",
             "hp": 428,
             "maxHp": 428,
-            "damage": 34,
+            "damage": 30,
             "speed": 143,
             "xpValue": 22
           },
@@ -18434,7 +18434,7 @@ const modules = {
             "kind": "crimson_cultist",
             "hp": 299,
             "maxHp": 299,
-            "damage": 26,
+            "damage": 23,
             "speed": 121,
             "xpValue": 17
           },
@@ -18445,7 +18445,7 @@ const modules = {
             "kind": "crimson_witch",
             "hp": 326,
             "maxHp": 326,
-            "damage": 30,
+            "damage": 26,
             "speed": 116,
             "xpValue": 19
           },
@@ -18456,7 +18456,7 @@ const modules = {
             "kind": "crimson_mimic",
             "hp": 415,
             "maxHp": 415,
-            "damage": 32,
+            "damage": 26,
             "speed": 121,
             "xpValue": 23
           },
@@ -18467,7 +18467,7 @@ const modules = {
             "kind": "crimson_tentacle",
             "hp": 388,
             "maxHp": 388,
-            "damage": 26,
+            "damage": 23,
             "speed": 105,
             "xpValue": 18
           },
@@ -18478,7 +18478,7 @@ const modules = {
             "kind": "crimson_knight",
             "hp": 564,
             "maxHp": 564,
-            "damage": 30,
+            "damage": 26,
             "speed": 116,
             "xpValue": 23
           },
@@ -18489,7 +18489,7 @@ const modules = {
             "kind": "crimson_golem",
             "hp": 714,
             "maxHp": 714,
-            "damage": 38,
+            "damage": 33,
             "speed": 82,
             "xpValue": 28
           },
@@ -18511,7 +18511,7 @@ const modules = {
             "kind": "wendigo",
             "hp": 299,
             "maxHp": 299,
-            "damage": 36,
+            "damage": 44,
             "speed": 145,
             "xpValue": 48
           },
@@ -18522,7 +18522,7 @@ const modules = {
             "kind": "canopy_watcher",
             "hp": 247,
             "maxHp": 247,
-            "damage": 35,
+            "damage": 26,
             "speed": 85,
             "xpValue": 44
           },
@@ -18533,7 +18533,7 @@ const modules = {
             "kind": "land_angler",
             "hp": 377,
             "maxHp": 377,
-            "damage": 43,
+            "damage": 31,
             "speed": 95,
             "xpValue": 54
           },
@@ -18544,7 +18544,7 @@ const modules = {
             "kind": "husk_oak",
             "hp": 442,
             "maxHp": 442,
-            "damage": 41,
+            "damage": 29,
             "speed": 80,
             "xpValue": 58
           },
@@ -18555,7 +18555,7 @@ const modules = {
             "kind": "spore_fiend",
             "hp": 286,
             "maxHp": 286,
-            "damage": 33,
+            "damage": 23,
             "speed": 110,
             "xpValue": 46
           },
@@ -18566,7 +18566,7 @@ const modules = {
             "kind": "briar_stalker",
             "hp": 273,
             "maxHp": 273,
-            "damage": 38,
+            "damage": 27,
             "speed": 155,
             "xpValue": 48
           },
@@ -18577,7 +18577,7 @@ const modules = {
             "kind": "gloom_moth",
             "hp": 234,
             "maxHp": 234,
-            "damage": 33,
+            "damage": 23,
             "speed": 120,
             "xpValue": 45
           },
@@ -18588,7 +18588,7 @@ const modules = {
             "kind": "mire_toad",
             "hp": 351,
             "maxHp": 351,
-            "damage": 36,
+            "damage": 26,
             "speed": 105,
             "xpValue": 50
           },
@@ -18599,7 +18599,7 @@ const modules = {
             "kind": "hollow_stag",
             "hp": 338,
             "maxHp": 338,
-            "damage": 40,
+            "damage": 29,
             "speed": 150,
             "xpValue": 52
           },
@@ -18610,7 +18610,7 @@ const modules = {
             "kind": "root_crawler",
             "hp": 299,
             "maxHp": 299,
-            "damage": 35,
+            "damage": 26,
             "speed": 125,
             "xpValue": 46
           },
@@ -18621,7 +18621,7 @@ const modules = {
             "kind": "azure_wendigo",
             "hp": 837,
             "maxHp": 837,
-            "damage": 70,
+            "damage": 33,
             "speed": 152,
             "xpValue": 67
           },
@@ -18632,7 +18632,7 @@ const modules = {
             "kind": "azure_canopy_watcher",
             "hp": 691,
             "maxHp": 691,
-            "damage": 68,
+            "damage": 32,
             "speed": 89,
             "xpValue": 62
           },
@@ -18643,7 +18643,7 @@ const modules = {
             "kind": "azure_land_angler",
             "hp": 1058,
             "maxHp": 1058,
-            "damage": 84,
+            "damage": 39,
             "speed": 100,
             "xpValue": 76
           },
@@ -18654,7 +18654,7 @@ const modules = {
             "kind": "azure_husk_oak",
             "hp": 1242,
             "maxHp": 1242,
-            "damage": 81,
+            "damage": 38,
             "speed": 84,
             "xpValue": 81
           },
@@ -18665,7 +18665,7 @@ const modules = {
             "kind": "azure_spore_fiend",
             "hp": 799,
             "maxHp": 799,
-            "damage": 65,
+            "damage": 30,
             "speed": 116,
             "xpValue": 64
           },
@@ -18676,7 +18676,7 @@ const modules = {
             "kind": "azure_briar_stalker",
             "hp": 767,
             "maxHp": 767,
-            "damage": 76,
+            "damage": 35,
             "speed": 163,
             "xpValue": 67
           },
@@ -18687,7 +18687,7 @@ const modules = {
             "kind": "azure_gloom_moth",
             "hp": 659,
             "maxHp": 659,
-            "damage": 65,
+            "damage": 30,
             "speed": 126,
             "xpValue": 63
           },
@@ -18698,7 +18698,7 @@ const modules = {
             "kind": "azure_mire_toad",
             "hp": 983,
             "maxHp": 983,
-            "damage": 70,
+            "damage": 33,
             "speed": 110,
             "xpValue": 70
           },
@@ -18709,7 +18709,7 @@ const modules = {
             "kind": "azure_hollow_stag",
             "hp": 950,
             "maxHp": 950,
-            "damage": 78,
+            "damage": 37,
             "speed": 158,
             "xpValue": 73
           },
@@ -18720,7 +18720,7 @@ const modules = {
             "kind": "azure_root_crawler",
             "hp": 837,
             "maxHp": 837,
-            "damage": 68,
+            "damage": 32,
             "speed": 131,
             "xpValue": 64
           },
@@ -18731,7 +18731,7 @@ const modules = {
             "kind": "crimson_wendigo",
             "hp": 704,
             "maxHp": 704,
-            "damage": 64,
+            "damage": 39,
             "speed": 160,
             "xpValue": 91
           },
@@ -18742,7 +18742,7 @@ const modules = {
             "kind": "crimson_canopy_watcher",
             "hp": 581,
             "maxHp": 581,
-            "damage": 60,
+            "damage": 37,
             "speed": 94,
             "xpValue": 84
           },
@@ -18753,7 +18753,7 @@ const modules = {
             "kind": "crimson_land_angler",
             "hp": 889,
             "maxHp": 889,
-            "damage": 76,
+            "damage": 46,
             "speed": 105,
             "xpValue": 103
           },
@@ -18764,7 +18764,7 @@ const modules = {
             "kind": "crimson_husk_oak",
             "hp": 1043,
             "maxHp": 1043,
-            "damage": 72,
+            "damage": 44,
             "speed": 88,
             "xpValue": 110
           },
@@ -18775,7 +18775,7 @@ const modules = {
             "kind": "crimson_spore_fiend",
             "hp": 672,
             "maxHp": 672,
-            "damage": 58,
+            "damage": 35,
             "speed": 121,
             "xpValue": 87
           },
@@ -18786,7 +18786,7 @@ const modules = {
             "kind": "crimson_briar_stalker",
             "hp": 644,
             "maxHp": 644,
-            "damage": 66,
+            "damage": 41,
             "speed": 170,
             "xpValue": 91
           },
@@ -18797,7 +18797,7 @@ const modules = {
             "kind": "crimson_gloom_moth",
             "hp": 553,
             "maxHp": 553,
-            "damage": 58,
+            "damage": 35,
             "speed": 132,
             "xpValue": 86
           },
@@ -18808,7 +18808,7 @@ const modules = {
             "kind": "crimson_mire_toad",
             "hp": 826,
             "maxHp": 826,
-            "damage": 64,
+            "damage": 39,
             "speed": 116,
             "xpValue": 95
           },
@@ -18819,7 +18819,7 @@ const modules = {
             "kind": "crimson_hollow_stag",
             "hp": 798,
             "maxHp": 798,
-            "damage": 70,
+            "damage": 44,
             "speed": 165,
             "xpValue": 99
           },
@@ -18830,7 +18830,7 @@ const modules = {
             "kind": "crimson_root_crawler",
             "hp": 704,
             "maxHp": 704,
-            "damage": 60,
+            "damage": 37,
             "speed": 138,
             "xpValue": 87
           },
@@ -18852,7 +18852,7 @@ const modules = {
             "kind": "astral_seraph",
             "hp": 546,
             "maxHp": 546,
-            "damage": 32,
+            "damage": 48,
             "speed": 105,
             "xpValue": 72
           },
@@ -18863,7 +18863,7 @@ const modules = {
             "kind": "nebula_jelly",
             "hp": 490,
             "maxHp": 490,
-            "damage": 30,
+            "damage": 36,
             "speed": 95,
             "xpValue": 68
           },
@@ -18874,7 +18874,7 @@ const modules = {
             "kind": "eclipse_hound",
             "hp": 532,
             "maxHp": 532,
-            "damage": 34,
+            "damage": 40,
             "speed": 165,
             "xpValue": 74
           },
@@ -18885,7 +18885,7 @@ const modules = {
             "kind": "void_moth",
             "hp": 462,
             "maxHp": 462,
-            "damage": 31,
+            "damage": 36,
             "speed": 125,
             "xpValue": 66
           },
@@ -18896,7 +18896,7 @@ const modules = {
             "kind": "star_weaver",
             "hp": 518,
             "maxHp": 518,
-            "damage": 33,
+            "damage": 40,
             "speed": 145,
             "xpValue": 70
           },
@@ -18907,7 +18907,7 @@ const modules = {
             "kind": "crater_mimic",
             "hp": 644,
             "maxHp": 644,
-            "damage": 35,
+            "damage": 44,
             "speed": 90,
             "xpValue": 78
           },
@@ -18918,7 +18918,7 @@ const modules = {
             "kind": "comet_larva",
             "hp": 504,
             "maxHp": 504,
-            "damage": 33,
+            "damage": 40,
             "speed": 150,
             "xpValue": 72
           },
@@ -18929,7 +18929,7 @@ const modules = {
             "kind": "choir_pillar",
             "hp": 700,
             "maxHp": 700,
-            "damage": 36,
+            "damage": 44,
             "speed": 80,
             "xpValue": 80
           },
@@ -18940,7 +18940,7 @@ const modules = {
             "kind": "gravity_angel",
             "hp": 476,
             "maxHp": 476,
-            "damage": 34,
+            "damage": 40,
             "speed": 160,
             "xpValue": 74
           },
@@ -18951,7 +18951,7 @@ const modules = {
             "kind": "orbit_watcher",
             "hp": 518,
             "maxHp": 518,
-            "damage": 32,
+            "damage": 40,
             "speed": 110,
             "xpValue": 72
           },
@@ -18962,7 +18962,7 @@ const modules = {
             "kind": "azure_astral_seraph",
             "hp": 1157,
             "maxHp": 1157,
-            "damage": 112,
+            "damage": 46,
             "speed": 110,
             "xpValue": 101
           },
@@ -18973,7 +18973,7 @@ const modules = {
             "kind": "azure_nebula_jelly",
             "hp": 1038,
             "maxHp": 1038,
-            "damage": 102,
+            "damage": 41,
             "speed": 100,
             "xpValue": 95
           },
@@ -18984,7 +18984,7 @@ const modules = {
             "kind": "azure_eclipse_hound",
             "hp": 1126,
             "maxHp": 1126,
-            "damage": 118,
+            "damage": 49,
             "speed": 173,
             "xpValue": 104
           },
@@ -18995,7 +18995,7 @@ const modules = {
             "kind": "azure_void_moth",
             "hp": 981,
             "maxHp": 981,
-            "damage": 109,
+            "damage": 45,
             "speed": 131,
             "xpValue": 92
           },
@@ -19006,7 +19006,7 @@ const modules = {
             "kind": "azure_star_weaver",
             "hp": 1100,
             "maxHp": 1100,
-            "damage": 115,
+            "damage": 48,
             "speed": 152,
             "xpValue": 98
           },
@@ -19017,7 +19017,7 @@ const modules = {
             "kind": "azure_crater_mimic",
             "hp": 1364,
             "maxHp": 1364,
-            "damage": 122,
+            "damage": 51,
             "speed": 94,
             "xpValue": 109
           },
@@ -19028,7 +19028,7 @@ const modules = {
             "kind": "azure_comet_larva",
             "hp": 1069,
             "maxHp": 1069,
-            "damage": 115,
+            "damage": 48,
             "speed": 158,
             "xpValue": 101
           },
@@ -19039,7 +19039,7 @@ const modules = {
             "kind": "azure_choir_pillar",
             "hp": 1487,
             "maxHp": 1487,
-            "damage": 128,
+            "damage": 53,
             "speed": 84,
             "xpValue": 112
           },
@@ -19050,7 +19050,7 @@ const modules = {
             "kind": "azure_gravity_angel",
             "hp": 1012,
             "maxHp": 1012,
-            "damage": 118,
+            "damage": 49,
             "speed": 168,
             "xpValue": 104
           },
@@ -19061,7 +19061,7 @@ const modules = {
             "kind": "azure_orbit_watcher",
             "hp": 1100,
             "maxHp": 1100,
-            "damage": 112,
+            "damage": 46,
             "speed": 116,
             "xpValue": 101
           },
@@ -19072,7 +19072,7 @@ const modules = {
             "kind": "crimson_astral_seraph",
             "hp": 1500,
             "maxHp": 1500,
-            "damage": 109,
+            "damage": 52,
             "speed": 116,
             "xpValue": 137
           },
@@ -19083,7 +19083,7 @@ const modules = {
             "kind": "crimson_nebula_jelly",
             "hp": 1346,
             "maxHp": 1346,
-            "damage": 101,
+            "damage": 50,
             "speed": 105,
             "xpValue": 129
           },
@@ -19094,7 +19094,7 @@ const modules = {
             "kind": "crimson_eclipse_hound",
             "hp": 1461,
             "maxHp": 1461,
-            "damage": 117,
+            "damage": 60,
             "speed": 182,
             "xpValue": 141
           },
@@ -19105,7 +19105,7 @@ const modules = {
             "kind": "crimson_void_moth",
             "hp": 1272,
             "maxHp": 1272,
-            "damage": 107,
+            "damage": 53,
             "speed": 138,
             "xpValue": 125
           },
@@ -19116,7 +19116,7 @@ const modules = {
             "kind": "crimson_star_weaver",
             "hp": 1426,
             "maxHp": 1426,
-            "damage": 114,
+            "damage": 58,
             "speed": 160,
             "xpValue": 133
           },
@@ -19127,7 +19127,7 @@ const modules = {
             "kind": "crimson_crater_mimic",
             "hp": 1769,
             "maxHp": 1769,
-            "damage": 120,
+            "damage": 60,
             "speed": 99,
             "xpValue": 148
           },
@@ -19138,7 +19138,7 @@ const modules = {
             "kind": "crimson_comet_larva",
             "hp": 1386,
             "maxHp": 1386,
-            "damage": 114,
+            "damage": 58,
             "speed": 165,
             "xpValue": 137
           },
@@ -19149,7 +19149,7 @@ const modules = {
             "kind": "crimson_choir_pillar",
             "hp": 1927,
             "maxHp": 1927,
-            "damage": 125,
+            "damage": 64,
             "speed": 88,
             "xpValue": 152
           },
@@ -19160,7 +19160,7 @@ const modules = {
             "kind": "crimson_gravity_angel",
             "hp": 1311,
             "maxHp": 1311,
-            "damage": 117,
+            "damage": 60,
             "speed": 176,
             "xpValue": 141
           },
@@ -19171,7 +19171,7 @@ const modules = {
             "kind": "crimson_orbit_watcher",
             "hp": 1426,
             "maxHp": 1426,
-            "damage": 109,
+            "damage": 56,
             "speed": 121,
             "xpValue": 137
           },
@@ -20409,15 +20409,6 @@ const modules = {
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { SPELL_FIREBALL, SPELL_TOWN_PORTAL } = require('spells.js');
-  const { ENEMY_TYPES } = require('enemies.js');
-  const { WEAPONS } = require('weapons.js');
-  const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
-  const { AMULETS } = require('amulets.js');
-  const { getEffectiveStats } = require('combat.js');
-  const { isInFloorRange } = require('equipment.js');
-  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
-  const { rollEnemyLoot } = require('loot_item.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
@@ -20560,261 +20551,6 @@ const modules = {
     hero.floor = 1;
     engine.update(0.016, { hero: [new PlayerAction({ type: 'respawn', timestamp: 200 })] });
     assert(hero.floor === 1, 'expected respawn PlayerAction to be a no-op while hero is alive');
-  }
-  
-  class FloorExpectation {
-    /**
-     * @param {{
-     *   floor: number,
-     *   heroLevel: (?Array<number>|undefined),
-     *   floorXp: (?Array<number>|undefined),
-     *   cumulativeXp: (?Array<number>|undefined),
-     *   unequippedHitsToKillHero: (?Array<number>|undefined),
-     *   unequippedHitsToKillMob: (?Array<number>|undefined),
-     *   equippedHitsToKillHero: (?Array<number>|undefined),
-     *   equippedHitsToKillMob: (?Array<number>|undefined)
-     * }} spec
-     */
-    constructor(spec) {
-      this.floor = spec.floor;
-      this.heroLevel = spec.heroLevel || null;
-      this.floorXp = spec.floorXp || null;
-      this.cumulativeXp = spec.cumulativeXp || null;
-      this.unequippedHitsToKillHero = spec.unequippedHitsToKillHero || null;
-      this.unequippedHitsToKillMob = spec.unequippedHitsToKillMob || null;
-      this.equippedHitsToKillHero = spec.equippedHitsToKillHero || null;
-      this.equippedHitsToKillMob = spec.equippedHitsToKillMob || null;
-    }
-  
-    /**
-     * @param {string} name
-     * @param {number} value
-     * @param {?Array<number>} range
-     */
-    checkRange(name, value, range) {
-      if (!range) {
-        return
-      }
-      assert(
-        value >= range[0] && value <= range[1],
-        `floor ${this.floor} ${name}: expected [${range[0]}, ${range[1]}], got ${value}`
-      );
-  
-    }
-  
-    /**
-     * @param {!FloorProgressionRecord} record
-     */
-    verify(record) {
-      this.checkRange('heroLevel', record.heroLevel, this.heroLevel);
-      this.checkRange('floorXp', record.floorXp, this.floorXp);
-      this.checkRange('cumulativeXp', record.cumulativeXp, this.cumulativeXp);
-      this.checkRange('unequippedHitsToKillHero', record.unequippedHitsToKillHero, this.unequippedHitsToKillHero);
-      this.checkRange('unequippedHitsToKillMob', record.unequippedHitsToKillMob, this.unequippedHitsToKillMob);
-      this.checkRange('equippedHitsToKillHero', record.equippedHitsToKillHero, this.equippedHitsToKillHero);
-      this.checkRange('equippedHitsToKillMob', record.equippedHitsToKillMob, this.equippedHitsToKillMob);
-    }
-  }
-  
-  class FloorProgressionRecord {
-    /**
-     * @param {{
-     *   floor: number,
-     *   enteringLevel: number,
-     *   floorXp: number,
-     *   cumulativeXp: number,
-     *   floorGold: number,
-     *   cumulativeGold: number,
-     *   heroLevel: number,
-     *   heroMaxHp: number,
-     *   heroBaseDamage: number,
-     *   avgMobHp: number,
-     *   avgMobDamage: number,
-     *   unequippedHitsToKillHero: number,
-     *   unequippedHitsToKillMob: number,
-     *   equippedHitsToKillHero: number,
-     *   equippedHitsToKillMob: number,
-     *   bossKind: ?string,
-     *   bossHp: number,
-     *   bossDamage: number
-     * }} data
-     */
-    constructor(data) {
-      this.floor = data.floor;
-      this.enteringLevel = data.enteringLevel;
-      this.floorXp = data.floorXp;
-      this.cumulativeXp = data.cumulativeXp;
-      this.floorGold = data.floorGold;
-      this.cumulativeGold = data.cumulativeGold;
-      this.heroLevel = data.heroLevel;
-      this.heroMaxHp = data.heroMaxHp;
-      this.heroBaseDamage = data.heroBaseDamage;
-      this.avgMobHp = data.avgMobHp;
-      this.avgMobDamage = data.avgMobDamage;
-      this.unequippedHitsToKillHero = data.unequippedHitsToKillHero;
-      this.unequippedHitsToKillMob = data.unequippedHitsToKillMob;
-      this.equippedHitsToKillHero = data.equippedHitsToKillHero;
-      this.equippedHitsToKillMob = data.equippedHitsToKillMob;
-      this.bossKind = data.bossKind;
-      this.bossHp = data.bossHp;
-      this.bossDamage = data.bossDamage;
-    }
-  }
-  
-  /**
-   * Picks the base (lowest-tier) item whose floorRange starts at `targetFloor`,
-   * falling back to the highest-tier item with `floorRange[0] <= targetFloor`.
-   * @param {!Array<!Object>} list
-   * @param {number} targetFloor
-   * @return {?Object}
-   */
-  function pickBaseItemForFloor(list, targetFloor) {
-    const exact = list.find((item) => item.floorRange && item.floorRange[0] === targetFloor);
-    if (exact) {
-      return exact;
-    }
-    let best = null;
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      if (item.floorRange && item.floorRange[0] <= targetFloor) {
-        best = item;
-      }
-    }
-    return best;
-  }
-  
-  /**
-   * Builds a Player at `enteringLevel` equipped with starter gear on floor 1,
-   * or the base gear of `floor - 1` on deeper floors.
-   * @param {number} enteringLevel
-   * @param {number} floor
-   * @return {!Player}
-   */
-  function buildEquippedHeroForFloor(enteringLevel, floor) {
-    const equippedHero = new Player(0, 0, 'equipped_probe');
-    equippedHero.applyLevelStats(enteringLevel);
-    if (floor === 1) {
-      equippedHero.inventoryData.equipped = { weapon: WEAPONS[0], armor: null, ring: null, amulet: null };
-    } else {
-      const gearFloor = floor - 1;
-      equippedHero.inventoryData.equipped = {
-        weapon: pickBaseItemForFloor(WEAPONS, gearFloor),
-        armor: pickBaseItemForFloor(ARMOR, gearFloor),
-        ring: pickBaseItemForFloor(RINGS, gearFloor),
-        amulet: pickBaseItemForFloor(AMULETS, gearFloor)
-      };
-    }
-    return equippedHero;
-  }
-  
-  /**
-   * Rolls loot for one enemy on `floor` and returns the total gold dropped.
-   * @param {string} kind
-   * @param {!PseudoRandomGenerator} lootRng
-   * @param {number} floor
-   * @return {number}
-   */
-  function rollFloorGoldForEnemy(kind, lootRng, floor) {
-    let gold = 0;
-    const drops = rollEnemyLoot({ x: 0, y: 0, kind }, lootRng, floor);
-    for (let d = 0; d < drops.length; d++) {
-      if (drops[d].kind === 'gold') {
-        gold += drops[d].amount;
-      }
-    }
-    return gold;
-  }
-  
-  function testHeroXpProgressionFloors1To13() {
-    const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
-    const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
-    const mobsPerFloor = Math.round(29.4 * 4);
-    const hero = new Player(0, 0, 'hero');
-    const expectations = [
-      { floor: 1, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
-      { floor: 2, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
-      { floor: 3, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [6.5, 9.0] },
-      { floor: 4, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.0, 9.0] },
-      { floor: 5, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [7.5, 9.5] },
-      { floor: 6, equippedHitsToKillHero: [10.5, 13.5], equippedHitsToKillMob: [8.0, 10.0] },
-      { floor: 7, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 8, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 9, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 10, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 11, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 12, equippedHitsToKillHero: [10.0, 13.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 13, equippedHitsToKillHero: [6.0, 12.5], equippedHitsToKillMob: [9.0, 15.0] }
-    ].map((spec) => new FloorExpectation(spec));
-    let cumulativeXp = 0;
-    let cumulativeGold = 0;
-    /** @type {!Array<!FloorProgressionRecord>} */
-    const records = [];
-    for (let floor = 1; floor <= 13; floor++) {
-      const enteringLevel = hero.level;
-      const enteringMaxHp = hero.maxHp;
-      const enteringBaseDamage = hero.damage;
-  
-      const equippedHero = buildEquippedHeroForFloor(enteringLevel, floor);
-      const eqStats = getEffectiveStats(equippedHero);
-  
-      const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
-      const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor)) || null;
-      let floorXp = 0;
-      let floorGold = 0;
-      let totalMobHp = 0;
-      let totalMobDamage = 0;
-      for (let i = 0; i < mobsPerFloor; i++) {
-        const mob = pool[rng.int(0, pool.length - 1)];
-        floorXp += mob.xpValue;
-        totalMobHp += mob.baseHp;
-        totalMobDamage += mob.baseDamage;
-        hero.gainXp(mob.xpValue);
-        floorGold += rollFloorGoldForEnemy(mob.kind, lootRng, floor);
-      }
-      if (bossConfig) {
-        floorXp += bossConfig.xpValue;
-        hero.gainXp(bossConfig.xpValue);
-        floorGold += rollFloorGoldForEnemy(bossConfig.kind, lootRng, floor);
-      }
-      cumulativeXp += floorXp;
-      cumulativeGold += floorGold;
-  
-      const avgMobHp = totalMobHp / mobsPerFloor;
-      const avgMobDamage = totalMobDamage / mobsPerFloor;
-      const unequippedHitsToKillHero = Math.round((enteringMaxHp / avgMobDamage) * 10) / 10;
-      const unequippedHitsToKillMob = Math.round((avgMobHp / enteringBaseDamage) * 10) / 10;
-  
-      const eqMobDmgTaken = Math.max(1, avgMobDamage - eqStats.defense);
-      const eqAvgHeroDmg = (eqStats.baseDamage + (eqStats.damageBonusMin + eqStats.damageBonusMax) / 2) *
-        (1 + (eqStats.critChance || 0) * 0.75);
-      const equippedHitsToKillHero = Math.round((eqStats.maxHp / eqMobDmgTaken) * 10) / 10;
-      const equippedHitsToKillMob = Math.round((avgMobHp / eqAvgHeroDmg) * 10) / 10;
-  
-      const record = new FloorProgressionRecord({
-        floor,
-        enteringLevel,
-        floorXp,
-        cumulativeXp,
-        floorGold,
-        cumulativeGold,
-        heroLevel: hero.level,
-        heroMaxHp: hero.maxHp,
-        heroBaseDamage: hero.damage,
-        avgMobHp: Math.round(avgMobHp),
-        avgMobDamage: Math.round(avgMobDamage * 10) / 10,
-        unequippedHitsToKillHero,
-        unequippedHitsToKillMob,
-        equippedHitsToKillHero,
-        equippedHitsToKillMob,
-        bossKind: bossConfig ? bossConfig.kind : null,
-        bossHp: bossConfig ? bossConfig.baseHp : 0,
-        bossDamage: bossConfig ? bossConfig.baseDamage : 0
-      });
-      records.push(record);
-      expectations[floor - 1].verify(record);
-      assert(record.avgMobHp > 0 && record.avgMobDamage > 0, `floor ${floor} should have positive mob stats`);
-    }
-    console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
   }
   
   function testResetDungeonRequiresAllPlayersInTownAndGold() {
@@ -20982,13 +20718,346 @@ const modules = {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
     testGameEngineRespawnPlayerAction();
-    testHeroXpProgressionFloors1To13();
     testResetDungeonRequiresAllPlayersInTownAndGold();
     testDropGoldClampsAndSpawnsLoot();
     testHealAtInnRestoresHpAndMpInTown();
     testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
   }
   exports.runGameEngineTests = runGameEngineTests;
+  },
+  'game_balance_tests.js': (exports, require) => {
+  /**
+   * DRPG — Game Balance & Progression Unit Tests
+   */
+  const { assert } = require('test_utilities.js');
+  const { Player } = require('entities.js');
+  const { ENEMY_TYPES } = require('enemies.js');
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { RINGS } = require('rings.js');
+  const { AMULETS } = require('amulets.js');
+  const { getEffectiveStats } = require('combat.js');
+  const { isInFloorRange } = require('equipment.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
+  const { rollEnemyLoot } = require('loot_item.js');
+  
+  class FloorExpectation {
+    /**
+     * @param {{
+     *   floor: number,
+     *   heroLevel: (?Array<number>|undefined),
+     *   floorXp: (?Array<number>|undefined),
+     *   cumulativeXp: (?Array<number>|undefined),
+     *   unequippedHitsToKillHero: (?Array<number>|undefined),
+     *   unequippedHitsToKillMob: (?Array<number>|undefined),
+     *   equippedHitsToKillHero: (?Array<number>|undefined),
+     *   equippedHitsToKillHeroTopTier: (?Array<number>|undefined),
+     *   equippedHitsTo100Dmg: (?Array<number>|undefined),
+     *   equippedHitsToKillMob: (?Array<number>|undefined)
+     * }} spec
+     */
+    constructor(spec) {
+      this.floor = spec.floor;
+      this.heroLevel = spec.heroLevel || null;
+      this.floorXp = spec.floorXp || null;
+      this.cumulativeXp = spec.cumulativeXp || null;
+      this.unequippedHitsToKillHero = spec.unequippedHitsToKillHero || null;
+      this.unequippedHitsToKillMob = spec.unequippedHitsToKillMob || null;
+      this.equippedHitsToKillHero = spec.equippedHitsToKillHero || null;
+      this.equippedHitsToKillHeroTopTier = spec.equippedHitsToKillHeroTopTier || null;
+      this.equippedHitsTo100Dmg = spec.equippedHitsTo100Dmg || null;
+      this.equippedHitsToKillMob = spec.equippedHitsToKillMob || null;
+    }
+  
+    /**
+     * @param {string} name
+     * @param {number} value
+     * @param {?Array<number>} range
+     */
+    checkRange(name, value, range) {
+      if (!range) {
+        return;
+      }
+      assert(
+        value >= range[0] && value <= range[1],
+        `floor ${this.floor} ${name}: expected [${range[0]}, ${range[1]}], got ${value}`
+      );
+    }
+  
+    /**
+     * @param {!FloorProgressionRecord} record
+     */
+    verify(record) {
+      this.checkRange('heroLevel', record.heroLevel, this.heroLevel);
+      this.checkRange('floorXp', record.floorXp, this.floorXp);
+      this.checkRange('cumulativeXp', record.cumulativeXp, this.cumulativeXp);
+      this.checkRange('unequippedHitsToKillHero', record.unequippedHitsToKillHero, this.unequippedHitsToKillHero);
+      this.checkRange('unequippedHitsToKillMob', record.unequippedHitsToKillMob, this.unequippedHitsToKillMob);
+      this.checkRange('equippedHitsToKillHero', record.equippedHitsToKillHero, this.equippedHitsToKillHero);
+      this.checkRange('equippedHitsToKillHeroTopTier', record.equippedHitsToKillHeroTopTier, this.equippedHitsToKillHeroTopTier);
+      this.checkRange('equippedHitsTo100Dmg', record.equippedHitsTo100Dmg, this.equippedHitsTo100Dmg);
+      this.checkRange('equippedHitsToKillMob', record.equippedHitsToKillMob, this.equippedHitsToKillMob);
+    }
+  }
+  
+  class FloorProgressionRecord {
+    /**
+     * @param {{
+     *   floor: number,
+     *   enteringLevel: number,
+     *   floorXp: number,
+     *   cumulativeXp: number,
+     *   floorGold: number,
+     *   cumulativeGold: number,
+     *   heroLevel: number,
+     *   heroMaxHp: number,
+     *   heroBaseDamage: number,
+     *   avgMobHp: number,
+     *   avgMobDamage: number,
+     *   avgTopTierMobDamage: number,
+     *   unequippedHitsToKillHero: number,
+     *   unequippedHitsTo100Dmg: number,
+     *   unequippedHitsToKillMob: number,
+     *   equippedHitsToKillHero: number,
+     *   equippedHitsToKillHeroTopTier: number,
+     *   equippedHitsTo100Dmg: number,
+     *   equippedHitsTo100DmgTopTier: number,
+     *   equippedHitsToKillMob: number,
+     *   bossKind: ?string,
+     *   bossHp: number,
+     *   bossDamage: number
+     * }} data
+     */
+    constructor(data) {
+      this.floor = data.floor;
+      this.enteringLevel = data.enteringLevel;
+      this.floorXp = data.floorXp;
+      this.cumulativeXp = data.cumulativeXp;
+      this.floorGold = data.floorGold;
+      this.cumulativeGold = data.cumulativeGold;
+      this.heroLevel = data.heroLevel;
+      this.heroMaxHp = data.heroMaxHp;
+      this.heroBaseDamage = data.heroBaseDamage;
+      this.avgMobHp = data.avgMobHp;
+      this.avgMobDamage = data.avgMobDamage;
+      this.avgTopTierMobDamage = data.avgTopTierMobDamage;
+      this.unequippedHitsToKillHero = data.unequippedHitsToKillHero;
+      this.unequippedHitsTo100Dmg = data.unequippedHitsTo100Dmg;
+      this.unequippedHitsToKillMob = data.unequippedHitsToKillMob;
+      this.equippedHitsToKillHero = data.equippedHitsToKillHero;
+      this.equippedHitsToKillHeroTopTier = data.equippedHitsToKillHeroTopTier;
+      this.equippedHitsTo100Dmg = data.equippedHitsTo100Dmg;
+      this.equippedHitsTo100DmgTopTier = data.equippedHitsTo100DmgTopTier;
+      this.equippedHitsToKillMob = data.equippedHitsToKillMob;
+      this.bossKind = data.bossKind;
+      this.bossHp = data.bossHp;
+      this.bossDamage = data.bossDamage;
+    }
+  }
+  
+  /**
+   * Picks the base (lowest-tier) item whose floorRange starts at `targetFloor`,
+   * falling back to the highest-tier item with `floorRange[0] <= targetFloor`.
+   * @param {!Array<!Object>} list
+   * @param {number} targetFloor
+   * @return {?Object}
+   */
+  function pickBaseItemForFloor(list, targetFloor) {
+    const exact = list.find((item) => item.floorRange && item.floorRange[0] === targetFloor);
+    if (exact) {
+      return exact;
+    }
+    let best = null;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (item.floorRange && item.floorRange[0] <= targetFloor) {
+        best = item;
+      }
+    }
+    return best;
+  }
+  
+  /**
+   * Builds a Player at `enteringLevel` equipped with starter gear on floor 1,
+   * or the base gear of `floor - 1` on deeper floors.
+   * @param {number} enteringLevel
+   * @param {number} floor
+   * @return {!Player}
+   */
+  function buildEquippedHeroForFloor(enteringLevel, floor) {
+    const equippedHero = new Player(0, 0, 'equipped_probe');
+    equippedHero.applyLevelStats(enteringLevel);
+    if (floor === 1) {
+      equippedHero.inventoryData.equipped = { weapon: WEAPONS[0], armor: null, ring: null, amulet: null };
+    } else {
+      const gearFloor = floor - 1;
+      equippedHero.inventoryData.equipped = {
+        weapon: pickBaseItemForFloor(WEAPONS, gearFloor),
+        armor: pickBaseItemForFloor(ARMOR, gearFloor),
+        ring: pickBaseItemForFloor(RINGS, gearFloor),
+        amulet: pickBaseItemForFloor(AMULETS, gearFloor)
+      };
+    }
+    return equippedHero;
+  }
+  
+  /**
+   * Rolls loot for one enemy on `floor` and returns the total gold dropped.
+   * @param {string} kind
+   * @param {!PseudoRandomGenerator} lootRng
+   * @param {number} floor
+   * @return {number}
+   */
+  function rollFloorGoldForEnemy(kind, lootRng, floor) {
+    let gold = 0;
+    const drops = rollEnemyLoot({ x: 0, y: 0, kind }, lootRng, floor);
+    for (let d = 0; d < drops.length; d++) {
+      if (drops[d].kind === 'gold') {
+        gold += drops[d].amount;
+      }
+    }
+    return gold;
+  }
+  
+  /**
+   * Formats `records` as a Markdown table for docs/README.md.
+   * @param {!Array<!FloorProgressionRecord>} records
+   * @return {string}
+   */
+  function formatFloorProgressionMarkdownTable(records) {
+    const lines = [
+      '| Floor | Enter Lvl | Floor XP | Cum XP | Floor Gold | Cum Gold | Exit Lvl | Hero HP | Hero Base Dmg | Avg Mob HP | Avg Mob Dmg | Top Mob Dmg | Unequipped (Die / 100Dmg / Kill) | Equipped TopDie | Equipped (Die / 100Dmg / Top100Dmg / Kill) | Boss (`HP / Dmg`) |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'
+    ];
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      const boss = r.bossKind ? `\`${r.bossKind}\` (\`${r.bossHp.toLocaleString('en-US')} / ${r.bossDamage}\`)` : '—';
+      const uneq = `${r.unequippedHitsToKillHero.toFixed(1)} / ${r.unequippedHitsTo100Dmg.toFixed(1)} / ${r.unequippedHitsToKillMob.toFixed(1)}`;
+      const eq = `${r.equippedHitsToKillHero.toFixed(1)} / ${r.equippedHitsTo100Dmg.toFixed(1)} / ${r.equippedHitsTo100DmgTopTier.toFixed(1)} / ${r.equippedHitsToKillMob.toFixed(1)}`;
+      lines.push(
+        `| ${r.floor} | ${r.enteringLevel} | ${r.floorXp.toLocaleString('en-US')} | ${r.cumulativeXp.toLocaleString('en-US')} | ${r.floorGold.toLocaleString('en-US')} | ${r.cumulativeGold.toLocaleString('en-US')} | **${r.heroLevel}** | ${r.heroMaxHp} | ${r.heroBaseDamage} | ${r.avgMobHp.toLocaleString('en-US')} | ${r.avgMobDamage.toFixed(1)} | ${r.avgTopTierMobDamage.toFixed(1)} | ${uneq} | **${r.equippedHitsToKillHeroTopTier.toFixed(1)}** | ${eq} | ${boss} |`
+      );
+    }
+    return lines.join('\n');
+  }
+  
+  function testHeroXpProgressionFloors1To13() {
+    const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
+    const mobsPerFloor = Math.round(29.4 * 4);
+    const hero = new Player(0, 0, 'hero');
+    const expectations = [
+      { floor: 1, equippedHitsToKillHeroTopTier: [12.0, 14.0], equippedHitsToKillMob: [8.0, 10.0] },
+      { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [6.5, 9.0] },
+      { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 18.0], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [7.5, 9.5] },
+      { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 21.0], equippedHitsToKillMob: [8.0, 10.0] },
+      { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 23.5], equippedHitsToKillMob: [9.0, 15.0] }
+    ].map((spec) => new FloorExpectation(spec));
+    let cumulativeXp = 0;
+    let cumulativeGold = 0;
+    /** @type {!Array<!FloorProgressionRecord>} */
+    const records = [];
+    for (let floor = 1; floor <= 13; floor++) {
+      const enteringLevel = hero.level;
+      const enteringMaxHp = hero.maxHp;
+      const enteringBaseDamage = hero.damage;
+  
+      const equippedHero = buildEquippedHeroForFloor(enteringLevel, floor);
+      const eqStats = getEffectiveStats(equippedHero);
+  
+      const pool = Object.values(ENEMY_TYPES).filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floor));
+      const bossConfig = Object.values(ENEMY_TYPES).find((c) => c.isBoss && isInFloorRange(c.floorRange, floor)) || null;
+      let floorXp = 0;
+      let floorGold = 0;
+      let totalMobHp = 0;
+      let totalMobDamage = 0;
+      for (let i = 0; i < mobsPerFloor; i++) {
+        const mob = pool[rng.int(0, pool.length - 1)];
+        floorXp += mob.xpValue;
+        totalMobHp += mob.baseHp;
+        totalMobDamage += mob.baseDamage;
+        hero.gainXp(mob.xpValue);
+        floorGold += rollFloorGoldForEnemy(mob.kind, lootRng, floor);
+      }
+      if (bossConfig) {
+        floorXp += bossConfig.xpValue;
+        hero.gainXp(bossConfig.xpValue);
+        floorGold += rollFloorGoldForEnemy(bossConfig.kind, lootRng, floor);
+      }
+      cumulativeXp += floorXp;
+      cumulativeGold += floorGold;
+  
+      const avgMobHp = totalMobHp / mobsPerFloor;
+      const avgMobDamage = totalMobDamage / mobsPerFloor;
+      const heroTtkBaselineHp = 100;
+      const unequippedHitsToKillHero = Math.round((enteringMaxHp / avgMobDamage) * 10) / 10;
+      const unequippedHitsTo100Dmg = Math.round((heroTtkBaselineHp / avgMobDamage) * 10) / 10;
+      const unequippedHitsToKillMob = Math.round((avgMobHp / enteringBaseDamage) * 10) / 10;
+  
+      const eqMobDmgTaken = Math.max(1, avgMobDamage - eqStats.defense);
+      const eqAvgHeroDmg = (eqStats.baseDamage + (eqStats.damageBonusMin + eqStats.damageBonusMax) / 2) *
+        (1 + (eqStats.critChance || 0) * 0.75);
+      const equippedHitsToKillHero = Math.round((eqStats.maxHp / eqMobDmgTaken) * 10) / 10;
+      const equippedHitsTo100Dmg = Math.round((heroTtkBaselineHp / eqMobDmgTaken) * 10) / 10;
+      const maxTierStart = Math.max(...pool.map((c) => c.floorRange[0]));
+      const topTierMobs = pool.filter((c) => c.floorRange[0] === maxTierStart);
+      const avgTopTierMobDamage = topTierMobs.reduce((sum, c) => sum + c.baseDamage, 0) / topTierMobs.length;
+      const eqTopTierMobDmgTaken = Math.max(1, avgTopTierMobDamage - eqStats.defense);
+      const equippedHitsToKillHeroTopTier = Math.round((eqStats.maxHp / eqTopTierMobDmgTaken) * 10) / 10;
+      const equippedHitsTo100DmgTopTier = Math.round((heroTtkBaselineHp / eqTopTierMobDmgTaken) * 10) / 10;
+      const equippedHitsToKillMob = Math.round((avgMobHp / eqAvgHeroDmg) * 10) / 10;
+  
+      const record = new FloorProgressionRecord({
+        floor,
+        enteringLevel,
+        floorXp,
+        cumulativeXp,
+        floorGold,
+        cumulativeGold,
+        heroLevel: hero.level,
+        heroMaxHp: hero.maxHp,
+        heroBaseDamage: hero.damage,
+        avgMobHp: Math.round(avgMobHp),
+        avgMobDamage: Math.round(avgMobDamage * 10) / 10,
+        avgTopTierMobDamage: Math.round(avgTopTierMobDamage * 10) / 10,
+        unequippedHitsToKillHero,
+        unequippedHitsTo100Dmg,
+        unequippedHitsToKillMob,
+        equippedHitsToKillHero,
+        equippedHitsToKillHeroTopTier,
+        equippedHitsTo100Dmg,
+        equippedHitsTo100DmgTopTier,
+        equippedHitsToKillMob,
+        bossKind: bossConfig ? bossConfig.kind : null,
+        bossHp: bossConfig ? bossConfig.baseHp : 0,
+        bossDamage: bossConfig ? bossConfig.baseDamage : 0
+      });
+      records.push(record);
+      expectations[floor - 1].verify(record);
+      assert(record.avgMobHp > 0 && record.avgMobDamage > 0, `floor ${floor} should have positive mob stats`);
+      if (floor > 1) {
+        assert(
+          record.avgMobDamage > records[floor - 2].avgMobDamage,
+          `floor ${floor} avgMobDamage (${record.avgMobDamage}) should exceed floor ${floor - 1} (${records[floor - 2].avgMobDamage})`
+        );
+      }
+    }
+    console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
+    console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
+  }
+  
+  function runGameBalanceTests() {
+    testHeroXpProgressionFloors1To13();
+  }
+  exports.runGameBalanceTests = runGameBalanceTests;
   },
   'multiplayer_tests.js': (exports, require) => {
   /**
@@ -21826,6 +21895,7 @@ const modules = {
   const { runGameStateTests } = require('game_state_tests.js');
   const { runEngineTests } = require('engine_tests.js');
   const { runGameEngineTests } = require('game_engine_tests.js');
+  const { runGameBalanceTests } = require('game_balance_tests.js');
   const { runMultiplayerTests } = require('multiplayer_tests.js');
   const { runPseudoRandomGeneratorTests } = require('pseudo_random_generator_tests.js');
   const { runLootTests } = require('loot_tests.js');
@@ -21838,6 +21908,7 @@ const modules = {
     runGameStateTests();
     runEngineTests();
     runGameEngineTests();
+    runGameBalanceTests();
     runMultiplayerTests();
     await runGameTests();
     return 'DRPG_TEST_PASS';
