@@ -9,6 +9,7 @@ import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_TOWN_PORTAL } from '../src/data/spells.js';
+import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
@@ -157,7 +158,8 @@ function testResetDungeonRequiresAllPlayersInTownAndGold() {
   const state = new GameState();
   state.localPlayerId = 'host';
   const host = new Player(100, 100, 'host');
-  host.gold = 1500;
+  const startingGold = RESET_DUNGEON_COST_GOLD + 500;
+  host.gold = startingGold;
   const guest = new Player(100, 100, 'guest');
   guest.floor = 1;
   state.players.set(host.id, host);
@@ -176,20 +178,20 @@ function testResetDungeonRequiresAllPlayersInTownAndGold() {
 
   // Blocked while guest is still in the dungeon (floor 1).
   engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
-  assert(host.gold === 1500, 'should not deduct gold when a player is not in town');
+  assert(host.gold === startingGold, 'should not deduct gold when a player is not in town');
   assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');
 
-  // Blocked when host lacks 1,000 gold even if all players are in town.
+  // Blocked when host lacks RESET_DUNGEON_COST_GOLD even if all players are in town.
   guest.floor = 0;
-  host.gold = 999;
+  host.gold = RESET_DUNGEON_COST_GOLD - 1;
   engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
-  assert(host.gold === 999, 'should not deduct gold when player has < 1000 gold');
-  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when player has < 1000 gold');
+  assert(host.gold === RESET_DUNGEON_COST_GOLD - 1, 'should not deduct gold when player has < RESET_DUNGEON_COST_GOLD');
+  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when player has < RESET_DUNGEON_COST_GOLD');
 
-  // Succeeds when all players are in town and host has >= 1,000 gold.
-  host.gold = 1500;
+  // Succeeds when all players are in town and host has >= RESET_DUNGEON_COST_GOLD.
+  host.gold = startingGold;
   engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
-  assert(host.gold === 500, 'should deduct 1000 gold when resetting dungeon');
+  assert(host.gold === 500, 'should deduct RESET_DUNGEON_COST_GOLD when resetting dungeon');
   assert(state.floorStates.has(0) && engine.floorEngines.has(0), 'should keep town floor 0');
   assert(!state.floorStates.has(1) && !engine.floorEngines.has(1), 'should wipe dungeon floor 1');
 }

@@ -2167,7 +2167,7 @@ const modules = {
   const { HELMETS } = require('helmets.js');
   const { PANTS } = require('pants.js');
   
-  const RESET_DUNGEON_COST_GOLD = 1000;
+  const RESET_DUNGEON_COST_GOLD = 10000;
   const INN_HEAL_COST_GOLD = 2;
   
   const NPC_TYPES = {

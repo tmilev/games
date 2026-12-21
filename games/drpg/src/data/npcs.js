@@ -8,7 +8,7 @@ import { AMULETS } from './amulets.js';
 import { HELMETS } from './helmets.js';
 import { PANTS } from './pants.js';
 
-export const RESET_DUNGEON_COST_GOLD = 1000;
+export const RESET_DUNGEON_COST_GOLD = 10000;
 export const INN_HEAL_COST_GOLD = 2;
 
 export const NPC_TYPES = {
