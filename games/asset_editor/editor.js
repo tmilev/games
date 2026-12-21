@@ -943,7 +943,7 @@ class AssetEditor {
 
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn cloud-load-btn';
-      loadBtn.textContent = displayName;
+      loadBtn.textContent = `${displayName}\u200E`;
       loadBtn.title = `${displayName} (${art.width || '?'}x${art.height || '?'})`;
 
       let confirming = false;
@@ -953,6 +953,14 @@ class AssetEditor {
           return;
         }
         this.loadDataUrl(art.dataUrl, art.name || 'artwork.png');
+      });
+
+      const replaceBtn = document.createElement('button');
+      replaceBtn.className = 'btn cloud-replace-btn';
+      replaceBtn.textContent = '\u{1F504}';
+      replaceBtn.title = 'Override another artwork with this one (renames & deletes this extra copy)';
+      replaceBtn.addEventListener('click', () => {
+        this.openReplaceArtworkPicker(art, row);
       });
 
       const delBtn = document.createElement('button');
@@ -965,12 +973,13 @@ class AssetEditor {
           loadBtn.textContent = 'Confirm delete?';
           loadBtn.classList.add('btn-danger');
         } else {
-          loadBtn.textContent = displayName;
+          loadBtn.textContent = `${displayName}\u200E`;
           loadBtn.classList.remove('btn-danger');
         }
       });
 
       row.appendChild(loadBtn);
+      row.appendChild(replaceBtn);
       row.appendChild(delBtn);
       cloudList.appendChild(row);
     }
@@ -980,6 +989,90 @@ class AssetEditor {
         ? `My Artworks (${shownCount} / ${artworks.length})`
         : `My Artworks (${artworks.length})`;
     }
+  }
+
+  openReplaceArtworkPicker(sourceArt, anchorRow) {
+    const existing = document.getElementById('cloudReplaceBox');
+    if (existing) {
+      existing.remove();
+    }
+    const box = document.createElement('div');
+    box.id = 'cloudReplaceBox';
+    box.className = 'cloud-replace-box';
+
+    const label = document.createElement('div');
+    label.className = 'cloud-replace-label';
+    label.textContent = `Override which artwork with "${sourceArt.name}"?`;
+    box.appendChild(label);
+
+    const select = document.createElement('select');
+    select.className = 'cloud-replace-select';
+    const artworks = this.cloudArtworks || [];
+    for (let i = 0; i < artworks.length; i++) {
+      const target = artworks[i];
+      if (target.id === sourceArt.id) {
+        continue;
+      }
+      const opt = document.createElement('option');
+      opt.value = target.name || '';
+      opt.textContent = target.name || 'untitled.png';
+      select.appendChild(opt);
+    }
+    box.appendChild(select);
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'cloud-replace-actions';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.className = 'btn btn-primary';
+    confirmBtn.textContent = 'Override';
+    confirmBtn.addEventListener('click', async () => {
+      if (!select.value) {
+        return;
+      }
+      confirmBtn.disabled = true;
+      await this.overrideCloudArtwork(sourceArt, select.value);
+      box.remove();
+    });
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => box.remove());
+
+    btnRow.appendChild(confirmBtn);
+    btnRow.appendChild(cancelBtn);
+    box.appendChild(btnRow);
+    anchorRow.insertAdjacentElement('afterend', box);
+  }
+
+  async overrideCloudArtwork(sourceArt, targetName) {
+    if (!sourceArt || !targetName) {
+      return;
+    }
+    const postRes = await fetch('/api/artworks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: targetName,
+        dataUrl: sourceArt.dataUrl,
+        width: sourceArt.width || this.width,
+        height: sourceArt.height || this.height
+      })
+    });
+    if (!postRes.ok) {
+      return;
+    }
+    if (sourceArt.id) {
+      await fetch('/api/artworks', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: sourceArt.id })
+      });
+    }
+    await this.loadCloudArtworks();
   }
 
   async deleteFromCloud(id) {

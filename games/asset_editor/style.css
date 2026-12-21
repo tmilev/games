@@ -194,12 +194,14 @@ body {
 
 .cloud-load-btn {
   flex: 1;
-  text-align: left;
+  min-width: 0;
+  direction: rtl;
+  text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 5px 8px;
-  font-size: 12px;
+  padding: 4px 6px;
+  font-size: 11px;
 }
 
 .cloud-delete-btn {
@@ -237,7 +239,7 @@ body {
 }
 
 .right-panel {
-  width: 210px;
+  width: 340px;
   padding: 14px;
   background: #1e293b;
   border-left: 1px solid #334155;
@@ -396,4 +398,41 @@ body {
   border-radius: 4px;
   padding: 4px 6px;
   font-size: 12px;
+}
+
+.cloud-replace-btn {
+  flex-shrink: 0;
+  padding: 4px 6px;
+}
+
+.cloud-replace-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin: 4px 0 6px 0;
+  background: #1e293b;
+  border: 1px solid #38bdf8;
+  border-radius: 6px;
+}
+
+.cloud-replace-label {
+  font-size: 11px;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.cloud-replace-select {
+  width: 100%;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 4px;
+  font-size: 11px;
+}
+
+.cloud-replace-actions {
+  display: flex;
+  gap: 6px;
 }
