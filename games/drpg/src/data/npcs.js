@@ -118,12 +118,21 @@ export const SHOP_CATALOG = [
   makeGearEntry(PANTS[0], 20),
 ];
 
+// Note: Keys are quoted strings for Closure Compiler minification safety (dynamic bracket lookups).
 /** @const {!Object<string, number>} */
 const SELL_RARITY_MULTIPLIER = {
-  common: 1,
-  uncommon: 1.25,
-  rare: 1.5,
-  legendary: 2
+  'common': 1,
+  'uncommon': 1.25,
+  'rare': 1.5,
+  'legendary': 2
+};
+
+/** @const {!Object<string, number>} */
+const SELL_GRADE_MULTIPLIER = {
+  'ordinary': 1,
+  'fine': 1.2,
+  'exquisite': 1.5,
+  'masterwork': 2
 };
 
 /**
@@ -144,5 +153,6 @@ export function getSellPrice(item) {
     Math.round((s['critChance'] || 0) * 100) * 2 +
     (s['hpRegen'] || 0) * 10 + (s['mpRegen'] || 0) * 8;
   const rarityMultiplier = SELL_RARITY_MULTIPLIER[item['rarity'] || 'common'] || 1;
-  return Math.max(8, Math.round(score * rarityMultiplier));
+  const gradeMultiplier = SELL_GRADE_MULTIPLIER[item['grade'] || 'ordinary'] || 1;
+  return Math.max(8, Math.round(score * rarityMultiplier * gradeMultiplier));
 }

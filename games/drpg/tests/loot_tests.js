@@ -33,8 +33,9 @@ function testLootRollingAndCollection() {
     assert(dropsA[0].kind === dropsB[0].kind && dropsA[0].amount === dropsB[0].amount, 'Expected identical drops for identical PRNG state');
   }
 
-  const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'dungeon_warlord' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
+  const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'dungeon_warlord' }, new PseudoRandomGenerator(999, 0x6D2B79F5), 1);
   assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
+  assert(bossDrops.some((d) => d.kind === 'equipment'), 'Expected boss to always drop an equipment item');
 
   const mockPlayer = { potions: 1, gold: 0, inventoryData: new InventoryData() };
   const potionMsg = collectLootItem(mockPlayer, new LootItem(0, 0, 'potion', 1));
@@ -106,8 +107,44 @@ function testRarityAffixesScaleByItemFloorRange() {
     'legendary item with affixes should sell for more than common base item');
 }
 
+function testGradePoolsAndOrthogonalDrops() {
+  const slots = [WEAPONS, ARMOR, SHIELDS, AMULETS];
+  for (let s = 0; s < slots.length; s++) {
+    const list = slots[s];
+    assert(list.filter((i) => i.grade === 'ordinary').length === 12, 'Expected 12 ordinary items per slot');
+    assert(list.filter((i) => i.grade === 'fine').length === 6, 'Expected 6 fine items per slot');
+    assert(list.filter((i) => i.grade === 'exquisite').length === 4, 'Expected 4 exquisite items per slot');
+    assert(list.filter((i) => i.grade === 'masterwork').length === 3, 'Expected 3 masterwork items per slot');
+    for (let floor = 1; floor <= 13; floor++) {
+      for (const grade of ['ordinary', 'fine', 'exquisite', 'masterwork']) {
+        assert(
+          list.some((i) => i.grade === grade && isInFloorRange(i.floorRange, floor)),
+          `Expected ${grade} item on floor ${floor}`
+        );
+      }
+    }
+  }
+
+  const rng = new PseudoRandomGenerator(7777, 0x6D2B79F5);
+  const gradesSeen = new Set();
+  const raritiesSeen = new Set();
+  for (let i = 0; i < 300; i++) {
+    const drops = rollEnemyLoot({ x: 0, y: 0, kind: 'dungeon_warlord' }, rng, 5);
+    const eq = drops.find((d) => d.kind === 'equipment' && d.equipment);
+    if (eq && eq.equipment) {
+      gradesSeen.add(eq.equipment.grade);
+      raritiesSeen.add(eq.equipment.rarity);
+    }
+  }
+  assert(gradesSeen.has('ordinary') && gradesSeen.has('fine') && gradesSeen.has('exquisite') && gradesSeen.has('masterwork'),
+    'Expected all 4 grades to drop from bosses');
+  assert(raritiesSeen.has('common') && raritiesSeen.has('uncommon') && raritiesSeen.has('rare') && raritiesSeen.has('legendary'),
+    'Expected all 4 rarities to drop orthogonally from bosses');
+}
+
 export function runLootTests() {
   testLootRollingAndCollection();
   testFloorRangesValid();
   testRarityAffixesScaleByItemFloorRange();
+  testGradePoolsAndOrthogonalDrops();
 }

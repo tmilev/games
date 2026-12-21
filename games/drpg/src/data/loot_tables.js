@@ -46,10 +46,17 @@ export const SPELLBOOK_NAMES = {
   [SPELL_TOWN_PORTAL]: 'Tome of Town Portal'
 };
 
+// Note: Keys are quoted strings for Closure Compiler minification safety (dynamic bracket/Object.keys lookups).
 /** @type {!Object<string, !Object<string, number>>} */
 export const RARITY_TIER_WEIGHTS = {
-  default: { common: 70, uncommon: 22, rare: 7, legendary: 1 },
-  boss: { common: 20, uncommon: 40, rare: 30, legendary: 10 }
+  'default': { 'common': 70, 'uncommon': 22, 'rare': 7, 'legendary': 1 },
+  'boss': { 'common': 20, 'uncommon': 40, 'rare': 30, 'legendary': 10 }
+};
+
+/** @type {!Object<string, !Object<string, number>>} */
+export const GRADE_WEIGHTS = {
+  'default': { 'ordinary': 80, 'fine': 13, 'exquisite': 6, 'masterwork': 1 },
+  'boss': { 'ordinary': 20, 'fine': 35, 'exquisite': 30, 'masterwork': 15 }
 };
 
 /** @type {!Object<string, !LootTableSpec>} */
@@ -70,7 +77,7 @@ const LOOT_TABLES_JSON = {
     goldRange: 12,
     spellbookChance: 1.0,
     spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
-    itemDropChance: 0.85
+    itemDropChance: 1.0
   }
 };
 

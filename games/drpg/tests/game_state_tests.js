@@ -161,6 +161,7 @@ const GOLDEN_DUNGEON_STATE = {
           "slot": "weapon",
           "icon": "weapon_rusty_dagger.png",
           "rarity": "common",
+          "grade": "ordinary",
           "floorRange": [
             1,
             5
@@ -2238,6 +2239,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "common",
+            "grade": "ordinary",
             "floorRange": [
               1,
               5
@@ -2264,6 +2266,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "armor",
             "icon": "armor_padded_tunic.png",
             "rarity": "common",
+            "grade": "ordinary",
             "floorRange": [
               1,
               5
@@ -2288,6 +2291,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "shield",
             "icon": "shield.png",
             "rarity": "common",
+            "grade": "ordinary",
             "floorRange": [
               1,
               5
@@ -2312,6 +2316,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "amulet",
             "icon": "amulet_bone_charm.png",
             "rarity": "common",
+            "grade": "ordinary",
             "floorRange": [
               1,
               5
@@ -2336,6 +2341,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "rare",
+            "grade": "ordinary",
             "floorRange": [
               1,
               5

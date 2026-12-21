@@ -31,12 +31,23 @@ function createItemIconImg(icon, alt, sizePx, iconFilter) {
 }
 
 /**
+ * @param {string} word
+ * @return {string}
+ */
+function capitalizeWord(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
  * @param {{name: (string|undefined), stats: (?Object|undefined)}} item
  * @param {string=} actionHint
  * @return {string}
  */
 function formatItemTooltip(item, actionHint) {
   const parts = [item.name || 'Item'];
+  const grade = item['grade'] || 'ordinary';
+  const rarity = item['rarity'] || 'common';
+  parts.push(`${capitalizeWord(grade)} ${capitalizeWord(rarity)}`);
   const statsText = formatItemStats(item.stats || null);
   if (statsText) {
     parts.push(statsText);

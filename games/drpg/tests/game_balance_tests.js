@@ -137,13 +137,14 @@ class FloorProgressionRecord {
  * @return {?Object}
  */
 function pickBaseItemForFloor(list, targetFloor) {
-  const exact = list.find((item) => item.floorRange && item.floorRange[0] === targetFloor);
+  const ordinaryItems = list.filter((item) => !item.grade || item.grade === 'ordinary');
+  const exact = ordinaryItems.find((item) => item.floorRange && item.floorRange[0] === targetFloor);
   if (exact) {
     return exact;
   }
   let best = null;
-  for (let i = 0; i < list.length; i++) {
-    const item = list[i];
+  for (let i = 0; i < ordinaryItems.length; i++) {
+    const item = ordinaryItems[i];
     if (item.floorRange && item.floorRange[0] <= targetFloor) {
       best = item;
     }
@@ -337,6 +338,53 @@ function testHeroXpProgressionFloors1To13() {
   console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
 }
 
+/**
+ * Computes a deterministic base stat score for monotonicity checks.
+ * @param {!Object} item
+ * @return {number}
+ */
+function scoreItemForBalance(item) {
+  const s = item['stats'] || {};
+  const avgDmg = (s['damageBonusMin'] !== undefined && s['damageBonusMax'] !== undefined)
+    ? ((s['damageBonusMin'] || 0) + (s['damageBonusMax'] || 0)) / 2
+    : (s['damageBonus'] || 0);
+  return avgDmg * 5 + (s['defense'] || 0) * 6 + Math.floor((s['maxHp'] || 0) / 2) +
+    Math.floor((s['maxMp'] || 0) / 3) + Math.round((s['critChance'] || 0) * 100) * 2 +
+    (s['hpRegen'] || 0) * 10 + (s['mpRegen'] || 0) * 8;
+}
+
+function testGradeItemMonotonicity() {
+  const slots = [WEAPONS, ARMOR, HELMETS, PANTS, SHIELDS, AMULETS];
+  for (let s = 0; s < slots.length; s++) {
+    const list = slots[s];
+    for (const grade of ['fine', 'exquisite', 'masterwork']) {
+      const items = list.filter((item) => item['grade'] === grade);
+      for (let i = 1; i < items.length; i++) {
+        const prevScore = scoreItemForBalance(items[i - 1]);
+        const currScore = scoreItemForBalance(items[i]);
+        assert(
+          currScore > prevScore,
+          `Expected ${grade} ${items[i].name} (${currScore}) > ${items[i - 1].name} (${prevScore})`
+        );
+      }
+    }
+  }
+}
+
+function testOrdinaryWeaponMonotonicity() {
+  const weapons = WEAPONS.filter((item) => item['grade'] === 'ordinary');
+  for (let i = 1; i < weapons.length; i++) {
+    const prevScore = scoreItemForBalance(weapons[i - 1]);
+    const currScore = scoreItemForBalance(weapons[i]);
+    assert(
+      currScore > prevScore,
+      `Expected ordinary weapon ${weapons[i].name} (${currScore}) > ${weapons[i - 1].name} (${prevScore})`
+    );
+  }
+}
+
 export function runGameBalanceTests() {
   testHeroXpProgressionFloors1To13();
+  testGradeItemMonotonicity();
+  testOrdinaryWeaponMonotonicity();
 }

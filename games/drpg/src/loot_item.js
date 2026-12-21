@@ -4,7 +4,7 @@
  * generation/collection functions separated from game loop state.
  */
 
-import { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } from './data/loot_tables.js';
+import { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS, GRADE_WEIGHTS } from './data/loot_tables.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
 import { SHIELDS } from './data/shields.js';
@@ -219,16 +219,17 @@ const ITEM_AFFIX_SPECS = [
  */
 export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator) {
   equipment['rarity'] = tier;
-  const count = Math.min(RARITY_AFFIX_COUNT[tier] || 0, ITEM_AFFIX_SPECS.length);
+  const count = RARITY_AFFIX_COUNT[tier] || 0;
   if (count <= 0) {
     return equipment;
   }
   const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
-  const pool = ITEM_AFFIX_SPECS.slice();
   let leadPrefix = '';
   for (let i = 0; i < count; i++) {
-    const idx = pseudoRandomGenerator.int(0, pool.length - 1);
-    const spec = pool.splice(idx, 1)[0];
+    const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
+    if (!spec) {
+      continue;
+    }
     if (i === 0) {
       leadPrefix = spec.prefix;
     }
@@ -238,6 +239,35 @@ export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator) {
     equipment['name'] = `${leadPrefix} ${equipment['name']}`;
   }
   return equipment;
+}
+
+/**
+ * Returns the loot table lookup key for an enemy ('boss' for bosses, else enemy.kind).
+ * @param {{ kind: (string|undefined) }} enemy
+ * @return {string}
+ */
+function getEnemyLootTableKey(enemy) {
+  if (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) {
+    return 'boss';
+  }
+  return enemy.kind || '';
+}
+
+/**
+ * Filters floor-eligible equipment to the rolled `grade` and throws if empty.
+ * @param {!Array<{ config: !Object, Constructor: !Function }>} allEquipment
+ * @param {number} floor
+ * @param {string} grade
+ * @return {!Array<{ config: !Object, Constructor: !Function }>}
+ */
+function getGradeEquipmentPool(allEquipment, floor, grade) {
+  const gradePool = allEquipment.filter(
+    (entry) => (entry.config['grade'] || 'ordinary') === grade
+  );
+  if (gradePool.length === 0) {
+    throw new Error(`No equipment found for floor ${floor} and grade ${grade}`);
+  }
+  return gradePool;
 }
 
 /**
@@ -261,15 +291,26 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
     return null;
   }
 
-  const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
-  const tierWeights = RARITY_TIER_WEIGHTS[lootKey] || RARITY_TIER_WEIGHTS['default'];
+  const lootTableKey = getEnemyLootTableKey(enemy);
+  const gradeWeights = GRADE_WEIGHTS[lootTableKey] || GRADE_WEIGHTS['default'];
+  const grade = rollRarityTier(gradeWeights, pseudoRandomGenerator);
+  const gradePool = getGradeEquipmentPool(allEquipment, floor, grade);
+
+  const tierWeights = RARITY_TIER_WEIGHTS[lootTableKey] || RARITY_TIER_WEIGHTS['default'];
   const tier = rollRarityTier(tierWeights, pseudoRandomGenerator);
-  const picked = pseudoRandomGenerator.pick(allEquipment);
+  const picked = pseudoRandomGenerator.pick(gradePool);
   if (!picked) {
     return null;
   }
 
   const equipment = new picked.Constructor(picked.config);
+  if (equipment.grade === 'masterwork') {
+    const itemFloor = (equipment.floorRange && equipment.floorRange[0]) ? equipment.floorRange[0] : 1;
+    const bonusSpec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
+    if (bonusSpec) {
+      bonusSpec.apply(equipment.stats, itemFloor, pseudoRandomGenerator, 'common');
+    }
+  }
   applyRarityAffixes(equipment, tier, pseudoRandomGenerator);
   const equipmentDrop = new LootItem(enemy.x - 10, enemy.y + 6, 'equipment', 1);
   equipmentDrop.equipment = equipment;
@@ -287,9 +328,9 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
   if (!pseudoRandomGenerator) {
     throw new Error('pseudoRandomGenerator is required');
   }
-  const lootKey = (enemy.kind && ENEMY_TYPES[enemy.kind] && ENEMY_TYPES[enemy.kind].isBoss) ? 'boss' : (enemy.kind || '');
+  const lootTableKey = getEnemyLootTableKey(enemy);
   /** @type {!LootTable} */
-  const table = LOOT_TABLES[lootKey] || LOOT_TABLES['default'];
+  const table = LOOT_TABLES[lootTableKey] || LOOT_TABLES['default'];
   const drops = [];
 
   if (pseudoRandomGenerator.chance(table.basicDropChance)) {
