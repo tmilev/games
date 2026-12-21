@@ -8,7 +8,8 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const UTILS = [
-  'generate_spell_table.js'
+  'generate_spell_table.js',
+  'simulate_loot_table.mjs'
 ];
 
 for (let i = 0; i < UTILS.length; i++) {

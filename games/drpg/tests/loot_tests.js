@@ -148,9 +148,54 @@ function testGradePoolsAndOrthogonalDrops() {
   assert(formatAffixSuperlative('Sharp', 4) === 'Supreme Sharp', '4x affix should be Supreme Sharp');
 }
 
+function testLootDropDistributionOver10000Kills() {
+  const rng = new PseudoRandomGenerator(314159, 0x6D2B79F5);
+  const kills = 10000;
+  let equipmentCount = 0;
+  let ordinaryCount = 0;
+  let masterworkCount = 0;
+  let legendaryCount = 0;
+  let legendaryMasterworkCount = 0;
+
+  for (let i = 0; i < kills; i++) {
+    const drops = rollEnemyLoot({ x: 0, y: 0, kind: 'goblin' }, rng, 5);
+    for (let d = 0; d < drops.length; d++) {
+      if (drops[d].kind === 'equipment' && drops[d].equipment) {
+        equipmentCount++;
+        const eq = drops[d].equipment;
+        if (eq.grade === 'ordinary') {
+          ordinaryCount++;
+        } else if (eq.grade === 'masterwork') {
+          masterworkCount++;
+        }
+        if (eq.rarity === 'legendary') {
+          legendaryCount++;
+          if (eq.grade === 'masterwork') {
+            legendaryMasterworkCount++;
+          }
+        }
+      }
+    }
+  }
+
+  console.log(
+    `10000_KILL_LOOT_TEST: equipment=${equipmentCount} (exp ~1500), ordinary=${ordinaryCount} (exp ~1200), ` +
+    `masterwork=${masterworkCount} (exp ~15), legendary=${legendaryCount} (exp ~15), ` +
+    `legendaryMasterwork=${legendaryMasterworkCount} (exp ~0.15)`
+  );
+
+  assert(equipmentCount >= 1350 && equipmentCount <= 1650,
+    `Expected ~1500 equipment drops in 10000 kills, got ${equipmentCount}`);
+  assert(ordinaryCount >= 1080 && ordinaryCount <= 1320,
+    `Expected ~1200 ordinary drops in 10000 kills, got ${ordinaryCount}`);
+  assert(legendaryMasterworkCount <= 3,
+    `Expected ~0.15 legendary masterworks in 10000 kills, got ${legendaryMasterworkCount}`);
+}
+
 export function runLootTests() {
   testLootRollingAndCollection();
   testFloorRangesValid();
   testRarityAffixesScaleByItemFloorRange();
   testGradePoolsAndOrthogonalDrops();
+  testLootDropDistributionOver10000Kills();
 }
