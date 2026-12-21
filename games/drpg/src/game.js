@@ -983,12 +983,14 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
-    const isShiftAttacking = Boolean(this.mouse.leftDown && this.isAttackModifierDown());
-    if (isShiftAttacking) {
+    const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
+    const aimX = moveX;
+    const aimY = moveY;
+    if (isStandSlashing) {
       moveX = 0;
       moveY = 0;
     }
-    const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown && !isShiftAttacking);
+    const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown && !isStandSlashing);
     const moveChanged = moveX !== this.lastMoveState.moveX ||
       moveY !== this.lastMoveState.moveY ||
       isMaintainingDesignatedMoveTarget !== this.lastMoveState.isMaintainingDesignatedMoveTarget;
@@ -1005,14 +1007,28 @@ export class DRPGGame {
         framesSinceMoveInput: this.framesSinceMoveInput
       });
     }
-    if (isShiftAttacking) {
+    if (isStandSlashing) {
       const now = Date.now();
       if (now - this.lastHeldAttackAt >= 120) {
         this.lastHeldAttackAt = now;
-        this.queueAction('attackMelee', {
-          targetX: this.mouse.x + this.renderer.camera.x,
-          targetY: this.mouse.y + this.renderer.camera.y
-        });
+        if (this.mouse.leftDown) {
+          this.queueAction('attackMelee', {
+            targetX: this.mouse.x + this.renderer.camera.x,
+            targetY: this.mouse.y + this.renderer.camera.y
+          });
+        } else if (aimX !== 0 || aimY !== 0) {
+          const p = this.state.getPlayer();
+          if (p) {
+            this.queueAction('attackMelee', {
+              targetX: p.x + aimX * 64,
+              targetY: p.y + aimY * 64
+            });
+          } else {
+            this.queueAction('attackMelee');
+          }
+        } else {
+          this.queueAction('attackMelee');
+        }
       }
     }
   }
