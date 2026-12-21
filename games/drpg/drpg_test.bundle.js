@@ -14473,7 +14473,7 @@ const modules = {
       /** @type {number} */
       this.framesSinceMoveInput = 0;
       /** @type {boolean} */
-      this.ctrlDown = false;
+      this.shiftDown = false;
       /** @type {number} */
       this.lastHeldAttackAt = 0;
       /** @type {{x: number, y: number}} */
@@ -14793,7 +14793,7 @@ const modules = {
         return;
       }
       this.keys[k] = true;
-      this.ctrlDown = Boolean(ke.ctrlKey);
+      this.shiftDown = Boolean(ke.shiftKey);
       if (ke.code === 'Space' || k === ' ') {
         ke.preventDefault();
         if (this.mouse.leftDown) {
@@ -14841,7 +14841,7 @@ const modules = {
         ke.preventDefault();
       }
       this.keys[ke.key.toLowerCase()] = false;
-      this.ctrlDown = Boolean(ke.ctrlKey);
+      this.shiftDown = Boolean(ke.shiftKey);
       if (!this.isAttackModifierDown()) {
         this.lastHeldAttackAt = 0;
       }
@@ -14850,7 +14850,7 @@ const modules = {
     /** @param {!Event} e */
     handleMouseMove(e) {
       const me = /** @type {!MouseEvent} */ (e);
-      this.ctrlDown = Boolean(me.ctrlKey);
+      this.shiftDown = Boolean(me.shiftKey);
       const rect = this.renderer.canvas.getBoundingClientRect();
       this.mouse.x = me.clientX - rect.left;
       this.mouse.y = me.clientY - rect.top;
@@ -14927,13 +14927,13 @@ const modules = {
   
     /** @return {boolean} */
     isAttackModifierDown() {
-      return this.ctrlDown || Boolean(this.keys[' ']);
+      return this.shiftDown || Boolean(this.keys[' ']);
     }
   
     /** @param {!Event} e */
     handleMouseDown(e) {
       const me = /** @type {!MouseEvent} */ (e);
-      this.ctrlDown = Boolean(me.ctrlKey);
+      this.shiftDown = Boolean(me.shiftKey);
       const worldX = this.mouse.x + this.renderer.camera.x;
       const worldY = this.mouse.y + this.renderer.camera.y;
       if (me.button === 2) {
@@ -15338,12 +15338,12 @@ const modules = {
         moveX += 1;
       }
       this.framesSinceMoveInput++;
-      const isCtrlAttacking = Boolean(this.mouse.leftDown && this.isAttackModifierDown());
-      if (isCtrlAttacking) {
+      const isShiftAttacking = Boolean(this.mouse.leftDown && this.isAttackModifierDown());
+      if (isShiftAttacking) {
         moveX = 0;
         moveY = 0;
       }
-      const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown && !isCtrlAttacking);
+      const isMaintainingDesignatedMoveTarget = Boolean(this.mouse.leftDown && !isShiftAttacking);
       const moveChanged = moveX !== this.lastMoveState.moveX ||
         moveY !== this.lastMoveState.moveY ||
         isMaintainingDesignatedMoveTarget !== this.lastMoveState.isMaintainingDesignatedMoveTarget;
@@ -15360,7 +15360,7 @@ const modules = {
           framesSinceMoveInput: this.framesSinceMoveInput
         });
       }
-      if (isCtrlAttacking) {
+      if (isShiftAttacking) {
         const now = Date.now();
         if (now - this.lastHeldAttackAt >= 120) {
           this.lastHeldAttackAt = now;
