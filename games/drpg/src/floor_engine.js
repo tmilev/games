@@ -9,7 +9,7 @@ import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
-import { SWORD_REACH } from './data/hero.js';
+import { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -948,9 +948,19 @@ export class FloorEngine {
       return false;
     }
     if (entry.slot === 'potion') {
+      if (player.potions >= HERO_MAX_POTIONS) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+        return false;
+      }
       player.gold -= entry.price;
       player.potions += 1;
     } else if (entry.slot === 'mana_potion') {
+      if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+        return false;
+      }
       player.gold -= entry.price;
       player.manaPotions += 1;
     } else {

@@ -92,4 +92,10 @@ export const HERO_STARTING_POTIONS = 2;
 export const HERO_STARTING_MANA_POTIONS = 2;
 
 /** @const {number} */
+export const HERO_MAX_POTIONS = 30;
+
+/** @const {number} */
+export const HERO_MAX_MANA_POTIONS = 30;
+
+/** @const {number} */
 export const SWORD_REACH = 52;

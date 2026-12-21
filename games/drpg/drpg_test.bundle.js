@@ -2948,6 +2948,12 @@ const modules = {
   const HERO_STARTING_MANA_POTIONS = 2;
   
   /** @const {number} */
+  const HERO_MAX_POTIONS = 30;
+  
+  /** @const {number} */
+  const HERO_MAX_MANA_POTIONS = 30;
+  
+  /** @const {number} */
   const SWORD_REACH = 52;
   exports.HERO_RADIUS = HERO_RADIUS;
   exports.HERO_BASE_MAX_HP = HERO_BASE_MAX_HP;
@@ -2960,6 +2966,8 @@ const modules = {
   exports.HERO_MP_PER_LEVEL = HERO_MP_PER_LEVEL;
   exports.HERO_STARTING_POTIONS = HERO_STARTING_POTIONS;
   exports.HERO_STARTING_MANA_POTIONS = HERO_STARTING_MANA_POTIONS;
+  exports.HERO_MAX_POTIONS = HERO_MAX_POTIONS;
+  exports.HERO_MAX_MANA_POTIONS = HERO_MAX_MANA_POTIONS;
   exports.SWORD_REACH = SWORD_REACH;
   },
   'npcs.js': (exports, require) => {
@@ -8029,6 +8037,8 @@ const modules = {
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { Player } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } = require('hero.js');
+  const { HERO_QUOTES } = require('hero_quotes.js');
   
   class LootItem {
     constructor(x, y, kind, amount) {
@@ -8377,12 +8387,22 @@ const modules = {
    */
   function collectLootItem(player, item) {
     if (item.kind === 'potion') {
-      player.potions += item.amount;
-      return { text: `+${item.amount} Potion`, color: '#f87171' };
+      if (player.potions >= HERO_MAX_POTIONS) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        return { text: fullQuote.format(), color: fullQuote.color };
+      }
+      const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
+      player.potions += added;
+      return { text: `+${added} Potion`, color: '#f87171' };
     }
     if (item.kind === 'mana_potion') {
-      player.manaPotions += item.amount;
-      return { text: `+${item.amount} Mana Potion`, color: '#60a5fa' };
+      if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        return { text: fullQuote.format(), color: fullQuote.color };
+      }
+      const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
+      player.manaPotions += added;
+      return { text: `+${added} Mana Potion`, color: '#60a5fa' };
     }
   
     if (item.kind.startsWith('spellbook_')) {
@@ -11380,7 +11400,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
-  const { SWORD_REACH } = require('hero.js');
+  const { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } = require('hero.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -12319,9 +12339,19 @@ const modules = {
         return false;
       }
       if (entry.slot === 'potion') {
+        if (player.potions >= HERO_MAX_POTIONS) {
+          const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+          return false;
+        }
         player.gold -= entry.price;
         player.potions += 1;
       } else if (entry.slot === 'mana_potion') {
+        if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
+          const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+          return false;
+        }
         player.gold -= entry.price;
         player.manaPotions += 1;
       } else {

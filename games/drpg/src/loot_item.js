@@ -16,6 +16,8 @@ import { Armor, Shield, Amulet, Helmet, Pants, isInFloorRange } from './equipmen
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { Player } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
+import { HERO_QUOTES } from './data/hero_quotes.js';
 
 export class LootItem {
   constructor(x, y, kind, amount) {
@@ -364,12 +366,22 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
  */
 export function collectLootItem(player, item) {
   if (item.kind === 'potion') {
-    player.potions += item.amount;
-    return { text: `+${item.amount} Potion`, color: '#f87171' };
+    if (player.potions >= HERO_MAX_POTIONS) {
+      const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+      return { text: fullQuote.format(), color: fullQuote.color };
+    }
+    const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
+    player.potions += added;
+    return { text: `+${added} Potion`, color: '#f87171' };
   }
   if (item.kind === 'mana_potion') {
-    player.manaPotions += item.amount;
-    return { text: `+${item.amount} Mana Potion`, color: '#60a5fa' };
+    if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
+      const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+      return { text: fullQuote.format(), color: fullQuote.color };
+    }
+    const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
+    player.manaPotions += added;
+    return { text: `+${added} Mana Potion`, color: '#60a5fa' };
   }
 
   if (item.kind.startsWith('spellbook_')) {
