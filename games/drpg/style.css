@@ -423,6 +423,25 @@ html, body {
   color: #e2e8f0;
 }
 
+.drop-gold-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #334155;
+}
+
+.drop-gold-input {
+  width: 110px;
+  background: #0f172a;
+  color: #facc15;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
 .inventory-header {
   display: flex;
   justify-content: space-between;

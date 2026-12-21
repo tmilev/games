@@ -1860,6 +1860,8 @@ const modules = {
   const { RINGS } = require('rings.js');
   const { AMULETS } = require('amulets.js');
   
+  const REHAB_COST_GOLD = 1000;
+  
   const NPC_TYPES = {
     shopkeeper_buy: {
       kind: 'shopkeeper_buy',
@@ -1982,6 +1984,7 @@ const modules = {
       Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3);
     return Math.max(8, score);
   }
+  exports.REHAB_COST_GOLD = REHAB_COST_GOLD;
   exports.NPC_TYPES = NPC_TYPES;
   exports.formatItemStats = formatItemStats;
   exports.SHOP_CATALOG = SHOP_CATALOG;
@@ -7152,6 +7155,8 @@ const modules = {
       this.onDrop = null;
       /** @type {?function(number): void} */
       this.onDestroy = null;
+      /** @type {?function(number): void} */
+      this.onDropGold = null;
       /** @type {?function(boolean): void} */
       this.onToggle = null;
       /** @type {boolean} */
@@ -7174,14 +7179,45 @@ const modules = {
           this.toggle();
           button.blur();
         };
+      }
+      const dropGoldBtn = document.getElementById('dropGoldBtn');
+      const dropGoldInput = /** @type {?HTMLInputElement} */ (document.getElementById('dropGoldAmount'));
+      const submitDropGold = () => {
+        if (!dropGoldInput || !this.onDropGold) {
+          return;
+        }
+        const amount = parseInt(dropGoldInput.value, 10);
+        if (Number.isFinite(amount) && amount > 0) {
+          this.onDropGold(amount);
+        }
+      };
+      if (dropGoldBtn) {
+        dropGoldBtn.onclick = () => {
+          submitDropGold();
+          dropGoldBtn.blur();
+        };
+      }
+      if (dropGoldInput) {
+        dropGoldInput.addEventListener('keydown', (e) => {
+          const ke = /** @type {!KeyboardEvent} */ (e);
+          ke.stopPropagation();
+          if (ke.key === 'Enter') {
+            ke.preventDefault();
+            submitDropGold();
+            dropGoldInput.blur();
+          }
+        });
+      }
+      if (button) {
         this.isBound = true;
       }
     }
   
-    initialize(onConsume = null, onDrop = null, onDestroy = null) {
+    initialize(onConsume = null, onDrop = null, onDestroy = null, onDropGold = null) {
       this.onConsume = onConsume;
       this.onDrop = onDrop;
       this.onDestroy = onDestroy;
+      this.onDropGold = onDropGold;
       this.bindUI();
       this.setOpen(false);
     }
@@ -7932,7 +7968,7 @@ const modules = {
    * Manages the Town NPC interaction overlay and buy/sell trade list.
    */
   
-  const { SHOP_CATALOG, getSellPrice, formatItemStats } = require('npcs.js');
+  const { SHOP_CATALOG, REHAB_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
   
   class NpcPanel {
     constructor() {
@@ -7944,15 +7980,19 @@ const modules = {
       this.onBuy = null;
       /** @type {?function(number): void} */
       this.onSell = null;
+      /** @type {?function(): void} */
+      this.onResetDungeon = null;
     }
   
     /**
      * @param {function(number): void} onBuy
      * @param {function(number): void} onSell
+     * @param {?function(): void=} onResetDungeon
      */
-    initialize(onBuy, onSell) {
+    initialize(onBuy, onSell, onResetDungeon = null) {
       this.onBuy = onBuy;
       this.onSell = onSell;
+      this.onResetDungeon = onResetDungeon;
     }
   
     /** @return {boolean} */
@@ -8039,8 +8079,9 @@ const modules = {
     /**
      * @param {number} playerGold
      * @param {!Array<!Object>} inventoryItems
+     * @param {boolean=} allPlayersInTown
      */
-    renderTradeList(playerGold, inventoryItems) {
+    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true) {
       const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
       const goldElement = document.getElementById('npcPlayerGold');
       if (!listElement || !this.activeNpc) {
@@ -8055,6 +8096,37 @@ const modules = {
         this.buyListInitialized = false;
         listElement.textContent = '';
         listElement.dataset['sellSignature'] = '';
+  
+        const row = document.createElement('div');
+        row.className = 'npc-trade-row';
+  
+        const info = document.createElement('div');
+        info.className = 'npc-trade-info';
+        const nameElement = document.createElement('span');
+        nameElement.className = 'npc-trade-name';
+        nameElement.textContent = 'Go to rehab';
+        const descriptionElement = document.createElement('span');
+        descriptionElement.className = 'npc-trade-desc';
+        descriptionElement.textContent = allPlayersInTown
+          ? 'Resets all dungeon floors so you can clear them again.'
+          : 'All players must be in town to reset the dungeon.';
+        info.appendChild(nameElement);
+        info.appendChild(descriptionElement);
+  
+        const rehabButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        rehabButton.type = 'button';
+        rehabButton.className = 'hud-btn primary';
+        rehabButton.textContent = `Go to rehab (${REHAB_COST_GOLD}g)`;
+        rehabButton.disabled = playerGold < REHAB_COST_GOLD || !allPlayersInTown;
+        rehabButton.addEventListener('click', () => {
+          if (this.onResetDungeon) {
+            this.onResetDungeon();
+          }
+        });
+  
+        row.appendChild(info);
+        row.appendChild(rehabButton);
+        listElement.appendChild(row);
         return;
       }
   
@@ -10472,6 +10544,8 @@ const modules = {
         this.dropInventoryItem(player, action.index);
       } else if (type === 'destroyInventoryItem' && action.index !== null) {
         this.destroyInventoryItem(player, action.index);
+      } else if (type === 'dropGold' && action.index !== null) {
+        this.dropGold(player, action.index);
       } else if (type === 'unequipSlot' && action.slot) {
         this.unequipSlot(player, action.slot);
       } else if (type === 'buyShopItem' && action.index !== null) {
@@ -10638,6 +10712,25 @@ const modules = {
       this.floorState.loot.push(lootDrop);
       this.maybeAddFloatingTextAbovePlayer(player, `Dropped ${item.name}`, '#94a3b8', 1.0);
       this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * @param {!Player} player
+     * @param {number} amount
+     * @return {boolean}
+     */
+    dropGold(player, amount) {
+      const requested = Math.floor(amount);
+      if (!Number.isFinite(requested) || requested <= 0 || player.gold <= 0) {
+        return false;
+      }
+      const actualDrop = Math.min(player.gold, requested);
+      player.gold -= actualDrop;
+      const dropPosition = this.findWalkableDropPosition(player.x, player.y, 44);
+      this.floorState.loot.push(new LootItem(dropPosition.x, dropPosition.y, 'gold', actualDrop));
+      this.maybeAddFloatingTextAbovePlayer(player, `Dropped ${actualDrop}g`, '#facc15', 1.0);
       this.maybeUpdateHeadsUpDisplay();
       return true;
     }
@@ -11162,6 +11255,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { REHAB_COST_GOLD } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem } = require('loot_item.js');
@@ -11245,12 +11339,71 @@ const modules = {
     }
   
     /**
+     * @return {boolean}
+     */
+    areAllPlayersInTown() {
+      for (const p of this.state.players.values()) {
+        if (p.floor !== 0) {
+          return false;
+        }
+      }
+      return true;
+    }
+  
+    /**
+     * Resets all dungeon floors (floor > 0) for REHAB_COST_GOLD if all players are in town.
+     * @param {!Player} player
+     * @return {boolean}
+     */
+    resetDungeon(player) {
+      if (!this.areAllPlayersInTown()) {
+        if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+          this.context.addLogMessage('All players must be in town to go to rehab.', '#f87171');
+        }
+        return false;
+      }
+      if (player.gold < REHAB_COST_GOLD) {
+        if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+          this.context.addLogMessage(`You need ${REHAB_COST_GOLD} gold to go to rehab.`, '#f87171');
+        }
+        return false;
+      }
+      player.gold -= REHAB_COST_GOLD;
+      for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+        if (floorNumber > 0) {
+          this.state.floorStates.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.floorEngines.keys())) {
+        if (floorNumber > 0) {
+          this.floorEngines.delete(floorNumber);
+        }
+      }
+      if (this.context.addLogMessage) {
+        this.context.addLogMessage(
+          `Went to rehab (${REHAB_COST_GOLD}g). All dungeon floors have been reset!`,
+          '#a78bfa'
+        );
+      }
+      if (this.context.renderNpcTradeList) {
+        this.context.renderNpcTradeList();
+      }
+      const townEngine = this.floorEngines.get(0);
+      if (townEngine) {
+        townEngine.maybeUpdateHeadsUpDisplay();
+      }
+      return true;
+    }
+  
+    /**
      * @param {!Player} player
      * @param {!PlayerAction} action
      */
     handlePlayerAction(player, action) {
       if (action.type === 'respawn' && (player.hp <= 0 || player.isDead)) {
         this.respawnPlayerInTown(player);
+      } else if (action.type === 'resetDungeon') {
+        this.resetDungeon(player);
       }
     }
   
@@ -11670,6 +11823,15 @@ const modules = {
      */
     dropInventoryItem(player, index) {
       this.getExistingFloorEngine(player.floor).dropInventoryItem(player, index);
+    }
+  
+    /**
+     * @param {!Player} player
+     * @param {number} amount
+     * @return {boolean}
+     */
+    dropGold(player, amount) {
+      return this.getExistingFloorEngine(player.floor).dropGold(player, amount);
     }
   
     /**
@@ -14565,7 +14727,8 @@ const modules = {
       chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
       npcPanel.initialize(
         (index) => this.queueAction('buyShopItem', { index }),
-        (index) => this.queueAction('sellInventoryItem', { index })
+        (index) => this.queueAction('sellInventoryItem', { index }),
+        () => this.queueAction('resetDungeon')
       );
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
@@ -14651,7 +14814,8 @@ const modules = {
       inventory.initialize(
         (i) => this.queueAction('consumeInventoryItem', { index: i }),
         (i) => this.queueAction('dropInventoryItem', { index: i }),
-        (i) => this.queueAction('destroyInventoryItem', { index: i })
+        (i) => this.queueAction('destroyInventoryItem', { index: i }),
+        (amount) => this.queueAction('dropGold', { index: amount })
       );
     }
   
@@ -14782,6 +14946,9 @@ const modules = {
     /** @param {!Event} e */
     handleKeyDown(e) {
       const ke = /** @type {!KeyboardEvent} */ (e);
+      if (ke.target && (/** @type {!HTMLElement} */ (ke.target)).tagName === 'INPUT') {
+        return;
+      }
       const k = ke.key.toLowerCase();
       if ((ke.ctrlKey || ke.metaKey) && k === 's') {
         ke.preventDefault();
@@ -15667,7 +15834,7 @@ const modules = {
       if (!p || !this.activeNpc) {
         return;
       }
-      npcPanel.renderTradeList(p.gold, p.inventoryData.items);
+      npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown());
     }
   
     /** @param {!Object} entry */

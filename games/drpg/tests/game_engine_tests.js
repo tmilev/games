@@ -385,9 +385,80 @@ function testHeroXpProgressionFloors1To13() {
   console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
 }
 
+function testResetDungeonRequiresAllPlayersInTownAndGold() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  const host = new Player(100, 100, 'host');
+  host.gold = 1500;
+  const guest = new Player(100, 100, 'guest');
+  guest.floor = 1;
+  state.players.set(host.id, host);
+  state.players.set(guest.id, guest);
+
+  const floor0 = new FloorState(createWalkableMap());
+  const floor1 = new FloorState(createWalkableMap());
+  state.floorStates.set(0, floor0);
+  state.floorStates.set(1, floor1);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  // Blocked while guest is still in the dungeon (floor 1).
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
+  assert(host.gold === 1500, 'should not deduct gold when a player is not in town');
+  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');
+
+  // Blocked when host lacks 1,000 gold even if all players are in town.
+  guest.floor = 0;
+  host.gold = 999;
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
+  assert(host.gold === 999, 'should not deduct gold when player has < 1000 gold');
+  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when player has < 1000 gold');
+
+  // Succeeds when all players are in town and host has >= 1,000 gold.
+  host.gold = 1500;
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
+  assert(host.gold === 500, 'should deduct 1000 gold when resetting dungeon');
+  assert(state.floorStates.has(0) && engine.floorEngines.has(0), 'should keep town floor 0');
+  assert(!state.floorStates.has(1) && !engine.floorEngines.has(1), 'should wipe dungeon floor 1');
+}
+
+function testDropGoldClampsAndSpawnsLoot() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  const host = new Player(100, 100, 'host');
+  host.gold = 250;
+  state.players.set(host.id, host);
+
+  const floor0 = new FloorState(createWalkableMap());
+  state.floorStates.set(0, floor0);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  engine.maybeBuildFloorEngine(0);
+
+  assert(engine.dropGold(host, 100), 'should drop requested gold');
+  assert(host.gold === 150, 'should deduct 100 gold');
+  assert(floor0.loot.length === 1 && floor0.loot[0].kind === 'gold' && floor0.loot[0].amount === 100,
+    'should spawn 100 gold loot on the floor');
+
+  assert(engine.dropGold(host, 500), 'should clamp drop amount to available gold');
+  assert(host.gold === 0, 'should have 0 gold remaining');
+  assert(floor0.loot.length === 2 && floor0.loot[1].amount === 150,
+    'should spawn remaining 150 gold loot on the floor');
+
+  assert(!engine.dropGold(host, 50), 'should return false when player has 0 gold');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
   testGameEngineRespawnPlayerAction();
   testHeroXpProgressionFloors1To13();
+  testResetDungeonRequiresAllPlayersInTownAndGold();
+  testDropGoldClampsAndSpawnsLoot();
 }

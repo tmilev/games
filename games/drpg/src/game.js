@@ -210,7 +210,8 @@ export class DRPGGame {
     chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
     npcPanel.initialize(
       (index) => this.queueAction('buyShopItem', { index }),
-      (index) => this.queueAction('sellInventoryItem', { index })
+      (index) => this.queueAction('sellInventoryItem', { index }),
+      () => this.queueAction('resetDungeon')
     );
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
@@ -296,7 +297,8 @@ export class DRPGGame {
     inventory.initialize(
       (i) => this.queueAction('consumeInventoryItem', { index: i }),
       (i) => this.queueAction('dropInventoryItem', { index: i }),
-      (i) => this.queueAction('destroyInventoryItem', { index: i })
+      (i) => this.queueAction('destroyInventoryItem', { index: i }),
+      (amount) => this.queueAction('dropGold', { index: amount })
     );
   }
 
@@ -427,6 +429,9 @@ export class DRPGGame {
   /** @param {!Event} e */
   handleKeyDown(e) {
     const ke = /** @type {!KeyboardEvent} */ (e);
+    if (ke.target && (/** @type {!HTMLElement} */ (ke.target)).tagName === 'INPUT') {
+      return;
+    }
     const k = ke.key.toLowerCase();
     if ((ke.ctrlKey || ke.metaKey) && k === 's') {
       ke.preventDefault();
@@ -1312,7 +1317,7 @@ export class DRPGGame {
     if (!p || !this.activeNpc) {
       return;
     }
-    npcPanel.renderTradeList(p.gold, p.inventoryData.items);
+    npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown());
   }
 
   /** @param {!Object} entry */

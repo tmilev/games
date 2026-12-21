@@ -673,6 +673,8 @@ export class FloorEngine {
       this.dropInventoryItem(player, action.index);
     } else if (type === 'destroyInventoryItem' && action.index !== null) {
       this.destroyInventoryItem(player, action.index);
+    } else if (type === 'dropGold' && action.index !== null) {
+      this.dropGold(player, action.index);
     } else if (type === 'unequipSlot' && action.slot) {
       this.unequipSlot(player, action.slot);
     } else if (type === 'buyShopItem' && action.index !== null) {
@@ -839,6 +841,25 @@ export class FloorEngine {
     this.floorState.loot.push(lootDrop);
     this.maybeAddFloatingTextAbovePlayer(player, `Dropped ${item.name}`, '#94a3b8', 1.0);
     this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {number} amount
+   * @return {boolean}
+   */
+  dropGold(player, amount) {
+    const requested = Math.floor(amount);
+    if (!Number.isFinite(requested) || requested <= 0 || player.gold <= 0) {
+      return false;
+    }
+    const actualDrop = Math.min(player.gold, requested);
+    player.gold -= actualDrop;
+    const dropPosition = this.findWalkableDropPosition(player.x, player.y, 44);
+    this.floorState.loot.push(new LootItem(dropPosition.x, dropPosition.y, 'gold', actualDrop));
+    this.maybeAddFloatingTextAbovePlayer(player, `Dropped ${actualDrop}g`, '#facc15', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     return true;
   }

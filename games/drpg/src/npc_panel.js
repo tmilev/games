@@ -3,7 +3,7 @@
  * Manages the Town NPC interaction overlay and buy/sell trade list.
  */
 
-import { SHOP_CATALOG, getSellPrice, formatItemStats } from './data/npcs.js';
+import { SHOP_CATALOG, REHAB_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
 
 export class NpcPanel {
   constructor() {
@@ -15,15 +15,19 @@ export class NpcPanel {
     this.onBuy = null;
     /** @type {?function(number): void} */
     this.onSell = null;
+    /** @type {?function(): void} */
+    this.onResetDungeon = null;
   }
 
   /**
    * @param {function(number): void} onBuy
    * @param {function(number): void} onSell
+   * @param {?function(): void=} onResetDungeon
    */
-  initialize(onBuy, onSell) {
+  initialize(onBuy, onSell, onResetDungeon = null) {
     this.onBuy = onBuy;
     this.onSell = onSell;
+    this.onResetDungeon = onResetDungeon;
   }
 
   /** @return {boolean} */
@@ -110,8 +114,9 @@ export class NpcPanel {
   /**
    * @param {number} playerGold
    * @param {!Array<!Object>} inventoryItems
+   * @param {boolean=} allPlayersInTown
    */
-  renderTradeList(playerGold, inventoryItems) {
+  renderTradeList(playerGold, inventoryItems, allPlayersInTown = true) {
     const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
     const goldElement = document.getElementById('npcPlayerGold');
     if (!listElement || !this.activeNpc) {
@@ -126,6 +131,37 @@ export class NpcPanel {
       this.buyListInitialized = false;
       listElement.textContent = '';
       listElement.dataset['sellSignature'] = '';
+
+      const row = document.createElement('div');
+      row.className = 'npc-trade-row';
+
+      const info = document.createElement('div');
+      info.className = 'npc-trade-info';
+      const nameElement = document.createElement('span');
+      nameElement.className = 'npc-trade-name';
+      nameElement.textContent = 'Go to rehab';
+      const descriptionElement = document.createElement('span');
+      descriptionElement.className = 'npc-trade-desc';
+      descriptionElement.textContent = allPlayersInTown
+        ? 'Resets all dungeon floors so you can clear them again.'
+        : 'All players must be in town to reset the dungeon.';
+      info.appendChild(nameElement);
+      info.appendChild(descriptionElement);
+
+      const rehabButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      rehabButton.type = 'button';
+      rehabButton.className = 'hud-btn primary';
+      rehabButton.textContent = `Go to rehab (${REHAB_COST_GOLD}g)`;
+      rehabButton.disabled = playerGold < REHAB_COST_GOLD || !allPlayersInTown;
+      rehabButton.addEventListener('click', () => {
+        if (this.onResetDungeon) {
+          this.onResetDungeon();
+        }
+      });
+
+      row.appendChild(info);
+      row.appendChild(rehabButton);
+      listElement.appendChild(row);
       return;
     }
 

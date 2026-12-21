@@ -11,6 +11,7 @@ import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { REHAB_COST_GOLD } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
@@ -94,12 +95,71 @@ export class GameEngine {
   }
 
   /**
+   * @return {boolean}
+   */
+  areAllPlayersInTown() {
+    for (const p of this.state.players.values()) {
+      if (p.floor !== 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Resets all dungeon floors (floor > 0) for REHAB_COST_GOLD if all players are in town.
+   * @param {!Player} player
+   * @return {boolean}
+   */
+  resetDungeon(player) {
+    if (!this.areAllPlayersInTown()) {
+      if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+        this.context.addLogMessage('All players must be in town to go to rehab.', '#f87171');
+      }
+      return false;
+    }
+    if (player.gold < REHAB_COST_GOLD) {
+      if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+        this.context.addLogMessage(`You need ${REHAB_COST_GOLD} gold to go to rehab.`, '#f87171');
+      }
+      return false;
+    }
+    player.gold -= REHAB_COST_GOLD;
+    for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+      if (floorNumber > 0) {
+        this.state.floorStates.delete(floorNumber);
+      }
+    }
+    for (const floorNumber of Array.from(this.floorEngines.keys())) {
+      if (floorNumber > 0) {
+        this.floorEngines.delete(floorNumber);
+      }
+    }
+    if (this.context.addLogMessage) {
+      this.context.addLogMessage(
+        `Went to rehab (${REHAB_COST_GOLD}g). All dungeon floors have been reset!`,
+        '#a78bfa'
+      );
+    }
+    if (this.context.renderNpcTradeList) {
+      this.context.renderNpcTradeList();
+    }
+    const townEngine = this.floorEngines.get(0);
+    if (townEngine) {
+      townEngine.maybeUpdateHeadsUpDisplay();
+    }
+    return true;
+  }
+
+  /**
    * @param {!Player} player
    * @param {!PlayerAction} action
    */
   handlePlayerAction(player, action) {
     if (action.type === 'respawn' && (player.hp <= 0 || player.isDead)) {
       this.respawnPlayerInTown(player);
+    } else if (action.type === 'resetDungeon') {
+      this.resetDungeon(player);
     }
   }
 
@@ -519,6 +579,15 @@ export class GameEngine {
    */
   dropInventoryItem(player, index) {
     this.getExistingFloorEngine(player.floor).dropInventoryItem(player, index);
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {number} amount
+   * @return {boolean}
+   */
+  dropGold(player, amount) {
+    return this.getExistingFloorEngine(player.floor).dropGold(player, amount);
   }
 
   /**

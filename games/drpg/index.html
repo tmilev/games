@@ -101,6 +101,10 @@
           <h3>Inventory</h3>
           <p class="inventory-hint">Click an item to equip or learn it.</p>
           <div id="inventoryGrid" class="inventory-grid"></div>
+          <div class="drop-gold-row">
+            <input id="dropGoldAmount" class="drop-gold-input" type="number" min="1" step="1" value="100" aria-label="Gold amount to drop">
+            <button id="dropGoldBtn" class="hud-btn" type="button">Drop Gold</button>
+          </div>
         </div>
       </div>
       <button id="inventoryBtn" class="skill-slot inventory-toggle-btn" type="button" title="I: Toggle Inventory">

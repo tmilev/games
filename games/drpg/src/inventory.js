@@ -58,6 +58,8 @@ class Inventory {
     this.onDrop = null;
     /** @type {?function(number): void} */
     this.onDestroy = null;
+    /** @type {?function(number): void} */
+    this.onDropGold = null;
     /** @type {?function(boolean): void} */
     this.onToggle = null;
     /** @type {boolean} */
@@ -80,14 +82,45 @@ class Inventory {
         this.toggle();
         button.blur();
       };
+    }
+    const dropGoldBtn = document.getElementById('dropGoldBtn');
+    const dropGoldInput = /** @type {?HTMLInputElement} */ (document.getElementById('dropGoldAmount'));
+    const submitDropGold = () => {
+      if (!dropGoldInput || !this.onDropGold) {
+        return;
+      }
+      const amount = parseInt(dropGoldInput.value, 10);
+      if (Number.isFinite(amount) && amount > 0) {
+        this.onDropGold(amount);
+      }
+    };
+    if (dropGoldBtn) {
+      dropGoldBtn.onclick = () => {
+        submitDropGold();
+        dropGoldBtn.blur();
+      };
+    }
+    if (dropGoldInput) {
+      dropGoldInput.addEventListener('keydown', (e) => {
+        const ke = /** @type {!KeyboardEvent} */ (e);
+        ke.stopPropagation();
+        if (ke.key === 'Enter') {
+          ke.preventDefault();
+          submitDropGold();
+          dropGoldInput.blur();
+        }
+      });
+    }
+    if (button) {
       this.isBound = true;
     }
   }
 
-  initialize(onConsume = null, onDrop = null, onDestroy = null) {
+  initialize(onConsume = null, onDrop = null, onDestroy = null, onDropGold = null) {
     this.onConsume = onConsume;
     this.onDrop = onDrop;
     this.onDestroy = onDestroy;
+    this.onDropGold = onDropGold;
     this.bindUI();
     this.setOpen(false);
   }

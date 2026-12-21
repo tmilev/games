@@ -6,6 +6,8 @@ import { ARMOR } from './armor.js';
 import { RINGS } from './rings.js';
 import { AMULETS } from './amulets.js';
 
+export const REHAB_COST_GOLD = 1000;
+
 export const NPC_TYPES = {
   shopkeeper_buy: {
     kind: 'shopkeeper_buy',
