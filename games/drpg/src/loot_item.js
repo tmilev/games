@@ -393,7 +393,7 @@ export function collectLootItem(player, item) {
   if (item.kind === 'potion') {
     if (player.potions >= HERO_MAX_POTIONS) {
       const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-      return { text: fullQuote.format(), color: fullQuote.color };
+      return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color };
     }
     const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
     player.potions += added;
@@ -402,7 +402,7 @@ export function collectLootItem(player, item) {
   if (item.kind === 'mana_potion') {
     if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
       const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-      return { text: fullQuote.format(), color: fullQuote.color };
+      return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color };
     }
     const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
     player.manaPotions += added;

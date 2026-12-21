@@ -128,9 +128,9 @@ const HERO_QUOTES_JSON = {
     cooldownMs: 2000,
     requireMoveToRepeat: true,
     texts: [
-      "Inventory full! My backpack is about to explode!",
-      "Not enough pockets! Do I look like a pack mule?",
-      "Bag is full! Leave some loot for the goblins!"
+      "Can't carry this {item}! My backpack is about to explode!",
+      "Not enough pockets for this {item}! Do I look like a pack mule?",
+      "Bag is full! Leave this {item} for the goblins!"
     ]
   },
   RESPAWN_IN_TOWN: {

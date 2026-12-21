@@ -2992,9 +2992,9 @@ const modules = {
       cooldownMs: 2000,
       requireMoveToRepeat: true,
       texts: [
-        "Inventory full! My backpack is about to explode!",
-        "Not enough pockets! Do I look like a pack mule?",
-        "Bag is full! Leave some loot for the goblins!"
+        "Can't carry this {item}! My backpack is about to explode!",
+        "Not enough pockets for this {item}! Do I look like a pack mule?",
+        "Bag is full! Leave this {item} for the goblins!"
       ]
     },
     RESPAWN_IN_TOWN: {
@@ -8657,7 +8657,7 @@ const modules = {
     if (item.kind === 'potion') {
       if (player.potions >= HERO_MAX_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        return { text: fullQuote.format(), color: fullQuote.color };
+        return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color };
       }
       const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
       player.potions += added;
@@ -8666,7 +8666,7 @@ const modules = {
     if (item.kind === 'mana_potion') {
       if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        return { text: fullQuote.format(), color: fullQuote.color };
+        return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color };
       }
       const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
       player.manaPotions += added;
@@ -12689,7 +12689,7 @@ const modules = {
       if (entry.slot === 'potion') {
         if (player.potions >= HERO_MAX_POTIONS) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'health potion' }), fullQuote.color, 2.0);
           return false;
         }
         player.gold -= entry.price;
@@ -12697,7 +12697,7 @@ const modules = {
       } else if (entry.slot === 'mana_potion') {
         if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'mana potion' }), fullQuote.color, 2.0);
           return false;
         }
         player.gold -= entry.price;
@@ -12705,7 +12705,8 @@ const modules = {
       } else {
         if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+          const itemName = (entry.item && entry.item.name) || entry.name || 'that item';
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: itemName }), fullQuote.color, 2.0);
           return false;
         }
         player.gold -= entry.price;

@@ -953,7 +953,7 @@ export class FloorEngine {
     if (entry.slot === 'potion') {
       if (player.potions >= HERO_MAX_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'health potion' }), fullQuote.color, 2.0);
         return false;
       }
       player.gold -= entry.price;
@@ -961,7 +961,7 @@ export class FloorEngine {
     } else if (entry.slot === 'mana_potion') {
       if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'mana potion' }), fullQuote.color, 2.0);
         return false;
       }
       player.gold -= entry.price;
@@ -969,7 +969,8 @@ export class FloorEngine {
     } else {
       if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format(), fullQuote.color, 2.0);
+        const itemName = (entry.item && entry.item.name) || entry.name || 'that item';
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: itemName }), fullQuote.color, 2.0);
         return false;
       }
       player.gold -= entry.price;
