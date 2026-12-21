@@ -77,7 +77,7 @@ const HERO_QUOTES_JSON = {
     offsetY: -48,
     color: "#38bdf8"
   },
-  STEEP_STAIRS: {
+  STAIRS_DESCEND: {
     offsetX: 0,
     offsetY: -48,
     color: "#facc15",
@@ -85,6 +85,16 @@ const HERO_QUOTES_JSON = {
       "Who built these stairs, a mountain goat?",
       "Why did the dungeon architect hate elevators?",
       "If I trip here, I am skipping three floors."
+    ]
+  },
+  STAIRS_ASCEND: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "Up, up, and away from the monsters!",
+      "My legs are getting a workout on these steps.",
+      "Back toward daylight... hopefully."
     ]
   },
   DUPLICATE_SPELLBOOK: {

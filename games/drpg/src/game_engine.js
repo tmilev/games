@@ -340,6 +340,9 @@ export class GameEngine {
       targetEngine.maybeSetCamera(player.x, player.y);
       targetEngine.maybeUpdateHeadsUpDisplay();
       targetEngine.maybeSaveGame();
+      if (this.context.heroQuoteToFloatingText) {
+        this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_ASCEND']);
+      }
       if (this.context.onFloorChanged) {
         this.context.onFloorChanged();
       }
@@ -374,6 +377,9 @@ export class GameEngine {
     if (isLocalPlayer) {
       targetEngine.maybeSetCamera(player.x, player.y);
       targetEngine.maybeUpdateHeadsUpDisplay();
+      if (this.context.heroQuoteToFloatingText) {
+        this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_DESCEND']);
+      }
     } else {
       this.context.onRemotePlayerFloorChange(player);
     }

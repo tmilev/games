@@ -1650,7 +1650,7 @@ const modules = {
       offsetY: -48,
       color: "#38bdf8"
     },
-    STEEP_STAIRS: {
+    STAIRS_DESCEND: {
       offsetX: 0,
       offsetY: -48,
       color: "#facc15",
@@ -1658,6 +1658,16 @@ const modules = {
         "Who built these stairs, a mountain goat?",
         "Why did the dungeon architect hate elevators?",
         "If I trip here, I am skipping three floors."
+      ]
+    },
+    STAIRS_ASCEND: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "Up, up, and away from the monsters!",
+        "My legs are getting a workout on these steps.",
+        "Back toward daylight... hopefully."
       ]
     },
     DUPLICATE_SPELLBOOK: {
@@ -11254,6 +11264,9 @@ const modules = {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
         targetEngine.maybeSaveGame();
+        if (this.context.heroQuoteToFloatingText) {
+          this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_ASCEND']);
+        }
         if (this.context.onFloorChanged) {
           this.context.onFloorChanged();
         }
@@ -11288,6 +11301,9 @@ const modules = {
       if (isLocalPlayer) {
         targetEngine.maybeSetCamera(player.x, player.y);
         targetEngine.maybeUpdateHeadsUpDisplay();
+        if (this.context.heroQuoteToFloatingText) {
+          this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_DESCEND']);
+        }
       } else {
         this.context.onRemotePlayerFloorChange(player);
       }
