@@ -11,7 +11,7 @@ import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { REHAB_COST_GOLD } from './data/npcs.js';
+import { REHAB_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
@@ -152,6 +152,44 @@ export class GameEngine {
   }
 
   /**
+   * Restores a living player in town (floor 0) to full HP and MP for INN_HEAL_COST_GOLD.
+   * @param {!Player} player
+   * @return {boolean}
+   */
+  healPlayerInTown(player) {
+    if (player.floor !== 0 || player.isDead || player.hp <= 0) {
+      return false;
+    }
+    if (player.gold < INN_HEAL_COST_GOLD) {
+      if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+        this.context.addLogMessage(`You need ${INN_HEAL_COST_GOLD} gold to rest at the inn.`, '#f87171');
+      }
+      return false;
+    }
+    player.gold -= INN_HEAL_COST_GOLD;
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+    const townEngine = this.floorEngines.get(0);
+    if (townEngine) {
+      townEngine.maybeUpdateHeadsUpDisplay();
+    }
+    if (player.id === this.state.localPlayerId) {
+      if (this.context.heroQuoteToFloatingText) {
+        this.context.heroQuoteToFloatingText(HERO_QUOTES['INN_HEAL']);
+      } else if (townEngine) {
+        townEngine.maybeAddFloatingTextAbovePlayer(player, HERO_QUOTES['INN_HEAL'].format(), '#22c55e', 2.0);
+      }
+      if (this.context.addLogMessage) {
+        this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
+      }
+    }
+    if (this.context.renderNpcTradeList) {
+      this.context.renderNpcTradeList();
+    }
+    return true;
+  }
+
+  /**
    * @param {!Player} player
    * @param {!PlayerAction} action
    */
@@ -160,6 +198,8 @@ export class GameEngine {
       this.respawnPlayerInTown(player);
     } else if (action.type === 'resetDungeon') {
       this.resetDungeon(player);
+    } else if (action.type === 'healAtInn') {
+      this.healPlayerInTown(player);
     }
   }
 

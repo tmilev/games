@@ -898,7 +898,8 @@ export class FloorEngine {
       return false;
     }
     if (!result.learned) {
-      this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
+      const dupQuote = HERO_QUOTES['DUPLICATE_SPELLBOOK'];
+      this.maybeAddFloatingTextAbovePlayer(player, dupQuote.format(), dupQuote.color, 2.0);
       return false;
     }
     const label = getSpellDisplayName(result.spell);

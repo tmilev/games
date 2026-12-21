@@ -454,6 +454,32 @@ function testDropGoldClampsAndSpawnsLoot() {
   assert(!engine.dropGold(host, 50), 'should return false when player has 0 gold');
 }
 
+function testHealAtInnRestoresHpAndMpInTown() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  const host = new Player(100, 100, 'host');
+  host.hp = 12;
+  host.mp = 5;
+  host.gold = 1;
+  state.players.set(host.id, host);
+
+  const floor0 = new FloorState(createWalkableMap());
+  state.floorStates.set(0, floor0);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  engine.maybeBuildFloorEngine(0);
+
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'healAtInn' }));
+  assert(host.hp === 12 && host.mp === 5 && host.gold === 1, 'should not heal when player has < 2 gold');
+
+  host.gold = 10;
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'healAtInn' }));
+  assert(host.gold === 8, 'should deduct 2 gold for inn heal');
+  assert(host.hp === host.maxHp && host.mp === host.maxMp, 'should restore full HP and MP in town');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -461,4 +487,5 @@ export function runGameEngineTests() {
   testHeroXpProgressionFloors1To13();
   testResetDungeonRequiresAllPlayersInTownAndGold();
   testDropGoldClampsAndSpawnsLoot();
+  testHealAtInnRestoresHpAndMpInTown();
 }

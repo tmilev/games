@@ -1645,10 +1645,14 @@ const modules = {
       ]
     },
     WELCOME_TO_TOWN: {
-      text: "Welcome to Town!",
       offsetX: 0,
       offsetY: -48,
-      color: "#38bdf8"
+      color: "#38bdf8",
+      texts: [
+        "What a peaceful town, I bet there are no monsters around.",
+        "Ah, fresh air! Now where is the nearest suspiciously deep staircase?",
+        "Welcome to Town! Population: three merchants and one questionable hero."
+      ]
     },
     STAIRS_DESCEND: {
       offsetX: 0,
@@ -1730,6 +1734,16 @@ const modules = {
         "Sold {item} for {gold}g! One hero's junk is a merchant's retirement fund!",
         "{gold}g for {item}? Pleasure doing questionable business!",
         "Pocketed {gold}g for {item}! Don't ask where I looted it!"
+      ]
+    },
+    INN_HEAL: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#22c55e",
+      texts: [
+        "Two gold for a full heal? Best deal in the dungeon!",
+        "Ah, Barnaby's mystery stew fixed every bone in my body!",
+        "Back to full strength! Don't tell the goblins how cheap this was."
       ]
     }
   };
@@ -1861,6 +1875,7 @@ const modules = {
   const { AMULETS } = require('amulets.js');
   
   const REHAB_COST_GOLD = 1000;
+  const INN_HEAL_COST_GOLD = 2;
   
   const NPC_TYPES = {
     shopkeeper_buy: {
@@ -1985,6 +2000,7 @@ const modules = {
     return Math.max(8, score);
   }
   exports.REHAB_COST_GOLD = REHAB_COST_GOLD;
+  exports.INN_HEAL_COST_GOLD = INN_HEAL_COST_GOLD;
   exports.NPC_TYPES = NPC_TYPES;
   exports.formatItemStats = formatItemStats;
   exports.SHOP_CATALOG = SHOP_CATALOG;
@@ -7968,7 +7984,7 @@ const modules = {
    * Manages the Town NPC interaction overlay and buy/sell trade list.
    */
   
-  const { SHOP_CATALOG, REHAB_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
+  const { SHOP_CATALOG, REHAB_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
   
   class NpcPanel {
     constructor() {
@@ -7982,17 +7998,24 @@ const modules = {
       this.onSell = null;
       /** @type {?function(): void} */
       this.onResetDungeon = null;
+      /** @type {?function(): void} */
+      this.onHeal = null;
     }
   
     /**
      * @param {function(number): void} onBuy
      * @param {function(number): void} onSell
-     * @param {?function(): void=} onResetDungeon
+     * @param {function(): void} onResetDungeon
+     * @param {function(): void} onHeal
      */
-    initialize(onBuy, onSell, onResetDungeon = null) {
+    initialize(onBuy, onSell, onResetDungeon, onHeal) {
+      if (!onBuy || !onSell || !onResetDungeon || !onHeal) {
+        throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, and onHeal');
+      }
       this.onBuy = onBuy;
       this.onSell = onSell;
       this.onResetDungeon = onResetDungeon;
+      this.onHeal = onHeal;
     }
   
     /** @return {boolean} */
@@ -8097,36 +8120,58 @@ const modules = {
         listElement.textContent = '';
         listElement.dataset['sellSignature'] = '';
   
-        const row = document.createElement('div');
-        row.className = 'npc-trade-row';
-  
-        const info = document.createElement('div');
-        info.className = 'npc-trade-info';
-        const nameElement = document.createElement('span');
-        nameElement.className = 'npc-trade-name';
-        nameElement.textContent = 'Go to rehab';
-        const descriptionElement = document.createElement('span');
-        descriptionElement.className = 'npc-trade-desc';
-        descriptionElement.textContent = allPlayersInTown
-          ? 'Resets all dungeon floors so you can clear them again.'
-          : 'All players must be in town to reset the dungeon.';
-        info.appendChild(nameElement);
-        info.appendChild(descriptionElement);
-  
-        const rehabButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-        rehabButton.type = 'button';
-        rehabButton.className = 'hud-btn primary';
-        rehabButton.textContent = `Go to rehab (${REHAB_COST_GOLD}g)`;
-        rehabButton.disabled = playerGold < REHAB_COST_GOLD || !allPlayersInTown;
-        rehabButton.addEventListener('click', () => {
-          if (this.onResetDungeon) {
-            this.onResetDungeon();
+        const services = [
+          {
+            name: 'Rest & Heal',
+            desc: 'Restores full HP and MP.',
+            buttonText: `Heal (${INN_HEAL_COST_GOLD}g)`,
+            buttonClass: 'hud-btn success',
+            disabled: playerGold < INN_HEAL_COST_GOLD,
+            onClick: () => {
+              this.onHeal();
+            }
+          },
+          {
+            name: 'Go to rehab',
+            desc: allPlayersInTown
+              ? 'Resets all dungeon floors so you can clear them again.'
+              : 'All players must be in town to reset the dungeon.',
+            buttonText: `Go to rehab (${REHAB_COST_GOLD}g)`,
+            buttonClass: 'hud-btn primary',
+            disabled: playerGold < REHAB_COST_GOLD || !allPlayersInTown,
+            onClick: () => {
+              this.onResetDungeon();
+            }
           }
-        });
+        ];
   
-        row.appendChild(info);
-        row.appendChild(rehabButton);
-        listElement.appendChild(row);
+        for (let i = 0; i < services.length; i++) {
+          const service = services[i];
+          const row = document.createElement('div');
+          row.className = 'npc-trade-row';
+  
+          const info = document.createElement('div');
+          info.className = 'npc-trade-info';
+          const nameElement = document.createElement('span');
+          nameElement.className = 'npc-trade-name';
+          nameElement.textContent = service.name;
+          const descriptionElement = document.createElement('span');
+          descriptionElement.className = 'npc-trade-desc';
+          descriptionElement.textContent = service.desc;
+          info.appendChild(nameElement);
+          info.appendChild(descriptionElement);
+  
+          const actionButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+          actionButton.type = 'button';
+          actionButton.className = service.buttonClass;
+          actionButton.textContent = service.buttonText;
+          actionButton.disabled = service.disabled;
+          actionButton.addEventListener('click', service.onClick);
+  
+          row.appendChild(info);
+          row.appendChild(actionButton);
+          listElement.appendChild(row);
+        }
         return;
       }
   
@@ -10769,7 +10814,8 @@ const modules = {
         return false;
       }
       if (!result.learned) {
-        this.maybeAddFloatingTextAbovePlayer(player, 'Already known!', '#fbbf24', 1.0);
+        const dupQuote = HERO_QUOTES['DUPLICATE_SPELLBOOK'];
+        this.maybeAddFloatingTextAbovePlayer(player, dupQuote.format(), dupQuote.color, 2.0);
         return false;
       }
       const label = getSpellDisplayName(result.spell);
@@ -11255,7 +11301,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { REHAB_COST_GOLD } = require('npcs.js');
+  const { REHAB_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem } = require('loot_item.js');
@@ -11396,6 +11442,44 @@ const modules = {
     }
   
     /**
+     * Restores a living player in town (floor 0) to full HP and MP for INN_HEAL_COST_GOLD.
+     * @param {!Player} player
+     * @return {boolean}
+     */
+    healPlayerInTown(player) {
+      if (player.floor !== 0 || player.isDead || player.hp <= 0) {
+        return false;
+      }
+      if (player.gold < INN_HEAL_COST_GOLD) {
+        if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+          this.context.addLogMessage(`You need ${INN_HEAL_COST_GOLD} gold to rest at the inn.`, '#f87171');
+        }
+        return false;
+      }
+      player.gold -= INN_HEAL_COST_GOLD;
+      player.hp = player.maxHp;
+      player.mp = player.maxMp;
+      const townEngine = this.floorEngines.get(0);
+      if (townEngine) {
+        townEngine.maybeUpdateHeadsUpDisplay();
+      }
+      if (player.id === this.state.localPlayerId) {
+        if (this.context.heroQuoteToFloatingText) {
+          this.context.heroQuoteToFloatingText(HERO_QUOTES['INN_HEAL']);
+        } else if (townEngine) {
+          townEngine.maybeAddFloatingTextAbovePlayer(player, HERO_QUOTES['INN_HEAL'].format(), '#22c55e', 2.0);
+        }
+        if (this.context.addLogMessage) {
+          this.context.addLogMessage(`Barnaby healed you to full HP and MP (${INN_HEAL_COST_GOLD}g).`, '#22c55e');
+        }
+      }
+      if (this.context.renderNpcTradeList) {
+        this.context.renderNpcTradeList();
+      }
+      return true;
+    }
+  
+    /**
      * @param {!Player} player
      * @param {!PlayerAction} action
      */
@@ -11404,6 +11488,8 @@ const modules = {
         this.respawnPlayerInTown(player);
       } else if (action.type === 'resetDungeon') {
         this.resetDungeon(player);
+      } else if (action.type === 'healAtInn') {
+        this.healPlayerInTown(player);
       }
     }
   
@@ -14728,7 +14814,8 @@ const modules = {
       npcPanel.initialize(
         (index) => this.queueAction('buyShopItem', { index }),
         (index) => this.queueAction('sellInventoryItem', { index }),
-        () => this.queueAction('resetDungeon')
+        () => this.queueAction('resetDungeon'),
+        () => this.queueAction('healAtInn')
       );
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
@@ -15309,6 +15396,9 @@ const modules = {
       localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
       multiplayerClient.clearStartingLinkState();
       this.updateHeadsUpDisplay();
+      if (startingFloorNumber === 0) {
+        this.heroQuoteToFloatingText(HERO_QUOTES['WELCOME_TO_TOWN']);
+      }
     }
   
     saveCurrentFloorState() {

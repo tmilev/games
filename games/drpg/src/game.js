@@ -211,7 +211,8 @@ export class DRPGGame {
     npcPanel.initialize(
       (index) => this.queueAction('buyShopItem', { index }),
       (index) => this.queueAction('sellInventoryItem', { index }),
-      () => this.queueAction('resetDungeon')
+      () => this.queueAction('resetDungeon'),
+      () => this.queueAction('healAtInn')
     );
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
@@ -792,6 +793,9 @@ export class DRPGGame {
     localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
     multiplayerClient.clearStartingLinkState();
     this.updateHeadsUpDisplay();
+    if (startingFloorNumber === 0) {
+      this.heroQuoteToFloatingText(HERO_QUOTES['WELCOME_TO_TOWN']);
+    }
   }
 
   saveCurrentFloorState() {

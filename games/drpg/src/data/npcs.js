@@ -7,6 +7,7 @@ import { RINGS } from './rings.js';
 import { AMULETS } from './amulets.js';
 
 export const REHAB_COST_GOLD = 1000;
+export const INN_HEAL_COST_GOLD = 2;
 
 export const NPC_TYPES = {
   shopkeeper_buy: {

@@ -72,10 +72,14 @@ const HERO_QUOTES_JSON = {
     ]
   },
   WELCOME_TO_TOWN: {
-    text: "Welcome to Town!",
     offsetX: 0,
     offsetY: -48,
-    color: "#38bdf8"
+    color: "#38bdf8",
+    texts: [
+      "What a peaceful town, I bet there are no monsters around.",
+      "Ah, fresh air! Now where is the nearest suspiciously deep staircase?",
+      "Welcome to Town! Population: three merchants and one questionable hero."
+    ]
   },
   STAIRS_DESCEND: {
     offsetX: 0,
@@ -157,6 +161,16 @@ const HERO_QUOTES_JSON = {
       "Sold {item} for {gold}g! One hero's junk is a merchant's retirement fund!",
       "{gold}g for {item}? Pleasure doing questionable business!",
       "Pocketed {gold}g for {item}! Don't ask where I looted it!"
+    ]
+  },
+  INN_HEAL: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#22c55e",
+    texts: [
+      "Two gold for a full heal? Best deal in the dungeon!",
+      "Ah, Barnaby's mystery stew fixed every bone in my body!",
+      "Back to full strength! Don't tell the goblins how cheap this was."
     ]
   }
 };

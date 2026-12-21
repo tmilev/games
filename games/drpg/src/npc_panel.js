@@ -3,7 +3,7 @@
  * Manages the Town NPC interaction overlay and buy/sell trade list.
  */
 
-import { SHOP_CATALOG, REHAB_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+import { SHOP_CATALOG, REHAB_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
 
 export class NpcPanel {
   constructor() {
@@ -17,17 +17,24 @@ export class NpcPanel {
     this.onSell = null;
     /** @type {?function(): void} */
     this.onResetDungeon = null;
+    /** @type {?function(): void} */
+    this.onHeal = null;
   }
 
   /**
    * @param {function(number): void} onBuy
    * @param {function(number): void} onSell
-   * @param {?function(): void=} onResetDungeon
+   * @param {function(): void} onResetDungeon
+   * @param {function(): void} onHeal
    */
-  initialize(onBuy, onSell, onResetDungeon = null) {
+  initialize(onBuy, onSell, onResetDungeon, onHeal) {
+    if (!onBuy || !onSell || !onResetDungeon || !onHeal) {
+      throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, and onHeal');
+    }
     this.onBuy = onBuy;
     this.onSell = onSell;
     this.onResetDungeon = onResetDungeon;
+    this.onHeal = onHeal;
   }
 
   /** @return {boolean} */
@@ -132,36 +139,58 @@ export class NpcPanel {
       listElement.textContent = '';
       listElement.dataset['sellSignature'] = '';
 
-      const row = document.createElement('div');
-      row.className = 'npc-trade-row';
-
-      const info = document.createElement('div');
-      info.className = 'npc-trade-info';
-      const nameElement = document.createElement('span');
-      nameElement.className = 'npc-trade-name';
-      nameElement.textContent = 'Go to rehab';
-      const descriptionElement = document.createElement('span');
-      descriptionElement.className = 'npc-trade-desc';
-      descriptionElement.textContent = allPlayersInTown
-        ? 'Resets all dungeon floors so you can clear them again.'
-        : 'All players must be in town to reset the dungeon.';
-      info.appendChild(nameElement);
-      info.appendChild(descriptionElement);
-
-      const rehabButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-      rehabButton.type = 'button';
-      rehabButton.className = 'hud-btn primary';
-      rehabButton.textContent = `Go to rehab (${REHAB_COST_GOLD}g)`;
-      rehabButton.disabled = playerGold < REHAB_COST_GOLD || !allPlayersInTown;
-      rehabButton.addEventListener('click', () => {
-        if (this.onResetDungeon) {
-          this.onResetDungeon();
+      const services = [
+        {
+          name: 'Rest & Heal',
+          desc: 'Restores full HP and MP.',
+          buttonText: `Heal (${INN_HEAL_COST_GOLD}g)`,
+          buttonClass: 'hud-btn success',
+          disabled: playerGold < INN_HEAL_COST_GOLD,
+          onClick: () => {
+            this.onHeal();
+          }
+        },
+        {
+          name: 'Go to rehab',
+          desc: allPlayersInTown
+            ? 'Resets all dungeon floors so you can clear them again.'
+            : 'All players must be in town to reset the dungeon.',
+          buttonText: `Go to rehab (${REHAB_COST_GOLD}g)`,
+          buttonClass: 'hud-btn primary',
+          disabled: playerGold < REHAB_COST_GOLD || !allPlayersInTown,
+          onClick: () => {
+            this.onResetDungeon();
+          }
         }
-      });
+      ];
 
-      row.appendChild(info);
-      row.appendChild(rehabButton);
-      listElement.appendChild(row);
+      for (let i = 0; i < services.length; i++) {
+        const service = services[i];
+        const row = document.createElement('div');
+        row.className = 'npc-trade-row';
+
+        const info = document.createElement('div');
+        info.className = 'npc-trade-info';
+        const nameElement = document.createElement('span');
+        nameElement.className = 'npc-trade-name';
+        nameElement.textContent = service.name;
+        const descriptionElement = document.createElement('span');
+        descriptionElement.className = 'npc-trade-desc';
+        descriptionElement.textContent = service.desc;
+        info.appendChild(nameElement);
+        info.appendChild(descriptionElement);
+
+        const actionButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        actionButton.type = 'button';
+        actionButton.className = service.buttonClass;
+        actionButton.textContent = service.buttonText;
+        actionButton.disabled = service.disabled;
+        actionButton.addEventListener('click', service.onClick);
+
+        row.appendChild(info);
+        row.appendChild(actionButton);
+        listElement.appendChild(row);
+      }
       return;
     }
 
