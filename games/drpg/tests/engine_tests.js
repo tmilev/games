@@ -459,8 +459,8 @@ function testEngineConsumeInventoryItem() {
     { name: 'Iron Sword', slot: 'weapon' },
     { name: 'Fireball Tome', spell: SPELL_FIREBALL }
   ];
-  player.inventoryData.knownSpells = [];
-  player.inventoryData.activeSpell = null;
+  player.spells.knownSpells = [];
+  player.spells.activeSpell = null;
   state.players.set('p1', player);
 
   let floatingMessages = [];
@@ -483,13 +483,13 @@ function testEngineConsumeInventoryItem() {
 
   // Consuming spellbook learns spell and sets activeSpell.
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-  assert(player.inventoryData.knownSpells.includes(SPELL_FIREBALL) && player.inventoryData.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
+  assert(player.spells.knownSpells.includes(SPELL_FIREBALL) && player.spells.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
 
   // Duplicate spellbook upgrades spell level, then rejects once at MAX_SPELL_LEVEL.
   player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
   assert(engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should upgrade spell on duplicate spellbook');
-  assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'consumeInventoryItem should raise spell level to 2');
-  player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'consumeInventoryItem should raise spell level to 2');
+  player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
   player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
   assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject spellbook at MAX_SPELL_LEVEL');
 }
@@ -549,8 +549,8 @@ function testEngineFindEnemyNear() {
 function testEngineCycleActiveSpell() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
-  player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-  player.inventoryData.activeSpell = SPELL_FIREBALL;
+  player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+  player.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
 
   const engine = createTestFloorEngine(state, {
@@ -561,9 +561,9 @@ function testEngineCycleActiveSpell() {
     }
   });
   engine.cycleActiveSpell(player);
-  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
+  assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
   engine.cycleActiveSpell(player);
-  assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
+  assert(player.spells.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
 }
 
 function testEngineEntityEffects() {
@@ -830,8 +830,8 @@ function testEngineProcessesQueuedPlayerActions() {
   const player = new Player(100, 100, 'p1');
   player.hp = 50;
   player.potions = 2;
-  player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-  player.inventoryData.activeSpell = SPELL_FIREBALL;
+  player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+  player.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
   state.map = createMockMap();
 
@@ -849,7 +849,7 @@ function testEngineProcessesQueuedPlayerActions() {
   engine.updateFloor(0.016, { p1: actions }, [player]);
 
   assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
+  assert(player.spells.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.spells.activeSpell}`);
 }
 
 function testEnginePersistsMoveActionAcrossTicks() {

@@ -16,25 +16,25 @@ function buildSpellLevelStats() {
   const townportal = [];
   for (let lvl = 1; lvl <= MAX_SPELL_LEVEL; lvl++) {
     fireball.push({
-      damage: 7 + 3 * (lvl - 1),
-      manaCost: Math.max(6, 15 - Math.floor((lvl - 1) / 5)),
+      damage: Math.round(7 + (73 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
+      manaCost: Math.round(25 - (20 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       radius: 0,
       chillDuration: 0,
       openDuration: 0
     });
     frostnova.push({
-      damage: 14 + 4 * (lvl - 1),
-      manaCost: Math.max(13, 25 - Math.floor((lvl - 1) / 4)),
+      damage: Math.round(14 + (126 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
+      manaCost: Math.round(35 - (25 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       radius: 120 + 4 * (lvl - 1),
       chillDuration: Math.round((2.5 + 0.1 * (lvl - 1)) * 10) / 10,
       openDuration: 0
     });
     townportal.push({
       damage: 0,
-      manaCost: Math.max(15, 60 - (lvl - 1)),
+      manaCost: Math.round(80 - (60 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       radius: 0,
       chillDuration: 0,
-      openDuration: Math.round(Math.max(1.0, 5.0 - 0.08 * (lvl - 1)) * 100) / 100
+      openDuration: Math.round((10 - (7 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)) * 100) / 100
     });
   }
   return {

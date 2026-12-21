@@ -3,6 +3,7 @@ import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_XP_LEVELS, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
 import { InventoryData } from './inventory_data.js';
+import { PlayerSpells } from './player_spells.js';
 import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
 
@@ -238,6 +239,8 @@ export class Player extends Entity {
     /** @type {?{ row: number, col: number }} */
     this.pendingTownPortal = null;
     this.isDead = false;
+    /** @type {!PlayerSpells} */
+    this.spells = new PlayerSpells();
   }
 
   /**
@@ -285,7 +288,8 @@ export class Player extends Entity {
     this.gold = 0;
     this.potions = HERO_STARTING_POTIONS;
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
-    this.inventoryData.clear();
+    this.inventoryData.resetInventoryForDeath();
+    this.spells.applyDeathPenalty();
     this.equipStarterWeapon();
     this.effects = [];
     this.moveX = 0;
@@ -342,13 +346,13 @@ export class Player extends Entity {
       kills: this.kills,
       potions: this.potions,
       manaPotions: this.manaPotions,
-      knownSpells: this.inventoryData.knownSpells,
-      activeSpell: this.inventoryData.activeSpell,
+      knownSpells: this.spells.knownSpells,
+      activeSpell: this.spells.activeSpell,
       inventory: this.inventoryData.items,
       equipped: this.inventoryData.equipped
     };
-    if (Object.keys(this.inventoryData.spellLevels).length > 0) {
-      serialized['spellLevels'] = this.inventoryData.spellLevels;
+    if (Object.keys(this.spells.spellLevels).length > 0) {
+      serialized['spellLevels'] = this.spells.spellLevels;
     }
     return serialized;
   }
@@ -380,9 +384,9 @@ export class Player extends Entity {
       'kills': this.kills,
       'potions': this.potions,
       'manaPotions': this.manaPotions,
-      'activeSpell': this.inventoryData.activeSpell,
-      'knownSpells': this.inventoryData.knownSpells.slice(),
-      'spellLevels': Object.assign({}, this.inventoryData.spellLevels),
+      'activeSpell': this.spells.activeSpell,
+      'knownSpells': this.spells.knownSpells.slice(),
+      'spellLevels': Object.assign({}, this.spells.spellLevels),
       'inventory': this.inventoryData.items.slice(),
       'equipped': Object.assign({}, this.inventoryData.equipped),
       'isDead': this.isDead
@@ -456,13 +460,13 @@ export class Player extends Entity {
       this.manaPotions = entry['manaPotions'];
     }
     if (entry['activeSpell'] !== undefined) {
-      this.inventoryData.activeSpell = entry['activeSpell'];
+      this.spells.activeSpell = entry['activeSpell'];
     }
     if (Array.isArray(entry['knownSpells'])) {
-      this.inventoryData.knownSpells = entry['knownSpells'];
+      this.spells.knownSpells = entry['knownSpells'];
     }
     if (entry['spellLevels'] && typeof entry['spellLevels'] === 'object') {
-      this.inventoryData.spellLevels = Object.assign({}, entry['spellLevels']);
+      this.spells.spellLevels = Object.assign({}, entry['spellLevels']);
     }
     if (Array.isArray(entry['inventory'])) {
       this.inventoryData.items = entry['inventory'];
@@ -491,9 +495,11 @@ export class Player extends Entity {
     Object.assign(p, copy);
     p.inventoryData = new InventoryData(
       Array.isArray(data['inventory']) ? data['inventory'] : [],
+      data['equipped'] || null
+    );
+    p.spells = new PlayerSpells(
       Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
       data['activeSpell'] !== undefined ? data['activeSpell'] : null,
-      data['equipped'] || null,
       data['spellLevels'] || null
     );
     return p;

@@ -920,15 +920,17 @@ export class FloorEngine {
       this.maybeUpdateHeadsUpDisplay();
       return true;
     }
-    const result = player.inventoryData.learnSpell(index);
-    if (!result.spell) {
+    const item = player.inventoryData.items[index];
+    if (!item || !item.spell) {
       return false;
     }
+    const result = player.spells.learnSpell(item.spell);
     if (!result.learned && !result.upgraded) {
       const dupQuote = HERO_QUOTES['DUPLICATE_SPELLBOOK'];
       this.maybeAddFloatingTextAbovePlayer(player, dupQuote.format(), dupQuote.color, 2.0);
       return false;
     }
+    player.inventoryData.removeAt(index);
     const label = getSpellDisplayName(result.spell);
     const msg = result.upgraded ? `${label} Lv.${result.level}!` : `Learned ${label}!`;
     this.maybeAddFloatingTextAbovePlayer(player, msg, '#38bdf8', 1.0);
@@ -1036,7 +1038,7 @@ export class FloorEngine {
    * @param {!Player} player
    */
   cycleActiveSpell(player) {
-    const activeSpell = player ? player.inventoryData.cycleActiveSpell() : null;
+    const activeSpell = player ? player.spells.cycleActiveSpell() : null;
     if (!activeSpell) {
       return;
     }
@@ -1306,7 +1308,7 @@ export class FloorEngine {
    * @param {?number=} targetY
    */
   castActiveSpell(player, targetX, targetY) {
-    const activeSpell = player.inventoryData.activeSpell;
+    const activeSpell = player.spells.activeSpell;
     if (!activeSpell) {
       return;
     }
@@ -1328,7 +1330,7 @@ export class FloorEngine {
     if (!player) {
       return;
     }
-    const stats = getSpellStats(SPELL_FIREBALL, player.inventoryData.getSpellLevel(SPELL_FIREBALL));
+    const stats = getSpellStats(SPELL_FIREBALL, player.spells.getSpellLevel(SPELL_FIREBALL));
     if (player.mp < stats.manaCost) {
       return;
     }
@@ -1359,7 +1361,7 @@ export class FloorEngine {
     if (!player) {
       return;
     }
-    const stats = getSpellStats(SPELL_FROST_NOVA, player.inventoryData.getSpellLevel(SPELL_FROST_NOVA));
+    const stats = getSpellStats(SPELL_FROST_NOVA, player.spells.getSpellLevel(SPELL_FROST_NOVA));
     if (player.mp < stats.manaCost) {
       return;
     }
@@ -1409,7 +1411,7 @@ export class FloorEngine {
       }
       return;
     }
-    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
+    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
     const manaCost = stats.manaCost;
     if (player.mp < manaCost) {
       return;

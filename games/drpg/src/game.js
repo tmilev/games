@@ -521,9 +521,9 @@ export class DRPGGame {
    */
   tryCastSpell(params = {}) {
     const player = this.state.getPlayer();
-    if (player && player.inventoryData && player.inventoryData.activeSpell) {
-      const activeSpell = player.inventoryData.activeSpell;
-      const manaCost = getSpellManaCost(activeSpell, player.inventoryData.getSpellLevel(activeSpell));
+    if (player && player.spells && player.spells.activeSpell) {
+      const activeSpell = player.spells.activeSpell;
+      const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
       if (player.mp < manaCost) {
         this.flashManaOrbBorder();
         return;
@@ -838,7 +838,7 @@ export class DRPGGame {
 
   renderInventory() {
     const player = this.state.getPlayer();
-    inventory.render(player.inventoryData.items, player.inventoryData.knownSpells, player.inventoryData.equipped);
+    inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels);
     heroStatsPanel.syncWithInventory(player);
   }
 
@@ -1216,7 +1216,7 @@ export class DRPGGame {
     }
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
     if (inventory.isOpen()) {
-      inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped, p.inventoryData.spellLevels);
+      inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels);
       heroStatsPanel.syncWithInventory(p);
     }
     if (this.activeNpc) {
@@ -1225,15 +1225,15 @@ export class DRPGGame {
 
     const spellBtn = document.getElementById('spellBtn');
     const cycleBtn = document.getElementById('cycleSpellBtn');
-    if (p.inventoryData.knownSpells.length >= 1) {
+    if (p.spells.knownSpells.length >= 1) {
       spellBtn.classList.remove('hidden');
-      const activeSpell = p.inventoryData.activeSpell;
-      const spellLvl = activeSpell ? p.inventoryData.getSpellLevel(activeSpell) : 1;
+      const activeSpell = p.spells.activeSpell;
+      const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
       document.getElementById('spellName').textContent = `${getSpellDisplayName(activeSpell)} Lv.${spellLvl}`;
     } else {
       spellBtn.classList.add('hidden');
     }
-    if (p.inventoryData.knownSpells.length >= 2) {
+    if (p.spells.knownSpells.length >= 2) {
       cycleBtn.classList.remove('hidden');
     } else {
       cycleBtn.classList.add('hidden');

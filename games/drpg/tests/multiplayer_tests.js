@@ -557,8 +557,8 @@ function testFrostNovaEffectSyncsToGuestViaStateDifference() {
   const hostState = new GameState();
   hostState.localPlayerId = 'host';
   const hostPlayer = new Player(100, 100, 'host');
-  hostPlayer.inventoryData.knownSpells.push('frostnova');
-  hostPlayer.inventoryData.activeSpell = 'frostnova';
+  hostPlayer.spells.knownSpells.push('frostnova');
+  hostPlayer.spells.activeSpell = 'frostnova';
   const guestPlayerOnHost = new Player(120, 100, 'guest');
   hostState.players.set('host', hostPlayer);
   hostState.players.set('guest', guestPlayerOnHost);

@@ -594,7 +594,7 @@ export class GameEngine {
     const dungeonX = portalTile.col * TILE_SIZE + TILE_SIZE / 2;
     const dungeonY = portalTile.row * TILE_SIZE + TILE_SIZE / 2;
 
-    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
+    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
     this.state.townPortals.push({
       'ownerId': player.id,
       'dungeonFloor': player.floor,

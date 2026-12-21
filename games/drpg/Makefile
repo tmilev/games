@@ -54,6 +54,7 @@ SRCS := \
 	src/entities.js \
 	src/combat.js \
 	src/loot_item.js \
+	src/player_spells.js \
 	src/inventory_data.js \
 	src/inventory.js \
 	src/control_panel.js \

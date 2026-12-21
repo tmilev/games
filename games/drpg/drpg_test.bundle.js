@@ -2527,160 +2527,160 @@ const modules = {
    */
   const SPELL_LEVEL_STATS = {
     [SPELL_FIREBALL]: [
-      { damage: 7, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.1
-      { damage: 10, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.2
-      { damage: 13, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.3
-      { damage: 16, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.4
-      { damage: 19, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.5
-      { damage: 22, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.6
-      { damage: 25, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.7
-      { damage: 28, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.8
-      { damage: 31, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.9
-      { damage: 34, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.10
-      { damage: 37, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.11
-      { damage: 40, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.12
-      { damage: 43, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.13
-      { damage: 46, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.14
-      { damage: 49, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.15
-      { damage: 52, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.16
-      { damage: 55, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.17
-      { damage: 58, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.18
-      { damage: 61, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.19
-      { damage: 64, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.20
-      { damage: 67, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.21
-      { damage: 70, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.22
-      { damage: 73, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.23
-      { damage: 76, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.24
-      { damage: 79, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.25
-      { damage: 82, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.26
-      { damage: 85, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.27
-      { damage: 88, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.28
-      { damage: 91, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.29
-      { damage: 94, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.30
-      { damage: 97, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.31
-      { damage: 100, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.32
-      { damage: 103, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.33
-      { damage: 106, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.34
-      { damage: 109, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.35
-      { damage: 112, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.36
-      { damage: 115, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.37
-      { damage: 118, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.38
-      { damage: 121, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.39
-      { damage: 124, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.40
-      { damage: 127, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.41
-      { damage: 130, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.42
-      { damage: 133, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.43
-      { damage: 136, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.44
-      { damage: 139, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.45
-      { damage: 142, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.46
-      { damage: 145, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.47
-      { damage: 148, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.48
-      { damage: 151, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.49
-      { damage: 154, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 } // Lv.50
+      { damage: 7, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.1
+      { damage: 8, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.2
+      { damage: 10, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.3
+      { damage: 11, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.4
+      { damage: 13, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.5
+      { damage: 14, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.6
+      { damage: 16, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.7
+      { damage: 17, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.8
+      { damage: 19, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.9
+      { damage: 20, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.10
+      { damage: 22, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.11
+      { damage: 23, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.12
+      { damage: 25, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.13
+      { damage: 26, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.14
+      { damage: 28, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.15
+      { damage: 29, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.16
+      { damage: 31, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.17
+      { damage: 32, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.18
+      { damage: 34, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.19
+      { damage: 35, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.20
+      { damage: 37, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.21
+      { damage: 38, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.22
+      { damage: 40, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.23
+      { damage: 41, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.24
+      { damage: 43, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.25
+      { damage: 44, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.26
+      { damage: 46, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.27
+      { damage: 47, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.28
+      { damage: 49, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.29
+      { damage: 50, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.30
+      { damage: 52, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.31
+      { damage: 53, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.32
+      { damage: 55, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.33
+      { damage: 56, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.34
+      { damage: 58, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.35
+      { damage: 59, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.36
+      { damage: 61, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.37
+      { damage: 62, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.38
+      { damage: 64, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.39
+      { damage: 65, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.40
+      { damage: 67, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.41
+      { damage: 68, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.42
+      { damage: 70, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.43
+      { damage: 71, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.44
+      { damage: 73, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.45
+      { damage: 74, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.46
+      { damage: 76, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.47
+      { damage: 77, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.48
+      { damage: 79, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0 }, // Lv.49
+      { damage: 80, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0 } // Lv.50
     ],
     [SPELL_FROST_NOVA]: [
-      { damage: 14, manaCost: 25, radius: 120, chillDuration: 2.5, openDuration: 0 }, // Lv.1
-      { damage: 18, manaCost: 25, radius: 124, chillDuration: 2.6, openDuration: 0 }, // Lv.2
-      { damage: 22, manaCost: 25, radius: 128, chillDuration: 2.7, openDuration: 0 }, // Lv.3
-      { damage: 26, manaCost: 25, radius: 132, chillDuration: 2.8, openDuration: 0 }, // Lv.4
-      { damage: 30, manaCost: 24, radius: 136, chillDuration: 2.9, openDuration: 0 }, // Lv.5
-      { damage: 34, manaCost: 24, radius: 140, chillDuration: 3, openDuration: 0 }, // Lv.6
-      { damage: 38, manaCost: 24, radius: 144, chillDuration: 3.1, openDuration: 0 }, // Lv.7
-      { damage: 42, manaCost: 24, radius: 148, chillDuration: 3.2, openDuration: 0 }, // Lv.8
-      { damage: 46, manaCost: 23, radius: 152, chillDuration: 3.3, openDuration: 0 }, // Lv.9
-      { damage: 50, manaCost: 23, radius: 156, chillDuration: 3.4, openDuration: 0 }, // Lv.10
-      { damage: 54, manaCost: 23, radius: 160, chillDuration: 3.5, openDuration: 0 }, // Lv.11
-      { damage: 58, manaCost: 23, radius: 164, chillDuration: 3.6, openDuration: 0 }, // Lv.12
-      { damage: 62, manaCost: 22, radius: 168, chillDuration: 3.7, openDuration: 0 }, // Lv.13
-      { damage: 66, manaCost: 22, radius: 172, chillDuration: 3.8, openDuration: 0 }, // Lv.14
-      { damage: 70, manaCost: 22, radius: 176, chillDuration: 3.9, openDuration: 0 }, // Lv.15
-      { damage: 74, manaCost: 22, radius: 180, chillDuration: 4, openDuration: 0 }, // Lv.16
-      { damage: 78, manaCost: 21, radius: 184, chillDuration: 4.1, openDuration: 0 }, // Lv.17
-      { damage: 82, manaCost: 21, radius: 188, chillDuration: 4.2, openDuration: 0 }, // Lv.18
-      { damage: 86, manaCost: 21, radius: 192, chillDuration: 4.3, openDuration: 0 }, // Lv.19
-      { damage: 90, manaCost: 21, radius: 196, chillDuration: 4.4, openDuration: 0 }, // Lv.20
-      { damage: 94, manaCost: 20, radius: 200, chillDuration: 4.5, openDuration: 0 }, // Lv.21
-      { damage: 98, manaCost: 20, radius: 204, chillDuration: 4.6, openDuration: 0 }, // Lv.22
-      { damage: 102, manaCost: 20, radius: 208, chillDuration: 4.7, openDuration: 0 }, // Lv.23
-      { damage: 106, manaCost: 20, radius: 212, chillDuration: 4.8, openDuration: 0 }, // Lv.24
-      { damage: 110, manaCost: 19, radius: 216, chillDuration: 4.9, openDuration: 0 }, // Lv.25
-      { damage: 114, manaCost: 19, radius: 220, chillDuration: 5, openDuration: 0 }, // Lv.26
-      { damage: 118, manaCost: 19, radius: 224, chillDuration: 5.1, openDuration: 0 }, // Lv.27
-      { damage: 122, manaCost: 19, radius: 228, chillDuration: 5.2, openDuration: 0 }, // Lv.28
-      { damage: 126, manaCost: 18, radius: 232, chillDuration: 5.3, openDuration: 0 }, // Lv.29
-      { damage: 130, manaCost: 18, radius: 236, chillDuration: 5.4, openDuration: 0 }, // Lv.30
-      { damage: 134, manaCost: 18, radius: 240, chillDuration: 5.5, openDuration: 0 }, // Lv.31
-      { damage: 138, manaCost: 18, radius: 244, chillDuration: 5.6, openDuration: 0 }, // Lv.32
-      { damage: 142, manaCost: 17, radius: 248, chillDuration: 5.7, openDuration: 0 }, // Lv.33
-      { damage: 146, manaCost: 17, radius: 252, chillDuration: 5.8, openDuration: 0 }, // Lv.34
-      { damage: 150, manaCost: 17, radius: 256, chillDuration: 5.9, openDuration: 0 }, // Lv.35
-      { damage: 154, manaCost: 17, radius: 260, chillDuration: 6, openDuration: 0 }, // Lv.36
-      { damage: 158, manaCost: 16, radius: 264, chillDuration: 6.1, openDuration: 0 }, // Lv.37
-      { damage: 162, manaCost: 16, radius: 268, chillDuration: 6.2, openDuration: 0 }, // Lv.38
-      { damage: 166, manaCost: 16, radius: 272, chillDuration: 6.3, openDuration: 0 }, // Lv.39
-      { damage: 170, manaCost: 16, radius: 276, chillDuration: 6.4, openDuration: 0 }, // Lv.40
-      { damage: 174, manaCost: 15, radius: 280, chillDuration: 6.5, openDuration: 0 }, // Lv.41
-      { damage: 178, manaCost: 15, radius: 284, chillDuration: 6.6, openDuration: 0 }, // Lv.42
-      { damage: 182, manaCost: 15, radius: 288, chillDuration: 6.7, openDuration: 0 }, // Lv.43
-      { damage: 186, manaCost: 15, radius: 292, chillDuration: 6.8, openDuration: 0 }, // Lv.44
-      { damage: 190, manaCost: 14, radius: 296, chillDuration: 6.9, openDuration: 0 }, // Lv.45
-      { damage: 194, manaCost: 14, radius: 300, chillDuration: 7, openDuration: 0 }, // Lv.46
-      { damage: 198, manaCost: 14, radius: 304, chillDuration: 7.1, openDuration: 0 }, // Lv.47
-      { damage: 202, manaCost: 14, radius: 308, chillDuration: 7.2, openDuration: 0 }, // Lv.48
-      { damage: 206, manaCost: 13, radius: 312, chillDuration: 7.3, openDuration: 0 }, // Lv.49
-      { damage: 210, manaCost: 13, radius: 316, chillDuration: 7.4, openDuration: 0 } // Lv.50
+      { damage: 14, manaCost: 35, radius: 120, chillDuration: 2.5, openDuration: 0 }, // Lv.1
+      { damage: 17, manaCost: 34, radius: 124, chillDuration: 2.6, openDuration: 0 }, // Lv.2
+      { damage: 19, manaCost: 34, radius: 128, chillDuration: 2.7, openDuration: 0 }, // Lv.3
+      { damage: 22, manaCost: 33, radius: 132, chillDuration: 2.8, openDuration: 0 }, // Lv.4
+      { damage: 24, manaCost: 33, radius: 136, chillDuration: 2.9, openDuration: 0 }, // Lv.5
+      { damage: 27, manaCost: 32, radius: 140, chillDuration: 3, openDuration: 0 }, // Lv.6
+      { damage: 29, manaCost: 32, radius: 144, chillDuration: 3.1, openDuration: 0 }, // Lv.7
+      { damage: 32, manaCost: 31, radius: 148, chillDuration: 3.2, openDuration: 0 }, // Lv.8
+      { damage: 35, manaCost: 31, radius: 152, chillDuration: 3.3, openDuration: 0 }, // Lv.9
+      { damage: 37, manaCost: 30, radius: 156, chillDuration: 3.4, openDuration: 0 }, // Lv.10
+      { damage: 40, manaCost: 30, radius: 160, chillDuration: 3.5, openDuration: 0 }, // Lv.11
+      { damage: 42, manaCost: 29, radius: 164, chillDuration: 3.6, openDuration: 0 }, // Lv.12
+      { damage: 45, manaCost: 29, radius: 168, chillDuration: 3.7, openDuration: 0 }, // Lv.13
+      { damage: 47, manaCost: 28, radius: 172, chillDuration: 3.8, openDuration: 0 }, // Lv.14
+      { damage: 50, manaCost: 28, radius: 176, chillDuration: 3.9, openDuration: 0 }, // Lv.15
+      { damage: 53, manaCost: 27, radius: 180, chillDuration: 4, openDuration: 0 }, // Lv.16
+      { damage: 55, manaCost: 27, radius: 184, chillDuration: 4.1, openDuration: 0 }, // Lv.17
+      { damage: 58, manaCost: 26, radius: 188, chillDuration: 4.2, openDuration: 0 }, // Lv.18
+      { damage: 60, manaCost: 26, radius: 192, chillDuration: 4.3, openDuration: 0 }, // Lv.19
+      { damage: 63, manaCost: 25, radius: 196, chillDuration: 4.4, openDuration: 0 }, // Lv.20
+      { damage: 65, manaCost: 25, radius: 200, chillDuration: 4.5, openDuration: 0 }, // Lv.21
+      { damage: 68, manaCost: 24, radius: 204, chillDuration: 4.6, openDuration: 0 }, // Lv.22
+      { damage: 71, manaCost: 24, radius: 208, chillDuration: 4.7, openDuration: 0 }, // Lv.23
+      { damage: 73, manaCost: 23, radius: 212, chillDuration: 4.8, openDuration: 0 }, // Lv.24
+      { damage: 76, manaCost: 23, radius: 216, chillDuration: 4.9, openDuration: 0 }, // Lv.25
+      { damage: 78, manaCost: 22, radius: 220, chillDuration: 5, openDuration: 0 }, // Lv.26
+      { damage: 81, manaCost: 22, radius: 224, chillDuration: 5.1, openDuration: 0 }, // Lv.27
+      { damage: 83, manaCost: 21, radius: 228, chillDuration: 5.2, openDuration: 0 }, // Lv.28
+      { damage: 86, manaCost: 21, radius: 232, chillDuration: 5.3, openDuration: 0 }, // Lv.29
+      { damage: 89, manaCost: 20, radius: 236, chillDuration: 5.4, openDuration: 0 }, // Lv.30
+      { damage: 91, manaCost: 20, radius: 240, chillDuration: 5.5, openDuration: 0 }, // Lv.31
+      { damage: 94, manaCost: 19, radius: 244, chillDuration: 5.6, openDuration: 0 }, // Lv.32
+      { damage: 96, manaCost: 19, radius: 248, chillDuration: 5.7, openDuration: 0 }, // Lv.33
+      { damage: 99, manaCost: 18, radius: 252, chillDuration: 5.8, openDuration: 0 }, // Lv.34
+      { damage: 101, manaCost: 18, radius: 256, chillDuration: 5.9, openDuration: 0 }, // Lv.35
+      { damage: 104, manaCost: 17, radius: 260, chillDuration: 6, openDuration: 0 }, // Lv.36
+      { damage: 107, manaCost: 17, radius: 264, chillDuration: 6.1, openDuration: 0 }, // Lv.37
+      { damage: 109, manaCost: 16, radius: 268, chillDuration: 6.2, openDuration: 0 }, // Lv.38
+      { damage: 112, manaCost: 16, radius: 272, chillDuration: 6.3, openDuration: 0 }, // Lv.39
+      { damage: 114, manaCost: 15, radius: 276, chillDuration: 6.4, openDuration: 0 }, // Lv.40
+      { damage: 117, manaCost: 15, radius: 280, chillDuration: 6.5, openDuration: 0 }, // Lv.41
+      { damage: 119, manaCost: 14, radius: 284, chillDuration: 6.6, openDuration: 0 }, // Lv.42
+      { damage: 122, manaCost: 14, radius: 288, chillDuration: 6.7, openDuration: 0 }, // Lv.43
+      { damage: 125, manaCost: 13, radius: 292, chillDuration: 6.8, openDuration: 0 }, // Lv.44
+      { damage: 127, manaCost: 13, radius: 296, chillDuration: 6.9, openDuration: 0 }, // Lv.45
+      { damage: 130, manaCost: 12, radius: 300, chillDuration: 7, openDuration: 0 }, // Lv.46
+      { damage: 132, manaCost: 12, radius: 304, chillDuration: 7.1, openDuration: 0 }, // Lv.47
+      { damage: 135, manaCost: 11, radius: 308, chillDuration: 7.2, openDuration: 0 }, // Lv.48
+      { damage: 137, manaCost: 11, radius: 312, chillDuration: 7.3, openDuration: 0 }, // Lv.49
+      { damage: 140, manaCost: 10, radius: 316, chillDuration: 7.4, openDuration: 0 } // Lv.50
     ],
     [SPELL_TOWN_PORTAL]: [
-      { damage: 0, manaCost: 60, radius: 0, chillDuration: 0, openDuration: 5 }, // Lv.1
-      { damage: 0, manaCost: 59, radius: 0, chillDuration: 0, openDuration: 4.92 }, // Lv.2
-      { damage: 0, manaCost: 58, radius: 0, chillDuration: 0, openDuration: 4.84 }, // Lv.3
-      { damage: 0, manaCost: 57, radius: 0, chillDuration: 0, openDuration: 4.76 }, // Lv.4
-      { damage: 0, manaCost: 56, radius: 0, chillDuration: 0, openDuration: 4.68 }, // Lv.5
-      { damage: 0, manaCost: 55, radius: 0, chillDuration: 0, openDuration: 4.6 }, // Lv.6
-      { damage: 0, manaCost: 54, radius: 0, chillDuration: 0, openDuration: 4.52 }, // Lv.7
-      { damage: 0, manaCost: 53, radius: 0, chillDuration: 0, openDuration: 4.44 }, // Lv.8
-      { damage: 0, manaCost: 52, radius: 0, chillDuration: 0, openDuration: 4.36 }, // Lv.9
-      { damage: 0, manaCost: 51, radius: 0, chillDuration: 0, openDuration: 4.28 }, // Lv.10
-      { damage: 0, manaCost: 50, radius: 0, chillDuration: 0, openDuration: 4.2 }, // Lv.11
-      { damage: 0, manaCost: 49, radius: 0, chillDuration: 0, openDuration: 4.12 }, // Lv.12
-      { damage: 0, manaCost: 48, radius: 0, chillDuration: 0, openDuration: 4.04 }, // Lv.13
-      { damage: 0, manaCost: 47, radius: 0, chillDuration: 0, openDuration: 3.96 }, // Lv.14
-      { damage: 0, manaCost: 46, radius: 0, chillDuration: 0, openDuration: 3.88 }, // Lv.15
-      { damage: 0, manaCost: 45, radius: 0, chillDuration: 0, openDuration: 3.8 }, // Lv.16
-      { damage: 0, manaCost: 44, radius: 0, chillDuration: 0, openDuration: 3.72 }, // Lv.17
-      { damage: 0, manaCost: 43, radius: 0, chillDuration: 0, openDuration: 3.64 }, // Lv.18
-      { damage: 0, manaCost: 42, radius: 0, chillDuration: 0, openDuration: 3.56 }, // Lv.19
-      { damage: 0, manaCost: 41, radius: 0, chillDuration: 0, openDuration: 3.48 }, // Lv.20
-      { damage: 0, manaCost: 40, radius: 0, chillDuration: 0, openDuration: 3.4 }, // Lv.21
-      { damage: 0, manaCost: 39, radius: 0, chillDuration: 0, openDuration: 3.32 }, // Lv.22
-      { damage: 0, manaCost: 38, radius: 0, chillDuration: 0, openDuration: 3.24 }, // Lv.23
-      { damage: 0, manaCost: 37, radius: 0, chillDuration: 0, openDuration: 3.16 }, // Lv.24
-      { damage: 0, manaCost: 36, radius: 0, chillDuration: 0, openDuration: 3.08 }, // Lv.25
-      { damage: 0, manaCost: 35, radius: 0, chillDuration: 0, openDuration: 3 }, // Lv.26
-      { damage: 0, manaCost: 34, radius: 0, chillDuration: 0, openDuration: 2.92 }, // Lv.27
-      { damage: 0, manaCost: 33, radius: 0, chillDuration: 0, openDuration: 2.84 }, // Lv.28
-      { damage: 0, manaCost: 32, radius: 0, chillDuration: 0, openDuration: 2.76 }, // Lv.29
-      { damage: 0, manaCost: 31, radius: 0, chillDuration: 0, openDuration: 2.68 }, // Lv.30
-      { damage: 0, manaCost: 30, radius: 0, chillDuration: 0, openDuration: 2.6 }, // Lv.31
-      { damage: 0, manaCost: 29, radius: 0, chillDuration: 0, openDuration: 2.52 }, // Lv.32
-      { damage: 0, manaCost: 28, radius: 0, chillDuration: 0, openDuration: 2.44 }, // Lv.33
-      { damage: 0, manaCost: 27, radius: 0, chillDuration: 0, openDuration: 2.36 }, // Lv.34
-      { damage: 0, manaCost: 26, radius: 0, chillDuration: 0, openDuration: 2.28 }, // Lv.35
-      { damage: 0, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 2.2 }, // Lv.36
-      { damage: 0, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 2.12 }, // Lv.37
-      { damage: 0, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 2.04 }, // Lv.38
-      { damage: 0, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 1.96 }, // Lv.39
-      { damage: 0, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 1.88 }, // Lv.40
-      { damage: 0, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 1.8 }, // Lv.41
-      { damage: 0, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 1.72 }, // Lv.42
-      { damage: 0, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 1.64 }, // Lv.43
-      { damage: 0, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 1.56 }, // Lv.44
-      { damage: 0, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 1.48 }, // Lv.45
-      { damage: 0, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 1.4 }, // Lv.46
-      { damage: 0, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 1.32 }, // Lv.47
-      { damage: 0, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 1.24 }, // Lv.48
-      { damage: 0, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 1.16 }, // Lv.49
-      { damage: 0, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 1.08 } // Lv.50
+      { damage: 0, manaCost: 80, radius: 0, chillDuration: 0, openDuration: 10 }, // Lv.1
+      { damage: 0, manaCost: 79, radius: 0, chillDuration: 0, openDuration: 9.86 }, // Lv.2
+      { damage: 0, manaCost: 78, radius: 0, chillDuration: 0, openDuration: 9.71 }, // Lv.3
+      { damage: 0, manaCost: 76, radius: 0, chillDuration: 0, openDuration: 9.57 }, // Lv.4
+      { damage: 0, manaCost: 75, radius: 0, chillDuration: 0, openDuration: 9.43 }, // Lv.5
+      { damage: 0, manaCost: 74, radius: 0, chillDuration: 0, openDuration: 9.29 }, // Lv.6
+      { damage: 0, manaCost: 73, radius: 0, chillDuration: 0, openDuration: 9.14 }, // Lv.7
+      { damage: 0, manaCost: 71, radius: 0, chillDuration: 0, openDuration: 9 }, // Lv.8
+      { damage: 0, manaCost: 70, radius: 0, chillDuration: 0, openDuration: 8.86 }, // Lv.9
+      { damage: 0, manaCost: 69, radius: 0, chillDuration: 0, openDuration: 8.71 }, // Lv.10
+      { damage: 0, manaCost: 68, radius: 0, chillDuration: 0, openDuration: 8.57 }, // Lv.11
+      { damage: 0, manaCost: 67, radius: 0, chillDuration: 0, openDuration: 8.43 }, // Lv.12
+      { damage: 0, manaCost: 65, radius: 0, chillDuration: 0, openDuration: 8.29 }, // Lv.13
+      { damage: 0, manaCost: 64, radius: 0, chillDuration: 0, openDuration: 8.14 }, // Lv.14
+      { damage: 0, manaCost: 63, radius: 0, chillDuration: 0, openDuration: 8 }, // Lv.15
+      { damage: 0, manaCost: 62, radius: 0, chillDuration: 0, openDuration: 7.86 }, // Lv.16
+      { damage: 0, manaCost: 60, radius: 0, chillDuration: 0, openDuration: 7.71 }, // Lv.17
+      { damage: 0, manaCost: 59, radius: 0, chillDuration: 0, openDuration: 7.57 }, // Lv.18
+      { damage: 0, manaCost: 58, radius: 0, chillDuration: 0, openDuration: 7.43 }, // Lv.19
+      { damage: 0, manaCost: 57, radius: 0, chillDuration: 0, openDuration: 7.29 }, // Lv.20
+      { damage: 0, manaCost: 56, radius: 0, chillDuration: 0, openDuration: 7.14 }, // Lv.21
+      { damage: 0, manaCost: 54, radius: 0, chillDuration: 0, openDuration: 7 }, // Lv.22
+      { damage: 0, manaCost: 53, radius: 0, chillDuration: 0, openDuration: 6.86 }, // Lv.23
+      { damage: 0, manaCost: 52, radius: 0, chillDuration: 0, openDuration: 6.71 }, // Lv.24
+      { damage: 0, manaCost: 51, radius: 0, chillDuration: 0, openDuration: 6.57 }, // Lv.25
+      { damage: 0, manaCost: 49, radius: 0, chillDuration: 0, openDuration: 6.43 }, // Lv.26
+      { damage: 0, manaCost: 48, radius: 0, chillDuration: 0, openDuration: 6.29 }, // Lv.27
+      { damage: 0, manaCost: 47, radius: 0, chillDuration: 0, openDuration: 6.14 }, // Lv.28
+      { damage: 0, manaCost: 46, radius: 0, chillDuration: 0, openDuration: 6 }, // Lv.29
+      { damage: 0, manaCost: 44, radius: 0, chillDuration: 0, openDuration: 5.86 }, // Lv.30
+      { damage: 0, manaCost: 43, radius: 0, chillDuration: 0, openDuration: 5.71 }, // Lv.31
+      { damage: 0, manaCost: 42, radius: 0, chillDuration: 0, openDuration: 5.57 }, // Lv.32
+      { damage: 0, manaCost: 41, radius: 0, chillDuration: 0, openDuration: 5.43 }, // Lv.33
+      { damage: 0, manaCost: 40, radius: 0, chillDuration: 0, openDuration: 5.29 }, // Lv.34
+      { damage: 0, manaCost: 38, radius: 0, chillDuration: 0, openDuration: 5.14 }, // Lv.35
+      { damage: 0, manaCost: 37, radius: 0, chillDuration: 0, openDuration: 5 }, // Lv.36
+      { damage: 0, manaCost: 36, radius: 0, chillDuration: 0, openDuration: 4.86 }, // Lv.37
+      { damage: 0, manaCost: 35, radius: 0, chillDuration: 0, openDuration: 4.71 }, // Lv.38
+      { damage: 0, manaCost: 33, radius: 0, chillDuration: 0, openDuration: 4.57 }, // Lv.39
+      { damage: 0, manaCost: 32, radius: 0, chillDuration: 0, openDuration: 4.43 }, // Lv.40
+      { damage: 0, manaCost: 31, radius: 0, chillDuration: 0, openDuration: 4.29 }, // Lv.41
+      { damage: 0, manaCost: 30, radius: 0, chillDuration: 0, openDuration: 4.14 }, // Lv.42
+      { damage: 0, manaCost: 29, radius: 0, chillDuration: 0, openDuration: 4 }, // Lv.43
+      { damage: 0, manaCost: 27, radius: 0, chillDuration: 0, openDuration: 3.86 }, // Lv.44
+      { damage: 0, manaCost: 26, radius: 0, chillDuration: 0, openDuration: 3.71 }, // Lv.45
+      { damage: 0, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 3.57 }, // Lv.46
+      { damage: 0, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 3.43 }, // Lv.47
+      { damage: 0, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 3.29 }, // Lv.48
+      { damage: 0, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 3.14 }, // Lv.49
+      { damage: 0, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 3 } // Lv.50
     ]
   };
   
@@ -2722,6 +2722,38 @@ const modules = {
   function getSpellManaCost(spell, level = 1) {
     return getSpellStats(spell, level).manaCost;
   }
+  
+  /**
+   * Applies the death penalty to known spells: subtracts 3 levels from each spell,
+   * forgetting spells that drop below Lv.1 except Town Portal (minimum Lv.1).
+   * @param {!Array<string>} knownSpells
+   * @param {!Object<string, number>} spellLevels
+   * @param {?string} activeSpell
+   * @return {{ knownSpells: !Array<string>, spellLevels: !Object<string, number>, activeSpell: ?string }}
+   */
+  function penalizeSpellsOnDeath(knownSpells, spellLevels, activeSpell) {
+    const survivingSpells = [];
+    const nextLevels = {};
+    for (let i = 0; i < knownSpells.length; i++) {
+      const spell = knownSpells[i];
+      const nextLevel = (spellLevels[spell] || 1) - 3;
+      if (spell === SPELL_TOWN_PORTAL) {
+        survivingSpells.push(spell);
+        nextLevels[spell] = Math.max(1, nextLevel);
+      } else if (nextLevel >= 1) {
+        survivingSpells.push(spell);
+        nextLevels[spell] = nextLevel;
+      }
+    }
+    const nextActiveSpell = (activeSpell && !survivingSpells.includes(activeSpell))
+      ? (survivingSpells.length > 0 ? survivingSpells[0] : null)
+      : activeSpell;
+    return {
+      knownSpells: survivingSpells,
+      spellLevels: nextLevels,
+      activeSpell: nextActiveSpell
+    };
+  }
   exports.SPELL_FIREBALL = SPELL_FIREBALL;
   exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
   exports.SPELL_TOWN_PORTAL = SPELL_TOWN_PORTAL;
@@ -2732,6 +2764,7 @@ const modules = {
   exports.SPELL_BASE_DAMAGE = SPELL_BASE_DAMAGE;
   exports.SPELL_MANA_COST = SPELL_MANA_COST;
   exports.getSpellManaCost = getSpellManaCost;
+  exports.penalizeSpellsOnDeath = penalizeSpellsOnDeath;
   },
   'loot_tables.js': (exports, require) => {
   /**
@@ -7361,6 +7394,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_XP_LEVELS, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
+  const { PlayerSpells } = require('player_spells.js');
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
   
@@ -7596,6 +7630,8 @@ const modules = {
       /** @type {?{ row: number, col: number }} */
       this.pendingTownPortal = null;
       this.isDead = false;
+      /** @type {!PlayerSpells} */
+      this.spells = new PlayerSpells();
     }
   
     /**
@@ -7643,7 +7679,8 @@ const modules = {
       this.gold = 0;
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
-      this.inventoryData.clear();
+      this.inventoryData.resetInventoryForDeath();
+      this.spells.applyDeathPenalty();
       this.equipStarterWeapon();
       this.effects = [];
       this.moveX = 0;
@@ -7700,13 +7737,13 @@ const modules = {
         kills: this.kills,
         potions: this.potions,
         manaPotions: this.manaPotions,
-        knownSpells: this.inventoryData.knownSpells,
-        activeSpell: this.inventoryData.activeSpell,
+        knownSpells: this.spells.knownSpells,
+        activeSpell: this.spells.activeSpell,
         inventory: this.inventoryData.items,
         equipped: this.inventoryData.equipped
       };
-      if (Object.keys(this.inventoryData.spellLevels).length > 0) {
-        serialized['spellLevels'] = this.inventoryData.spellLevels;
+      if (Object.keys(this.spells.spellLevels).length > 0) {
+        serialized['spellLevels'] = this.spells.spellLevels;
       }
       return serialized;
     }
@@ -7738,9 +7775,9 @@ const modules = {
         'kills': this.kills,
         'potions': this.potions,
         'manaPotions': this.manaPotions,
-        'activeSpell': this.inventoryData.activeSpell,
-        'knownSpells': this.inventoryData.knownSpells.slice(),
-        'spellLevels': Object.assign({}, this.inventoryData.spellLevels),
+        'activeSpell': this.spells.activeSpell,
+        'knownSpells': this.spells.knownSpells.slice(),
+        'spellLevels': Object.assign({}, this.spells.spellLevels),
         'inventory': this.inventoryData.items.slice(),
         'equipped': Object.assign({}, this.inventoryData.equipped),
         'isDead': this.isDead
@@ -7814,13 +7851,13 @@ const modules = {
         this.manaPotions = entry['manaPotions'];
       }
       if (entry['activeSpell'] !== undefined) {
-        this.inventoryData.activeSpell = entry['activeSpell'];
+        this.spells.activeSpell = entry['activeSpell'];
       }
       if (Array.isArray(entry['knownSpells'])) {
-        this.inventoryData.knownSpells = entry['knownSpells'];
+        this.spells.knownSpells = entry['knownSpells'];
       }
       if (entry['spellLevels'] && typeof entry['spellLevels'] === 'object') {
-        this.inventoryData.spellLevels = Object.assign({}, entry['spellLevels']);
+        this.spells.spellLevels = Object.assign({}, entry['spellLevels']);
       }
       if (Array.isArray(entry['inventory'])) {
         this.inventoryData.items = entry['inventory'];
@@ -7849,9 +7886,11 @@ const modules = {
       Object.assign(p, copy);
       p.inventoryData = new InventoryData(
         Array.isArray(data['inventory']) ? data['inventory'] : [],
+        data['equipped'] || null
+      );
+      p.spells = new PlayerSpells(
         Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
         data['activeSpell'] !== undefined ? data['activeSpell'] : null,
-        data['equipped'] || null,
         data['spellLevels'] || null
       );
       return p;
@@ -8622,49 +8661,136 @@ const modules = {
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
   },
+  'player_spells.js': (exports, require) => {
+  /**
+   * DRPG — PlayerSpells
+   * Manages a player's known spells, active spell selection, and spell levels.
+   */
+  
+  const { MAX_SPELL_LEVEL, penalizeSpellsOnDeath } = require('spells.js');
+  
+  class PlayerSpells {
+    /**
+     * @param {!Array<string>=} knownSpells
+     * @param {?string=} activeSpell
+     * @param {?Object<string, number>=} spellLevels
+     */
+    constructor(knownSpells = [], activeSpell = null, spellLevels = null) {
+      /** @type {!Array<string>} */
+      this.knownSpells = knownSpells;
+      /** @type {?string} */
+      this.activeSpell = activeSpell;
+      /** @type {!Object<string, number>} */
+      this.spellLevels = spellLevels ? Object.assign({}, spellLevels) : {};
+      for (let i = 0; i < this.knownSpells.length; i++) {
+        const spell = this.knownSpells[i];
+        if (!this.spellLevels[spell]) {
+          this.spellLevels[spell] = 1;
+        }
+      }
+    }
+  
+    clear() {
+      this.knownSpells = [];
+      this.activeSpell = null;
+      this.spellLevels = {};
+    }
+  
+    /**
+     * Returns the current level of `spell` (0 if not yet learned).
+     * @param {string} spell
+     * @return {number}
+     */
+    getSpellLevel(spell) {
+      if (!this.knownSpells.includes(spell)) {
+        return 0;
+      }
+      return this.spellLevels[spell] || 1;
+    }
+  
+    /**
+     * Learns a new spell at Lv.1 or upgrades an already-known spell up to MAX_SPELL_LEVEL.
+     * @param {?string} spell
+     * @return {{ learned: boolean, upgraded: boolean, level: number, spell: ?string }}
+     */
+    learnSpell(spell) {
+      if (!spell) {
+        return { learned: false, upgraded: false, level: 0, spell: null };
+      }
+      if (this.knownSpells.includes(spell)) {
+        const currentLevel = this.spellLevels[spell] || 1;
+        if (currentLevel >= MAX_SPELL_LEVEL) {
+          return { learned: false, upgraded: false, level: currentLevel, spell };
+        }
+        const nextLevel = currentLevel + 1;
+        this.spellLevels[spell] = nextLevel;
+        return { learned: false, upgraded: true, level: nextLevel, spell };
+      }
+      this.knownSpells.push(spell);
+      this.spellLevels[spell] = 1;
+      if (!this.activeSpell) {
+        this.activeSpell = spell;
+      }
+      return { learned: true, upgraded: false, level: 1, spell };
+    }
+  
+    /**
+     * Cycles `activeSpell` among `knownSpells` when at least 2 spells are known.
+     * @return {?string}
+     */
+    cycleActiveSpell() {
+      if (this.knownSpells.length < 2) {
+        return null;
+      }
+      const idx = this.activeSpell ? this.knownSpells.indexOf(this.activeSpell) : -1;
+      const nextIdx = (idx + 1) % this.knownSpells.length;
+      this.activeSpell = this.knownSpells[nextIdx];
+      return this.activeSpell;
+    }
+  
+    /**
+     * Applies the spell death penalty to this spellbook.
+     */
+    applyDeathPenalty() {
+      const updated = penalizeSpellsOnDeath(this.knownSpells, this.spellLevels, this.activeSpell);
+      this.knownSpells = updated.knownSpells;
+      this.spellLevels = updated.spellLevels;
+      this.activeSpell = updated.activeSpell;
+    }
+  }
+  exports.PlayerSpells = PlayerSpells;
+  },
   'inventory_data.js': (exports, require) => {
   /**
    * DRPG — Inventory Data
-   * Non-singleton data model for a player's collected items and known spells.
+   * Non-singleton data model for a player's collected items and equipped gear.
    */
-  
-  const { MAX_SPELL_LEVEL } = require('spells.js');
   
   const MAX_INVENTORY_SIZE = 12;
   
   class InventoryData {
     /**
      * @param {!Array=} items
-     * @param {!Array<string>=} knownSpells
-     * @param {?string=} activeSpell
      * @param {?Object=} equipped
-     * @param {?Object<string, number>=} spellLevels
      */
-    constructor(items = [], knownSpells = [], activeSpell = null, equipped = null, spellLevels = null) {
+    constructor(items = [], equipped = null) {
       /** @type {!Array} */
       this.items = items;
-      /** @type {!Array<string>} */
-      this.knownSpells = knownSpells;
-      /** @type {?string} */
-      this.activeSpell = activeSpell;
       /** @type {!Object} */
       this.equipped = equipped || { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
-      /** @type {!Object<string, number>} */
-      this.spellLevels = spellLevels ? Object.assign({}, spellLevels) : {};
-      for (let i = 0; i < this.knownSpells.length; i++) {
-        const s = this.knownSpells[i];
-        if (!this.spellLevels[s]) {
-          this.spellLevels[s] = 1;
-        }
-      }
     }
   
     clear() {
       this.items = [];
-      this.knownSpells = [];
-      this.activeSpell = null;
       this.equipped = { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
-      this.spellLevels = {};
+    }
+  
+    /**
+     * Clears items and equipped gear on death.
+     */
+    resetInventoryForDeath() {
+      this.items = [];
+      this.equipped = { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
     }
   
     /**
@@ -8724,61 +8850,6 @@ const modules = {
       this.equipped[slot] = null;
       this.items.push(item);
       return item;
-    }
-  
-    /**
-     * Returns the current level of `spell` (0 if not yet learned).
-     * @param {string} spell
-     * @return {number}
-     */
-    getSpellLevel(spell) {
-      if (!this.knownSpells.includes(spell)) {
-        return 0;
-      }
-      return this.spellLevels[spell] || 1;
-    }
-  
-    /**
-     * Learns or upgrades a spell from the spellbook item at index.
-     * @param {number} index
-     * @return {{ learned: boolean, upgraded: boolean, level: number, spell: ?string }}
-     */
-    learnSpell(index) {
-      const item = this.items[index];
-      if (!item || !item.spell) {
-        return { learned: false, upgraded: false, level: 0, spell: null };
-      }
-      if (this.knownSpells.includes(item.spell)) {
-        const currentLevel = this.spellLevels[item.spell] || 1;
-        if (currentLevel >= MAX_SPELL_LEVEL) {
-          return { learned: false, upgraded: false, level: currentLevel, spell: item.spell };
-        }
-        const nextLevel = currentLevel + 1;
-        this.spellLevels[item.spell] = nextLevel;
-        this.items.splice(index, 1);
-        return { learned: false, upgraded: true, level: nextLevel, spell: item.spell };
-      }
-      this.knownSpells.push(item.spell);
-      this.spellLevels[item.spell] = 1;
-      if (!this.activeSpell) {
-        this.activeSpell = item.spell;
-      }
-      this.items.splice(index, 1);
-      return { learned: true, upgraded: false, level: 1, spell: item.spell };
-    }
-  
-    /**
-     * Cycles activeSpell among knownSpells when at least 2 spells are known.
-     * @return {?string}
-     */
-    cycleActiveSpell() {
-      if (this.knownSpells.length < 2) {
-        return null;
-      }
-      const idx = this.activeSpell ? this.knownSpells.indexOf(this.activeSpell) : -1;
-      const nextIdx = (idx + 1) % this.knownSpells.length;
-      this.activeSpell = this.knownSpells[nextIdx];
-      return this.activeSpell;
     }
   }
   exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
@@ -12547,15 +12618,17 @@ const modules = {
         this.maybeUpdateHeadsUpDisplay();
         return true;
       }
-      const result = player.inventoryData.learnSpell(index);
-      if (!result.spell) {
+      const item = player.inventoryData.items[index];
+      if (!item || !item.spell) {
         return false;
       }
+      const result = player.spells.learnSpell(item.spell);
       if (!result.learned && !result.upgraded) {
         const dupQuote = HERO_QUOTES['DUPLICATE_SPELLBOOK'];
         this.maybeAddFloatingTextAbovePlayer(player, dupQuote.format(), dupQuote.color, 2.0);
         return false;
       }
+      player.inventoryData.removeAt(index);
       const label = getSpellDisplayName(result.spell);
       const msg = result.upgraded ? `${label} Lv.${result.level}!` : `Learned ${label}!`;
       this.maybeAddFloatingTextAbovePlayer(player, msg, '#38bdf8', 1.0);
@@ -12663,7 +12736,7 @@ const modules = {
      * @param {!Player} player
      */
     cycleActiveSpell(player) {
-      const activeSpell = player ? player.inventoryData.cycleActiveSpell() : null;
+      const activeSpell = player ? player.spells.cycleActiveSpell() : null;
       if (!activeSpell) {
         return;
       }
@@ -12933,7 +13006,7 @@ const modules = {
      * @param {?number=} targetY
      */
     castActiveSpell(player, targetX, targetY) {
-      const activeSpell = player.inventoryData.activeSpell;
+      const activeSpell = player.spells.activeSpell;
       if (!activeSpell) {
         return;
       }
@@ -12955,7 +13028,7 @@ const modules = {
       if (!player) {
         return;
       }
-      const stats = getSpellStats(SPELL_FIREBALL, player.inventoryData.getSpellLevel(SPELL_FIREBALL));
+      const stats = getSpellStats(SPELL_FIREBALL, player.spells.getSpellLevel(SPELL_FIREBALL));
       if (player.mp < stats.manaCost) {
         return;
       }
@@ -12986,7 +13059,7 @@ const modules = {
       if (!player) {
         return;
       }
-      const stats = getSpellStats(SPELL_FROST_NOVA, player.inventoryData.getSpellLevel(SPELL_FROST_NOVA));
+      const stats = getSpellStats(SPELL_FROST_NOVA, player.spells.getSpellLevel(SPELL_FROST_NOVA));
       if (player.mp < stats.manaCost) {
         return;
       }
@@ -13036,7 +13109,7 @@ const modules = {
         }
         return;
       }
-      const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
+      const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
       const manaCost = stats.manaCost;
       if (player.mp < manaCost) {
         return;
@@ -13698,7 +13771,7 @@ const modules = {
       const dungeonX = portalTile.col * TILE_SIZE + TILE_SIZE / 2;
       const dungeonY = portalTile.row * TILE_SIZE + TILE_SIZE / 2;
   
-      const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
+      const stats = getSpellStats(SPELL_TOWN_PORTAL, player.spells.getSpellLevel(SPELL_TOWN_PORTAL));
       this.state.townPortals.push({
         'ownerId': player.id,
         'dungeonFloor': player.floor,
@@ -17211,9 +17284,9 @@ const modules = {
      */
     tryCastSpell(params = {}) {
       const player = this.state.getPlayer();
-      if (player && player.inventoryData && player.inventoryData.activeSpell) {
-        const activeSpell = player.inventoryData.activeSpell;
-        const manaCost = getSpellManaCost(activeSpell, player.inventoryData.getSpellLevel(activeSpell));
+      if (player && player.spells && player.spells.activeSpell) {
+        const activeSpell = player.spells.activeSpell;
+        const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
         if (player.mp < manaCost) {
           this.flashManaOrbBorder();
           return;
@@ -17528,7 +17601,7 @@ const modules = {
   
     renderInventory() {
       const player = this.state.getPlayer();
-      inventory.render(player.inventoryData.items, player.inventoryData.knownSpells, player.inventoryData.equipped);
+      inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels);
       heroStatsPanel.syncWithInventory(player);
     }
   
@@ -17906,7 +17979,7 @@ const modules = {
       }
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
       if (inventory.isOpen()) {
-        inventory.renderIfChanged(p.inventoryData.items, p.inventoryData.knownSpells, p.inventoryData.equipped, p.inventoryData.spellLevels);
+        inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels);
         heroStatsPanel.syncWithInventory(p);
       }
       if (this.activeNpc) {
@@ -17915,15 +17988,15 @@ const modules = {
   
       const spellBtn = document.getElementById('spellBtn');
       const cycleBtn = document.getElementById('cycleSpellBtn');
-      if (p.inventoryData.knownSpells.length >= 1) {
+      if (p.spells.knownSpells.length >= 1) {
         spellBtn.classList.remove('hidden');
-        const activeSpell = p.inventoryData.activeSpell;
-        const spellLvl = activeSpell ? p.inventoryData.getSpellLevel(activeSpell) : 1;
+        const activeSpell = p.spells.activeSpell;
+        const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
         document.getElementById('spellName').textContent = `${getSpellDisplayName(activeSpell)} Lv.${spellLvl}`;
       } else {
         spellBtn.classList.add('hidden');
       }
-      if (p.inventoryData.knownSpells.length >= 2) {
+      if (p.spells.knownSpells.length >= 2) {
         cycleBtn.classList.remove('hidden');
       } else {
         cycleBtn.classList.add('hidden');
@@ -18210,7 +18283,7 @@ const modules = {
     game.initialize();
     game.startNewRun(true);
     const g = game;
-    assert(g.state.getPlayer().inventoryData.knownSpells.length === 0, 'Expected 0 starting spells');
+    assert(g.state.getPlayer().spells.knownSpells.length === 0, 'Expected 0 starting spells');
     assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
   }
   
@@ -18221,15 +18294,15 @@ const modules = {
     const player = g.state.getPlayer();
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
+    assert(player.spells.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
     assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
   
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
     assert(player.inventoryData.items.length === 0, 'Duplicate spellbook should be consumed to upgrade spell');
-    assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
+    assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
   
-    player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+    player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
     assert(player.inventoryData.items.length === 1, 'Spellbook at MAX_SPELL_LEVEL should stay in inventory');
@@ -18246,7 +18319,7 @@ const modules = {
     g.consumeInventoryItem(0);
     assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
     g.cycleActiveSpell();
-    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
+    assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
   }
   
   function testDoorToggleAndLight() {
@@ -21404,8 +21477,8 @@ const modules = {
       { name: 'Iron Sword', slot: 'weapon' },
       { name: 'Fireball Tome', spell: SPELL_FIREBALL }
     ];
-    player.inventoryData.knownSpells = [];
-    player.inventoryData.activeSpell = null;
+    player.spells.knownSpells = [];
+    player.spells.activeSpell = null;
     state.players.set('p1', player);
   
     let floatingMessages = [];
@@ -21428,13 +21501,13 @@ const modules = {
   
     // Consuming spellbook learns spell and sets activeSpell.
     assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-    assert(player.inventoryData.knownSpells.includes(SPELL_FIREBALL) && player.inventoryData.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
+    assert(player.spells.knownSpells.includes(SPELL_FIREBALL) && player.spells.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
   
     // Duplicate spellbook upgrades spell level, then rejects once at MAX_SPELL_LEVEL.
     player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
     assert(engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should upgrade spell on duplicate spellbook');
-    assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'consumeInventoryItem should raise spell level to 2');
-    player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+    assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'consumeInventoryItem should raise spell level to 2');
+    player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
     player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
     assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject spellbook at MAX_SPELL_LEVEL');
   }
@@ -21494,8 +21567,8 @@ const modules = {
   function testEngineCycleActiveSpell() {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
-    player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-    player.inventoryData.activeSpell = SPELL_FIREBALL;
+    player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+    player.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
   
     const engine = createTestFloorEngine(state, {
@@ -21506,9 +21579,9 @@ const modules = {
       }
     });
     engine.cycleActiveSpell(player);
-    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
+    assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
     engine.cycleActiveSpell(player);
-    assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
+    assert(player.spells.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
   }
   
   function testEngineEntityEffects() {
@@ -21775,8 +21848,8 @@ const modules = {
     const player = new Player(100, 100, 'p1');
     player.hp = 50;
     player.potions = 2;
-    player.inventoryData.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-    player.inventoryData.activeSpell = SPELL_FIREBALL;
+    player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
+    player.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
     state.map = createMockMap();
   
@@ -21794,7 +21867,7 @@ const modules = {
     engine.updateFloor(0.016, { p1: actions }, [player]);
   
     assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-    assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.inventoryData.activeSpell}`);
+    assert(player.spells.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.spells.activeSpell}`);
   }
   
   function testEnginePersistsMoveActionAcrossTicks() {
@@ -22111,8 +22184,8 @@ const modules = {
     hero.gold = 250;
     hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
     hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
-    hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
-    hero.inventoryData.activeSpell = SPELL_FIREBALL;
+    hero.spells.knownSpells.push(SPELL_FIREBALL);
+    hero.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('hero', hero);
     state.localPlayerId = 'hero';
   
@@ -22143,7 +22216,7 @@ const modules = {
     assert(hero.gold === 0, 'expected hero gold to reset to 0');
     assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
     assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
-    assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
+    assert(hero.spells.knownSpells.length === 0 && hero.spells.activeSpell === null, 'expected hero spells to be cleared');
     assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
     assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
     assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
@@ -22286,8 +22359,8 @@ const modules = {
     const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
     host.floor = 1;
     host.mp = 80;
-    host.inventoryData.knownSpells.push(SPELL_TOWN_PORTAL);
-    host.inventoryData.activeSpell = SPELL_TOWN_PORTAL;
+    host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
+    host.spells.activeSpell = SPELL_TOWN_PORTAL;
   
     const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
     guest.floor = 1;
@@ -22309,7 +22382,7 @@ const modules = {
     assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
     assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
       'portal should open at center of targeted open tile');
-    assert(host.mp === 20, 'should deduct Town Portal mana cost');
+    assert(host.mp === 0, 'should deduct Town Portal mana cost');
     assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
     assert(state.townPortals[0]['openTimer'] > 0, 'newly cast Town Portal should have an opening timer');
   
@@ -22320,8 +22393,8 @@ const modules = {
     engine.update(3.0, {});
     assert(guest.floor === 1 && state.townPortals[0]['openTimer'] > 0, 'portal should not teleport while still opening');
   
-    // Finish the 5s opening timer, then guest enters town.
-    engine.update(2.0, {});
+    // Finish the 10s opening timer, then guest enters town.
+    engine.update(7.0, {});
     assert(state.townPortals[0]['openTimer'] === 0, 'portal openTimer should reach 0');
     assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
   
@@ -22356,13 +22429,11 @@ const modules = {
       );
     }
     const p = new Player(100, 100, 'mage');
-    p.inventoryData.add({ id: 'book1', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-    p.inventoryData.add({ id: 'book2', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-    const first = p.inventoryData.learnSpell(0);
+    const first = p.spells.learnSpell(SPELL_FIREBALL);
     assert(first.learned && !first.upgraded && first.level === 1, 'First tome should learn spell at Lv.1');
-    const second = p.inventoryData.learnSpell(0);
+    const second = p.spells.learnSpell(SPELL_FIREBALL);
     assert(!second.learned && second.upgraded && second.level === 2, 'Second tome should upgrade spell to Lv.2');
-    assert(p.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'getSpellLevel should return 2');
+    assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'getSpellLevel should return 2');
   
     const lv1Fireball = getSpellStats(SPELL_FIREBALL, 1);
     const lv50Fireball = getSpellStats(SPELL_FIREBALL, 50);
@@ -22379,11 +22450,30 @@ const modules = {
     assert(lv50Portal.openDuration < lv1Portal.openDuration && lv50Portal.manaCost < lv1Portal.manaCost,
       'Lv.50 Town Portal should open faster for less mana than Lv.1');
   
-    p.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
-    p.inventoryData.add({ id: 'bookMax', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-    const capped = p.inventoryData.learnSpell(0);
+    p.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+    const capped = p.spells.learnSpell(SPELL_FIREBALL);
     assert(!capped.learned && !capped.upgraded && capped.level === MAX_SPELL_LEVEL,
       'Should not upgrade spell past MAX_SPELL_LEVEL');
+  }
+  
+  function testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal() {
+    const p = new Player(100, 100, 'hero');
+    p.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL];
+    p.spells.spellLevels = {
+      [SPELL_FIREBALL]: 5,
+      [SPELL_FROST_NOVA]: 3,
+      [SPELL_TOWN_PORTAL]: 2
+    };
+    p.spells.activeSpell = SPELL_FROST_NOVA;
+  
+    p.resetForRespawn(200, 200);
+    assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Fireball Lv.5 should drop by 3 to Lv.2');
+    assert(!p.spells.knownSpells.includes(SPELL_FROST_NOVA) && p.spells.getSpellLevel(SPELL_FROST_NOVA) === 0,
+      'Frost Nova Lv.3 should be forgotten on death');
+    assert(p.spells.knownSpells.includes(SPELL_TOWN_PORTAL) && p.spells.getSpellLevel(SPELL_TOWN_PORTAL) === 1,
+      'Town Portal Lv.2 should drop to Lv.1 and never be forgotten');
+    assert(p.spells.activeSpell === SPELL_FIREBALL,
+      'activeSpell should fall back to a surviving spell if the active one was forgotten');
   }
   
   function runGameEngineTests() {
@@ -22395,6 +22485,7 @@ const modules = {
     testHealAtInnRestoresHpAndMpInTown();
     testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
     testSpellLevelTableAndUpgrades();
+    testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },
@@ -23351,8 +23442,8 @@ const modules = {
     const hostState = new GameState();
     hostState.localPlayerId = 'host';
     const hostPlayer = new Player(100, 100, 'host');
-    hostPlayer.inventoryData.knownSpells.push('frostnova');
-    hostPlayer.inventoryData.activeSpell = 'frostnova';
+    hostPlayer.spells.knownSpells.push('frostnova');
+    hostPlayer.spells.activeSpell = 'frostnova';
     const guestPlayerOnHost = new Player(120, 100, 'guest');
     hostState.players.set('host', hostPlayer);
     hostState.players.set('guest', guestPlayerOnHost);

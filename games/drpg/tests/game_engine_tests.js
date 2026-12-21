@@ -86,8 +86,8 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   hero.gold = 250;
   hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
   hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
-  hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
-  hero.inventoryData.activeSpell = SPELL_FIREBALL;
+  hero.spells.knownSpells.push(SPELL_FIREBALL);
+  hero.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('hero', hero);
   state.localPlayerId = 'hero';
 
@@ -118,7 +118,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(hero.gold === 0, 'expected hero gold to reset to 0');
   assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
   assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
-  assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
+  assert(hero.spells.knownSpells.length === 0 && hero.spells.activeSpell === null, 'expected hero spells to be cleared');
   assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
   assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
   assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
@@ -261,8 +261,8 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
   host.floor = 1;
   host.mp = 80;
-  host.inventoryData.knownSpells.push(SPELL_TOWN_PORTAL);
-  host.inventoryData.activeSpell = SPELL_TOWN_PORTAL;
+  host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
+  host.spells.activeSpell = SPELL_TOWN_PORTAL;
 
   const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
   guest.floor = 1;
@@ -284,7 +284,7 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
   assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
     'portal should open at center of targeted open tile');
-  assert(host.mp === 20, 'should deduct Town Portal mana cost');
+  assert(host.mp === 0, 'should deduct Town Portal mana cost');
   assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
   assert(state.townPortals[0]['openTimer'] > 0, 'newly cast Town Portal should have an opening timer');
 
@@ -295,8 +295,8 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   engine.update(3.0, {});
   assert(guest.floor === 1 && state.townPortals[0]['openTimer'] > 0, 'portal should not teleport while still opening');
 
-  // Finish the 5s opening timer, then guest enters town.
-  engine.update(2.0, {});
+  // Finish the 10s opening timer, then guest enters town.
+  engine.update(7.0, {});
   assert(state.townPortals[0]['openTimer'] === 0, 'portal openTimer should reach 0');
   assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
 
@@ -331,13 +331,11 @@ function testSpellLevelTableAndUpgrades() {
     );
   }
   const p = new Player(100, 100, 'mage');
-  p.inventoryData.add({ id: 'book1', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-  p.inventoryData.add({ id: 'book2', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-  const first = p.inventoryData.learnSpell(0);
+  const first = p.spells.learnSpell(SPELL_FIREBALL);
   assert(first.learned && !first.upgraded && first.level === 1, 'First tome should learn spell at Lv.1');
-  const second = p.inventoryData.learnSpell(0);
+  const second = p.spells.learnSpell(SPELL_FIREBALL);
   assert(!second.learned && second.upgraded && second.level === 2, 'Second tome should upgrade spell to Lv.2');
-  assert(p.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'getSpellLevel should return 2');
+  assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'getSpellLevel should return 2');
 
   const lv1Fireball = getSpellStats(SPELL_FIREBALL, 1);
   const lv50Fireball = getSpellStats(SPELL_FIREBALL, 50);
@@ -354,11 +352,30 @@ function testSpellLevelTableAndUpgrades() {
   assert(lv50Portal.openDuration < lv1Portal.openDuration && lv50Portal.manaCost < lv1Portal.manaCost,
     'Lv.50 Town Portal should open faster for less mana than Lv.1');
 
-  p.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
-  p.inventoryData.add({ id: 'bookMax', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
-  const capped = p.inventoryData.learnSpell(0);
+  p.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  const capped = p.spells.learnSpell(SPELL_FIREBALL);
   assert(!capped.learned && !capped.upgraded && capped.level === MAX_SPELL_LEVEL,
     'Should not upgrade spell past MAX_SPELL_LEVEL');
+}
+
+function testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal() {
+  const p = new Player(100, 100, 'hero');
+  p.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL];
+  p.spells.spellLevels = {
+    [SPELL_FIREBALL]: 5,
+    [SPELL_FROST_NOVA]: 3,
+    [SPELL_TOWN_PORTAL]: 2
+  };
+  p.spells.activeSpell = SPELL_FROST_NOVA;
+
+  p.resetForRespawn(200, 200);
+  assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Fireball Lv.5 should drop by 3 to Lv.2');
+  assert(!p.spells.knownSpells.includes(SPELL_FROST_NOVA) && p.spells.getSpellLevel(SPELL_FROST_NOVA) === 0,
+    'Frost Nova Lv.3 should be forgotten on death');
+  assert(p.spells.knownSpells.includes(SPELL_TOWN_PORTAL) && p.spells.getSpellLevel(SPELL_TOWN_PORTAL) === 1,
+    'Town Portal Lv.2 should drop to Lv.1 and never be forgotten');
+  assert(p.spells.activeSpell === SPELL_FIREBALL,
+    'activeSpell should fall back to a surviving spell if the active one was forgotten');
 }
 
 export function runGameEngineTests() {
@@ -370,4 +387,5 @@ export function runGameEngineTests() {
   testHealAtInnRestoresHpAndMpInTown();
   testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
   testSpellLevelTableAndUpgrades();
+  testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
 }

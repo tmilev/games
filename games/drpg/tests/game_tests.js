@@ -14,7 +14,7 @@ function testStartingWithNoSpells() {
   game.initialize();
   game.startNewRun(true);
   const g = game;
-  assert(g.state.getPlayer().inventoryData.knownSpells.length === 0, 'Expected 0 starting spells');
+  assert(g.state.getPlayer().spells.knownSpells.length === 0, 'Expected 0 starting spells');
   assert(document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be hidden');
 }
 
@@ -25,15 +25,15 @@ function testLearnAndDuplicateSpellbook() {
   const player = g.state.getPlayer();
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.inventoryData.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
+  assert(player.spells.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
   assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
 
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
   assert(player.inventoryData.items.length === 0, 'Duplicate spellbook should be consumed to upgrade spell');
-  assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
+  assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
 
-  player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
   assert(player.inventoryData.items.length === 1, 'Spellbook at MAX_SPELL_LEVEL should stay in inventory');
@@ -50,7 +50,7 @@ function testCycleActiveSpell() {
   g.consumeInventoryItem(0);
   assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
   g.cycleActiveSpell();
-  assert(player.inventoryData.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
+  assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
 }
 
 function testDoorToggleAndLight() {
