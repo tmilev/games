@@ -3,7 +3,7 @@
  */
 import { PlayerAction } from './player_action.js';
 import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
-import { Projectile, Player, Enemy, Entity } from './entities.js';
+import { Projectile, Player, Enemy, Entity, AggravationState } from './entities.js';
 import { FloorState } from './floor_state.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
@@ -18,6 +18,8 @@ import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
+const HIGH_AGGRO_DURATION_SECONDS = 6;
+const SHORT_PATH_RADIUS_TILES = 8;
 
 /**
  * @typedef {!Object} DRPGGame
@@ -365,18 +367,33 @@ export class FloorEngine {
     const dy = p.y - enemy.y;
     const distance = Math.hypot(dx, dy);
     const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-    enemy.aggro = distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0;
-    if (enemy.aggro) {
+    if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
+      enemy.highAggroTimer -= dt;
+      if (enemy.highAggroTimer <= 0) {
+        enemy.highAggroTimer = 0;
+        enemy.aggravationState = AggravationState.AGGRAVATED;
+      }
+    }
+    if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
+      enemy.aggravationState = (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0) ? AggravationState.AGGRAVATED : AggravationState.CALM;
+    }
+    if (enemy.aggravationState !== AggravationState.CALM) {
       enemy.facingAngle = Math.atan2(dy, dx);
     }
 
     enemy.isMoving = false;
     enemy.pathTimer -= dt;
-    if (enemy.aggro && enemy.pathTimer <= 0) {
+    if (enemy.aggravationState !== AggravationState.CALM && enemy.pathTimer <= 0) {
       enemy.pathTimer = 0.45;
-      const pathRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+      const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
+        ? Math.max(SHORT_PATH_RADIUS_TILES, Math.ceil(distance / TILE_SIZE) + 6)
+        : SHORT_PATH_RADIUS_TILES;
       enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, pathRadiusTiles);
       enemy.pathExpiryTimer = Math.max(4.0, enemy.path.length * 0.5);
+      if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED && enemy.path.length === 0 && distance >= ENEMY_AGGRO_RADIUS) {
+        enemy.aggravationState = AggravationState.CALM;
+        enemy.highAggroTimer = 0;
+      }
     }
 
     let moveDx = dx;
@@ -413,7 +430,7 @@ export class FloorEngine {
         enemy.walkTimer += dt * 10 * speedMult;
         enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
         enemy.facing = moveDx >= 0 ? 1 : -1;
-        if (!enemy.aggro) {
+        if (enemy.aggravationState === AggravationState.CALM) {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);
         }
       } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
@@ -439,7 +456,7 @@ export class FloorEngine {
       enemy.walkTimer += dt * 10 * speedMult;
       enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
       enemy.facing = moveDx >= 0 ? 1 : -1;
-      if (!enemy.aggro) {
+      if (enemy.aggravationState === AggravationState.CALM) {
         enemy.facingAngle = Math.atan2(moveDy, moveDx);
       }
     } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
@@ -1162,10 +1179,11 @@ export class FloorEngine {
       return;
     }
     const distance = Math.hypot(attacker.x - enemy.x, attacker.y - enemy.y);
-    const maxRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+    const maxRadiusTiles = Math.max(SHORT_PATH_RADIUS_TILES, Math.ceil(distance / TILE_SIZE) + 6);
     const path = this.floorState.map.findPath(enemy.x, enemy.y, attacker.x, attacker.y, maxRadiusTiles);
-    if (path.length > 0) {
-      enemy.aggro = true;
+    if (path.length > 0 || distance < ENEMY_AGGRO_RADIUS) {
+      enemy.aggravationState = AggravationState.HIGHLY_AGGRAVATED;
+      enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
       enemy.path = path;
       enemy.pathTimer = 0.45;
       enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);

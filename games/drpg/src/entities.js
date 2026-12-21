@@ -490,6 +490,12 @@ export class Player extends Entity {
   }
 }
 
+export const AggravationState = {
+  CALM: 'calm',
+  AGGRAVATED: 'aggravated',
+  HIGHLY_AGGRAVATED: 'highly_aggravated'
+};
+
 export class Enemy extends Entity {
   constructor(x, y, kind, floor) {
     const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
@@ -513,7 +519,8 @@ export class Enemy extends Entity {
     this.maxActionCounter = config.maxActionCounter || 15;
     this.maxHp = config.baseHp;
     this.damage = config.baseDamage;
-    this.aggro = false;
+    this.aggravationState = AggravationState.CALM;
+    this.highAggroTimer = 0;
     this.facing = Math.random() < 0.5 ? 1 : -1;
     this.facingAngle = Math.random() * Math.PI * 2;
     this.path = [];

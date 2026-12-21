@@ -6502,6 +6502,12 @@ const modules = {
     }
   }
   
+  const AggravationState = {
+    CALM: 'calm',
+    AGGRAVATED: 'aggravated',
+    HIGHLY_AGGRAVATED: 'highly_aggravated'
+  };
+  
   class Enemy extends Entity {
     constructor(x, y, kind, floor) {
       const config = ENEMY_TYPES[kind] || ENEMY_TYPES['skeleton'];
@@ -6525,7 +6531,8 @@ const modules = {
       this.maxActionCounter = config.maxActionCounter || 15;
       this.maxHp = config.baseHp;
       this.damage = config.baseDamage;
-      this.aggro = false;
+      this.aggravationState = AggravationState.CALM;
+      this.highAggroTimer = 0;
       this.facing = Math.random() < 0.5 ? 1 : -1;
       this.facingAngle = Math.random() * Math.PI * 2;
       this.path = [];
@@ -6739,6 +6746,7 @@ const modules = {
   exports.Effect = Effect;
   exports.Entity = Entity;
   exports.Player = Player;
+  exports.AggravationState = AggravationState;
   exports.Enemy = Enemy;
   exports.MeleeEnemy = MeleeEnemy;
   exports.RangedAttackEnemy = RangedAttackEnemy;
@@ -10154,7 +10162,7 @@ const modules = {
    */
   const { PlayerAction } = require('player_action.js');
   const { TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
-  const { Projectile, Player, Enemy, Entity } = require('entities.js');
+  const { Projectile, Player, Enemy, Entity, AggravationState } = require('entities.js');
   const { FloorState } = require('floor_state.js');
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
@@ -10169,6 +10177,8 @@ const modules = {
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
+  const HIGH_AGGRO_DURATION_SECONDS = 6;
+  const SHORT_PATH_RADIUS_TILES = 8;
   
   /**
    * @typedef {!Object} DRPGGame
@@ -10516,18 +10526,33 @@ const modules = {
       const dy = p.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-      enemy.aggro = distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0;
-      if (enemy.aggro) {
+      if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
+        enemy.highAggroTimer -= dt;
+        if (enemy.highAggroTimer <= 0) {
+          enemy.highAggroTimer = 0;
+          enemy.aggravationState = AggravationState.AGGRAVATED;
+        }
+      }
+      if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
+        enemy.aggravationState = (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0) ? AggravationState.AGGRAVATED : AggravationState.CALM;
+      }
+      if (enemy.aggravationState !== AggravationState.CALM) {
         enemy.facingAngle = Math.atan2(dy, dx);
       }
   
       enemy.isMoving = false;
       enemy.pathTimer -= dt;
-      if (enemy.aggro && enemy.pathTimer <= 0) {
+      if (enemy.aggravationState !== AggravationState.CALM && enemy.pathTimer <= 0) {
         enemy.pathTimer = 0.45;
-        const pathRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+        const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
+          ? Math.max(SHORT_PATH_RADIUS_TILES, Math.ceil(distance / TILE_SIZE) + 6)
+          : SHORT_PATH_RADIUS_TILES;
         enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, pathRadiusTiles);
         enemy.pathExpiryTimer = Math.max(4.0, enemy.path.length * 0.5);
+        if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED && enemy.path.length === 0 && distance >= ENEMY_AGGRO_RADIUS) {
+          enemy.aggravationState = AggravationState.CALM;
+          enemy.highAggroTimer = 0;
+        }
       }
   
       let moveDx = dx;
@@ -10564,7 +10589,7 @@ const modules = {
           enemy.walkTimer += dt * 10 * speedMult;
           enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
           enemy.facing = moveDx >= 0 ? 1 : -1;
-          if (!enemy.aggro) {
+          if (enemy.aggravationState === AggravationState.CALM) {
             enemy.facingAngle = Math.atan2(moveDy, moveDx);
           }
         } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
@@ -10590,7 +10615,7 @@ const modules = {
         enemy.walkTimer += dt * 10 * speedMult;
         enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
         enemy.facing = moveDx >= 0 ? 1 : -1;
-        if (!enemy.aggro) {
+        if (enemy.aggravationState === AggravationState.CALM) {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);
         }
       } else if (distance <= enemy.radius + p.radius + 10 && enemy.attackCooldown <= 0) {
@@ -11313,10 +11338,11 @@ const modules = {
         return;
       }
       const distance = Math.hypot(attacker.x - enemy.x, attacker.y - enemy.y);
-      const maxRadiusTiles = Math.max(8, Math.ceil(distance / TILE_SIZE) + 6);
+      const maxRadiusTiles = Math.max(SHORT_PATH_RADIUS_TILES, Math.ceil(distance / TILE_SIZE) + 6);
       const path = this.floorState.map.findPath(enemy.x, enemy.y, attacker.x, attacker.y, maxRadiusTiles);
-      if (path.length > 0) {
-        enemy.aggro = true;
+      if (path.length > 0 || distance < ENEMY_AGGRO_RADIUS) {
+        enemy.aggravationState = AggravationState.HIGHLY_AGGRAVATED;
+        enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
         enemy.path = path;
         enemy.pathTimer = 0.45;
         enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);
@@ -12409,7 +12435,7 @@ const modules = {
   const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } = require('render_constants.js');
   const { DungeonMap } = require('map.js');
   const { GameState } = require('game_state.js');
-  const { Player } = require('entities.js');
+  const { Player, AggravationState } = require('entities.js');
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { SPELL_FIREBALL } = require('spells.js');
@@ -12853,21 +12879,23 @@ const modules = {
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
         ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
         ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+        const isAggro = e.aggravationState !== AggravationState.CALM;
         if (Math.hypot(mouseWorldX - e.x, mouseWorldY - e.y) <= size / 2 + 8) {
           const label = (e.kind || 'enemy').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
           ctx.font = 'bold 12px system-ui, sans-serif';
           ctx.textAlign = 'center';
           const tw = ctx.measureText(label).width;
-          const labelY = e.y - size / 2 - (e.aggro ? 28 : 16);
+          const labelY = e.y - size / 2 - (isAggro ? 28 : 16);
           ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
           ctx.fillRect(e.x - tw / 2 - 6, labelY - 11, tw + 12, 16);
           ctx.fillStyle = '#f8fafc';
           ctx.fillText(label, e.x, labelY + 1);
         }
-        if (e.aggro) {
-          ctx.font = 'bold 14px system-ui, sans-serif';
+        if (isAggro) {
+          const isHigh = e.aggravationState === AggravationState.HIGHLY_AGGRAVATED;
+          ctx.font = isHigh ? '900 16px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#facc15';
+          ctx.fillStyle = isHigh ? '#ef4444' : '#facc15';
           ctx.fillText('!', e.x, e.y - size / 2 - 14);
         }
         if (this.showEnemyPaths && e.path && e.path.length > 0) {
@@ -19349,7 +19377,7 @@ const modules = {
   const { FloorEngine } = require('floor_engine.js');
   const { GameEngine } = require('game_engine.js');
   const { TILE_SIZE } = require('room.js');
-  const { Player, createEnemy } = require('entities.js');
+  const { Player, createEnemy, AggravationState } = require('entities.js');
   const { DungeonMap, Tile, TileSetWithValues } = require('map.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem } = require('loot_item.js');
@@ -20336,16 +20364,26 @@ const modules = {
       }
     });
   
-    // Hit from > 320px away with a clear path -> should aggro and assign a path to the player.
+    // Hit from > 320px away with a clear path -> should become highly aggravated and assign a path.
     engine.damageEnemyAndKillIfDead(farEnemy, 0, 10, player);
-    assert(farEnemy.aggro === true, 'long-distance hit with clear path should aggro enemy');
+    assert(farEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'long-distance hit with clear path should highly aggravate enemy');
     assert(farEnemy.path.length > 0, 'long-distance hit with clear path should assign path to enemy');
   
-    // Stepping should keep the enemy aggroed and moving closer even while still > 320px away.
+    // Stepping should keep the enemy highly aggravated and moving closer even while still > 320px away.
     const startX = farEnemy.x;
     engine.updateFloor(0.2, { p1: [] }, [player]);
-    assert(farEnemy.aggro === true, 'enemy should stay aggroed while following long-distance path');
+    assert(farEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'enemy should stay highly aggravated while highAggroTimer > 0');
     assert(farEnemy.x < startX, 'enemy should move toward player along long-distance path');
+  
+    // Once highAggroTimer expires without new damage while still > 8 tiles away, it drops to aggravated
+    // and short pathfinding returns [] so it settles back to calm.
+    farEnemy.x = 13 * TILE_SIZE + TILE_SIZE / 2;
+    farEnemy.path = [];
+    farEnemy.pathTimer = 0;
+    farEnemy.highAggroTimer = 0.05;
+    engine.updateFloor(0.1, { p1: [] }, [player]);
+    assert(farEnemy.aggravationState === AggravationState.CALM, 'expired high aggro far from player should drop to calm when short path fails');
+    assert(farEnemy.path.length === 0, 'short pathfinding beyond 8 tiles should return empty path');
   
     // If completely walled off, long-distance hit should not aggro or assign a path.
     for (let r = 0; r < 16; r++) {
@@ -20355,7 +20393,7 @@ const modules = {
     walledEnemy.hp = 50;
     state.enemies = [walledEnemy];
     engine.damageEnemyAndKillIfDead(walledEnemy, 0, 10, player);
-    assert(walledEnemy.aggro === false, 'long-distance hit without clear path should not aggro enemy');
+    assert(walledEnemy.aggravationState === AggravationState.CALM, 'long-distance hit without clear path should stay calm');
     assert(walledEnemy.path.length === 0, 'long-distance hit without clear path should not assign path');
   }
   

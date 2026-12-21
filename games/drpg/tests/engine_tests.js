@@ -6,7 +6,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { FloorEngine } from '../src/floor_engine.js';
 import { GameEngine } from '../src/game_engine.js';
 import { TILE_SIZE } from '../src/room.js';
-import { Player, createEnemy } from '../src/entities.js';
+import { Player, createEnemy, AggravationState } from '../src/entities.js';
 import { DungeonMap, Tile, TileSetWithValues } from '../src/map.js';
 import { TileObject } from '../src/tile_object.js';
 import { LootItem } from '../src/loot_item.js';
@@ -993,16 +993,26 @@ function testEngineLongDistanceHitAggrosAndPathsEnemy() {
     }
   });
 
-  // Hit from > 320px away with a clear path -> should aggro and assign a path to the player.
+  // Hit from > 320px away with a clear path -> should become highly aggravated and assign a path.
   engine.damageEnemyAndKillIfDead(farEnemy, 0, 10, player);
-  assert(farEnemy.aggro === true, 'long-distance hit with clear path should aggro enemy');
+  assert(farEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'long-distance hit with clear path should highly aggravate enemy');
   assert(farEnemy.path.length > 0, 'long-distance hit with clear path should assign path to enemy');
 
-  // Stepping should keep the enemy aggroed and moving closer even while still > 320px away.
+  // Stepping should keep the enemy highly aggravated and moving closer even while still > 320px away.
   const startX = farEnemy.x;
   engine.updateFloor(0.2, { p1: [] }, [player]);
-  assert(farEnemy.aggro === true, 'enemy should stay aggroed while following long-distance path');
+  assert(farEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'enemy should stay highly aggravated while highAggroTimer > 0');
   assert(farEnemy.x < startX, 'enemy should move toward player along long-distance path');
+
+  // Once highAggroTimer expires without new damage while still > 8 tiles away, it drops to aggravated
+  // and short pathfinding returns [] so it settles back to calm.
+  farEnemy.x = 13 * TILE_SIZE + TILE_SIZE / 2;
+  farEnemy.path = [];
+  farEnemy.pathTimer = 0;
+  farEnemy.highAggroTimer = 0.05;
+  engine.updateFloor(0.1, { p1: [] }, [player]);
+  assert(farEnemy.aggravationState === AggravationState.CALM, 'expired high aggro far from player should drop to calm when short path fails');
+  assert(farEnemy.path.length === 0, 'short pathfinding beyond 8 tiles should return empty path');
 
   // If completely walled off, long-distance hit should not aggro or assign a path.
   for (let r = 0; r < 16; r++) {
@@ -1012,7 +1022,7 @@ function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   walledEnemy.hp = 50;
   state.enemies = [walledEnemy];
   engine.damageEnemyAndKillIfDead(walledEnemy, 0, 10, player);
-  assert(walledEnemy.aggro === false, 'long-distance hit without clear path should not aggro enemy');
+  assert(walledEnemy.aggravationState === AggravationState.CALM, 'long-distance hit without clear path should stay calm');
   assert(walledEnemy.path.length === 0, 'long-distance hit without clear path should not assign path');
 }
 

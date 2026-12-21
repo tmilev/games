@@ -1,7 +1,7 @@
 import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } from './data/render_constants.js';
 import { DungeonMap } from './map.js';
 import { GameState } from './game_state.js';
-import { Player } from './entities.js';
+import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { SPELL_FIREBALL } from './data/spells.js';
@@ -445,21 +445,23 @@ export class Renderer {
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
       ctx.fillStyle = e.chillTimer > 0 ? '#38bdf8' : '#ef4444';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32 * (e.hp / e.maxHp), 4);
+      const isAggro = e.aggravationState !== AggravationState.CALM;
       if (Math.hypot(mouseWorldX - e.x, mouseWorldY - e.y) <= size / 2 + 8) {
         const label = (e.kind || 'enemy').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'center';
         const tw = ctx.measureText(label).width;
-        const labelY = e.y - size / 2 - (e.aggro ? 28 : 16);
+        const labelY = e.y - size / 2 - (isAggro ? 28 : 16);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
         ctx.fillRect(e.x - tw / 2 - 6, labelY - 11, tw + 12, 16);
         ctx.fillStyle = '#f8fafc';
         ctx.fillText(label, e.x, labelY + 1);
       }
-      if (e.aggro) {
-        ctx.font = 'bold 14px system-ui, sans-serif';
+      if (isAggro) {
+        const isHigh = e.aggravationState === AggravationState.HIGHLY_AGGRAVATED;
+        ctx.font = isHigh ? '900 16px system-ui, sans-serif' : 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = isHigh ? '#ef4444' : '#facc15';
         ctx.fillText('!', e.x, e.y - size / 2 - 14);
       }
       if (this.showEnemyPaths && e.path && e.path.length > 0) {
