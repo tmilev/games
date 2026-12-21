@@ -2019,6 +2019,17 @@ const modules = {
         "Wait... didn't we just leave this exact town?",
         "Fresh dungeon, same Barnaby!"
       ]
+    },
+    TOWN_PORTAL: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#c084fc",
+      texts: [
+        "Opening a portal! Please hold, monsters...",
+        "Hold on, portal's still buffering!",
+        "Just five seconds to town... nobody look at me!",
+        "You are totally not cheesing the game with the portals!"
+      ]
     }
   };
   
@@ -12502,7 +12513,8 @@ const modules = {
       player.stairCooldown = 0.5;
       const floorEngine = this.floorEngines.get(player.floor);
       if (floorEngine) {
-        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Opening Town Portal...', '#c084fc', 1.5);
+        const portalQuote = HERO_QUOTES['TOWN_PORTAL'];
+        floorEngine.maybeAddFloatingTextAbovePlayer(player, portalQuote.format(), portalQuote.color, 2.5);
       }
     }
   

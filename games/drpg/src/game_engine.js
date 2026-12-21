@@ -606,7 +606,8 @@ export class GameEngine {
     player.stairCooldown = 0.5;
     const floorEngine = this.floorEngines.get(player.floor);
     if (floorEngine) {
-      floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Opening Town Portal...', '#c084fc', 1.5);
+      const portalQuote = HERO_QUOTES['TOWN_PORTAL'];
+      floorEngine.maybeAddFloatingTextAbovePlayer(player, portalQuote.format(), portalQuote.color, 2.5);
     }
   }
 
