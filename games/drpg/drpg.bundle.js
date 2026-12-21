@@ -13461,12 +13461,23 @@ const modules = {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(this.minimapCanvas, x, y, w, h);
   
-      // Stairs indicator (if explored)
-      const sc = Math.floor(this.getMap().stairsPosition.x / TILE_SIZE);
-      const sr = Math.floor(this.getMap().stairsPosition.y / TILE_SIZE);
-      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && this.getMap().tiles[sr][sc]?.explored) {
+      // Stairs down indicator (if explored)
+      const map = this.getMap();
+      const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
+      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+      }
+  
+      // Stairs up indicator (if explored)
+      if (map.upStairsPosition) {
+        const uc = Math.floor(map.upStairsPosition.x / TILE_SIZE);
+        const ur = Math.floor(map.upStairsPosition.y / TILE_SIZE);
+        if (uc >= 0 && uc < cols && ur >= 0 && ur < rows && map.tiles[ur][uc]?.explored) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(x + uc * scale - 1, y + ur * scale - 1, 3, 3);
+        }
       }
   
       // Enemy indicators (if explored)
