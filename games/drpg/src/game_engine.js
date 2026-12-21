@@ -135,6 +135,7 @@ export class GameEngine {
         this.floorEngines.delete(floorNumber);
       }
     }
+    this.state.townPortals = [];
     if (this.context.addLogMessage) {
       this.context.addLogMessage(
         `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
@@ -235,6 +236,11 @@ export class GameEngine {
         }
         continue;
       }
+      if (p.pendingTownPortal) {
+        const portalPosition = p.pendingTownPortal;
+        p.pendingTownPortal = null;
+        this.openTownPortal(p, portalPosition);
+      }
       if (p.stairCooldown > 0) {
         continue;
       }
@@ -243,6 +249,9 @@ export class GameEngine {
       }
       if (p.onStaircaseDown) {
         this.descendStairs(p);
+      }
+      if (p.stairCooldown <= 0) {
+        this.updatePlayerTownPortalTransition(p);
       }
     }
 
@@ -546,7 +555,149 @@ export class GameEngine {
     }
   }
 
+  /**
+   * Opens a Town Portal for `player` at `portalTile` on their current dungeon floor
+   * to the fixed Town square spot. Replaces any existing portal owned by `player`.
+   * @param {!Player} player
+   * @param {{ row: number, col: number }} portalTile
+   */
+  openTownPortal(player, portalTile) {
+    this.maybeBuildFloorEngine(0);
+    const townMap = this.state.getFloorState(0).map;
+    this.state.townPortals = this.state.townPortals.filter((portal) => portal['ownerId'] !== player.id);
 
+    const squareCenter = townMap.spawnPos || {
+      x: townMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2,
+      y: townMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2
+    };
+    const townX = squareCenter.x;
+    const townY = squareCenter.y - TILE_SIZE * 2;
+    const dungeonX = portalTile.col * TILE_SIZE + TILE_SIZE / 2;
+    const dungeonY = portalTile.row * TILE_SIZE + TILE_SIZE / 2;
+
+    this.state.townPortals.push({
+      'ownerId': player.id,
+      'dungeonFloor': player.floor,
+      'dungeonX': dungeonX,
+      'dungeonY': dungeonY,
+      'townX': townX,
+      'townY': townY
+    });
+    player.stairCooldown = 0.5;
+    const floorEngine = this.floorEngines.get(player.floor);
+    if (floorEngine) {
+      floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Town Portal opened!', '#c084fc', 1.5);
+    }
+  }
+
+  /**
+   * Moves `player` to `(targetX, targetY)` on `targetFloor` and updates camera/HUD or remote listeners.
+   * @param {!Player} player
+   * @param {number} targetFloor
+   * @param {number} targetX
+   * @param {number} targetY
+   */
+  teleportPlayerThroughPortal(player, targetFloor, targetX, targetY) {
+    this.maybeBuildFloorEngine(targetFloor);
+    const targetEngine = this.getExistingFloorEngine(targetFloor);
+    player.floor = targetFloor;
+    player.x = targetX;
+    player.y = targetY;
+    player.stairCooldown = 1.0;
+    player.moveTarget = null;
+    if (player.id === this.state.localPlayerId) {
+      targetEngine.maybeSetCamera(player.x, player.y);
+      targetEngine.maybeUpdateHeadsUpDisplay();
+    } else if (this.context.onRemotePlayerFloorChange) {
+      this.context.onRemotePlayerFloorChange(player);
+    }
+  }
+
+  /**
+   * Returns the index of the Town-side portal `player` is standing on (preferring `player`'s own),
+   * or `-1` if none matches.
+   * @param {!Player} player
+   * @return {number}
+   */
+  findTownPortalIndexAtTownSpot(player) {
+    let matchedIndex = -1;
+    for (let i = 0; i < this.state.townPortals.length; i++) {
+      const portal = this.state.townPortals[i];
+      if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < STAIRCASE_TRIGGER_RADIUS) {
+        matchedIndex = i;
+        if (portal['ownerId'] === player.id) {
+          break;
+        }
+      }
+    }
+    return matchedIndex;
+  }
+
+  /**
+   * Returns the index of the dungeon-side portal `player` is standing on (preferring `player`'s own),
+   * or `-1` if none matches.
+   * @param {!Player} player
+   * @return {number}
+   */
+  findTownPortalIndexAtDungeonSpot(player) {
+    let matchedIndex = -1;
+    for (let i = 0; i < this.state.townPortals.length; i++) {
+      const portal = this.state.townPortals[i];
+      if (portal['dungeonFloor'] === player.floor &&
+          Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < STAIRCASE_TRIGGER_RADIUS) {
+        matchedIndex = i;
+        if (portal['ownerId'] === player.id) {
+          break;
+        }
+      }
+    }
+    return matchedIndex;
+  }
+
+  /**
+   * Returns `player` from Town (`floor === 0`) to the dungeon via a matching portal, closing it if owned by `player`.
+   * @param {!Player} player
+   */
+  tryReturnFromTownThroughPortal(player) {
+    const matchedIndex = this.findTownPortalIndexAtTownSpot(player);
+    if (matchedIndex < 0) {
+      return;
+    }
+    const portal = this.state.townPortals[matchedIndex];
+    if (player.id === portal['ownerId']) {
+      this.state.townPortals.splice(matchedIndex, 1);
+    }
+    this.teleportPlayerThroughPortal(player, portal['dungeonFloor'], portal['dungeonX'], portal['dungeonY']);
+  }
+
+  /**
+   * Sends `player` from a dungeon floor to Town (`floor === 0`) via an open portal on their floor.
+   * @param {!Player} player
+   */
+  tryEnterTownThroughPortal(player) {
+    const matchedIndex = this.findTownPortalIndexAtDungeonSpot(player);
+    if (matchedIndex < 0) {
+      return;
+    }
+    const portal = this.state.townPortals[matchedIndex];
+    this.teleportPlayerThroughPortal(player, 0, portal['townX'], portal['townY']);
+  }
+
+  /**
+   * Teleports `player` through an active Town Portal if standing on it.
+   * Closes the portal when its owner returns through it from Town to the dungeon.
+   * @param {!Player} player
+   */
+  updatePlayerTownPortalTransition(player) {
+    if (!this.state.townPortals || this.state.townPortals.length === 0) {
+      return;
+    }
+    if (player.floor === 0) {
+      this.tryReturnFromTownThroughPortal(player);
+    } else {
+      this.tryEnterTownThroughPortal(player);
+    }
+  }
 
   /**
    * @param {!Player} player

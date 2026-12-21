@@ -8,7 +8,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
-import { SPELL_FIREBALL } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_TOWN_PORTAL } from '../src/data/spells.js';
 import { ENEMY_TYPES } from '../src/data/enemies.js';
 import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
@@ -24,7 +24,7 @@ function createWalkableMap(cols = 10, rows = 10) {
   const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      map.tiles[r][c] = new Tile(1, false);
+      map.tiles[r][c] = new Tile(0, false);
     }
   }
   return map;
@@ -512,6 +512,68 @@ function testHealAtInnRestoresHpAndMpInTown() {
   assert(host.hp === host.maxHp && host.mp === host.maxMp, 'should restore full HP and MP in town');
 }
 
+function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  const townMap = createWalkableMap(20, 20);
+  townMap.spawnPos = { x: 10 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2 };
+  state.floorStates.set(0, new FloorState(townMap));
+  state.floorStates.set(1, new FloorState(createWalkableMap(20, 20)));
+
+  const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+  host.floor = 1;
+  host.mp = 80;
+  host.inventoryData.knownSpells.push(SPELL_TOWN_PORTAL);
+  host.inventoryData.activeSpell = SPELL_TOWN_PORTAL;
+
+  const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+  guest.floor = 1;
+
+  state.players.set(host.id, host);
+  state.players.set(guest.id, guest);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onRemotePlayerFloorChange: () => { }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
+  const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
+  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+  assert(state.townPortals.length === 1, 'should open 1 town portal');
+  assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
+  assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
+    'portal should open at center of targeted open tile');
+  assert(host.mp === 20, 'should deduct Town Portal mana cost');
+  assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
+
+  // Guest steps onto dungeon -> town portal (stays open).
+  guest.x = state.townPortals[0]['dungeonX'];
+  guest.y = state.townPortals[0]['dungeonY'];
+  guest.stairCooldown = 0;
+  engine.update(0.05, {});
+  assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
+
+  // Host steps onto dungeon -> town portal (stays open).
+  host.x = state.townPortals[0]['dungeonX'];
+  host.y = state.townPortals[0]['dungeonY'];
+  host.stairCooldown = 0;
+  engine.update(0.05, {});
+  assert(host.floor === 0 && state.townPortals.length === 1, 'host entering town keeps portal open');
+
+  // Guest takes town -> dungeon portal (free ride, stays open!).
+  guest.stairCooldown = 0;
+  engine.update(0.05, {});
+  assert(guest.floor === 1 && state.townPortals.length === 1, 'guest returning from town keeps portal open');
+
+  // Host (owner) takes town -> dungeon portal (portal closes!).
+  host.stairCooldown = 0;
+  engine.update(0.05, {});
+  assert(host.floor === 1 && state.townPortals.length === 0, 'owner returning from town closes portal');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -520,4 +582,5 @@ export function runGameEngineTests() {
   testResetDungeonRequiresAllPlayersInTownAndGold();
   testDropGoldClampsAndSpawnsLoot();
   testHealAtInnRestoresHpAndMpInTown();
+  testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
 }

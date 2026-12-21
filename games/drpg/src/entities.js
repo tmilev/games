@@ -235,6 +235,8 @@ export class Player extends Entity {
     this.isMoving = false;
     this.onStaircaseUp = false;
     this.onStaircaseDown = false;
+    /** @type {?{ row: number, col: number }} */
+    this.pendingTownPortal = null;
     this.isDead = false;
   }
 
@@ -297,6 +299,8 @@ export class Player extends Entity {
     this.stairCooldown = 0;
     this.onStaircaseUp = false;
     this.onStaircaseDown = false;
+    /** @type {?{ row: number, col: number }} */
+    this.pendingTownPortal = null;
     this.isMoving = false;
     this.isDead = false;
   }

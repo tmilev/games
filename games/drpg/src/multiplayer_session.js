@@ -42,6 +42,8 @@ class LastSentGuestState {
     this.players = new Map();
     /** @type {!Map<number, !LastSentFloorState>} */
     this.floors = new Map();
+    /** @type {string} */
+    this.townPortalsJson = '[]';
   }
 
   /**
@@ -965,7 +967,9 @@ export class MultiplayerSession {
     const floorNumber = guestPlayer.floor ?? 0;
     const floorState = this.state.floorStates.has(floorNumber) ? this.state.getFloorState(floorNumber) : null;
     const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
-    if (!playersDifference && !floorDifference) {
+    const townPortalsJson = JSON.stringify(this.state.townPortals || []);
+    const townPortalsChanged = townPortalsJson !== baseline.townPortalsJson;
+    if (!playersDifference && !floorDifference && !townPortalsChanged) {
       return null;
     }
     const payload = { 'type': 'state_difference' };
@@ -974,6 +978,10 @@ export class MultiplayerSession {
     }
     if (floorDifference) {
       payload['floors'] = { [String(floorNumber)]: floorDifference };
+    }
+    if (townPortalsChanged) {
+      payload['townPortals'] = this.state.townPortals || [];
+      baseline.townPortalsJson = townPortalsJson;
     }
     return payload;
   }
@@ -1114,6 +1122,9 @@ export class MultiplayerSession {
       : false;
     if (message['floors'] && typeof message['floors'] === 'object') {
       this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+    }
+    if (Array.isArray(message['townPortals'])) {
+      this.state.townPortals = message['townPortals'];
     }
     if (hudNeedsUpdate) {
       this.callbacks.updateHeadsUpDisplay();

@@ -324,6 +324,7 @@ export class SpriteCache {
     };
     this.sprites.spellbook_fireball = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#b91c1c', '#ef4444'));
     this.sprites.spellbook_frostnova = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#0369a1', '#38bdf8'));
+    this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
   }
 
   get(name) {

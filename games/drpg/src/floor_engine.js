@@ -10,7 +10,7 @@ import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
 import { SWORD_REACH } from './data/hero.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -1275,6 +1275,8 @@ export class FloorEngine {
       this.castFireball(player, targetX, targetY);
     } else if (activeSpell === SPELL_FROST_NOVA) {
       this.castFrostNova(player);
+    } else if (activeSpell === SPELL_TOWN_PORTAL) {
+      this.castTownPortal(player, targetX, targetY);
     }
   }
 
@@ -1329,6 +1331,67 @@ export class FloorEngine {
         this.damageEnemyAndKillIfDead(enemy, i, dmg, player);
       }
     }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * Returns `{ row, col }` if `(desiredX, desiredY)` is on an open non-stairs tile, or `null`.
+   * @param {number} desiredX
+   * @param {number} desiredY
+   * @return {?{ row: number, col: number }}
+   */
+  findOpenTileForPortal(desiredX, desiredY) {
+    const map = this.floorState.map;
+    const col = Math.floor(desiredX / TILE_SIZE);
+    const row = Math.floor(desiredY / TILE_SIZE);
+    if (map.isSolidTile(row, col) || map.isStairsOrBelow(row, col)) {
+      return null;
+    }
+    return { row, col };
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   */
+  castTownPortal(player, targetX, targetY) {
+    if (!player || player.floor <= 0) {
+      if (player) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Cannot cast in Town!', '#fbbf24', 1.2);
+      }
+      return;
+    }
+    const manaCost = SPELL_MANA_COST[SPELL_TOWN_PORTAL];
+    if (player.mp < manaCost) {
+      return;
+    }
+
+    const maxCastRange = TILE_SIZE * 2.5;
+    let desiredX = player.x + Math.cos(player.moveAngle) * TILE_SIZE * 1.5;
+    let desiredY = player.y + Math.sin(player.moveAngle) * TILE_SIZE * 1.5;
+    if (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined) {
+      const dist = Math.hypot(targetX - player.x, targetY - player.y);
+      if (dist <= maxCastRange) {
+        desiredX = targetX;
+        desiredY = targetY;
+      } else {
+        const angle = Math.atan2(targetY - player.y, targetX - player.x);
+        desiredX = player.x + Math.cos(angle) * maxCastRange;
+        desiredY = player.y + Math.sin(angle) * maxCastRange;
+      }
+    }
+
+    const portalTile = this.findOpenTileForPortal(desiredX, desiredY);
+    if (!portalTile) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'Cannot open portal there!', '#fbbf24', 1.2);
+      return;
+    }
+
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= manaCost;
+    player.pendingTownPortal = portalTile;
     this.maybeUpdateHeadsUpDisplay();
   }
 

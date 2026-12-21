@@ -2,7 +2,7 @@
  * DRPG — Loot Tables & Item Display Data
  */
 
-import { SPELL_FIREBALL, SPELL_FROST_NOVA } from './spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL } from './spells.js';
 
 /**
  * @typedef {{
@@ -42,7 +42,8 @@ export class LootTable {
 /** @type {!Object<string, string>} */
 export const SPELLBOOK_NAMES = {
   [SPELL_FIREBALL]: 'Tome of Fireball',
-  [SPELL_FROST_NOVA]: 'Tome of Frost Nova'
+  [SPELL_FROST_NOVA]: 'Tome of Frost Nova',
+  [SPELL_TOWN_PORTAL]: 'Tome of Town Portal'
 };
 
 /** @type {!Object<string, !Object<string, number>>} */
@@ -59,7 +60,7 @@ const LOOT_TABLES_JSON = {
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 0.05,
-    spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
     itemDropChance: 0.15
   },
   boss: {
@@ -68,7 +69,7 @@ const LOOT_TABLES_JSON = {
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 1.0,
-    spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
     itemDropChance: 0.85
   }
 };

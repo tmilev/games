@@ -1442,6 +1442,9 @@ const modules = {
   /** @const {string} */
   const SPELL_FROST_NOVA = 'frostnova';
   
+  /** @const {string} */
+  const SPELL_TOWN_PORTAL = 'townportal';
+  
   /**
    * Returns the UI display name for a spell identifier.
    * @param {?string} spell
@@ -1451,19 +1454,24 @@ const modules = {
     if (spell === SPELL_FROST_NOVA) {
       return 'Frost Nova';
     }
+    if (spell === SPELL_TOWN_PORTAL) {
+      return 'Town Portal';
+    }
     return 'Fireball';
   }
   
   /** @const {!Object<string, number>} */
   const SPELL_BASE_DAMAGE = {
     [SPELL_FIREBALL]: 7,
-    [SPELL_FROST_NOVA]: 14
+    [SPELL_FROST_NOVA]: 14,
+    [SPELL_TOWN_PORTAL]: 0
   };
   
   /** @const {!Object<string, number>} */
   const SPELL_MANA_COST = {
     [SPELL_FIREBALL]: 15,
-    [SPELL_FROST_NOVA]: 25
+    [SPELL_FROST_NOVA]: 25,
+    [SPELL_TOWN_PORTAL]: 60
   };
   
   /**
@@ -1479,6 +1487,7 @@ const modules = {
   }
   exports.SPELL_FIREBALL = SPELL_FIREBALL;
   exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
+  exports.SPELL_TOWN_PORTAL = SPELL_TOWN_PORTAL;
   exports.getSpellDisplayName = getSpellDisplayName;
   exports.SPELL_BASE_DAMAGE = SPELL_BASE_DAMAGE;
   exports.SPELL_MANA_COST = SPELL_MANA_COST;
@@ -1489,7 +1498,7 @@ const modules = {
    * DRPG — Loot Tables & Item Display Data
    */
   
-  const { SPELL_FIREBALL, SPELL_FROST_NOVA } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL } = require('spells.js');
   
   /**
    * @typedef {{
@@ -1529,7 +1538,8 @@ const modules = {
   /** @type {!Object<string, string>} */
   const SPELLBOOK_NAMES = {
     [SPELL_FIREBALL]: 'Tome of Fireball',
-    [SPELL_FROST_NOVA]: 'Tome of Frost Nova'
+    [SPELL_FROST_NOVA]: 'Tome of Frost Nova',
+    [SPELL_TOWN_PORTAL]: 'Tome of Town Portal'
   };
   
   /** @type {!Object<string, !Object<string, number>>} */
@@ -1546,7 +1556,7 @@ const modules = {
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 0.05,
-      spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
+      spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
       itemDropChance: 0.15
     },
     boss: {
@@ -1555,7 +1565,7 @@ const modules = {
       goldMin: 5,
       goldRange: 12,
       spellbookChance: 1.0,
-      spellbooks: ["spellbook_fireball", "spellbook_frostnova"],
+      spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
       itemDropChance: 0.85
     }
   };
@@ -4677,6 +4687,7 @@ const modules = {
       };
       this.sprites.spellbook_fireball = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#b91c1c', '#ef4444'));
       this.sprites.spellbook_frostnova = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#0369a1', '#38bdf8'));
+      this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
     }
   
     get(name) {
@@ -6236,6 +6247,8 @@ const modules = {
       this.isMoving = false;
       this.onStaircaseUp = false;
       this.onStaircaseDown = false;
+      /** @type {?{ row: number, col: number }} */
+      this.pendingTownPortal = null;
       this.isDead = false;
     }
   
@@ -6298,6 +6311,8 @@ const modules = {
       this.stairCooldown = 0;
       this.onStaircaseUp = false;
       this.onStaircaseDown = false;
+      /** @type {?{ row: number, col: number }} */
+      this.pendingTownPortal = null;
       this.isMoving = false;
       this.isDead = false;
     }
@@ -9903,6 +9918,8 @@ const modules = {
       this.randomGenerator = new PseudoRandomGenerator(null, null);
       /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
+      /** @type {!Array<!Object>} */
+      this.townPortals = [];
     }
   
     /**
@@ -9921,6 +9938,7 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
+      this.townPortals = [];
     }
   
     getPlayer() {
@@ -9971,11 +9989,15 @@ const modules = {
         const floor = /** @type {!FloorState} */ (entry[1]);
         floors[floorIndex] = floor.serialize(encodeTiles);
       }
-      return {
+      const result = {
         players,
         lootSeed: this.randomGenerator.serialize(),
         floors
       };
+      if (this.townPortals.length > 0) {
+        result['townPortals'] = this.townPortals;
+      }
+      return result;
     }
   
     /**
@@ -10005,7 +10027,7 @@ const modules = {
         disconnectedPlayersForSavefile.push(p.serialize());
       }
       const netState = this.serializeSaveStateForNetwork();
-      return {
+      const result = {
         inventoryOpen,
         localPlayerId: this.localPlayerId,
         players: playersForSavefile,
@@ -10013,6 +10035,10 @@ const modules = {
         lootSeed: netState['lootSeed'],
         floors: netState['floors']
       };
+      if (netState['townPortals']) {
+        result['townPortals'] = netState['townPortals'];
+      }
+      return result;
     }
   
     /**
@@ -10036,6 +10062,7 @@ const modules = {
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
       this.projectiles = [];
+      this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
       this.localPlayerId = state['localPlayerId'] || localPlayerId;
   
       this.loadPlayersIntoMap(state['players'] || [], this.players);
@@ -10134,7 +10161,7 @@ const modules = {
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
   const { SWORD_REACH } = require('hero.js');
-  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
@@ -11399,6 +11426,8 @@ const modules = {
         this.castFireball(player, targetX, targetY);
       } else if (activeSpell === SPELL_FROST_NOVA) {
         this.castFrostNova(player);
+      } else if (activeSpell === SPELL_TOWN_PORTAL) {
+        this.castTownPortal(player, targetX, targetY);
       }
     }
   
@@ -11453,6 +11482,67 @@ const modules = {
           this.damageEnemyAndKillIfDead(enemy, i, dmg, player);
         }
       }
+      this.maybeUpdateHeadsUpDisplay();
+    }
+  
+    /**
+     * Returns `{ row, col }` if `(desiredX, desiredY)` is on an open non-stairs tile, or `null`.
+     * @param {number} desiredX
+     * @param {number} desiredY
+     * @return {?{ row: number, col: number }}
+     */
+    findOpenTileForPortal(desiredX, desiredY) {
+      const map = this.floorState.map;
+      const col = Math.floor(desiredX / TILE_SIZE);
+      const row = Math.floor(desiredY / TILE_SIZE);
+      if (map.isSolidTile(row, col) || map.isStairsOrBelow(row, col)) {
+        return null;
+      }
+      return { row, col };
+    }
+  
+    /**
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
+     */
+    castTownPortal(player, targetX, targetY) {
+      if (!player || player.floor <= 0) {
+        if (player) {
+          this.maybeAddFloatingTextAbovePlayer(player, 'Cannot cast in Town!', '#fbbf24', 1.2);
+        }
+        return;
+      }
+      const manaCost = SPELL_MANA_COST[SPELL_TOWN_PORTAL];
+      if (player.mp < manaCost) {
+        return;
+      }
+  
+      const maxCastRange = TILE_SIZE * 2.5;
+      let desiredX = player.x + Math.cos(player.moveAngle) * TILE_SIZE * 1.5;
+      let desiredY = player.y + Math.sin(player.moveAngle) * TILE_SIZE * 1.5;
+      if (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined) {
+        const dist = Math.hypot(targetX - player.x, targetY - player.y);
+        if (dist <= maxCastRange) {
+          desiredX = targetX;
+          desiredY = targetY;
+        } else {
+          const angle = Math.atan2(targetY - player.y, targetX - player.x);
+          desiredX = player.x + Math.cos(angle) * maxCastRange;
+          desiredY = player.y + Math.sin(angle) * maxCastRange;
+        }
+      }
+  
+      const portalTile = this.findOpenTileForPortal(desiredX, desiredY);
+      if (!portalTile) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Cannot open portal there!', '#fbbf24', 1.2);
+        return;
+      }
+  
+      player.moveTarget = null;
+      player.isMoving = false;
+      player.mp -= manaCost;
+      player.pendingTownPortal = portalTile;
       this.maybeUpdateHeadsUpDisplay();
     }
   
@@ -11633,6 +11723,7 @@ const modules = {
           this.floorEngines.delete(floorNumber);
         }
       }
+      this.state.townPortals = [];
       if (this.context.addLogMessage) {
         this.context.addLogMessage(
           `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
@@ -11733,6 +11824,11 @@ const modules = {
           }
           continue;
         }
+        if (p.pendingTownPortal) {
+          const portalPosition = p.pendingTownPortal;
+          p.pendingTownPortal = null;
+          this.openTownPortal(p, portalPosition);
+        }
         if (p.stairCooldown > 0) {
           continue;
         }
@@ -11741,6 +11837,9 @@ const modules = {
         }
         if (p.onStaircaseDown) {
           this.descendStairs(p);
+        }
+        if (p.stairCooldown <= 0) {
+          this.updatePlayerTownPortalTransition(p);
         }
       }
   
@@ -12044,7 +12143,149 @@ const modules = {
       }
     }
   
+    /**
+     * Opens a Town Portal for `player` at `portalTile` on their current dungeon floor
+     * to the fixed Town square spot. Replaces any existing portal owned by `player`.
+     * @param {!Player} player
+     * @param {{ row: number, col: number }} portalTile
+     */
+    openTownPortal(player, portalTile) {
+      this.maybeBuildFloorEngine(0);
+      const townMap = this.state.getFloorState(0).map;
+      this.state.townPortals = this.state.townPortals.filter((portal) => portal['ownerId'] !== player.id);
   
+      const squareCenter = townMap.spawnPos || {
+        x: townMap.rooms[0].cx * TILE_SIZE + TILE_SIZE / 2,
+        y: townMap.rooms[0].cy * TILE_SIZE + TILE_SIZE / 2
+      };
+      const townX = squareCenter.x;
+      const townY = squareCenter.y - TILE_SIZE * 2;
+      const dungeonX = portalTile.col * TILE_SIZE + TILE_SIZE / 2;
+      const dungeonY = portalTile.row * TILE_SIZE + TILE_SIZE / 2;
+  
+      this.state.townPortals.push({
+        'ownerId': player.id,
+        'dungeonFloor': player.floor,
+        'dungeonX': dungeonX,
+        'dungeonY': dungeonY,
+        'townX': townX,
+        'townY': townY
+      });
+      player.stairCooldown = 0.5;
+      const floorEngine = this.floorEngines.get(player.floor);
+      if (floorEngine) {
+        floorEngine.maybeAddFloatingTextAbovePlayer(player, 'Town Portal opened!', '#c084fc', 1.5);
+      }
+    }
+  
+    /**
+     * Moves `player` to `(targetX, targetY)` on `targetFloor` and updates camera/HUD or remote listeners.
+     * @param {!Player} player
+     * @param {number} targetFloor
+     * @param {number} targetX
+     * @param {number} targetY
+     */
+    teleportPlayerThroughPortal(player, targetFloor, targetX, targetY) {
+      this.maybeBuildFloorEngine(targetFloor);
+      const targetEngine = this.getExistingFloorEngine(targetFloor);
+      player.floor = targetFloor;
+      player.x = targetX;
+      player.y = targetY;
+      player.stairCooldown = 1.0;
+      player.moveTarget = null;
+      if (player.id === this.state.localPlayerId) {
+        targetEngine.maybeSetCamera(player.x, player.y);
+        targetEngine.maybeUpdateHeadsUpDisplay();
+      } else if (this.context.onRemotePlayerFloorChange) {
+        this.context.onRemotePlayerFloorChange(player);
+      }
+    }
+  
+    /**
+     * Returns the index of the Town-side portal `player` is standing on (preferring `player`'s own),
+     * or `-1` if none matches.
+     * @param {!Player} player
+     * @return {number}
+     */
+    findTownPortalIndexAtTownSpot(player) {
+      let matchedIndex = -1;
+      for (let i = 0; i < this.state.townPortals.length; i++) {
+        const portal = this.state.townPortals[i];
+        if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < STAIRCASE_TRIGGER_RADIUS) {
+          matchedIndex = i;
+          if (portal['ownerId'] === player.id) {
+            break;
+          }
+        }
+      }
+      return matchedIndex;
+    }
+  
+    /**
+     * Returns the index of the dungeon-side portal `player` is standing on (preferring `player`'s own),
+     * or `-1` if none matches.
+     * @param {!Player} player
+     * @return {number}
+     */
+    findTownPortalIndexAtDungeonSpot(player) {
+      let matchedIndex = -1;
+      for (let i = 0; i < this.state.townPortals.length; i++) {
+        const portal = this.state.townPortals[i];
+        if (portal['dungeonFloor'] === player.floor &&
+            Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < STAIRCASE_TRIGGER_RADIUS) {
+          matchedIndex = i;
+          if (portal['ownerId'] === player.id) {
+            break;
+          }
+        }
+      }
+      return matchedIndex;
+    }
+  
+    /**
+     * Returns `player` from Town (`floor === 0`) to the dungeon via a matching portal, closing it if owned by `player`.
+     * @param {!Player} player
+     */
+    tryReturnFromTownThroughPortal(player) {
+      const matchedIndex = this.findTownPortalIndexAtTownSpot(player);
+      if (matchedIndex < 0) {
+        return;
+      }
+      const portal = this.state.townPortals[matchedIndex];
+      if (player.id === portal['ownerId']) {
+        this.state.townPortals.splice(matchedIndex, 1);
+      }
+      this.teleportPlayerThroughPortal(player, portal['dungeonFloor'], portal['dungeonX'], portal['dungeonY']);
+    }
+  
+    /**
+     * Sends `player` from a dungeon floor to Town (`floor === 0`) via an open portal on their floor.
+     * @param {!Player} player
+     */
+    tryEnterTownThroughPortal(player) {
+      const matchedIndex = this.findTownPortalIndexAtDungeonSpot(player);
+      if (matchedIndex < 0) {
+        return;
+      }
+      const portal = this.state.townPortals[matchedIndex];
+      this.teleportPlayerThroughPortal(player, 0, portal['townX'], portal['townY']);
+    }
+  
+    /**
+     * Teleports `player` through an active Town Portal if standing on it.
+     * Closes the portal when its owner returns through it from Town to the dungeon.
+     * @param {!Player} player
+     */
+    updatePlayerTownPortalTransition(player) {
+      if (!this.state.townPortals || this.state.townPortals.length === 0) {
+        return;
+      }
+      if (player.floor === 0) {
+        this.tryReturnFromTownThroughPortal(player);
+      } else {
+        this.tryEnterTownThroughPortal(player);
+      }
+    }
   
     /**
      * @param {!Player} player
@@ -12344,6 +12585,8 @@ const modules = {
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
       this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+  
+      this.renderTownPortals(ctx);
   
       // Loot
       const loot = this.getLoot();
@@ -12707,6 +12950,55 @@ const modules = {
       this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
       this.renderWarmTorchTints(warmTorches);
       this.context.restore();
+    }
+  
+    /**
+     * Renders active Town Portals on the current floor as glowing arcane squares.
+     * @param {!CanvasRenderingContext2D} ctx
+     */
+    renderTownPortals(ctx) {
+      const portals = this.state.townPortals;
+      if (!portals || portals.length === 0) {
+        return;
+      }
+      const currentFloor = this.getFloor();
+      const time = Date.now() * 0.004;
+      for (let i = 0; i < portals.length; i++) {
+        const portal = portals[i];
+        let px = 0;
+        let py = 0;
+        if (currentFloor === 0) {
+          px = portal['townX'];
+          py = portal['townY'];
+        } else if (currentFloor === portal['dungeonFloor']) {
+          px = portal['dungeonX'];
+          py = portal['dungeonY'];
+        } else {
+          continue;
+        }
+        const outerSize = 36 + Math.sin(time + i) * 3;
+        const half = outerSize / 2;
+        ctx.save();
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+        ctx.fillRect(px - half, py - half, outerSize, outerSize);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(px - half, py - half, outerSize, outerSize);
+  
+        const innerSize = outerSize * 0.56;
+        const innerHalf = innerSize / 2;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.fillRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
+  
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(`Town Portal (F${portal['dungeonFloor']})`, px, py - half - 5);
+        ctx.restore();
+      }
     }
   
     initializeMinimap() {
@@ -13649,6 +13941,8 @@ const modules = {
       this.players = new Map();
       /** @type {!Map<number, !LastSentFloorState>} */
       this.floors = new Map();
+      /** @type {string} */
+      this.townPortalsJson = '[]';
     }
   
     /**
@@ -14572,7 +14866,9 @@ const modules = {
       const floorNumber = guestPlayer.floor ?? 0;
       const floorState = this.state.floorStates.has(floorNumber) ? this.state.getFloorState(floorNumber) : null;
       const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
-      if (!playersDifference && !floorDifference) {
+      const townPortalsJson = JSON.stringify(this.state.townPortals || []);
+      const townPortalsChanged = townPortalsJson !== baseline.townPortalsJson;
+      if (!playersDifference && !floorDifference && !townPortalsChanged) {
         return null;
       }
       const payload = { 'type': 'state_difference' };
@@ -14581,6 +14877,10 @@ const modules = {
       }
       if (floorDifference) {
         payload['floors'] = { [String(floorNumber)]: floorDifference };
+      }
+      if (townPortalsChanged) {
+        payload['townPortals'] = this.state.townPortals || [];
+        baseline.townPortalsJson = townPortalsJson;
       }
       return payload;
     }
@@ -14721,6 +15021,9 @@ const modules = {
         : false;
       if (message['floors'] && typeof message['floors'] === 'object') {
         this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+      }
+      if (Array.isArray(message['townPortals'])) {
+        this.state.townPortals = message['townPortals'];
       }
       if (hudNeedsUpdate) {
         this.callbacks.updateHeadsUpDisplay();
@@ -20109,7 +20412,7 @@ const modules = {
   const { Player } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { SPELL_FIREBALL } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_TOWN_PORTAL } = require('spells.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -20125,7 +20428,7 @@ const modules = {
     const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        map.tiles[r][c] = new Tile(1, false);
+        map.tiles[r][c] = new Tile(0, false);
       }
     }
     return map;
@@ -20613,6 +20916,68 @@ const modules = {
     assert(host.hp === host.maxHp && host.mp === host.maxMp, 'should restore full HP and MP in town');
   }
   
+  function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
+    const state = new GameState();
+    state.localPlayerId = 'host';
+    const townMap = createWalkableMap(20, 20);
+    townMap.spawnPos = { x: 10 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2 };
+    state.floorStates.set(0, new FloorState(townMap));
+    state.floorStates.set(1, new FloorState(createWalkableMap(20, 20)));
+  
+    const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+    host.floor = 1;
+    host.mp = 80;
+    host.inventoryData.knownSpells.push(SPELL_TOWN_PORTAL);
+    host.inventoryData.activeSpell = SPELL_TOWN_PORTAL;
+  
+    const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
+    guest.floor = 1;
+  
+    state.players.set(host.id, host);
+    state.players.set(guest.id, guest);
+  
+    const engine = new GameEngine(state, {
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+      onRemotePlayerFloorChange: () => { }
+    });
+    engine.maybeBuildFloorEngine(0);
+    engine.maybeBuildFloorEngine(1);
+  
+    const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
+    const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
+    engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+    assert(state.townPortals.length === 1, 'should open 1 town portal');
+    assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
+    assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
+      'portal should open at center of targeted open tile');
+    assert(host.mp === 20, 'should deduct Town Portal mana cost');
+    assert(host.floor === 1, 'caster should stay on dungeon floor until stepping into portal');
+  
+    // Guest steps onto dungeon -> town portal (stays open).
+    guest.x = state.townPortals[0]['dungeonX'];
+    guest.y = state.townPortals[0]['dungeonY'];
+    guest.stairCooldown = 0;
+    engine.update(0.05, {});
+    assert(guest.floor === 0 && state.townPortals.length === 1, 'guest entering town keeps portal open');
+  
+    // Host steps onto dungeon -> town portal (stays open).
+    host.x = state.townPortals[0]['dungeonX'];
+    host.y = state.townPortals[0]['dungeonY'];
+    host.stairCooldown = 0;
+    engine.update(0.05, {});
+    assert(host.floor === 0 && state.townPortals.length === 1, 'host entering town keeps portal open');
+  
+    // Guest takes town -> dungeon portal (free ride, stays open!).
+    guest.stairCooldown = 0;
+    engine.update(0.05, {});
+    assert(guest.floor === 1 && state.townPortals.length === 1, 'guest returning from town keeps portal open');
+  
+    // Host (owner) takes town -> dungeon portal (portal closes!).
+    host.stairCooldown = 0;
+    engine.update(0.05, {});
+    assert(host.floor === 1 && state.townPortals.length === 0, 'owner returning from town closes portal');
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -20621,6 +20986,7 @@ const modules = {
     testResetDungeonRequiresAllPlayersInTownAndGold();
     testDropGoldClampsAndSpawnsLoot();
     testHealAtInnRestoresHpAndMpInTown();
+    testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },

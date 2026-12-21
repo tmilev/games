@@ -174,6 +174,8 @@ export class Renderer {
 
     this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
 
+    this.renderTownPortals(ctx);
+
     // Loot
     const loot = this.getLoot();
     for (let i = 0; i < loot.length; i++) {
@@ -536,6 +538,55 @@ export class Renderer {
     this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
     this.renderWarmTorchTints(warmTorches);
     this.context.restore();
+  }
+
+  /**
+   * Renders active Town Portals on the current floor as glowing arcane squares.
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  renderTownPortals(ctx) {
+    const portals = this.state.townPortals;
+    if (!portals || portals.length === 0) {
+      return;
+    }
+    const currentFloor = this.getFloor();
+    const time = Date.now() * 0.004;
+    for (let i = 0; i < portals.length; i++) {
+      const portal = portals[i];
+      let px = 0;
+      let py = 0;
+      if (currentFloor === 0) {
+        px = portal['townX'];
+        py = portal['townY'];
+      } else if (currentFloor === portal['dungeonFloor']) {
+        px = portal['dungeonX'];
+        py = portal['dungeonY'];
+      } else {
+        continue;
+      }
+      const outerSize = 36 + Math.sin(time + i) * 3;
+      const half = outerSize / 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+      ctx.fillRect(px - half, py - half, outerSize, outerSize);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(px - half, py - half, outerSize, outerSize);
+
+      const innerSize = outerSize * 0.56;
+      const innerHalf = innerSize / 2;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.fillRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px - innerHalf, py - innerHalf, innerSize, innerSize);
+
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(`Town Portal (F${portal['dungeonFloor']})`, px, py - half - 5);
+      ctx.restore();
+    }
   }
 
   initializeMinimap() {

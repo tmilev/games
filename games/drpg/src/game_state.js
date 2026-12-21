@@ -112,6 +112,8 @@ export class GameState {
     this.randomGenerator = new PseudoRandomGenerator(null, null);
     /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
+    /** @type {!Array<!Object>} */
+    this.townPortals = [];
   }
 
   /**
@@ -130,6 +132,7 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
+    this.townPortals = [];
   }
 
   getPlayer() {
@@ -180,11 +183,15 @@ export class GameState {
       const floor = /** @type {!FloorState} */ (entry[1]);
       floors[floorIndex] = floor.serialize(encodeTiles);
     }
-    return {
+    const result = {
       players,
       lootSeed: this.randomGenerator.serialize(),
       floors
     };
+    if (this.townPortals.length > 0) {
+      result['townPortals'] = this.townPortals;
+    }
+    return result;
   }
 
   /**
@@ -214,7 +221,7 @@ export class GameState {
       disconnectedPlayersForSavefile.push(p.serialize());
     }
     const netState = this.serializeSaveStateForNetwork();
-    return {
+    const result = {
       inventoryOpen,
       localPlayerId: this.localPlayerId,
       players: playersForSavefile,
@@ -222,6 +229,10 @@ export class GameState {
       lootSeed: netState['lootSeed'],
       floors: netState['floors']
     };
+    if (netState['townPortals']) {
+      result['townPortals'] = netState['townPortals'];
+    }
+    return result;
   }
 
   /**
@@ -245,6 +256,7 @@ export class GameState {
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
     this.projectiles = [];
+    this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
     this.localPlayerId = state['localPlayerId'] || localPlayerId;
 
     this.loadPlayersIntoMap(state['players'] || [], this.players);
