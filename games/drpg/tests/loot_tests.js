@@ -31,7 +31,7 @@ function testLootRollingAndCollection() {
     assert(dropsA[0].kind === dropsB[0].kind && dropsA[0].amount === dropsB[0].amount, 'Expected identical drops for identical PRNG state');
   }
 
-  const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'boss' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
+  const bossDrops = rollEnemyLoot({ x: 50, y: 60, kind: 'dungeon_warlord' }, new PseudoRandomGenerator(999, 0x6D2B79F5));
   assert(bossDrops.some((d) => d.kind.startsWith('spellbook_')), 'Expected boss to always drop a spellbook');
 
   const mockPlayer = { potions: 1, gold: 0, inventoryData: new InventoryData() };
