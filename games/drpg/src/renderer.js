@@ -182,7 +182,14 @@ export class Renderer {
       if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
         const img = this.sprites.getItemIconImage(item.equipment.icon);
         if (img.complete) {
-          ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+          if (item.equipment.iconFilter) {
+            ctx.save();
+            ctx.filter = item.equipment.iconFilter;
+            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+            ctx.restore();
+          } else {
+            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+          }
         }
       } else {
         this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);

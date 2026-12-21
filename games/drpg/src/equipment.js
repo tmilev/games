@@ -10,6 +10,7 @@ export class EquipmentItem {
    *   id: string,
    *   name: string,
    *   icon: string,
+   *   iconFilter: (string|undefined),
    *   rarity: (string|undefined),
    *   floorRange: (!Array<?number>|undefined),
    *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
@@ -24,6 +25,10 @@ export class EquipmentItem {
     this.slot = slot;
     /** @type {string} */
     this.icon = config.icon;
+    if (config.iconFilter) {
+      /** @type {string|undefined} */
+      this.iconFilter = config.iconFilter;
+    }
     /** @type {string} */
     this.rarity = config.rarity || 'common';
     /** @type {!Array<?number>} */

@@ -917,6 +917,7 @@ export class FloorEngine {
         name: src.name,
         slot: src.slot,
         icon: src.icon || null,
+        iconFilter: src.iconFilter || null,
         rarity: src.rarity || 'common',
         stats: src.stats ? Object.assign({}, src.stats) : { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
       });

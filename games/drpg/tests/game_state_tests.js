@@ -161,7 +161,7 @@ const GOLDEN_DUNGEON_STATE = {
           "slot": "weapon",
           "icon": "weapon_rusty_dagger.png",
           "rarity": "common",
-          "floorRange": [1, 3],
+          "floorRange": [1, 5],
           "stats": {
             "damageBonus": 0,
             "damageBonusMin": 2,
@@ -2233,7 +2233,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "common",
-            "floorRange": [1, 3],
+            "floorRange": [1, 5],
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 4,
@@ -2256,7 +2256,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "armor",
             "icon": "armor_padded_tunic.png",
             "rarity": "common",
-            "floorRange": [1, 3],
+            "floorRange": [1, 5],
             "stats": {
               "damageBonus": 0,
               "defense": 1,
@@ -2277,7 +2277,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "ring",
             "icon": "ring_copper_band.png",
             "rarity": "common",
-            "floorRange": [1, 3],
+            "floorRange": [1, 5],
             "stats": {
               "damageBonus": 1,
               "defense": 0,
@@ -2298,7 +2298,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "amulet",
             "icon": "amulet_bone_charm.png",
             "rarity": "common",
-            "floorRange": [1, 3],
+            "floorRange": [1, 5],
             "stats": {
               "damageBonus": 0,
               "defense": 0,
@@ -2319,7 +2319,7 @@ const GOLDEN_DUNGEON_STATE = {
             "slot": "weapon",
             "icon": "weapon_iron_sword.png",
             "rarity": "rare",
-            "floorRange": [1, 3],
+            "floorRange": [1, 5],
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 8,

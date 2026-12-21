@@ -11,9 +11,10 @@ export { MAX_INVENTORY_SIZE };
  * @param {string} icon
  * @param {string} alt
  * @param {number} sizePx
+ * @param {string=} iconFilter
  * @return {!HTMLImageElement}
  */
-function createItemIconImg(icon, alt, sizePx) {
+function createItemIconImg(icon, alt, sizePx, iconFilter) {
   const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
   iconImg.className = 'inventory-item-icon';
   iconImg.alt = alt || '';
@@ -23,6 +24,9 @@ function createItemIconImg(icon, alt, sizePx) {
     iconImg.src = `assets/items/${icon}`;
   }
   iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
+  if (iconFilter) {
+    iconImg.style.filter = iconFilter;
+  }
   return iconImg;
 }
 
@@ -118,7 +122,7 @@ class Inventory {
       el.textContent = '';
       if (item) {
         if (item.icon) {
-          el.appendChild(createItemIconImg(item.icon, item.name, 52));
+          el.appendChild(createItemIconImg(item.icon, item.name, 52, item.iconFilter));
         } else {
           el.textContent = item.name;
         }
@@ -186,7 +190,7 @@ class Inventory {
     title.className = 'inventory-item-name';
     title.textContent = item.name;
     if (item.icon) {
-      info.appendChild(createItemIconImg(item.icon, item.name, 32));
+      info.appendChild(createItemIconImg(item.icon, item.name, 32, item.iconFilter));
       const textWrap = document.createElement('div');
       textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
       textWrap.appendChild(title);

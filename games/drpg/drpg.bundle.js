@@ -947,7 +947,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_rusty_dagger.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -956,7 +956,7 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_iron_sword.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
@@ -965,8 +965,8 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_oak_staff.png',
       rarity: 'magic',
-      floorRange: [2, 4],
-      stats: { damageBonusMin: 3, damageBonusMax: 5, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
+      floorRange: [2, 6],
+      stats: { damageBonusMin: 3, damageBonusMax: 6, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
     },
     {
       id: 'battle_axe',
@@ -974,17 +974,87 @@ const modules = {
       slot: 'weapon',
       icon: 'weapon_battle_axe.png',
       rarity: 'magic',
-      floorRange: [3, 5],
-      stats: { damageBonusMin: 7, damageBonusMax: 15, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.06 }
+      floorRange: [3, 7],
+      stats: { damageBonusMin: 6, damageBonusMax: 12, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.05 }
     },
     {
       id: 'sunblade',
       name: 'Sunblade',
       slot: 'weapon',
       icon: 'weapon_sunblade.png',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonusMin: 9, damageBonusMax: 15, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.08 }
+    },
+    {
+      id: 'briar_fang',
+      name: 'Briar Fang',
+      slot: 'weapon',
+      icon: 'weapon_rusty_dagger.png',
+      iconFilter: 'hue-rotate(90deg) saturate(1.3)',
+      rarity: 'magic',
+      floorRange: [5, 9],
+      stats: { damageBonusMin: 10, damageBonusMax: 18, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.1 }
+    },
+    {
+      id: 'elder_staff',
+      name: 'Elder Staff',
+      slot: 'weapon',
+      icon: 'weapon_oak_staff.png',
+      iconFilter: 'hue-rotate(140deg) saturate(1.3)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 35, critChance: 0.07 }
+    },
+    {
+      id: 'hollow_cleaver',
+      name: 'Hollow Cleaver',
+      slot: 'weapon',
+      icon: 'weapon_battle_axe.png',
+      iconFilter: 'hue-rotate(200deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonusMin: 14, damageBonusMax: 24, defense: 0, maxHp: 25, maxMp: 0, critChance: 0.08 }
+    },
+    {
+      id: 'silver_estoc',
+      name: 'Silver Estoc',
+      slot: 'weapon',
+      icon: 'weapon_iron_sword.png',
+      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonusMin: 16, damageBonusMax: 26, defense: 2, maxHp: 20, maxMp: 15, critChance: 0.12 }
+    },
+    {
+      id: 'void_reaver',
+      name: 'Void Reaver',
+      slot: 'weapon',
+      icon: 'weapon_battle_axe.png',
+      iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       rarity: 'unique',
-      floorRange: [4, null],
-      stats: { damageBonusMin: 12, damageBonusMax: 20, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.1 }
+      floorRange: [9, 13],
+      stats: { damageBonusMin: 20, damageBonusMax: 32, defense: 1, maxHp: 30, maxMp: 15, critChance: 0.1 }
+    },
+    {
+      id: 'astral_spire',
+      name: 'Astral Spire',
+      slot: 'weapon',
+      icon: 'weapon_oak_staff.png',
+      iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [10, 13],
+      stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 25, maxMp: 50, critChance: 0.11 }
+    },
+    {
+      id: 'eclipse_edge',
+      name: 'Eclipse Edge',
+      slot: 'weapon',
+      icon: 'weapon_sunblade.png',
+      iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [11, 13],
+      stats: { damageBonusMin: 26, damageBonusMax: 40, defense: 3, maxHp: 40, maxMp: 30, critChance: 0.15 }
     }
   ];
   exports.WEAPONS = WEAPONS;
@@ -1001,7 +1071,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_padded_tunic.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
@@ -1010,7 +1080,7 @@ const modules = {
       slot: 'armor',
       icon: 'armor_leather_jerkin.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonus: 0, defense: 2, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
@@ -1019,8 +1089,8 @@ const modules = {
       slot: 'armor',
       icon: 'armor_apprentice_robe.png',
       rarity: 'magic',
-      floorRange: [2, 4],
-      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
+      floorRange: [2, 6],
+      stats: { damageBonus: 0, defense: 2, maxHp: 15, maxMp: 25, critChance: 0 }
     },
     {
       id: 'chainmail',
@@ -1028,17 +1098,87 @@ const modules = {
       slot: 'armor',
       icon: 'armor_chainmail.png',
       rarity: 'magic',
-      floorRange: [3, 5],
-      stats: { damageBonus: 0, defense: 3, maxHp: 25, maxMp: 0, critChance: 0 }
+      floorRange: [3, 7],
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 0, critChance: 0 }
     },
     {
       id: 'obsidian_plate',
       name: 'Obsidian Plate',
       slot: 'armor',
       icon: 'armor_obsidian_plate.png',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonus: 1, defense: 6, maxHp: 40, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'moss_hide',
+      name: 'Moss-Woven Hide',
+      slot: 'armor',
+      icon: 'armor_leather_jerkin.png',
+      iconFilter: 'hue-rotate(90deg) saturate(1.3)',
+      rarity: 'magic',
+      floorRange: [5, 9],
+      stats: { damageBonus: 1, defense: 5, maxHp: 45, maxMp: 10, critChance: 0.03 }
+    },
+    {
+      id: 'mire_shroud',
+      name: 'Mire Shroud',
+      slot: 'armor',
+      icon: 'armor_apprentice_robe.png',
+      iconFilter: 'hue-rotate(140deg) saturate(1.3)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonus: 2, defense: 5, maxHp: 35, maxMp: 40, critChance: 0.03, mpRegen: 1 }
+    },
+    {
+      id: 'briar_mail',
+      name: 'Briar Scale Mail',
+      slot: 'armor',
+      icon: 'armor_chainmail.png',
+      iconFilter: 'hue-rotate(200deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonus: 2, defense: 8, maxHp: 55, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'bark_cuirass',
+      name: 'Ironbark Cuirass',
+      slot: 'armor',
+      icon: 'armor_obsidian_plate.png',
+      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonus: 2, defense: 10, maxHp: 70, maxMp: 0, critChance: 0, hpRegen: 1 }
+    },
+    {
+      id: 'nebula_vestments',
+      name: 'Nebula Vestments',
+      slot: 'armor',
+      icon: 'armor_apprentice_robe.png',
+      iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       rarity: 'unique',
-      floorRange: [4, null],
-      stats: { damageBonus: 2, defense: 6, maxHp: 45, maxMp: 0, critChance: 0 }
+      floorRange: [9, 13],
+      stats: { damageBonus: 3, defense: 8, maxHp: 55, maxMp: 60, critChance: 0.05, mpRegen: 2 }
+    },
+    {
+      id: 'marble_aegis',
+      name: 'Cracked Marble Aegis',
+      slot: 'armor',
+      icon: 'armor_obsidian_plate.png',
+      iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [10, 13],
+      stats: { damageBonus: 3, defense: 13, maxHp: 90, maxMp: 15, critChance: 0.02, hpRegen: 1 }
+    },
+    {
+      id: 'abyssal_carapace',
+      name: 'Abyssal Carapace',
+      slot: 'armor',
+      icon: 'armor_obsidian_plate.png',
+      iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [11, 13],
+      stats: { damageBonus: 5, defense: 16, maxHp: 115, maxMp: 25, critChance: 0.05, hpRegen: 2 }
     }
   ];
   exports.ARMOR = ARMOR;
@@ -1055,7 +1195,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_copper_band.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonus: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
     },
     {
@@ -1064,8 +1204,8 @@ const modules = {
       slot: 'ring',
       icon: 'ring_ruby.png',
       rarity: 'magic',
-      floorRange: [2, 4],
-      stats: { damageBonus: 3, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
+      floorRange: [1, 5],
+      stats: { damageBonus: 2, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
       id: 'sapphire_ring',
@@ -1073,7 +1213,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_sapphire.png',
       rarity: 'magic',
-      floorRange: [2, 4],
+      floorRange: [2, 6],
       stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
     },
     {
@@ -1082,7 +1222,7 @@ const modules = {
       slot: 'ring',
       icon: 'ring_iron_signet.png',
       rarity: 'magic',
-      floorRange: [3, 5],
+      floorRange: [3, 7],
       stats: { damageBonus: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
     },
     {
@@ -1090,9 +1230,79 @@ const modules = {
       name: 'Ring of Embers',
       slot: 'ring',
       icon: 'ring_of_embers.png',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonus: 4, defense: 1, maxHp: 20, maxMp: 15, critChance: 0.05 }
+    },
+    {
+      id: 'thorn_loop',
+      name: 'Thorn Loop',
+      slot: 'ring',
+      icon: 'ring_copper_band.png',
+      iconFilter: 'hue-rotate(90deg) saturate(1.3)',
+      rarity: 'magic',
+      floorRange: [5, 9],
+      stats: { damageBonus: 3, defense: 1, maxHp: 25, maxMp: 0, critChance: 0.04 }
+    },
+    {
+      id: 'spore_seal',
+      name: 'Spore Seal',
+      slot: 'ring',
+      icon: 'ring_sapphire.png',
+      iconFilter: 'hue-rotate(140deg) saturate(1.3)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 30, critChance: 0.04, mpRegen: 1 }
+    },
+    {
+      id: 'bloodstone_band',
+      name: 'Bloodstone Band',
+      slot: 'ring',
+      icon: 'ring_ruby.png',
+      iconFilter: 'hue-rotate(200deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonus: 5, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.06, hpRegen: 1 }
+    },
+    {
+      id: 'silver_astrolabe',
+      name: 'Silver Astrolabe',
+      slot: 'ring',
+      icon: 'ring_iron_signet.png',
+      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonus: 4, defense: 3, maxHp: 30, maxMp: 25, critChance: 0.07 }
+    },
+    {
+      id: 'starlight_coil',
+      name: 'Starlight Coil',
+      slot: 'ring',
+      icon: 'ring_sapphire.png',
+      iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       rarity: 'unique',
-      floorRange: [4, null],
-      stats: { damageBonus: 5, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.07 }
+      floorRange: [9, 13],
+      stats: { damageBonus: 5, defense: 2, maxHp: 35, maxMp: 45, critChance: 0.08, mpRegen: 2 }
+    },
+    {
+      id: 'corona_signet',
+      name: 'Corona Signet',
+      slot: 'ring',
+      icon: 'ring_of_embers.png',
+      iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [10, 13],
+      stats: { damageBonus: 7, defense: 3, maxHp: 45, maxMp: 20, critChance: 0.1 }
+    },
+    {
+      id: 'void_halo',
+      name: 'Void Halo',
+      slot: 'ring',
+      icon: 'ring_of_embers.png',
+      iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [11, 13],
+      stats: { damageBonus: 9, defense: 4, maxHp: 55, maxMp: 35, critChance: 0.12, hpRegen: 1, mpRegen: 1 }
     }
   ];
   exports.RINGS = RINGS;
@@ -1109,7 +1319,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_bone_charm.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 0, critChance: 0 }
     },
     {
@@ -1118,7 +1328,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_silver_locket.png',
       rarity: 'common',
-      floorRange: [1, 3],
+      floorRange: [1, 5],
       stats: { damageBonus: 0, defense: 0, maxHp: 10, maxMp: 15, critChance: 0 }
     },
     {
@@ -1127,7 +1337,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_jade_pendant.png',
       rarity: 'magic',
-      floorRange: [2, 4],
+      floorRange: [2, 6],
       stats: { damageBonus: 1, defense: 1, maxHp: 25, maxMp: 10, critChance: 0 }
     },
     {
@@ -1136,7 +1346,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_arcane_talisman.png',
       rarity: 'magic',
-      floorRange: [3, 5],
+      floorRange: [3, 7],
       stats: { damageBonus: 2, defense: 0, maxHp: 0, maxMp: 40, critChance: 0.05 }
     },
     {
@@ -1144,9 +1354,79 @@ const modules = {
       name: 'Heart of the Deep',
       slot: 'amulet',
       icon: 'amulet_heart_of_the_deep.png',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonus: 3, defense: 2, maxHp: 35, maxMp: 25, critChance: 0.05 }
+    },
+    {
+      id: 'antler_fetish',
+      name: 'Antler Fetish',
+      slot: 'amulet',
+      icon: 'amulet_bone_charm.png',
+      iconFilter: 'hue-rotate(90deg) saturate(1.3)',
+      rarity: 'magic',
+      floorRange: [5, 9],
+      stats: { damageBonus: 3, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.04 }
+    },
+    {
+      id: 'amber_tear',
+      name: 'Amber Tear',
+      slot: 'amulet',
+      icon: 'amulet_jade_pendant.png',
+      iconFilter: 'hue-rotate(140deg) saturate(1.3)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonus: 2, defense: 2, maxHp: 45, maxMp: 20, critChance: 0.03, hpRegen: 1 }
+    },
+    {
+      id: 'lantern_brooch',
+      name: 'Lantern Brooch',
+      slot: 'amulet',
+      icon: 'amulet_silver_locket.png',
+      iconFilter: 'hue-rotate(200deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 50, critChance: 0.06, mpRegen: 1 }
+    },
+    {
+      id: 'lure_medallion',
+      name: 'Lure Medallion',
+      slot: 'amulet',
+      icon: 'amulet_arcane_talisman.png',
+      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonus: 5, defense: 2, maxHp: 45, maxMp: 35, critChance: 0.07 }
+    },
+    {
+      id: 'nebula_core',
+      name: 'Nebula Core',
+      slot: 'amulet',
+      icon: 'amulet_heart_of_the_deep.png',
+      iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       rarity: 'unique',
-      floorRange: [4, null],
-      stats: { damageBonus: 4, defense: 2, maxHp: 40, maxMp: 30, critChance: 0.06 }
+      floorRange: [9, 13],
+      stats: { damageBonus: 5, defense: 3, maxHp: 55, maxMp: 60, critChance: 0.08, mpRegen: 2 }
+    },
+    {
+      id: 'eclipse_crest',
+      name: 'Eclipse Crest',
+      slot: 'amulet',
+      icon: 'amulet_arcane_talisman.png',
+      iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [10, 13],
+      stats: { damageBonus: 7, defense: 4, maxHp: 75, maxMp: 30, critChance: 0.09, hpRegen: 1 }
+    },
+    {
+      id: 'eye_of_the_void',
+      name: 'Eye of the Void',
+      slot: 'amulet',
+      icon: 'amulet_heart_of_the_deep.png',
+      iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
+      rarity: 'unique',
+      floorRange: [11, 13],
+      stats: { damageBonus: 8, defense: 5, maxHp: 90, maxMp: 50, critChance: 0.11, hpRegen: 2, mpRegen: 2 }
     }
   ];
   exports.AMULETS = AMULETS;
@@ -5276,6 +5556,7 @@ const modules = {
      *   id: string,
      *   name: string,
      *   icon: string,
+     *   iconFilter: (string|undefined),
      *   rarity: (string|undefined),
      *   floorRange: (!Array<?number>|undefined),
      *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
@@ -5290,6 +5571,10 @@ const modules = {
       this.slot = 'weapon';
       /** @type {string} */
       this.icon = config.icon;
+      if (config.iconFilter) {
+        /** @type {string|undefined} */
+        this.iconFilter = config.iconFilter;
+      }
       /** @type {string} */
       this.rarity = config.rarity || 'common';
       /** @type {!Array<?number>} */
@@ -5334,6 +5619,7 @@ const modules = {
      *   id: string,
      *   name: string,
      *   icon: string,
+     *   iconFilter: (string|undefined),
      *   rarity: (string|undefined),
      *   floorRange: (!Array<?number>|undefined),
      *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
@@ -5348,6 +5634,10 @@ const modules = {
       this.slot = slot;
       /** @type {string} */
       this.icon = config.icon;
+      if (config.iconFilter) {
+        /** @type {string|undefined} */
+        this.iconFilter = config.iconFilter;
+      }
       /** @type {string} */
       this.rarity = config.rarity || 'common';
       /** @type {!Array<?number>} */
@@ -6580,9 +6870,10 @@ const modules = {
    * @param {string} icon
    * @param {string} alt
    * @param {number} sizePx
+   * @param {string=} iconFilter
    * @return {!HTMLImageElement}
    */
-  function createItemIconImg(icon, alt, sizePx) {
+  function createItemIconImg(icon, alt, sizePx, iconFilter) {
     const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
     iconImg.className = 'inventory-item-icon';
     iconImg.alt = alt || '';
@@ -6592,6 +6883,9 @@ const modules = {
       iconImg.src = `assets/items/${icon}`;
     }
     iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
+    if (iconFilter) {
+      iconImg.style.filter = iconFilter;
+    }
     return iconImg;
   }
   
@@ -6687,7 +6981,7 @@ const modules = {
         el.textContent = '';
         if (item) {
           if (item.icon) {
-            el.appendChild(createItemIconImg(item.icon, item.name, 52));
+            el.appendChild(createItemIconImg(item.icon, item.name, 52, item.iconFilter));
           } else {
             el.textContent = item.name;
           }
@@ -6755,7 +7049,7 @@ const modules = {
       title.className = 'inventory-item-name';
       title.textContent = item.name;
       if (item.icon) {
-        info.appendChild(createItemIconImg(item.icon, item.name, 32));
+        info.appendChild(createItemIconImg(item.icon, item.name, 32, item.iconFilter));
         const textWrap = document.createElement('div');
         textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
         textWrap.appendChild(title);
@@ -10185,6 +10479,7 @@ const modules = {
           name: src.name,
           slot: src.slot,
           icon: src.icon || null,
+          iconFilter: src.iconFilter || null,
           rarity: src.rarity || 'common',
           stats: src.stats ? Object.assign({}, src.stats) : { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0 }
         });
@@ -11298,7 +11593,14 @@ const modules = {
         if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
           const img = this.sprites.getItemIconImage(item.equipment.icon);
           if (img.complete) {
-            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+            if (item.equipment.iconFilter) {
+              ctx.save();
+              ctx.filter = item.equipment.iconFilter;
+              ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+              ctx.restore();
+            } else {
+              ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+            }
           }
         } else {
           this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
