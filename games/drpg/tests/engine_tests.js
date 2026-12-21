@@ -46,6 +46,7 @@ function createMockMap() {
     isSolidAt() { return false; },
     isSolidAtPixel() { return false; },
     findPath() { return []; },
+    hasClearLine() { return true; },
     clearEntityTileAdjacencies() { },
     clearEntityCollectionTileAdjacencies() { },
     updateEntityCollectionTileAdjacencies() { },
@@ -1004,8 +1005,9 @@ function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   assert(farEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'enemy should stay highly aggravated while highAggroTimer > 0');
   assert(farEnemy.x < startX, 'enemy should move toward player along long-distance path');
 
-  // Once highAggroTimer expires without new damage while still > 8 tiles away, it drops to aggravated
-  // and short pathfinding returns [] so it settles back to calm.
+  // Once highAggroTimer expires without new damage or line of sight while still > 8 tiles away,
+  // it drops to aggravated and short pathfinding returns [] so it settles back to calm.
+  map.tiles[1][6] = new Tile(1);
   farEnemy.x = 13 * TILE_SIZE + TILE_SIZE / 2;
   farEnemy.path = [];
   farEnemy.pathTimer = 0;
@@ -1013,6 +1015,13 @@ function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   engine.updateFloor(0.1, { p1: [] }, [player]);
   assert(farEnemy.aggravationState === AggravationState.CALM, 'expired high aggro far from player should drop to calm when short path fails');
   assert(farEnemy.path.length === 0, 'short pathfinding beyond 8 tiles should return empty path');
+
+  // Line of sight when already aggroed within sight radius should grant high aggro.
+  const losEnemy = createEnemy(10 * TILE_SIZE + TILE_SIZE / 2, 3 * TILE_SIZE + TILE_SIZE / 2, 'skeleton', 1);
+  losEnemy.aggravationState = AggravationState.AGGRAVATED;
+  state.enemies = [losEnemy];
+  engine.updateFloor(0.1, { p1: [] }, [player]);
+  assert(losEnemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED, 'clear line of sight when aggroed should grant high aggro');
 
   // If completely walled off, long-distance hit should not aggro or assign a path.
   for (let r = 0; r < 16; r++) {

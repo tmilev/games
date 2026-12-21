@@ -20,6 +20,7 @@ const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 const HIGH_AGGRO_DURATION_SECONDS = 6;
 const SHORT_PATH_RADIUS_TILES = 8;
+const ENEMY_SIGHT_RADIUS = 640;
 
 /**
  * @typedef {!Object} DRPGGame
@@ -367,11 +368,21 @@ export class FloorEngine {
     const dy = p.y - enemy.y;
     const distance = Math.hypot(dx, dy);
     const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-    if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
-      enemy.highAggroTimer -= dt;
-      if (enemy.highAggroTimer <= 0) {
-        enemy.highAggroTimer = 0;
-        enemy.aggravationState = AggravationState.AGGRAVATED;
+    if (enemy.aggravationState === AggravationState.CALM && (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0)) {
+      enemy.aggravationState = AggravationState.AGGRAVATED;
+    }
+    if (enemy.aggravationState !== AggravationState.CALM) {
+      const hasLineOfSight = distance < ENEMY_SIGHT_RADIUS &&
+        this.floorState.map.hasClearLine(enemy.x, enemy.y, p.x, p.y);
+      if (hasLineOfSight) {
+        enemy.aggravationState = AggravationState.HIGHLY_AGGRAVATED;
+        enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
+      } else if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
+        enemy.highAggroTimer -= dt;
+        if (enemy.highAggroTimer <= 0) {
+          enemy.highAggroTimer = 0;
+          enemy.aggravationState = AggravationState.AGGRAVATED;
+        }
       }
     }
     if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
