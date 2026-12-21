@@ -384,44 +384,52 @@ export function rollEnemyLoot(enemy, pseudoRandomGenerator, floor = 1) {
 }
 
 /**
- * Applies a collected LootItem to the player and returns floating text info.
+ * Applies a collected LootItem to the player and returns floating text info and whether it was collected.
  * @param {!Player} player
  * @param {!LootItem} item
- * @return {{ text: string, color: string }}
+ * @return {{ text: string, color: string, collected: boolean }}
  */
 export function collectLootItem(player, item) {
   if (item.kind === 'potion') {
     if (player.potions >= HERO_MAX_POTIONS) {
       const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-      return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color };
+      return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color, collected: false };
     }
     const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
     player.potions += added;
-    return { text: `+${added} Potion`, color: '#f87171' };
+    return { text: `+${added} Potion`, color: '#f87171', collected: true };
   }
   if (item.kind === 'mana_potion') {
     if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
       const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-      return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color };
+      return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color, collected: false };
     }
     const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
     player.manaPotions += added;
-    return { text: `+${added} Mana Potion`, color: '#60a5fa' };
+    return { text: `+${added} Mana Potion`, color: '#60a5fa', collected: true };
   }
 
   if (item.kind.startsWith('spellbook_')) {
     const spell = item.kind.replace('spellbook_', '');
     const name = SPELLBOOK_NAMES[spell] || spell;
+    if (player.inventoryData.isFull()) {
+      const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+      return { text: fullQuote.format({ item: name }), color: fullQuote.color, collected: false };
+    }
     player.inventoryData.add({ kind: item.kind, spell: spell, name: name });
-    return { text: `+${name}`, color: '#38bdf8' };
+    return { text: `+${name}`, color: '#38bdf8', collected: true };
   }
 
   const equipment = item.equipment || item.equipmentItem;
   if (item.kind === 'equipment' && equipment) {
+    if (player.inventoryData.isFull()) {
+      const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+      return { text: fullQuote.format({ item: equipment.name }), color: fullQuote.color, collected: false };
+    }
     player.inventoryData.add(equipment);
-    return { text: `+${equipment.name}`, color: '#a78bfa' };
+    return { text: `+${equipment.name}`, color: '#a78bfa', collected: true };
   }
 
   player.gold += item.amount;
-  return { text: `+${item.amount} Gold`, color: '#fbbf24' };
+  return { text: `+${item.amount} Gold`, color: '#fbbf24', collected: true };
 }

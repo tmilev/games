@@ -11,6 +11,9 @@ import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
 import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
+import { HERO_MAX_POTIONS } from '../src/data/hero.js';
+import { MAX_INVENTORY_SIZE } from '../src/inventory_data.js';
+import { LootItem } from '../src/loot_item.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
@@ -415,6 +418,45 @@ function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
   assert(ft.color === expectedQuote.color, 'floating text color should match MAX_MANA_TOO_LOW');
 }
 
+function testLootStaysOnGroundWhenPotionsOrInventoryFull() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const floor1State = new FloorState(createWalkableMap(20, 20));
+  state.floorStates.set(1, floor1State);
+
+  const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+  host.floor = 1;
+  host.potions = HERO_MAX_POTIONS;
+  for (let i = 0; i < MAX_INVENTORY_SIZE; i++) {
+    host.inventoryData.add({ name: `Filler ${i}`, slot: 'weapon', stats: {} });
+  }
+  state.players.set(host.id, host);
+
+  const potionDrop = new LootItem(host.x + 4, host.y, 'potion', 1);
+  const swordDrop = new LootItem(host.x - 4, host.y, 'equipment', 1);
+  swordDrop.equipment = { name: 'Iron Sword', slot: 'weapon', stats: { damageBonus: 3 } };
+  floor1State.loot.push(potionDrop, swordDrop);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onRemotePlayerFloorChange: () => { }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  engine.update(0.05, {});
+  assert(floor1State.loot.length === 2, 'potion and equipment should remain on ground when full');
+  assert(host.potions === HERO_MAX_POTIONS, 'potions count should stay capped');
+  assert(host.inventoryData.items.length === MAX_INVENTORY_SIZE, 'inventory size should stay capped');
+  assert(floor1State.pendingFloatingTexts.length === 1, 'should emit INVENTORY_FULL quote once per cooldown');
+  assert(floor1State.pendingFloatingTexts[0].color === HERO_QUOTES['INVENTORY_FULL'].color, 'quote color should match INVENTORY_FULL');
+
+  engine.update(0.05, {});
+  assert(floor1State.loot.length === 2, 'items should still remain on ground on subsequent ticks');
+  assert(floor1State.pendingFloatingTexts.length === 1, 'should not spam INVENTORY_FULL quote before cooldown expires');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -426,4 +468,5 @@ export function runGameEngineTests() {
   testSpellLevelTableAndUpgrades();
   testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
   testSpellBlockedWithQuoteWhenCostExceedsMaxMp();
+  testLootStaysOnGroundWhenPotionsOrInventoryFull();
 }

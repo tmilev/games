@@ -8648,46 +8648,54 @@ const modules = {
   }
   
   /**
-   * Applies a collected LootItem to the player and returns floating text info.
+   * Applies a collected LootItem to the player and returns floating text info and whether it was collected.
    * @param {!Player} player
    * @param {!LootItem} item
-   * @return {{ text: string, color: string }}
+   * @return {{ text: string, color: string, collected: boolean }}
    */
   function collectLootItem(player, item) {
     if (item.kind === 'potion') {
       if (player.potions >= HERO_MAX_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color };
+        return { text: fullQuote.format({ item: 'health potion' }), color: fullQuote.color, collected: false };
       }
       const added = Math.min(item.amount, HERO_MAX_POTIONS - player.potions);
       player.potions += added;
-      return { text: `+${added} Potion`, color: '#f87171' };
+      return { text: `+${added} Potion`, color: '#f87171', collected: true };
     }
     if (item.kind === 'mana_potion') {
       if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color };
+        return { text: fullQuote.format({ item: 'mana potion' }), color: fullQuote.color, collected: false };
       }
       const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
       player.manaPotions += added;
-      return { text: `+${added} Mana Potion`, color: '#60a5fa' };
+      return { text: `+${added} Mana Potion`, color: '#60a5fa', collected: true };
     }
   
     if (item.kind.startsWith('spellbook_')) {
       const spell = item.kind.replace('spellbook_', '');
       const name = SPELLBOOK_NAMES[spell] || spell;
+      if (player.inventoryData.isFull()) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        return { text: fullQuote.format({ item: name }), color: fullQuote.color, collected: false };
+      }
       player.inventoryData.add({ kind: item.kind, spell: spell, name: name });
-      return { text: `+${name}`, color: '#38bdf8' };
+      return { text: `+${name}`, color: '#38bdf8', collected: true };
     }
   
     const equipment = item.equipment || item.equipmentItem;
     if (item.kind === 'equipment' && equipment) {
+      if (player.inventoryData.isFull()) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        return { text: fullQuote.format({ item: equipment.name }), color: fullQuote.color, collected: false };
+      }
       player.inventoryData.add(equipment);
-      return { text: `+${equipment.name}`, color: '#a78bfa' };
+      return { text: `+${equipment.name}`, color: '#a78bfa', collected: true };
     }
   
     player.gold += item.amount;
-    return { text: `+${item.amount} Gold`, color: '#fbbf24' };
+    return { text: `+${item.amount} Gold`, color: '#fbbf24', collected: true };
   }
   exports.LootItem = LootItem;
   exports.rollRarityTier = rollRarityTier;
@@ -11799,6 +11807,10 @@ const modules = {
       this.stuckFrames = 0;
       /** @type {!Map<string, { c: number, r: number }>} */
       this.lastMinimapTileByPlayer = new Map();
+      /** @type {number} */
+      this.floorTime = 0;
+      /** @type {!Map<string, number>} */
+      this.lastInventoryFullQuoteTimeByPlayer = new Map();
     }
   
     /**
@@ -11883,6 +11895,7 @@ const modules = {
      * @param {!Array<!Player>} playersInFloor
      */
     updateFloor(dt, actionsByPlayerId, playersInFloor) {
+      this.floorTime += dt;
       this.updatePlayers(dt, actionsByPlayerId, playersInFloor);
       if (this.floorState.map) {
         this.floorState.map.clearEntityCollectionTileAdjacencies(playersInFloor);
@@ -12341,11 +12354,17 @@ const modules = {
         item.bobPhase += dt * 3;
         const distance = Math.hypot(item.x - p.x, item.y - p.y);
         if (distance < 28) {
-          const collected = collectLootItem(p, item);
-          if (collected) {
+          const result = collectLootItem(p, item);
+          if (result && result.collected) {
             this.floorState.loot.splice(i, 1);
             lootPickedUp = true;
-            this.maybeAddFloatingTextAbovePlayer(p, collected.text, collected.color, 1.0);
+            this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
+          } else if (result && !result.collected) {
+            const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
+            if (lastQuoteTime === undefined || this.floorTime - lastQuoteTime >= 2.0) {
+              this.lastInventoryFullQuoteTimeByPlayer.set(p.id, this.floorTime);
+              this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 2.0);
+            }
           }
         }
       }
@@ -22168,6 +22187,9 @@ const modules = {
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } = require('spells.js');
   const { RESET_DUNGEON_COST_GOLD } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
+  const { HERO_MAX_POTIONS } = require('hero.js');
+  const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
+  const { LootItem } = require('loot_item.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
   
   function createWalkableMap(cols = 10, rows = 10) {
@@ -22572,6 +22594,45 @@ const modules = {
     assert(ft.color === expectedQuote.color, 'floating text color should match MAX_MANA_TOO_LOW');
   }
   
+  function testLootStaysOnGroundWhenPotionsOrInventoryFull() {
+    const state = new GameState();
+    state.localPlayerId = 'host';
+    state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    const floor1State = new FloorState(createWalkableMap(20, 20));
+    state.floorStates.set(1, floor1State);
+  
+    const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+    host.floor = 1;
+    host.potions = HERO_MAX_POTIONS;
+    for (let i = 0; i < MAX_INVENTORY_SIZE; i++) {
+      host.inventoryData.add({ name: `Filler ${i}`, slot: 'weapon', stats: {} });
+    }
+    state.players.set(host.id, host);
+  
+    const potionDrop = new LootItem(host.x + 4, host.y, 'potion', 1);
+    const swordDrop = new LootItem(host.x - 4, host.y, 'equipment', 1);
+    swordDrop.equipment = { name: 'Iron Sword', slot: 'weapon', stats: { damageBonus: 3 } };
+    floor1State.loot.push(potionDrop, swordDrop);
+  
+    const engine = new GameEngine(state, {
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+      onRemotePlayerFloorChange: () => { }
+    });
+    engine.maybeBuildFloorEngine(0);
+    engine.maybeBuildFloorEngine(1);
+  
+    engine.update(0.05, {});
+    assert(floor1State.loot.length === 2, 'potion and equipment should remain on ground when full');
+    assert(host.potions === HERO_MAX_POTIONS, 'potions count should stay capped');
+    assert(host.inventoryData.items.length === MAX_INVENTORY_SIZE, 'inventory size should stay capped');
+    assert(floor1State.pendingFloatingTexts.length === 1, 'should emit INVENTORY_FULL quote once per cooldown');
+    assert(floor1State.pendingFloatingTexts[0].color === HERO_QUOTES['INVENTORY_FULL'].color, 'quote color should match INVENTORY_FULL');
+  
+    engine.update(0.05, {});
+    assert(floor1State.loot.length === 2, 'items should still remain on ground on subsequent ticks');
+    assert(floor1State.pendingFloatingTexts.length === 1, 'should not spam INVENTORY_FULL quote before cooldown expires');
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -22583,6 +22644,7 @@ const modules = {
     testSpellLevelTableAndUpgrades();
     testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
     testSpellBlockedWithQuoteWhenCostExceedsMaxMp();
+    testLootStaysOnGroundWhenPotionsOrInventoryFull();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },

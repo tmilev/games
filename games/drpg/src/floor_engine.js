@@ -63,6 +63,10 @@ export class FloorEngine {
     this.stuckFrames = 0;
     /** @type {!Map<string, { c: number, r: number }>} */
     this.lastMinimapTileByPlayer = new Map();
+    /** @type {number} */
+    this.floorTime = 0;
+    /** @type {!Map<string, number>} */
+    this.lastInventoryFullQuoteTimeByPlayer = new Map();
   }
 
   /**
@@ -147,6 +151,7 @@ export class FloorEngine {
    * @param {!Array<!Player>} playersInFloor
    */
   updateFloor(dt, actionsByPlayerId, playersInFloor) {
+    this.floorTime += dt;
     this.updatePlayers(dt, actionsByPlayerId, playersInFloor);
     if (this.floorState.map) {
       this.floorState.map.clearEntityCollectionTileAdjacencies(playersInFloor);
@@ -605,11 +610,17 @@ export class FloorEngine {
       item.bobPhase += dt * 3;
       const distance = Math.hypot(item.x - p.x, item.y - p.y);
       if (distance < 28) {
-        const collected = collectLootItem(p, item);
-        if (collected) {
+        const result = collectLootItem(p, item);
+        if (result && result.collected) {
           this.floorState.loot.splice(i, 1);
           lootPickedUp = true;
-          this.maybeAddFloatingTextAbovePlayer(p, collected.text, collected.color, 1.0);
+          this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
+        } else if (result && !result.collected) {
+          const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
+          if (lastQuoteTime === undefined || this.floorTime - lastQuoteTime >= 2.0) {
+            this.lastInventoryFullQuoteTimeByPlayer.set(p.id, this.floorTime);
+            this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 2.0);
+          }
         }
       }
     }
