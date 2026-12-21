@@ -11495,7 +11495,11 @@ const modules = {
       const map = this.floorState.map;
       const col = Math.floor(desiredX / TILE_SIZE);
       const row = Math.floor(desiredY / TILE_SIZE);
-      if (map.isSolidTile(row, col) || map.isStairsOrBelow(row, col)) {
+      if (!map.isTilePassableForConnectivity(row, col, false) || map.isStairsOrBelow(row, col)) {
+        return null;
+      }
+      const obj = map.tiles[row][col].object;
+      if (obj && obj.kind === 'door') {
         return null;
       }
       return { row, col };
@@ -11518,19 +11522,11 @@ const modules = {
         return;
       }
   
-      const maxCastRange = TILE_SIZE * 2.5;
       let desiredX = player.x + Math.cos(player.moveAngle) * TILE_SIZE * 1.5;
       let desiredY = player.y + Math.sin(player.moveAngle) * TILE_SIZE * 1.5;
       if (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined) {
-        const dist = Math.hypot(targetX - player.x, targetY - player.y);
-        if (dist <= maxCastRange) {
-          desiredX = targetX;
-          desiredY = targetY;
-        } else {
-          const angle = Math.atan2(targetY - player.y, targetX - player.x);
-          desiredX = player.x + Math.cos(angle) * maxCastRange;
-          desiredY = player.y + Math.sin(angle) * maxCastRange;
-        }
+        desiredX = targetX;
+        desiredY = targetY;
       }
   
       const portalTile = this.findOpenTileForPortal(desiredX, desiredY);
@@ -11605,6 +11601,7 @@ const modules = {
   const { LootItem } = require('loot_item.js');
   
   const MAX_FLOOR_NUMBER = 13;
+  const PORTAL_TRIGGER_RADIUS = 10;
   
   /**
    * Returns a random world-space point inside the interior of `room`.
@@ -12189,8 +12186,7 @@ const modules = {
       this.maybeBuildFloorEngine(targetFloor);
       const targetEngine = this.getExistingFloorEngine(targetFloor);
       player.floor = targetFloor;
-      player.x = targetX;
-      player.y = targetY;
+      this.placePlayerNearStairs(player, targetEngine.floorState.map, { x: targetX, y: targetY }, 1);
       player.stairCooldown = 1.0;
       player.moveTarget = null;
       if (player.id === this.state.localPlayerId) {
@@ -12211,7 +12207,7 @@ const modules = {
       let matchedIndex = -1;
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
-        if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < STAIRCASE_TRIGGER_RADIUS) {
+        if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
           if (portal['ownerId'] === player.id) {
             break;
@@ -12232,7 +12228,7 @@ const modules = {
       for (let i = 0; i < this.state.townPortals.length; i++) {
         const portal = this.state.townPortals[i];
         if (portal['dungeonFloor'] === player.floor &&
-            Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < STAIRCASE_TRIGGER_RADIUS) {
+            Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
           if (portal['ownerId'] === player.id) {
             break;

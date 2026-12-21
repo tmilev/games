@@ -563,12 +563,16 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   engine.update(0.05, {});
   assert(host.floor === 0 && state.townPortals.length === 1, 'host entering town keeps portal open');
 
-  // Guest takes town -> dungeon portal (free ride, stays open!).
+  // Guest steps onto town -> dungeon portal (free ride, stays open!).
+  guest.x = state.townPortals[0]['townX'];
+  guest.y = state.townPortals[0]['townY'];
   guest.stairCooldown = 0;
   engine.update(0.05, {});
   assert(guest.floor === 1 && state.townPortals.length === 1, 'guest returning from town keeps portal open');
 
-  // Host (owner) takes town -> dungeon portal (portal closes!).
+  // Host (owner) steps onto town -> dungeon portal (portal closes!).
+  host.x = state.townPortals[0]['townX'];
+  host.y = state.townPortals[0]['townY'];
   host.stairCooldown = 0;
   engine.update(0.05, {});
   assert(host.floor === 1 && state.townPortals.length === 0, 'owner returning from town closes portal');

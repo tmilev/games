@@ -17,6 +17,7 @@ import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
 
 const MAX_FLOOR_NUMBER = 13;
+const PORTAL_TRIGGER_RADIUS = 10;
 
 /**
  * Returns a random world-space point inside the interior of `room`.
@@ -601,8 +602,7 @@ export class GameEngine {
     this.maybeBuildFloorEngine(targetFloor);
     const targetEngine = this.getExistingFloorEngine(targetFloor);
     player.floor = targetFloor;
-    player.x = targetX;
-    player.y = targetY;
+    this.placePlayerNearStairs(player, targetEngine.floorState.map, { x: targetX, y: targetY }, 1);
     player.stairCooldown = 1.0;
     player.moveTarget = null;
     if (player.id === this.state.localPlayerId) {
@@ -623,7 +623,7 @@ export class GameEngine {
     let matchedIndex = -1;
     for (let i = 0; i < this.state.townPortals.length; i++) {
       const portal = this.state.townPortals[i];
-      if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < STAIRCASE_TRIGGER_RADIUS) {
+      if (Math.hypot(player.x - portal['townX'], player.y - portal['townY']) < PORTAL_TRIGGER_RADIUS) {
         matchedIndex = i;
         if (portal['ownerId'] === player.id) {
           break;
@@ -644,7 +644,7 @@ export class GameEngine {
     for (let i = 0; i < this.state.townPortals.length; i++) {
       const portal = this.state.townPortals[i];
       if (portal['dungeonFloor'] === player.floor &&
-          Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < STAIRCASE_TRIGGER_RADIUS) {
+          Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
         matchedIndex = i;
         if (portal['ownerId'] === player.id) {
           break;

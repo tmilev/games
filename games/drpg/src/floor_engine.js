@@ -1344,7 +1344,11 @@ export class FloorEngine {
     const map = this.floorState.map;
     const col = Math.floor(desiredX / TILE_SIZE);
     const row = Math.floor(desiredY / TILE_SIZE);
-    if (map.isSolidTile(row, col) || map.isStairsOrBelow(row, col)) {
+    if (!map.isTilePassableForConnectivity(row, col, false) || map.isStairsOrBelow(row, col)) {
+      return null;
+    }
+    const obj = map.tiles[row][col].object;
+    if (obj && obj.kind === 'door') {
       return null;
     }
     return { row, col };
@@ -1367,19 +1371,11 @@ export class FloorEngine {
       return;
     }
 
-    const maxCastRange = TILE_SIZE * 2.5;
     let desiredX = player.x + Math.cos(player.moveAngle) * TILE_SIZE * 1.5;
     let desiredY = player.y + Math.sin(player.moveAngle) * TILE_SIZE * 1.5;
     if (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined) {
-      const dist = Math.hypot(targetX - player.x, targetY - player.y);
-      if (dist <= maxCastRange) {
-        desiredX = targetX;
-        desiredY = targetY;
-      } else {
-        const angle = Math.atan2(targetY - player.y, targetX - player.x);
-        desiredX = player.x + Math.cos(angle) * maxCastRange;
-        desiredY = player.y + Math.sin(angle) * maxCastRange;
-      }
+      desiredX = targetX;
+      desiredY = targetY;
     }
 
     const portalTile = this.findOpenTileForPortal(desiredX, desiredY);
