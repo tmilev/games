@@ -47,7 +47,10 @@ function formatItemTooltip(item, actionHint) {
   const parts = [item.name || 'Item'];
   const grade = item['grade'] || 'ordinary';
   const rarity = item['rarity'] || 'common';
-  parts.push(`${capitalizeWord(grade)} ${capitalizeWord(rarity)}`);
+  const tierLabel = grade === 'ordinary'
+    ? capitalizeWord(rarity)
+    : `${capitalizeWord(grade)} ${capitalizeWord(rarity)}`;
+  parts.push(tierLabel);
   const statsText = formatItemStats(item.stats || null);
   if (statsText) {
     parts.push(statsText);
