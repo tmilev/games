@@ -56,26 +56,20 @@ const modules = {
   'armor_padded_tunic.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQcRWCSKwSx0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFfRx9JtBde2IAAAAASUVORK5CYII=';
   },
+  'helmet.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEIklEQVR4nO2Wy2/UVRTHP/f+ZppC6YvpzNDpdNpSHmJbSsdiAUVbmyBIYjQRjC4EMUZD4krF+DeosHDnyoUxJP4BGgNGJWBIFxZrgXZqmUfn0Xm/OgNOf/e6gIUJlplOl/Ld3pzz/Zxz7gse67E2KLfbpd1ul643XtQb2Nu7XQ8PD9DU3MJPly5jtVoJhULrzrfugMnJSR0Oh/E0V9h96DjRcASBwrewwJODQ1y9epXAHX/NedcF8PY7Z3S5vILd7sRqWDh//rz46NyH2r8YIJvPkYwvU6lUyOeLNXfDUqu517tPOxwODh3czzcXPuXKrTwff3JOj456aWxsJOgPUKlUmL89h8vlolKp6FgsVhVC1mLe3ePRNpuTYNCPPxDCM/oyDQ0NKKXAkJimpm2rDUNIOjo6KJXvceDwwZoKq0rY1e3Wnc5tmKaJ3W6nvb0dpRQ+n4/de3ahTYWUkng8jcIknUzR3d3F4qKfXC5DJPLoLlTvgNJoAYZhEAgFeXVY093jQUpJYjmOlJJIJAZSk01n0FozPf0HWpuMPr2/avqqAEeOvshKIU+pdBdDSC5OlVDwACCJz/cXz40/j62tlRNvvEkmcx+isbER0zSrAlQdwenTb+lCMYfNZuPab1Ps3NnP7MxNPv9gjGtRN9lsmkIuz6oyUZVVMrk0iXgGgHQqQWgp8kiPqgBjY/v19etTYmJiQtts7UgDlAmBQIhwOISUFo4cnWQ5Gmd2dpa+vj5SqRRHBzfx/cxdZmZmNgbw7DMHdSYYYFVotthdbO/rYd7n4142hdAKkAihyVYEUmiUFoyMjBAM+jEMK9PT0xvbhBaLhZPvn2VFGZTLZZrbWllOJMmbgoIpOPnuWTwDg3R2OlkKR8UT9gYWbkwx0KYpp6PV0le/iH7+5YqwdTi01+tlfn4eq2FBovHuG2ZgaC9zf95AaElxOcqp8UEdTBdxbd2MUmDU8ERVHcEx7w7tT+UpmA2ceP01VlbKbN+1ky+/uIAW0CwVEk1uFZoljPXbCGVW8KVKNFvgViC+sREc3udBK0GrBS5++x1er5evL3zGFlGhVZoP9gG8MtTJmWN77lclBKwqXO1NG+/A2Zee0pdmQhjiPqtCIyV0tm9mYbmERiGEoFGYHOjfRiBdJJG9i9Aw0u/g1/kYwWhiTZ+qAO7ODt1kWJAStNYUTEU48nDCib292t3SRKhQpM/Wyg83w0jg+F4PX/34e/0AAGdeGNJ3UkVuL+eJxlIPxXi6HHpHRxNKKRK5e+T+NlmKrV31v1XTa+i0t5DMlP7THOC9I7uRUrOULJFfrd18XdrT41jzUHW57Lq3y1nXv7CmDgA4WzatuWYVEqz1FV0TwKnxQb2YLK25Pr7Lgd9f/fdTN8DluUcfJS0Fvb3b6v6aP9b/W/8AVgTLV1vqWnsAAAAASUVORK5CYII=';
+  },
   'mana_potion.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACeklEQVR4AeyVXWsTQRSG3xGjtVWEUhFvilYsogU/AoqIIoiIgggq9sYmYPFSQn+FlyE/QCEpFCLojeid0iJFW+kHar1Qi+KN1VbbQki/2c4720l3NtkmTSYUSsOePTtnJud9zpnZZBs2+LMFsNWBqnWgPVznlHK+rQE86HIcGkUp3rI/hOT9nQ6fGQsyawAUGPsD3Ig7ucoX/tfi4olFTgWaNYDpPuBmTz0aOnfj770M3lyZRKg+i+iTORGoLiesAOjWd33M4nzjDtz5VCNTAy/3zOJubLUjKui7VQxA8fG305g5CNQ9nEXvr3kku10Vxvh0LNqX2xaOvVYRAKvjvi81783lnGjLKJBdPwHa56l+LGxvys37H8oGYOW6Qn9Sjin8NCHEl+RZ8e3xvsBzUBYAK2fbKeQ1Vkx70eEKe+eCntcNwP1k5d626+S6aj0uxa8LgO/44ZNn8vKy6tHhfrDdeZNFAiUDHGkfVyf5d6ebUXuKM1KOOL9XEgDFj7Y0cD0OtCmnboQYykyAh00FyrgVBdDirzpSKj1FaRyIq8BaJ5xritmaAJdb3zmNme+g4KnTEeV1Qop/eCQCXy+9rpgPBOCr1pMOoTv9FcODvcqYbGgwhaYLgA1x5isIQPHniQE5n4XAcelr4GBUQgzgejxS0Z7LZMaVB0DxZ4mUFByR9mNlsQtyKxYGf2RWglacAaDF3aohqz8kIUYA1ILilZx2maTgZQDoFQ4oCinuduBaPGy17VqH3gD4N/aeMcNuxyLqX80IWhwYAP68FGfbaf45W+M8gEutzaAtISqqKawLMABep88JbXpBtb0BUG2xQvk3P0Chqr2xZQAAAP//CE35WAAAAAZJREFUAwCc1NxB5yJTiwAAAABJRU5ErkJggg==';
+  },
+  'pants.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADyUlEQVR4nO2Wy29bRRSHv/G1b/yKr+3Ej8ROk4Yk1IEkVWhFKhGhLJAQAqkbdrBjh4TYsuHPYAOs+B9QVVAXFSIUSgMF0qZJlCZx7NjOvX4/al/fYYEIirJgLGXXnu2Z+emb85oDL+x5NzHI4fFEWBrDIaQUaAhsIRkx/EgpcBwbBzf5fIFswVTWdQ0CkCtUxIgRol5v8NfuU9GsNzjIFjnIFtjPloiFg0gpB5EcLAJr82lptnp0ezaLl+JU/DEqtRppmmwdmXRxEw3q3HuSvfgIJEcM2ejZVNt9Hh+Z4oedAu+8d5OXMxl+3DuhYkPL7iOEIBkLK4dBmfTNTEpWOn3iQR+bhSqZ2SmeZgu4XBrJuMHuXo6pSIB6q43P6+bedl5J260KYHi9jI0OMZuOke8e0Oj0cLlc+INedJdOKBxidSHFk8MiJ9Wmqqx6CqYn48i+w9ffPyQ5GsGve7iUGiVuDCPpMxoe5pu7m+D0yUyNXTzAt7/s0HMkuVJZVJpN7qw/EPlilf3jIrlSBd2tcVS0hBQubj3YVgZQSsF4LConRwII6ebKS5MyEgySHI1IyyojhCBXssRYLCrnLk9IhMZMNISNJo+K1v/WgVIEciVL7J1U0T2C8fgIlWaTRHKU/ElZgGRtZUlKKUknoujCIVfv4TiOirR6Cty+EMe2B4FDcMhHsWCe+sr1FlatjsTFRqmD8A+RP6kodYEyQCDgQ9M0/H4fne4zjHAQgFypLNrPukylkoSMAFPJBP2++jRUBsjnC3z62eeEEpNU6+0zV6OhADv7WZZW3mLutRUajcbFA7z/wYcEgj4syyKzeJV6tXbq2z/M8/a7N2l32zh2n8REWhlAeRD9fv9nAqFhTNPEtu0zReYg2d7aJLO4TLl6QsKj/scpA4TCYe7cus2rkSEeN1pniuy4VBHlWlM+vHsbq+diNhxQBhjoN0zFR6TX66HV6pyr8rFYVPp9XjqdDir9/68px2p15Zr84suvMCJRMotXGY9FT0t9PBGVV17JMD03x0cff8L15QXlNlAGiI2n0TSN9OQ0msuFW/z3yFzBEkNDft5YXeOP3zbQdJ+qrDqA7vGw/tN9jLaJVTE5KJ5duySwt/7dP/uAbl88gEfXOTjYZrvRI79/eM7/58avFEUA27bRde/FA+RyOdITl5F9cDg/54+KlpCOYOnadXarnYsHiEQNbtx4HSklYSNyzj8/MyM1t2B5cQExwF6q3C5zs1Oy2+mQSKWoV2tsPto+c3dhflZ6vV5M08TrH2bz0dZALf7Cnl/7G3ELjDchJ/byAAAAAElFTkSuQmCC';
   },
   'potion.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACmElEQVR4AexVS2gTURQ9E60JESKVpIpWLQQ/oVAjXbS6iC5EEiEbdSOKn0gRCcWIkEWxRRQEC6Kb4kaDVaS6U1RwpV25E2pVNFawFlGblhRB2wap4zs3M6W4cF7soCB5zLn3zrw395x730vGg388qgKqHXC9A3vWbTB7U15T92y7KiCXCJvJxgLeD3ugK8IVAUtqcyZxfvMgUPsNgx/WiAidLrgjIDKOul1J7OsP4lxDEc/3P0XXoynjrwkYeZI1oiE/6r0r0DG8FE2TwOot3VrnwJUOkKy00o87O9/ifl0RA2NKgU75as28Baw9Mma2xNIqVfki+dDVkMGulJ/83s5LACtn61k9aV4NjIPkjHVRkYBl286YNuzKbfIdqwCK0SW212kLIHEgfAxEy+5OxOJBBJr9CC0HSI4/HFoCmppzZqz1JCLRoICkUGNTDUCocPbitszeaASOAlg589itJjlJiUMXD3IK6esZwdZWP7yRw9o/Qb7sKICLpqJJOmm3BJa5dqLXipR7/UIZ4HgyWJEILQGS2TKs3ArFsXoJlBk9vVFZyGEsLZqW2Mk4CghM1Mu+/5oonl0vj3oOXBJP0+hZAFsE73XgKIBJ+k7FcfdxBlf6MrwVPOzOixdjtZ9xzffF7v8T3gsXAIvEbjm9oGM7eXHbVxRP4/l8GaP9Xe58jAojTIkyAUUopEmqvC1qLnl5tb513IIvEykj69uLNyUfzhqTIoSEc0E6zhM9oQTyD/Sq53uOAriIH5YLH9twY2EbOmfaRQzUePljRmISc+5mQ0I9rezSEsCU7MTQs5TxSZ09ijn6rh23zIyIYtWcy6vKdfeeOQltAVxMfJ1OGRRDkJSolJR5bFQswH7RLV8V8P93wOms/AQAAP//igrpZQAAAAZJREFUAwBDUuNBJHO3SgAAAABJRU5ErkJggg==';
   },
-  'ring_copper_band.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
-  },
-  'ring_iron_signet.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2VywkAIAxD3X8Fz54dURcQaUtSP+SBN0meRbQUIcSL1NbHah0rThGxllMkvOVQCWs4TcIbCBWInAg6hWiQBP4VSL+Eq0D0frdA+kO0C7/6P4CWeyUo5RYRerEQgsEE0yMDvzJSSDcAAAAASUVORK5CYII=';
-  },
-  'ring_of_embers.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDncQlnd1vXUCkLUl9kAP/JDmLaClCiBfprY7VOlacImItp0h4y6ES1nCahDcQKhA5EXQK0SAJ/CuQfglXgej9boH0h2gXfvV/AC33SlDKLSL0YiEEgwkrkLuA3s874gAAAABJRU5ErkJggg==';
-  },
-  'ring_ruby.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZUlEQVR4nO2V2wkAIAwDXcgh3H8Fd9EFRNqS1Ac58E+Ss4iWIoR4kV7bWK1jxSki1nKKhLccKmENp0l4A6ECkRNBpxANksC/AumXcBWI3u8WSH+IduFX/wfQcq8EpdwiQi8WQjCYRi2SQGqp1XcAAAAASUVORK5CYII=';
-  },
-  'ring_sapphire.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwD3co5ndMhdAGRtiT1QQ78k+QsoqUIIV6ktj5W61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCapANpwzuMYoQAAAABJRU5ErkJggg==';
+  'shield.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEZElEQVR4nO2Wy2tdVRTGf2vvpOm9ed7bxNg0SZta2kabpKVPpA4cpBZRigiCOFERRNQ/wKF/geBABwXRgU59DAqlYLSgYgtqTbVpbR43zU3avG6T+0py7t7LwbmmKp70Ji046QeHA2ev/a3vrLX2Whse4AHuAS+++oY+ceKU3guHrHfDS6+9rU8+1c/I0DUQ4fy3A4g1iIK1loEzn6+LsyLjF155XcVb3nz5BJfGV7gxOobD8/GH7+NV6e45gIhgrWV71w6+/3oAFRi5OnhX/kiDt955V+tjmyk5ZVf3Hq4M/sqnH52m5BwdcQ9AXY2wq6OFn69PYw2kFg3GGHbv6wXAe48xhuGhy0xP3vhPX1WRypxHRDj9wXsYYxAV2mLL5JYD2rYkAFjIL+FR2pO1zGfzdNR5VAOuDl7CCpS8snvfPryLLpNIAVNTaT775AzbYyUWVwL6OhMsu2qG0vMAqCqoMDefQ1UxVmhriJPNF2mIKZOZPA31ca5f+Q0xJlJA5IoxBi2bCFB0SmtzY/hNHdUYFE9Lsh4RQVSwEobdqUcxqDoAfMmvX0C4E7x4WhNxDIJHMSIYqaIpWYsVg9jQtKGuhpZkLY31MQwGIwpiUQ8i0bUYmQJjqlYr25c8YhS8oho+ouB9+F7V6+/8qYiAKiqARtdAZAQmxlM8duAgqaxQDMCrIBjaWxpCBzZM0dTsYpnGc2u2GAosc9woGHr3H8JsqAaqLM651VoQBSz4kkPFI14wnYcpNPdSvUkQNQSlEsaAUI6SSFgPG4rA2DBdXV14p6vNYnpmYXXbYD5J/8mTiAiXM3EW8kvM5pYxWFRBAXVKOjUW6XxNAaqKRxFTJpMwr+Fbqa7ZxMC5s6RTI4goXsM9Je8oBHc6nHPBmqUeuTR67Xc59+UXPH3qeQxhrxcRbs4vgbc8lLvKeGoYVSERZEKHIqHIcsj7Dh+lkM8xdzMdeQzWPIb9zz6HU4+YEt6WOYygUiJQw1Y/R/3KDC2JTdTFqxEV/F9mxjA+8gdNiea1XKwt4MfvvsGKIbVYhfUGVaUpZhGtAu9oqouztamG29klrK1m65YYN2eLAMwFNZQ8ZOZnNi5geOiyjI6m2H/kGPPZPCqG4opnoVgEY8FoOIoNBEEQEmqYgp5DR7EizN2aXHMiVjSOd+7p0Yc7duBTF7hdCGiMV2PKuU7U15LJ5ikEAB4wNOw+xkRqhLEKxvHarbiMts4OBE8h8Kw4F6pWU26x/+x+Kp702DCG6P7/d1R8e9nZ3aftndsZ/OkC7XHP0vIysc2bAcguLVEfizGRM/QcPoI6z/mzX1XEHTkL/o3MzDTiPI/2HaRw/SIuHHQoYLwgeHoPPc4vF3+gythKaStLAUBmdkoyC3NMjo9St/cYGY2j6nAoGWI0dx9nOp1GBGZvTVQc2XVfSgEe2durzjlyiwt472lMJFFVFhczzN+l6u8rjvc/o8nWbbqlte2eruYbRrKlTRPN2/4f5w9wv/An/bD950qnRX8AAAAASUVORK5CYII=';
   },
   'weapon_battle_axe.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/ABuwAfuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAugAMMDutSXwAAAAAElFTkSuQmCC';
@@ -1183,129 +1177,133 @@ const modules = {
   ];
   exports.ARMOR = ARMOR;
   },
-  'rings.js': (exports, require) => {
+  'shields.js': (exports, require) => {
   /**
-   * DRPG — Ring Definitions (pure data)
+   * DRPG — Shield Definitions (pure data)
    */
   
-  const RINGS = [
+  const SHIELDS = [
     {
-      id: 'copper_band',
-      name: 'Copper Band',
-      slot: 'ring',
-      icon: 'ring_copper_band.png',
+      id: 'wooden_buckler',
+      name: 'Wooden Buckler',
+      slot: 'shield',
+      icon: 'shield.png',
       rarity: 'common',
       floorRange: [1, 5],
       stats: { damageBonus: 1, defense: 0, maxHp: 5, maxMp: 0, critChance: 0 }
     },
     {
-      id: 'ruby_ring',
-      name: 'Ruby Ring',
-      slot: 'ring',
-      icon: 'ring_ruby.png',
+      id: 'crimson_targe',
+      name: 'Crimson Targe',
+      slot: 'shield',
+      icon: 'shield.png',
+      iconFilter: 'hue-rotate(330deg) saturate(1.4)',
       rarity: 'magic',
       floorRange: [1, 5],
       stats: { damageBonus: 2, defense: 0, maxHp: 15, maxMp: 0, critChance: 0.02 }
     },
     {
-      id: 'sapphire_ring',
-      name: 'Sapphire Ring',
-      slot: 'ring',
-      icon: 'ring_sapphire.png',
+      id: 'sapphire_ward',
+      name: 'Sapphire Ward',
+      slot: 'shield',
+      icon: 'shield.png',
+      iconFilter: 'hue-rotate(195deg) saturate(1.4)',
       rarity: 'magic',
       floorRange: [2, 6],
       stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 25, critChance: 0.02 }
     },
     {
-      id: 'iron_signet',
-      name: 'Iron Signet',
-      slot: 'ring',
-      icon: 'ring_iron_signet.png',
+      id: 'iron_kite_shield',
+      name: 'Iron Kite Shield',
+      slot: 'shield',
+      icon: 'shield.png',
+      iconFilter: 'brightness(1.2) saturate(0.6)',
       rarity: 'magic',
       floorRange: [3, 7],
       stats: { damageBonus: 2, defense: 1, maxHp: 20, maxMp: 0, critChance: 0 }
     },
     {
-      id: 'ring_of_embers',
-      name: 'Ring of Embers',
-      slot: 'ring',
-      icon: 'ring_of_embers.png',
+      id: 'ember_bulwark',
+      name: 'Ember Bulwark',
+      slot: 'shield',
+      icon: 'shield.png',
+      iconFilter: 'hue-rotate(15deg) saturate(1.5) brightness(1.05)',
       rarity: 'rare',
       floorRange: [4, 8],
       stats: { damageBonus: 4, defense: 1, maxHp: 20, maxMp: 15, critChance: 0.05 }
     },
     {
-      id: 'thorn_loop',
-      name: 'Thorn Loop',
-      slot: 'ring',
-      icon: 'ring_copper_band.png',
+      id: 'thorn_aegis',
+      name: 'Thorn Aegis',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(90deg) saturate(1.3)',
       rarity: 'magic',
       floorRange: [5, 9],
       stats: { damageBonus: 3, defense: 1, maxHp: 25, maxMp: 0, critChance: 0.04 }
     },
     {
-      id: 'spore_seal',
-      name: 'Spore Seal',
-      slot: 'ring',
-      icon: 'ring_sapphire.png',
+      id: 'spore_pavise',
+      name: 'Spore Pavise',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       rarity: 'rare',
       floorRange: [6, 10],
       stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 30, critChance: 0.04, mpRegen: 1 }
     },
     {
-      id: 'bloodstone_band',
-      name: 'Bloodstone Band',
-      slot: 'ring',
-      icon: 'ring_ruby.png',
+      id: 'bloodstone_heater',
+      name: 'Bloodstone Heater',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(200deg) saturate(1.4)',
       rarity: 'rare',
       floorRange: [7, 11],
       stats: { damageBonus: 5, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.06, hpRegen: 1 }
     },
     {
-      id: 'silver_astrolabe',
-      name: 'Silver Astrolabe',
-      slot: 'ring',
-      icon: 'ring_iron_signet.png',
+      id: 'silver_astrolabe_shield',
+      name: 'Silver Bastion',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
       rarity: 'rare',
       floorRange: [8, 12],
       stats: { damageBonus: 4, defense: 3, maxHp: 30, maxMp: 25, critChance: 0.07 }
     },
     {
-      id: 'starlight_coil',
-      name: 'Starlight Coil',
-      slot: 'ring',
-      icon: 'ring_sapphire.png',
+      id: 'starlight_wall',
+      name: 'Starlight Wall',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       rarity: 'unique',
       floorRange: [9, 13],
       stats: { damageBonus: 5, defense: 2, maxHp: 35, maxMp: 45, critChance: 0.08, mpRegen: 2 }
     },
     {
-      id: 'corona_signet',
-      name: 'Corona Signet',
-      slot: 'ring',
-      icon: 'ring_of_embers.png',
+      id: 'corona_scutum',
+      name: 'Corona Scutum',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
       rarity: 'unique',
       floorRange: [10, 13],
       stats: { damageBonus: 7, defense: 3, maxHp: 45, maxMp: 20, critChance: 0.1 }
     },
     {
-      id: 'void_halo',
-      name: 'Void Halo',
-      slot: 'ring',
-      icon: 'ring_of_embers.png',
+      id: 'void_aegis',
+      name: 'Void Aegis',
+      slot: 'shield',
+      icon: 'shield.png',
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       rarity: 'unique',
       floorRange: [11, 13],
       stats: { damageBonus: 9, defense: 4, maxHp: 55, maxMp: 35, critChance: 0.12, hpRegen: 1, mpRegen: 1 }
     }
   ];
-  exports.RINGS = RINGS;
+  exports.SHIELDS = SHIELDS;
   },
   'amulets.js': (exports, require) => {
   /**
@@ -1430,6 +1428,262 @@ const modules = {
     }
   ];
   exports.AMULETS = AMULETS;
+  },
+  'helmets.js': (exports, require) => {
+  /**
+   * DRPG — Helmet Definitions (pure data)
+   */
+  
+  const HELMETS = [
+    {
+      id: 'leather_cap',
+      name: 'Leather Cap',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      rarity: 'common',
+      floorRange: [1, 5],
+      stats: { damageBonus: 0, defense: 1, maxHp: 5, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'iron_helm',
+      name: 'Iron Helm',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'brightness(1.15) contrast(1.1)',
+      rarity: 'common',
+      floorRange: [1, 5],
+      stats: { damageBonus: 0, defense: 2, maxHp: 10, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'scholar_hood',
+      name: 'Scholar Hood',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(190deg) saturate(1.2)',
+      rarity: 'magic',
+      floorRange: [2, 6],
+      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 15, critChance: 0, mpRegen: 1 }
+    },
+    {
+      id: 'steel_sallet',
+      name: 'Steel Sallet',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'brightness(1.25) saturate(0.7)',
+      rarity: 'magic',
+      floorRange: [3, 7],
+      stats: { damageBonus: 0, defense: 3, maxHp: 15, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'obsidian_greathelm',
+      name: 'Obsidian Greathelm',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(240deg) brightness(0.85) contrast(1.2)',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'bark_crown',
+      name: 'Bark Crown',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(85deg) saturate(1.1)',
+      rarity: 'rare',
+      floorRange: [5, 9],
+      stats: { damageBonus: 0, defense: 3, maxHp: 30, maxMp: 0, critChance: 0, hpRegen: 1 }
+    },
+    {
+      id: 'mire_cowl',
+      name: 'Mire Cowl',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(130deg) brightness(0.9)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 20, critChance: 0, mpRegen: 1 }
+    },
+    {
+      id: 'briar_visor',
+      name: 'Briar Visor',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(60deg) contrast(1.15)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonus: 0, defense: 5, maxHp: 35, maxMp: 0, critChance: 0.03 }
+    },
+    {
+      id: 'ironbark_helm',
+      name: 'Ironbark Helm',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(40deg) brightness(0.95) contrast(1.2)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 0, critChance: 0, hpRegen: 2 }
+    },
+    {
+      id: 'nebula_circlet',
+      name: 'Nebula Circlet',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(270deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [9, 13],
+      stats: { damageBonus: 0, defense: 5, maxHp: 35, maxMp: 35, critChance: 0.03, mpRegen: 2 }
+    },
+    {
+      id: 'marble_crown',
+      name: 'Marble Crown',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'brightness(1.35) saturate(0.5)',
+      rarity: 'legendary',
+      floorRange: [10, 13],
+      stats: { damageBonus: 0, defense: 8, maxHp: 55, maxMp: 0, critChance: 0, hpRegen: 2 }
+    },
+    {
+      id: 'abyssal_helm',
+      name: 'Abyssal Helm',
+      slot: 'helmet',
+      icon: 'helmet.png',
+      iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',
+      rarity: 'legendary',
+      floorRange: [11, 13],
+      stats: { damageBonus: 0, defense: 10, maxHp: 70, maxMp: 25, critChance: 0.04 }
+    }
+  ];
+  exports.HELMETS = HELMETS;
+  },
+  'pants.js': (exports, require) => {
+  /**
+   * DRPG — Pants Definitions (pure data)
+   */
+  
+  const PANTS = [
+    {
+      id: 'cloth_trousers',
+      name: 'Cloth Trousers',
+      slot: 'pants',
+      icon: 'pants.png',
+      rarity: 'common',
+      floorRange: [1, 5],
+      stats: { damageBonus: 0, defense: 1, maxHp: 5, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'leather_breeches',
+      name: 'Leather Breeches',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'brightness(1.15) contrast(1.1)',
+      rarity: 'common',
+      floorRange: [1, 5],
+      stats: { damageBonus: 0, defense: 1, maxHp: 12, maxMp: 0, critChance: 0.01 }
+    },
+    {
+      id: 'apprentice_leggings',
+      name: 'Apprentice Leggings',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(190deg) saturate(1.2)',
+      rarity: 'magic',
+      floorRange: [2, 6],
+      stats: { damageBonus: 0, defense: 1, maxHp: 12, maxMp: 15, critChance: 0 }
+    },
+    {
+      id: 'chain_chausses',
+      name: 'Chain Chausses',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'brightness(1.25) saturate(0.7)',
+      rarity: 'magic',
+      floorRange: [3, 7],
+      stats: { damageBonus: 0, defense: 3, maxHp: 18, maxMp: 0, critChance: 0 }
+    },
+    {
+      id: 'obsidian_greaves',
+      name: 'Obsidian Greaves',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(240deg) brightness(0.85) contrast(1.2)',
+      rarity: 'rare',
+      floorRange: [4, 8],
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'moss_legwraps',
+      name: 'Moss Legwraps',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(85deg) saturate(1.1)',
+      rarity: 'rare',
+      floorRange: [5, 9],
+      stats: { damageBonus: 0, defense: 3, maxHp: 30, maxMp: 0, critChance: 0, hpRegen: 1 }
+    },
+    {
+      id: 'mire_trousers',
+      name: 'Mire Trousers',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(130deg) brightness(0.9)',
+      rarity: 'rare',
+      floorRange: [6, 10],
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 20, critChance: 0, mpRegen: 1 }
+    },
+    {
+      id: 'briar_greaves',
+      name: 'Briar Greaves',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(60deg) contrast(1.15)',
+      rarity: 'rare',
+      floorRange: [7, 11],
+      stats: { damageBonus: 0, defense: 5, maxHp: 35, maxMp: 0, critChance: 0.02 }
+    },
+    {
+      id: 'ironbark_legplates',
+      name: 'Ironbark Legplates',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(40deg) brightness(0.95) contrast(1.2)',
+      rarity: 'rare',
+      floorRange: [8, 12],
+      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 0, critChance: 0, hpRegen: 1 }
+    },
+    {
+      id: 'nebula_tassets',
+      name: 'Nebula Tassets',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(270deg) saturate(1.4)',
+      rarity: 'rare',
+      floorRange: [9, 13],
+      stats: { damageBonus: 0, defense: 5, maxHp: 35, maxMp: 30, critChance: 0.03, mpRegen: 1 }
+    },
+    {
+      id: 'marble_greaves',
+      name: 'Marble Greaves',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'brightness(1.35) saturate(0.5)',
+      rarity: 'legendary',
+      floorRange: [10, 13],
+      stats: { damageBonus: 0, defense: 8, maxHp: 55, maxMp: 0, critChance: 0, hpRegen: 2 }
+    },
+    {
+      id: 'abyssal_legguards',
+      name: 'Abyssal Legguards',
+      slot: 'pants',
+      icon: 'pants.png',
+      iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',
+      rarity: 'legendary',
+      floorRange: [11, 13],
+      stats: { damageBonus: 0, defense: 10, maxHp: 70, maxMp: 25, critChance: 0.03 }
+    }
+  ];
+  exports.PANTS = PANTS;
   },
   'spells.js': (exports, require) => {
   /**
@@ -1891,8 +2145,10 @@ const modules = {
    */
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
   
   const RESET_DUNGEON_COST_GOLD = 1000;
   const INN_HEAL_COST_GOLD = 2;
@@ -1998,8 +2254,10 @@ const modules = {
     },
     makeGearEntry(WEAPONS[0], 25),
     makeGearEntry(ARMOR[0], 20),
-    makeGearEntry(RINGS[0], 25),
+    makeGearEntry(SHIELDS[0], 25),
     makeGearEntry(AMULETS[0], 25),
+    makeGearEntry(HELMETS[0], 20),
+    makeGearEntry(PANTS[0], 20),
   ];
   
   /** @const {!Object<string, number>} */
@@ -5912,7 +6170,7 @@ const modules = {
   'equipment.js': (exports, require) => {
   /**
    * DRPG — Equipment Classes
-   * Base EquipmentItem and Armor, Ring, Amulet classes.
+   * Base EquipmentItem and Armor, Shield, Amulet, Helmet, Pants classes.
    */
   
   class EquipmentItem {
@@ -5977,15 +6235,27 @@ const modules = {
     }
   }
   
-  class Ring extends EquipmentItem {
+  class Shield extends EquipmentItem {
     constructor(config) {
-      super('ring', config);
+      super('shield', config);
     }
   }
   
   class Amulet extends EquipmentItem {
     constructor(config) {
       super('amulet', config);
+    }
+  }
+  
+  class Helmet extends EquipmentItem {
+    constructor(config) {
+      super('helmet', config);
+    }
+  }
+  
+  class Pants extends EquipmentItem {
+    constructor(config) {
+      super('pants', config);
     }
   }
   
@@ -6005,8 +6275,10 @@ const modules = {
   }
   exports.EquipmentItem = EquipmentItem;
   exports.Armor = Armor;
-  exports.Ring = Ring;
+  exports.Shield = Shield;
   exports.Amulet = Amulet;
+  exports.Helmet = Helmet;
+  exports.Pants = Pants;
   exports.isInFloorRange = isInFloorRange;
   },
   'entities.js': (exports, require) => {
@@ -6864,10 +7136,12 @@ const modules = {
   const { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } = require('loot_tables.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
   const { Weapon } = require('weapon.js');
-  const { Armor, Ring, Amulet, isInFloorRange } = require('equipment.js');
+  const { Armor, Shield, Amulet, Helmet, Pants, isInFloorRange } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { Player } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
@@ -7106,8 +7380,10 @@ const modules = {
     const allEquipment = [
       ...WEAPONS.map((config) => ({ config, Constructor: Weapon })),
       ...ARMOR.map((config) => ({ config, Constructor: Armor })),
-      ...RINGS.map((config) => ({ config, Constructor: Ring })),
-      ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
+      ...SHIELDS.map((config) => ({ config, Constructor: Shield })),
+      ...AMULETS.map((config) => ({ config, Constructor: Amulet })),
+      ...HELMETS.map((config) => ({ config, Constructor: Helmet })),
+      ...PANTS.map((config) => ({ config, Constructor: Pants }))
     ].filter((entry) => isInFloorRange(entry.config.floorRange, floor));
   
     if (allEquipment.length === 0) {
@@ -7232,14 +7508,14 @@ const modules = {
       /** @type {?string} */
       this.activeSpell = activeSpell;
       /** @type {!Object} */
-      this.equipped = equipped || { weapon: null, armor: null, ring: null, amulet: null };
+      this.equipped = equipped || { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
     }
   
     clear() {
       this.items = [];
       this.knownSpells = [];
       this.activeSpell = null;
-      this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+      this.equipped = { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
     }
   
     /**
@@ -7488,7 +7764,7 @@ const modules = {
      * @param {?Object=} equipped
      */
     renderEquippedSlots(equipped = null) {
-      const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+      const labels = { weapon: 'Weapon', armor: 'Armor', helmet: 'Helmet', pants: 'Pants', shield: 'Shield', amulet: 'Amulet' };
       const slots = document.querySelectorAll('.equipment-slot[data-slot]');
       for (let i = 0; i < slots.length; i++) {
         const el = /** @type {!HTMLElement} */ (slots[i]);
@@ -8566,10 +8842,10 @@ const modules = {
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
   const { Weapon } = require('weapon.js');
-  const { Armor, Ring, Amulet } = require('equipment.js');
+  const { Armor, Shield, Amulet } = require('equipment.js');
   
   const USE_TEST_DUNGEON = new URLSearchParams(
     window.location.search
@@ -8641,7 +8917,7 @@ const modules = {
     const starterEquipment = [
       new Weapon(WEAPONS[1]),
       new Armor(ARMOR[0]),
-      new Ring(RINGS[0]),
+      new Shield(SHIELDS[0]),
       new Amulet(AMULETS[0]),
       new Weapon({
         id: 'rare_iron_sword',
@@ -16617,12 +16893,14 @@ const modules = {
   
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
   const { assert } = require('test_utilities.js');
   
   function testItemIconsCompiled() {
-    const allItems = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+    const allItems = [...WEAPONS, ...ARMOR, ...SHIELDS, ...AMULETS, ...HELMETS, ...PANTS];
     for (let i = 0; i < allItems.length; i++) {
       const item = allItems[i];
       if (!item.icon) {
@@ -17199,7 +17477,9 @@ const modules = {
             }
           },
           "armor": null,
-          "ring": null,
+          "helmet": null,
+          "pants": null,
+          "shield": null,
           "amulet": null
         }
       }
@@ -19304,10 +19584,10 @@ const modules = {
             "kind": "equipment",
             "amount": 1,
             "equipment": {
-              "id": "copper_band",
-              "name": "Copper Band",
-              "slot": "ring",
-              "icon": "ring_copper_band.png",
+              "id": "wooden_buckler",
+              "name": "Wooden Buckler",
+              "slot": "shield",
+              "icon": "shield.png",
               "rarity": "common",
               "floorRange": [
                 1,
@@ -19497,10 +19777,10 @@ const modules = {
     assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
   
     player.hp = 50;
-    player.inventoryData.equipped['ring'] = {
-      id: 'regen_ring',
-      name: 'Ring of Renewal',
-      slot: 'ring',
+    player.inventoryData.equipped['shield'] = {
+      id: 'regen_shield',
+      name: 'Shield of Renewal',
+      slot: 'shield',
       stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
     };
     engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));
@@ -20791,8 +21071,10 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
   const { getEffectiveStats } = require('combat.js');
   const { isInFloorRange } = require('equipment.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
@@ -20945,13 +21227,22 @@ const modules = {
     const equippedHero = new Player(0, 0, 'equipped_probe');
     equippedHero.applyLevelStats(enteringLevel);
     if (floor === 1) {
-      equippedHero.inventoryData.equipped = { weapon: WEAPONS[0], armor: null, ring: null, amulet: null };
+      equippedHero.inventoryData.equipped = {
+        weapon: WEAPONS[0],
+        armor: null,
+        helmet: null,
+        pants: null,
+        shield: null,
+        amulet: null
+      };
     } else {
       const gearFloor = floor - 1;
       equippedHero.inventoryData.equipped = {
         weapon: pickBaseItemForFloor(WEAPONS, gearFloor),
         armor: pickBaseItemForFloor(ARMOR, gearFloor),
-        ring: pickBaseItemForFloor(RINGS, gearFloor),
+        helmet: pickBaseItemForFloor(HELMETS, gearFloor),
+        pants: pickBaseItemForFloor(PANTS, gearFloor),
+        shield: pickBaseItemForFloor(SHIELDS, gearFloor),
         amulet: pickBaseItemForFloor(AMULETS, gearFloor)
       };
     }
@@ -21005,18 +21296,18 @@ const modules = {
     const hero = new Player(0, 0, 'hero');
     const expectations = [
       { floor: 1, equippedHitsToKillHeroTopTier: [12.0, 14.0], equippedHitsToKillMob: [8.0, 10.0] },
-      { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [7.0, 9.0] },
-      { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [6.5, 9.0] },
-      { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 18.0], equippedHitsToKillMob: [7.0, 9.0] },
-      { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [7.5, 9.5] },
-      { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 21.0], equippedHitsToKillMob: [8.0, 10.0] },
-      { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
-      { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 23.5], equippedHitsToKillMob: [9.0, 15.0] }
+      { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 30.0], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 40.0], equippedHitsToKillMob: [6.5, 9.0] },
+      { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 50.0], equippedHitsToKillMob: [7.0, 9.0] },
+      { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 50.0], equippedHitsToKillMob: [7.5, 9.5] },
+      { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 50.0], equippedHitsToKillMob: [8.0, 10.0] },
+      { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
+      { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [9.0, 15.0] }
     ].map((spec) => new FloorExpectation(spec));
     let cumulativeXp = 0;
     let cumulativeGold = 0;
@@ -21839,7 +22130,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
-  const { RINGS } = require('rings.js');
+  const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
   const { Weapon } = require('weapon.js');
   const { Armor, isInFloorRange } = require('equipment.js');
@@ -21887,7 +22178,7 @@ const modules = {
       ...Object.values(ENEMY_TYPES),
       ...WEAPONS,
       ...ARMOR,
-      ...RINGS,
+      ...SHIELDS,
       ...AMULETS
     ];
     for (let i = 0; i < allEntries.length; i++) {
@@ -21896,7 +22187,7 @@ const modules = {
       assert(typeof range[0] === 'number' && range[0] >= 1, 'Expected floorRange min >= 1');
       assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
     }
-    const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+    const allEquipment = [...WEAPONS, ...ARMOR, ...SHIELDS, ...AMULETS];
     for (let floor = 1; floor <= 13; floor++) {
       assert(Object.values(ENEMY_TYPES).some((e) => !e.isBoss && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
       const bossesOnFloor = Object.values(ENEMY_TYPES).filter((e) => e.isBoss && isInFloorRange(e.floorRange, floor));

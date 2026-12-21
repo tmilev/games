@@ -387,7 +387,7 @@ html, body {
   display: grid;
   grid-template-columns: repeat(2, 84px);
   justify-content: space-between;
-  row-gap: 88px;
+  row-gap: 12px;
 }
 
 .equipment-slot {

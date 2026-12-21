@@ -13,10 +13,10 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
-import { RINGS } from './data/rings.js';
+import { SHIELDS } from './data/shields.js';
 import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
-import { Armor, Ring, Amulet } from './equipment.js';
+import { Armor, Shield, Amulet } from './equipment.js';
 
 export const USE_TEST_DUNGEON = new URLSearchParams(
   window.location.search
@@ -88,7 +88,7 @@ export function buildTestDungeon() {
   const starterEquipment = [
     new Weapon(WEAPONS[1]),
     new Armor(ARMOR[0]),
-    new Ring(RINGS[0]),
+    new Shield(SHIELDS[0]),
     new Amulet(AMULETS[0]),
     new Weapon({
       id: 'rare_iron_sword',

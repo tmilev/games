@@ -20,14 +20,14 @@ export class InventoryData {
     /** @type {?string} */
     this.activeSpell = activeSpell;
     /** @type {!Object} */
-    this.equipped = equipped || { weapon: null, armor: null, ring: null, amulet: null };
+    this.equipped = equipped || { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
   }
 
   clear() {
     this.items = [];
     this.knownSpells = [];
     this.activeSpell = null;
-    this.equipped = { weapon: null, armor: null, ring: null, amulet: null };
+    this.equipped = { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
   }
 
   /**

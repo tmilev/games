@@ -116,10 +116,10 @@ function testEngineRegensMpAndTicksCooldown() {
   assert(player.attackCooldown === 0.25, 'attackCooldown ticked down by dt');
 
   player.hp = 50;
-  player.inventoryData.equipped['ring'] = {
-    id: 'regen_ring',
-    name: 'Ring of Renewal',
-    slot: 'ring',
+  player.inventoryData.equipped['shield'] = {
+    id: 'regen_shield',
+    name: 'Shield of Renewal',
+    slot: 'shield',
     stats: { damageBonus: 0, defense: 0, maxHp: 0, maxMp: 0, critChance: 0, hpRegen: 8, mpRegen: 4 }
   };
   engine.updateFloor(0.25, { p1: [] }, Array.from(state.players.values()));

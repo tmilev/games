@@ -33,8 +33,10 @@ SRCS := \
 	$(wildcard assets/enemies/*.png) \
 	src/data/weapons.js \
 	src/data/armor.js \
-	src/data/rings.js \
+	src/data/shields.js \
 	src/data/amulets.js \
+	src/data/helmets.js \
+	src/data/pants.js \
 	src/data/spells.js \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \

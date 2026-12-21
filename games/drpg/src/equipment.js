@@ -1,6 +1,6 @@
 /**
  * DRPG — Equipment Classes
- * Base EquipmentItem and Armor, Ring, Amulet classes.
+ * Base EquipmentItem and Armor, Shield, Amulet, Helmet, Pants classes.
  */
 
 export class EquipmentItem {
@@ -65,15 +65,27 @@ export class Armor extends EquipmentItem {
   }
 }
 
-export class Ring extends EquipmentItem {
+export class Shield extends EquipmentItem {
   constructor(config) {
-    super('ring', config);
+    super('shield', config);
   }
 }
 
 export class Amulet extends EquipmentItem {
   constructor(config) {
     super('amulet', config);
+  }
+}
+
+export class Helmet extends EquipmentItem {
+  constructor(config) {
+    super('helmet', config);
+  }
+}
+
+export class Pants extends EquipmentItem {
+  constructor(config) {
+    super('pants', config);
   }
 }
 

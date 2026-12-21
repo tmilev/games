@@ -7,10 +7,12 @@
 import { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS } from './data/loot_tables.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
-import { RINGS } from './data/rings.js';
+import { SHIELDS } from './data/shields.js';
 import { AMULETS } from './data/amulets.js';
+import { HELMETS } from './data/helmets.js';
+import { PANTS } from './data/pants.js';
 import { Weapon } from './weapon.js';
-import { Armor, Ring, Amulet, isInFloorRange } from './equipment.js';
+import { Armor, Shield, Amulet, Helmet, Pants, isInFloorRange } from './equipment.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { Player } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
@@ -249,8 +251,10 @@ export function rollEquipmentDrop(enemy, pseudoRandomGenerator, floor) {
   const allEquipment = [
     ...WEAPONS.map((config) => ({ config, Constructor: Weapon })),
     ...ARMOR.map((config) => ({ config, Constructor: Armor })),
-    ...RINGS.map((config) => ({ config, Constructor: Ring })),
-    ...AMULETS.map((config) => ({ config, Constructor: Amulet }))
+    ...SHIELDS.map((config) => ({ config, Constructor: Shield })),
+    ...AMULETS.map((config) => ({ config, Constructor: Amulet })),
+    ...HELMETS.map((config) => ({ config, Constructor: Helmet })),
+    ...PANTS.map((config) => ({ config, Constructor: Pants }))
   ].filter((entry) => isInFloorRange(entry.config.floorRange, floor));
 
   if (allEquipment.length === 0) {

@@ -3,8 +3,10 @@
  */
 import { WEAPONS } from './weapons.js';
 import { ARMOR } from './armor.js';
-import { RINGS } from './rings.js';
+import { SHIELDS } from './shields.js';
 import { AMULETS } from './amulets.js';
+import { HELMETS } from './helmets.js';
+import { PANTS } from './pants.js';
 
 export const RESET_DUNGEON_COST_GOLD = 1000;
 export const INN_HEAL_COST_GOLD = 2;
@@ -110,8 +112,10 @@ export const SHOP_CATALOG = [
   },
   makeGearEntry(WEAPONS[0], 25),
   makeGearEntry(ARMOR[0], 20),
-  makeGearEntry(RINGS[0], 25),
+  makeGearEntry(SHIELDS[0], 25),
   makeGearEntry(AMULETS[0], 25),
+  makeGearEntry(HELMETS[0], 20),
+  makeGearEntry(PANTS[0], 20),
 ];
 
 /** @const {!Object<string, number>} */

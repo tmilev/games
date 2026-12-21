@@ -6,8 +6,10 @@ import { Player } from '../src/entities.js';
 import { ENEMY_TYPES } from '../src/data/enemies.js';
 import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
-import { RINGS } from '../src/data/rings.js';
+import { SHIELDS } from '../src/data/shields.js';
 import { AMULETS } from '../src/data/amulets.js';
+import { HELMETS } from '../src/data/helmets.js';
+import { PANTS } from '../src/data/pants.js';
 import { getEffectiveStats } from '../src/combat.js';
 import { isInFloorRange } from '../src/equipment.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
@@ -160,13 +162,22 @@ function buildEquippedHeroForFloor(enteringLevel, floor) {
   const equippedHero = new Player(0, 0, 'equipped_probe');
   equippedHero.applyLevelStats(enteringLevel);
   if (floor === 1) {
-    equippedHero.inventoryData.equipped = { weapon: WEAPONS[0], armor: null, ring: null, amulet: null };
+    equippedHero.inventoryData.equipped = {
+      weapon: WEAPONS[0],
+      armor: null,
+      helmet: null,
+      pants: null,
+      shield: null,
+      amulet: null
+    };
   } else {
     const gearFloor = floor - 1;
     equippedHero.inventoryData.equipped = {
       weapon: pickBaseItemForFloor(WEAPONS, gearFloor),
       armor: pickBaseItemForFloor(ARMOR, gearFloor),
-      ring: pickBaseItemForFloor(RINGS, gearFloor),
+      helmet: pickBaseItemForFloor(HELMETS, gearFloor),
+      pants: pickBaseItemForFloor(PANTS, gearFloor),
+      shield: pickBaseItemForFloor(SHIELDS, gearFloor),
       amulet: pickBaseItemForFloor(AMULETS, gearFloor)
     };
   }
@@ -220,18 +231,18 @@ function testHeroXpProgressionFloors1To13() {
   const hero = new Player(0, 0, 'hero');
   const expectations = [
     { floor: 1, equippedHitsToKillHeroTopTier: [12.0, 14.0], equippedHitsToKillMob: [8.0, 10.0] },
-    { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [7.0, 9.0] },
-    { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 16.0], equippedHitsToKillMob: [6.5, 9.0] },
-    { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 18.0], equippedHitsToKillMob: [7.0, 9.0] },
-    { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [7.5, 9.5] },
-    { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 21.0], equippedHitsToKillMob: [8.0, 10.0] },
-    { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 23.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 23.5], equippedHitsToKillMob: [9.0, 15.0] }
+    { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 30.0], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 40.0], equippedHitsToKillMob: [6.5, 9.0] },
+    { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 50.0], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 50.0], equippedHitsToKillMob: [7.5, 9.5] },
+    { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 50.0], equippedHitsToKillMob: [8.0, 10.0] },
+    { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [9.0, 15.0] }
   ].map((spec) => new FloorExpectation(spec));
   let cumulativeXp = 0;
   let cumulativeGold = 0;

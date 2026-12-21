@@ -9,7 +9,7 @@ import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
 import { ENEMY_TYPES } from '../src/data/enemies.js';
 import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
-import { RINGS } from '../src/data/rings.js';
+import { SHIELDS } from '../src/data/shields.js';
 import { AMULETS } from '../src/data/amulets.js';
 import { Weapon } from '../src/weapon.js';
 import { Armor, isInFloorRange } from '../src/equipment.js';
@@ -57,7 +57,7 @@ function testFloorRangesValid() {
     ...Object.values(ENEMY_TYPES),
     ...WEAPONS,
     ...ARMOR,
-    ...RINGS,
+    ...SHIELDS,
     ...AMULETS
   ];
   for (let i = 0; i < allEntries.length; i++) {
@@ -66,7 +66,7 @@ function testFloorRangesValid() {
     assert(typeof range[0] === 'number' && range[0] >= 1, 'Expected floorRange min >= 1');
     assert(range[1] === null || (typeof range[1] === 'number' && range[1] >= range[0]), 'Expected floorRange max === null or >= min');
   }
-  const allEquipment = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+  const allEquipment = [...WEAPONS, ...ARMOR, ...SHIELDS, ...AMULETS];
   for (let floor = 1; floor <= 13; floor++) {
     assert(Object.values(ENEMY_TYPES).some((e) => !e.isBoss && isInFloorRange(e.floorRange, floor)), `Expected non-boss enemy on floor ${floor}`);
     const bossesOnFloor = Object.values(ENEMY_TYPES).filter((e) => e.isBoss && isInFloorRange(e.floorRange, floor));

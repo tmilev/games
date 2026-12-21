@@ -146,7 +146,7 @@ class Inventory {
    * @param {?Object=} equipped
    */
   renderEquippedSlots(equipped = null) {
-    const labels = { weapon: 'Weapon', armor: 'Armor', ring: 'Ring', amulet: 'Amulet' };
+    const labels = { weapon: 'Weapon', armor: 'Armor', helmet: 'Helmet', pants: 'Pants', shield: 'Shield', amulet: 'Amulet' };
     const slots = document.querySelectorAll('.equipment-slot[data-slot]');
     for (let i = 0; i < slots.length; i++) {
       const el = /** @type {!HTMLElement} */ (slots[i]);

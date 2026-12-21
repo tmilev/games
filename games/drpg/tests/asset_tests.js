@@ -4,12 +4,14 @@
 
 import { WEAPONS } from '../src/data/weapons.js';
 import { ARMOR } from '../src/data/armor.js';
-import { RINGS } from '../src/data/rings.js';
+import { SHIELDS } from '../src/data/shields.js';
 import { AMULETS } from '../src/data/amulets.js';
+import { HELMETS } from '../src/data/helmets.js';
+import { PANTS } from '../src/data/pants.js';
 import { assert } from './test_utilities.js';
 
 function testItemIconsCompiled() {
-  const allItems = [...WEAPONS, ...ARMOR, ...RINGS, ...AMULETS];
+  const allItems = [...WEAPONS, ...ARMOR, ...SHIELDS, ...AMULETS, ...HELMETS, ...PANTS];
   for (let i = 0; i < allItems.length; i++) {
     const item = allItems[i];
     if (!item.icon) {

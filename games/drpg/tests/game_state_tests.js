@@ -176,7 +176,9 @@ const GOLDEN_DUNGEON_STATE = {
           }
         },
         "armor": null,
-        "ring": null,
+        "helmet": null,
+        "pants": null,
+        "shield": null,
         "amulet": null
       }
     }
@@ -2281,10 +2283,10 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "equipment",
           "amount": 1,
           "equipment": {
-            "id": "copper_band",
-            "name": "Copper Band",
-            "slot": "ring",
-            "icon": "ring_copper_band.png",
+            "id": "wooden_buckler",
+            "name": "Wooden Buckler",
+            "slot": "shield",
+            "icon": "shield.png",
             "rarity": "common",
             "floorRange": [
               1,
