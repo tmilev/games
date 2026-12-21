@@ -41,7 +41,7 @@ export const AMULETS = [
   },
   {
     id: 'heart_of_the_deep',
-    name: 'Heart of the Deep',
+    name: 'Deepwater Charm',
     slot: 'amulet',
     icon: 'amulet_heart_of_the_deep.png',
     grade: 'ordinary',
@@ -90,7 +90,7 @@ export const AMULETS = [
   },
   {
     id: 'nebula_core',
-    name: 'Nebula Core',
+    name: 'Onyx Pendant',
     slot: 'amulet',
     icon: 'amulet_heart_of_the_deep.png',
     iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -100,7 +100,7 @@ export const AMULETS = [
   },
   {
     id: 'eclipse_crest',
-    name: 'Eclipse Crest',
+    name: 'Gilded Locket',
     slot: 'amulet',
     icon: 'amulet_arcane_talisman.png',
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -110,7 +110,7 @@ export const AMULETS = [
   },
   {
     id: 'eye_of_the_void',
-    name: 'Eye of the Void',
+    name: 'Obsidian Talisman',
     slot: 'amulet',
     icon: 'amulet_heart_of_the_deep.png',
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',

@@ -979,7 +979,7 @@ const modules = {
     },
     {
       id: 'sunblade',
-      name: 'Sunblade',
+      name: 'Steel Broadsword',
       slot: 'weapon',
       icon: 'weapon_sunblade.png',
       grade: 'ordinary',
@@ -1028,7 +1028,7 @@ const modules = {
     },
     {
       id: 'void_reaver',
-      name: 'Void Reaver',
+      name: 'Darksteel Greatsword',
       slot: 'weapon',
       icon: 'weapon_battle_axe.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -1038,7 +1038,7 @@ const modules = {
     },
     {
       id: 'astral_spire',
-      name: 'Astral Spire',
+      name: 'Ivory Quarterstaff',
       slot: 'weapon',
       icon: 'weapon_oak_staff.png',
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -1048,7 +1048,7 @@ const modules = {
     },
     {
       id: 'eclipse_edge',
-      name: 'Eclipse Edge',
+      name: 'Mithril Longsword',
       slot: 'weapon',
       icon: 'weapon_sunblade.png',
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
@@ -1285,7 +1285,7 @@ const modules = {
     },
     {
       id: 'nebula_vestments',
-      name: 'Nebula Vestments',
+      name: 'Silverweave Vestments',
       slot: 'armor',
       icon: 'armor_apprentice_robe.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -1295,7 +1295,7 @@ const modules = {
     },
     {
       id: 'marble_aegis',
-      name: 'Cracked Marble Aegis',
+      name: 'Marble Breastplate',
       slot: 'armor',
       icon: 'armor_obsidian_plate.png',
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -1305,7 +1305,7 @@ const modules = {
     },
     {
       id: 'abyssal_carapace',
-      name: 'Abyssal Carapace',
+      name: 'Darksteel Plate',
       slot: 'armor',
       icon: 'armor_obsidian_plate.png',
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
@@ -1506,7 +1506,7 @@ const modules = {
     },
     {
       id: 'thorn_aegis',
-      name: 'Thorn Aegis',
+      name: 'Spiked Heater',
       slot: 'shield',
       icon: 'shield.png',
       iconFilter: 'hue-rotate(90deg) saturate(1.3)',
@@ -1536,7 +1536,7 @@ const modules = {
     },
     {
       id: 'silver_astrolabe_shield',
-      name: 'Silver Bastion',
+      name: 'Silver Tower Shield',
       slot: 'shield',
       icon: 'shield.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
@@ -1546,7 +1546,7 @@ const modules = {
     },
     {
       id: 'starlight_wall',
-      name: 'Starlight Wall',
+      name: 'Steel Tower Shield',
       slot: 'shield',
       icon: 'shield.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -1556,7 +1556,7 @@ const modules = {
     },
     {
       id: 'corona_scutum',
-      name: 'Corona Scutum',
+      name: 'Gilded Scutum',
       slot: 'shield',
       icon: 'shield.png',
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -1566,7 +1566,7 @@ const modules = {
     },
     {
       id: 'void_aegis',
-      name: 'Void Aegis',
+      name: 'Darksteel Heater',
       slot: 'shield',
       icon: 'shield.png',
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
@@ -1754,7 +1754,7 @@ const modules = {
     },
     {
       id: 'heart_of_the_deep',
-      name: 'Heart of the Deep',
+      name: 'Deepwater Charm',
       slot: 'amulet',
       icon: 'amulet_heart_of_the_deep.png',
       grade: 'ordinary',
@@ -1803,7 +1803,7 @@ const modules = {
     },
     {
       id: 'nebula_core',
-      name: 'Nebula Core',
+      name: 'Onyx Pendant',
       slot: 'amulet',
       icon: 'amulet_heart_of_the_deep.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -1813,7 +1813,7 @@ const modules = {
     },
     {
       id: 'eclipse_crest',
-      name: 'Eclipse Crest',
+      name: 'Gilded Locket',
       slot: 'amulet',
       icon: 'amulet_arcane_talisman.png',
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -1823,7 +1823,7 @@ const modules = {
     },
     {
       id: 'eye_of_the_void',
-      name: 'Eye of the Void',
+      name: 'Obsidian Talisman',
       slot: 'amulet',
       icon: 'amulet_heart_of_the_deep.png',
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
@@ -2024,7 +2024,7 @@ const modules = {
     },
     {
       id: 'bark_crown',
-      name: 'Bark Crown',
+      name: 'Bark Helm',
       slot: 'helmet',
       icon: 'helmet.png',
       iconFilter: 'hue-rotate(85deg) saturate(1.1)',
@@ -2064,7 +2064,7 @@ const modules = {
     },
     {
       id: 'nebula_circlet',
-      name: 'Nebula Circlet',
+      name: 'Silver Circlet',
       slot: 'helmet',
       icon: 'helmet.png',
       iconFilter: 'hue-rotate(270deg) saturate(1.4)',
@@ -2074,7 +2074,7 @@ const modules = {
     },
     {
       id: 'marble_crown',
-      name: 'Marble Crown',
+      name: 'Gilded Greathelm',
       slot: 'helmet',
       icon: 'helmet.png',
       iconFilter: 'brightness(1.35) saturate(0.5)',
@@ -2084,7 +2084,7 @@ const modules = {
     },
     {
       id: 'abyssal_helm',
-      name: 'Abyssal Helm',
+      name: 'Darksteel Helm',
       slot: 'helmet',
       icon: 'helmet.png',
       iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',
@@ -2325,7 +2325,7 @@ const modules = {
     },
     {
       id: 'nebula_tassets',
-      name: 'Nebula Tassets',
+      name: 'Silver Tassets',
       slot: 'pants',
       icon: 'pants.png',
       iconFilter: 'hue-rotate(270deg) saturate(1.4)',
@@ -2345,7 +2345,7 @@ const modules = {
     },
     {
       id: 'abyssal_legguards',
-      name: 'Abyssal Legguards',
+      name: 'Darksteel Legguards',
       slot: 'pants',
       icon: 'pants.png',
       iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',

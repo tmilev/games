@@ -54,7 +54,7 @@ export const SHIELDS = [
   },
   {
     id: 'thorn_aegis',
-    name: 'Thorn Aegis',
+    name: 'Spiked Heater',
     slot: 'shield',
     icon: 'shield.png',
     iconFilter: 'hue-rotate(90deg) saturate(1.3)',
@@ -84,7 +84,7 @@ export const SHIELDS = [
   },
   {
     id: 'silver_astrolabe_shield',
-    name: 'Silver Bastion',
+    name: 'Silver Tower Shield',
     slot: 'shield',
     icon: 'shield.png',
     iconFilter: 'hue-rotate(260deg) saturate(1.4)',
@@ -94,7 +94,7 @@ export const SHIELDS = [
   },
   {
     id: 'starlight_wall',
-    name: 'Starlight Wall',
+    name: 'Steel Tower Shield',
     slot: 'shield',
     icon: 'shield.png',
     iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -104,7 +104,7 @@ export const SHIELDS = [
   },
   {
     id: 'corona_scutum',
-    name: 'Corona Scutum',
+    name: 'Gilded Scutum',
     slot: 'shield',
     icon: 'shield.png',
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -114,7 +114,7 @@ export const SHIELDS = [
   },
   {
     id: 'void_aegis',
-    name: 'Void Aegis',
+    name: 'Darksteel Heater',
     slot: 'shield',
     icon: 'shield.png',
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',

@@ -90,7 +90,7 @@ export const ARMOR = [
   },
   {
     id: 'nebula_vestments',
-    name: 'Nebula Vestments',
+    name: 'Silverweave Vestments',
     slot: 'armor',
     icon: 'armor_apprentice_robe.png',
     iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -100,7 +100,7 @@ export const ARMOR = [
   },
   {
     id: 'marble_aegis',
-    name: 'Cracked Marble Aegis',
+    name: 'Marble Breastplate',
     slot: 'armor',
     icon: 'armor_obsidian_plate.png',
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -110,7 +110,7 @@ export const ARMOR = [
   },
   {
     id: 'abyssal_carapace',
-    name: 'Abyssal Carapace',
+    name: 'Darksteel Plate',
     slot: 'armor',
     icon: 'armor_obsidian_plate.png',
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',

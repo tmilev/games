@@ -54,7 +54,7 @@ export const HELMETS = [
   },
   {
     id: 'bark_crown',
-    name: 'Bark Crown',
+    name: 'Bark Helm',
     slot: 'helmet',
     icon: 'helmet.png',
     iconFilter: 'hue-rotate(85deg) saturate(1.1)',
@@ -94,7 +94,7 @@ export const HELMETS = [
   },
   {
     id: 'nebula_circlet',
-    name: 'Nebula Circlet',
+    name: 'Silver Circlet',
     slot: 'helmet',
     icon: 'helmet.png',
     iconFilter: 'hue-rotate(270deg) saturate(1.4)',
@@ -104,7 +104,7 @@ export const HELMETS = [
   },
   {
     id: 'marble_crown',
-    name: 'Marble Crown',
+    name: 'Gilded Greathelm',
     slot: 'helmet',
     icon: 'helmet.png',
     iconFilter: 'brightness(1.35) saturate(0.5)',
@@ -114,7 +114,7 @@ export const HELMETS = [
   },
   {
     id: 'abyssal_helm',
-    name: 'Abyssal Helm',
+    name: 'Darksteel Helm',
     slot: 'helmet',
     icon: 'helmet.png',
     iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',

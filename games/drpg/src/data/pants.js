@@ -94,7 +94,7 @@ export const PANTS = [
   },
   {
     id: 'nebula_tassets',
-    name: 'Nebula Tassets',
+    name: 'Silver Tassets',
     slot: 'pants',
     icon: 'pants.png',
     iconFilter: 'hue-rotate(270deg) saturate(1.4)',
@@ -114,7 +114,7 @@ export const PANTS = [
   },
   {
     id: 'abyssal_legguards',
-    name: 'Abyssal Legguards',
+    name: 'Darksteel Legguards',
     slot: 'pants',
     icon: 'pants.png',
     iconFilter: 'hue-rotate(290deg) contrast(1.3) brightness(0.9)',

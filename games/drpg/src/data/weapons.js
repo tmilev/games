@@ -41,7 +41,7 @@ export const WEAPONS = [
   },
   {
     id: 'sunblade',
-    name: 'Sunblade',
+    name: 'Steel Broadsword',
     slot: 'weapon',
     icon: 'weapon_sunblade.png',
     grade: 'ordinary',
@@ -90,7 +90,7 @@ export const WEAPONS = [
   },
   {
     id: 'void_reaver',
-    name: 'Void Reaver',
+    name: 'Darksteel Greatsword',
     slot: 'weapon',
     icon: 'weapon_battle_axe.png',
     iconFilter: 'hue-rotate(310deg) saturate(1.5)',
@@ -100,7 +100,7 @@ export const WEAPONS = [
   },
   {
     id: 'astral_spire',
-    name: 'Astral Spire',
+    name: 'Ivory Quarterstaff',
     slot: 'weapon',
     icon: 'weapon_oak_staff.png',
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
@@ -110,7 +110,7 @@ export const WEAPONS = [
   },
   {
     id: 'eclipse_edge',
-    name: 'Eclipse Edge',
+    name: 'Mithril Longsword',
     slot: 'weapon',
     icon: 'weapon_sunblade.png',
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
