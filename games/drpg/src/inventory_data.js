@@ -3,6 +3,8 @@
  * Non-singleton data model for a player's collected items and known spells.
  */
 
+import { MAX_SPELL_LEVEL } from './data/spells.js';
+
 export const MAX_INVENTORY_SIZE = 12;
 
 export class InventoryData {
@@ -11,8 +13,9 @@ export class InventoryData {
    * @param {!Array<string>=} knownSpells
    * @param {?string=} activeSpell
    * @param {?Object=} equipped
+   * @param {?Object<string, number>=} spellLevels
    */
-  constructor(items = [], knownSpells = [], activeSpell = null, equipped = null) {
+  constructor(items = [], knownSpells = [], activeSpell = null, equipped = null, spellLevels = null) {
     /** @type {!Array} */
     this.items = items;
     /** @type {!Array<string>} */
@@ -21,6 +24,14 @@ export class InventoryData {
     this.activeSpell = activeSpell;
     /** @type {!Object} */
     this.equipped = equipped || { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
+    /** @type {!Object<string, number>} */
+    this.spellLevels = spellLevels ? Object.assign({}, spellLevels) : {};
+    for (let i = 0; i < this.knownSpells.length; i++) {
+      const s = this.knownSpells[i];
+      if (!this.spellLevels[s]) {
+        this.spellLevels[s] = 1;
+      }
+    }
   }
 
   clear() {
@@ -28,6 +39,7 @@ export class InventoryData {
     this.knownSpells = [];
     this.activeSpell = null;
     this.equipped = { weapon: null, armor: null, helmet: null, pants: null, shield: null, amulet: null };
+    this.spellLevels = {};
   }
 
   /**
@@ -90,24 +102,44 @@ export class InventoryData {
   }
 
   /**
-   * Learns a spell from the spellbook item at index.
+   * Returns the current level of `spell` (0 if not yet learned).
+   * @param {string} spell
+   * @return {number}
+   */
+  getSpellLevel(spell) {
+    if (!this.knownSpells.includes(spell)) {
+      return 0;
+    }
+    return this.spellLevels[spell] || 1;
+  }
+
+  /**
+   * Learns or upgrades a spell from the spellbook item at index.
    * @param {number} index
-   * @return {{ learned: boolean, spell: ?string }}
+   * @return {{ learned: boolean, upgraded: boolean, level: number, spell: ?string }}
    */
   learnSpell(index) {
     const item = this.items[index];
     if (!item || !item.spell) {
-      return { learned: false, spell: null };
+      return { learned: false, upgraded: false, level: 0, spell: null };
     }
     if (this.knownSpells.includes(item.spell)) {
-      return { learned: false, spell: item.spell };
+      const currentLevel = this.spellLevels[item.spell] || 1;
+      if (currentLevel >= MAX_SPELL_LEVEL) {
+        return { learned: false, upgraded: false, level: currentLevel, spell: item.spell };
+      }
+      const nextLevel = currentLevel + 1;
+      this.spellLevels[item.spell] = nextLevel;
+      this.items.splice(index, 1);
+      return { learned: false, upgraded: true, level: nextLevel, spell: item.spell };
     }
     this.knownSpells.push(item.spell);
+    this.spellLevels[item.spell] = 1;
     if (!this.activeSpell) {
       this.activeSpell = item.spell;
     }
     this.items.splice(index, 1);
-    return { learned: true, spell: item.spell };
+    return { learned: true, upgraded: false, level: 1, spell: item.spell };
   }
 
   /**

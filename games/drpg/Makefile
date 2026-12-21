@@ -76,7 +76,7 @@ SRCS := \
 	src/multiplayer_session.js \
 	src/game.js
 
-.PHONY: all clean test
+.PHONY: all clean test utils
 
 all: drpg.bundle.js
 
@@ -113,6 +113,10 @@ TEST_SRCS := \
 
 drpg_test.bundle.js: $(BUNDLER) $(SRCS) $(TEST_SRCS)
 	$(BUNDLER) drpg_test.bundle.js $(SRCS) $(TEST_SRCS)
+
+# Dev-only utility runner (requires Node.js installed; not used by `all` or deployment).
+utils:
+	node utils/run_utils.js
 
 clean:
 	rm -f drpg.bundle.js drpg_test.bundle.js

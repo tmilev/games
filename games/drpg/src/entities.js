@@ -326,7 +326,7 @@ export class Player extends Entity {
    * @return {!Object}
    */
   serialize() {
-    return {
+    const serialized = {
       id: this.id,
       floor: this.floor ?? 0,
       x: this.x,
@@ -347,6 +347,10 @@ export class Player extends Entity {
       inventory: this.inventoryData.items,
       equipped: this.inventoryData.equipped
     };
+    if (Object.keys(this.inventoryData.spellLevels).length > 0) {
+      serialized['spellLevels'] = this.inventoryData.spellLevels;
+    }
+    return serialized;
   }
 
   /**
@@ -378,6 +382,7 @@ export class Player extends Entity {
       'manaPotions': this.manaPotions,
       'activeSpell': this.inventoryData.activeSpell,
       'knownSpells': this.inventoryData.knownSpells.slice(),
+      'spellLevels': Object.assign({}, this.inventoryData.spellLevels),
       'inventory': this.inventoryData.items.slice(),
       'equipped': Object.assign({}, this.inventoryData.equipped),
       'isDead': this.isDead
@@ -456,6 +461,9 @@ export class Player extends Entity {
     if (Array.isArray(entry['knownSpells'])) {
       this.inventoryData.knownSpells = entry['knownSpells'];
     }
+    if (entry['spellLevels'] && typeof entry['spellLevels'] === 'object') {
+      this.inventoryData.spellLevels = Object.assign({}, entry['spellLevels']);
+    }
     if (Array.isArray(entry['inventory'])) {
       this.inventoryData.items = entry['inventory'];
     }
@@ -477,6 +485,7 @@ export class Player extends Entity {
     const copy = Object.assign({}, data);
     delete copy['inventory'];
     delete copy['knownSpells'];
+    delete copy['spellLevels'];
     delete copy['activeSpell'];
     delete copy['equipped'];
     Object.assign(p, copy);
@@ -484,7 +493,8 @@ export class Player extends Entity {
       Array.isArray(data['inventory']) ? data['inventory'] : [],
       Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
       data['activeSpell'] !== undefined ? data['activeSpell'] : null,
-      data['equipped'] || null
+      data['equipped'] || null,
+      data['spellLevels'] || null
     );
     return p;
   }

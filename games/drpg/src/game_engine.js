@@ -12,13 +12,13 @@ import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
+import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
 
 const MAX_FLOOR_NUMBER = 13;
 const PORTAL_TRIGGER_RADIUS = 10;
-const TOWN_PORTAL_OPEN_DURATION_SECONDS = 5.0;
 
 /**
  * Returns a random world-space point inside the interior of `room`.
@@ -594,6 +594,7 @@ export class GameEngine {
     const dungeonX = portalTile.col * TILE_SIZE + TILE_SIZE / 2;
     const dungeonY = portalTile.row * TILE_SIZE + TILE_SIZE / 2;
 
+    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
     this.state.townPortals.push({
       'ownerId': player.id,
       'dungeonFloor': player.floor,
@@ -601,7 +602,7 @@ export class GameEngine {
       'dungeonY': dungeonY,
       'townX': townX,
       'townY': townY,
-      'openTimer': TOWN_PORTAL_OPEN_DURATION_SECONDS
+      'openTimer': stats.openDuration
     });
     player.stairCooldown = 0.5;
     const floorEngine = this.floorEngines.get(player.floor);

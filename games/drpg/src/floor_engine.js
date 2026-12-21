@@ -10,7 +10,7 @@ import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
 import { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, SPELL_MANA_COST, SPELL_BASE_DAMAGE } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, getSpellStats } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -924,13 +924,14 @@ export class FloorEngine {
     if (!result.spell) {
       return false;
     }
-    if (!result.learned) {
+    if (!result.learned && !result.upgraded) {
       const dupQuote = HERO_QUOTES['DUPLICATE_SPELLBOOK'];
       this.maybeAddFloatingTextAbovePlayer(player, dupQuote.format(), dupQuote.color, 2.0);
       return false;
     }
     const label = getSpellDisplayName(result.spell);
-    this.maybeAddFloatingTextAbovePlayer(player, `Learned ${label}!`, '#38bdf8', 1.0);
+    const msg = result.upgraded ? `${label} Lv.${result.level}!` : `Learned ${label}!`;
+    this.maybeAddFloatingTextAbovePlayer(player, msg, '#38bdf8', 1.0);
     this.maybeUpdateHeadsUpDisplay();
     this.maybeRenderInventory();
     return true;
@@ -1324,24 +1325,26 @@ export class FloorEngine {
    * @param {?number=} targetY
    */
   castFireball(player, targetX, targetY) {
-    const manaCost = SPELL_MANA_COST[SPELL_FIREBALL];
-    if (!player || player.mp < manaCost) {
+    if (!player) {
+      return;
+    }
+    const stats = getSpellStats(SPELL_FIREBALL, player.inventoryData.getSpellLevel(SPELL_FIREBALL));
+    if (player.mp < stats.manaCost) {
       return;
     }
     player.moveTarget = null;
     player.isMoving = false;
-    player.mp -= manaCost;
+    player.mp -= stats.manaCost;
     const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
       ? Math.atan2(targetY - player.y, targetX - player.x)
       : player.moveAngle;
     const speed = 420;
-    const dmg = SPELL_BASE_DAMAGE[SPELL_FIREBALL];
     const projectile = new Projectile(
       player.x,
       player.y,
       Math.cos(angle) * speed,
       Math.sin(angle) * speed,
-      dmg,
+      stats.damage,
       '#f97316'
     );
     projectile.ownerPlayerId = player.id;
@@ -1353,20 +1356,22 @@ export class FloorEngine {
    * @param {!Player} player
    */
   castFrostNova(player) {
-    const manaCost = SPELL_MANA_COST[SPELL_FROST_NOVA];
-    if (!player || player.mp < manaCost) {
+    if (!player) {
+      return;
+    }
+    const stats = getSpellStats(SPELL_FROST_NOVA, player.inventoryData.getSpellLevel(SPELL_FROST_NOVA));
+    if (player.mp < stats.manaCost) {
       return;
     }
     player.moveTarget = null;
     player.isMoving = false;
-    player.mp -= manaCost;
-    this.maybeAddNovaEffect(player.x, player.y, 10, 120, 0.35);
-    const dmg = SPELL_BASE_DAMAGE[SPELL_FROST_NOVA];
+    player.mp -= stats.manaCost;
+    this.maybeAddNovaEffect(player.x, player.y, 10, stats.radius, 0.35);
     for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
       const enemy = this.floorState.enemies[i];
-      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 120) {
-        enemy.chillTimer = 2.5;
-        this.damageEnemyAndKillIfDead(enemy, i, dmg, player);
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= stats.radius) {
+        enemy.chillTimer = stats.chillDuration;
+        this.damageEnemyAndKillIfDead(enemy, i, stats.damage, player);
       }
     }
     this.maybeUpdateHeadsUpDisplay();
@@ -1404,7 +1409,8 @@ export class FloorEngine {
       }
       return;
     }
-    const manaCost = SPELL_MANA_COST[SPELL_TOWN_PORTAL];
+    const stats = getSpellStats(SPELL_TOWN_PORTAL, player.inventoryData.getSpellLevel(SPELL_TOWN_PORTAL));
+    const manaCost = stats.manaCost;
     if (player.mp < manaCost) {
       return;
     }

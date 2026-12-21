@@ -8,7 +8,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
-import { SPELL_FIREBALL, SPELL_TOWN_PORTAL } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
 import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
@@ -322,6 +322,45 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   assert(host.floor === 1 && state.townPortals.length === 0, 'owner returning from town closes portal');
 }
 
+function testSpellLevelTableAndUpgrades() {
+  assert(MAX_SPELL_LEVEL === 50, 'MAX_SPELL_LEVEL should be 50');
+  for (const spell of [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL]) {
+    assert(
+      Array.isArray(SPELL_LEVEL_STATS[spell]) && SPELL_LEVEL_STATS[spell].length === 50,
+      `Expected 50 level entries for ${spell}`
+    );
+  }
+  const p = new Player(100, 100, 'mage');
+  p.inventoryData.add({ id: 'book1', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
+  p.inventoryData.add({ id: 'book2', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
+  const first = p.inventoryData.learnSpell(0);
+  assert(first.learned && !first.upgraded && first.level === 1, 'First tome should learn spell at Lv.1');
+  const second = p.inventoryData.learnSpell(0);
+  assert(!second.learned && second.upgraded && second.level === 2, 'Second tome should upgrade spell to Lv.2');
+  assert(p.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'getSpellLevel should return 2');
+
+  const lv1Fireball = getSpellStats(SPELL_FIREBALL, 1);
+  const lv50Fireball = getSpellStats(SPELL_FIREBALL, 50);
+  assert(lv50Fireball.damage > lv1Fireball.damage && lv50Fireball.manaCost < lv1Fireball.manaCost,
+    'Lv.50 Fireball should deal more damage for less mana than Lv.1');
+
+  const lv1Nova = getSpellStats(SPELL_FROST_NOVA, 1);
+  const lv50Nova = getSpellStats(SPELL_FROST_NOVA, 50);
+  assert(lv50Nova.radius > lv1Nova.radius && lv50Nova.chillDuration > lv1Nova.chillDuration,
+    'Lv.50 Frost Nova should have larger radius and longer chill than Lv.1');
+
+  const lv1Portal = getSpellStats(SPELL_TOWN_PORTAL, 1);
+  const lv50Portal = getSpellStats(SPELL_TOWN_PORTAL, 50);
+  assert(lv50Portal.openDuration < lv1Portal.openDuration && lv50Portal.manaCost < lv1Portal.manaCost,
+    'Lv.50 Town Portal should open faster for less mana than Lv.1');
+
+  p.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  p.inventoryData.add({ id: 'bookMax', name: 'Tome of Fireball', spell: SPELL_FIREBALL });
+  const capped = p.inventoryData.learnSpell(0);
+  assert(!capped.learned && !capped.upgraded && capped.level === MAX_SPELL_LEVEL,
+    'Should not upgrade spell past MAX_SPELL_LEVEL');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -330,4 +369,5 @@ export function runGameEngineTests() {
   testDropGoldClampsAndSpawnsLoot();
   testHealAtInnRestoresHpAndMpInTown();
   testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
+  testSpellLevelTableAndUpgrades();
 }

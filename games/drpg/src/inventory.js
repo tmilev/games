@@ -5,6 +5,7 @@
 
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { formatItemStats } from './data/npcs.js';
+import { MAX_SPELL_LEVEL } from './data/spells.js';
 export { MAX_INVENTORY_SIZE };
 
 /**
@@ -194,14 +195,15 @@ class Inventory {
    * @param {!Array} items
    * @param {!Array<string>} knownSpells
    * @param {?Object=} equipped
+   * @param {?Object<string, number>=} spellLevels
    * @return {boolean} Whether the inventory UI was re-rendered.
    */
-  renderIfChanged(items, knownSpells, equipped = null) {
-    const snapshot = JSON.stringify({ items, knownSpells, equipped });
+  renderIfChanged(items, knownSpells, equipped = null, spellLevels = null) {
+    const snapshot = JSON.stringify({ items, knownSpells, equipped, spellLevels });
     if (snapshot === this.lastRenderedJson) {
       return false;
     }
-    this.render(items, knownSpells, equipped);
+    this.render(items, knownSpells, equipped, spellLevels);
     return true;
   }
 
@@ -209,9 +211,10 @@ class Inventory {
    * @param {!Array=} items
    * @param {!Array<string>=} knownSpells
    * @param {?Object=} equipped
+   * @param {?Object<string, number>=} spellLevels
    */
-  render(items = [], knownSpells = [], equipped = null) {
-    this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped });
+  render(items = [], knownSpells = [], equipped = null, spellLevels = null) {
+    this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped, spellLevels });
     const grid = document.getElementById('inventoryGrid');
     grid.textContent = '';
     if (items.length === 0) {
@@ -222,13 +225,13 @@ class Inventory {
     } else {
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        grid.appendChild(this.createItemCard(item, i, knownSpells, this.onConsume, this.onDrop, this.onDestroy));
+        grid.appendChild(this.createItemCard(item, i, knownSpells, this.onConsume, this.onDrop, this.onDestroy, spellLevels));
       }
     }
     this.renderEquippedSlots(equipped);
   }
 
-  createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy) {
+  createItemCard(item, index, knownSpells, onConsume, onDrop, onDestroy, spellLevels = null) {
     const card = /** @type {!HTMLElement} */ (document.createElement('div'));
     card.className = 'inventory-item';
     const info = document.createElement('div');
@@ -258,8 +261,14 @@ class Inventory {
         badge.textContent = '🛡️';
         card.title = formatItemTooltip(item, 'Left-click to equip');
       } else if (knownSpells.includes(item.spell)) {
-        badge.textContent = '✅';
-        card.title = `${item.name}\nAlready known`;
+        const lvl = (spellLevels && spellLevels[item.spell]) || 1;
+        if (lvl >= MAX_SPELL_LEVEL) {
+          badge.textContent = '✅';
+          card.title = `${item.name}\nMax level (${MAX_SPELL_LEVEL})`;
+        } else {
+          badge.textContent = '⬆️';
+          card.title = `${item.name}\nLeft-click to upgrade to Lv.${lvl + 1}`;
+        }
       } else {
         badge.textContent = '📖';
         card.title = `${item.name}\nLeft-click to learn spell`;

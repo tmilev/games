@@ -10,7 +10,7 @@ import { Player, createEnemy, AggravationState } from '../src/entities.js';
 import { DungeonMap, Tile, TileSetWithValues } from '../src/map.js';
 import { TileObject } from '../src/tile_object.js';
 import { LootItem } from '../src/loot_item.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } from '../src/data/spells.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 import { assert } from './test_utilities.js';
 
@@ -485,9 +485,13 @@ function testEngineConsumeInventoryItem() {
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
   assert(player.inventoryData.knownSpells.includes(SPELL_FIREBALL) && player.inventoryData.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
 
-  // Duplicate spellbook returns false.
+  // Duplicate spellbook upgrades spell level, then rejects once at MAX_SPELL_LEVEL.
   player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
-  assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject duplicate spellbook');
+  assert(engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should upgrade spell on duplicate spellbook');
+  assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'consumeInventoryItem should raise spell level to 2');
+  player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
+  assert(!engine.consumeInventoryItem(player, player.inventoryData.items.length - 1), 'consumeInventoryItem should reject spellbook at MAX_SPELL_LEVEL');
 }
 
 function testEngineUnequipSlot() {

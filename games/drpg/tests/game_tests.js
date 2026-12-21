@@ -5,7 +5,7 @@
 import { game } from '../src/game.js';
 import { multiplayerClient } from '../src/multiplayer.js';
 import { TILE_SIZE } from '../src/room.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } from '../src/data/spells.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { MessageLog, MAX_LOG_ENTRIES } from '../src/message_log.js';
 import { assert } from './test_utilities.js';
@@ -30,7 +30,13 @@ function testLearnAndDuplicateSpellbook() {
 
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.inventoryData.items.length === 1, 'Duplicate spellbook should stay in inventory');
+  assert(player.inventoryData.items.length === 0, 'Duplicate spellbook should be consumed to upgrade spell');
+  assert(player.inventoryData.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
+
+  player.inventoryData.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+  g.consumeInventoryItem(0);
+  assert(player.inventoryData.items.length === 1, 'Spellbook at MAX_SPELL_LEVEL should stay in inventory');
 }
 
 function testCycleActiveSpell() {

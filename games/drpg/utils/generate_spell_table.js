@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * Utility script to generate the hard-coded 50-level `SPELL_LEVEL_STATS` table
+ * for `games/drpg/src/data/spells.js`.
+ */
+
+const MAX_SPELL_LEVEL = 50;
+
+/**
+ * Builds the 50-level stats table for all spells.
+ * @return {!Object<string, !Array<{ damage: number, manaCost: number, radius: number, chillDuration: number, openDuration: number }>>}
+ */
+function buildSpellLevelStats() {
+  const fireball = [];
+  const frostnova = [];
+  const townportal = [];
+  for (let lvl = 1; lvl <= MAX_SPELL_LEVEL; lvl++) {
+    fireball.push({
+      damage: 7 + 3 * (lvl - 1),
+      manaCost: Math.max(6, 15 - Math.floor((lvl - 1) / 5)),
+      radius: 0,
+      chillDuration: 0,
+      openDuration: 0
+    });
+    frostnova.push({
+      damage: 14 + 4 * (lvl - 1),
+      manaCost: Math.max(13, 25 - Math.floor((lvl - 1) / 4)),
+      radius: 120 + 4 * (lvl - 1),
+      chillDuration: Math.round((2.5 + 0.1 * (lvl - 1)) * 10) / 10,
+      openDuration: 0
+    });
+    townportal.push({
+      damage: 0,
+      manaCost: Math.max(15, 60 - (lvl - 1)),
+      radius: 0,
+      chillDuration: 0,
+      openDuration: Math.round(Math.max(1.0, 5.0 - 0.08 * (lvl - 1)) * 100) / 100
+    });
+  }
+  return {
+    fireball,
+    frostnova,
+    townportal
+  };
+}
+
+function formatSpellLevelStats() {
+  const stats = buildSpellLevelStats();
+  const entries = [
+    ['[SPELL_FIREBALL]', stats.fireball],
+    ['[SPELL_FROST_NOVA]', stats.frostnova],
+    ['[SPELL_TOWN_PORTAL]', stats.townportal]
+  ];
+  const lines = ['export const SPELL_LEVEL_STATS = {'];
+  for (let e = 0; e < entries.length; e++) {
+    const [key, rows] = entries[e];
+    lines.push(`  ${key}: [`);
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const comma = i < rows.length - 1 ? ',' : '';
+      lines.push(
+        `    { damage: ${r.damage}, manaCost: ${r.manaCost}, radius: ${r.radius}, chillDuration: ${r.chillDuration}, openDuration: ${r.openDuration} }${comma} // Lv.${i + 1}`
+      );
+    }
+    const trailing = e < entries.length - 1 ? ',' : '';
+    lines.push(`  ]${trailing}`);
+  }
+  lines.push('};');
+  return lines.join('\n');
+}
+
+console.log(formatSpellLevelStats());
