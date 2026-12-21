@@ -1982,6 +1982,14 @@ const modules = {
     makeGearEntry(AMULETS[0], 25),
   ];
   
+  /** @const {!Object<string, number>} */
+  const SELL_RARITY_MULTIPLIER = {
+    common: 1,
+    uncommon: 1.25,
+    rare: 1.5,
+    legendary: 2
+  };
+  
   /**
    * Computes the gold sell value for an inventory item.
    * @param {!Object} item
@@ -1996,8 +2004,11 @@ const modules = {
       ? ((s['damageBonusMin'] || 0) + (s['damageBonusMax'] || 0)) / 2
       : (s['damageBonus'] || 0);
     const score = avgDmgBonus * 5 + (s['defense'] || 0) * 6 +
-      Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3);
-    return Math.max(8, score);
+      Math.floor((s['maxHp'] || 0) / 2) + Math.floor((s['maxMp'] || 0) / 3) +
+      Math.round((s['critChance'] || 0) * 100) * 2 +
+      (s['hpRegen'] || 0) * 10 + (s['mpRegen'] || 0) * 8;
+    const rarityMultiplier = SELL_RARITY_MULTIPLIER[item['rarity'] || 'common'] || 1;
+    return Math.max(8, Math.round(score * rarityMultiplier));
   }
   exports.REHAB_COST_GOLD = REHAB_COST_GOLD;
   exports.INN_HEAL_COST_GOLD = INN_HEAL_COST_GOLD;

@@ -3,6 +3,7 @@
  */
 
 import { LootItem, rollEnemyLoot, collectLootItem, applyRarityAffixes } from '../src/loot_item.js';
+import { getSellPrice } from '../src/data/npcs.js';
 import { InventoryData } from '../src/inventory_data.js';
 import { PseudoRandomGenerator } from '../src/pseudo_random_generator.js';
 import { ENEMY_TYPES } from '../src/data/enemies.js';
@@ -100,6 +101,9 @@ function testRarityAffixesScaleByItemFloorRange() {
   const rareArmor = applyRarityAffixes(new Armor(ARMOR[0]), 'rare', pseudoRandomGenerator);
   assert(rareArmor.rarity === 'rare' && rareArmor.name.endsWith(baseArmor.name),
     'rare armor should have prefix and preserve base name');
+
+  assert(getSellPrice(legendaryWeapon) > getSellPrice(commonCopy),
+    'legendary item with affixes should sell for more than common base item');
 }
 
 export function runLootTests() {
