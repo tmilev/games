@@ -84,7 +84,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   hero.hp = 0;
   hero.gold = 250;
   hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
-  hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
+  hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
   hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
   hero.inventoryData.activeSpell = SPELL_FIREBALL;
   state.players.set('hero', hero);
@@ -106,13 +106,14 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(hero.isDead === true, 'hero death should mark isDead');
   assert(hero.floor === 1, 'hero should wait on death floor until clicking respawn');
   assert(state.getFloorState(1).corpses.length === 1 && state.getFloorState(1).corpses[0].kind === 'hero', 'hero corpse should be dropped on death floor');
+  assert(state.getFloorState(1).loot.length === 2, 'hero inventory and equipped items should drop on death floor');
 
   engine.respawnPlayerInTown(hero);
 
   assert(hero.floor === 0, `expected hero to respawn in Town (floor 0), got ${hero.floor}`);
   assert(hero.isDead === false, 'respawn should clear isDead');
-  assert(hero.level === 1 && hero.xp === 0, 'expected hero level and xp to reset');
-  assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
+  assert(hero.level === 3 && hero.xp === 0, 'expected hero level to drop by 1 and xp to reset to 0');
+  assert(hero.hp === 120 && hero.maxHp === 120, 'expected hero HP to match level 3 (120/120)');
   assert(hero.gold === 0, 'expected hero gold to reset to 0');
   assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
   assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');

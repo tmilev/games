@@ -1758,16 +1758,71 @@ const modules = {
   const HERO_BASE_MAX_MP = 60;
   
   /** @const {number} */
-  const HERO_BASE_DAMAGE = 2;
+  const HERO_BASE_DAMAGE = 1;
   
   /** @const {number} */
   const HERO_SPEED = 210;
   
   /** @const {number} */
-  const HERO_BASE_XP_TO_NEXT = 50;
+  const HERO_MAX_LEVEL = 50;
   
-  /** @const {number} */
-  const HERO_XP_SCALE_PER_LEVEL = 1.45;
+  /**
+   * XP required to advance from each level to the next (1-indexed; level 50 is max).
+   * @const {!Array<number>}
+   */
+  const HERO_XP_LEVELS = [
+    0,       // level 0 (unused)
+    50,      // level 1 -> 2
+    62,      // level 2 -> 3
+    77,      // level 3 -> 4
+    96,      // level 4 -> 5
+    120,     // level 5 -> 6
+    150,     // level 6 -> 7
+    187,     // level 7 -> 8
+    233,     // level 8 -> 9
+    291,     // level 9 -> 10
+    363,     // level 10 -> 11
+    453,     // level 11 -> 12
+    566,     // level 12 -> 13
+    707,     // level 13 -> 14
+    883,     // level 14 -> 15
+    1103,    // level 15 -> 16
+    1378,    // level 16 -> 17
+    1722,    // level 17 -> 18
+    2152,    // level 18 -> 19
+    2690,    // level 19 -> 20
+    3362,    // level 20 -> 21
+    4202,    // level 21 -> 22
+    5252,    // level 22 -> 23
+    6565,    // level 23 -> 24
+    8206,    // level 24 -> 25
+    10257,   // level 25 -> 26
+    12821,   // level 26 -> 27
+    16026,   // level 27 -> 28
+    20032,   // level 28 -> 29
+    25040,   // level 29 -> 30
+    31300,   // level 30 -> 31
+    39125,   // level 31 -> 32
+    48906,   // level 32 -> 33
+    61132,   // level 33 -> 34
+    76415,   // level 34 -> 35
+    95518,   // level 35 -> 36
+    119397,  // level 36 -> 37
+    149246,  // level 37 -> 38
+    186557,  // level 38 -> 39
+    233196,  // level 39 -> 40
+    291495,  // level 40 -> 41
+    364368,  // level 41 -> 42
+    455460,  // level 42 -> 43
+    569325,  // level 43 -> 44
+    711656,  // level 44 -> 45
+    889570,  // level 45 -> 46
+    1111962, // level 46 -> 47
+    1389952, // level 47 -> 48
+    1737440, // level 48 -> 49
+    2171800, // level 49 -> 50
+    0        // level 50 (MAX)
+  ];
   
   /** @const {number} */
   const HERO_HP_PER_LEVEL = 10;
@@ -1788,8 +1843,8 @@ const modules = {
   exports.HERO_BASE_MAX_MP = HERO_BASE_MAX_MP;
   exports.HERO_BASE_DAMAGE = HERO_BASE_DAMAGE;
   exports.HERO_SPEED = HERO_SPEED;
-  exports.HERO_BASE_XP_TO_NEXT = HERO_BASE_XP_TO_NEXT;
-  exports.HERO_XP_SCALE_PER_LEVEL = HERO_XP_SCALE_PER_LEVEL;
+  exports.HERO_MAX_LEVEL = HERO_MAX_LEVEL;
+  exports.HERO_XP_LEVELS = HERO_XP_LEVELS;
   exports.HERO_HP_PER_LEVEL = HERO_HP_PER_LEVEL;
   exports.HERO_MP_PER_LEVEL = HERO_MP_PER_LEVEL;
   exports.HERO_STARTING_POTIONS = HERO_STARTING_POTIONS;
@@ -5720,7 +5775,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Tile } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
+  const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_XP_LEVELS, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
@@ -5931,14 +5986,15 @@ const modules = {
       this.maxMp = HERO_BASE_MAX_MP;
       this.mp = HERO_BASE_MAX_MP;
       this.level = 1;
+      this.xpToNext = HERO_XP_LEVELS[1];
+      this.damage = HERO_BASE_DAMAGE + 1;
+      this.applyLevelStats(1);
       this.xp = 0;
-      this.xpToNext = HERO_BASE_XP_TO_NEXT;
       this.gold = 0;
       this.kills = 0;
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
       this.speed = HERO_SPEED;
-      this.damage = HERO_BASE_DAMAGE;
       this.attackCooldown = 0;
       this.moveTarget = null;
       this.moveX = 0;
@@ -5973,17 +6029,31 @@ const modules = {
       this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
     }
   
+    /**
+     * Sets level, xpToNext, maxHp, maxMp, base damage, and refills hp/mp for the given level.
+     * @param {number} level
+     */
+    applyLevelStats(level) {
+      this.level = level;
+      this.xpToNext = HERO_XP_LEVELS[level] || 0;
+      this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
+      this.hp = this.maxHp;
+      this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
+      this.mp = this.maxMp;
+      this.damage = HERO_BASE_DAMAGE + level;
+    }
+  
+    /**
+     * Drops 1 level (minimum 1), zeroes XP, and respawns in Town with starter gear.
+     * @param {number} townX
+     * @param {number} townY
+     */
     resetForRespawn(townX, townY) {
       this.floor = 0;
       this.x = townX;
       this.y = townY;
-      this.level = 1;
       this.xp = 0;
-      this.xpToNext = HERO_BASE_XP_TO_NEXT;
-      this.maxHp = HERO_BASE_MAX_HP;
-      this.hp = HERO_BASE_MAX_HP;
-      this.maxMp = HERO_BASE_MAX_MP;
-      this.mp = HERO_BASE_MAX_MP;
+      this.applyLevelStats(Math.max(1, this.level - 1));
       this.gold = 0;
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
@@ -6006,17 +6076,18 @@ const modules = {
     }
   
     gainXp(amount) {
+      if (this.level >= HERO_MAX_LEVEL) {
+        return false;
+      }
       this.xp += amount;
       let leveledUp = false;
-      while (this.xp >= this.xpToNext) {
+      while (this.level < HERO_MAX_LEVEL && this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
-        this.level++;
-        this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
-        this.maxHp += HERO_HP_PER_LEVEL;
-        this.hp = this.maxHp;
-        this.maxMp += HERO_MP_PER_LEVEL;
-        this.mp = this.maxMp;
+        this.applyLevelStats(this.level + 1);
         leveledUp = true;
+      }
+      if (this.level >= HERO_MAX_LEVEL) {
+        this.xp = 0;
       }
       return leveledUp;
     }
@@ -6129,6 +6200,7 @@ const modules = {
       }
       if (entry['level'] !== undefined) {
         this.level = entry['level'];
+        this.damage = HERO_BASE_DAMAGE + this.level;
       }
       if (entry['xp'] !== undefined) {
         this.xp = entry['xp'];
@@ -6989,6 +7061,7 @@ const modules = {
         const slot = el.dataset['slot'];
         const item = equipped ? equipped[slot] : null;
         el.textContent = '';
+        el.classList.toggle('equipped', Boolean(item));
         if (item) {
           if (item.icon) {
             el.appendChild(createItemIconImg(item.icon, item.name, 52, item.iconFilter));
@@ -10937,6 +11010,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { LootItem } = require('loot_item.js');
   
   const MAX_FLOOR_NUMBER = 13;
   
@@ -11157,7 +11231,50 @@ const modules = {
     }
   
     /**
-     * Drops a hero corpse on death and notifies the UI to show the respawn modal.
+     * Drops all carried inventory and equipped items onto the floor where the hero died.
+     * @param {!Player} player
+     * @param {!FloorState} deathFloorState
+     */
+    dropPlayerItemsOnFloor(player, deathFloorState) {
+      const deathFloorEngine = this.getExistingFloorEngine(player.floor);
+      const getDropPos = () => {
+        if (deathFloorEngine) {
+          return deathFloorEngine.findWalkableDropPosition(player.x, player.y, 44);
+        }
+        return { x: player.x, y: player.y };
+      };
+      const pushItem = (item) => {
+        const dropPos = getDropPos();
+        const kind = item.slot ? 'equipment' : item.kind;
+        const lootDrop = new LootItem(dropPos.x, dropPos.y, kind, 1);
+        if (item.slot) {
+          lootDrop.equipment = item;
+        }
+        deathFloorState.loot.push(lootDrop);
+      };
+  
+      for (const item of player.inventoryData.items) {
+        if (item) {
+          pushItem(item);
+        }
+      }
+      for (const slot of Object.keys(player.inventoryData.equipped)) {
+        const equippedItem = player.inventoryData.equipped[slot];
+        if (equippedItem) {
+          pushItem(equippedItem);
+          player.inventoryData.equipped[slot] = null;
+        }
+      }
+      player.inventoryData.items = [];
+  
+      if (deathFloorEngine) {
+        deathFloorEngine.maybeRenderInventory();
+        deathFloorEngine.maybeUpdateHeadsUpDisplay();
+      }
+    }
+  
+    /**
+     * Drops a hero corpse and items on death, then notifies the UI to show the respawn modal.
      * @param {!Player} player
      */
     handlePlayerDeath(player) {
@@ -11175,6 +11292,7 @@ const modules = {
         y: player.y,
         facingAngle: player.moveAngle || 0
       });
+      this.dropPlayerItemsOnFloor(player, deathFloorState);
       if (player.id === this.state.localPlayerId && this.context.onHeroDied) {
         this.context.onHeroDied(player);
       }
@@ -11190,6 +11308,10 @@ const modules = {
       const startRoom = townMap.rooms[0];
       const townX = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
       const townY = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      const prevLevel = player.level;
+      const lostXp = player.xp;
+      const lostGold = player.gold;
+      const deathFloor = player.floor;
       player.resetForRespawn(townX, townY);
   
       if (player.id === this.state.localPlayerId) {
@@ -11202,6 +11324,16 @@ const modules = {
         }
         if (this.context.heroQuoteToFloatingText) {
           this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
+        }
+        if (this.context.addLogMessage) {
+          const xpText = player.level < prevLevel
+            ? `Lost ${lostXp} XP and dropped from level ${prevLevel} to ${player.level}.`
+            : `Lost ${lostXp} XP.`;
+          const itemsText = `Your items were dropped on floor ${deathFloor}.`;
+          const goldText = lostGold > 0
+            ? `All ${lostGold} gold was looted by the mobs and is forever lost.`
+            : `All gold was looted by the mobs and is forever lost.`;
+          this.context.addLogMessage(`${xpText} ${itemsText} ${goldText}`, '#f87171');
         }
       } else if (this.context.onRemotePlayerFloorChange) {
         this.context.onRemotePlayerFloorChange(player);
@@ -14076,7 +14208,7 @@ const modules = {
   const { getSpellDisplayName, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { computeMeleeDamage } = require('combat.js');
-  const { SWORD_REACH } = require('hero.js');
+  const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
@@ -15284,8 +15416,13 @@ const modules = {
       document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
       document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
   
-      document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
-      document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+      if (p.level >= HERO_MAX_LEVEL) {
+        document.getElementById('xpFill').style.width = '100%';
+        document.getElementById('xpText').textContent = 'XP MAX';
+      } else {
+        document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
+        document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+      }
     }
   
     /**
@@ -19374,7 +19511,7 @@ const modules = {
     hero.hp = 0;
     hero.gold = 250;
     hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
-    hero.inventoryData.equipped.weapon = { name: 'Iron Sword' };
+    hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
     hero.inventoryData.knownSpells.push(SPELL_FIREBALL);
     hero.inventoryData.activeSpell = SPELL_FIREBALL;
     state.players.set('hero', hero);
@@ -19396,13 +19533,14 @@ const modules = {
     assert(hero.isDead === true, 'hero death should mark isDead');
     assert(hero.floor === 1, 'hero should wait on death floor until clicking respawn');
     assert(state.getFloorState(1).corpses.length === 1 && state.getFloorState(1).corpses[0].kind === 'hero', 'hero corpse should be dropped on death floor');
+    assert(state.getFloorState(1).loot.length === 2, 'hero inventory and equipped items should drop on death floor');
   
     engine.respawnPlayerInTown(hero);
   
     assert(hero.floor === 0, `expected hero to respawn in Town (floor 0), got ${hero.floor}`);
     assert(hero.isDead === false, 'respawn should clear isDead');
-    assert(hero.level === 1 && hero.xp === 0, 'expected hero level and xp to reset');
-    assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
+    assert(hero.level === 3 && hero.xp === 0, 'expected hero level to drop by 1 and xp to reset to 0');
+    assert(hero.hp === 120 && hero.maxHp === 120, 'expected hero HP to match level 3 (120/120)');
     assert(hero.gold === 0, 'expected hero gold to reset to 0');
     assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
     assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');

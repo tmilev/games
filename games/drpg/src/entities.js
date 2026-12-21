@@ -1,7 +1,7 @@
 import { TILE_SIZE } from './room.js';
 import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
+import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_XP_LEVELS, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
 import { InventoryData } from './inventory_data.js';
 import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
@@ -189,19 +189,6 @@ export class Entity {
   }
 }
 
-/**
- * Computes the XP required to advance from `level` to `level + 1`.
- * @param {number} level
- * @return {number}
- */
-function computeXpToNextForLevel(level) {
-  let xpToNext = HERO_BASE_XP_TO_NEXT;
-  for (let i = 1; i < level; i++) {
-    xpToNext = Math.floor(xpToNext * HERO_XP_SCALE_PER_LEVEL);
-  }
-  return xpToNext;
-}
-
 export class Player extends Entity {
   /**
    * @param {number} x
@@ -225,7 +212,7 @@ export class Player extends Entity {
     this.maxMp = HERO_BASE_MAX_MP;
     this.mp = HERO_BASE_MAX_MP;
     this.level = 1;
-    this.xpToNext = HERO_BASE_XP_TO_NEXT;
+    this.xpToNext = HERO_XP_LEVELS[1];
     this.damage = HERO_BASE_DAMAGE + 1;
     this.applyLevelStats(1);
     this.xp = 0;
@@ -274,7 +261,7 @@ export class Player extends Entity {
    */
   applyLevelStats(level) {
     this.level = level;
-    this.xpToNext = computeXpToNextForLevel(level);
+    this.xpToNext = HERO_XP_LEVELS[level] || 0;
     this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
     this.hp = this.maxHp;
     this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;

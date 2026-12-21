@@ -19,29 +19,65 @@ export const HERO_BASE_DAMAGE = 1;
 export const HERO_SPEED = 210;
 
 /** @const {number} */
-export const HERO_BASE_XP_TO_NEXT = 50;
-
-/*
- * XP Progression Table (HERO_BASE_XP_TO_NEXT = 50, HERO_XP_SCALE_PER_LEVEL = 1.25):
- * Level | XP to Next | Total XP to Reach
- * ------+------------+------------------
- *     1 |         50 |                 0
- *     5 |        120 |               285
- *    10 |        363 |             1,266
- *    15 |      1,103 |             4,238
- *    20 |      3,362 |            13,283
- *    25 |     10,257 |            40,870
- *    30 |     31,300 |           125,046
- *    35 |     95,518 |           381,924
- *    40 |    291,495 |         1,165,838
- *    45 |    889,570 |         3,558,142
- *    50 |        MAX |        10,858,866
- */
-/** @const {number} */
-export const HERO_XP_SCALE_PER_LEVEL = 1.25;
-
-/** @const {number} */
 export const HERO_MAX_LEVEL = 50;
+
+/**
+ * XP required to advance from each level to the next (1-indexed; level 50 is max).
+ * @const {!Array<number>}
+ */
+export const HERO_XP_LEVELS = [
+  0,       // level 0 (unused)
+  50,      // level 1 -> 2
+  62,      // level 2 -> 3
+  77,      // level 3 -> 4
+  96,      // level 4 -> 5
+  120,     // level 5 -> 6
+  150,     // level 6 -> 7
+  187,     // level 7 -> 8
+  233,     // level 8 -> 9
+  291,     // level 9 -> 10
+  363,     // level 10 -> 11
+  453,     // level 11 -> 12
+  566,     // level 12 -> 13
+  707,     // level 13 -> 14
+  883,     // level 14 -> 15
+  1103,    // level 15 -> 16
+  1378,    // level 16 -> 17
+  1722,    // level 17 -> 18
+  2152,    // level 18 -> 19
+  2690,    // level 19 -> 20
+  3362,    // level 20 -> 21
+  4202,    // level 21 -> 22
+  5252,    // level 22 -> 23
+  6565,    // level 23 -> 24
+  8206,    // level 24 -> 25
+  10257,   // level 25 -> 26
+  12821,   // level 26 -> 27
+  16026,   // level 27 -> 28
+  20032,   // level 28 -> 29
+  25040,   // level 29 -> 30
+  31300,   // level 30 -> 31
+  39125,   // level 31 -> 32
+  48906,   // level 32 -> 33
+  61132,   // level 33 -> 34
+  76415,   // level 34 -> 35
+  95518,   // level 35 -> 36
+  119397,  // level 36 -> 37
+  149246,  // level 37 -> 38
+  186557,  // level 38 -> 39
+  233196,  // level 39 -> 40
+  291495,  // level 40 -> 41
+  364368,  // level 41 -> 42
+  455460,  // level 42 -> 43
+  569325,  // level 43 -> 44
+  711656,  // level 44 -> 45
+  889570,  // level 45 -> 46
+  1111962, // level 46 -> 47
+  1389952, // level 47 -> 48
+  1737440, // level 48 -> 49
+  2171800, // level 49 -> 50
+  0        // level 50 (MAX)
+];
 
 /** @const {number} */
 export const HERO_HP_PER_LEVEL = 10;
