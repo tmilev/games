@@ -1766,8 +1766,27 @@ const modules = {
   /** @const {number} */
   const HERO_BASE_XP_TO_NEXT = 50;
   
+  /*
+   * XP Progression Table (HERO_BASE_XP_TO_NEXT = 50, HERO_XP_SCALE_PER_LEVEL = 1.25):
+   * Level | XP to Next | Total XP to Reach
+   * ------+------------+------------------
+   *     1 |         50 |                 0
+   *     5 |        120 |               285
+   *    10 |        363 |             1,266
+   *    15 |      1,103 |             4,238
+   *    20 |      3,362 |            13,283
+   *    25 |     10,257 |            40,870
+   *    30 |     31,300 |           125,046
+   *    35 |     95,518 |           381,924
+   *    40 |    291,495 |         1,165,838
+   *    45 |    889,570 |         3,558,142
+   *    50 |        MAX |        10,858,866
+   */
   /** @const {number} */
-  const HERO_XP_SCALE_PER_LEVEL = 1.45;
+  const HERO_XP_SCALE_PER_LEVEL = 1.25;
+  
+  /** @const {number} */
+  const HERO_MAX_LEVEL = 50;
   
   /** @const {number} */
   const HERO_HP_PER_LEVEL = 10;
@@ -1790,6 +1809,7 @@ const modules = {
   exports.HERO_SPEED = HERO_SPEED;
   exports.HERO_BASE_XP_TO_NEXT = HERO_BASE_XP_TO_NEXT;
   exports.HERO_XP_SCALE_PER_LEVEL = HERO_XP_SCALE_PER_LEVEL;
+  exports.HERO_MAX_LEVEL = HERO_MAX_LEVEL;
   exports.HERO_HP_PER_LEVEL = HERO_HP_PER_LEVEL;
   exports.HERO_MP_PER_LEVEL = HERO_MP_PER_LEVEL;
   exports.HERO_STARTING_POTIONS = HERO_STARTING_POTIONS;
@@ -5720,7 +5740,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Tile } = require('map.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
+  const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
@@ -6006,9 +6026,12 @@ const modules = {
     }
   
     gainXp(amount) {
+      if (this.level >= HERO_MAX_LEVEL) {
+        return false;
+      }
       this.xp += amount;
       let leveledUp = false;
-      while (this.xp >= this.xpToNext) {
+      while (this.level < HERO_MAX_LEVEL && this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
         this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
@@ -6017,6 +6040,9 @@ const modules = {
         this.maxMp += HERO_MP_PER_LEVEL;
         this.mp = this.maxMp;
         leveledUp = true;
+      }
+      if (this.level >= HERO_MAX_LEVEL) {
+        this.xp = 0;
       }
       return leveledUp;
     }
@@ -14076,7 +14102,7 @@ const modules = {
   const { getSpellDisplayName, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { computeMeleeDamage } = require('combat.js');
-  const { SWORD_REACH } = require('hero.js');
+  const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
@@ -15284,8 +15310,13 @@ const modules = {
       document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
       document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
   
-      document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
-      document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+      if (p.level >= HERO_MAX_LEVEL) {
+        document.getElementById('xpFill').style.width = '100%';
+        document.getElementById('xpText').textContent = 'XP MAX';
+      } else {
+        document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
+        document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+      }
     }
   
     /**

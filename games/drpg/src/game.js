@@ -12,7 +12,7 @@ import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellDisplayName, getSpellManaCost } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { computeMeleeDamage } from './combat.js';
-import { SWORD_REACH } from './data/hero.js';
+import { SWORD_REACH, HERO_MAX_LEVEL } from './data/hero.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
 import { MultiplayerSession } from './multiplayer_session.js';
@@ -1220,8 +1220,13 @@ export class DRPGGame {
     document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
     document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
 
-    document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
-    document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+    if (p.level >= HERO_MAX_LEVEL) {
+      document.getElementById('xpFill').style.width = '100%';
+      document.getElementById('xpText').textContent = 'XP MAX';
+    } else {
+      document.getElementById('xpFill').style.width = `${(p.xp / p.xpToNext) * 100}%`;
+      document.getElementById('xpText').textContent = `XP ${p.xp} / ${p.xpToNext}`;
+    }
   }
 
   /**

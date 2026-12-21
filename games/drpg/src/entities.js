@@ -1,7 +1,7 @@
 import { TILE_SIZE } from './room.js';
 import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
+import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_MAX_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
 import { InventoryData } from './inventory_data.js';
 import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
@@ -287,9 +287,12 @@ export class Player extends Entity {
   }
 
   gainXp(amount) {
+    if (this.level >= HERO_MAX_LEVEL) {
+      return false;
+    }
     this.xp += amount;
     let leveledUp = false;
-    while (this.xp >= this.xpToNext) {
+    while (this.level < HERO_MAX_LEVEL && this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
       this.xpToNext = Math.floor(this.xpToNext * HERO_XP_SCALE_PER_LEVEL);
@@ -298,6 +301,9 @@ export class Player extends Entity {
       this.maxMp += HERO_MP_PER_LEVEL;
       this.mp = this.maxMp;
       leveledUp = true;
+    }
+    if (this.level >= HERO_MAX_LEVEL) {
+      this.xp = 0;
     }
     return leveledUp;
   }
