@@ -155,7 +155,23 @@ const GOLDEN_DUNGEON_STATE = {
       "activeSpell": null,
       "inventory": [],
       "equipped": {
-        "weapon": null,
+        "weapon": {
+          "id": "rusty_dagger",
+          "name": "Rusty Dagger",
+          "slot": "weapon",
+          "icon": "weapon_rusty_dagger.png",
+          "rarity": "common",
+          "floorRange": [1, 3],
+          "stats": {
+            "damageBonus": 0,
+            "damageBonusMin": 2,
+            "damageBonusMax": 4,
+            "defense": 0,
+            "maxHp": 0,
+            "maxMp": 0,
+            "critChance": 0.05
+          }
+        },
         "armor": null,
         "ring": null,
         "amulet": null

@@ -57,10 +57,10 @@ const modules = {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAMklEQVR4nO3OMQ0AMAgAQcRWCSKwSx0wsTS9T36/CElDlac3BgAAAAAAAAAAeBcgfdEFfRx9JtBde2IAAAAASUVORK5CYII=';
   },
   'mana_potion.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAfklEQVR42mNgGAVDEWxpCviPDY86YGQ4YMriHf/x4VEHDGg00C0RjjwHyGla/ycHU9cBVl2kYWo4AMVHZDiA4pDAZjEQ3AFhuoQEsgOsm76RhKnqAJihk4/+hWOiHTHqgGHlALIS4qgDKHYAFJNsOTXrhAGrCwZNbTgKhjUAAATj7MMmm+1HAAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACeklEQVR4AeyVXWsTQRSG3xGjtVWEUhFvilYsogU/AoqIIoiIgggq9sYmYPFSQn+FlyE/QCEpFCLojeid0iJFW+kHar1Qi+KN1VbbQki/2c4720l3NtkmTSYUSsOePTtnJud9zpnZZBs2+LMFsNWBqnWgPVznlHK+rQE86HIcGkUp3rI/hOT9nQ6fGQsyawAUGPsD3Ig7ucoX/tfi4olFTgWaNYDpPuBmTz0aOnfj770M3lyZRKg+i+iTORGoLiesAOjWd33M4nzjDtz5VCNTAy/3zOJubLUjKui7VQxA8fG305g5CNQ9nEXvr3kku10Vxvh0LNqX2xaOvVYRAKvjvi81783lnGjLKJBdPwHa56l+LGxvys37H8oGYOW6Qn9Sjin8NCHEl+RZ8e3xvsBzUBYAK2fbKeQ1Vkx70eEKe+eCntcNwP1k5d626+S6aj0uxa8LgO/44ZNn8vKy6tHhfrDdeZNFAiUDHGkfVyf5d6ebUXuKM1KOOL9XEgDFj7Y0cD0OtCmnboQYykyAh00FyrgVBdDirzpSKj1FaRyIq8BaJ5xritmaAJdb3zmNme+g4KnTEeV1Qop/eCQCXy+9rpgPBOCr1pMOoTv9FcODvcqYbGgwhaYLgA1x5isIQPHniQE5n4XAcelr4GBUQgzgejxS0Z7LZMaVB0DxZ4mUFByR9mNlsQtyKxYGf2RWglacAaDF3aohqz8kIUYA1ILilZx2maTgZQDoFQ4oCinuduBaPGy17VqH3gD4N/aeMcNuxyLqX80IWhwYAP68FGfbaf45W+M8gEutzaAtISqqKawLMABep88JbXpBtb0BUG2xQvk3P0Chqr2xZQAAAP//CE35WAAAAAZJREFUAwCc1NxB5yJTiwAAAABJRU5ErkJggg==';
   },
   'potion.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAf0lEQVR42mNgGAVDEWxpCviPDY86YGQ4YMriHf/x4VEHDGg00C0RjjwHyGla/ycHU9UBM6WlScJUcQCyb8hxAMUhgc1iILgDwnQJCWQHvHdxIQlT1QEwQ/8sXQrHxDpi1AHDywHkJMRRB1DsABgm1XKq1gkDVhcMmtpwFAxrAADf9807iTnoFgAAAABJRU5ErkJggg==';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACmElEQVR4AexVS2gTURQ9E60JESKVpIpWLQQ/oVAjXbS6iC5EEiEbdSOKn0gRCcWIkEWxRRQEC6Kb4kaDVaS6U1RwpV25E2pVNFawFlGblhRB2wap4zs3M6W4cF7soCB5zLn3zrw395x730vGg388qgKqHXC9A3vWbTB7U15T92y7KiCXCJvJxgLeD3ugK8IVAUtqcyZxfvMgUPsNgx/WiAidLrgjIDKOul1J7OsP4lxDEc/3P0XXoynjrwkYeZI1oiE/6r0r0DG8FE2TwOot3VrnwJUOkKy00o87O9/ifl0RA2NKgU75as28Baw9Mma2xNIqVfki+dDVkMGulJ/83s5LACtn61k9aV4NjIPkjHVRkYBl286YNuzKbfIdqwCK0SW212kLIHEgfAxEy+5OxOJBBJr9CC0HSI4/HFoCmppzZqz1JCLRoICkUGNTDUCocPbitszeaASOAlg589itJjlJiUMXD3IK6esZwdZWP7yRw9o/Qb7sKICLpqJJOmm3BJa5dqLXipR7/UIZ4HgyWJEILQGS2TKs3ArFsXoJlBk9vVFZyGEsLZqW2Mk4CghM1Mu+/5oonl0vj3oOXBJP0+hZAFsE73XgKIBJ+k7FcfdxBlf6MrwVPOzOixdjtZ9xzffF7v8T3gsXAIvEbjm9oGM7eXHbVxRP4/l8GaP9Xe58jAojTIkyAUUopEmqvC1qLnl5tb513IIvEykj69uLNyUfzhqTIoSEc0E6zhM9oQTyD/Sq53uOAriIH5YLH9twY2EbOmfaRQzUePljRmISc+5mQ0I9rezSEsCU7MTQs5TxSZ09ijn6rh23zIyIYtWcy6vKdfeeOQltAVxMfJ1OGRRDkJSolJR5bFQswH7RLV8V8P93wOms/AQAAP//igrpZQAAAAZJREFUAwBDUuNBJHO3SgAAAABJRU5ErkJggg==';
   },
   'ring_copper_band.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZElEQVR4nO2V2wkAIAwDHcytHNHBdAGRtiT1QQ78k+QsoqUIIV6ktzpW61hxioi1nCLhLYdKWMNpEt5AqEDkRNApRIMk8K9A+iVcBaL3uwXSH6Jd+NX/AbTcK0Ept4jQi4UQDCYLL63AeIW85QAAAABJRU5ErkJggg==';
@@ -5422,6 +5422,8 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
+  const { WEAPONS } = require('weapons.js');
+  const { Weapon } = require('weapon.js');
   
   class Effect {
     /**
@@ -5623,6 +5625,7 @@ const modules = {
       this.floor = 0;
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
+      this.equipStarterWeapon();
       this.maxHp = HERO_BASE_MAX_HP;
       this.hp = HERO_BASE_MAX_HP;
       this.maxMp = HERO_BASE_MAX_MP;
@@ -5666,6 +5669,10 @@ const modules = {
       return this.inventoryData.equipped;
     }
   
+    equipStarterWeapon() {
+      this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
+    }
+  
     resetForRespawn(townX, townY) {
       this.floor = 0;
       this.x = townX;
@@ -5681,6 +5688,7 @@ const modules = {
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
       this.inventoryData.clear();
+      this.equipStarterWeapon();
       this.effects = [];
       this.moveX = 0;
       this.moveY = 0;
@@ -15744,7 +15752,23 @@ const modules = {
         "activeSpell": null,
         "inventory": [],
         "equipped": {
-          "weapon": null,
+          "weapon": {
+            "id": "rusty_dagger",
+            "name": "Rusty Dagger",
+            "slot": "weapon",
+            "icon": "weapon_rusty_dagger.png",
+            "rarity": "common",
+            "floorRange": [1, 3],
+            "stats": {
+              "damageBonus": 0,
+              "damageBonusMin": 2,
+              "damageBonusMax": 4,
+              "defense": 0,
+              "maxHp": 0,
+              "maxMp": 0,
+              "critChance": 0.05
+            }
+          },
           "armor": null,
           "ring": null,
           "amulet": null
@@ -19063,7 +19087,7 @@ const modules = {
     assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
     assert(hero.gold === 0, 'expected hero gold to reset to 0');
     assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
-    assert(hero.inventoryData.equipped.weapon === null, 'expected hero equipment to be cleared');
+    assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
     assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
     assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
     assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');

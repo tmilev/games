@@ -3,6 +3,8 @@ import { Tile } from './map.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } from './data/hero.js';
 import { InventoryData } from './inventory_data.js';
+import { WEAPONS } from './data/weapons.js';
+import { Weapon } from './weapon.js';
 
 export class Effect {
   /**
@@ -204,6 +206,7 @@ export class Player extends Entity {
     this.floor = 0;
     /** @type {!InventoryData} */
     this.inventoryData = new InventoryData();
+    this.equipStarterWeapon();
     this.maxHp = HERO_BASE_MAX_HP;
     this.hp = HERO_BASE_MAX_HP;
     this.maxMp = HERO_BASE_MAX_MP;
@@ -247,6 +250,10 @@ export class Player extends Entity {
     return this.inventoryData.equipped;
   }
 
+  equipStarterWeapon() {
+    this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
+  }
+
   resetForRespawn(townX, townY) {
     this.floor = 0;
     this.x = townX;
@@ -262,6 +269,7 @@ export class Player extends Entity {
     this.potions = HERO_STARTING_POTIONS;
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
     this.inventoryData.clear();
+    this.equipStarterWeapon();
     this.effects = [];
     this.moveX = 0;
     this.moveY = 0;

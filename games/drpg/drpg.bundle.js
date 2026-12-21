@@ -5422,6 +5422,8 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { HERO_RADIUS, HERO_BASE_MAX_HP, HERO_BASE_MAX_MP, HERO_BASE_DAMAGE, HERO_SPEED, HERO_BASE_XP_TO_NEXT, HERO_XP_SCALE_PER_LEVEL, HERO_HP_PER_LEVEL, HERO_MP_PER_LEVEL, HERO_STARTING_POTIONS, HERO_STARTING_MANA_POTIONS } = require('hero.js');
   const { InventoryData } = require('inventory_data.js');
+  const { WEAPONS } = require('weapons.js');
+  const { Weapon } = require('weapon.js');
   
   class Effect {
     /**
@@ -5623,6 +5625,7 @@ const modules = {
       this.floor = 0;
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
+      this.equipStarterWeapon();
       this.maxHp = HERO_BASE_MAX_HP;
       this.hp = HERO_BASE_MAX_HP;
       this.maxMp = HERO_BASE_MAX_MP;
@@ -5666,6 +5669,10 @@ const modules = {
       return this.inventoryData.equipped;
     }
   
+    equipStarterWeapon() {
+      this.inventoryData.equipped['weapon'] = new Weapon(WEAPONS[0]);
+    }
+  
     resetForRespawn(townX, townY) {
       this.floor = 0;
       this.x = townX;
@@ -5681,6 +5688,7 @@ const modules = {
       this.potions = HERO_STARTING_POTIONS;
       this.manaPotions = HERO_STARTING_MANA_POTIONS;
       this.inventoryData.clear();
+      this.equipStarterWeapon();
       this.effects = [];
       this.moveX = 0;
       this.moveY = 0;

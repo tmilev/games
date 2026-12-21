@@ -115,7 +115,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(hero.hp === 100 && hero.maxHp === 100, 'expected hero HP to reset to 100/100');
   assert(hero.gold === 0, 'expected hero gold to reset to 0');
   assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
-  assert(hero.inventoryData.equipped.weapon === null, 'expected hero equipment to be cleared');
+  assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
   assert(hero.inventoryData.knownSpells.length === 0 && hero.inventoryData.activeSpell === null, 'expected hero spells to be cleared');
   assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
   assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
