@@ -10,6 +10,7 @@ import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
 import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
+import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
@@ -379,6 +380,41 @@ function testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal() {
     'activeSpell should fall back to a surviving spell if the active one was forgotten');
 }
 
+function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const floor1State = new FloorState(createWalkableMap(20, 20));
+  state.floorStates.set(1, floor1State);
+
+  const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+  host.floor = 1;
+  host.maxMp = 60;
+  host.mp = 60;
+  host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
+  host.spells.activeSpell = SPELL_TOWN_PORTAL;
+  state.players.set(host.id, host);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onRemotePlayerFloorChange: () => { }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
+  const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
+  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+
+  assert(state.townPortals.length === 0, 'spell costing more than maxMp should not cast');
+  assert(host.mp === 60, 'blocked spell should not deduct mana');
+  assert(floor1State.pendingFloatingTexts.length === 1, 'should emit a MAX_MANA_TOO_LOW hero quote floating text');
+  const ft = floor1State.pendingFloatingTexts[0];
+  const expectedQuote = HERO_QUOTES['MAX_MANA_TOO_LOW'];
+  assert(expectedQuote.texts.includes(ft.text), `floating text should be a MAX_MANA_TOO_LOW quote, got: ${ft.text}`);
+  assert(ft.color === expectedQuote.color, 'floating text color should match MAX_MANA_TOO_LOW');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -389,4 +425,5 @@ export function runGameEngineTests() {
   testTownPortalOpensForOwnerAndAllowsFreeRideForOthers();
   testSpellLevelTableAndUpgrades();
   testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
+  testSpellBlockedWithQuoteWhenCostExceedsMaxMp();
 }
