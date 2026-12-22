@@ -181,7 +181,22 @@ export class Renderer {
 
     this.renderTownPortals(ctx);
 
-    // Loot
+    // Fallen enemy corpses
+    const corpses = this.getCorpses();
+    for (let i = 0; i < corpses.length; i++) {
+      const c = corpses[i];
+      if (c.kind === 'hero') {
+        this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
+        continue;
+      }
+      const cfg = ENEMY_TYPES[c.kind];
+      const base = cfg?.spriteBase || c.kind;
+      const size = cfg?.isBoss ? 48 : 34;
+      const filter = cfg?.spriteFilter || null;
+      this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
+    }
+
+    // Loot (drawn above corpses)
     const loot = this.getLoot();
     for (let i = 0; i < loot.length; i++) {
       const item = loot[i];
@@ -201,21 +216,6 @@ export class Renderer {
       } else {
         this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
       }
-    }
-
-    // Fallen enemy corpses
-    const corpses = this.getCorpses();
-    for (let i = 0; i < corpses.length; i++) {
-      const c = corpses[i];
-      if (c.kind === 'hero') {
-        this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
-        continue;
-      }
-      const cfg = ENEMY_TYPES[c.kind];
-      const base = cfg?.spriteBase || c.kind;
-      const size = cfg?.isBoss ? 48 : 34;
-      const filter = cfg?.spriteFilter || null;
-      this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
     }
 
     // Enemies (pure top-down rotated toward player with walk animation)
