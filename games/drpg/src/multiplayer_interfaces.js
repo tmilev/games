@@ -4,14 +4,16 @@
 
 /**
  * @typedef {{
- *   recordExploredTile: function(number, number, number): void
+ *   recordExploredTile: function(number, number, number): void,
+ *   recordBrokenTile: function(number, number, number): void
  * }}
  */
 export let MultiplayerDifferenceUpdater;
 
 /** @type {!MultiplayerDifferenceUpdater} */
 export const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
-  recordExploredTile: () => {}
+  recordExploredTile: () => {},
+  recordBrokenTile: () => {}
 };
 
 /**

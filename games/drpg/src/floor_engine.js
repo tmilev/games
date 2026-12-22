@@ -162,7 +162,8 @@ export class FloorEngine {
     }
     this.updateEnemies(dt, playersInFloor);
     this.updateProjectiles(dt, playersInFloor);
-    this.updateExplodingWalls(dt);
+    const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
+    this.updateExplodingWalls(dt, floorNumber);
     if (this.gameContext.renderer) {
       if (playersInFloor.length > 0) {
         this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
@@ -1573,8 +1574,9 @@ export class FloorEngine {
   /**
    * Ticks down marked exploding walls and destroys them when their fuse expires.
    * @param {number} dt
+   * @param {number=} floorNumber
    */
-  updateExplodingWalls(dt) {
+  updateExplodingWalls(dt, floorNumber = 0) {
     const walls = this.floorState.explodingWalls;
     if (walls.length === 0 || !this.floorState.map) {
       return;
@@ -1585,6 +1587,7 @@ export class FloorEngine {
       if (entry.timer <= 0) {
         const destroyed = this.floorState.map.destroyWallTile(entry.row, entry.col);
         if (destroyed) {
+          this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, entry.row, entry.col);
           const wx = entry.col * TILE_SIZE + TILE_SIZE / 2;
           const wy = entry.row * TILE_SIZE + TILE_SIZE / 2;
           this.maybeAddNovaEffect(wx, wy, 6, TILE_SIZE * 0.9, 0.25);

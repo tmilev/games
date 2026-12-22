@@ -11442,14 +11442,16 @@ const modules = {
   
   /**
    * @typedef {{
-   *   recordExploredTile: function(number, number, number): void
+   *   recordExploredTile: function(number, number, number): void,
+   *   recordBrokenTile: function(number, number, number): void
    * }}
    */
   let MultiplayerDifferenceUpdater;
   
   /** @type {!MultiplayerDifferenceUpdater} */
   const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
-    recordExploredTile: () => {}
+    recordExploredTile: () => {},
+    recordBrokenTile: () => {}
   };
   
   /**
@@ -12195,7 +12197,8 @@ const modules = {
       }
       this.updateEnemies(dt, playersInFloor);
       this.updateProjectiles(dt, playersInFloor);
-      this.updateExplodingWalls(dt);
+      const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
+      this.updateExplodingWalls(dt, floorNumber);
       if (this.gameContext.renderer) {
         if (playersInFloor.length > 0) {
           this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
@@ -13606,8 +13609,9 @@ const modules = {
     /**
      * Ticks down marked exploding walls and destroys them when their fuse expires.
      * @param {number} dt
+     * @param {number=} floorNumber
      */
-    updateExplodingWalls(dt) {
+    updateExplodingWalls(dt, floorNumber = 0) {
       const walls = this.floorState.explodingWalls;
       if (walls.length === 0 || !this.floorState.map) {
         return;
@@ -13618,6 +13622,7 @@ const modules = {
         if (entry.timer <= 0) {
           const destroyed = this.floorState.map.destroyWallTile(entry.row, entry.col);
           if (destroyed) {
+            this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, entry.row, entry.col);
             const wx = entry.col * TILE_SIZE + TILE_SIZE / 2;
             const wy = entry.row * TILE_SIZE + TILE_SIZE / 2;
             this.maybeAddNovaEffect(wx, wy, 6, TILE_SIZE * 0.9, 0.25);
@@ -16278,8 +16283,8 @@ const modules = {
       this.pendingExploredTiles = [];
       /** @type {string} */
       this.markedWallsJson = '[]';
-      /** @type {number} */
-      this.brokenTilesCount = 0;
+      /** @type {!Array<!Array<number>>} */
+      this.pendingBrokenTiles = [];
     }
   }
   
@@ -17197,23 +17202,26 @@ const modules = {
         hasChanges = true;
       }
   
-      const brokenTiles = [];
-      if (floorState.map && floorState.map.tiles) {
-        for (let r = 0; r < floorState.map.rows; r++) {
-          for (let c = 0; c < floorState.map.cols; c++) {
-            if (floorState.map.tiles[r] && floorState.map.tiles[r][c] && floorState.map.tiles[r][c].broken) {
-              brokenTiles.push([r, c]);
-            }
-          }
-        }
-      }
-      if (brokenTiles.length > previousFloor.brokenTilesCount) {
-        floorDifference['brokenTiles'] = brokenTiles.slice(previousFloor.brokenTilesCount);
-        previousFloor.brokenTilesCount = brokenTiles.length;
+      if (previousFloor.pendingBrokenTiles.length > 0) {
+        floorDifference['brokenTiles'] = previousFloor.pendingBrokenTiles;
+        previousFloor.pendingBrokenTiles = [];
         hasChanges = true;
       }
   
       return hasChanges ? floorDifference : null;
+    }
+  
+    /**
+     * Records a newly destroyed (broken) tile into every connected guest's LastSentFloorState for that floor.
+     * @param {number} floorNumber
+     * @param {number} tileRow
+     * @param {number} tileColumn
+     */
+    recordBrokenTile(floorNumber, tileRow, tileColumn) {
+      for (const baseline of this.lastSentByConnectionId.values()) {
+        const floorBaseline = baseline.getOrCreateFloor(floorNumber);
+        floorBaseline.pendingBrokenTiles.push([tileRow, tileColumn]);
+      }
     }
   
     /**
@@ -24665,9 +24673,11 @@ const modules = {
     assert(guestFloor1.explodingWalls.length === 1 && guestFloor1.explodingWalls[0].col === 6,
       'guest should receive explodingWalls marker');
   
-    // 2. Host destroys the wall and clears explodingWalls
+    // 2. Host destroys the wall and records the broken tile via recordBrokenTile
     hostFloor1.explodingWalls = [];
-    hostFloor1Map.destroyWallTile(5, 6);
+    if (hostFloor1Map.destroyWallTile(5, 6)) {
+      hostSession.recordBrokenTile(1, 5, 6);
+    }
     const boomDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
     assert(boomDiff !== null, 'host should emit state_difference when wall explodes');
     guestSession.handleStateDifference(boomDiff);
@@ -24676,6 +24686,104 @@ const modules = {
     assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
       'guest destroyed wall should become broken floor');
     assert(guestRebakes === 1, `guest torchlight recompute should fire, got ${guestRebakes}`);
+  
+    // 3. Destroying a wall earlier in row-major order than (5, 6) must still sync!
+    hostFloor1Map.tiles[4][6].type = 1;
+    guestFloor1Map.tiles[4][6].type = 1;
+    if (hostFloor1Map.destroyWallTile(4, 6)) {
+      hostSession.recordBrokenTile(1, 4, 6);
+    }
+    const earlierDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(earlierDiff !== null, 'host should emit state_difference for earlier-row broken wall');
+    guestSession.handleStateDifference(earlierDiff);
+    assert(guestFloor1Map.tiles[4][6].type === 0 && guestFloor1Map.tiles[4][6].broken === true,
+      'guest should receive broken tile even when earlier in row-major order');
+  }
+  
+  function testFloorEngineDestroyWallsSyncsBrokenTilesToGuest() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    hostState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    const hostFloor1Map = createWalkableMap(20, 20);
+    for (let r = 2; r < 18; r++) {
+      for (let c = 2; c < 18; c++) {
+        hostFloor1Map.tiles[r][c].type = 0;
+      }
+    }
+    hostFloor1Map.stairsPosition = { x: 18 * TILE_SIZE, y: 18 * TILE_SIZE };
+    hostFloor1Map.tiles[5][6].type = 1;
+    const hostFloor1 = new FloorState(hostFloor1Map);
+    hostState.floorStates.set(1, hostFloor1);
+  
+    const hostPlayer = new Player(5 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'host');
+    hostPlayer.floor = 1;
+    const guestPlayerOnHost = new Player(3 * TILE_SIZE, 5 * TILE_SIZE, 'guest_1');
+    guestPlayerOnHost.floor = 1;
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest_1', guestPlayerOnHost);
+  
+    const guestState = new GameState();
+    guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    const guestFloor1Map = createWalkableMap(20, 20);
+    for (let r = 2; r < 18; r++) {
+      for (let c = 2; c < 18; c++) {
+        guestFloor1Map.tiles[r][c].type = 0;
+      }
+    }
+    guestFloor1Map.tiles[5][6].type = 1;
+    const guestFloor1 = new FloorState(guestFloor1Map);
+    guestState.floorStates.set(1, guestFloor1);
+    guestState.players.set('host', new Player(hostPlayer.x, hostPlayer.y, 'host'));
+    guestState.players.set('guest_1', new Player(guestPlayerOnHost.x, guestPlayerOnHost.y, 'guest_1'));
+  
+    const hostSession = new MultiplayerSession(hostState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    const guestSession = new MultiplayerSession(guestState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    const hostEngine = new GameEngine(hostState, /** @type {!Object} */ ({
+      state: hostState,
+      multiplayerDifferenceUpdater: hostSession,
+      addFloatingTextAboveLocalPlayer: () => {},
+      addNovaEffect: () => {},
+      updateHeadsUpDisplay: () => {},
+      onRemotePlayerFloorChange: () => {}
+    }));
+    hostEngine.buildFloorEngine(1);
+  
+    // Prime guest baseline on floor 1
+    const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    if (initialDiff) {
+      guestSession.handleStateDifference(initialDiff);
+    }
+  
+    // Mark wall and tick FloorEngine until fuse expires
+    hostFloor1.explodingWalls.push(new ExplodingWall(5, 6, 0.5, 0.5));
+    hostEngine.update(0.6, {});
+  
+    assert(hostFloor1Map.tiles[5][6].type === 0 && hostFloor1Map.tiles[5][6].broken === true,
+      'host FloorEngine should destroy marked wall when timer expires');
+  
+    const boomDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(boomDiff !== null, 'host should emit state_difference after FloorEngine explodes wall');
+    guestSession.handleStateDifference(boomDiff);
+  
+    assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+      'guest should receive broken wall tile from FloorEngine -> MultiplayerSession pipeline');
   }
   
   function runMultiplayerTests() {
@@ -24693,6 +24801,7 @@ const modules = {
     testWorldSnapshotPreservesGuestFloorAndInventory();
     testHostAscendStairsKeepsGuestOnFloor1WithConsistentState();
     testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
+    testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

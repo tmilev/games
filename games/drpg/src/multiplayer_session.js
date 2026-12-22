@@ -32,8 +32,8 @@ class LastSentFloorState {
     this.pendingExploredTiles = [];
     /** @type {string} */
     this.markedWallsJson = '[]';
-    /** @type {number} */
-    this.brokenTilesCount = 0;
+    /** @type {!Array<!Array<number>>} */
+    this.pendingBrokenTiles = [];
   }
 }
 
@@ -951,23 +951,26 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
-    const brokenTiles = [];
-    if (floorState.map && floorState.map.tiles) {
-      for (let r = 0; r < floorState.map.rows; r++) {
-        for (let c = 0; c < floorState.map.cols; c++) {
-          if (floorState.map.tiles[r] && floorState.map.tiles[r][c] && floorState.map.tiles[r][c].broken) {
-            brokenTiles.push([r, c]);
-          }
-        }
-      }
-    }
-    if (brokenTiles.length > previousFloor.brokenTilesCount) {
-      floorDifference['brokenTiles'] = brokenTiles.slice(previousFloor.brokenTilesCount);
-      previousFloor.brokenTilesCount = brokenTiles.length;
+    if (previousFloor.pendingBrokenTiles.length > 0) {
+      floorDifference['brokenTiles'] = previousFloor.pendingBrokenTiles;
+      previousFloor.pendingBrokenTiles = [];
       hasChanges = true;
     }
 
     return hasChanges ? floorDifference : null;
+  }
+
+  /**
+   * Records a newly destroyed (broken) tile into every connected guest's LastSentFloorState for that floor.
+   * @param {number} floorNumber
+   * @param {number} tileRow
+   * @param {number} tileColumn
+   */
+  recordBrokenTile(floorNumber, tileRow, tileColumn) {
+    for (const baseline of this.lastSentByConnectionId.values()) {
+      const floorBaseline = baseline.getOrCreateFloor(floorNumber);
+      floorBaseline.pendingBrokenTiles.push([tileRow, tileColumn]);
+    }
   }
 
   /**
