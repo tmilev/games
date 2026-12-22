@@ -237,6 +237,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#f97316",
     projectileType: "fireball",
+    effectDamagePerSecond: 2,
     projectileSpeed: 280,
     sprites: {
       idle: "imp.png",
@@ -261,6 +262,7 @@ const ENEMY_TYPES_JSON = {
     projectileSpeed: 280,
     projectileColor: "#22c55e",
     projectileType: "slime",
+    effectDamagePerSecond: 1,
     sprites: {
       idle: "poison_slime.png",
       walk1: "poison_slime_walk1.png",
@@ -425,7 +427,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 2
   },
   azure_poison_slime: {
     kind: "azure_poison_slime",
@@ -442,7 +445,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#22c55e",
-    projectileType: "slime"
+    projectileType: "slime",
+    effectDamagePerSecond: 2
   },
   azure_charging_beast: {
     kind: "azure_charging_beast",
@@ -573,7 +577,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 3
   },
   crimson_poison_slime: {
     kind: "crimson_poison_slime",
@@ -590,7 +595,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#22c55e",
-    projectileType: "slime"
+    projectileType: "slime",
+    effectDamagePerSecond: 3
   },
   crimson_charging_beast: {
     kind: "crimson_charging_beast",
@@ -661,7 +667,8 @@ const ENEMY_TYPES_JSON = {
     xpValue: 9,
     attackRange: 220,
     projectileColor: "#f97316",
-    projectileType: "fireball",
+    projectileType: "slime",
+    effectDamagePerSecond: 4,
     projectileSpeed: 280,
     sprites: {
       idle: "ghost.png",
@@ -685,6 +692,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#f97316",
     projectileType: "fireball",
+    effectDamagePerSecond: 4,
     projectileSpeed: 280,
     sprites: {
       idle: "wraith.png",
@@ -709,6 +717,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#f97316",
     projectileType: "fireball",
+    effectDamagePerSecond: 4,
     projectileSpeed: 280,
     sprites: {
       idle: "cultist.png",
@@ -732,7 +741,8 @@ const ENEMY_TYPES_JSON = {
     xpValue: 10,
     attackRange: 220,
     projectileColor: "#f97316",
-    projectileType: "fireball",
+    projectileType: "slime",
+    effectDamagePerSecond: 4,
     projectileSpeed: 280,
     sprites: {
       idle: "witch.png",
@@ -881,7 +891,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "slime",
+    effectDamagePerSecond: 4
   },
   azure_wraith: {
     kind: "azure_wraith",
@@ -898,7 +909,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 4
   },
   azure_cultist: {
     kind: "azure_cultist",
@@ -916,7 +928,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 4
   },
   azure_witch: {
     kind: "azure_witch",
@@ -934,7 +947,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "slime",
+    effectDamagePerSecond: 4
   },
   azure_mimic: {
     kind: "azure_mimic",
@@ -1036,7 +1050,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "slime",
+    effectDamagePerSecond: 5
   },
   crimson_wraith: {
     kind: "crimson_wraith",
@@ -1053,7 +1068,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 5
   },
   crimson_cultist: {
     kind: "crimson_cultist",
@@ -1071,7 +1087,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "fireball",
+    effectDamagePerSecond: 5
   },
   crimson_witch: {
     kind: "crimson_witch",
@@ -1089,7 +1106,8 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileSpeed: 280,
     projectileColor: "#f97316",
-    projectileType: "fireball"
+    projectileType: "slime",
+    effectDamagePerSecond: 5
   },
   crimson_mimic: {
     kind: "crimson_mimic",
@@ -1191,6 +1209,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#dc2626",
     projectileType: "fireball",
+    effectDamagePerSecond: 6,
     projectileSpeed: 290,
     sprites: {
       idle: "canopy_watcher.png",
@@ -1293,6 +1312,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 6,
     projectileSpeed: 270,
     sprites: {
       idle: "gloom_moth.png",
@@ -1389,6 +1409,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#dc2626",
     projectileType: "fireball",
+    effectDamagePerSecond: 6,
     projectileSpeed: 290
   },
   azure_land_angler: {
@@ -1461,6 +1482,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 6,
     projectileSpeed: 270
   },
   azure_mire_toad: {
@@ -1531,6 +1553,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#dc2626",
     projectileType: "fireball",
+    effectDamagePerSecond: 7,
     projectileSpeed: 290
   },
   crimson_land_angler: {
@@ -1603,6 +1626,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 220,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 7,
     projectileSpeed: 270
   },
   crimson_mire_toad: {
@@ -1671,6 +1695,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#a855f7",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 310,
     sprites: {
       idle: "astral_seraph.png",
@@ -1694,6 +1719,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 230,
     projectileColor: "#e879f9",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 280,
     sprites: {
       idle: "nebula_jelly.png",
@@ -1736,6 +1762,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 295,
     sprites: {
       idle: "void_moth.png",
@@ -1858,6 +1885,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#ef4444",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 300,
     sprites: {
       idle: "orbit_watcher.png",
@@ -1883,6 +1911,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#a855f7",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 310
   },
   azure_nebula_jelly: {
@@ -1900,6 +1929,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 230,
     projectileColor: "#e879f9",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 280
   },
   azure_eclipse_hound: {
@@ -1930,6 +1960,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 295
   },
   azure_star_weaver: {
@@ -2016,6 +2047,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#ef4444",
     projectileType: "fireball",
+    effectDamagePerSecond: 8,
     projectileSpeed: 300
   },
   crimson_astral_seraph: {
@@ -2033,6 +2065,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#a855f7",
     projectileType: "fireball",
+    effectDamagePerSecond: 9,
     projectileSpeed: 310
   },
   crimson_nebula_jelly: {
@@ -2050,6 +2083,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 230,
     projectileColor: "#e879f9",
     projectileType: "fireball",
+    effectDamagePerSecond: 9,
     projectileSpeed: 280
   },
   crimson_eclipse_hound: {
@@ -2080,6 +2114,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 240,
     projectileColor: "#fbbf24",
     projectileType: "fireball",
+    effectDamagePerSecond: 9,
     projectileSpeed: 295
   },
   crimson_star_weaver: {
@@ -2166,6 +2201,7 @@ const ENEMY_TYPES_JSON = {
     attackRange: 250,
     projectileColor: "#ef4444",
     projectileType: "fireball",
+    effectDamagePerSecond: 9,
     projectileSpeed: 300
   },
   abyssal_overlord: {
