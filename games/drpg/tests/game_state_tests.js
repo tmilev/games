@@ -1177,7 +1177,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "orc",
           "hp": 312,
           "maxHp": 312,
-          "damage": 18,
+          "damage": 24,
           "speed": 115,
           "xpValue": 10
         },
@@ -1188,7 +1188,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "lizardman",
           "hp": 272,
           "maxHp": 272,
-          "damage": 18,
+          "damage": 24,
           "speed": 125,
           "xpValue": 9
         },
@@ -1199,7 +1199,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "ghost",
           "hp": 208,
           "maxHp": 208,
-          "damage": 15,
+          "damage": 20,
           "speed": 120,
           "xpValue": 9
         },
@@ -1210,7 +1210,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "wraith",
           "hp": 288,
           "maxHp": 288,
-          "damage": 23,
+          "damage": 30,
           "speed": 130,
           "xpValue": 11
         },
@@ -1221,7 +1221,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "cultist",
           "hp": 200,
           "maxHp": 200,
-          "damage": 17,
+          "damage": 23,
           "speed": 110,
           "xpValue": 9
         },
@@ -1232,7 +1232,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "witch",
           "hp": 220,
           "maxHp": 220,
-          "damage": 20,
+          "damage": 26,
           "speed": 105,
           "xpValue": 10
         },
@@ -1243,7 +1243,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "mimic",
           "hp": 280,
           "maxHp": 280,
-          "damage": 21,
+          "damage": 28,
           "speed": 110,
           "xpValue": 12
         },
@@ -1254,7 +1254,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "tentacle",
           "hp": 260,
           "maxHp": 260,
-          "damage": 17,
+          "damage": 23,
           "speed": 95,
           "xpValue": 9
         },
@@ -1265,7 +1265,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "knight",
           "hp": 380,
           "maxHp": 380,
-          "damage": 20,
+          "damage": 26,
           "speed": 105,
           "xpValue": 12
         },
@@ -1276,7 +1276,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "golem",
           "hp": 480,
           "maxHp": 480,
-          "damage": 24,
+          "damage": 32,
           "speed": 75,
           "xpValue": 14
         },
@@ -1298,7 +1298,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_orc",
           "hp": 483,
           "maxHp": 483,
-          "damage": 27,
+          "damage": 39,
           "speed": 121,
           "xpValue": 14
         },
@@ -1309,7 +1309,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_lizardman",
           "hp": 423,
           "maxHp": 423,
-          "damage": 24,
+          "damage": 35,
           "speed": 131,
           "xpValue": 13
         },
@@ -1320,7 +1320,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_ghost",
           "hp": 322,
           "maxHp": 322,
-          "damage": 22,
+          "damage": 32,
           "speed": 126,
           "xpValue": 12
         },
@@ -1331,7 +1331,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_wraith",
           "hp": 446,
           "maxHp": 446,
-          "damage": 31,
+          "damage": 44,
           "speed": 136,
           "xpValue": 16
         },
@@ -1342,7 +1342,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_cultist",
           "hp": 313,
           "maxHp": 313,
-          "damage": 24,
+          "damage": 34,
           "speed": 116,
           "xpValue": 12
         },
@@ -1353,7 +1353,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_witch",
           "hp": 340,
           "maxHp": 340,
-          "damage": 24,
+          "damage": 34,
           "speed": 110,
           "xpValue": 14
         },
@@ -1364,7 +1364,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_mimic",
           "hp": 432,
           "maxHp": 432,
-          "damage": 27,
+          "damage": 39,
           "speed": 116,
           "xpValue": 17
         },
@@ -1375,7 +1375,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_tentacle",
           "hp": 405,
           "maxHp": 405,
-          "damage": 24,
+          "damage": 35,
           "speed": 100,
           "xpValue": 13
         },
@@ -1386,7 +1386,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_knight",
           "hp": 589,
           "maxHp": 589,
-          "damage": 24,
+          "damage": 35,
           "speed": 110,
           "xpValue": 17
         },
@@ -1397,7 +1397,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_golem",
           "hp": 745,
           "maxHp": 745,
-          "damage": 34,
+          "damage": 48,
           "speed": 79,
           "xpValue": 20
         },
@@ -1408,7 +1408,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_orc",
           "hp": 462,
           "maxHp": 462,
-          "damage": 26,
+          "damage": 35,
           "speed": 127,
           "xpValue": 19
         },
@@ -1419,7 +1419,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_lizardman",
           "hp": 405,
           "maxHp": 405,
-          "damage": 26,
+          "damage": 35,
           "speed": 138,
           "xpValue": 18
         },
@@ -1430,7 +1430,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_ghost",
           "hp": 309,
           "maxHp": 309,
-          "damage": 23,
+          "damage": 31,
           "speed": 132,
           "xpValue": 17
         },
@@ -1441,7 +1441,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_wraith",
           "hp": 428,
           "maxHp": 428,
-          "damage": 30,
+          "damage": 40,
           "speed": 143,
           "xpValue": 22
         },
@@ -1452,7 +1452,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_cultist",
           "hp": 299,
           "maxHp": 299,
-          "damage": 23,
+          "damage": 31,
           "speed": 121,
           "xpValue": 17
         },
@@ -1463,7 +1463,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_witch",
           "hp": 326,
           "maxHp": 326,
-          "damage": 26,
+          "damage": 35,
           "speed": 116,
           "xpValue": 19
         },
@@ -1474,7 +1474,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_mimic",
           "hp": 415,
           "maxHp": 415,
-          "damage": 26,
+          "damage": 35,
           "speed": 121,
           "xpValue": 23
         },
@@ -1485,7 +1485,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_tentacle",
           "hp": 388,
           "maxHp": 388,
-          "damage": 23,
+          "damage": 31,
           "speed": 105,
           "xpValue": 18
         },
@@ -1496,7 +1496,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_knight",
           "hp": 564,
           "maxHp": 564,
-          "damage": 26,
+          "damage": 35,
           "speed": 116,
           "xpValue": 23
         },
@@ -1507,7 +1507,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_golem",
           "hp": 714,
           "maxHp": 714,
-          "damage": 33,
+          "damage": 41,
           "speed": 82,
           "xpValue": 28
         },
@@ -1529,7 +1529,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "wendigo",
           "hp": 299,
           "maxHp": 299,
-          "damage": 44,
+          "damage": 64,
           "speed": 145,
           "xpValue": 48
         },
@@ -1540,7 +1540,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "canopy_watcher",
           "hp": 247,
           "maxHp": 247,
-          "damage": 26,
+          "damage": 38,
           "speed": 85,
           "xpValue": 44
         },
@@ -1551,7 +1551,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "land_angler",
           "hp": 377,
           "maxHp": 377,
-          "damage": 31,
+          "damage": 45,
           "speed": 95,
           "xpValue": 54
         },
@@ -1562,7 +1562,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "husk_oak",
           "hp": 442,
           "maxHp": 442,
-          "damage": 29,
+          "damage": 42,
           "speed": 80,
           "xpValue": 58
         },
@@ -1573,7 +1573,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "spore_fiend",
           "hp": 286,
           "maxHp": 286,
-          "damage": 23,
+          "damage": 34,
           "speed": 110,
           "xpValue": 46
         },
@@ -1584,7 +1584,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "briar_stalker",
           "hp": 273,
           "maxHp": 273,
-          "damage": 27,
+          "damage": 39,
           "speed": 155,
           "xpValue": 48
         },
@@ -1595,7 +1595,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "gloom_moth",
           "hp": 234,
           "maxHp": 234,
-          "damage": 23,
+          "damage": 34,
           "speed": 120,
           "xpValue": 45
         },
@@ -1606,7 +1606,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "mire_toad",
           "hp": 351,
           "maxHp": 351,
-          "damage": 26,
+          "damage": 38,
           "speed": 105,
           "xpValue": 50
         },
@@ -1617,7 +1617,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "hollow_stag",
           "hp": 338,
           "maxHp": 338,
-          "damage": 29,
+          "damage": 42,
           "speed": 150,
           "xpValue": 52
         },
@@ -1628,7 +1628,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "root_crawler",
           "hp": 299,
           "maxHp": 299,
-          "damage": 26,
+          "damage": 38,
           "speed": 125,
           "xpValue": 46
         },
@@ -1639,7 +1639,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_wendigo",
           "hp": 837,
           "maxHp": 837,
-          "damage": 33,
+          "damage": 48,
           "speed": 152,
           "xpValue": 67
         },
@@ -1650,7 +1650,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_canopy_watcher",
           "hp": 691,
           "maxHp": 691,
-          "damage": 32,
+          "damage": 47,
           "speed": 89,
           "xpValue": 62
         },
@@ -1661,7 +1661,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_land_angler",
           "hp": 1058,
           "maxHp": 1058,
-          "damage": 39,
+          "damage": 57,
           "speed": 100,
           "xpValue": 76
         },
@@ -1672,7 +1672,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_husk_oak",
           "hp": 1242,
           "maxHp": 1242,
-          "damage": 38,
+          "damage": 56,
           "speed": 84,
           "xpValue": 81
         },
@@ -1683,7 +1683,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_spore_fiend",
           "hp": 799,
           "maxHp": 799,
-          "damage": 30,
+          "damage": 44,
           "speed": 116,
           "xpValue": 64
         },
@@ -1694,7 +1694,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_briar_stalker",
           "hp": 767,
           "maxHp": 767,
-          "damage": 35,
+          "damage": 51,
           "speed": 163,
           "xpValue": 67
         },
@@ -1705,7 +1705,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_gloom_moth",
           "hp": 659,
           "maxHp": 659,
-          "damage": 30,
+          "damage": 44,
           "speed": 126,
           "xpValue": 63
         },
@@ -1716,7 +1716,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_mire_toad",
           "hp": 983,
           "maxHp": 983,
-          "damage": 33,
+          "damage": 48,
           "speed": 110,
           "xpValue": 70
         },
@@ -1727,7 +1727,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_hollow_stag",
           "hp": 950,
           "maxHp": 950,
-          "damage": 37,
+          "damage": 54,
           "speed": 158,
           "xpValue": 73
         },
@@ -1738,7 +1738,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_root_crawler",
           "hp": 837,
           "maxHp": 837,
-          "damage": 32,
+          "damage": 47,
           "speed": 131,
           "xpValue": 64
         },
@@ -1749,7 +1749,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_wendigo",
           "hp": 704,
           "maxHp": 704,
-          "damage": 39,
+          "damage": 64,
           "speed": 160,
           "xpValue": 91
         },
@@ -1760,7 +1760,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_canopy_watcher",
           "hp": 581,
           "maxHp": 581,
-          "damage": 37,
+          "damage": 60,
           "speed": 94,
           "xpValue": 84
         },
@@ -1771,7 +1771,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_land_angler",
           "hp": 889,
           "maxHp": 889,
-          "damage": 46,
+          "damage": 75,
           "speed": 105,
           "xpValue": 103
         },
@@ -1782,7 +1782,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_husk_oak",
           "hp": 1043,
           "maxHp": 1043,
-          "damage": 44,
+          "damage": 72,
           "speed": 88,
           "xpValue": 110
         },
@@ -1793,7 +1793,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_spore_fiend",
           "hp": 672,
           "maxHp": 672,
-          "damage": 35,
+          "damage": 57,
           "speed": 121,
           "xpValue": 87
         },
@@ -1804,7 +1804,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_briar_stalker",
           "hp": 644,
           "maxHp": 644,
-          "damage": 41,
+          "damage": 67,
           "speed": 170,
           "xpValue": 91
         },
@@ -1815,7 +1815,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_gloom_moth",
           "hp": 553,
           "maxHp": 553,
-          "damage": 35,
+          "damage": 57,
           "speed": 132,
           "xpValue": 86
         },
@@ -1826,7 +1826,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_mire_toad",
           "hp": 826,
           "maxHp": 826,
-          "damage": 39,
+          "damage": 64,
           "speed": 116,
           "xpValue": 95
         },
@@ -1837,7 +1837,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_hollow_stag",
           "hp": 798,
           "maxHp": 798,
-          "damage": 44,
+          "damage": 72,
           "speed": 165,
           "xpValue": 99
         },
@@ -1848,7 +1848,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_root_crawler",
           "hp": 704,
           "maxHp": 704,
-          "damage": 37,
+          "damage": 60,
           "speed": 138,
           "xpValue": 87
         },
@@ -1870,7 +1870,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "astral_seraph",
           "hp": 546,
           "maxHp": 546,
-          "damage": 48,
+          "damage": 86,
           "speed": 105,
           "xpValue": 72
         },
@@ -1881,7 +1881,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "nebula_jelly",
           "hp": 490,
           "maxHp": 490,
-          "damage": 36,
+          "damage": 65,
           "speed": 95,
           "xpValue": 68
         },
@@ -1892,7 +1892,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "eclipse_hound",
           "hp": 532,
           "maxHp": 532,
-          "damage": 40,
+          "damage": 73,
           "speed": 165,
           "xpValue": 74
         },
@@ -1903,7 +1903,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "void_moth",
           "hp": 462,
           "maxHp": 462,
-          "damage": 36,
+          "damage": 65,
           "speed": 125,
           "xpValue": 66
         },
@@ -1914,7 +1914,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "star_weaver",
           "hp": 518,
           "maxHp": 518,
-          "damage": 40,
+          "damage": 72,
           "speed": 145,
           "xpValue": 70
         },
@@ -1925,7 +1925,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crater_mimic",
           "hp": 644,
           "maxHp": 644,
-          "damage": 44,
+          "damage": 81,
           "speed": 90,
           "xpValue": 78
         },
@@ -1936,7 +1936,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "comet_larva",
           "hp": 504,
           "maxHp": 504,
-          "damage": 40,
+          "damage": 72,
           "speed": 150,
           "xpValue": 72
         },
@@ -1947,7 +1947,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "choir_pillar",
           "hp": 700,
           "maxHp": 700,
-          "damage": 44,
+          "damage": 80,
           "speed": 80,
           "xpValue": 80
         },
@@ -1958,7 +1958,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "gravity_angel",
           "hp": 476,
           "maxHp": 476,
-          "damage": 40,
+          "damage": 72,
           "speed": 160,
           "xpValue": 74
         },
@@ -1969,7 +1969,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "orbit_watcher",
           "hp": 518,
           "maxHp": 518,
-          "damage": 40,
+          "damage": 72,
           "speed": 110,
           "xpValue": 72
         },
@@ -1980,7 +1980,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_astral_seraph",
           "hp": 1157,
           "maxHp": 1157,
-          "damage": 46,
+          "damage": 83,
           "speed": 110,
           "xpValue": 101
         },
@@ -1991,7 +1991,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_nebula_jelly",
           "hp": 1038,
           "maxHp": 1038,
-          "damage": 41,
+          "damage": 74,
           "speed": 100,
           "xpValue": 95
         },
@@ -2002,7 +2002,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_eclipse_hound",
           "hp": 1126,
           "maxHp": 1126,
-          "damage": 49,
+          "damage": 89,
           "speed": 173,
           "xpValue": 104
         },
@@ -2013,7 +2013,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_void_moth",
           "hp": 981,
           "maxHp": 981,
-          "damage": 45,
+          "damage": 81,
           "speed": 131,
           "xpValue": 92
         },
@@ -2024,7 +2024,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_star_weaver",
           "hp": 1100,
           "maxHp": 1100,
-          "damage": 48,
+          "damage": 87,
           "speed": 152,
           "xpValue": 98
         },
@@ -2035,7 +2035,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_crater_mimic",
           "hp": 1364,
           "maxHp": 1364,
-          "damage": 51,
+          "damage": 92,
           "speed": 94,
           "xpValue": 109
         },
@@ -2046,7 +2046,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_comet_larva",
           "hp": 1069,
           "maxHp": 1069,
-          "damage": 48,
+          "damage": 87,
           "speed": 158,
           "xpValue": 101
         },
@@ -2057,7 +2057,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_choir_pillar",
           "hp": 1487,
           "maxHp": 1487,
-          "damage": 53,
+          "damage": 96,
           "speed": 84,
           "xpValue": 112
         },
@@ -2068,7 +2068,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_gravity_angel",
           "hp": 1012,
           "maxHp": 1012,
-          "damage": 49,
+          "damage": 89,
           "speed": 168,
           "xpValue": 104
         },
@@ -2079,7 +2079,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "azure_orbit_watcher",
           "hp": 1100,
           "maxHp": 1100,
-          "damage": 46,
+          "damage": 83,
           "speed": 116,
           "xpValue": 101
         },
@@ -2090,7 +2090,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_astral_seraph",
           "hp": 1500,
           "maxHp": 1500,
-          "damage": 52,
+          "damage": 94,
           "speed": 116,
           "xpValue": 137
         },
@@ -2101,7 +2101,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_nebula_jelly",
           "hp": 1346,
           "maxHp": 1346,
-          "damage": 50,
+          "damage": 90,
           "speed": 105,
           "xpValue": 129
         },
@@ -2112,7 +2112,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_eclipse_hound",
           "hp": 1461,
           "maxHp": 1461,
-          "damage": 60,
+          "damage": 108,
           "speed": 182,
           "xpValue": 141
         },
@@ -2123,7 +2123,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_void_moth",
           "hp": 1272,
           "maxHp": 1272,
-          "damage": 53,
+          "damage": 95,
           "speed": 138,
           "xpValue": 125
         },
@@ -2134,7 +2134,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_star_weaver",
           "hp": 1426,
           "maxHp": 1426,
-          "damage": 58,
+          "damage": 104,
           "speed": 160,
           "xpValue": 133
         },
@@ -2145,7 +2145,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_crater_mimic",
           "hp": 1769,
           "maxHp": 1769,
-          "damage": 60,
+          "damage": 108,
           "speed": 99,
           "xpValue": 148
         },
@@ -2156,7 +2156,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_comet_larva",
           "hp": 1386,
           "maxHp": 1386,
-          "damage": 58,
+          "damage": 104,
           "speed": 165,
           "xpValue": 137
         },
@@ -2167,7 +2167,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_choir_pillar",
           "hp": 1927,
           "maxHp": 1927,
-          "damage": 64,
+          "damage": 115,
           "speed": 88,
           "xpValue": 152
         },
@@ -2178,7 +2178,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_gravity_angel",
           "hp": 1311,
           "maxHp": 1311,
-          "damage": 60,
+          "damage": 108,
           "speed": 176,
           "xpValue": 141
         },
@@ -2189,7 +2189,7 @@ const GOLDEN_DUNGEON_STATE = {
           "kind": "crimson_orbit_watcher",
           "hp": 1426,
           "maxHp": 1426,
-          "damage": 56,
+          "damage": 101,
           "speed": 121,
           "xpValue": 137
         },

@@ -225,6 +225,25 @@ function formatFloorProgressionMarkdownTable(records) {
   return lines.join('\n');
 }
 
+/**
+ * Formats a compact Markdown table focusing on Equipped TopDie (ETD).
+ * @param {!Array<!FloorProgressionRecord>} records
+ * @return {string}
+ */
+export function formatEquippedTopDieSummaryTable(records) {
+  const lines = [
+    '| Floor | Enter Lvl | Top Mob Dmg | Player HP | Equipped TopDie |',
+    '| --- | --- | --- | --- | --- |'
+  ];
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    lines.push(
+      `| ${r.floor} | ${r.enteringLevel} | ${r.avgTopTierMobDamage.toFixed(1)} | ${r.heroMaxHp} | **${r.equippedHitsToKillHeroTopTier.toFixed(1)}** |`
+    );
+  }
+  return lines.join('\n');
+}
+
 function testHeroXpProgressionFloors1To13() {
   const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
   const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
@@ -232,18 +251,18 @@ function testHeroXpProgressionFloors1To13() {
   const hero = new Player(0, 0, 'hero');
   const expectations = [
     { floor: 1, equippedHitsToKillHeroTopTier: [12.0, 14.0], equippedHitsToKillMob: [8.0, 10.0] },
-    { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 30.0], equippedHitsToKillMob: [7.0, 9.0] },
-    { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 40.0], equippedHitsToKillMob: [6.5, 9.0] },
-    { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 50.0], equippedHitsToKillMob: [7.0, 9.0] },
-    { floor: 5, equippedHitsToKillHeroTopTier: [19.0, 50.0], equippedHitsToKillMob: [7.5, 9.5] },
-    { floor: 6, equippedHitsToKillHeroTopTier: [17.0, 50.0], equippedHitsToKillMob: [8.0, 10.0] },
-    { floor: 7, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 8, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 9, equippedHitsToKillHeroTopTier: [19.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 10, equippedHitsToKillHeroTopTier: [17.0, 60.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 11, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 12, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [8.5, 12.0] },
-    { floor: 13, equippedHitsToKillHeroTopTier: [21.0, 100.0], equippedHitsToKillMob: [9.0, 15.0] }
+    { floor: 2, equippedHitsToKillHeroTopTier: [14.0, 22.0], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 3, equippedHitsToKillHeroTopTier: [14.0, 22.0], equippedHitsToKillMob: [6.5, 9.0] },
+    { floor: 4, equippedHitsToKillHeroTopTier: [16.0, 22.0], equippedHitsToKillMob: [7.0, 9.0] },
+    { floor: 5, equippedHitsToKillHeroTopTier: [16.0, 22.0], equippedHitsToKillMob: [7.5, 9.5] },
+    { floor: 6, equippedHitsToKillHeroTopTier: [16.0, 22.0], equippedHitsToKillMob: [8.0, 10.0] },
+    { floor: 7, equippedHitsToKillHeroTopTier: [15.0, 21.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 8, equippedHitsToKillHeroTopTier: [14.0, 20.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 9, equippedHitsToKillHeroTopTier: [13.0, 19.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 10, equippedHitsToKillHeroTopTier: [10.0, 16.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 11, equippedHitsToKillHeroTopTier: [12.0, 18.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 12, equippedHitsToKillHeroTopTier: [12.0, 18.0], equippedHitsToKillMob: [8.5, 12.0] },
+    { floor: 13, equippedHitsToKillHeroTopTier: [12.0, 18.0], equippedHitsToKillMob: [9.0, 15.0] }
   ].map((spec) => new FloorExpectation(spec));
   let cumulativeXp = 0;
   let cumulativeGold = 0;
@@ -325,6 +344,13 @@ function testHeroXpProgressionFloors1To13() {
       bossDamage: bossConfig ? bossConfig.baseDamage : 0
     });
     records.push(record);
+  }
+  console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
+  console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
+  console.log('EQUIPPED_TOP_DIE_TABLE:\n' + formatEquippedTopDieSummaryTable(records));
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    const floor = record.floor;
     expectations[floor - 1].verify(record);
     assert(record.avgMobHp > 0 && record.avgMobDamage > 0, `floor ${floor} should have positive mob stats`);
     if (floor > 1) {
@@ -334,8 +360,6 @@ function testHeroXpProgressionFloors1To13() {
       );
     }
   }
-  console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
-  console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
 }
 
 /**
