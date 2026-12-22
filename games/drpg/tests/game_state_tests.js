@@ -2291,7 +2291,7 @@ const GOLDEN_DUNGEON_STATE = {
             "id": "wooden_buckler",
             "name": "Wooden Buckler",
             "slot": "shield",
-            "icon": "shield.png",
+            "icon": "shield_buckler.png",
             "rarity": "common",
             "grade": "ordinary",
             "floorRange": [
