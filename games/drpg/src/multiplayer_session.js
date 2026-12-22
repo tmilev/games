@@ -30,6 +30,10 @@ class LastSentFloorState {
     this.doors = [];
     /** @type {!Array<!Array<number>>} */
     this.pendingExploredTiles = [];
+    /** @type {string} */
+    this.markedWallsJson = '[]';
+    /** @type {number} */
+    this.brokenTilesCount = 0;
   }
 }
 
@@ -939,6 +943,30 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    const markedWallCoords = floorState.getMarkedExplodingWallCoords();
+    const markedWallsJson = JSON.stringify(markedWallCoords);
+    if (markedWallsJson !== previousFloor.markedWallsJson) {
+      floorDifference['markedExplodingWalls'] = markedWallCoords;
+      previousFloor.markedWallsJson = markedWallsJson;
+      hasChanges = true;
+    }
+
+    const brokenTiles = [];
+    if (floorState.map && floorState.map.tiles) {
+      for (let r = 0; r < floorState.map.rows; r++) {
+        for (let c = 0; c < floorState.map.cols; c++) {
+          if (floorState.map.tiles[r] && floorState.map.tiles[r][c] && floorState.map.tiles[r][c].broken) {
+            brokenTiles.push([r, c]);
+          }
+        }
+      }
+    }
+    if (brokenTiles.length > previousFloor.brokenTilesCount) {
+      floorDifference['brokenTiles'] = brokenTiles.slice(previousFloor.brokenTilesCount);
+      previousFloor.brokenTilesCount = brokenTiles.length;
+      hasChanges = true;
+    }
+
     return hasChanges ? floorDifference : null;
   }
 
@@ -1074,6 +1102,20 @@ export class MultiplayerSession {
         }
       }
       if (revealedAny && this.callbacks.markMinimapDirty) {
+        this.callbacks.markMinimapDirty();
+      }
+    }
+    if (Array.isArray(floorDifference['markedExplodingWalls'])) {
+      floorState.setMarkedExplodingWallCoords(floorDifference['markedExplodingWalls']);
+    }
+    if (Array.isArray(floorDifference['brokenTiles']) && floorState.map) {
+      let destroyedAny = false;
+      for (const pair of floorDifference['brokenTiles']) {
+        if (floorState.map.destroyWallTile(pair[0], pair[1])) {
+          destroyedAny = true;
+        }
+      }
+      if (destroyedAny && this.callbacks.markMinimapDirty) {
         this.callbacks.markMinimapDirty();
       }
     }

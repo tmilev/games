@@ -5,6 +5,7 @@ SRCS := \
 	$(wildcard assets/hero/*.png) \
 	$(wildcard assets/items/*.png) \
 	$(wildcard assets/town/*.png) \
+	$(wildcard assets/tiles/*.png) \
 	$(wildcard assets/npcs/*.png) \
 	assets/enemies/archer.png \
 	assets/enemies/archer_walk1.png \

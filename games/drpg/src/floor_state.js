@@ -7,6 +7,59 @@ import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 
+export class ExplodingWall {
+  /**
+   * @param {number} row
+   * @param {number} col
+   * @param {number=} timer
+   * @param {number=} maxTimer
+   */
+  constructor(row, col, timer = 0, maxTimer = timer) {
+    /** @type {number} */
+    this.row = row;
+    /** @type {number} */
+    this.col = col;
+    /** @type {number} */
+    this.timer = timer;
+    /** @type {number} */
+    this.maxTimer = maxTimer;
+  }
+
+  /**
+   * Returns `[row, col]` grid coordinates for network sync.
+   * @return {!Array<number>}
+   */
+  toCoords() {
+    return [this.row, this.col];
+  }
+
+  /**
+   * Returns normalized fuse progress in `[0, 1]`.
+   * @return {number}
+   */
+  getProgress() {
+    if (this.maxTimer <= 0) {
+      return 0.4;
+    }
+    return Math.max(0, Math.min(1, 1 - this.timer / this.maxTimer));
+  }
+
+  /**
+   * @return {!Object}
+   */
+  serialize() {
+    return { r: this.row, c: this.col, t: this.timer, m: this.maxTimer };
+  }
+
+  /**
+   * @param {!Object} data
+   * @return {!ExplodingWall}
+   */
+  static deserialize(data) {
+    return new ExplodingWall(data['r'], data['c'], data['t'] || 0, data['m'] || 0);
+  }
+}
+
 export class FloorState {
   /**
    * @param {!DungeonMap} map
@@ -26,6 +79,24 @@ export class FloorState {
     this.pendingFloatingTexts = [];
     /** @type {!Array<!Object>} */
     this.pendingNovaEffects = [];
+    /** @type {!Array<!ExplodingWall>} */
+    this.explodingWalls = [];
+  }
+
+  /**
+   * Returns `[row, col]` pairs of walls currently marked for explosion (no timer data).
+   * @return {!Array<!Array<number>>}
+   */
+  getMarkedExplodingWallCoords() {
+    return this.explodingWalls.map((w) => w.toCoords());
+  }
+
+  /**
+   * Replaces marked exploding wall coordinates on a guest from network `[row, col]` pairs.
+   * @param {!Array<!Array<number>>} coords
+   */
+  setMarkedExplodingWallCoords(coords) {
+    this.explodingWalls = coords.map((pair) => new ExplodingWall(pair[0], pair[1]));
   }
 
   /**
@@ -47,12 +118,16 @@ export class FloorState {
     if (this.map.npcs && this.map.npcs.length > 0) {
       serializedMap.npcs = this.map.npcs;
     }
-    return {
+    const serializedFloor = {
       map: serializedMap,
       enemies: this.enemies.map((e) => e.serialize()),
       corpses: this.corpses,
       loot: this.loot.map((l) => l.serialize())
     };
+    if (this.explodingWalls.length > 0) {
+      serializedFloor.explodingWalls = this.explodingWalls.map((w) => w.serialize());
+    }
+    return serializedFloor;
   }
 
   /**
@@ -98,7 +173,13 @@ export class FloorState {
     const corpses = fd['corpses'] || [];
     const loot = (fd['loot'] || []).map((ld) => LootItem.deserialize(ld));
     FloorState.loadMapObjects(map, mapData['objects']);
-    return new FloorState(map, enemies, corpses, loot);
+    map.markIndestructibleTiles();
+    map.attachTorchesToWalls();
+    const state = new FloorState(map, enemies, corpses, loot);
+    if (Array.isArray(fd['explodingWalls'])) {
+      state.explodingWalls = fd['explodingWalls'].map((w) => ExplodingWall.deserialize(w));
+    }
+    return state;
   }
 
   /**

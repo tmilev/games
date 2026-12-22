@@ -2,7 +2,7 @@
  * DRPG — Loot Tables & Item Display Data
  */
 
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL } from './spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS } from './spells.js';
 
 /**
  * @typedef {{
@@ -43,7 +43,8 @@ export class LootTable {
 export const SPELLBOOK_NAMES = {
   [SPELL_FIREBALL]: 'Tome of Fireball',
   [SPELL_FROST_NOVA]: 'Tome of Frost Nova',
-  [SPELL_TOWN_PORTAL]: 'Tome of Town Portal'
+  [SPELL_TOWN_PORTAL]: 'Tome of Town Portal',
+  [SPELL_DESTROY_WALLS]: 'Tome of Destroy Walls'
 };
 
 // Note: Keys are quoted strings for Closure Compiler minification safety (dynamic bracket/Object.keys lookups).
@@ -67,7 +68,7 @@ const LOOT_TABLES_JSON = {
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 0.05,
-    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal", "spellbook_destroywalls"],
     itemDropChance: 0.15
   },
   boss: {
@@ -76,7 +77,7 @@ const LOOT_TABLES_JSON = {
     goldMin: 5,
     goldRange: 12,
     spellbookChance: 1.0,
-    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal"],
+    spellbooks: ["spellbook_fireball", "spellbook_frostnova", "spellbook_townportal", "spellbook_destroywalls"],
     itemDropChance: 1.0
   }
 };

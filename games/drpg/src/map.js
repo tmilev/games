@@ -58,10 +58,26 @@ export class Tile {
     this.object = null;
     this.adjacentEntities = [];
     this.occupied = false;
+    this.broken = false;
+    this.indestructible = false;
+    /** @type {!Array<!Object>} */
+    this.attachedTorches = [];
   }
 
   isSolid() {
     return this.type === 1 || Boolean(this.object && this.object.solid);
+  }
+
+  /**
+   * Serializes this tile's persistent fields for row run-length encoding.
+   * @return {!Object}
+   */
+  encode() {
+    const entry = { type: this.type, explored: this.explored };
+    if (this.broken) {
+      entry.broken = true;
+    }
+    return entry;
   }
 }
 
@@ -94,6 +110,8 @@ export class DungeonMap {
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
+    /** @type {?function(number, number): void} */
+    this.onWallDestroyed = null;
     this.houses = [];
     /** @type {!Array<!Object>} */
     this.npcs = [];
@@ -224,6 +242,7 @@ export class DungeonMap {
       }
       this.tiles.push(row);
     }
+    this.markEdgeTilesIndestructible();
     this.rooms = [];
     this.torches = [];
     this.objects = [];
@@ -231,6 +250,8 @@ export class DungeonMap {
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
     this.onDoorToggle = null;
+    /** @type {?function(number, number): void} */
+    this.onWallDestroyed = null;
     this.houses = [];
     this.npcs = [];
 
@@ -266,10 +287,12 @@ export class DungeonMap {
             tx = (tc + 1) * TILE_SIZE - 6;
             ty = tr * TILE_SIZE + 6;
           }
-          this.torches.push({ x: tx, y: ty });
+          this.addTorch(tx, ty);
         }
       }
     }
+
+    this.ensureAllRoomsConnected();
 
     const lastRoom = this.rooms[this.rooms.length - 1];
     this.stairsPosition = {
@@ -303,7 +326,8 @@ export class DungeonMap {
       x: upCol * TILE_SIZE + TILE_SIZE / 2,
       y: upRow * TILE_SIZE + TILE_SIZE / 2
     };
-    this.ensureAllRoomsConnected();
+    this.markIndestructibleTiles();
+    this.attachTorchesToWalls();
     this.generateRoomObjects();
     this.ensurePassableAfterObjects();
   }
@@ -606,6 +630,139 @@ export class DungeonMap {
       }
     }
     return false;
+  }
+
+  /**
+   * Marks all map edge tiles and the three wall tiles framing the up-staircase as indestructible.
+   */
+  markIndestructibleTiles() {
+    this.markEdgeTilesIndestructible();
+    this.markUpStairsFrameIndestructible();
+  }
+
+  /**
+   * Marks `(row, col)` indestructible when the tile exists.
+   * @param {number} row
+   * @param {number} col
+   */
+  markTileIndestructible(row, col) {
+    if (this.tiles[row] && this.tiles[row][col]) {
+      this.tiles[row][col].indestructible = true;
+    }
+  }
+
+  /**
+   * Marks the four outer perimeter edges of the map as indestructible.
+   */
+  markEdgeTilesIndestructible() {
+    for (let c = 0; c < this.cols; c++) {
+      this.markTileIndestructible(0, c);
+      this.markTileIndestructible(this.rows - 1, c);
+    }
+    for (let r = 0; r < this.rows; r++) {
+      this.markTileIndestructible(r, 0);
+      this.markTileIndestructible(r, this.cols - 1);
+    }
+  }
+
+  /**
+   * Marks the three wall tiles framing the up-staircase as indestructible.
+   */
+  markUpStairsFrameIndestructible() {
+    if (!this.upStairsPosition) {
+      return;
+    }
+    const upCol = Math.floor(this.upStairsPosition.x / TILE_SIZE);
+    const upRow = Math.floor(this.upStairsPosition.y / TILE_SIZE);
+    this.markTileIndestructible(upRow - 1, upCol);
+    this.markTileIndestructible(upRow, upCol - 1);
+    this.markTileIndestructible(upRow, upCol + 1);
+  }
+
+  /**
+   * Returns true if (row, col) is indestructible (map edge, staircase frame, or flagged).
+   * @param {number} row
+   * @param {number} col
+   * @return {boolean}
+   */
+  isTileIndestructible(row, col) {
+    if (row <= 0 || row >= this.rows - 1 || col <= 0 || col >= this.cols - 1) {
+      return true;
+    }
+    const tile = this.tiles[row] && this.tiles[row][col];
+    return !tile || Boolean(tile.indestructible);
+  }
+
+  /**
+   * Resolves the wall tile a torch is mounted on (`(tr - 1, tc)` north wall, or `(tr, tc)` fallback)
+   * and attaches `torch` to that tile's `attachedTorches`.
+   * @param {{ x: number, y: number }} torch
+   */
+  attachTorchToWall(torch) {
+    const tr = Math.floor(torch.y / TILE_SIZE);
+    const tc = Math.floor(torch.x / TILE_SIZE);
+    const northWall = this.tiles[tr - 1] && this.tiles[tr - 1][tc];
+    if (northWall && northWall.type === 1) {
+      northWall.attachedTorches.push(torch);
+    } else if (this.tiles[tr] && this.tiles[tr][tc] && this.tiles[tr][tc].type === 1) {
+      this.tiles[tr][tc].attachedTorches.push(torch);
+    }
+  }
+
+  /**
+   * Adds a torch at `(x, y)` and attaches it to its mounting wall tile.
+   * @param {number} x
+   * @param {number} y
+   */
+  addTorch(x, y) {
+    const torch = { x, y };
+    this.torches.push(torch);
+    this.attachTorchToWall(torch);
+  }
+
+  /**
+   * Rebuilds `tile.attachedTorches` for every torch in `this.torches`.
+   */
+  attachTorchesToWalls() {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.tiles[r] && this.tiles[r][c]) {
+          this.tiles[r][c].attachedTorches = [];
+        }
+      }
+    }
+    for (let i = 0; i < this.torches.length; i++) {
+      this.attachTorchToWall(this.torches[i]);
+    }
+  }
+
+  /**
+   * Destroys a destructible inner wall tile at (row, col), turning it into a broken floor tile,
+   * removing any torches attached to it, and notifying listeners to recompute nearby torchlights.
+   * @param {number} row
+   * @param {number} col
+   * @return {boolean}
+   */
+  destroyWallTile(row, col) {
+    if (this.isTileIndestructible(row, col)) {
+      return false;
+    }
+    const tile = this.tiles[row] && this.tiles[row][col];
+    if (!tile || tile.type !== 1) {
+      return false;
+    }
+    tile.type = 0;
+    tile.broken = true;
+    tile.explored = true;
+    if (tile.attachedTorches.length > 0) {
+      const attachedSet = new Set(tile.attachedTorches);
+      this.torches = this.torches.filter((t) => !attachedSet.has(t));
+      tile.attachedTorches = [];
+    }
+    if (this.onWallDestroyed) {
+      this.onWallDestroyed(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2);
+    }
+    return true;
   }
 
   /**
@@ -958,10 +1115,22 @@ export class DungeonMap {
     addNpc('villager_chill', plaza.cx, plaza.y + 6);
   }
 
+  /**
+   * Carves `(row, col)` into a floor tile unless it is marked indestructible.
+   * @param {number} row
+   * @param {number} col
+   */
+  carveFloorTile(row, col) {
+    const tile = this.tiles[row] && this.tiles[row][col];
+    if (tile && !tile.indestructible) {
+      tile.type = 0;
+    }
+  }
+
   carveRoom(room) {
     for (let r = room.y; r < room.y + room.h; r++) {
       for (let c = room.x; c < room.x + room.w; c++) {
-        this.tiles[r][c].type = 0;
+        this.carveFloorTile(r, c);
       }
     }
   }
@@ -970,14 +1139,14 @@ export class DungeonMap {
     let cx = x1;
     let cy = y1;
     while (cx !== x2) {
-      this.tiles[cy][cx].type = 0;
+      this.carveFloorTile(cy, cx);
       cx += cx < x2 ? 1 : -1;
     }
     while (cy !== y2) {
-      this.tiles[cy][cx].type = 0;
+      this.carveFloorTile(cy, cx);
       cy += cy < y2 ? 1 : -1;
     }
-    this.tiles[cy][cx].type = 0;
+    this.carveFloorTile(cy, cx);
   }
 
   /**

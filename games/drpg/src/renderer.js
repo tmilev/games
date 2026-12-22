@@ -399,6 +399,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.renderExplodingWalls(map, ctx);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < map.objects.length; i++) {
@@ -825,6 +826,13 @@ export class Renderer {
               continue;
             }
             ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+          } else if (map.tiles[r][c].broken) {
+            const brokenImg = sprites ? sprites.get('broken_floor') : null;
+            if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
+              ctx.drawImage(brokenImg, x, y, TILE_SIZE, TILE_SIZE);
+              continue;
+            }
+            ctx.fillStyle = '#1f1d28';
           } else {
             ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
           }
@@ -1630,9 +1638,49 @@ export class Renderer {
   bakeTorchLights() {
     this.portalLightPolys.clear();
     this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
+    this.getMap().onWallDestroyed = (wx, wy) => this.rebakeTorchesNear(wx, wy, 6);
     for (let i = 0; i < this.getMap().torches.length; i++) {
       const t = this.getMap().torches[i];
       t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+    }
+  }
+
+  /**
+   * Renders pulsing fuse highlights on walls marked for destruction.
+   * @param {?DungeonMap} map
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  renderExplodingWalls(map, ctx) {
+    const floorState = this.getFloorState();
+    if (!map || !floorState || floorState.explodingWalls.length === 0) {
+      return;
+    }
+    const walls = floorState.explodingWalls;
+    const nowSec = (this.lastTime || 0) / 1000;
+    for (let i = 0; i < walls.length; i++) {
+      const entry = walls[i];
+      const progress = entry.getProgress();
+      const pulseSpeed = 6 + progress * 14;
+      const pulse = 0.5 + 0.5 * Math.sin(nowSec * pulseSpeed);
+      const x = entry.col * TILE_SIZE;
+      const y = entry.row * TILE_SIZE;
+      const ep = this.extrudePoint(x, y, WALL_EXTRUDE);
+      const rw = TILE_SIZE * (1 + WALL_EXTRUDE);
+      const rh = TILE_SIZE * (1 + WALL_EXTRUDE);
+
+      ctx.save();
+      ctx.fillStyle = `rgba(249, 115, 22, ${(0.28 + 0.35 * pulse + 0.2 * progress).toFixed(2)})`;
+      ctx.fillRect(ep.x, ep.y, rw, rh);
+      ctx.strokeStyle = pulse > 0.5 ? '#fde047' : '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ep.x + 1, ep.y + 1, rw - 2, rh - 2);
+      ctx.beginPath();
+      ctx.moveTo(ep.x + 6, ep.y + 6);
+      ctx.lineTo(ep.x + rw - 6, ep.y + rh - 6);
+      ctx.moveTo(ep.x + rw - 6, ep.y + 6);
+      ctx.lineTo(ep.x + 6, ep.y + rh - 6);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

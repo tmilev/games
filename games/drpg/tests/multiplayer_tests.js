@@ -5,6 +5,7 @@ import { assert } from './test_utilities.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
+import { ExplodingWall } from '../src/floor_state.js';
 import { PlayerAction } from '../src/player_action.js';
 import { multiplayerClient } from '../src/multiplayer.js';
 import { MultiplayerSession } from '../src/multiplayer_session.js';
@@ -777,6 +778,78 @@ function testHostAscendStairsKeepsGuestOnFloor1WithConsistentState() {
   assert(Boolean(guestState.getFloorState(1)?.map), 'guest floor 1 map should remain intact');
 }
 
+function testDestroyWallsSyncsExplodingAndBrokenTilesToGuest() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  hostState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const hostFloor1Map = createWalkableMap(20, 20);
+  hostFloor1Map.tiles[5][6].type = 1;
+  hostFloor1Map.tiles[5][7].type = 1;
+  const hostFloor1 = new FloorState(hostFloor1Map);
+  hostState.floorStates.set(1, hostFloor1);
+
+  const hostPlayer = new Player(5 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'host');
+  hostPlayer.floor = 1;
+  const guestPlayerOnHost = new Player(5 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'guest_1');
+  guestPlayerOnHost.floor = 1;
+  hostState.players.set(hostPlayer.id, hostPlayer);
+  hostState.players.set(guestPlayerOnHost.id, guestPlayerOnHost);
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest_1';
+  guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const guestFloor1Map = createWalkableMap(20, 20);
+  guestFloor1Map.tiles[5][6].type = 1;
+  guestFloor1Map.tiles[5][7].type = 1;
+  let guestRebakes = 0;
+  guestFloor1Map.onWallDestroyed = () => {
+    guestRebakes++;
+  };
+  const guestFloor1 = new FloorState(guestFloor1Map);
+  guestState.floorStates.set(1, guestFloor1);
+  guestState.players.set('host', new Player(hostPlayer.x, hostPlayer.y, 'host'));
+  guestState.players.set('guest_1', new Player(guestPlayerOnHost.x, guestPlayerOnHost.y, 'guest_1'));
+
+  const hostSession = new MultiplayerSession(hostState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  const guestSession = new MultiplayerSession(guestState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  // 1. Host marks walls for exploding
+  hostFloor1.explodingWalls.push(new ExplodingWall(5, 6, 2.0, 2.0));
+  const markDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(markDiff !== null, 'host should emit state_difference when walls are marked');
+  guestSession.handleStateDifference(markDiff);
+  assert(guestFloor1.explodingWalls.length === 1 && guestFloor1.explodingWalls[0].col === 6,
+    'guest should receive explodingWalls marker');
+
+  // 2. Host destroys the wall and clears explodingWalls
+  hostFloor1.explodingWalls = [];
+  hostFloor1Map.destroyWallTile(5, 6);
+  const boomDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(boomDiff !== null, 'host should emit state_difference when wall explodes');
+  guestSession.handleStateDifference(boomDiff);
+
+  assert(guestFloor1.explodingWalls.length === 0, 'guest explodingWalls should clear after explosion');
+  assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+    'guest destroyed wall should become broken floor');
+  assert(guestRebakes === 1, `guest torchlight recompute should fire, got ${guestRebakes}`);
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -791,4 +864,5 @@ export function runMultiplayerTests() {
   testMultiplayerChatRelaysAcrossHostAndGuests();
   testWorldSnapshotPreservesGuestFloorAndInventory();
   testHostAscendStairsKeepsGuestOnFloor1WithConsistentState();
+  testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
 }

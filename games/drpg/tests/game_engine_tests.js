@@ -8,7 +8,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
 import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { HERO_MAX_POTIONS } from '../src/data/hero.js';
@@ -329,7 +329,7 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
 
 function testSpellLevelTableAndUpgrades() {
   assert(MAX_SPELL_LEVEL === 50, 'MAX_SPELL_LEVEL should be 50');
-  for (const spell of [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL]) {
+  for (const spell of [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS]) {
     assert(
       Array.isArray(SPELL_LEVEL_STATS[spell]) && SPELL_LEVEL_STATS[spell].length === 50,
       `Expected 50 level entries for ${spell}`
@@ -499,6 +499,75 @@ function testPotionsAndRegenUseEffectiveMaxHpAndMaxMp() {
   assert(host.manaPotions === 0 && host.mp === 104, `drinkManaPotion should restore up to effective maxMp (104), got ${host.mp}`);
 }
 
+function testDestroyWallsMarksExplodesAndRecomputesTorches() {
+  const lv1 = getSpellStats(SPELL_DESTROY_WALLS, 1);
+  const lv50 = getSpellStats(SPELL_DESTROY_WALLS, 50);
+  assert(lv1.digTiles === 1 && lv50.digTiles === 6, 'Destroy Walls should scale 1..6 tiles');
+  assert(lv50.digDelay < lv1.digDelay, 'Destroy Walls fuse delay should decrease with level');
+
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  const map1 = createWalkableMap(20, 20);
+  for (let c = 6; c <= 12; c++) {
+    map1.tiles[5][c].type = 1;
+  }
+  // Place a torch in floor tile (6, 6) attached to north wall (5, 6).
+  map1.torches = [{ x: 6 * TILE_SIZE + TILE_SIZE / 2, y: 6 * TILE_SIZE + 8 }];
+  map1.attachTorchesToWalls();
+  assert(map1.tiles[5][6].attachedTorches.length === 1, 'torch in (6,6) should attach to north wall (5,6)');
+  let rebakedCount = 0;
+  map1.onWallDestroyed = () => {
+    rebakedCount++;
+  };
+  const floor1State = new FloorState(map1);
+  state.floorStates.set(1, floor1State);
+
+  const host = new Player(5 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE + TILE_SIZE / 2, 'host');
+  host.floor = 1;
+  host.maxMp = 100;
+  host.mp = 100;
+  host.spells.knownSpells.push(SPELL_DESTROY_WALLS);
+  host.spells.spellLevels[SPELL_DESTROY_WALLS] = 20; // digTiles = 3
+  host.spells.activeSpell = SPELL_DESTROY_WALLS;
+  state.players.set(host.id, host);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onRemotePlayerFloorChange: () => { }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  engine.update(0.05, {
+    host: [new PlayerAction({ type: 'castSpell', targetX: 8 * TILE_SIZE, targetY: 5 * TILE_SIZE + TILE_SIZE / 2 })]
+  });
+
+  assert(floor1State.explodingWalls.length === 3, `Lv.20 should mark 3 walls, got ${floor1State.explodingWalls.length}`);
+  assert(map1.tiles[5][6].type === 1, 'marked walls should not explode immediately');
+
+  const delay = getSpellStats(SPELL_DESTROY_WALLS, 20).digDelay || 3.0;
+  engine.update(delay + 0.1, {});
+  assert(floor1State.explodingWalls.length === 0, 'explodingWalls should clear after fuse expires');
+  assert(map1.tiles[5][6].type === 0 && map1.tiles[5][6].broken === true, 'destroyed wall should become broken floor');
+  assert(map1.tiles[5][8].type === 0 && map1.tiles[5][8].broken === true, 'third wall should become broken floor');
+  assert(map1.tiles[5][9].type === 1, 'fourth wall beyond digTiles=3 should remain intact');
+  assert(map1.torches.length === 0 && map1.tiles[5][6].attachedTorches.length === 0,
+    'torch attached to destroyed wall should be removed');
+  assert(rebakedCount === 3, `torchlight recompute callback should fire for each destroyed wall, got ${rebakedCount}`);
+
+  // Edge tiles and the 3 tiles around an up-staircase must be indestructible.
+  map1.upStairsPosition = { x: 10 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2 };
+  map1.tiles[9][10].type = 1;
+  map1.tiles[10][9].type = 1;
+  map1.tiles[10][11].type = 1;
+  map1.markIndestructibleTiles();
+  assert(map1.tiles[0][5].indestructible === true && !map1.destroyWallTile(0, 5), 'edge tile must be indestructible');
+  assert(map1.tiles[9][10].indestructible === true && !map1.destroyWallTile(9, 10), 'top staircase tile must be indestructible');
+  assert(map1.tiles[10][9].indestructible === true && !map1.destroyWallTile(10, 9), 'left staircase tile must be indestructible');
+  assert(map1.tiles[10][11].indestructible === true && !map1.destroyWallTile(10, 11), 'right staircase tile must be indestructible');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -512,4 +581,5 @@ export function runGameEngineTests() {
   testSpellBlockedWithQuoteWhenCostExceedsMaxMp();
   testLootStaysOnGroundWhenPotionsOrInventoryFull();
   testPotionsAndRegenUseEffectiveMaxHpAndMaxMp();
+  testDestroyWallsMarksExplodesAndRecomputesTorches();
 }

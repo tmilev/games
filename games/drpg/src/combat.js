@@ -70,6 +70,17 @@ export class DamageOptions {
 }
 
 /**
+ * Applies `defender`'s effective defense to a raw hit amount (minimum 1 damage).
+ * @param {number} rawDamage
+ * @param {!Player|!Enemy} defender
+ * @return {number}
+ */
+export function computeMitigatedDamage(rawDamage, defender) {
+  const defenseStats = getEffectiveStats(defender);
+  return Math.max(1, Math.round(rawDamage) - defenseStats.defense);
+}
+
+/**
  * Computes final melee damage dealt by an attacker's hit against a defender.
  * @param {!Player|!Enemy} attacker
  * @param {!Player|!Enemy} defender
@@ -78,7 +89,6 @@ export class DamageOptions {
  */
 export function computeMeleeDamage(attacker, defender, options) {
   const attackStats = getEffectiveStats(attacker);
-  const defenseStats = getEffectiveStats(defender);
   const canCrit = options.canCrit !== false;
   const critMultiplier = options.critMultiplier || 1.75;
   const isCrit = canCrit && Math.random() < attackStats.critChance;
@@ -89,6 +99,5 @@ export function computeMeleeDamage(attacker, defender, options) {
   const rolledBonus = minBonus + Math.floor(Math.random() * (maxBonus - minBonus + 1));
   const raw = attackStats.baseDamage + rolledBonus;
   const scaled = isCrit ? raw * critMultiplier : raw;
-  const mitigated = Math.max(1, Math.round(scaled) - defenseStats.defense);
-  return { damage: mitigated, isCrit };
+  return { damage: computeMitigatedDamage(scaled, defender), isCrit };
 }

@@ -4,13 +4,14 @@
 import { PlayerAction } from './player_action.js';
 import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Projectile, Player, Enemy, Entity, AggravationState } from './entities.js';
-import { FloorState } from './floor_state.js';
+import { FloorState, ExplodingWall } from './floor_state.js';
+import { DungeonMap } from './map.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
-import { computeMeleeDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
+import { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
 import { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, getSpellDisplayName, getSpellStats } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, getSpellDisplayName, getSpellStats } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
@@ -161,6 +162,7 @@ export class FloorEngine {
     }
     this.updateEnemies(dt, playersInFloor);
     this.updateProjectiles(dt, playersInFloor);
+    this.updateExplodingWalls(dt);
     if (this.gameContext.renderer) {
       if (playersInFloor.length > 0) {
         this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
@@ -510,7 +512,7 @@ export class FloorEngine {
     };
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
-        this.damagePlayer(player, projectile.damage);
+        this.damagePlayer(player, computeMitigatedDamage(projectile.damage, player));
         const effectSpec = effectByProjectileType[projectile.projectileType];
         if (effectSpec) {
           const duration = projectile.effectDuration > 0 ? projectile.effectDuration : effectSpec.defaults.duration;
@@ -1330,6 +1332,8 @@ export class FloorEngine {
       this.castFrostNova(player);
     } else if (activeSpell === SPELL_TOWN_PORTAL) {
       this.castTownPortal(player, targetX, targetY);
+    } else if (activeSpell === SPELL_DESTROY_WALLS) {
+      this.castDestroyWalls(player, targetX, targetY);
     }
   }
 
@@ -1424,6 +1428,170 @@ export class FloorEngine {
       return null;
     }
     return { row, col };
+  }
+
+  /**
+   * Uses Amanatides-Woo grid DDA (fast voxel/grid traversal) along the aim ray to collect up to
+   * `maxTiles` consecutive destructible inner wall tiles and any torches mounted on them.
+   *
+   * `tMaxX` / `tMaxY` track the ray parameter `t` to the next vertical/horizontal grid boundary,
+   * and `tDeltaX` / `tDeltaY` are the `t` increments across one tile width/height. Advancing the
+   * smaller of `tMaxX` and `tMaxY` visits every grid cell intersected by the ray in exact order.
+   *
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   * @param {number=} maxTiles
+   * @return {{ tilesToDestroy: !Array<{ row: number, col: number }>, torchesToDestroy: !Array<!Object> }}
+   */
+  findWallsToDestroy(player, targetX, targetY, maxTiles = 1) {
+    const map = this.floorState.map;
+    if (!map) {
+      return { tilesToDestroy: [], torchesToDestroy: [] };
+    }
+    const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
+      ? Math.atan2(targetY - player.y, targetX - player.x)
+      : player.moveAngle;
+    const dirX = Math.cos(angle);
+    const dirY = Math.sin(angle);
+    let col = Math.floor(player.x / TILE_SIZE);
+    let row = Math.floor(player.y / TILE_SIZE);
+    const stepX = dirX >= 0 ? 1 : -1;
+    const stepY = dirY >= 0 ? 1 : -1;
+    const tDeltaX = Math.abs(dirX) < 1e-9 ? Infinity : Math.abs(TILE_SIZE / dirX);
+    const tDeltaY = Math.abs(dirY) < 1e-9 ? Infinity : Math.abs(TILE_SIZE / dirY);
+    let tMaxX = Math.abs(dirX) < 1e-9 ? Infinity : ((col + (stepX > 0 ? 1 : 0)) * TILE_SIZE - player.x) / dirX;
+    let tMaxY = Math.abs(dirY) < 1e-9 ? Infinity : ((row + (stepY > 0 ? 1 : 0)) * TILE_SIZE - player.y) / dirY;
+
+    const maxSeekDist = TILE_SIZE * 6;
+    const maxTotalDist = maxSeekDist + maxTiles * TILE_SIZE * 2;
+    const alreadyMarked = new Set(
+      this.floorState.explodingWalls.map((w) => `${w.row},${w.col}`)
+    );
+    const tilesToDestroy = [];
+    const torchesToDestroy = [];
+    let visit = { keepGoing: true, hitFirstWall: false };
+    do {
+      if (tMaxX < tMaxY) {
+        col += stepX;
+        tMaxX += tDeltaX;
+      } else {
+        row += stepY;
+        tMaxY += tDeltaY;
+      }
+      visit = this.tryCollectDestroyWallTile(
+        map,
+        row,
+        col,
+        maxTiles,
+        alreadyMarked,
+        visit.hitFirstWall,
+        tilesToDestroy,
+        torchesToDestroy
+      );
+    } while (
+      visit.keepGoing &&
+      Math.min(tMaxX, tMaxY) <= (visit.hitFirstWall ? maxTotalDist : maxSeekDist)
+    );
+    return { tilesToDestroy, torchesToDestroy };
+  }
+
+  /**
+   * Inspects one tile visited by the DDA ray, collecting a destructible wall and any mounted
+   * torches, and returns whether traversal should continue.
+   * @param {!DungeonMap} map
+   * @param {number} row
+   * @param {number} col
+   * @param {number} maxTiles
+   * @param {!Set<string>} alreadyMarked
+   * @param {boolean} hitFirstWall
+   * @param {!Array<{ row: number, col: number }>} tilesToDestroy
+   * @param {!Array<!Object>} torchesToDestroy
+   * @return {{ keepGoing: boolean, hitFirstWall: boolean }}
+   */
+  tryCollectDestroyWallTile(map, row, col, maxTiles, alreadyMarked, hitFirstWall, tilesToDestroy, torchesToDestroy) {
+    if (map.isTileIndestructible(row, col)) {
+      return { keepGoing: false, hitFirstWall };
+    }
+    const tile = map.tiles[row] && map.tiles[row][col];
+    if (!tile) {
+      return { keepGoing: false, hitFirstWall };
+    }
+    if (tile.type === 1) {
+      const nextHitFirstWall = true;
+      if (!alreadyMarked.has(`${row},${col}`)) {
+        tilesToDestroy.push({ row, col });
+        for (let i = 0; i < tile.attachedTorches.length; i++) {
+          torchesToDestroy.push(tile.attachedTorches[i]);
+        }
+        if (tilesToDestroy.length >= maxTiles) {
+          return { keepGoing: false, hitFirstWall: nextHitFirstWall };
+        }
+      }
+      return { keepGoing: true, hitFirstWall: nextHitFirstWall };
+    }
+    if (hitFirstWall) {
+      return { keepGoing: false, hitFirstWall };
+    }
+    return { keepGoing: true, hitFirstWall };
+  }
+
+  /**
+   * Marks up to `digTiles` walls along the aim ray to explode after `digDelay` seconds.
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   */
+  castDestroyWalls(player, targetX, targetY) {
+    if (!player || player.floor <= 0) {
+      if (player) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Cannot cast in Town!', '#fbbf24', 1.2);
+      }
+      return;
+    }
+    const stats = getSpellStats(SPELL_DESTROY_WALLS, player.spells.getSpellLevel(SPELL_DESTROY_WALLS));
+    if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
+      return;
+    }
+    const { tilesToDestroy } = this.findWallsToDestroy(player, targetX, targetY, stats.digTiles || 1);
+    if (tilesToDestroy.length === 0) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'No wall to destroy!', '#fbbf24', 1.2);
+      return;
+    }
+    player.moveTarget = null;
+    player.isMoving = false;
+    player.mp -= stats.manaCost;
+    const delay = stats.digDelay || 3.0;
+    for (let i = 0; i < tilesToDestroy.length; i++) {
+      this.floorState.explodingWalls.push(
+        new ExplodingWall(tilesToDestroy[i].row, tilesToDestroy[i].col, delay, delay)
+      );
+    }
+    this.maybeUpdateHeadsUpDisplay();
+  }
+
+  /**
+   * Ticks down marked exploding walls and destroys them when their fuse expires.
+   * @param {number} dt
+   */
+  updateExplodingWalls(dt) {
+    const walls = this.floorState.explodingWalls;
+    if (walls.length === 0 || !this.floorState.map) {
+      return;
+    }
+    for (let i = walls.length - 1; i >= 0; i--) {
+      const entry = walls[i];
+      entry.timer -= dt;
+      if (entry.timer <= 0) {
+        const destroyed = this.floorState.map.destroyWallTile(entry.row, entry.col);
+        if (destroyed) {
+          const wx = entry.col * TILE_SIZE + TILE_SIZE / 2;
+          const wy = entry.row * TILE_SIZE + TILE_SIZE / 2;
+          this.maybeAddNovaEffect(wx, wy, 6, TILE_SIZE * 0.9, 0.25);
+        }
+        walls.splice(i, 1);
+      }
+    }
   }
 
   /**

@@ -14,7 +14,7 @@ export { FloorState };
  * @return {!Array<!Object>}
  */
 function encodeTileRow(row) {
-  const normalized = row.map((tile) => ({ type: tile.type, explored: tile.explored }));
+  const normalized = row.map((tile) => tile.encode());
   const encoded = [];
   let index = 0;
   while (index < normalized.length) {
@@ -22,13 +22,17 @@ function encodeTileRow(row) {
     let run = 1;
     while (index + run < normalized.length) {
       const next = normalized[index + run];
-      if (current.type !== next.type || current.explored !== next.explored) {
+      if (current.type !== next.type || current.explored !== next.explored || current.broken !== next.broken) {
         break;
       }
       run++;
     }
     if (run > 1) {
-      encoded.push({ type: current.type, explored: current.explored, repeat: run - 1 });
+      const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
+      if (current.broken) {
+        runEntry.broken = true;
+      }
+      encoded.push(runEntry);
     } else {
       encoded.push(current);
     }
@@ -46,8 +50,11 @@ function decodeTileRow(row) {
   for (let i = 0; i < row.length; i++) {
     const entry = row[i];
     const count = 1 + (entry['repeat'] || 0);
+    const broken = Boolean(entry['broken']);
     for (let k = 0; k < count; k++) {
-      decoded.push(new Tile(entry['type'], Boolean(entry['explored'])));
+      const tile = new Tile(entry['type'], Boolean(entry['explored']));
+      tile.broken = broken;
+      decoded.push(tile);
     }
   }
   return decoded;

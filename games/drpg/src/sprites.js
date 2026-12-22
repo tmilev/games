@@ -370,6 +370,14 @@ export class SpriteCache {
     this.sprites.spellbook_fireball = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#b91c1c', '#ef4444'));
     this.sprites.spellbook_frostnova = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#0369a1', '#38bdf8'));
     this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
+    this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
+
+    const brokenFloorImg = new Image();
+    const bundledBrokenFloor = (typeof window !== 'undefined' && window['BUNDLED_ASSETS'])
+      ? window['BUNDLED_ASSETS']['assets/tiles/broken_floor.png']
+      : null;
+    brokenFloorImg.src = bundledBrokenFloor || 'assets/tiles/broken_floor.png';
+    this.sprites['broken_floor'] = brokenFloorImg;
   }
 
   get(name) {
