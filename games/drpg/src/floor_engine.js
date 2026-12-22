@@ -574,10 +574,10 @@ export class FloorEngine {
     }
     const effectiveStats = getEffectiveStats(p);
     if (effectiveStats.hpRegen > 0) {
-      p.hp = Math.min(p.maxHp, p.hp + effectiveStats.hpRegen * dt);
+      p.hp = Math.min(effectiveStats.maxHp, p.hp + effectiveStats.hpRegen * dt);
     }
     if (effectiveStats.mpRegen > 0) {
-      p.mp = Math.min(p.maxMp, p.mp + effectiveStats.mpRegen * dt);
+      p.mp = Math.min(effectiveStats.maxMp, p.mp + effectiveStats.mpRegen * dt);
     }
     if (p.attackCooldown > 0) {
       p.attackCooldown -= dt;
@@ -1340,7 +1340,7 @@ export class FloorEngine {
    * @return {boolean}
    */
   hasEnoughManaForSpell(player, manaCost) {
-    if (manaCost > player.maxMp) {
+    if (manaCost > getEffectiveStats(player).maxMp) {
       const manaQuote = HERO_QUOTES['MAX_MANA_TOO_LOW'];
       this.maybeAddFloatingTextAbovePlayer(player, manaQuote.format(), manaQuote.color, 2.0);
       return false;
@@ -1468,16 +1468,16 @@ export class FloorEngine {
    * @param {!Player} player
    */
   drinkPotion(player) {
-    if (
-      !player ||
-      player.potions <= 0 ||
-      player.hp >= player.maxHp
-    ) {
+    if (!player || player.potions <= 0) {
+      return;
+    }
+    const effectiveMaxHp = getEffectiveStats(player).maxHp;
+    if (player.hp >= effectiveMaxHp) {
       return;
     }
     player.potions--;
     const heal = 45;
-    player.hp = Math.min(player.maxHp, player.hp + heal);
+    player.hp = Math.min(effectiveMaxHp, player.hp + heal);
     this.maybeAddFloatingTextAbovePlayer(player, `+${heal} HP`, '#4ade80', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }
@@ -1486,16 +1486,16 @@ export class FloorEngine {
    * @param {!Player} player
    */
   drinkManaPotion(player) {
-    if (
-      !player ||
-      player.manaPotions <= 0 ||
-      player.mp >= player.maxMp
-    ) {
+    if (!player || player.manaPotions <= 0) {
+      return;
+    }
+    const effectiveMaxMp = getEffectiveStats(player).maxMp;
+    if (player.mp >= effectiveMaxMp) {
       return;
     }
     player.manaPotions--;
     const restore = 35;
-    player.mp = Math.min(player.maxMp, player.mp + restore);
+    player.mp = Math.min(effectiveMaxMp, player.mp + restore);
     this.maybeAddFloatingTextAbovePlayer(player, `+${restore} MP`, '#60a5fa', 1.0);
     this.maybeUpdateHeadsUpDisplay();
   }

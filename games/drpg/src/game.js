@@ -11,7 +11,7 @@ import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellHudLabel, getSpellManaCost } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
-import { computeMeleeDamage } from './combat.js';
+import { computeMeleeDamage, getEffectiveStats } from './combat.js';
 import { SWORD_REACH, HERO_MAX_LEVEL } from './data/hero.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
 import { multiplayerClient } from './multiplayer.js';
@@ -532,7 +532,7 @@ export class DRPGGame {
     if (player && player.spells && player.spells.activeSpell) {
       const activeSpell = player.spells.activeSpell;
       const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
-      if (manaCost > player.maxMp) {
+      if (manaCost > getEffectiveStats(player).maxMp) {
         this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
         this.flashManaOrbBorder();
         return;
@@ -1252,11 +1252,12 @@ export class DRPGGame {
       cycleBtn.classList.add('hidden');
     }
 
-    document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
-    document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+    const effectiveStats = getEffectiveStats(p);
+    document.getElementById('hpFill').style.height = `${(p.hp / effectiveStats.maxHp) * 100}%`;
+    document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${effectiveStats.maxHp}`;
     this.updatePlayerEffectsHud(p);
-    document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
-    document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
+    document.getElementById('mpFill').style.height = `${(p.mp / effectiveStats.maxMp) * 100}%`;
+    document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${effectiveStats.maxMp}`;
 
     if (p.level >= HERO_MAX_LEVEL) {
       document.getElementById('xpFill').style.width = '100%';

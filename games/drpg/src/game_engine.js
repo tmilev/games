@@ -16,6 +16,7 @@ import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { LootItem } from './loot_item.js';
+import { getEffectiveStats } from './combat.js';
 
 const MAX_FLOOR_NUMBER = 13;
 const PORTAL_TRIGGER_RADIUS = 10;
@@ -172,7 +173,7 @@ export class GameEngine {
       return false;
     }
     player.gold -= INN_HEAL_COST_GOLD;
-    player.hp = player.maxHp;
+    player.hp = getEffectiveStats(player).maxHp;
     const townEngine = this.floorEngines.get(0);
     if (townEngine) {
       const healQuote = HERO_QUOTES['INN_HEAL'];

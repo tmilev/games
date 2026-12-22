@@ -457,6 +457,48 @@ function testLootStaysOnGroundWhenPotionsOrInventoryFull() {
   assert(floor1State.pendingFloatingTexts.length === 1, 'should not spam INVENTORY_FULL quote before cooldown expires');
 }
 
+function testPotionsAndRegenUseEffectiveMaxHpAndMaxMp() {
+  const state = new GameState();
+  state.localPlayerId = 'host';
+  state.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+  state.floorStates.set(1, new FloorState(createWalkableMap(20, 20)));
+
+  const host = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'host');
+  host.floor = 1;
+  host.maxHp = 130;
+  host.hp = 130;
+  host.maxMp = 75;
+  host.mp = 75;
+  host.potions = 1;
+  host.manaPotions = 1;
+  host.inventoryData.equipped.amulet = {
+    name: 'Vital Arcane Charm',
+    slot: 'amulet',
+    stats: { maxHp: 73, maxMp: 29, hpRegen: 2, mpRegen: 2 }
+  };
+  state.players.set(host.id, host);
+
+  const engine = new GameEngine(state, {
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onRemotePlayerFloorChange: () => { }
+  });
+  engine.maybeBuildFloorEngine(0);
+  engine.maybeBuildFloorEngine(1);
+
+  engine.update(1.0, {});
+  assert(host.hp === 132, `hpRegen should heal past base maxHp (130), got ${host.hp}`);
+  assert(host.mp === 77, `mpRegen should restore past base maxMp (75), got ${host.mp}`);
+
+  engine.update(0.05, {
+    host: [
+      new PlayerAction({ type: 'drinkPotion' }),
+      new PlayerAction({ type: 'drinkManaPotion' })
+    ]
+  });
+  assert(host.potions === 0 && host.hp > 170, `drinkPotion should heal past base maxHp, got ${host.hp}`);
+  assert(host.manaPotions === 0 && host.mp === 104, `drinkManaPotion should restore up to effective maxMp (104), got ${host.mp}`);
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -469,4 +511,5 @@ export function runGameEngineTests() {
   testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal();
   testSpellBlockedWithQuoteWhenCostExceedsMaxMp();
   testLootStaysOnGroundWhenPotionsOrInventoryFull();
+  testPotionsAndRegenUseEffectiveMaxHpAndMaxMp();
 }

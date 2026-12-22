@@ -12307,10 +12307,10 @@ const modules = {
       }
       const effectiveStats = getEffectiveStats(p);
       if (effectiveStats.hpRegen > 0) {
-        p.hp = Math.min(p.maxHp, p.hp + effectiveStats.hpRegen * dt);
+        p.hp = Math.min(effectiveStats.maxHp, p.hp + effectiveStats.hpRegen * dt);
       }
       if (effectiveStats.mpRegen > 0) {
-        p.mp = Math.min(p.maxMp, p.mp + effectiveStats.mpRegen * dt);
+        p.mp = Math.min(effectiveStats.maxMp, p.mp + effectiveStats.mpRegen * dt);
       }
       if (p.attackCooldown > 0) {
         p.attackCooldown -= dt;
@@ -13073,7 +13073,7 @@ const modules = {
      * @return {boolean}
      */
     hasEnoughManaForSpell(player, manaCost) {
-      if (manaCost > player.maxMp) {
+      if (manaCost > getEffectiveStats(player).maxMp) {
         const manaQuote = HERO_QUOTES['MAX_MANA_TOO_LOW'];
         this.maybeAddFloatingTextAbovePlayer(player, manaQuote.format(), manaQuote.color, 2.0);
         return false;
@@ -13201,16 +13201,16 @@ const modules = {
      * @param {!Player} player
      */
     drinkPotion(player) {
-      if (
-        !player ||
-        player.potions <= 0 ||
-        player.hp >= player.maxHp
-      ) {
+      if (!player || player.potions <= 0) {
+        return;
+      }
+      const effectiveMaxHp = getEffectiveStats(player).maxHp;
+      if (player.hp >= effectiveMaxHp) {
         return;
       }
       player.potions--;
       const heal = 45;
-      player.hp = Math.min(player.maxHp, player.hp + heal);
+      player.hp = Math.min(effectiveMaxHp, player.hp + heal);
       this.maybeAddFloatingTextAbovePlayer(player, `+${heal} HP`, '#4ade80', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
@@ -13219,16 +13219,16 @@ const modules = {
      * @param {!Player} player
      */
     drinkManaPotion(player) {
-      if (
-        !player ||
-        player.manaPotions <= 0 ||
-        player.mp >= player.maxMp
-      ) {
+      if (!player || player.manaPotions <= 0) {
+        return;
+      }
+      const effectiveMaxMp = getEffectiveStats(player).maxMp;
+      if (player.mp >= effectiveMaxMp) {
         return;
       }
       player.manaPotions--;
       const restore = 35;
-      player.mp = Math.min(player.maxMp, player.mp + restore);
+      player.mp = Math.min(effectiveMaxMp, player.mp + restore);
       this.maybeAddFloatingTextAbovePlayer(player, `+${restore} MP`, '#60a5fa', 1.0);
       this.maybeUpdateHeadsUpDisplay();
     }
@@ -13255,6 +13255,7 @@ const modules = {
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { LootItem } = require('loot_item.js');
+  const { getEffectiveStats } = require('combat.js');
   
   const MAX_FLOOR_NUMBER = 13;
   const PORTAL_TRIGGER_RADIUS = 10;
@@ -13411,7 +13412,7 @@ const modules = {
         return false;
       }
       player.gold -= INN_HEAL_COST_GOLD;
-      player.hp = player.maxHp;
+      player.hp = getEffectiveStats(player).maxHp;
       const townEngine = this.floorEngines.get(0);
       if (townEngine) {
         const healQuote = HERO_QUOTES['INN_HEAL'];
@@ -16836,7 +16837,7 @@ const modules = {
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellHudLabel, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
-  const { computeMeleeDamage } = require('combat.js');
+  const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
   const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
@@ -17357,7 +17358,7 @@ const modules = {
       if (player && player.spells && player.spells.activeSpell) {
         const activeSpell = player.spells.activeSpell;
         const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
-        if (manaCost > player.maxMp) {
+        if (manaCost > getEffectiveStats(player).maxMp) {
           this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
           this.flashManaOrbBorder();
           return;
@@ -18077,11 +18078,12 @@ const modules = {
         cycleBtn.classList.add('hidden');
       }
   
-      document.getElementById('hpFill').style.height = `${(p.hp / p.maxHp) * 100}%`;
-      document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+      const effectiveStats = getEffectiveStats(p);
+      document.getElementById('hpFill').style.height = `${(p.hp / effectiveStats.maxHp) * 100}%`;
+      document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${effectiveStats.maxHp}`;
       this.updatePlayerEffectsHud(p);
-      document.getElementById('mpFill').style.height = `${(p.mp / p.maxMp) * 100}%`;
-      document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${p.maxMp}`;
+      document.getElementById('mpFill').style.height = `${(p.mp / effectiveStats.maxMp) * 100}%`;
+      document.getElementById('mpText').textContent = `${Math.floor(p.mp)}/${effectiveStats.maxMp}`;
   
       if (p.level >= HERO_MAX_LEVEL) {
         document.getElementById('xpFill').style.width = '100%';
