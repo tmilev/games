@@ -310,6 +310,36 @@ export function getSpellManaCost(spell, level = 1) {
 }
 
 /**
+ * Formats a multi-line tooltip describing a spell's stats at `level`.
+ * @param {string} spell
+ * @param {number=} level
+ * @return {string}
+ */
+export function formatSpellTooltip(spell, level = 1) {
+  const stats = getSpellStats(spell, level);
+  const lines = [
+    `${getSpellDisplayName(spell)} (Lv.${level})`,
+    `Mana Cost: ${stats.manaCost}`
+  ];
+  if (spell === SPELL_FIREBALL) {
+    lines.push(`Damage: ${stats.damage}`);
+    lines.push('Fires a bolt in your aim direction.');
+  } else if (spell === SPELL_FROST_NOVA) {
+    lines.push(`Damage: ${stats.damage}`);
+    lines.push(`Radius: ${stats.radius}px`);
+    lines.push(`Chill Duration: ${stats.chillDuration}s`);
+  } else if (spell === SPELL_TOWN_PORTAL) {
+    lines.push(`Open Duration: ${stats.openDuration}s`);
+    lines.push('Opens a portal back to Town.');
+  } else if (spell === SPELL_DESTROY_WALLS) {
+    lines.push(`Max Walls: ${stats.digTiles || 1}`);
+    lines.push(`Fuse Delay: ${stats.digDelay || 0}s`);
+    lines.push('Marks walls in your aim direction to explode.');
+  }
+  return lines.join('\n');
+}
+
+/**
  * Applies the death penalty to known spells: subtracts 3 levels from each spell,
  * forgetting spells that drop below Lv.1 except Town Portal (minimum Lv.1).
  * @param {!Array<string>} knownSpells

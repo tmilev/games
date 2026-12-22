@@ -2830,6 +2830,36 @@ const modules = {
   }
   
   /**
+   * Formats a multi-line tooltip describing a spell's stats at `level`.
+   * @param {string} spell
+   * @param {number=} level
+   * @return {string}
+   */
+  function formatSpellTooltip(spell, level = 1) {
+    const stats = getSpellStats(spell, level);
+    const lines = [
+      `${getSpellDisplayName(spell)} (Lv.${level})`,
+      `Mana Cost: ${stats.manaCost}`
+    ];
+    if (spell === SPELL_FIREBALL) {
+      lines.push(`Damage: ${stats.damage}`);
+      lines.push('Fires a bolt in your aim direction.');
+    } else if (spell === SPELL_FROST_NOVA) {
+      lines.push(`Damage: ${stats.damage}`);
+      lines.push(`Radius: ${stats.radius}px`);
+      lines.push(`Chill Duration: ${stats.chillDuration}s`);
+    } else if (spell === SPELL_TOWN_PORTAL) {
+      lines.push(`Open Duration: ${stats.openDuration}s`);
+      lines.push('Opens a portal back to Town.');
+    } else if (spell === SPELL_DESTROY_WALLS) {
+      lines.push(`Max Walls: ${stats.digTiles || 1}`);
+      lines.push(`Fuse Delay: ${stats.digDelay || 0}s`);
+      lines.push('Marks walls in your aim direction to explode.');
+    }
+    return lines.join('\n');
+  }
+  
+  /**
    * Applies the death penalty to known spells: subtracts 3 levels from each spell,
    * forgetting spells that drop below Lv.1 except Town Portal (minimum Lv.1).
    * @param {!Array<string>} knownSpells
@@ -2872,6 +2902,7 @@ const modules = {
   exports.SPELL_BASE_DAMAGE = SPELL_BASE_DAMAGE;
   exports.SPELL_MANA_COST = SPELL_MANA_COST;
   exports.getSpellManaCost = getSpellManaCost;
+  exports.formatSpellTooltip = formatSpellTooltip;
   exports.penalizeSpellsOnDeath = penalizeSpellsOnDeath;
   },
   'loot_tables.js': (exports, require) => {
@@ -17840,7 +17871,7 @@ const modules = {
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
-  const { getSpellHudLabel, getSpellManaCost } = require('spells.js');
+  const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
   const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
@@ -19070,6 +19101,7 @@ const modules = {
         const activeSpell = p.spells.activeSpell;
         const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
         document.getElementById('spellName').textContent = getSpellHudLabel(activeSpell, spellLvl);
+        spellBtn.setAttribute('title', activeSpell ? formatSpellTooltip(activeSpell, spellLvl) : '');
       } else {
         spellBtn.classList.add('hidden');
       }
@@ -23321,7 +23353,7 @@ const modules = {
   const { Player } = require('entities.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
-  const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats, formatSpellTooltip } = require('spells.js');
   const { RESET_DUNGEON_COST_GOLD } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { HERO_MAX_POTIONS } = require('hero.js');
@@ -23887,6 +23919,17 @@ const modules = {
     assert(player.mp === player.maxMp + 40, `level-up mp should include equipped mpBonus, got ${player.mp} vs ${player.maxMp + 40}`);
   }
   
+  function testFormatSpellTooltipForAllSpells() {
+    const fb = formatSpellTooltip(SPELL_FIREBALL, 3);
+    assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:'), `unexpected fireball tooltip: ${fb}`);
+    const nova = formatSpellTooltip(SPELL_FROST_NOVA, 2);
+    assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:'), `unexpected nova tooltip: ${nova}`);
+    const tp = formatSpellTooltip(SPELL_TOWN_PORTAL, 5);
+    assert(tp.includes('Town Portal (Lv.5)') && tp.includes('Open Duration:'), `unexpected town portal tooltip: ${tp}`);
+    const dig = formatSpellTooltip(SPELL_DESTROY_WALLS, 8);
+    assert(dig.includes('Destroy Walls (Lv.8)') && dig.includes('Max Walls: 1') && dig.includes('Fuse Delay:'), `unexpected dig tooltip: ${dig}`);
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -23902,6 +23945,7 @@ const modules = {
     testPotionsAndRegenUseEffectiveMaxHpAndMaxMp();
     testDestroyWallsMarksExplodesAndRecomputesTorches();
     testLevelUpPreservesEquippedHpAndMpBonuses();
+    testFormatSpellTooltipForAllSpells();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },

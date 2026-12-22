@@ -8,7 +8,7 @@ import { PlayerAction } from '../src/player_action.js';
 import { Player } from '../src/entities.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats } from '../src/data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, MAX_SPELL_LEVEL, SPELL_LEVEL_STATS, getSpellStats, formatSpellTooltip } from '../src/data/spells.js';
 import { RESET_DUNGEON_COST_GOLD } from '../src/data/npcs.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { HERO_MAX_POTIONS } from '../src/data/hero.js';
@@ -574,6 +574,17 @@ function testLevelUpPreservesEquippedHpAndMpBonuses() {
   assert(player.mp === player.maxMp + 40, `level-up mp should include equipped mpBonus, got ${player.mp} vs ${player.maxMp + 40}`);
 }
 
+function testFormatSpellTooltipForAllSpells() {
+  const fb = formatSpellTooltip(SPELL_FIREBALL, 3);
+  assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:'), `unexpected fireball tooltip: ${fb}`);
+  const nova = formatSpellTooltip(SPELL_FROST_NOVA, 2);
+  assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:'), `unexpected nova tooltip: ${nova}`);
+  const tp = formatSpellTooltip(SPELL_TOWN_PORTAL, 5);
+  assert(tp.includes('Town Portal (Lv.5)') && tp.includes('Open Duration:'), `unexpected town portal tooltip: ${tp}`);
+  const dig = formatSpellTooltip(SPELL_DESTROY_WALLS, 8);
+  assert(dig.includes('Destroy Walls (Lv.8)') && dig.includes('Max Walls: 1') && dig.includes('Fuse Delay:'), `unexpected dig tooltip: ${dig}`);
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -589,4 +600,5 @@ export function runGameEngineTests() {
   testPotionsAndRegenUseEffectiveMaxHpAndMaxMp();
   testDestroyWallsMarksExplodesAndRecomputesTorches();
   testLevelUpPreservesEquippedHpAndMpBonuses();
+  testFormatSpellTooltipForAllSpells();
 }
