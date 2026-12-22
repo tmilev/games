@@ -13623,9 +13623,6 @@ const modules = {
           const destroyed = this.floorState.map.destroyWallTile(entry.row, entry.col);
           if (destroyed) {
             this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, entry.row, entry.col);
-            const wx = entry.col * TILE_SIZE + TILE_SIZE / 2;
-            const wy = entry.row * TILE_SIZE + TILE_SIZE / 2;
-            this.maybeAddNovaEffect(wx, wy, 6, TILE_SIZE * 0.9, 0.25);
           }
           walls.splice(i, 1);
         }
@@ -16221,26 +16218,72 @@ const modules = {
       for (let i = 0; i < walls.length; i++) {
         const entry = walls[i];
         const progress = entry.getProgress();
-        const pulseSpeed = 6 + progress * 14;
-        const pulse = 0.5 + 0.5 * Math.sin(nowSec * pulseSpeed);
+        const seed = (entry.row * 31 + entry.col * 17) * 0.73;
         const x = entry.col * TILE_SIZE;
         const y = entry.row * TILE_SIZE;
         const ep = this.extrudePoint(x, y, WALL_EXTRUDE);
         const rw = TILE_SIZE * (1 + WALL_EXTRUDE);
         const rh = TILE_SIZE * (1 + WALL_EXTRUDE);
+        const cx = ep.x + rw * 0.5;
+        const cy = ep.y + rh * 0.5;
+        const maxRadius = Math.max(rw, rh) * 0.65;
   
         ctx.save();
-        ctx.fillStyle = `rgba(249, 115, 22, ${(0.28 + 0.35 * pulse + 0.2 * progress).toFixed(2)})`;
-        ctx.fillRect(ep.x, ep.y, rw, rh);
-        ctx.strokeStyle = pulse > 0.5 ? '#fde047' : '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(ep.x + 1, ep.y + 1, rw - 2, rh - 2);
         ctx.beginPath();
-        ctx.moveTo(ep.x + 6, ep.y + 6);
-        ctx.lineTo(ep.x + rw - 6, ep.y + rh - 6);
-        ctx.moveTo(ep.x + rw - 6, ep.y + 6);
-        ctx.lineTo(ep.x + 6, ep.y + rh - 6);
-        ctx.stroke();
+        ctx.rect(ep.x, ep.y, rw, rh);
+        ctx.clip();
+  
+        // Glowing molten pool expanding from the middle of the tile
+        const coreRadius = maxRadius * (0.35 + 0.5 * progress + 0.08 * Math.sin(nowSec * 7 + seed));
+        const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, coreRadius);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+        grad.addColorStop(0.32, 'rgba(249, 115, 22, 0.85)');
+        grad.addColorStop(0.7, 'rgba(220, 38, 38, 0.55)');
+        grad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(ep.x, ep.y, rw, rh);
+  
+        // Molten lava fissures radiating from the center
+        const veinCount = 6;
+        const veinReach = maxRadius * (0.38 + 0.52 * progress);
+        for (let v = 0; v < veinCount; v++) {
+          const baseAngle = (v / veinCount) * Math.PI * 2 + (seed % 1.2);
+          const midAngle = baseAngle + 0.25 * Math.sin(seed + v * 2.1);
+          const mx = cx + Math.cos(midAngle) * veinReach * 0.52;
+          const my = cy + Math.sin(midAngle) * veinReach * 0.52;
+          const ex = cx + Math.cos(baseAngle) * veinReach;
+          const ey = cy + Math.sin(baseAngle) * veinReach;
+          const veinPulse = 0.55 + 0.45 * Math.sin(nowSec * 9 + v + seed);
+          ctx.strokeStyle = `rgba(251, 146, 60, ${veinPulse.toFixed(2)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(mx, my);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+  
+        // Continuous outward molten lava ripples starting from the center
+        for (let w = 0; w < 3; w++) {
+          const wavePhase = (nowSec * 1.15 + seed * 0.19 + w / 3) % 1;
+          const waveRadius = 2 + wavePhase * maxRadius * 0.85;
+          const waveAlpha = (1 - wavePhase) * (0.55 + 0.3 * progress);
+          ctx.strokeStyle = wavePhase < 0.35
+            ? `rgba(254, 240, 138, ${waveAlpha.toFixed(2)})`
+            : `rgba(249, 115, 22, ${waveAlpha.toFixed(2)})`;
+          ctx.lineWidth = 2.5 - wavePhase * 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, waveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+  
+        // Bright molten core at the center of the tile
+        const centerRadius = 3 + 2.2 * progress + 0.8 * Math.sin(nowSec * 11 + seed);
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(1.5, centerRadius), 0, Math.PI * 2);
+        ctx.fill();
+  
         ctx.restore();
       }
     }

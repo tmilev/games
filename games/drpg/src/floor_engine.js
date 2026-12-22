@@ -1588,9 +1588,6 @@ export class FloorEngine {
         const destroyed = this.floorState.map.destroyWallTile(entry.row, entry.col);
         if (destroyed) {
           this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, entry.row, entry.col);
-          const wx = entry.col * TILE_SIZE + TILE_SIZE / 2;
-          const wy = entry.row * TILE_SIZE + TILE_SIZE / 2;
-          this.maybeAddNovaEffect(wx, wy, 6, TILE_SIZE * 0.9, 0.25);
         }
         walls.splice(i, 1);
       }
