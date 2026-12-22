@@ -69,8 +69,23 @@ export class Armor extends EquipmentItem {
 }
 
 export class Shield extends EquipmentItem {
+  /**
+   * @param {{
+   *   id: string,
+   *   name: string,
+   *   icon: string,
+   *   iconFilter: (string|undefined),
+   *   rarity: (string|undefined),
+   *   grade: (string|undefined),
+   *   floorRange: (!Array<?number>|undefined),
+   *   isLarge: (boolean|undefined),
+   *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
+   * }} config
+   */
   constructor(config) {
     super('shield', config);
+    /** @type {boolean} */
+    this.isLarge = Boolean(config['isLarge']);
   }
 }
 

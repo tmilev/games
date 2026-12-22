@@ -2304,7 +2304,8 @@ const GOLDEN_DUNGEON_STATE = {
               "maxHp": 5,
               "maxMp": 0,
               "critChance": 0
-            }
+            },
+            "isLarge": false
           }
         },
         {

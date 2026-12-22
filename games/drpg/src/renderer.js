@@ -1027,7 +1027,10 @@ export class Renderer {
     this.drawSprite(heroSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
     const equippedShield = p.inventoryData && p.inventoryData.equipped && p.inventoryData.equipped.shield;
     if (equippedShield) {
-      const shieldSprite = (equippedShield.stats && equippedShield.stats.defense >= 1) ? 'hero_shield_large' : 'hero_shield_small';
+      const isLarge = (typeof equippedShield.isLarge === 'boolean')
+        ? equippedShield.isLarge
+        : Boolean(equippedShield.stats && equippedShield.stats.defense >= 1);
+      const shieldSprite = isLarge ? 'hero_shield_large' : 'hero_shield_small';
       this.drawSprite(shieldSprite, p.x, p.y, 38, p.moveAngle + sway, p.hitFlash > 0, true);
     }
 
