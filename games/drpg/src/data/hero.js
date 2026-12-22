@@ -99,3 +99,6 @@ export const HERO_MAX_MANA_POTIONS = 30;
 
 /** @const {number} */
 export const SWORD_REACH = 52;
+
+/** @const {number} */
+export const POINT_BLANK_REACH = 32;

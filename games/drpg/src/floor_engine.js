@@ -10,7 +10,7 @@ import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
 import { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
-import { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
+import { SWORD_REACH, POINT_BLANK_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, getSpellDisplayName, getSpellStats } from './data/spells.js';
 import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -745,34 +745,53 @@ export class FloorEngine {
    * @param {number|null} [targetY]
    */
   /**
-   * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
+   * Returns cleave candidate info if `enemy` is within cleave reach/arc/line-of-sight, or null.
    * @param {!Player} player
    * @param {!Enemy} enemy
-   * @param {number} enemyIndex
+   * @param {number} index
    * @param {number} angle
+   * @return {?{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }}
    */
-  cleaveOneEnemy(player, enemy, enemyIndex, angle) {
-    const pointBlankReach = 32;
+  getCleaveCandidate(player, enemy, index, angle) {
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     const distance = Math.hypot(dx, dy);
     if (distance > SWORD_REACH) {
-      return;
+      return null;
     }
     const enemyAngle = Math.atan2(dy, dx);
     const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-    if (distance > pointBlankReach && Math.abs(angleDiff) > Math.PI / 2) {
-      return;
+    if (distance > POINT_BLANK_REACH && Math.abs(angleDiff) > Math.PI / 2) {
+      return null;
     }
     if (
       this.floorState.map &&
       this.floorState.map.hasClearLine &&
       !this.floorState.map.hasClearLine(player.x, player.y, enemy.x, enemy.y)
     ) {
-      return;
+      return null;
     }
-    const hit = computeMeleeDamage(player, enemy, new DamageOptions(true, 1.75));
-    this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
+    return { enemy, index, distance, absAngleDiff: Math.abs(angleDiff) };
+  }
+
+  /**
+   * Comparator sorting cleave candidates from highest to lowest slash priority:
+   * 1. Point-blank mobs (`[0, POINT_BLANK_REACH)`) rank ahead of outer-arc mobs and sort by proximity.
+   * 2. Outer-arc mobs (`[POINT_BLANK_REACH, SWORD_REACH]`) sort by facing angle first, then proximity.
+   * @param {{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }} a
+   * @param {{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }} b
+   * @return {number}
+   */
+  compareCleaveCandidates(a, b) {
+    const aPointBlank = a.distance < POINT_BLANK_REACH;
+    const bPointBlank = b.distance < POINT_BLANK_REACH;
+    if (aPointBlank !== bPointBlank) {
+      return aPointBlank ? -1 : 1;
+    }
+    if (aPointBlank) {
+      return (a.distance - b.distance) || (a.absAngleDiff - b.absAngleDiff);
+    }
+    return (a.absAngleDiff - b.absAngleDiff) || (a.distance - b.distance);
   }
 
   /**
@@ -857,8 +876,24 @@ export class FloorEngine {
     player.slashTimer = 0.18;
     player.attackCooldown = 0.35;
 
-    for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
-      this.cleaveOneEnemy(player, this.floorState.enemies[i], i, angle);
+    const weapon = player.inventoryData && player.inventoryData.equipped
+      ? player.inventoryData.equipped['weapon']
+      : null;
+    const maxTargets = (weapon && weapon.cleaveTargets) || 2;
+    const candidates = [];
+    for (let i = 0; i < this.floorState.enemies.length; i++) {
+      const candidate = this.getCleaveCandidate(player, this.floorState.enemies[i], i, angle);
+      if (candidate) {
+        candidates.push(candidate);
+      }
+    }
+    candidates.sort((a, b) => this.compareCleaveCandidates(a, b));
+    const targets = candidates.slice(0, maxTargets);
+    targets.sort((a, b) => b.index - a.index);
+    for (let i = 0; i < targets.length; i++) {
+      const target = targets[i];
+      const hit = computeMeleeDamage(player, target.enemy, new DamageOptions(true, 1.75));
+      this.damageEnemyAndKillIfDead(target.enemy, target.index, hit.damage, player);
     }
   }
 

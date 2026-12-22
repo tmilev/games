@@ -1086,6 +1086,56 @@ function testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach() {
   assert(archer.x === xBefore, `intelligent ranged mob should not step into sword reach (x: ${xBefore} -> ${archer.x})`);
 }
 
+function testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest() {
+  const state = createFloorTestState();
+  state.map = createTestMap(10, 10, 0, false);
+  const player = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'p1');
+  player.moveAngle = 0;
+  state.players.set('p1', player);
+
+  const engine = createTestFloorEngine(state, {
+    player,
+    state: {
+      getPlayer() { return player; },
+      randomGenerator: state.randomGenerator
+    }
+  });
+
+  // 4 enemies in front within SWORD_REACH (52px), placed farthest-first in array to ensure distance sort works.
+  const distances = [48, 36, 16, 28];
+  state.enemies = distances.map((d) => {
+    const e = createEnemy(player.x + d, player.y, 'skeleton', 1);
+    e.hp = 100;
+    e.maxHp = 100;
+    return e;
+  });
+
+  // Default weapon (rusty_dagger) has cleaveTargets = 2: only the 2 closest (d=16, d=28) should take damage.
+  engine.performCleave(player, player.x + 20, player.y);
+  assert(state.enemies[2].hp < 100 && state.enemies[3].hp < 100, 'closest 2 enemies should be hit by default weapon');
+  assert(state.enemies[0].hp === 100 && state.enemies[1].hp === 100, 'farther enemies should not be hit when cleaveTargets is 2');
+
+  // Axe weapon has cleaveTargets = 5: all 4 enemies in reach should be hit.
+  player.attackCooldown = 0;
+  player.inventoryData.equipped['weapon'] = { slot: 'weapon', cleaveTargets: 5, stats: { damageBonusMin: 6, damageBonusMax: 12 } };
+  for (const e of state.enemies) {
+    e.hp = 100;
+  }
+  engine.performCleave(player, player.x + 20, player.y);
+  assert(state.enemies.every((e) => e.hp < 100), 'axe with cleaveTargets=5 should hit all 4 enemies in reach');
+
+  // Outer-arc [POINT_BLANK_REACH, SWORD_REACH] prioritizes facing angle over closer off-axis enemies.
+  player.attackCooldown = 0;
+  player.inventoryData.equipped['weapon'] = { slot: 'weapon', cleaveTargets: 1, stats: { damageBonusMin: 4, damageBonusMax: 8 } };
+  const offAxisCloser = createEnemy(player.x + 36 * Math.cos(Math.PI / 3), player.y + 36 * Math.sin(Math.PI / 3), 'skeleton', 1);
+  const onAxisFarther = createEnemy(player.x + 48, player.y, 'skeleton', 1);
+  offAxisCloser.hp = 100;
+  onAxisFarther.hp = 100;
+  state.enemies = [offAxisCloser, onAxisFarther];
+  engine.performCleave(player, player.x + 20, player.y);
+  assert(onAxisFarther.hp < 100 && offAxisCloser.hp === 100, 'outer-arc cleave should prioritize facing angle over closer off-axis enemy');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1123,4 +1173,5 @@ export function runEngineTests() {
   testEngineLongDistanceHitAggrosAndPathsEnemy();
   testDungeonRegenerateResetsUpStairsPosition();
   testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
+  testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
 }

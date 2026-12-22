@@ -951,6 +951,7 @@ const modules = {
       icon: 'weapon_rusty_dagger.png',
       grade: 'ordinary',
       floorRange: [1, 5],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -960,6 +961,7 @@ const modules = {
       icon: 'weapon_iron_sword.png',
       grade: 'ordinary',
       floorRange: [1, 5],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
@@ -969,6 +971,7 @@ const modules = {
       icon: 'weapon_oak_staff.png',
       grade: 'ordinary',
       floorRange: [2, 6],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 3, damageBonusMax: 6, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
     },
     {
@@ -978,6 +981,7 @@ const modules = {
       icon: 'weapon_battle_axe.png',
       grade: 'ordinary',
       floorRange: [3, 7],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 6, damageBonusMax: 12, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -987,6 +991,7 @@ const modules = {
       icon: 'weapon_sunblade.png',
       grade: 'ordinary',
       floorRange: [4, 8],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 9, damageBonusMax: 15, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.08 }
     },
     {
@@ -997,6 +1002,7 @@ const modules = {
       iconFilter: 'hue-rotate(90deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [5, 9],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 10, damageBonusMax: 18, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.1 }
     },
     {
@@ -1007,6 +1013,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [6, 10],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 35, critChance: 0.07 }
     },
     {
@@ -1017,6 +1024,7 @@ const modules = {
       iconFilter: 'hue-rotate(200deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [7, 11],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 14, damageBonusMax: 24, defense: 0, maxHp: 25, maxMp: 0, critChance: 0.08 }
     },
     {
@@ -1027,6 +1035,7 @@ const modules = {
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [8, 12],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 16, damageBonusMax: 26, defense: 2, maxHp: 20, maxMp: 15, critChance: 0.12 }
     },
     {
@@ -1037,6 +1046,7 @@ const modules = {
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       grade: 'ordinary',
       floorRange: [9, 13],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 20, damageBonusMax: 32, defense: 1, maxHp: 30, maxMp: 15, critChance: 0.1 }
     },
     {
@@ -1047,6 +1057,7 @@ const modules = {
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [10, 13],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 25, maxMp: 50, critChance: 0.11 }
     },
     {
@@ -1057,6 +1068,7 @@ const modules = {
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [11, 13],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 26, damageBonusMax: 40, defense: 3, maxHp: 40, maxMp: 30, critChance: 0.15 }
     },
     // Fine weapons (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
@@ -1068,6 +1080,7 @@ const modules = {
       iconFilter: 'sepia(0.35) saturate(1.3)',
       grade: 'fine',
       floorRange: [1, 3],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 5, damageBonusMax: 10, defense: 0, maxHp: 5, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -1078,6 +1091,7 @@ const modules = {
       iconFilter: 'hue-rotate(15deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [3, 5],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 9, damageBonusMax: 16, defense: 1, maxHp: 12, maxMp: 10, critChance: 0.08 }
     },
     {
@@ -1088,6 +1102,7 @@ const modules = {
       iconFilter: 'hue-rotate(70deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [5, 7],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 12, damageBonusMax: 21, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.09 }
     },
     {
@@ -1098,6 +1113,7 @@ const modules = {
       iconFilter: 'hue-rotate(175deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [7, 9],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 17, damageBonusMax: 28, defense: 2, maxHp: 25, maxMp: 15, critChance: 0.11 }
     },
     {
@@ -1108,6 +1124,7 @@ const modules = {
       iconFilter: 'hue-rotate(210deg) saturate(1.4)',
       grade: 'fine',
       floorRange: [9, 11],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 23, damageBonusMax: 36, defense: 2, maxHp: 35, maxMp: 35, critChance: 0.13 }
     },
     {
@@ -1118,6 +1135,7 @@ const modules = {
       iconFilter: 'hue-rotate(270deg) saturate(1.4) brightness(1.1)',
       grade: 'fine',
       floorRange: [11, 13],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 28, damageBonusMax: 44, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.16 }
     },
     // Exquisite weapons (4): floorRanges [1-4]..[10-13], ~a+2.5 ordinary floor + 1 fixed stat
@@ -1129,6 +1147,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 7, damageBonusMax: 13, defense: 1, maxHp: 12, maxMp: 0, critChance: 0.11 }
     },
     {
@@ -1139,6 +1158,7 @@ const modules = {
       iconFilter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [4, 7],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, mpRegen: 1 }
     },
     {
@@ -1149,6 +1169,7 @@ const modules = {
       iconFilter: 'hue-rotate(230deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [7, 10],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 40, critChance: 0.12, mpRegen: 1 }
     },
     {
@@ -1159,6 +1180,7 @@ const modules = {
       iconFilter: 'hue-rotate(295deg) saturate(1.6) brightness(1.05)',
       grade: 'exquisite',
       floorRange: [10, 13],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 29, damageBonusMax: 45, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.18, hpRegen: 1 }
     },
     // Masterwork weapons (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
@@ -1170,6 +1192,7 @@ const modules = {
       iconFilter: 'hue-rotate(45deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
       floorRange: [1, 5],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 20, critChance: 0.12, hpRegen: 1 }
     },
     {
@@ -1180,6 +1203,7 @@ const modules = {
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
       floorRange: [5, 9],
+      cleaveTargets: 5,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 35, critChance: 0.14, hpRegen: 2 }
     },
     {
@@ -1190,6 +1214,7 @@ const modules = {
       iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
       grade: 'masterwork',
       floorRange: [9, 13],
+      cleaveTargets: 2,
       stats: { damageBonusMin: 32, damageBonusMax: 50, defense: 4, maxHp: 55, maxMp: 45, critChance: 0.2, mpRegen: 2 }
     }
   ];
@@ -3266,6 +3291,9 @@ const modules = {
   
   /** @const {number} */
   const SWORD_REACH = 52;
+  
+  /** @const {number} */
+  const POINT_BLANK_REACH = 32;
   exports.HERO_RADIUS = HERO_RADIUS;
   exports.HERO_BASE_MAX_HP = HERO_BASE_MAX_HP;
   exports.HERO_BASE_MAX_MP = HERO_BASE_MAX_MP;
@@ -3280,6 +3308,7 @@ const modules = {
   exports.HERO_MAX_POTIONS = HERO_MAX_POTIONS;
   exports.HERO_MAX_MANA_POTIONS = HERO_MAX_MANA_POTIONS;
   exports.SWORD_REACH = SWORD_REACH;
+  exports.POINT_BLANK_REACH = POINT_BLANK_REACH;
   },
   'npcs.js': (exports, require) => {
   /**
@@ -7518,6 +7547,7 @@ const modules = {
      *   rarity: (string|undefined),
      *   grade: (string|undefined),
      *   floorRange: (!Array<?number>|undefined),
+     *   cleaveTargets: (number|undefined),
      *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
      * }} config
      */
@@ -7540,6 +7570,8 @@ const modules = {
       this.grade = config.grade || 'ordinary';
       /** @type {!Array<?number>} */
       this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
+      /** @type {number} */
+      this.cleaveTargets = config.cleaveTargets || 2;
       const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
@@ -12152,7 +12184,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
   const { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
-  const { SWORD_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } = require('hero.js');
+  const { SWORD_REACH, POINT_BLANK_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } = require('hero.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, getSpellDisplayName, getSpellStats } = require('spells.js');
   const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -12887,34 +12919,53 @@ const modules = {
      * @param {number|null} [targetY]
      */
     /**
-     * Checks whether a single enemy is within cleave reach/arc/line-of-sight and applies cleave damage.
+     * Returns cleave candidate info if `enemy` is within cleave reach/arc/line-of-sight, or null.
      * @param {!Player} player
      * @param {!Enemy} enemy
-     * @param {number} enemyIndex
+     * @param {number} index
      * @param {number} angle
+     * @return {?{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }}
      */
-    cleaveOneEnemy(player, enemy, enemyIndex, angle) {
-      const pointBlankReach = 32;
+    getCleaveCandidate(player, enemy, index, angle) {
       const dx = enemy.x - player.x;
       const dy = enemy.y - player.y;
       const distance = Math.hypot(dx, dy);
       if (distance > SWORD_REACH) {
-        return;
+        return null;
       }
       const enemyAngle = Math.atan2(dy, dx);
       const angleDiff = Math.atan2(Math.sin(enemyAngle - angle), Math.cos(enemyAngle - angle));
-      if (distance > pointBlankReach && Math.abs(angleDiff) > Math.PI / 2) {
-        return;
+      if (distance > POINT_BLANK_REACH && Math.abs(angleDiff) > Math.PI / 2) {
+        return null;
       }
       if (
         this.floorState.map &&
         this.floorState.map.hasClearLine &&
         !this.floorState.map.hasClearLine(player.x, player.y, enemy.x, enemy.y)
       ) {
-        return;
+        return null;
       }
-      const hit = computeMeleeDamage(player, enemy, new DamageOptions(true, 1.75));
-      this.damageEnemyAndKillIfDead(enemy, enemyIndex, hit.damage, player);
+      return { enemy, index, distance, absAngleDiff: Math.abs(angleDiff) };
+    }
+  
+    /**
+     * Comparator sorting cleave candidates from highest to lowest slash priority:
+     * 1. Point-blank mobs (`[0, POINT_BLANK_REACH)`) rank ahead of outer-arc mobs and sort by proximity.
+     * 2. Outer-arc mobs (`[POINT_BLANK_REACH, SWORD_REACH]`) sort by facing angle first, then proximity.
+     * @param {{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }} a
+     * @param {{ enemy: !Enemy, index: number, distance: number, absAngleDiff: number }} b
+     * @return {number}
+     */
+    compareCleaveCandidates(a, b) {
+      const aPointBlank = a.distance < POINT_BLANK_REACH;
+      const bPointBlank = b.distance < POINT_BLANK_REACH;
+      if (aPointBlank !== bPointBlank) {
+        return aPointBlank ? -1 : 1;
+      }
+      if (aPointBlank) {
+        return (a.distance - b.distance) || (a.absAngleDiff - b.absAngleDiff);
+      }
+      return (a.absAngleDiff - b.absAngleDiff) || (a.distance - b.distance);
     }
   
     /**
@@ -12999,8 +13050,24 @@ const modules = {
       player.slashTimer = 0.18;
       player.attackCooldown = 0.35;
   
-      for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
-        this.cleaveOneEnemy(player, this.floorState.enemies[i], i, angle);
+      const weapon = player.inventoryData && player.inventoryData.equipped
+        ? player.inventoryData.equipped['weapon']
+        : null;
+      const maxTargets = (weapon && weapon.cleaveTargets) || 2;
+      const candidates = [];
+      for (let i = 0; i < this.floorState.enemies.length; i++) {
+        const candidate = this.getCleaveCandidate(player, this.floorState.enemies[i], i, angle);
+        if (candidate) {
+          candidates.push(candidate);
+        }
+      }
+      candidates.sort((a, b) => this.compareCleaveCandidates(a, b));
+      const targets = candidates.slice(0, maxTargets);
+      targets.sort((a, b) => b.index - a.index);
+      for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        const hit = computeMeleeDamage(player, target.enemy, new DamageOptions(true, 1.75));
+        this.damageEnemyAndKillIfDead(target.enemy, target.index, hit.damage, player);
       }
     }
   

@@ -13,6 +13,7 @@ export class Weapon {
    *   rarity: (string|undefined),
    *   grade: (string|undefined),
    *   floorRange: (!Array<?number>|undefined),
+   *   cleaveTargets: (number|undefined),
    *   stats: ({ damageBonus: (number|undefined), damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: (number|undefined), maxHp: (number|undefined), maxMp: (number|undefined), critChance: (number|undefined), hpRegen: (number|undefined), mpRegen: (number|undefined) }|undefined)
    * }} config
    */
@@ -35,6 +36,8 @@ export class Weapon {
     this.grade = config.grade || 'ordinary';
     /** @type {!Array<?number>} */
     this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
+    /** @type {number} */
+    this.cleaveTargets = config.cleaveTargets || 2;
     const stats = /** @type {*} */ (config.stats || {});
     /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
     this.stats = {

@@ -10,6 +10,7 @@ export const WEAPONS = [
     icon: 'weapon_rusty_dagger.png',
     grade: 'ordinary',
     floorRange: [1, 5],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
   },
   {
@@ -19,6 +20,7 @@ export const WEAPONS = [
     icon: 'weapon_iron_sword.png',
     grade: 'ordinary',
     floorRange: [1, 5],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
   },
   {
@@ -28,6 +30,7 @@ export const WEAPONS = [
     icon: 'weapon_oak_staff.png',
     grade: 'ordinary',
     floorRange: [2, 6],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 3, damageBonusMax: 6, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
   },
   {
@@ -37,6 +40,7 @@ export const WEAPONS = [
     icon: 'weapon_battle_axe.png',
     grade: 'ordinary',
     floorRange: [3, 7],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 6, damageBonusMax: 12, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.05 }
   },
   {
@@ -46,6 +50,7 @@ export const WEAPONS = [
     icon: 'weapon_sunblade.png',
     grade: 'ordinary',
     floorRange: [4, 8],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 9, damageBonusMax: 15, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.08 }
   },
   {
@@ -56,6 +61,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(90deg) saturate(1.3)',
     grade: 'ordinary',
     floorRange: [5, 9],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 10, damageBonusMax: 18, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.1 }
   },
   {
@@ -66,6 +72,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(140deg) saturate(1.3)',
     grade: 'ordinary',
     floorRange: [6, 10],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 35, critChance: 0.07 }
   },
   {
@@ -76,6 +83,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(200deg) saturate(1.4)',
     grade: 'ordinary',
     floorRange: [7, 11],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 14, damageBonusMax: 24, defense: 0, maxHp: 25, maxMp: 0, critChance: 0.08 }
   },
   {
@@ -86,6 +94,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(260deg) saturate(1.4)',
     grade: 'ordinary',
     floorRange: [8, 12],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 16, damageBonusMax: 26, defense: 2, maxHp: 20, maxMp: 15, critChance: 0.12 }
   },
   {
@@ -96,6 +105,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(310deg) saturate(1.5)',
     grade: 'ordinary',
     floorRange: [9, 13],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 20, damageBonusMax: 32, defense: 1, maxHp: 30, maxMp: 15, critChance: 0.1 }
   },
   {
@@ -106,6 +116,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [10, 13],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 25, maxMp: 50, critChance: 0.11 }
   },
   {
@@ -116,6 +127,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [11, 13],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 26, damageBonusMax: 40, defense: 3, maxHp: 40, maxMp: 30, critChance: 0.15 }
   },
   // Fine weapons (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
@@ -127,6 +139,7 @@ export const WEAPONS = [
     iconFilter: 'sepia(0.35) saturate(1.3)',
     grade: 'fine',
     floorRange: [1, 3],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 5, damageBonusMax: 10, defense: 0, maxHp: 5, maxMp: 0, critChance: 0.05 }
   },
   {
@@ -137,6 +150,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(15deg) saturate(1.2)',
     grade: 'fine',
     floorRange: [3, 5],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 9, damageBonusMax: 16, defense: 1, maxHp: 12, maxMp: 10, critChance: 0.08 }
   },
   {
@@ -147,6 +161,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(70deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [5, 7],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 12, damageBonusMax: 21, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.09 }
   },
   {
@@ -157,6 +172,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(175deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [7, 9],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 17, damageBonusMax: 28, defense: 2, maxHp: 25, maxMp: 15, critChance: 0.11 }
   },
   {
@@ -167,6 +183,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(210deg) saturate(1.4)',
     grade: 'fine',
     floorRange: [9, 11],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 23, damageBonusMax: 36, defense: 2, maxHp: 35, maxMp: 35, critChance: 0.13 }
   },
   {
@@ -177,6 +194,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(270deg) saturate(1.4) brightness(1.1)',
     grade: 'fine',
     floorRange: [11, 13],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 28, damageBonusMax: 44, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.16 }
   },
   // Exquisite weapons (4): floorRanges [1-4]..[10-13], ~a+2.5 ordinary floor + 1 fixed stat
@@ -188,6 +206,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [1, 4],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 7, damageBonusMax: 13, defense: 1, maxHp: 12, maxMp: 0, critChance: 0.11 }
   },
   {
@@ -198,6 +217,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [4, 7],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, mpRegen: 1 }
   },
   {
@@ -208,6 +228,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(230deg) saturate(1.5) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [7, 10],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 40, critChance: 0.12, mpRegen: 1 }
   },
   {
@@ -218,6 +239,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(295deg) saturate(1.6) brightness(1.05)',
     grade: 'exquisite',
     floorRange: [10, 13],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 29, damageBonusMax: 45, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.18, hpRegen: 1 }
   },
   // Masterwork weapons (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
@@ -229,6 +251,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(45deg) saturate(1.6) brightness(1.15)',
     grade: 'masterwork',
     floorRange: [1, 5],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 20, critChance: 0.12, hpRegen: 1 }
   },
   {
@@ -239,6 +262,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
     grade: 'masterwork',
     floorRange: [5, 9],
+    cleaveTargets: 5,
     stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 35, critChance: 0.14, hpRegen: 2 }
   },
   {
@@ -249,6 +273,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
     grade: 'masterwork',
     floorRange: [9, 13],
+    cleaveTargets: 2,
     stats: { damageBonusMin: 32, damageBonusMax: 50, defense: 4, maxHp: 55, maxMp: 45, critChance: 0.2, mpRegen: 2 }
   }
 ];
