@@ -6332,7 +6332,21 @@ const modules = {
       this.stairsPosition = { x: 0, y: 0 };
       /** @type {{ x: number, y: number }|null} */
       this.upStairsPosition = null;
-      this.generate();
+    }
+  
+    /**
+     * Initializes `this.tiles` as a `rows x cols` grid of solid wall tiles.
+     */
+    initWallGrid() {
+      /** @type {!Array<!Array<!Tile>>} */
+      this.tiles = [];
+      for (let r = 0; r < this.rows; r++) {
+        const row = [];
+        for (let c = 0; c < this.cols; c++) {
+          row.push(new Tile(1)); // 1 = wall, 0 = floor
+        }
+        this.tiles.push(row);
+      }
     }
   
     generateRandom() {
@@ -6435,15 +6449,7 @@ const modules = {
   
     generate(isTown = false) {
       this.isTown = isTown;
-      /** @type {!Array<!Array<!Tile>>} */
-      this.tiles = [];
-      for (let r = 0; r < this.rows; r++) {
-        const row = [];
-        for (let c = 0; c < this.cols; c++) {
-          row.push(new Tile(1)); // 1 = wall, 0 = floor
-        }
-        this.tiles.push(row);
-      }
+      this.initWallGrid();
       this.markEdgeTilesIndestructible();
       this.rooms = [];
       this.torches = [];
@@ -6456,6 +6462,8 @@ const modules = {
       this.onWallDestroyed = null;
       this.houses = [];
       this.npcs = [];
+      this.stairsPosition = { x: 0, y: 0 };
+      this.upStairsPosition = null;
   
       if (isTown) {
         this.generateTown();
@@ -10365,11 +10373,7 @@ const modules = {
     const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
     const enemies = [];
     const loot = [];
-    for (let r = 0; r < map.rows; r++) {
-      for (let c = 0; c < map.cols; c++) {
-        map.tiles[r][c] = new Tile(1);
-      }
-    }
+    map.initWallGrid();
     map.rooms = [];
     map.torches = [];
     map.objects = [];

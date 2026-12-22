@@ -27,11 +27,7 @@ export function buildTestDungeon() {
   const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
   const enemies = [];
   const loot = [];
-  for (let r = 0; r < map.rows; r++) {
-    for (let c = 0; c < map.cols; c++) {
-      map.tiles[r][c] = new Tile(1);
-    }
-  }
+  map.initWallGrid();
   map.rooms = [];
   map.torches = [];
   map.objects = [];

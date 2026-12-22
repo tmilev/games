@@ -1,7 +1,7 @@
 /**
  * DRPG — GameEngine Unit Tests
  */
-import { assert } from './test_utilities.js';
+import { assert, createTestMap } from './test_utilities.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { PlayerAction } from '../src/player_action.js';
@@ -17,13 +17,7 @@ import { LootItem } from '../src/loot_item.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
-  const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      map.tiles[r][c] = new Tile(0, false);
-    }
-  }
-  return map;
+  return createTestMap(cols, rows, 0, false);
 }
 
 function testGameEngineGuestStairTransitionWithoutPingPong() {

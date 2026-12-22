@@ -1,7 +1,7 @@
 /**
  * DRPG — Multiplayer Unit Tests
  */
-import { assert } from './test_utilities.js';
+import { assert, createTestMap } from './test_utilities.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
@@ -15,13 +15,7 @@ import { TILE_SIZE } from '../src/room.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
 
 function createWalkableMap(cols = 10, rows = 10) {
-  const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      map.tiles[r][c] = new Tile(1, false);
-    }
-  }
-  return map;
+  return createTestMap(cols, rows, 1, false);
 }
 
 function testMockMultiplayerPairMessageDelivery() {
@@ -276,12 +270,7 @@ function testGuestEquipItemSyncsViaStateDifference() {
 function testHostRevealMinimapSyncsToGuestViaStateDifference() {
   const hostState = new GameState();
   hostState.localPlayerId = 'host';
-  const hostMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
-  for (let r = 0; r < 20; r++) {
-    for (let c = 0; c < 20; c++) {
-      hostMap.tiles[r][c] = new Tile(0, false);
-    }
-  }
+  const hostMap = createTestMap(20, 20, 0, false);
   hostState.floorStates.set(1, new FloorState(hostMap));
   const hostPlayer = new Player(10 * TILE_SIZE, 10 * TILE_SIZE, 'host');
   hostPlayer.floor = 1;
@@ -308,12 +297,7 @@ function testHostRevealMinimapSyncsToGuestViaStateDifference() {
 
   const guestState = new GameState();
   guestState.localPlayerId = 'guest';
-  const guestMap = new DungeonMap(20, 20, 1, 0x6D2B79F5);
-  for (let r = 0; r < 20; r++) {
-    for (let c = 0; c < 20; c++) {
-      guestMap.tiles[r][c] = new Tile(0, false);
-    }
-  }
+  const guestMap = createTestMap(20, 20, 0, false);
   guestState.floorStates.set(1, new FloorState(guestMap));
   const guestLocalPlayer = new Player(3 * TILE_SIZE, 3 * TILE_SIZE, 'guest');
   guestLocalPlayer.floor = 1;

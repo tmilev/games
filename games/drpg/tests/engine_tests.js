@@ -2,6 +2,7 @@
  * DRPG — FloorEngine Unit Tests
  */
 import { GameState, FloorState } from '../src/game_state.js';
+import { createTestMap } from './test_utilities.js';
 import { PlayerAction } from '../src/player_action.js';
 import { FloorEngine } from '../src/floor_engine.js';
 import { GameEngine } from '../src/game_engine.js';
@@ -367,12 +368,7 @@ function testEngineEnemyApproachesPlayer() {
 
 function testEngineEnemyNavigatesAroundWall() {
   const state = createFloorTestState();
-  const map = new DungeonMap(12, 12, 1, 0x6D2B79F5);
-  for (let r = 0; r < 12; r++) {
-    for (let c = 0; c < 12; c++) {
-      map.tiles[r][c] = new Tile(0);
-    }
-  }
+  const map = createTestMap(12, 12, 0, false);
   for (let r = 2; r <= 7; r++) {
     map.tiles[r][5] = new Tile(1);
   }
@@ -762,12 +758,7 @@ function testEngineEnemiesBumpIntoEachOther() {
   const state = createFloorTestState();
   const player = new Player(500, 500, 'p1');
   state.players.set('p1', player);
-  const map = new DungeonMap(20, 20, 1, 0x6D2B79F5);
-  for (let r = 0; r < 20; r++) {
-    for (let c = 0; c < 20; c++) {
-      map.tiles[r][c].type = 0;
-    }
-  }
+  const map = createTestMap(20, 20, 0, false);
   state.map = map;
 
   const e1 = createEnemy(100, 100, 'goblin', 1);
@@ -789,12 +780,7 @@ function testEngineEnemiesBumpIntoEachOther() {
 
 function testEngineCleaveBlockedByClosedDoor() {
   const state = createFloorTestState();
-  const map = new DungeonMap(10, 10, 1, 0x6D2B79F5);
-  for (let r = 0; r < 10; r++) {
-    for (let c = 0; c < 10; c++) {
-      map.tiles[r][c] = new Tile(0, false);
-    }
-  }
+  const map = createTestMap(10, 10, 0, false);
   const door = { kind: 'door', x: 2 * TILE_SIZE + TILE_SIZE / 2, y: 2 * TILE_SIZE + TILE_SIZE / 2, isOpen: false, solid: true, blocksLight: true };
   map.tiles[2][2].object = door;
   state.map = map;
@@ -904,6 +890,7 @@ function testDungeonAllRoomsAndStairsReachable() {
   let totalRooms = 0;
   for (let seed = 1; seed <= 30; seed++) {
     const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
+    map.generate(false);
     totalRooms += map.rooms.length;
     assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
     const startingRoom = map.rooms[0];
@@ -942,6 +929,7 @@ function testDungeonAllRoomsAndStairsReachable() {
 
 function testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture() {
   const map = new DungeonMap(30, 20, 42, 0x6D2B79F5);
+  map.generate(false);
   const targetRoom = map.rooms[map.rooms.length - 1];
   const startSet = new TileSetWithValues(map.cols);
   startSet.setTile(map.rooms[0].cy, map.rooms[0].cx);
@@ -974,12 +962,7 @@ function testEngineDrinkManaPotion() {
 
 function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   const state = createFloorTestState();
-  const map = new DungeonMap(16, 16, 1, 0x6D2B79F5);
-  for (let r = 0; r < 16; r++) {
-    for (let c = 0; c < 16; c++) {
-      map.tiles[r][c] = new Tile(0);
-    }
-  }
+  const map = createTestMap(16, 16, 0, false);
   map.stairsPosition = { x: 0, y: 0 };
 
   const player = new Player(1 * TILE_SIZE + TILE_SIZE / 2, 1 * TILE_SIZE + TILE_SIZE / 2, 'p1');
@@ -1039,6 +1022,26 @@ function testEngineLongDistanceHitAggrosAndPathsEnemy() {
   assert(walledEnemy.path.length === 0, 'long-distance hit without clear path should not assign path');
 }
 
+function testDungeonRegenerateResetsUpStairsPosition() {
+  const map = new DungeonMap(120, 90, 1112726830, 2100198749);
+  map.generate(false);
+  let floorCount = 0;
+  for (let r = 0; r < map.rows; r++) {
+    for (let c = 0; c < map.cols; c++) {
+      if (map.tiles[r][c].type === 0) {
+        floorCount++;
+      }
+    }
+  }
+  assert(floorCount > 50, `regenerated dungeon should not wipe out floors, got ${floorCount}`);
+  const [spawnRow, spawnCol] = map.getSpawnTile();
+  const reachable = map.computeReachableTiles(spawnRow, spawnCol, true);
+  for (let i = 0; i < map.rooms.length; i++) {
+    const room = map.rooms[i];
+    assert(reachable.hasTile(room.cy, room.cx), `room ${i} should be reachable after regenerate`);
+  }
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1074,4 +1077,5 @@ export function runEngineTests() {
   testDungeonEnsurePassableAfterObjectsClearsBlockingFurniture();
   testEngineDrinkManaPotion();
   testEngineLongDistanceHitAggrosAndPathsEnemy();
+  testDungeonRegenerateResetsUpStairsPosition();
 }

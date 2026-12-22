@@ -1,6 +1,24 @@
 /**
  * DRPG — Shared Test Utilities
  */
+import { DungeonMap, Tile } from '../src/map.js';
+
+/**
+ * Creates a `DungeonMap` pre-filled with uniform tiles of `tileType` for unit tests.
+ * @param {number} cols
+ * @param {number} rows
+ * @param {number} tileType
+ * @param {boolean} explored
+ * @return {!DungeonMap}
+ */
+export function createTestMap(cols, rows, tileType, explored) {
+  const map = new DungeonMap(cols, rows, 1, 0x6D2B79F5);
+  map.tiles = Array.from(
+    { length: rows },
+    () => Array.from({ length: cols }, () => new Tile(tileType, explored))
+  );
+  return map;
+}
 
 export function assert(condition, message) {
   if (!condition) {
