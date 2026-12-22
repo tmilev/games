@@ -403,6 +403,14 @@ export class DRPGGame {
     if (closeNpcBtn) {
       closeNpcBtn.onclick = () => this.closeNpcDialog();
     }
+    const npcOverlay = document.getElementById('npcOverlay');
+    if (npcOverlay) {
+      npcOverlay.addEventListener('click', (event) => {
+        if (event.target === npcOverlay) {
+          this.closeNpcDialog();
+        }
+      });
+    }
     document.getElementById('respawnBtn').onclick = () => {
       this.keys = {};
       document.getElementById('gameOverOverlay').classList.add('hidden');
