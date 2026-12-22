@@ -715,9 +715,28 @@ export class Renderer {
       }
     }
 
+    // Teammate indicators (same floor)
+    const localPlayer = this.state.getPlayer();
+    const currentFloor = localPlayer ? localPlayer.floor : 0;
+    for (const teammate of this.state.players.values()) {
+      if (!teammate || teammate === localPlayer || teammate.floor !== currentFloor) {
+        continue;
+      }
+      const tx = x + (teammate.x / TILE_SIZE) * scale;
+      const ty = y + (teammate.y / TILE_SIZE) * scale;
+      ctx.fillStyle = teammate.isDead ? '#94a3b8' : '#a855f7';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Player indicator
-    const px = x + (this.state.getPlayer().x / TILE_SIZE) * scale;
-    const py = y + (this.state.getPlayer().y / TILE_SIZE) * scale;
+    const px = x + (localPlayer.x / TILE_SIZE) * scale;
+    const py = y + (localPlayer.y / TILE_SIZE) * scale;
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(px, py, 2.5, 0, Math.PI * 2);
