@@ -66,7 +66,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(140deg) saturate(1.3)',
     grade: 'ordinary',
     floorRange: [6, 10],
-    stats: { damageBonus: 2, defense: 2, maxHp: 45, maxMp: 20, critChance: 0.03, hpRegen: 1 }
+    stats: { damageBonus: 2, defense: 2, maxHp: 52, maxMp: 20, critChance: 0.03 }
   },
   {
     id: 'lantern_brooch',
@@ -76,7 +76,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(200deg) saturate(1.4)',
     grade: 'ordinary',
     floorRange: [7, 11],
-    stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 50, critChance: 0.06, mpRegen: 1 }
+    stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 65, critChance: 0.06 }
   },
   {
     id: 'lure_medallion',
@@ -106,7 +106,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [10, 13],
-    stats: { damageBonus: 7, defense: 4, maxHp: 75, maxMp: 30, critChance: 0.09, hpRegen: 1 }
+    stats: { damageBonus: 7, defense: 4, maxHp: 85, maxMp: 30, critChance: 0.09 }
   },
   {
     id: 'eye_of_the_void',
@@ -116,7 +116,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [11, 13],
-    stats: { damageBonus: 8, defense: 5, maxHp: 90, maxMp: 50, critChance: 0.11, hpRegen: 2, mpRegen: 2 }
+    stats: { damageBonus: 8, defense: 5, maxHp: 105, maxMp: 50, critChance: 0.11, mpRegen: 2 }
   },
   // Fine amulets (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
   {
@@ -147,7 +147,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(110deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [5, 7],
-    stats: { damageBonus: 3, defense: 2, maxHp: 45, maxMp: 25, critChance: 0.04, hpRegen: 1 }
+    stats: { damageBonus: 3, defense: 2, maxHp: 45, maxMp: 35, critChance: 0.04 }
   },
   {
     id: 'fine_runed_astrolabe',
@@ -157,7 +157,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(210deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [7, 9],
-    stats: { damageBonus: 5, defense: 2, maxHp: 48, maxMp: 45, critChance: 0.07, mpRegen: 1 }
+    stats: { damageBonus: 5, defense: 2, maxHp: 58, maxMp: 45, critChance: 0.07 }
   },
   {
     id: 'fine_astral_sigil',
@@ -188,7 +188,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [1, 4],
-    stats: { damageBonus: 2, defense: 1, maxHp: 30, maxMp: 30, critChance: 0.05, mpRegen: 1 }
+    stats: { damageBonus: 3, defense: 1, maxHp: 45, maxMp: 30, critChance: 0.05 }
   },
   {
     id: 'exquisite_verdant_relic',
@@ -198,7 +198,7 @@ export const AMULETS = [
     iconFilter: 'hue-rotate(140deg) saturate(1.3) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [4, 7],
-    stats: { damageBonus: 3, defense: 2, maxHp: 50, maxMp: 30, critChance: 0.05, hpRegen: 2 }
+    stats: { damageBonus: 3, defense: 2, maxHp: 50, maxMp: 30, critChance: 0.05, mpRegen: 1 }
   },
   {
     id: 'exquisite_starlight_choker',

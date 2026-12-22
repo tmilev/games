@@ -9,7 +9,7 @@ import { USE_TEST_DUNGEON } from './test_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
-import { getSpellDisplayName, getSpellManaCost } from './data/spells.js';
+import { getSpellHudLabel, getSpellManaCost } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { computeMeleeDamage } from './combat.js';
 import { SWORD_REACH, HERO_MAX_LEVEL } from './data/hero.js';
@@ -1234,7 +1234,7 @@ export class DRPGGame {
       spellBtn.classList.remove('hidden');
       const activeSpell = p.spells.activeSpell;
       const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
-      document.getElementById('spellName').textContent = `${getSpellDisplayName(activeSpell)} Lv.${spellLvl}`;
+      document.getElementById('spellName').textContent = getSpellHudLabel(activeSpell, spellLvl);
     } else {
       spellBtn.classList.add('hidden');
     }

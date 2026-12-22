@@ -66,7 +66,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(140deg) saturate(1.3)',
     grade: 'ordinary',
     floorRange: [6, 10],
-    stats: { damageBonus: 2, defense: 5, maxHp: 35, maxMp: 40, critChance: 0.03, mpRegen: 1 }
+    stats: { damageBonus: 2, defense: 5, maxHp: 35, maxMp: 55, critChance: 0.03 }
   },
   {
     id: 'briar_mail',
@@ -86,7 +86,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(260deg) saturate(1.4)',
     grade: 'ordinary',
     floorRange: [8, 12],
-    stats: { damageBonus: 2, defense: 10, maxHp: 70, maxMp: 0, critChance: 0, hpRegen: 1 }
+    stats: { damageBonus: 2, defense: 10, maxHp: 80, maxMp: 0, critChance: 0 }
   },
   {
     id: 'nebula_vestments',
@@ -106,7 +106,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [10, 13],
-    stats: { damageBonus: 3, defense: 13, maxHp: 90, maxMp: 15, critChance: 0.02, hpRegen: 1 }
+    stats: { damageBonus: 3, defense: 13, maxHp: 100, maxMp: 15, critChance: 0.02 }
   },
   {
     id: 'abyssal_carapace',
@@ -116,7 +116,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [11, 13],
-    stats: { damageBonus: 5, defense: 16, maxHp: 115, maxMp: 25, critChance: 0.05, hpRegen: 2 }
+    stats: { damageBonus: 5, defense: 16, maxHp: 130, maxMp: 25, critChance: 0.05 }
   },
   // Fine armor (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
   {
@@ -157,7 +157,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(60deg) saturate(1.2)',
     grade: 'fine',
     floorRange: [7, 9],
-    stats: { damageBonus: 2, defense: 10, maxHp: 70, maxMp: 10, critChance: 0.02, hpRegen: 1 }
+    stats: { damageBonus: 2, defense: 10, maxHp: 80, maxMp: 10, critChance: 0.02 }
   },
   {
     id: 'fine_starweave_cuirass',
@@ -188,7 +188,7 @@ export const ARMOR = [
     iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [1, 4],
-    stats: { damageBonus: 1, defense: 5, maxHp: 35, maxMp: 0, critChance: 0.02, hpRegen: 1 }
+    stats: { damageBonus: 1, defense: 5, maxHp: 45, maxMp: 15, critChance: 0.02 }
   },
   {
     id: 'exquisite_verdigris_plate',

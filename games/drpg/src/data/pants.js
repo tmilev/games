@@ -60,7 +60,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(85deg) saturate(1.1)',
     grade: 'ordinary',
     floorRange: [5, 9],
-    stats: { damageBonus: 0, defense: 3, maxHp: 30, maxMp: 0, critChance: 0, hpRegen: 1 }
+    stats: { damageBonus: 0, defense: 3, maxHp: 36, maxMp: 0, critChance: 0 }
   },
   {
     id: 'mire_trousers',
@@ -70,7 +70,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(130deg) brightness(0.9)',
     grade: 'ordinary',
     floorRange: [6, 10],
-    stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 20, critChance: 0, mpRegen: 1 }
+    stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 30, critChance: 0 }
   },
   {
     id: 'briar_greaves',
@@ -90,7 +90,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(40deg) brightness(0.95) contrast(1.2)',
     grade: 'ordinary',
     floorRange: [8, 12],
-    stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 0, critChance: 0, hpRegen: 1 }
+    stats: { damageBonus: 0, defense: 6, maxHp: 52, maxMp: 0, critChance: 0 }
   },
   {
     id: 'nebula_tassets',
@@ -110,7 +110,7 @@ export const PANTS = [
     iconFilter: 'brightness(1.35) saturate(0.5)',
     grade: 'ordinary',
     floorRange: [10, 13],
-    stats: { damageBonus: 0, defense: 8, maxHp: 55, maxMp: 0, critChance: 0, hpRegen: 2 }
+    stats: { damageBonus: 0, defense: 8, maxHp: 65, maxMp: 0, critChance: 0 }
   },
   {
     id: 'abyssal_legguards',
@@ -151,7 +151,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(110deg) saturate(1.2)',
     grade: 'fine',
     floorRange: [5, 7],
-    stats: { damageBonus: 0, defense: 4, maxHp: 30, maxMp: 20, critChance: 0.01, mpRegen: 1 }
+    stats: { damageBonus: 0, defense: 4, maxHp: 38, maxMp: 20, critChance: 0.01 }
   },
   {
     id: 'fine_ironbark_chausses',
@@ -161,7 +161,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(60deg) saturate(1.2)',
     grade: 'fine',
     floorRange: [7, 9],
-    stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 10, critChance: 0.02, hpRegen: 1 }
+    stats: { damageBonus: 0, defense: 6, maxHp: 52, maxMp: 10, critChance: 0.02 }
   },
   {
     id: 'fine_astral_tassets',
@@ -192,7 +192,7 @@ export const PANTS = [
     iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [1, 4],
-    stats: { damageBonus: 0, defense: 4, maxHp: 22, maxMp: 0, critChance: 0.02, hpRegen: 1 }
+    stats: { damageBonus: 0, defense: 4, maxHp: 32, maxMp: 15, critChance: 0.02 }
   },
   {
     id: 'exquisite_fen_tassets',

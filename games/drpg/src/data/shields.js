@@ -70,7 +70,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(140deg) saturate(1.3)',
     grade: 'ordinary',
     floorRange: [6, 10],
-    stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 30, critChance: 0.04, mpRegen: 1 }
+    stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 45, critChance: 0.04 }
   },
   {
     id: 'bloodstone_heater',
@@ -80,7 +80,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(200deg) saturate(1.4)',
     grade: 'ordinary',
     floorRange: [7, 11],
-    stats: { damageBonus: 5, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.06, hpRegen: 1 }
+    stats: { damageBonus: 5, defense: 1, maxHp: 42, maxMp: 0, critChance: 0.06 }
   },
   {
     id: 'silver_astrolabe_shield',
@@ -120,7 +120,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
     grade: 'ordinary',
     floorRange: [11, 13],
-    stats: { damageBonus: 9, defense: 4, maxHp: 55, maxMp: 35, critChance: 0.12, hpRegen: 1, mpRegen: 1 }
+    stats: { damageBonus: 9, defense: 4, maxHp: 65, maxMp: 35, critChance: 0.12, mpRegen: 1 }
   },
   // Fine shields (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
   {
@@ -151,7 +151,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(110deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [5, 7],
-    stats: { damageBonus: 3, defense: 2, maxHp: 28, maxMp: 25, critChance: 0.05, mpRegen: 1 }
+    stats: { damageBonus: 3, defense: 2, maxHp: 35, maxMp: 25, critChance: 0.05 }
   },
   {
     id: 'fine_runed_bastion',
@@ -161,7 +161,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(210deg) saturate(1.3)',
     grade: 'fine',
     floorRange: [7, 9],
-    stats: { damageBonus: 5, defense: 3, maxHp: 35, maxMp: 25, critChance: 0.07, hpRegen: 1 }
+    stats: { damageBonus: 5, defense: 3, maxHp: 42, maxMp: 25, critChance: 0.07 }
   },
   {
     id: 'fine_astral_scutum',
@@ -192,7 +192,7 @@ export const SHIELDS = [
     iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [1, 4],
-    stats: { damageBonus: 3, defense: 1, maxHp: 22, maxMp: 10, critChance: 0.04, hpRegen: 1 }
+    stats: { damageBonus: 3, defense: 1, maxHp: 28, maxMp: 20, critChance: 0.04 }
   },
   {
     id: 'exquisite_fen_bulwark',

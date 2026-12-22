@@ -26,6 +26,22 @@ export function getSpellDisplayName(spell) {
   return 'Fireball';
 }
 
+/**
+ * Returns the compact HUD label for an active spell and its level (e.g. "Portal 4", "Fireball 2").
+ * @param {?string} spell
+ * @param {number} level
+ * @return {string}
+ */
+export function getSpellHudLabel(spell, level) {
+  let shortName = 'Fireball';
+  if (spell === SPELL_FROST_NOVA) {
+    shortName = 'Nova';
+  } else if (spell === SPELL_TOWN_PORTAL) {
+    shortName = 'Portal';
+  }
+  return `${shortName} ${level}`;
+}
+
 /** @const {number} */
 export const MAX_SPELL_LEVEL = 50;
 

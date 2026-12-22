@@ -1136,7 +1136,7 @@ const modules = {
       iconFilter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [4, 7],
-      stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, hpRegen: 1 }
+      stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, mpRegen: 1 }
     },
     {
       id: 'exquisite_starlight_glaive',
@@ -1261,7 +1261,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      stats: { damageBonus: 2, defense: 5, maxHp: 35, maxMp: 40, critChance: 0.03, mpRegen: 1 }
+      stats: { damageBonus: 2, defense: 5, maxHp: 35, maxMp: 55, critChance: 0.03 }
     },
     {
       id: 'briar_mail',
@@ -1281,7 +1281,7 @@ const modules = {
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [8, 12],
-      stats: { damageBonus: 2, defense: 10, maxHp: 70, maxMp: 0, critChance: 0, hpRegen: 1 }
+      stats: { damageBonus: 2, defense: 10, maxHp: 80, maxMp: 0, critChance: 0 }
     },
     {
       id: 'nebula_vestments',
@@ -1301,7 +1301,7 @@ const modules = {
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [10, 13],
-      stats: { damageBonus: 3, defense: 13, maxHp: 90, maxMp: 15, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 3, defense: 13, maxHp: 100, maxMp: 15, critChance: 0.02 }
     },
     {
       id: 'abyssal_carapace',
@@ -1311,7 +1311,7 @@ const modules = {
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [11, 13],
-      stats: { damageBonus: 5, defense: 16, maxHp: 115, maxMp: 25, critChance: 0.05, hpRegen: 2 }
+      stats: { damageBonus: 5, defense: 16, maxHp: 130, maxMp: 25, critChance: 0.05 }
     },
     // Fine armor (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
     {
@@ -1352,7 +1352,7 @@ const modules = {
       iconFilter: 'hue-rotate(60deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [7, 9],
-      stats: { damageBonus: 2, defense: 10, maxHp: 70, maxMp: 10, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 2, defense: 10, maxHp: 80, maxMp: 10, critChance: 0.02 }
     },
     {
       id: 'fine_starweave_cuirass',
@@ -1383,7 +1383,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      stats: { damageBonus: 1, defense: 5, maxHp: 35, maxMp: 0, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 1, defense: 5, maxHp: 45, maxMp: 15, critChance: 0.02 }
     },
     {
       id: 'exquisite_verdigris_plate',
@@ -1522,7 +1522,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 30, critChance: 0.04, mpRegen: 1 }
+      stats: { damageBonus: 2, defense: 2, maxHp: 25, maxMp: 45, critChance: 0.04 }
     },
     {
       id: 'bloodstone_heater',
@@ -1532,7 +1532,7 @@ const modules = {
       iconFilter: 'hue-rotate(200deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [7, 11],
-      stats: { damageBonus: 5, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.06, hpRegen: 1 }
+      stats: { damageBonus: 5, defense: 1, maxHp: 42, maxMp: 0, critChance: 0.06 }
     },
     {
       id: 'silver_astrolabe_shield',
@@ -1572,7 +1572,7 @@ const modules = {
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [11, 13],
-      stats: { damageBonus: 9, defense: 4, maxHp: 55, maxMp: 35, critChance: 0.12, hpRegen: 1, mpRegen: 1 }
+      stats: { damageBonus: 9, defense: 4, maxHp: 65, maxMp: 35, critChance: 0.12, mpRegen: 1 }
     },
     // Fine shields (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
     {
@@ -1603,7 +1603,7 @@ const modules = {
       iconFilter: 'hue-rotate(110deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [5, 7],
-      stats: { damageBonus: 3, defense: 2, maxHp: 28, maxMp: 25, critChance: 0.05, mpRegen: 1 }
+      stats: { damageBonus: 3, defense: 2, maxHp: 35, maxMp: 25, critChance: 0.05 }
     },
     {
       id: 'fine_runed_bastion',
@@ -1613,7 +1613,7 @@ const modules = {
       iconFilter: 'hue-rotate(210deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [7, 9],
-      stats: { damageBonus: 5, defense: 3, maxHp: 35, maxMp: 25, critChance: 0.07, hpRegen: 1 }
+      stats: { damageBonus: 5, defense: 3, maxHp: 42, maxMp: 25, critChance: 0.07 }
     },
     {
       id: 'fine_astral_scutum',
@@ -1644,7 +1644,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      stats: { damageBonus: 3, defense: 1, maxHp: 22, maxMp: 10, critChance: 0.04, hpRegen: 1 }
+      stats: { damageBonus: 3, defense: 1, maxHp: 28, maxMp: 20, critChance: 0.04 }
     },
     {
       id: 'exquisite_fen_bulwark',
@@ -1779,7 +1779,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      stats: { damageBonus: 2, defense: 2, maxHp: 45, maxMp: 20, critChance: 0.03, hpRegen: 1 }
+      stats: { damageBonus: 2, defense: 2, maxHp: 52, maxMp: 20, critChance: 0.03 }
     },
     {
       id: 'lantern_brooch',
@@ -1789,7 +1789,7 @@ const modules = {
       iconFilter: 'hue-rotate(200deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [7, 11],
-      stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 50, critChance: 0.06, mpRegen: 1 }
+      stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 65, critChance: 0.06 }
     },
     {
       id: 'lure_medallion',
@@ -1819,7 +1819,7 @@ const modules = {
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [10, 13],
-      stats: { damageBonus: 7, defense: 4, maxHp: 75, maxMp: 30, critChance: 0.09, hpRegen: 1 }
+      stats: { damageBonus: 7, defense: 4, maxHp: 85, maxMp: 30, critChance: 0.09 }
     },
     {
       id: 'eye_of_the_void',
@@ -1829,7 +1829,7 @@ const modules = {
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [11, 13],
-      stats: { damageBonus: 8, defense: 5, maxHp: 90, maxMp: 50, critChance: 0.11, hpRegen: 2, mpRegen: 2 }
+      stats: { damageBonus: 8, defense: 5, maxHp: 105, maxMp: 50, critChance: 0.11, mpRegen: 2 }
     },
     // Fine amulets (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
     {
@@ -1860,7 +1860,7 @@ const modules = {
       iconFilter: 'hue-rotate(110deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [5, 7],
-      stats: { damageBonus: 3, defense: 2, maxHp: 45, maxMp: 25, critChance: 0.04, hpRegen: 1 }
+      stats: { damageBonus: 3, defense: 2, maxHp: 45, maxMp: 35, critChance: 0.04 }
     },
     {
       id: 'fine_runed_astrolabe',
@@ -1870,7 +1870,7 @@ const modules = {
       iconFilter: 'hue-rotate(210deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [7, 9],
-      stats: { damageBonus: 5, defense: 2, maxHp: 48, maxMp: 45, critChance: 0.07, mpRegen: 1 }
+      stats: { damageBonus: 5, defense: 2, maxHp: 58, maxMp: 45, critChance: 0.07 }
     },
     {
       id: 'fine_astral_sigil',
@@ -1901,7 +1901,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      stats: { damageBonus: 2, defense: 1, maxHp: 30, maxMp: 30, critChance: 0.05, mpRegen: 1 }
+      stats: { damageBonus: 3, defense: 1, maxHp: 45, maxMp: 30, critChance: 0.05 }
     },
     {
       id: 'exquisite_verdant_relic',
@@ -1911,7 +1911,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [4, 7],
-      stats: { damageBonus: 3, defense: 2, maxHp: 50, maxMp: 30, critChance: 0.05, hpRegen: 2 }
+      stats: { damageBonus: 3, defense: 2, maxHp: 50, maxMp: 30, critChance: 0.05, mpRegen: 1 }
     },
     {
       id: 'exquisite_starlight_choker',
@@ -2000,7 +2000,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.2)',
       grade: 'ordinary',
       floorRange: [2, 6],
-      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 15, critChance: 0, mpRegen: 1 }
+      stats: { damageBonus: 0, defense: 1, maxHp: 10, maxMp: 25, critChance: 0 }
     },
     {
       id: 'steel_sallet',
@@ -2030,7 +2030,7 @@ const modules = {
       iconFilter: 'hue-rotate(85deg) saturate(1.1)',
       grade: 'ordinary',
       floorRange: [5, 9],
-      stats: { damageBonus: 0, defense: 3, maxHp: 30, maxMp: 0, critChance: 0, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 3, maxHp: 36, maxMp: 0, critChance: 0 }
     },
     {
       id: 'mire_cowl',
@@ -2040,7 +2040,7 @@ const modules = {
       iconFilter: 'hue-rotate(130deg) brightness(0.9)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 20, critChance: 0, mpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 30, critChance: 0 }
     },
     {
       id: 'briar_visor',
@@ -2060,7 +2060,7 @@ const modules = {
       iconFilter: 'hue-rotate(40deg) brightness(0.95) contrast(1.2)',
       grade: 'ordinary',
       floorRange: [8, 12],
-      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 0, critChance: 0, hpRegen: 2 }
+      stats: { damageBonus: 0, defense: 6, maxHp: 55, maxMp: 0, critChance: 0 }
     },
     {
       id: 'nebula_circlet',
@@ -2080,7 +2080,7 @@ const modules = {
       iconFilter: 'brightness(1.35) saturate(0.5)',
       grade: 'ordinary',
       floorRange: [10, 13],
-      stats: { damageBonus: 0, defense: 8, maxHp: 55, maxMp: 0, critChance: 0, hpRegen: 2 }
+      stats: { damageBonus: 0, defense: 8, maxHp: 65, maxMp: 0, critChance: 0 }
     },
     {
       id: 'abyssal_helm',
@@ -2121,7 +2121,7 @@ const modules = {
       iconFilter: 'hue-rotate(110deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [5, 7],
-      stats: { damageBonus: 0, defense: 4, maxHp: 30, maxMp: 20, critChance: 0.01, mpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 38, maxMp: 20, critChance: 0.01 }
     },
     {
       id: 'fine_ironbark_casque',
@@ -2131,7 +2131,7 @@ const modules = {
       iconFilter: 'hue-rotate(60deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [7, 9],
-      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 10, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 6, maxHp: 52, maxMp: 10, critChance: 0.02 }
     },
     {
       id: 'fine_astral_helm',
@@ -2162,7 +2162,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      stats: { damageBonus: 0, defense: 4, maxHp: 22, maxMp: 0, critChance: 0.03, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 32, maxMp: 15, critChance: 0.03 }
     },
     {
       id: 'exquisite_fen_coronet',
@@ -2291,7 +2291,7 @@ const modules = {
       iconFilter: 'hue-rotate(85deg) saturate(1.1)',
       grade: 'ordinary',
       floorRange: [5, 9],
-      stats: { damageBonus: 0, defense: 3, maxHp: 30, maxMp: 0, critChance: 0, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 3, maxHp: 36, maxMp: 0, critChance: 0 }
     },
     {
       id: 'mire_trousers',
@@ -2301,7 +2301,7 @@ const modules = {
       iconFilter: 'hue-rotate(130deg) brightness(0.9)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 20, critChance: 0, mpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 25, maxMp: 30, critChance: 0 }
     },
     {
       id: 'briar_greaves',
@@ -2321,7 +2321,7 @@ const modules = {
       iconFilter: 'hue-rotate(40deg) brightness(0.95) contrast(1.2)',
       grade: 'ordinary',
       floorRange: [8, 12],
-      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 0, critChance: 0, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 6, maxHp: 52, maxMp: 0, critChance: 0 }
     },
     {
       id: 'nebula_tassets',
@@ -2341,7 +2341,7 @@ const modules = {
       iconFilter: 'brightness(1.35) saturate(0.5)',
       grade: 'ordinary',
       floorRange: [10, 13],
-      stats: { damageBonus: 0, defense: 8, maxHp: 55, maxMp: 0, critChance: 0, hpRegen: 2 }
+      stats: { damageBonus: 0, defense: 8, maxHp: 65, maxMp: 0, critChance: 0 }
     },
     {
       id: 'abyssal_legguards',
@@ -2382,7 +2382,7 @@ const modules = {
       iconFilter: 'hue-rotate(110deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [5, 7],
-      stats: { damageBonus: 0, defense: 4, maxHp: 30, maxMp: 20, critChance: 0.01, mpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 38, maxMp: 20, critChance: 0.01 }
     },
     {
       id: 'fine_ironbark_chausses',
@@ -2392,7 +2392,7 @@ const modules = {
       iconFilter: 'hue-rotate(60deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [7, 9],
-      stats: { damageBonus: 0, defense: 6, maxHp: 45, maxMp: 10, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 6, maxHp: 52, maxMp: 10, critChance: 0.02 }
     },
     {
       id: 'fine_astral_tassets',
@@ -2423,7 +2423,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      stats: { damageBonus: 0, defense: 4, maxHp: 22, maxMp: 0, critChance: 0.02, hpRegen: 1 }
+      stats: { damageBonus: 0, defense: 4, maxHp: 32, maxMp: 15, critChance: 0.02 }
     },
     {
       id: 'exquisite_fen_tassets',
@@ -2516,6 +2516,22 @@ const modules = {
       return 'Town Portal';
     }
     return 'Fireball';
+  }
+  
+  /**
+   * Returns the compact HUD label for an active spell and its level (e.g. "Portal 4", "Fireball 2").
+   * @param {?string} spell
+   * @param {number} level
+   * @return {string}
+   */
+  function getSpellHudLabel(spell, level) {
+    let shortName = 'Fireball';
+    if (spell === SPELL_FROST_NOVA) {
+      shortName = 'Nova';
+    } else if (spell === SPELL_TOWN_PORTAL) {
+      shortName = 'Portal';
+    }
+    return `${shortName} ${level}`;
   }
   
   /** @const {number} */
@@ -2758,6 +2774,7 @@ const modules = {
   exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
   exports.SPELL_TOWN_PORTAL = SPELL_TOWN_PORTAL;
   exports.getSpellDisplayName = getSpellDisplayName;
+  exports.getSpellHudLabel = getSpellHudLabel;
   exports.MAX_SPELL_LEVEL = MAX_SPELL_LEVEL;
   exports.SPELL_LEVEL_STATS = SPELL_LEVEL_STATS;
   exports.getSpellStats = getSpellStats;
@@ -16845,7 +16862,7 @@ const modules = {
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
-  const { getSpellDisplayName, getSpellManaCost } = require('spells.js');
+  const { getSpellHudLabel, getSpellManaCost } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { computeMeleeDamage } = require('combat.js');
   const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
@@ -18070,7 +18087,7 @@ const modules = {
         spellBtn.classList.remove('hidden');
         const activeSpell = p.spells.activeSpell;
         const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
-        document.getElementById('spellName').textContent = `${getSpellDisplayName(activeSpell)} Lv.${spellLvl}`;
+        document.getElementById('spellName').textContent = getSpellHudLabel(activeSpell, spellLvl);
       } else {
         spellBtn.classList.add('hidden');
       }

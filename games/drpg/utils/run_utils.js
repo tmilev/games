@@ -9,7 +9,8 @@ const { execFileSync } = require('child_process');
 
 const UTILS = [
   'generate_spell_table.js',
-  'simulate_loot_table.mjs'
+  'simulate_loot_table.mjs',
+  'list_regen_items.mjs'
 ];
 
 for (let i = 0; i < UTILS.length; i++) {

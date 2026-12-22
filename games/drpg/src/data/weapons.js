@@ -198,7 +198,7 @@ export const WEAPONS = [
     iconFilter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)',
     grade: 'exquisite',
     floorRange: [4, 7],
-    stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, hpRegen: 1 }
+    stats: { damageBonusMin: 13, damageBonusMax: 22, defense: 1, maxHp: 20, maxMp: 25, critChance: 0.1, mpRegen: 1 }
   },
   {
     id: 'exquisite_starlight_glaive',
