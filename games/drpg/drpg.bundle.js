@@ -14098,6 +14098,9 @@ const modules = {
   const { SPELL_FIREBALL } = require('spells.js');
   const { SpriteCache } = require('sprites.js');
   
+  /** @const {number} */
+  const PORTAL_FLICKER_PERIOD_MS = 3000;
+  
   /**
    * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
    */
@@ -14134,6 +14137,8 @@ const modules = {
       this.showEnemyPaths = false;
       /** @type {!SpriteCache|null} */
       this.sprites = null;
+      /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
+      this.portalLightPolys = new Map();
       /** @type {!HTMLCanvasElement|null} */
       this.minimapCanvas = null;
       /** @type {!CanvasRenderingContext2D|null} */
@@ -14612,6 +14617,29 @@ const modules = {
       }
     }
   
+    renderPortalTints(litPortals) {
+      const now = this.lastTime || Date.now();
+      for (let i = 0; i < litPortals.length; i++) {
+        const p = litPortals[i];
+        const ep = this.extrudePoint(p.x, p.y);
+        const tx = ep.x - this.camera.x;
+        const ty = ep.y - this.camera.y;
+        const r = 140;
+        const flicker = p.isOpen
+          ? 0.92 + 0.08 * Math.sin((2 * Math.PI * now) / PORTAL_FLICKER_PERIOD_MS + i)
+          : p.intensity;
+        this.context.save();
+        this.clipExtrudedPolygon(this.context, p.poly, 1);
+        const pGrad = this.context.createRadialGradient(tx, ty, 6, tx, ty, r);
+        pGrad.addColorStop(0, `rgba(168, 85, 247, ${(0.24 * flicker).toFixed(3)})`);
+        pGrad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.14 * flicker).toFixed(3)})`);
+        pGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        this.context.fillStyle = pGrad;
+        this.context.fillRect(tx - r, ty - r, r * 2, r * 2);
+        this.context.restore();
+      }
+    }
+  
     renderTorchlight() {
       const lctx = this.lightContext;
       const scale = this.lightScale || 0.25;
@@ -14625,11 +14653,13 @@ const modules = {
   
       this.carvePlayerLight(lctx, scale, w, h);
       const warmTorches = this.carveTorchLights(lctx, scale, w, h);
+      const litPortals = this.carvePortalLights(lctx, scale, w, h);
   
       this.context.save();
       this.context.imageSmoothingEnabled = true;
       this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
       this.renderWarmTorchTints(warmTorches);
+      this.renderPortalTints(litPortals);
       this.context.restore();
     }
   
@@ -14643,7 +14673,8 @@ const modules = {
         return;
       }
       const currentFloor = this.getFloor();
-      const time = Date.now() * 0.004;
+      const now = this.lastTime || Date.now();
+      const time = (2 * Math.PI * now) / PORTAL_FLICKER_PERIOD_MS;
       for (let i = 0; i < portals.length; i++) {
         const portal = portals[i];
         let px = 0;
@@ -15328,6 +15359,73 @@ const modules = {
       return warmTorches;
     }
   
+    /**
+     * Carves raycasted torch-style light holes for Town Portals on the current floor.
+     * @param {!CanvasRenderingContext2D} lctx
+     * @param {number} scale
+     * @param {number} w
+     * @param {number} h
+     * @return {!Array<{ x: number, y: number, intensity: number, isOpen: boolean, poly: !Array<{ x: number, y: number }> }>}
+     */
+    carvePortalLights(lctx, scale, w, h) {
+      const portals = this.state.townPortals;
+      if (!portals || portals.length === 0) {
+        return [];
+      }
+      const localPlayer = this.state.getPlayer();
+      const currentFloor = localPlayer ? localPlayer.floor : 0;
+      const portalRadius = 140 * scale;
+      const now = this.lastTime || Date.now();
+      const litPortals = [];
+      for (let i = 0; i < portals.length; i++) {
+        const portal = portals[i];
+        let px = null;
+        let py = null;
+        if (currentFloor === 0) {
+          px = portal['townX'];
+          py = portal['townY'];
+        } else if (currentFloor === portal['dungeonFloor']) {
+          px = portal['dungeonX'];
+          py = portal['dungeonY'];
+        } else {
+          continue;
+        }
+        const openTimer = portal['openTimer'] || 0;
+        const isOpen = openTimer <= 0;
+        const openDuration = portal['openDuration'] || 10.0;
+        const progress = isOpen ? 1 : Math.max(0, Math.min(1, 1 - openTimer / openDuration));
+        const intensity = isOpen
+          ? 0.94 + 0.06 * Math.sin((2 * Math.PI * now) / PORTAL_FLICKER_PERIOD_MS + i)
+          : 0.2 + 0.8 * progress;
+  
+        const ep = this.extrudePoint(px, py);
+        const tx = (ep.x - this.camera.x) * scale;
+        const ty = (ep.y - this.camera.y) * scale;
+        if (tx < -portalRadius || tx > w + portalRadius || ty < -portalRadius || ty > h + portalRadius) {
+          continue;
+        }
+        const cacheKey = `${currentFloor}:${px}:${py}`;
+        let poly = this.portalLightPolys.get(cacheKey);
+        if (!poly) {
+          poly = this.computeVisibilityPolygon(px, py, 140, 64);
+          this.portalLightPolys.set(cacheKey, poly);
+        }
+        litPortals.push({ x: px, y: py, intensity, isOpen, poly });
+  
+        lctx.save();
+        lctx.globalCompositeOperation = 'destination-out';
+        lctx.filter = 'blur(1.5px)';
+        this.clipExtrudedPolygon(lctx, poly, scale);
+        const pGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, portalRadius);
+        pGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.78 * intensity).toFixed(3)})`);
+        pGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        lctx.fillStyle = pGrad;
+        lctx.fillRect(tx - portalRadius, ty - portalRadius, portalRadius * 2, portalRadius * 2);
+        lctx.restore();
+      }
+      return litPortals;
+    }
+  
     isFullHeightOccluder(row, col, excludeObj = null) {
       if (this.getMap().tiles[row] && this.getMap().tiles[row][col] && this.getMap().tiles[row][col].type === 1) {
         return true;
@@ -15585,6 +15683,7 @@ const modules = {
      * @param {number} [kTiles=4]
      */
     rebakeTorchesNear(x, y, kTiles = 4) {
+      this.portalLightPolys.clear();
       const maxDist = kTiles * TILE_SIZE;
       const maxDist2 = maxDist * maxDist;
       for (let i = 0; i < this.getMap().torches.length; i++) {
@@ -15601,6 +15700,7 @@ const modules = {
      * Precomputes static raycasted visibility polygons for all room torches once per floor.
      */
     bakeTorchLights() {
+      this.portalLightPolys.clear();
       this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
       for (let i = 0; i < this.getMap().torches.length; i++) {
         const t = this.getMap().torches[i];
