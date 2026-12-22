@@ -13756,9 +13756,6 @@ const modules = {
         if (this.context.heroQuoteToFloatingText) {
           this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_ASCEND']);
         }
-        if (this.context.onFloorChanged) {
-          this.context.onFloorChanged();
-        }
       } else {
         this.context.onRemotePlayerFloorChange(player);
       }
@@ -16350,9 +16347,8 @@ const modules = {
       }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
-      }
-      this.state.players.clear();
-      if (Array.isArray(message.players)) {
+      } else if (Array.isArray(message.players)) {
+        this.state.players.clear();
         for (const entry of message.players) {
           const p = new Player(entry.x || 0, entry.y || 0, entry.id);
           p.hp = entry.hp || p.hp;
@@ -16365,6 +16361,7 @@ const modules = {
         localPlayer.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
         this.state.players.set(this.state.localPlayerId, localPlayer);
       }
+      this.callbacks.updateHeadsUpDisplay();
       this.callbacks.startMainLoop();
     }
   
@@ -17622,10 +17619,6 @@ const modules = {
   
     onRemotePlayerFloorChange(remotePlayer) {
       this.multiplayerSession.onRemotePlayerFloorChange(remotePlayer);
-    }
-  
-    onFloorChanged() {
-      this.multiplayerSession.broadcastWorldSnapshot();
     }
   
     /**
@@ -23856,6 +23849,115 @@ const modules = {
     }
   }
   
+  function testWorldSnapshotPreservesGuestFloorAndInventory() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostPlayer = new Player(100, 100, 'host');
+    hostPlayer.floor = 0;
+    const guestPlayerOnHost = new Player(2757, 3556, 'guest');
+    guestPlayerOnHost.floor = 1;
+    guestPlayerOnHost.inventoryData.add({ id: 'iron_sword', name: 'Iron Sword', slot: 'weapon', stats: { damageBonus: 5 } });
+    guestPlayerOnHost.spells.learnSpell('fireball');
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    const guestSession = new MultiplayerSession(guestState, new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER }), {
+      applyLoadedState: (loaded) => {
+        guestState.loadSaveState(loaded, 'guest');
+      },
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    guestSession.handleWorldSnapshot({
+      type: 'world_snapshot',
+      state: hostState.serializeSaveStateForNetwork(),
+      players: [
+        { id: 'host', x: hostPlayer.x, y: hostPlayer.y, hp: hostPlayer.hp, maxHp: hostPlayer.maxHp },
+        { id: 'guest', x: guestPlayerOnHost.x, y: guestPlayerOnHost.y, hp: guestPlayerOnHost.hp, maxHp: guestPlayerOnHost.maxHp }
+      ]
+    });
+  
+    const syncedGuest = guestState.getPlayer();
+    assert(syncedGuest && syncedGuest.floor === 1, `guest floor should remain 1 after world_snapshot, got ${syncedGuest && syncedGuest.floor}`);
+    assert(syncedGuest.x === 2757 && syncedGuest.y === 3556, 'guest coordinates should be preserved');
+    assert(syncedGuest.inventoryData.items.length === 1, 'guest inventory should be preserved after world_snapshot');
+    assert(syncedGuest.spells.knownSpells.includes('fireball'), 'guest spells should be preserved after world_snapshot');
+    assert(guestState.players.get('host').floor === 0, 'host floor should be 0');
+  }
+  
+  function testHostAscendStairsKeepsGuestOnFloor1WithConsistentState() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const townMap = createWalkableMap(10, 10);
+    townMap.stairsPosition = { x: 100, y: 100 };
+    const floor1Map = createWalkableMap(10, 10);
+    floor1Map.upStairsPosition = { x: 100, y: 100 };
+    floor1Map.stairsPosition = { x: 300, y: 300 };
+    hostState.floorStates.set(0, new FloorState(townMap));
+    hostState.floorStates.set(1, new FloorState(floor1Map));
+  
+    const hostPlayer = new Player(100, 100, 'host');
+    hostPlayer.floor = 1;
+    const guestPlayerOnHost = new Player(240, 240, 'guest');
+    guestPlayerOnHost.floor = 1;
+    hostState.players.set('host', hostPlayer);
+    hostState.players.set('guest', guestPlayerOnHost);
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest';
+    guestState.loadSaveState(hostState.serializeSaveStateForNetwork(), 'guest');
+  
+    const hostEngine = new GameEngine(hostState, {
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+      onRemotePlayerFloorChange: () => {}
+    });
+    hostEngine.maybeBuildFloorEngine(0);
+    hostEngine.maybeBuildFloorEngine(1);
+    const hostSession = new MultiplayerSession(hostState, hostEngine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostSession.connectionToPlayer.set(1, 'guest');
+    hostEngine.context.multiplayerDifferenceUpdater = hostSession;
+  
+    const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
+    const guestSession = new MultiplayerSession(guestState, guestEngine, {
+      applyLoadedState: (loaded) => {
+        guestState.loadSaveState(loaded, 'guest');
+      },
+      updateHeadsUpDisplay: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    // Establish baseline diff on Floor 1.
+    const baselineDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    if (baselineDiff) {
+      guestSession.handleStateDifference(baselineDiff);
+    }
+  
+    // Host ascends from Floor 1 to Town (Floor 0); guest stays on Floor 1.
+    hostEngine.ascendStairs(hostPlayer);
+    assert(hostPlayer.floor === 0, 'host should ascend to floor 0');
+    assert(guestPlayerOnHost.floor === 1, 'guest on host should remain on floor 1');
+  
+    const ascendDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(ascendDiff !== null, 'host should emit state_difference after ascending stairs');
+    guestSession.handleStateDifference(ascendDiff);
+  
+    const syncedGuest = guestState.getPlayer();
+    assert(syncedGuest && syncedGuest.floor === 1, `guest should remain on floor 1, got ${syncedGuest && syncedGuest.floor}`);
+    assert(syncedGuest.x === 240 && syncedGuest.y === 240, 'guest position on floor 1 should be unchanged');
+    assert(guestState.players.get('host').floor === 0, 'guest should see host moved to floor 0');
+    assert(Boolean(guestState.getFloorState(1)?.map), 'guest floor 1 map should remain intact');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -23868,6 +23970,8 @@ const modules = {
     testGuestBuyAndSellSyncsViaStateDifference();
     testFrostNovaEffectSyncsToGuestViaStateDifference();
     testMultiplayerChatRelaysAcrossHostAndGuests();
+    testWorldSnapshotPreservesGuestFloorAndInventory();
+    testHostAscendStairsKeepsGuestOnFloor1WithConsistentState();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

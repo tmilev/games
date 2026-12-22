@@ -517,9 +517,6 @@ export class GameEngine {
       if (this.context.heroQuoteToFloatingText) {
         this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_ASCEND']);
       }
-      if (this.context.onFloorChanged) {
-        this.context.onFloorChanged();
-      }
     } else {
       this.context.onRemotePlayerFloorChange(player);
     }

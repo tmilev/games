@@ -698,10 +698,6 @@ export class DRPGGame {
     this.multiplayerSession.onRemotePlayerFloorChange(remotePlayer);
   }
 
-  onFloorChanged() {
-    this.multiplayerSession.broadcastWorldSnapshot();
-  }
-
   /**
    * @param {boolean} inventoryOpen
    * @return {!Object}

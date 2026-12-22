@@ -13756,9 +13756,6 @@ const modules = {
         if (this.context.heroQuoteToFloatingText) {
           this.context.heroQuoteToFloatingText(HERO_QUOTES['STAIRS_ASCEND']);
         }
-        if (this.context.onFloorChanged) {
-          this.context.onFloorChanged();
-        }
       } else {
         this.context.onRemotePlayerFloorChange(player);
       }
@@ -16350,9 +16347,8 @@ const modules = {
       }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
-      }
-      this.state.players.clear();
-      if (Array.isArray(message.players)) {
+      } else if (Array.isArray(message.players)) {
+        this.state.players.clear();
         for (const entry of message.players) {
           const p = new Player(entry.x || 0, entry.y || 0, entry.id);
           p.hp = entry.hp || p.hp;
@@ -16365,6 +16361,7 @@ const modules = {
         localPlayer.floor = (this.state.getPlayer() ? this.state.getPlayer().floor : 0);
         this.state.players.set(this.state.localPlayerId, localPlayer);
       }
+      this.callbacks.updateHeadsUpDisplay();
       this.callbacks.startMainLoop();
     }
   
@@ -17622,10 +17619,6 @@ const modules = {
   
     onRemotePlayerFloorChange(remotePlayer) {
       this.multiplayerSession.onRemotePlayerFloorChange(remotePlayer);
-    }
-  
-    onFloorChanged() {
-      this.multiplayerSession.broadcastWorldSnapshot();
     }
   
     /**
