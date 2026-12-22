@@ -14,6 +14,7 @@ function buildSpellLevelStats() {
   const fireball = [];
   const frostnova = [];
   const townportal = [];
+  const destroywalls = [];
   for (let lvl = 1; lvl <= MAX_SPELL_LEVEL; lvl++) {
     fireball.push({
       damage: Math.round(7 + (73 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
@@ -36,11 +37,21 @@ function buildSpellLevelStats() {
       chillDuration: 0,
       openDuration: Math.round((10 - (7 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)) * 100) / 100
     });
+    destroywalls.push({
+      damage: 0,
+      manaCost: Math.round(80 - (60 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
+      radius: 0,
+      chillDuration: 0,
+      openDuration: 0,
+      digTiles: Math.min(6, 1 + Math.floor((lvl - 1) / 9)),
+      digDelay: Math.round((5.0 - (4.2 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)) * 100) / 100
+    });
   }
   return {
     fireball,
     frostnova,
-    townportal
+    townportal,
+    destroywalls
   };
 }
 
@@ -49,7 +60,8 @@ function formatSpellLevelStats() {
   const entries = [
     ['[SPELL_FIREBALL]', stats.fireball],
     ['[SPELL_FROST_NOVA]', stats.frostnova],
-    ['[SPELL_TOWN_PORTAL]', stats.townportal]
+    ['[SPELL_TOWN_PORTAL]', stats.townportal],
+    ['[SPELL_DESTROY_WALLS]', stats.destroywalls]
   ];
   const lines = ['export const SPELL_LEVEL_STATS = {'];
   for (let e = 0; e < entries.length; e++) {
@@ -58,8 +70,11 @@ function formatSpellLevelStats() {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const comma = i < rows.length - 1 ? ',' : '';
+      const extra = r.digTiles !== undefined
+        ? `, digTiles: ${r.digTiles}, digDelay: ${r.digDelay}`
+        : '';
       lines.push(
-        `    { damage: ${r.damage}, manaCost: ${r.manaCost}, radius: ${r.radius}, chillDuration: ${r.chillDuration}, openDuration: ${r.openDuration} }${comma} // Lv.${i + 1}`
+        `    { damage: ${r.damage}, manaCost: ${r.manaCost}, radius: ${r.radius}, chillDuration: ${r.chillDuration}, openDuration: ${r.openDuration}${extra} }${comma} // Lv.${i + 1}`
       );
     }
     const trailing = e < entries.length - 1 ? ',' : '';

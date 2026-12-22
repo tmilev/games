@@ -214,15 +214,58 @@ export const SPELL_LEVEL_STATS = {
     { damage: 0, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 3.14 }, // Lv.49
     { damage: 0, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 3 } // Lv.50
   ],
-  [SPELL_DESTROY_WALLS]: Array.from({ length: 50 }, (_, idx) => ({
-    damage: 0,
-    manaCost: Math.round(35 - idx * (23 / 49)),
-    radius: 0,
-    chillDuration: 0,
-    openDuration: 0,
-    digTiles: Math.min(6, 1 + Math.floor(idx / 9)),
-    digDelay: Math.round((3.5 - idx * (2.9 / 49)) * 100) / 100
-  }))
+  [SPELL_DESTROY_WALLS]: [
+    { damage: 0, manaCost: 80, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 5 }, // Lv.1
+    { damage: 0, manaCost: 79, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.91 }, // Lv.2
+    { damage: 0, manaCost: 78, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.83 }, // Lv.3
+    { damage: 0, manaCost: 76, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.74 }, // Lv.4
+    { damage: 0, manaCost: 75, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.66 }, // Lv.5
+    { damage: 0, manaCost: 74, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.57 }, // Lv.6
+    { damage: 0, manaCost: 73, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.49 }, // Lv.7
+    { damage: 0, manaCost: 71, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.4 }, // Lv.8
+    { damage: 0, manaCost: 70, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 1, digDelay: 4.31 }, // Lv.9
+    { damage: 0, manaCost: 69, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 4.23 }, // Lv.10
+    { damage: 0, manaCost: 68, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 4.14 }, // Lv.11
+    { damage: 0, manaCost: 67, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 4.06 }, // Lv.12
+    { damage: 0, manaCost: 65, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.97 }, // Lv.13
+    { damage: 0, manaCost: 64, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.89 }, // Lv.14
+    { damage: 0, manaCost: 63, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.8 }, // Lv.15
+    { damage: 0, manaCost: 62, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.71 }, // Lv.16
+    { damage: 0, manaCost: 60, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.63 }, // Lv.17
+    { damage: 0, manaCost: 59, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 2, digDelay: 3.54 }, // Lv.18
+    { damage: 0, manaCost: 58, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.46 }, // Lv.19
+    { damage: 0, manaCost: 57, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.37 }, // Lv.20
+    { damage: 0, manaCost: 56, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.29 }, // Lv.21
+    { damage: 0, manaCost: 54, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.2 }, // Lv.22
+    { damage: 0, manaCost: 53, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.11 }, // Lv.23
+    { damage: 0, manaCost: 52, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 3.03 }, // Lv.24
+    { damage: 0, manaCost: 51, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 2.94 }, // Lv.25
+    { damage: 0, manaCost: 49, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 2.86 }, // Lv.26
+    { damage: 0, manaCost: 48, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 3, digDelay: 2.77 }, // Lv.27
+    { damage: 0, manaCost: 47, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.69 }, // Lv.28
+    { damage: 0, manaCost: 46, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.6 }, // Lv.29
+    { damage: 0, manaCost: 44, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.51 }, // Lv.30
+    { damage: 0, manaCost: 43, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.43 }, // Lv.31
+    { damage: 0, manaCost: 42, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.34 }, // Lv.32
+    { damage: 0, manaCost: 41, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.26 }, // Lv.33
+    { damage: 0, manaCost: 40, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.17 }, // Lv.34
+    { damage: 0, manaCost: 38, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2.09 }, // Lv.35
+    { damage: 0, manaCost: 37, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 4, digDelay: 2 }, // Lv.36
+    { damage: 0, manaCost: 36, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.91 }, // Lv.37
+    { damage: 0, manaCost: 35, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.83 }, // Lv.38
+    { damage: 0, manaCost: 33, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.74 }, // Lv.39
+    { damage: 0, manaCost: 32, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.66 }, // Lv.40
+    { damage: 0, manaCost: 31, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.57 }, // Lv.41
+    { damage: 0, manaCost: 30, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.49 }, // Lv.42
+    { damage: 0, manaCost: 29, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.4 }, // Lv.43
+    { damage: 0, manaCost: 27, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.31 }, // Lv.44
+    { damage: 0, manaCost: 26, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 5, digDelay: 1.23 }, // Lv.45
+    { damage: 0, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 6, digDelay: 1.14 }, // Lv.46
+    { damage: 0, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 6, digDelay: 1.06 }, // Lv.47
+    { damage: 0, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 6, digDelay: 0.97 }, // Lv.48
+    { damage: 0, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 6, digDelay: 0.89 }, // Lv.49
+    { damage: 0, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0, digTiles: 6, digDelay: 0.8 } // Lv.50
+  ]
 };
 
 /**
