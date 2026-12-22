@@ -8,6 +8,7 @@ import { SHIELDS } from '../src/data/shields.js';
 import { AMULETS } from '../src/data/amulets.js';
 import { HELMETS } from '../src/data/helmets.js';
 import { PANTS } from '../src/data/pants.js';
+import { ENEMY_TYPES } from '../src/data/enemies.js';
 import { assert } from './test_utilities.js';
 
 function testItemIconsCompiled() {
@@ -27,6 +28,18 @@ function testItemIconsCompiled() {
   }
 }
 
+function testEnemySpriteBasesValid() {
+  for (const enemy of Object.values(ENEMY_TYPES)) {
+    if (enemy.spriteBase) {
+      const base = ENEMY_TYPES[enemy.spriteBase];
+      assert(Boolean(base && base.sprites), `Invalid spriteBase "${enemy.spriteBase}" on enemy "${enemy.kind}"`);
+    } else {
+      assert(Boolean(enemy.sprites), `Enemy "${enemy.kind}" has neither sprites nor spriteBase`);
+    }
+  }
+}
+
 export function runAssetTests() {
   testItemIconsCompiled();
+  testEnemySpriteBasesValid();
 }

@@ -833,7 +833,7 @@ const ENEMY_TYPES_JSON = {
   crypt_overlord: {
     kind: "crypt_overlord",
     isBoss: true,
-    spriteBase: "boss",
+    spriteBase: "dungeon_warlord",
     spriteFilter: "hue-rotate(110deg) saturate(1.2)",
     attackType: "melee",
     radius: 18,
@@ -1165,7 +1165,7 @@ const ENEMY_TYPES_JSON = {
   hollow_monarch: {
     kind: "hollow_monarch",
     isBoss: true,
-    spriteBase: "boss",
+    spriteBase: "dungeon_warlord",
     spriteFilter: "hue-rotate(40deg) saturate(1.4)",
     attackType: "melee",
     radius: 18,
@@ -1671,7 +1671,7 @@ const ENEMY_TYPES_JSON = {
   void_seraph: {
     kind: "void_seraph",
     isBoss: true,
-    spriteBase: "boss",
+    spriteBase: "dungeon_warlord",
     spriteFilter: "hue-rotate(250deg) saturate(1.3)",
     attackType: "melee",
     radius: 18,
@@ -2207,7 +2207,7 @@ const ENEMY_TYPES_JSON = {
   abyssal_overlord: {
     kind: "abyssal_overlord",
     isBoss: true,
-    spriteBase: "boss",
+    spriteBase: "dungeon_warlord",
     spriteFilter: "hue-rotate(330deg) saturate(1.6) brightness(0.95)",
     attackType: "melee",
     radius: 20,

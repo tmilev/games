@@ -4255,7 +4255,7 @@ const modules = {
     crypt_overlord: {
       kind: "crypt_overlord",
       isBoss: true,
-      spriteBase: "boss",
+      spriteBase: "dungeon_warlord",
       spriteFilter: "hue-rotate(110deg) saturate(1.2)",
       attackType: "melee",
       radius: 18,
@@ -4587,7 +4587,7 @@ const modules = {
     hollow_monarch: {
       kind: "hollow_monarch",
       isBoss: true,
-      spriteBase: "boss",
+      spriteBase: "dungeon_warlord",
       spriteFilter: "hue-rotate(40deg) saturate(1.4)",
       attackType: "melee",
       radius: 18,
@@ -5093,7 +5093,7 @@ const modules = {
     void_seraph: {
       kind: "void_seraph",
       isBoss: true,
-      spriteBase: "boss",
+      spriteBase: "dungeon_warlord",
       spriteFilter: "hue-rotate(250deg) saturate(1.3)",
       attackType: "melee",
       radius: 18,
@@ -5629,7 +5629,7 @@ const modules = {
     abyssal_overlord: {
       kind: "abyssal_overlord",
       isBoss: true,
-      spriteBase: "boss",
+      spriteBase: "dungeon_warlord",
       spriteFilter: "hue-rotate(330deg) saturate(1.6) brightness(0.95)",
       attackType: "melee",
       radius: 20,
@@ -19255,6 +19255,7 @@ const modules = {
   const { AMULETS } = require('amulets.js');
   const { HELMETS } = require('helmets.js');
   const { PANTS } = require('pants.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   const { assert } = require('test_utilities.js');
   
   function testItemIconsCompiled() {
@@ -19274,8 +19275,20 @@ const modules = {
     }
   }
   
+  function testEnemySpriteBasesValid() {
+    for (const enemy of Object.values(ENEMY_TYPES)) {
+      if (enemy.spriteBase) {
+        const base = ENEMY_TYPES[enemy.spriteBase];
+        assert(Boolean(base && base.sprites), `Invalid spriteBase "${enemy.spriteBase}" on enemy "${enemy.kind}"`);
+      } else {
+        assert(Boolean(enemy.sprites), `Enemy "${enemy.kind}" has neither sprites nor spriteBase`);
+      }
+    }
+  }
+  
   function runAssetTests() {
     testItemIconsCompiled();
+    testEnemySpriteBasesValid();
   }
   exports.runAssetTests = runAssetTests;
   },
