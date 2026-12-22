@@ -261,6 +261,23 @@ export class Player extends Entity {
   }
 
   /**
+   * Returns the sum of `statKey` across all equipped items.
+   * @param {string} statKey
+   * @return {number}
+   */
+  getEquippedStatSum(statKey) {
+    let sum = 0;
+    const slots = Object.values(this.getEquipped());
+    for (let i = 0; i < slots.length; i++) {
+      const item = slots[i];
+      if (item && item.stats && item.stats[statKey]) {
+        sum += item.stats[statKey];
+      }
+    }
+    return sum;
+  }
+
+  /**
    * Sets level, xpToNext, maxHp, maxMp, base damage, and refills hp/mp for the given level.
    * @param {number} level
    */
@@ -268,9 +285,9 @@ export class Player extends Entity {
     this.level = level;
     this.xpToNext = HERO_XP_LEVELS[level] || 0;
     this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
-    this.hp = this.maxHp;
+    this.hp = this.maxHp + this.getEquippedStatSum('hpBonus');
     this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
-    this.mp = this.maxMp;
+    this.mp = this.maxMp + this.getEquippedStatSum('mpBonus');
     this.damage = HERO_BASE_DAMAGE + level;
   }
 
@@ -284,13 +301,13 @@ export class Player extends Entity {
     this.x = townX;
     this.y = townY;
     this.xp = 0;
-    this.applyLevelStats(Math.max(1, this.level - 1));
     this.gold = 0;
     this.potions = HERO_STARTING_POTIONS;
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
     this.inventoryData.resetInventoryForDeath();
     this.spells.applyDeathPenalty();
     this.equipStarterWeapon();
+    this.applyLevelStats(Math.max(1, this.level - 1));
     this.effects = [];
     this.moveX = 0;
     this.moveY = 0;

@@ -562,6 +562,18 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
   assert(map1.tiles[10][11].indestructible === true && !map1.destroyWallTile(10, 11), 'right staircase tile must be indestructible');
 }
 
+function testLevelUpPreservesEquippedHpAndMpBonuses() {
+  const player = new Player(100, 100, 'p1');
+  player.inventoryData.equipped['amulet'] = { slot: 'amulet', stats: { hpBonus: 120, mpBonus: 40 } };
+  player.hp = 200;
+  player.mp = 80;
+  const xpNeeded = player.xpToNext;
+  const leveled = player.gainXp(xpNeeded);
+  assert(leveled === true && player.level === 2, 'player should level up to 2');
+  assert(player.hp === player.maxHp + 120, `level-up hp should include equipped hpBonus, got ${player.hp} vs ${player.maxHp + 120}`);
+  assert(player.mp === player.maxMp + 40, `level-up mp should include equipped mpBonus, got ${player.mp} vs ${player.maxMp + 40}`);
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -576,4 +588,5 @@ export function runGameEngineTests() {
   testLootStaysOnGroundWhenPotionsOrInventoryFull();
   testPotionsAndRegenUseEffectiveMaxHpAndMaxMp();
   testDestroyWallsMarksExplodesAndRecomputesTorches();
+  testLevelUpPreservesEquippedHpAndMpBonuses();
 }
