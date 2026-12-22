@@ -1042,6 +1042,50 @@ function testDungeonRegenerateResetsUpStairsPosition() {
   }
 }
 
+function testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach() {
+  const state = createFloorTestState();
+  const map = createTestMap(12, 12, 0, false);
+  // Wall column at c=5 from r=2..6, leaving r=1 open at the top.
+  for (let r = 2; r <= 6; r++) {
+    map.tiles[r][5] = new Tile(1);
+  }
+  state.map = map;
+
+  // Player on left of wall, intelligent ranged mob (archer: canOpenDoors=true) on right within attackRange (220px).
+  const player = new Player(4 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, 'p1');
+  const archer = createEnemy(6 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, 'archer', 1);
+  assert(archer.canOpenDoors === true, 'archer should be intelligent (canOpenDoors)');
+  state.players.set('p1', player);
+  state.enemies = [archer];
+
+  const engine = createTestFloorEngine(state, {
+    player,
+    state: {
+      getPlayer() { return player; },
+      randomGenerator: state.randomGenerator
+    }
+  });
+
+  // 1. Even though archer is within attackRange, wall blocks LOS -> must path toward opening instead of shooting into wall.
+  const startY = archer.y;
+  for (let i = 0; i < 30; i++) {
+    engine.updateFloor(0.05, { p1: [] }, [player]);
+  }
+  assert(archer.y < startY, `intelligent ranged mob should path toward opening to gain LOS (y: ${startY} -> ${archer.y})`);
+
+  // 2. If the next path node would put the mob inside SWORD_REACH, fall back to basic ranged behavior (do not advance into sword reach).
+  archer.x = 2 * TILE_SIZE + TILE_SIZE / 2;
+  archer.y = 2 * TILE_SIZE + TILE_SIZE / 2;
+  player.x = archer.x + 120;
+  player.y = archer.y;
+  archer.path = [{ x: player.x - 20, y: player.y }];
+  archer.pathTimer = 1.0;
+  archer.attackCooldown = 1.0;
+  const xBefore = archer.x;
+  engine.updateFloor(0.1, { p1: [] }, [player]);
+  assert(archer.x === xBefore, `intelligent ranged mob should not step into sword reach (x: ${xBefore} -> ${archer.x})`);
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1078,4 +1122,5 @@ export function runEngineTests() {
   testEngineDrinkManaPotion();
   testEngineLongDistanceHitAggrosAndPathsEnemy();
   testDungeonRegenerateResetsUpStairsPosition();
+  testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
 }

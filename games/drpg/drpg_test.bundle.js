@@ -7170,9 +7170,12 @@ const modules = {
      * @param {number} goalX
      * @param {number} goalY
      * @param {number} [maxRadiusTiles=8]
+     * @param {boolean} [smoothLastSegment=true] Whether corner-cutting may skip to the final goal node;
+     *   when false, smoothing stops at the penultimate corner so ranged mobs round corridors for line of sight
+     *   without cutting directly into melee range.
      * @returns {!Array<{x: number, y: number}>}
      */
-    findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
+    findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8, smoothLastSegment = true) {
       const sr = Math.floor(startY / TILE_SIZE);
       const sc = Math.floor(startX / TILE_SIZE);
       const gr = Math.floor(goalY / TILE_SIZE);
@@ -7246,12 +7249,13 @@ const modules = {
   
       // Second phase: shorten A -> B -> C to A -> C when line of sight is clear
       const smoothed = [];
+      const smoothLimit = smoothLastSegment ? waypoints.length : Math.max(0, waypoints.length - 1);
       let curX = startX;
       let curY = startY;
       let i = 0;
-      while (i < waypoints.length) {
+      while (i < smoothLimit) {
         let furthest = i;
-        for (let j = i + 1; j < waypoints.length; j++) {
+        for (let j = i + 1; j < smoothLimit; j++) {
           if (this.hasClearLine(curX, curY, waypoints[j].x, waypoints[j].y)) {
             furthest = j;
           }
@@ -7260,6 +7264,9 @@ const modules = {
         curX = waypoints[furthest].x;
         curY = waypoints[furthest].y;
         i = furthest + 1;
+      }
+      if (!smoothLastSegment && waypoints.length > 0) {
+        smoothed.push(waypoints[waypoints.length - 1]);
       }
       return smoothed;
     }
@@ -12422,6 +12429,136 @@ const modules = {
     }
   
     /**
+     * Moves `enemy` by `(stepX, stepY)` with map collision and updates walk animation/facing.
+     * @param {!Enemy} enemy
+     * @param {number} stepX
+     * @param {number} stepY
+     * @param {number} speedMult
+     * @param {number} dt
+     */
+    stepEnemyMovement(enemy, stepX, stepY, speedMult, dt) {
+      enemy.isMoving = true;
+      enemy.walkTimer += dt * 10 * speedMult;
+      enemy.moveWithCollision(stepX, stepY, this.floorState.map);
+      enemy.facing = stepX >= 0 ? 1 : -1;
+      if (enemy.aggravationState === AggravationState.CALM) {
+        enemy.facingAngle = Math.atan2(stepY, stepX);
+      }
+    }
+  
+    /**
+     * Fires a single ranged projectile from `enemy` toward `(dx, dy)` at `distance`.
+     * @param {!Enemy} enemy
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} distance
+     */
+    fireEnemyProjectile(enemy, dx, dy, distance) {
+      enemy.facing = dx >= 0 ? 1 : -1;
+      enemy.attackCooldown = enemy.attackCooldownDuration;
+      enemy.attackAnimTimer = 0.22;
+      const projectile = new Projectile(
+        enemy.x,
+        enemy.y,
+        (dx / distance) * enemy.projectileSpeed,
+        (dy / distance) * enemy.projectileSpeed,
+        enemy.damage,
+        enemy.projectileColor
+      );
+      projectile.fromEnemy = true;
+      projectile.projectileType = enemy.projectileType || 'arrow';
+      projectile.effectDuration = enemy.effectDuration || 0;
+      projectile.effectDamagePerSecond = enemy.effectDamagePerSecond || 0;
+      this.floorState.projectiles.push(projectile);
+    }
+  
+    /**
+     * Updates movement and firing for a basic (non-door-opening) ranged enemy.
+     * @param {!Enemy} enemy
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} distance
+     * @param {number} moveDx
+     * @param {number} moveDy
+     * @param {number} moveDist
+     * @param {number} speedMult
+     * @param {number} dt
+     */
+    updateBasicRangedEnemy(enemy, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt) {
+      if ((distance < 320 || enemy.path.length > 0) && distance > enemy.attackRange && moveDist > 0) {
+        this.stepEnemyMovement(
+          enemy,
+          (moveDx / moveDist) * enemy.speed * speedMult * dt,
+          (moveDy / moveDist) * enemy.speed * speedMult * dt,
+          speedMult,
+          dt
+        );
+      } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
+        this.fireEnemyProjectile(enemy, dx, dy, distance);
+      }
+    }
+  
+    /**
+     * Updates movement and firing for an intelligent ranged enemy (`canOpenDoors`):
+     * 0) If in `attackRange` with clear line of sight, behaves like a basic ranged mob.
+     * 1) Otherwise, pathfinds toward the player unless the next path node would put it
+     *    inside sword reach, in which case it falls back to basic ranged mob behavior.
+     * @param {!Enemy} enemy The ranged enemy being updated.
+     * @param {!Player} p Target player.
+     * @param {number} dx Horizontal offset from `enemy` to `p` (`p.x - enemy.x`).
+     * @param {number} dy Vertical offset from `enemy` to `p` (`p.y - enemy.y`).
+     * @param {number} distance Euclidean distance from `enemy` to `p`.
+     * @param {number} moveDx Horizontal offset toward the next `enemy.path` waypoint (or `dx` if no path).
+     * @param {number} moveDy Vertical offset toward the next `enemy.path` waypoint (or `dy` if no path).
+     * @param {number} moveDist Euclidean length of `(moveDx, moveDy)`.
+     * @param {number} speedMult Movement speed multiplier (e.g. `0.45` when chilled, `1` otherwise).
+     * @param {number} dt Frame delta time in seconds.
+     */
+    updateIntelligentRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt) {
+      const hasLineOfSight = this.floorState.map.hasClearLine(enemy.x, enemy.y, p.x, p.y);
+      if (distance <= enemy.attackRange && hasLineOfSight) {
+        this.updateBasicRangedEnemy(enemy, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+        return;
+      }
+      if (
+        enemy.path.length > 0 &&
+        Math.hypot(p.x - enemy.path[0].x, p.y - enemy.path[0].y) > SWORD_REACH * 2 &&
+        moveDist > 0
+      ) {
+        this.stepEnemyMovement(
+          enemy,
+          (moveDx / moveDist) * enemy.speed * speedMult * dt,
+          (moveDy / moveDist) * enemy.speed * speedMult * dt,
+          speedMult,
+          dt
+        );
+        return;
+      }
+      this.updateBasicRangedEnemy(enemy, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+    }
+  
+    /**
+     * Updates movement and firing for a ranged enemy.
+     * @param {!Enemy} enemy The ranged enemy being updated.
+     * @param {!Player} p Target player.
+     * @param {number} dx Horizontal offset from `enemy` to `p` (`p.x - enemy.x`).
+     * @param {number} dy Vertical offset from `enemy` to `p` (`p.y - enemy.y`).
+     * @param {number} distance Euclidean distance from `enemy` to `p`.
+     * @param {number} moveDx Horizontal offset toward the next `enemy.path` waypoint (or `dx` if no path).
+     * @param {number} moveDy Vertical offset toward the next `enemy.path` waypoint (or `dy` if no path).
+     * @param {number} moveDist Euclidean length of `(moveDx, moveDy)`.
+     * @param {number} speedMult Movement speed multiplier (e.g. `0.45` when chilled, `1` otherwise).
+     * @param {number} dt Frame delta time in seconds.
+     */
+    updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt) {
+      if (enemy.canOpenDoors) {
+        this.updateIntelligentRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+      } else {
+        this.updateBasicRangedEnemy(enemy, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+      }
+    }
+  
+    /**
      * @param {!Enemy} enemy
      * @param {number} dt
      * @param {number} enemyIndex
@@ -12488,7 +12625,8 @@ const modules = {
         const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
           ? Math.max(SHORT_PATH_RADIUS_TILES, Math.ceil(distance / TILE_SIZE) + 6)
           : SHORT_PATH_RADIUS_TILES;
-        enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, pathRadiusTiles);
+        const smoothLastSegment = !(enemy.attackType === 'ranged' && enemy.canOpenDoors);
+        enemy.path = this.floorState.map.findPath(enemy.x, enemy.y, p.x, p.y, pathRadiusTiles, smoothLastSegment);
         enemy.pathExpiryTimer = Math.max(4.0, enemy.path.length * 0.5);
         if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED && enemy.path.length === 0 && distance >= ENEMY_AGGRO_RADIUS) {
           enemy.aggravationState = AggravationState.CALM;
@@ -12525,32 +12663,7 @@ const modules = {
       }
   
       if (enemy.attackType === 'ranged') {
-        if ((distance < 320 || enemy.path.length > 0) && distance > enemy.attackRange && moveDist > 0) {
-          enemy.isMoving = true;
-          enemy.walkTimer += dt * 10 * speedMult;
-          enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
-          enemy.facing = moveDx >= 0 ? 1 : -1;
-          if (enemy.aggravationState === AggravationState.CALM) {
-            enemy.facingAngle = Math.atan2(moveDy, moveDx);
-          }
-        } else if (distance <= enemy.attackRange && distance > 0 && enemy.attackCooldown <= 0) {
-          enemy.facing = dx >= 0 ? 1 : -1;
-          enemy.attackCooldown = enemy.attackCooldownDuration;
-          enemy.attackAnimTimer = 0.22;
-          const projectile = new Projectile(
-            enemy.x,
-            enemy.y,
-            (dx / distance) * enemy.projectileSpeed,
-            (dy / distance) * enemy.projectileSpeed,
-            enemy.damage,
-            enemy.projectileColor
-          );
-          projectile.fromEnemy = true;
-          projectile.projectileType = enemy.projectileType || 'arrow';
-          projectile.effectDuration = enemy.effectDuration || 0;
-          projectile.effectDamagePerSecond = enemy.effectDamagePerSecond || 0;
-          this.floorState.projectiles.push(projectile);
-        }
+        this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
       } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
         enemy.isMoving = true;
         enemy.walkTimer += dt * 10 * speedMult;
@@ -22926,6 +23039,50 @@ const modules = {
     }
   }
   
+  function testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach() {
+    const state = createFloorTestState();
+    const map = createTestMap(12, 12, 0, false);
+    // Wall column at c=5 from r=2..6, leaving r=1 open at the top.
+    for (let r = 2; r <= 6; r++) {
+      map.tiles[r][5] = new Tile(1);
+    }
+    state.map = map;
+  
+    // Player on left of wall, intelligent ranged mob (archer: canOpenDoors=true) on right within attackRange (220px).
+    const player = new Player(4 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, 'p1');
+    const archer = createEnemy(6 * TILE_SIZE + TILE_SIZE / 2, 4 * TILE_SIZE + TILE_SIZE / 2, 'archer', 1);
+    assert(archer.canOpenDoors === true, 'archer should be intelligent (canOpenDoors)');
+    state.players.set('p1', player);
+    state.enemies = [archer];
+  
+    const engine = createTestFloorEngine(state, {
+      player,
+      state: {
+        getPlayer() { return player; },
+        randomGenerator: state.randomGenerator
+      }
+    });
+  
+    // 1. Even though archer is within attackRange, wall blocks LOS -> must path toward opening instead of shooting into wall.
+    const startY = archer.y;
+    for (let i = 0; i < 30; i++) {
+      engine.updateFloor(0.05, { p1: [] }, [player]);
+    }
+    assert(archer.y < startY, `intelligent ranged mob should path toward opening to gain LOS (y: ${startY} -> ${archer.y})`);
+  
+    // 2. If the next path node would put the mob inside SWORD_REACH, fall back to basic ranged behavior (do not advance into sword reach).
+    archer.x = 2 * TILE_SIZE + TILE_SIZE / 2;
+    archer.y = 2 * TILE_SIZE + TILE_SIZE / 2;
+    player.x = archer.x + 120;
+    player.y = archer.y;
+    archer.path = [{ x: player.x - 20, y: player.y }];
+    archer.pathTimer = 1.0;
+    archer.attackCooldown = 1.0;
+    const xBefore = archer.x;
+    engine.updateFloor(0.1, { p1: [] }, [player]);
+    assert(archer.x === xBefore, `intelligent ranged mob should not step into sword reach (x: ${xBefore} -> ${archer.x})`);
+  }
+  
   function runEngineTests() {
     testEngineProcessesQueuedPlayerActions();
     testEnginePersistsMoveActionAcrossTicks();
@@ -22962,6 +23119,7 @@ const modules = {
     testEngineDrinkManaPotion();
     testEngineLongDistanceHitAggrosAndPathsEnemy();
     testDungeonRegenerateResetsUpStairsPosition();
+    testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
   }
   exports.runEngineTests = runEngineTests;
   },

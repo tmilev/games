@@ -925,9 +925,12 @@ export class DungeonMap {
    * @param {number} goalX
    * @param {number} goalY
    * @param {number} [maxRadiusTiles=8]
+   * @param {boolean} [smoothLastSegment=true] Whether corner-cutting may skip to the final goal node;
+   *   when false, smoothing stops at the penultimate corner so ranged mobs round corridors for line of sight
+   *   without cutting directly into melee range.
    * @returns {!Array<{x: number, y: number}>}
    */
-  findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8) {
+  findPath(startX, startY, goalX, goalY, maxRadiusTiles = 8, smoothLastSegment = true) {
     const sr = Math.floor(startY / TILE_SIZE);
     const sc = Math.floor(startX / TILE_SIZE);
     const gr = Math.floor(goalY / TILE_SIZE);
@@ -1001,12 +1004,13 @@ export class DungeonMap {
 
     // Second phase: shorten A -> B -> C to A -> C when line of sight is clear
     const smoothed = [];
+    const smoothLimit = smoothLastSegment ? waypoints.length : Math.max(0, waypoints.length - 1);
     let curX = startX;
     let curY = startY;
     let i = 0;
-    while (i < waypoints.length) {
+    while (i < smoothLimit) {
       let furthest = i;
-      for (let j = i + 1; j < waypoints.length; j++) {
+      for (let j = i + 1; j < smoothLimit; j++) {
         if (this.hasClearLine(curX, curY, waypoints[j].x, waypoints[j].y)) {
           furthest = j;
         }
@@ -1015,6 +1019,9 @@ export class DungeonMap {
       curX = waypoints[furthest].x;
       curY = waypoints[furthest].y;
       i = furthest + 1;
+    }
+    if (!smoothLastSegment && waypoints.length > 0) {
+      smoothed.push(waypoints[waypoints.length - 1]);
     }
     return smoothed;
   }
