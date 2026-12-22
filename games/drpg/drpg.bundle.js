@@ -3218,12 +3218,6 @@ const modules = {
   /**
    * DRPG — Town NPC Definitions & Shop Catalog
    */
-  const { WEAPONS } = require('weapons.js');
-  const { ARMOR } = require('armor.js');
-  const { SHIELDS } = require('shields.js');
-  const { AMULETS } = require('amulets.js');
-  const { HELMETS } = require('helmets.js');
-  const { PANTS } = require('pants.js');
   
   const RESET_DUNGEON_COST_GOLD = 10000;
   const INN_HEAL_COST_GOLD = 2;
@@ -3294,22 +3288,6 @@ const modules = {
     return parts.join(', ');
   }
   
-  /**
-   * @param {!Object} item
-   * @param {number} price
-   * @return {!Object}
-   */
-  function makeGearEntry(item, price) {
-    return {
-      id: item['id'],
-      name: item['name'],
-      slot: item['slot'],
-      price,
-      description: formatItemStats(item['stats']),
-      item
-    };
-  }
-  
   const SHOP_CATALOG = [
     {
       id: 'potion',
@@ -3326,13 +3304,7 @@ const modules = {
       price: 15,
       description: 'Restores MP when pressed with R.',
       item: null
-    },
-    makeGearEntry(WEAPONS[0], 25),
-    makeGearEntry(ARMOR[0], 20),
-    makeGearEntry(SHIELDS[0], 25),
-    makeGearEntry(AMULETS[0], 25),
-    makeGearEntry(HELMETS[0], 20),
-    makeGearEntry(PANTS[0], 20),
+    }
   ];
   
   // Note: Keys are quoted strings for Closure Compiler minification safety (dynamic bracket lookups).

@@ -3218,12 +3218,6 @@ const modules = {
   /**
    * DRPG — Town NPC Definitions & Shop Catalog
    */
-  const { WEAPONS } = require('weapons.js');
-  const { ARMOR } = require('armor.js');
-  const { SHIELDS } = require('shields.js');
-  const { AMULETS } = require('amulets.js');
-  const { HELMETS } = require('helmets.js');
-  const { PANTS } = require('pants.js');
   
   const RESET_DUNGEON_COST_GOLD = 10000;
   const INN_HEAL_COST_GOLD = 2;
@@ -3294,22 +3288,6 @@ const modules = {
     return parts.join(', ');
   }
   
-  /**
-   * @param {!Object} item
-   * @param {number} price
-   * @return {!Object}
-   */
-  function makeGearEntry(item, price) {
-    return {
-      id: item['id'],
-      name: item['name'],
-      slot: item['slot'],
-      price,
-      description: formatItemStats(item['stats']),
-      item
-    };
-  }
-  
   const SHOP_CATALOG = [
     {
       id: 'potion',
@@ -3326,13 +3304,7 @@ const modules = {
       price: 15,
       description: 'Restores MP when pressed with R.',
       item: null
-    },
-    makeGearEntry(WEAPONS[0], 25),
-    makeGearEntry(ARMOR[0], 20),
-    makeGearEntry(SHIELDS[0], 25),
-    makeGearEntry(AMULETS[0], 25),
-    makeGearEntry(HELMETS[0], 20),
-    makeGearEntry(PANTS[0], 20),
+    }
   ];
   
   // Note: Keys are quoted strings for Closure Compiler minification safety (dynamic bracket lookups).
@@ -17256,6 +17228,14 @@ const modules = {
       if (closeNpcBtn) {
         closeNpcBtn.onclick = () => this.closeNpcDialog();
       }
+      const npcOverlay = document.getElementById('npcOverlay');
+      if (npcOverlay) {
+        npcOverlay.addEventListener('click', (event) => {
+          if (event.target === npcOverlay) {
+            this.closeNpcDialog();
+          }
+        });
+      }
       document.getElementById('respawnBtn').onclick = () => {
         this.keys = {};
         document.getElementById('gameOverOverlay').classList.add('hidden');
@@ -18677,6 +18657,7 @@ const modules = {
   
     player.gold = 100;
     const startPotions = player.potions;
+    const startManaPotions = player.manaPotions;
     game.openNpcDialog(buyNpc);
     const overlay = document.getElementById('npcOverlay');
     assert(overlay && !overlay.classList.contains('hidden'), 'Expected npcOverlay to open');
@@ -18693,14 +18674,15 @@ const modules = {
     assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');
     assert(player.potions === startPotions + 1, 'Expected buying potion to increment potion count');
   
-    game.buyShopItem({ id: 'rusty_dagger', name: 'Rusty Dagger', slot: 'weapon', price: 25, power: 3 });
-    assert(player.gold === 60, 'Expected buying weapon to deduct 25 gold');
-    assert(player.inventoryData.items.length === 1, 'Expected bought weapon in inventory');
+    game.buyShopItem({ id: 'mana_potion', name: 'Mana Potion', slot: 'mana_potion', price: 15 });
+    assert(player.gold === 70, 'Expected buying mana potion to deduct 15 gold');
+    assert(player.manaPotions === startManaPotions + 1, 'Expected buying mana potion to increment mana potion count');
   
+    player.inventoryData.add({ id: 'rusty_dagger', name: 'Rusty Dagger', slot: 'weapon', rarity: 'common', stats: { damageBonus: 2 } });
     game.openNpcDialog(sellNpc);
     game.sellInventoryItem(0);
     assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
-    assert(player.gold > 60, 'Expected selling item to award gold');
+    assert(player.gold > 70, 'Expected selling item to award gold');
   
     const formattedBuy = HERO_QUOTES['SHOP_BUY'].format({ item: 'Iron Sword', price: 45 });
     assert(formattedBuy.includes('Iron Sword') && formattedBuy.includes('45g'), 'Expected SHOP_BUY quote to substitute item and price');
@@ -23548,6 +23530,14 @@ const modules = {
     const guestPlayerOnHost = new Player(120, 100, 'guest');
     guestPlayerOnHost.gold = 100;
     const startPotions = guestPlayerOnHost.potions;
+    const startManaPotions = guestPlayerOnHost.manaPotions;
+    guestPlayerOnHost.inventoryData.add({
+      id: 'rusty_dagger',
+      name: 'Rusty Dagger',
+      slot: 'weapon',
+      rarity: 'common',
+      stats: { damageBonus: 2 }
+    });
     hostState.players.set('host', hostPlayer);
     hostState.players.set('guest', guestPlayerOnHost);
   
@@ -23582,12 +23572,12 @@ const modules = {
     assert(initialDiff !== null, 'host should build initial state_difference');
     guestSession.handleStateDifference(initialDiff);
   
-    // Guest buys a potion (index 0) and a weapon (index 2).
+    // Guest buys a health potion (index 0) and a mana potion (index 1).
     hostSession.handlePlayerActions({
       id: 'guest',
       actions: [
         { type: 'buyShopItem', index: 0, timestamp: 1 },
-        { type: 'buyShopItem', index: 2, timestamp: 2 }
+        { type: 'buyShopItem', index: 1, timestamp: 2 }
       ]
     });
     hostEngine.update(0.05, hostSession.drainRemoteActions());
@@ -23595,12 +23585,12 @@ const modules = {
     const buyDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
     assert(buyDiff !== null, 'host should emit state_difference after guest buyShopItem');
     guestSession.handleStateDifference(buyDiff);
-    assert(guestState.getPlayer().gold === 60, `guest gold should be 60 after buying potion+weapon, got ${guestState.getPlayer().gold}`);
+    assert(guestState.getPlayer().gold === 70, `guest gold should be 70 after buying both potions, got ${guestState.getPlayer().gold}`);
     assert(guestState.getPlayer().potions === startPotions + 1, 'guest potions should increment via state_difference');
-    assert(guestState.getPlayer().inventoryData.items.length === 1, 'guest inventory should receive bought item via state_difference');
+    assert(guestState.getPlayer().manaPotions === startManaPotions + 1, 'guest manaPotions should increment via state_difference');
     assert(hudUpdates >= 1, 'guest HUD should update after buy diff');
   
-    // Guest sells the bought weapon (index 0).
+    // Guest sells the inventory item (index 0).
     hostSession.handlePlayerActions({
       id: 'guest',
       actions: [{ type: 'sellInventoryItem', index: 0, timestamp: 3 }]
@@ -23611,7 +23601,7 @@ const modules = {
     assert(sellDiff !== null, 'host should emit state_difference after guest sellInventoryItem');
     guestSession.handleStateDifference(sellDiff);
     assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after sell diff');
-    assert(guestState.getPlayer().gold > 60, 'guest gold should increase after sell diff');
+    assert(guestState.getPlayer().gold > 70, 'guest gold should increase after sell diff');
   }
   
   function testFrostNovaEffectSyncsToGuestViaStateDifference() {

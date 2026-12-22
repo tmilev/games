@@ -487,6 +487,14 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   const guestPlayerOnHost = new Player(120, 100, 'guest');
   guestPlayerOnHost.gold = 100;
   const startPotions = guestPlayerOnHost.potions;
+  const startManaPotions = guestPlayerOnHost.manaPotions;
+  guestPlayerOnHost.inventoryData.add({
+    id: 'rusty_dagger',
+    name: 'Rusty Dagger',
+    slot: 'weapon',
+    rarity: 'common',
+    stats: { damageBonus: 2 }
+  });
   hostState.players.set('host', hostPlayer);
   hostState.players.set('guest', guestPlayerOnHost);
 
@@ -521,12 +529,12 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   assert(initialDiff !== null, 'host should build initial state_difference');
   guestSession.handleStateDifference(initialDiff);
 
-  // Guest buys a potion (index 0) and a weapon (index 2).
+  // Guest buys a health potion (index 0) and a mana potion (index 1).
   hostSession.handlePlayerActions({
     id: 'guest',
     actions: [
       { type: 'buyShopItem', index: 0, timestamp: 1 },
-      { type: 'buyShopItem', index: 2, timestamp: 2 }
+      { type: 'buyShopItem', index: 1, timestamp: 2 }
     ]
   });
   hostEngine.update(0.05, hostSession.drainRemoteActions());
@@ -534,12 +542,12 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   const buyDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
   assert(buyDiff !== null, 'host should emit state_difference after guest buyShopItem');
   guestSession.handleStateDifference(buyDiff);
-  assert(guestState.getPlayer().gold === 60, `guest gold should be 60 after buying potion+weapon, got ${guestState.getPlayer().gold}`);
+  assert(guestState.getPlayer().gold === 70, `guest gold should be 70 after buying both potions, got ${guestState.getPlayer().gold}`);
   assert(guestState.getPlayer().potions === startPotions + 1, 'guest potions should increment via state_difference');
-  assert(guestState.getPlayer().inventoryData.items.length === 1, 'guest inventory should receive bought item via state_difference');
+  assert(guestState.getPlayer().manaPotions === startManaPotions + 1, 'guest manaPotions should increment via state_difference');
   assert(hudUpdates >= 1, 'guest HUD should update after buy diff');
 
-  // Guest sells the bought weapon (index 0).
+  // Guest sells the inventory item (index 0).
   hostSession.handlePlayerActions({
     id: 'guest',
     actions: [{ type: 'sellInventoryItem', index: 0, timestamp: 3 }]
@@ -550,7 +558,7 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   assert(sellDiff !== null, 'host should emit state_difference after guest sellInventoryItem');
   guestSession.handleStateDifference(sellDiff);
   assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after sell diff');
-  assert(guestState.getPlayer().gold > 60, 'guest gold should increase after sell diff');
+  assert(guestState.getPlayer().gold > 70, 'guest gold should increase after sell diff');
 }
 
 function testFrostNovaEffectSyncsToGuestViaStateDifference() {
