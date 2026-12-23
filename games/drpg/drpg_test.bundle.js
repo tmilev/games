@@ -167,6 +167,9 @@ const modules = {
   'weapon_sunblade.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEQ0lEQVR42uWXbUyTVxTHr1BqQQoShIRo0OyFqaBpaYExAceyGRyC2zJRtsmAsQ2EFsqrDEiEuEQsmmEmmby0CuVloistSDsiLWTA6CxF1uKIg4bJMshKgdKXp09be/ZtyTJkymi/eD/ec3N+93/uuf+bi9DzNshk7xAGkzUZn/AeIIQQwVlgGj28nMHMLdi9e892RNqGrtdfm3Ka6hwGi2+zA5htAD9OqvXVVzng7bWd4pQK5OUXicrOVcUpJlQmkxVIf2hWCGb98pxudeU+cjy8UKI1WoBdx8ULK6tBMHAPk8pVQA2llzsczmDmC7VGK7DruHhJVQ2IhhR4z6AcUjIy7zocfiab2bNkwoFdx8FKqtggHh7HhVIZnE779I7D4VlZjNtLJitc+LoRP3u+BkTDCkwolUFqRqbICcoZfDsAsOuasMqLtTAoV2Fd/aNwOv0zx8M/z8wRPbYDcHi38MrqWhhSTOICiQySU9JvOxyenZPbCQDQ1PwtXnnxCgyP/4Lx+0fh5EdpIqc0nM5sBU7rTay4ig3ioTFcIBmFD5yhnFVQ1DOr0cGVxmas9Pwl6Lgjxes7uiE5JZ3/tDm2bNhkWAWivNKKuJbWDovBYCBSqDSz3mAkSXv53e3NTYlPm2dDVpybVyjJKy2PvcFrt5gMBiKVRres6o2kob7uZ4IjhJDLkwLh4fQPY6IP9f3rYWHmdrLKKmKvt7RZMKOReJBKtegNRuIPfUJxM+da4rOKWXMD0RHBx7uuHuNF0/39/mmvLGFxRdX7N5rbzDiGEQ9QKBaTESOO9IvELZz6oxupputak3GxIVO45qE9NYkasGAk+00op3uZ+SXCHFZBQtvN78y42UTaH3LQjGH41pF+US+3oe7tjfbSE5vQw4Mc9GV25FjCyURPbrtkPvTVdwPclkdsM9O/EbzDcsyAEEna2yXmcTemfN0KIISQ1WrRjkzMd5J9XjiTnXXC2900bHtxxyphbm7VZvePJA6I+Ld43Ibj//cqu6wX1BtN02btmAvu9rKdfKAYSfsUtj89YggD33cLeNyGE5vhJf95DQP9iQhbkNnvyk0uobEZtvsC8VRrk+idzTIz1/WClGDKqK8nyW9WOURUjY/CIu5L+CSZtmNJ/9j3Z5XasT4fQaEok+JehygaHQJ3vVSIEELenu5Bl4uO6LXyIviiNG38cFSUxCFH8GZMlMKL6Bqk1RmRDsMqHv0+XYMQQjoD9vDcN3Kaj9vKWPrRCIp00P7xpqr22Ob1ShglVJHwRgzEHz4E+/fuK1tr3an4SAjdt3NT+mALQggF7AwMDgsPK3srYlfyHvdfUZNgGSlnNXkz6ulaR7+oBIQQSj11RBWe9BVaxRcMGtkF0rzmwdkZ9azD4X/7gB2fRyNtjTb1vRnCPOk1gkw5e8lZvyZXhBBawnwW/dyUx5bmfkLqR4v9Uw+ULc/Nb/kvQW4OVWpzPOEAAAAASUVORK5CYII=';
   },
+  'dirt_floor.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNIddf/TwlmIFZhWYgFGJNtAEEX4LKBal6A4RAr1f+u+nK4DUBXQHUXUM0AkEvBBsAYVHcBsbFC+zAgFCsM2AKGlGSN4QJS0gDcAHKSMEmBiM9rACqF2TOoG0uaAAAAAElFTkSuQmCC';
+  },
   'grass_tile.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAX0lEQVR4nGPUjVL/z0ABYIIxeCW5CSrGpoYJJvHi6muCmrGpYaSaF3DZSrYBxHgLrwGfn39l4BbiIt8AYgGKAeREJUo6ICcqaRuNFBlATHjgNIDYNIDTAGLTAE4DSAEA/TAdTUcFHi8AAAAASUVORK5CYII=';
   },
@@ -3242,7 +3245,7 @@ const modules = {
       texts: [
         "What a peaceful town, I bet there are no monsters around.",
         "Ah, fresh air! Now where is the nearest suspiciously deep staircase?",
-        "Welcome to Town! Population: three merchants and one questionable hero."
+        "Welcome to Town! Population: four townsfolk and one questionable hero."
       ]
     },
     TUTORIAL_START: {
@@ -3575,14 +3578,16 @@ const modules = {
           ]
         },
         'tips': {
-          text: 'Bind Q for Health and R for Mana! If a ranged monster ducks around a corner, try Dig or Frost Nova.',
+          text: 'Bind Q for Health and R for Mana! If a ranged monster ducks ' +
+            'around a corner, try Dig or Frost Nova.',
           choices: [
             { label: 'Good to know! What about potions?', next: 'alchemy' },
             { label: 'Back', next: 'root' }
           ]
         },
         'alchemy': {
-          text: 'Moonpetal moss for mana, crimson berries for health—Barnaby tries to sneak them into his stew!',
+          text: 'Moonpetal moss for mana, crimson berries for health—Barnaby ' +
+            'tries to sneak them into his stew!',
           choices: [
             { label: 'Wait, Barnaby eats potions?', next: 'stew' },
             { label: 'Back', next: 'root' }
@@ -3595,7 +3600,8 @@ const modules = {
           ]
         },
         'rumors': {
-          text: 'Word is the deeper bosses hit like runaway carts. Upgrade your shield and helm before Floor 7!',
+          text: 'Word is the deeper bosses hit like runaway carts. Upgrade your ' +
+            'shield and helm before Floor 7!',
           choices: [
             { label: 'Thanks, Pip.', next: 'root' }
           ]
@@ -3614,26 +3620,30 @@ const modules = {
           ]
         },
         'pricing': {
-          text: 'Stats first, then rarity and grade! A Masterwork or Legendary piece fetches way more than ordinary iron.',
+          text: 'Stats first, then rarity and grade! A Masterwork or Legendary ' +
+            'piece fetches way more than ordinary iron.',
           choices: [
             { label: 'Should I keep Exquisite items?', next: 'keep' },
             { label: 'Back', next: 'root' }
           ]
         },
         'keep': {
-          text: 'Always compare stats before selling—sometimes a fine piece with HP regen beats raw defense.',
+          text: 'Always compare stats before selling—sometimes a fine piece with ' +
+            'HP regen beats raw defense.',
           choices: [
             { label: 'Fair enough.', next: 'root' }
           ]
         },
         'relic': {
-          text: 'An Eternity Aegis with a crack down the middle. Still hummed in the dark—gave me chills for a week.',
+          text: 'An Eternity Aegis with a crack down the middle. Still hummed ' +
+            'in the dark—gave me chills for a week.',
           choices: [
             { label: 'Whoa.', next: 'root' }
           ]
         },
         'weapons': {
-          text: 'Axes cleave up to 5 monsters at once when you get swarmed. Swords are steadier for dueling.',
+          text: 'Axes cleave up to 5 monsters at once when you get swarmed. ' +
+            'Swords are steadier for dueling.',
           choices: [
             { label: 'I will keep that in mind.', next: 'root' }
           ]
@@ -3652,26 +3662,30 @@ const modules = {
           ]
         },
         'dungeon': {
-          text: 'Thirteen floors of trouble, each guarded by a tougher warlord. Keep your torches lit and watch for ambushes!',
+          text: 'Thirteen floors of trouble, each guarded by a tougher warlord. ' +
+            'Keep your torches lit and watch for ambushes!',
           choices: [
             { label: 'Who is at the bottom?', next: 'abyss' },
             { label: 'Back', next: 'root' }
           ]
         },
         'abyss': {
-          text: 'The Abyssal Overlord. Only the bravest adventurers ever make it to Floor 13 and live to brag at my bar.',
+          text: 'The Abyssal Overlord. Only the bravest adventurers ever make it ' +
+            'to Floor 13 and live to brag at my bar.',
           choices: [
             { label: 'I will be back with a story.', next: 'root' }
           ]
         },
         'stew': {
-          text: 'A pinch of moonpetal, a splash of red potion, and potatoes! Keeps your HP full for 2 gold a bowl.',
+          text: 'A pinch of moonpetal, a splash of red potion, and potatoes! ' +
+            'Keeps your HP full for 2 gold a bowl.',
           choices: [
             { label: 'Sounds... magical.', next: 'root' }
           ]
         },
         'reset_lore': {
-          text: 'Sealing and re-carving thirteen dungeon floors takes a whole guild of mages—and they do not work cheap!',
+          text: 'Sealing and re-carving thirteen dungeon floors takes a whole ' +
+            'guild of mages—and they do not work cheap!',
           choices: [
             { label: 'Makes sense!', next: 'root' }
           ]
@@ -3682,9 +3696,13 @@ const modules = {
       start: 'root',
       nodes: {
         'root': {
-          text: 'Sit by the lantern, traveler. Everyone in town knows the Master Craftsman—and the tragedy lurking beneath our feet.',
+          text: 'Sit by the lantern, traveler. Would you like to learn how this ' +
+            'town and the dungeon beneath it came to be?',
           choices: [
             { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
+            { label: 'Tell me about Pip.', next: 'about_pip' },
+            { label: 'Tell me about Garrick.', next: 'about_garrick' },
+            { label: 'Tell me about Barnaby.', next: 'about_barnaby' },
             { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
             { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
             { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
@@ -3694,44 +3712,83 @@ const modules = {
           ]
         },
         'craftsman': {
-          text: 'He could forge walls, traps, and blades faster than ten guilds combined. All he wanted was to pass his trade down to his two daughters—but they rolled their eyes at every blueprint.',
+          text: 'Everyone in town knows the Master Craftsman—and the tragedy ' +
+            'lurking beneath our feet. He could forge walls, traps, and blades ' +
+            'faster than ten guilds combined. All he wanted was to pass his ' +
+            'trade down to his two daughters—but they rolled their eyes at ' +
+            'every blueprint.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_pip': {
+          text: 'Pip keeps the town library stocked and brews potions between ' +
+            'chapters. He still swears half the dust on his shelves came from ' +
+            'the Master Craftsman\'s old blueprints.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_garrick': {
+          text: 'Garrick used to appraise ore for the Craftsman before the ' +
+            'dungeon opened. Now he buys whatever steel adventurers drag ' +
+            'back up—no questions asked, as long as it isn\'t cursed.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_barnaby': {
+          text: 'Barnaby runs the inn with an iron ladle and a bottomless pot ' +
+            'of stew. He insists a hot meal cures anything short of a ' +
+            'direct hit from an overlord.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'early_jemmi': {
-          text: 'Early on, he uncovered an eerie spirit called Jemmi. He was deeply skeptical at first—Jemmi kept disobeying him and churning out wretched goblins and skeletons instead of what he wanted.',
+          text: 'Early on, he uncovered an eerie spirit called Jemmi. He was ' +
+            'deeply skeptical at first—Jemmi kept disobeying him and churning ' +
+            'out wretched goblins and skeletons instead of what he wanted.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'tamed_jemmi': {
-          text: 'So you saw them! Around Floor 6 he finally learned how to control Jemmi, bending it to forge his own wild, custom-crafted creations.',
+          text: 'So you saw them! Around Floor 6 he finally learned how to ' +
+            'control Jemmi, bending it to forge his own wild, custom-crafted ' +
+            'creations.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'daughters_notice': {
-          text: 'Once he mastered Jemmi, everything changed—his two daughters finally stopped rolling their eyes and began paying attention to his work!',
+          text: 'Once he mastered Jemmi, everything changed—his two daughters ' +
+            'finally stopped rolling their eyes and began paying attention to ' +
+            'his work!',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'hubris': {
-          text: 'He boasts he is in complete control of Jemmi now, yet his eyes burn and his hands shake. I fear he is losing his mind—and pulling his daughters into the dark with him.',
+          text: 'He boasts he is in complete control of Jemmi now, yet his eyes ' +
+            'burn and his hands shake. I fear he is losing his mind—and ' +
+            'pulling his daughters into the dark with him.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'madness': {
-          text: 'It is too late for words. Jemmi has twisted the Master Craftsman and both his daughters into madness—they wait behind an unbreakable seal on Floor 13.',
+          text: 'It is too late for words. Jemmi has twisted the Master ' +
+            'Craftsman and both his daughters into madness—they wait behind ' +
+            'an unbreakable seal on Floor 13.',
           choices: [
             { label: 'How do I reach them?', next: 'ending' },
             { label: 'Back', next: 'root' }
           ]
         },
         'ending': {
-          text: 'Clear Floor 13 to unseal their Sanctum, face the Master Craftsman and his two daughters, and break Jemmi\'s hold!',
+          text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
+            'Craftsman and his two daughters, and break Jemmi\'s hold!',
           choices: [
             { label: 'I will free them.', next: 'root' }
           ]
@@ -3755,8 +3812,9 @@ const modules = {
     shopkeeper_buy: {
       kind: 'shopkeeper_buy',
       name: 'Pip',
-      title: 'Item Shopkeeper',
+      title: 'Town Librarian',
       role: 'buy',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_buy',
       color: '#38bdf8',
       greeting: 'Welcome! Take a look at my wares.',
@@ -3767,6 +3825,7 @@ const modules = {
       name: 'Garrick',
       title: 'Salvage Trader',
       role: 'sell',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_sell',
       color: '#f59e0b',
       greeting: 'Got spare loot? I will pay good gold for it!',
@@ -3777,6 +3836,7 @@ const modules = {
       name: 'Barnaby',
       title: 'Innkeeper',
       role: 'chill',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_chill',
       color: '#a78bfa',
       greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!',
@@ -3787,6 +3847,7 @@ const modules = {
       name: 'Chronicler Bram',
       title: 'Town Storyteller',
       role: 'story',
+      availableViews: ['chat'],
       sprite: 'npc_chill',
       color: '#fbbf24',
       greeting: 'Sit by the lantern, traveler. Would you hear how this dungeon came to be?',
@@ -6938,6 +6999,8 @@ const modules = {
       this.object = null;
       this.adjacentEntities = [];
       this.occupied = false;
+      this.impassable = false;
+      this.isIndoor = false;
       this.broken = false;
       this.indestructible = false;
       /** @type {!Array<!Object>} */
@@ -6945,7 +7008,7 @@ const modules = {
     }
   
     isSolid() {
-      return this.type === 1 || Boolean(this.object && this.object.solid);
+      return this.type === 1 || this.impassable || Boolean(this.object && this.object.solid);
     }
   
     /**
@@ -6956,6 +7019,12 @@ const modules = {
       const entry = { type: this.type, explored: this.explored };
       if (this.broken) {
         entry.broken = true;
+      }
+      if (this.impassable) {
+        entry.impassable = true;
+      }
+      if (this.isIndoor) {
+        entry.isIndoor = true;
       }
       return entry;
     }
@@ -6996,6 +7065,7 @@ const modules = {
       /** @type {!Array<!Object>} */
       this.npcs = [];
       this.grassTileImage = loadBundledImage('grass_tile.png');
+      this.dirtFloorImage = loadBundledImage('dirt_floor.png');
       this.houseRoofImage = loadBundledImage('house_roof.png');
       /** @type {?{ x: number, y: number }} */
       this.stairsPosition = null;
@@ -7921,6 +7991,8 @@ const modules = {
             const isDoor = r === hy + hh - 1 && (c === hx + Math.floor(hw / 2) - 1 || c === hx + Math.floor(hw / 2));
             if (isEdge && !isDoor) {
               this.tiles[r][c].type = 1;
+            } else {
+              this.tiles[r][c].isIndoor = true;
             }
           }
         }
@@ -7934,32 +8006,55 @@ const modules = {
         });
       };
   
-      // 1. Left House (Item Shop)
+      // 1. Left House (Library / Item Shop)
       buildHouse(plaza.x + 4, plaza.y + 5, 9, 8);
-      addTownObj(plaza.x + 6, plaza.y + 7, 'bookshelf');
-      addTownObj(plaza.x + 7, plaza.y + 7, 'bookshelf');
-      addTownObj(plaza.x + 8, plaza.y + 9, 'table');
-      addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
+      addTownObj(plaza.x + 5, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 6, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 7, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 9, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 10, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 11, plaza.y + 6, 'bookshelf');
+      addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 6, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 10, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 11, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 9, plaza.y + 11, 'chair', 0);
+      addTownObj(plaza.x + 10, plaza.y + 11, 'table');
+      addTownObj(plaza.x + 11, plaza.y + 11, 'chair', Math.PI);
   
-      // 2. Right House (Weapon & Ability Shop)
+      // 2. Right House (Salvage Trader)
       buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
-      addTownObj(plaza.x + plaza.w - 11, plaza.y + 7, 'bookshelf');
-      addTownObj(plaza.x + plaza.w - 10, plaza.y + 7, 'bookshelf');
+      addTownObj(plaza.x + plaza.w - 11, plaza.y + 6, 'bookshelf');
       addTownObj(plaza.x + plaza.w - 9, plaza.y + 9, 'table');
       addTownObj(plaza.x + plaza.w - 8, plaza.y + 9, 'chair', Math.PI);
   
       // 3. Top-Center House (Town Hall / Inn)
       buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
-      addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
-      addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
-      addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
+      const innRows = [plaza.y + 4, plaza.y + 6, plaza.y + 8];
+      for (let i = 0; i < innRows.length; i++) {
+        const row = innRows[i];
+        addTownObj(plaza.cx - 4, row, 'chair', 0);
+        addTownObj(plaza.cx - 3, row, 'table');
+        addTownObj(plaza.cx - 2, row, 'chair', Math.PI);
+        addTownObj(plaza.cx + 1, row, 'chair', 0);
+        addTownObj(plaza.cx + 2, row, 'table');
+        addTownObj(plaza.cx + 3, row, 'chair', Math.PI);
+      }
+      // Extra torch on the right side of the Inn entrance by the patio table
+      this.torches.push({
+        x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
+        y: (plaza.y + 10) * TILE_SIZE + 8,
+        col: plaza.cx + 2,
+        row: plaza.y + 10,
+        phase: Math.random() * Math.PI * 2
+      });
   
       this.populateTownNpcs();
   
-      // Outdoor plaza seating
-      addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
-      addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
-      addTownObj(plaza.cx - 3, plaza.cy + 2, 'chair', Math.PI);
+      // Outdoor Inn patio seating (to the right of Bram, oriented north-south)
+      addTownObj(plaza.cx + 4, plaza.y + 11, 'table');
+      addTownObj(plaza.cx + 4, plaza.y + 10, 'chair', Math.PI / 2);
+      addTownObj(plaza.cx + 4, plaza.y + 12, 'chair', -Math.PI / 2);
   
       // Spawn player in the center of the grassy town square
       this.spawnPos = {
@@ -7984,27 +8079,32 @@ const modules = {
         cx: Math.floor(this.cols / 2)
       };
       this.npcs = [];
-      const addNpc = (kind, col, row) => {
+      const addNpc = (kind, col, row, angle = 0) => {
         const def = NPC_TYPES[kind];
         if (!def) {
           return;
+        }
+        if (this.tiles[row] && this.tiles[row][col]) {
+          this.tiles[row][col].impassable = true;
         }
         this.npcs.push({
           kind: def.kind,
           name: def.name,
           title: def.title,
           role: def.role,
+          availableViews: Array.isArray(def.availableViews) ? def.availableViews : ['trade', 'chat'],
           sprite: def.sprite,
           color: def.color,
           greeting: def.greeting,
+          angle,
           x: col * TILE_SIZE + TILE_SIZE / 2,
           y: row * TILE_SIZE + TILE_SIZE / 2
         });
       };
-      addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
-      addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
-      addNpc('villager_chill', plaza.cx, plaza.y + 6);
-      addNpc('storyteller', plaza.x + 7, plaza.y + 15);
+      addNpc('shopkeeper_buy', plaza.x + 8, plaza.y + 9, Math.PI / 2);
+      addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9, Math.PI / 2);
+      addNpc('villager_chill', plaza.cx, plaza.y + 6, Math.PI / 2);
+      addNpc('storyteller', plaza.cx + 3, plaza.y + 11, Math.PI);
     }
   
     /**
@@ -8511,6 +8611,8 @@ const modules = {
       this.isPlayer = true;
       this.floor = 0;
       this.maxFloorReached = 0;
+      /** @type {!Array<string>} */
+      this.readDialogues = [];
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
       this.equipStarterWeapon();
@@ -8677,6 +8779,9 @@ const modules = {
       if (this.maxFloorReached > 0) {
         serialized['maxFloorReached'] = this.maxFloorReached;
       }
+      if (this.readDialogues.length > 0) {
+        serialized['readDialogues'] = this.readDialogues.slice();
+      }
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
       }
@@ -8693,6 +8798,8 @@ const modules = {
         'x': this.x,
         'y': this.y,
         'floor': this.floor ?? 0,
+        'maxFloorReached': this.maxFloorReached ?? 0,
+        'readDialogues': this.readDialogues.slice(),
         'facing': this.facing,
         'moveAngle': this.moveAngle,
         'isMoving': this.isMoving,
@@ -8742,6 +8849,9 @@ const modules = {
       }
       if (entry['maxFloorReached'] !== undefined) {
         this.maxFloorReached = Math.max(this.maxFloorReached || 0, entry['maxFloorReached']);
+      }
+      if (Array.isArray(entry['readDialogues'])) {
+        this.readDialogues = entry['readDialogues'].slice();
       }
       if (entry['isMoving'] !== undefined) {
         this.isMoving = entry['isMoving'];
@@ -10866,6 +10976,8 @@ const modules = {
       this.currentDialogueNodeId = 'root';
       /** @type {number} */
       this.playerMaxFloor = 0;
+      /** @type {!Array<string>} */
+      this.readDialogues = [];
       /** @type {?HTMLElement} */
       this.chillContainer = null;
       /** @type {?HTMLElement} */
@@ -10894,6 +11006,8 @@ const modules = {
       this.onResetDungeon = null;
       /** @type {?function(): void} */
       this.onHeal = null;
+      /** @type {?function(string): void} */
+      this.onDialogueRead = null;
     }
   
     /**
@@ -10936,15 +11050,31 @@ const modules = {
     }
   
     /**
+     * @param {?Object} npc
+     * @param {string} view
+     * @return {boolean}
+     */
+    hasView(npc, view) {
+      const kind = npc && npc['kind'];
+      const rawViews = (npc && Array.isArray(npc['availableViews']))
+        ? npc['availableViews']
+        : (kind && NPC_TYPES[kind] && Array.isArray(NPC_TYPES[kind]['availableViews']) ? NPC_TYPES[kind]['availableViews'] : null);
+      const views = rawViews || ['trade', 'chat'];
+      return views.includes(view);
+    }
+  
+    /**
      * @param {!Object} npc
      * @param {number=} maxFloorReached
+     * @param {!Array<string>=} readDialogues
      */
-    open(npc, maxFloorReached = 0) {
+    open(npc, maxFloorReached = 0, readDialogues = []) {
       this.activeNpc = npc;
       this.playerMaxFloor = maxFloorReached;
+      this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
-      if (npc['role'] === 'story' && dialogue) {
+      if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
         this.openChat();
         return;
       }
@@ -10970,7 +11100,7 @@ const modules = {
         greetingElement.textContent = npc['greeting'] || '';
       }
       if (chatButton) {
-        chatButton.classList.toggle('hidden', !dialogue);
+        chatButton.classList.toggle('hidden', !dialogue || !this.hasView(npc, 'chat'));
       }
       overlay.classList.remove('hidden');
     }
@@ -10998,6 +11128,10 @@ const modules = {
       if (titleElement) {
         titleElement.textContent = npc['title'] ? `— ${npc['title']}` : '';
       }
+      const backBtn = document.getElementById('npcChatBackBtn');
+      if (backBtn) {
+        backBtn.classList.toggle('hidden', !this.hasView(npc, 'trade'));
+      }
       this.renderDialogueNode();
       chatOverlay.classList.remove('hidden');
     }
@@ -11006,6 +11140,9 @@ const modules = {
      * Returns from the dedicated NPC chat dialog back to the trade dialog.
      */
     backToShop() {
+      if (!this.activeNpc || !this.hasView(this.activeNpc, 'trade')) {
+        return;
+      }
       const chatOverlay = document.getElementById('npcChatOverlay');
       if (chatOverlay) {
         chatOverlay.classList.add('hidden');
@@ -11037,18 +11174,33 @@ const modules = {
       }
       choicesElement.textContent = '';
       const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+      const startNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+      const npcKind = npc['kind'] || '';
       for (let i = 0; i < choices.length; i++) {
         const choice = choices[i];
         const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
         if (this.playerMaxFloor < minFloor) {
           continue;
         }
+        const nextNodeId = choice['next'] || startNodeId;
+        const dialogKey = `${npcKind}:${nextNodeId}`;
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
         btn.className = 'npc-choice-btn';
+        if (nextNodeId !== startNodeId && !this.readDialogues.includes(dialogKey)) {
+          btn.classList.add('unread');
+        }
         btn.textContent = choice['label'] || '...';
         btn.addEventListener('click', () => {
-          this.currentDialogueNodeId = choice['next'] || 'root';
+          if (nextNodeId !== startNodeId) {
+            if (!this.readDialogues.includes(dialogKey)) {
+              this.readDialogues.push(dialogKey);
+            }
+            if (this.onDialogueRead) {
+              this.onDialogueRead(dialogKey);
+            }
+          }
+          this.currentDialogueNodeId = nextNodeId;
           this.renderDialogueNode();
         });
         choicesElement.appendChild(btn);
@@ -12693,6 +12845,7 @@ const modules = {
    * DRPG — FloorState (pure per-floor state)
    */
   const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -12846,6 +12999,16 @@ const modules = {
       if (floor === 0 && map.npcs.length === 0) {
         map.populateTownNpcs();
       }
+      if (floor === 0) {
+        for (let i = 0; i < map.npcs.length; i++) {
+          const npc = map.npcs[i];
+          const nr = Math.floor(npc['y'] / TILE_SIZE);
+          const nc = Math.floor(npc['x'] / TILE_SIZE);
+          if (map.tiles[nr] && map.tiles[nr][nc]) {
+            map.tiles[nr][nc].impassable = true;
+          }
+        }
+      }
       if (mapData['torches']) {
         map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
       }
@@ -12941,7 +13104,9 @@ const modules = {
       let run = 1;
       while (index + run < normalized.length) {
         const next = normalized[index + run];
-        if (current.type !== next.type || current.explored !== next.explored || current.broken !== next.broken) {
+        if (current.type !== next.type || current.explored !== next.explored ||
+            current.broken !== next.broken || current.impassable !== next.impassable ||
+            current.isIndoor !== next.isIndoor) {
           break;
         }
         run++;
@@ -12950,6 +13115,12 @@ const modules = {
         const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
         if (current.broken) {
           runEntry.broken = true;
+        }
+        if (current.impassable) {
+          runEntry.impassable = true;
+        }
+        if (current.isIndoor) {
+          runEntry.isIndoor = true;
         }
         encoded.push(runEntry);
       } else {
@@ -12970,9 +13141,13 @@ const modules = {
       const entry = row[i];
       const count = 1 + (entry['repeat'] || 0);
       const broken = Boolean(entry['broken']);
+      const impassable = Boolean(entry['impassable']);
+      const isIndoor = Boolean(entry['isIndoor']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
         tile.broken = broken;
+        tile.impassable = impassable;
+        tile.isIndoor = isIndoor;
         decoded.push(tile);
       }
     }
@@ -13221,7 +13396,8 @@ const modules = {
      *   targetX: (?number|undefined),
      *   targetY: (?number|undefined),
      *   index: (?number|undefined),
-     *   slot: (?string|undefined)
+     *   slot: (?string|undefined),
+     *   metadata: (?Object|undefined)
      * }} opts
      */
     constructor({
@@ -13238,7 +13414,8 @@ const modules = {
       targetX = null,
       targetY = null,
       index = null,
-      slot = null
+      slot = null,
+      metadata = null
     }) {
       /** @type {string} */
       this.type = type;
@@ -13268,6 +13445,8 @@ const modules = {
       this.index = index;
       /** @type {?string} */
       this.slot = slot;
+      /** @type {?Object} */
+      this.metadata = metadata;
     }
   }
   exports.PlayerAction = PlayerAction;
@@ -14210,6 +14389,11 @@ const modules = {
         this.buyShopItem(player, action.index, true);
       } else if (type === 'sellInventoryItem' && action.index !== null) {
         this.sellInventoryItem(player, action.index);
+      } else if (type === 'updatePlayerMetadata' && action.metadata) {
+        if (typeof action.metadata['readDialogue'] === 'string' &&
+            !player.readDialogues.includes(action.metadata['readDialogue'])) {
+          player.readDialogues.push(action.metadata['readDialogue']);
+        }
       }
     }
   
@@ -14320,7 +14504,7 @@ const modules = {
       player.facing = dx >= 0 ? 1 : -1;
   
       const moved = Math.hypot(player.x - prevX, player.y - prevY);
-      if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget && player.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+      if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget) {
         this.stuckFrames++;
         if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
           player.moveTarget = null;
@@ -16502,7 +16686,7 @@ const modules = {
       const localPlayer = this.state.getPlayer();
       for (let i = 0; i < npcs.length; i++) {
         const npc = npcs[i];
-        this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, 0, false, true);
+        this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, npc.angle || 0, false, true);
         const dist = localPlayer ? Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) : 999;
         ctx.font = 'bold 11px system-ui, sans-serif';
         ctx.textAlign = 'center';
@@ -16902,11 +17086,14 @@ const modules = {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
             if (map.isTown) {
-              if (map.grassTileImage && map.grassTileImage.complete && map.grassTileImage.naturalWidth > 0) {
-                ctx.drawImage(map.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+              const tileImg = map.tiles[r][c].isIndoor ? map.dirtFloorImage : map.grassTileImage;
+              if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+                ctx.drawImage(tileImg, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
                 continue;
               }
-              ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+              ctx.fillStyle = map.tiles[r][c].isIndoor
+                ? '#65472f'
+                : (((r + c) % 2 === 0) ? '#2d5a27' : '#34682d');
             } else if (map.tiles[r][c].broken) {
               const brokenImg = sprites ? sprites.get('broken_floor') : null;
               if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
@@ -19331,6 +19518,9 @@ const modules = {
         () => this.queueAction('healAtInn'),
         (index) => this.queueAction('buyMaxShopItem', { index })
       );
+      npcPanel.onDialogueRead = (dialogKey) => {
+        this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
+      };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
@@ -20615,8 +20805,8 @@ const modules = {
     openNpcDialog(npc) {
       this.activeNpc = npc;
       const player = this.state.getPlayer();
-      const maxFloor = player ? Math.max(player.maxFloorReached || 0, player.floor || 0) : 0;
-      npcPanel.open(npc, maxFloor);
+      const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
+      npcPanel.open(npc, maxFloor, player.readDialogues);
       this.renderNpcTradeList();
     }
   
@@ -21166,16 +21356,25 @@ const modules = {
   
     player.maxFloorReached = 0;
     game.openNpcDialog(storyNpc);
-    const floor0Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-    assert(floor0Choices === 1, `Expected 1 unlocked story choice at floor 0, got ${floor0Choices}`);
+    const floor0Buttons = document.getElementById('npcChatChoices').querySelectorAll('button');
+    assert(floor0Buttons.length === 4, `Expected 4 unlocked story choices at floor 0, got ${floor0Buttons.length}`);
+    assert(floor0Buttons[1].classList.contains('unread'), 'Expected unread story choice to have unread class');
+    floor0Buttons[1].click();
+    document.getElementById('npcChatChoices').querySelector('button').click();
+    const afterReadButtons = document.getElementById('npcChatChoices').querySelectorAll('button');
+    assert(!afterReadButtons[1].classList.contains('unread'), 'Expected clicked story choice to no longer have unread class');
+    assert(player.readDialogues.includes('storyteller:about_pip'), 'Expected clicked story choice to be recorded in player.readDialogues');
+    const savedPlayer = player.serialize();
+    assert(Array.isArray(savedPlayer['readDialogues']) && savedPlayer['readDialogues'].includes('storyteller:about_pip'), 'Expected readDialogues to serialize');
+  
     player.maxFloorReached = 7;
     game.openNpcDialog(storyNpc);
     const floor7Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-    assert(floor7Choices === 4, `Expected 4 unlocked story choices at floor 7, got ${floor7Choices}`);
+    assert(floor7Choices === 7, `Expected 7 unlocked story choices at floor 7, got ${floor7Choices}`);
     player.maxFloorReached = 12;
     game.openNpcDialog(storyNpc);
     const floor12Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-    assert(floor12Choices === 7, `Expected 7 unlocked story choices at floor 12, got ${floor12Choices}`);
+    assert(floor12Choices === 10, `Expected 10 unlocked story choices at floor 12, got ${floor12Choices}`);
     game.closeNpcDialog();
   
     const found = game.findNpcNear(buyNpc.x, buyNpc.y, 80);

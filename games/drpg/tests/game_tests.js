@@ -317,16 +317,25 @@ function testTownNpcsAndTrading() {
 
   player.maxFloorReached = 0;
   game.openNpcDialog(storyNpc);
-  const floor0Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-  assert(floor0Choices === 1, `Expected 1 unlocked story choice at floor 0, got ${floor0Choices}`);
+  const floor0Buttons = document.getElementById('npcChatChoices').querySelectorAll('button');
+  assert(floor0Buttons.length === 4, `Expected 4 unlocked story choices at floor 0, got ${floor0Buttons.length}`);
+  assert(floor0Buttons[1].classList.contains('unread'), 'Expected unread story choice to have unread class');
+  floor0Buttons[1].click();
+  document.getElementById('npcChatChoices').querySelector('button').click();
+  const afterReadButtons = document.getElementById('npcChatChoices').querySelectorAll('button');
+  assert(!afterReadButtons[1].classList.contains('unread'), 'Expected clicked story choice to no longer have unread class');
+  assert(player.readDialogues.includes('storyteller:about_pip'), 'Expected clicked story choice to be recorded in player.readDialogues');
+  const savedPlayer = player.serialize();
+  assert(Array.isArray(savedPlayer['readDialogues']) && savedPlayer['readDialogues'].includes('storyteller:about_pip'), 'Expected readDialogues to serialize');
+
   player.maxFloorReached = 7;
   game.openNpcDialog(storyNpc);
   const floor7Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-  assert(floor7Choices === 4, `Expected 4 unlocked story choices at floor 7, got ${floor7Choices}`);
+  assert(floor7Choices === 7, `Expected 7 unlocked story choices at floor 7, got ${floor7Choices}`);
   player.maxFloorReached = 12;
   game.openNpcDialog(storyNpc);
   const floor12Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
-  assert(floor12Choices === 7, `Expected 7 unlocked story choices at floor 12, got ${floor12Choices}`);
+  assert(floor12Choices === 10, `Expected 10 unlocked story choices at floor 12, got ${floor12Choices}`);
   game.closeNpcDialog();
 
   const found = game.findNpcNear(buyNpc.x, buyNpc.y, 80);

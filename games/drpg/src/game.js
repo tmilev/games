@@ -246,6 +246,9 @@ export class DRPGGame {
       () => this.queueAction('healAtInn'),
       (index) => this.queueAction('buyMaxShopItem', { index })
     );
+    npcPanel.onDialogueRead = (dialogKey) => {
+      this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
+    };
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
@@ -1530,8 +1533,8 @@ export class DRPGGame {
   openNpcDialog(npc) {
     this.activeNpc = npc;
     const player = this.state.getPlayer();
-    const maxFloor = player ? Math.max(player.maxFloorReached || 0, player.floor || 0) : 0;
-    npcPanel.open(npc, maxFloor);
+    const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
+    npcPanel.open(npc, maxFloor, player.readDialogues);
     this.renderNpcTradeList();
   }
 

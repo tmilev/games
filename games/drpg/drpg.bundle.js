@@ -3700,6 +3700,9 @@ const modules = {
             'town and the dungeon beneath it came to be?',
           choices: [
             { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
+            { label: 'Tell me about Pip.', next: 'about_pip' },
+            { label: 'Tell me about Garrick.', next: 'about_garrick' },
+            { label: 'Tell me about Barnaby.', next: 'about_barnaby' },
             { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
             { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
             { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
@@ -3714,6 +3717,30 @@ const modules = {
             'faster than ten guilds combined. All he wanted was to pass his ' +
             'trade down to his two daughters—but they rolled their eyes at ' +
             'every blueprint.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_pip': {
+          text: 'Pip keeps the town library stocked and brews potions between ' +
+            'chapters. He still swears half the dust on his shelves came from ' +
+            'the Master Craftsman\'s old blueprints.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_garrick': {
+          text: 'Garrick used to appraise ore for the Craftsman before the ' +
+            'dungeon opened. Now he buys whatever steel adventurers drag ' +
+            'back up—no questions asked, as long as it isn\'t cursed.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'about_barnaby': {
+          text: 'Barnaby runs the inn with an iron ladle and a bottomless pot ' +
+            'of stew. He insists a hot meal cures anything short of a ' +
+            'direct hit from an overlord.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -8584,6 +8611,8 @@ const modules = {
       this.isPlayer = true;
       this.floor = 0;
       this.maxFloorReached = 0;
+      /** @type {!Array<string>} */
+      this.readDialogues = [];
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
       this.equipStarterWeapon();
@@ -8750,6 +8779,9 @@ const modules = {
       if (this.maxFloorReached > 0) {
         serialized['maxFloorReached'] = this.maxFloorReached;
       }
+      if (this.readDialogues.length > 0) {
+        serialized['readDialogues'] = this.readDialogues.slice();
+      }
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
       }
@@ -8766,6 +8798,8 @@ const modules = {
         'x': this.x,
         'y': this.y,
         'floor': this.floor ?? 0,
+        'maxFloorReached': this.maxFloorReached ?? 0,
+        'readDialogues': this.readDialogues.slice(),
         'facing': this.facing,
         'moveAngle': this.moveAngle,
         'isMoving': this.isMoving,
@@ -8815,6 +8849,9 @@ const modules = {
       }
       if (entry['maxFloorReached'] !== undefined) {
         this.maxFloorReached = Math.max(this.maxFloorReached || 0, entry['maxFloorReached']);
+      }
+      if (Array.isArray(entry['readDialogues'])) {
+        this.readDialogues = entry['readDialogues'].slice();
       }
       if (entry['isMoving'] !== undefined) {
         this.isMoving = entry['isMoving'];
@@ -10939,6 +10976,8 @@ const modules = {
       this.currentDialogueNodeId = 'root';
       /** @type {number} */
       this.playerMaxFloor = 0;
+      /** @type {!Array<string>} */
+      this.readDialogues = [];
       /** @type {?HTMLElement} */
       this.chillContainer = null;
       /** @type {?HTMLElement} */
@@ -10967,6 +11006,8 @@ const modules = {
       this.onResetDungeon = null;
       /** @type {?function(): void} */
       this.onHeal = null;
+      /** @type {?function(string): void} */
+      this.onDialogueRead = null;
     }
   
     /**
@@ -11025,10 +11066,12 @@ const modules = {
     /**
      * @param {!Object} npc
      * @param {number=} maxFloorReached
+     * @param {!Array<string>=} readDialogues
      */
-    open(npc, maxFloorReached = 0) {
+    open(npc, maxFloorReached = 0, readDialogues = []) {
       this.activeNpc = npc;
       this.playerMaxFloor = maxFloorReached;
+      this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
       if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
@@ -11131,18 +11174,33 @@ const modules = {
       }
       choicesElement.textContent = '';
       const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+      const startNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+      const npcKind = npc['kind'] || '';
       for (let i = 0; i < choices.length; i++) {
         const choice = choices[i];
         const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
         if (this.playerMaxFloor < minFloor) {
           continue;
         }
+        const nextNodeId = choice['next'] || startNodeId;
+        const dialogKey = `${npcKind}:${nextNodeId}`;
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
         btn.className = 'npc-choice-btn';
+        if (nextNodeId !== startNodeId && !this.readDialogues.includes(dialogKey)) {
+          btn.classList.add('unread');
+        }
         btn.textContent = choice['label'] || '...';
         btn.addEventListener('click', () => {
-          this.currentDialogueNodeId = choice['next'] || 'root';
+          if (nextNodeId !== startNodeId) {
+            if (!this.readDialogues.includes(dialogKey)) {
+              this.readDialogues.push(dialogKey);
+            }
+            if (this.onDialogueRead) {
+              this.onDialogueRead(dialogKey);
+            }
+          }
+          this.currentDialogueNodeId = nextNodeId;
           this.renderDialogueNode();
         });
         choicesElement.appendChild(btn);
@@ -13338,7 +13396,8 @@ const modules = {
      *   targetX: (?number|undefined),
      *   targetY: (?number|undefined),
      *   index: (?number|undefined),
-     *   slot: (?string|undefined)
+     *   slot: (?string|undefined),
+     *   metadata: (?Object|undefined)
      * }} opts
      */
     constructor({
@@ -13355,7 +13414,8 @@ const modules = {
       targetX = null,
       targetY = null,
       index = null,
-      slot = null
+      slot = null,
+      metadata = null
     }) {
       /** @type {string} */
       this.type = type;
@@ -13385,6 +13445,8 @@ const modules = {
       this.index = index;
       /** @type {?string} */
       this.slot = slot;
+      /** @type {?Object} */
+      this.metadata = metadata;
     }
   }
   exports.PlayerAction = PlayerAction;
@@ -14327,6 +14389,11 @@ const modules = {
         this.buyShopItem(player, action.index, true);
       } else if (type === 'sellInventoryItem' && action.index !== null) {
         this.sellInventoryItem(player, action.index);
+      } else if (type === 'updatePlayerMetadata' && action.metadata) {
+        if (typeof action.metadata['readDialogue'] === 'string' &&
+            !player.readDialogues.includes(action.metadata['readDialogue'])) {
+          player.readDialogues.push(action.metadata['readDialogue']);
+        }
       }
     }
   
@@ -19451,6 +19518,9 @@ const modules = {
         () => this.queueAction('healAtInn'),
         (index) => this.queueAction('buyMaxShopItem', { index })
       );
+      npcPanel.onDialogueRead = (dialogKey) => {
+        this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
+      };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
@@ -20735,8 +20805,8 @@ const modules = {
     openNpcDialog(npc) {
       this.activeNpc = npc;
       const player = this.state.getPlayer();
-      const maxFloor = player ? Math.max(player.maxFloorReached || 0, player.floor || 0) : 0;
-      npcPanel.open(npc, maxFloor);
+      const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
+      npcPanel.open(npc, maxFloor, player.readDialogues);
       this.renderNpcTradeList();
     }
   

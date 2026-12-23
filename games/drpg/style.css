@@ -1153,6 +1153,18 @@ html, body {
   color: #f8fafc;
 }
 
+.npc-choice-btn.unread {
+  background: rgba(20, 83, 45, 0.55);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.npc-choice-btn.unread:hover {
+  background: rgba(22, 101, 52, 0.75);
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+
 .npc-trade-list {
   display: flex;
   flex-direction: column;

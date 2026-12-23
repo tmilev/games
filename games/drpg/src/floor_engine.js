@@ -935,6 +935,11 @@ export class FloorEngine {
       this.buyShopItem(player, action.index, true);
     } else if (type === 'sellInventoryItem' && action.index !== null) {
       this.sellInventoryItem(player, action.index);
+    } else if (type === 'updatePlayerMetadata' && action.metadata) {
+      if (typeof action.metadata['readDialogue'] === 'string' &&
+          !player.readDialogues.includes(action.metadata['readDialogue'])) {
+        player.readDialogues.push(action.metadata['readDialogue']);
+      }
     }
   }
 

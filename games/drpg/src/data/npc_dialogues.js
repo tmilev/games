@@ -137,6 +137,9 @@ export const NPC_DIALOGUES = {
           'town and the dungeon beneath it came to be?',
         choices: [
           { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
+          { label: 'Tell me about Pip.', next: 'about_pip' },
+          { label: 'Tell me about Garrick.', next: 'about_garrick' },
+          { label: 'Tell me about Barnaby.', next: 'about_barnaby' },
           { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
           { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
           { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
@@ -151,6 +154,30 @@ export const NPC_DIALOGUES = {
           'faster than ten guilds combined. All he wanted was to pass his ' +
           'trade down to his two daughters—but they rolled their eyes at ' +
           'every blueprint.',
+        choices: [
+          { label: 'Back', next: 'root' }
+        ]
+      },
+      'about_pip': {
+        text: 'Pip keeps the town library stocked and brews potions between ' +
+          'chapters. He still swears half the dust on his shelves came from ' +
+          'the Master Craftsman\'s old blueprints.',
+        choices: [
+          { label: 'Back', next: 'root' }
+        ]
+      },
+      'about_garrick': {
+        text: 'Garrick used to appraise ore for the Craftsman before the ' +
+          'dungeon opened. Now he buys whatever steel adventurers drag ' +
+          'back up—no questions asked, as long as it isn\'t cursed.',
+        choices: [
+          { label: 'Back', next: 'root' }
+        ]
+      },
+      'about_barnaby': {
+        text: 'Barnaby runs the inn with an iron ladle and a bottomless pot ' +
+          'of stew. He insists a hot meal cures anything short of a ' +
+          'direct hit from an overlord.',
         choices: [
           { label: 'Back', next: 'root' }
         ]

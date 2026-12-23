@@ -209,6 +209,8 @@ export class Player extends Entity {
     this.isPlayer = true;
     this.floor = 0;
     this.maxFloorReached = 0;
+    /** @type {!Array<string>} */
+    this.readDialogues = [];
     /** @type {!InventoryData} */
     this.inventoryData = new InventoryData();
     this.equipStarterWeapon();
@@ -375,6 +377,9 @@ export class Player extends Entity {
     if (this.maxFloorReached > 0) {
       serialized['maxFloorReached'] = this.maxFloorReached;
     }
+    if (this.readDialogues.length > 0) {
+      serialized['readDialogues'] = this.readDialogues.slice();
+    }
     if (Object.keys(this.spells.spellLevels).length > 0) {
       serialized['spellLevels'] = this.spells.spellLevels;
     }
@@ -391,6 +396,8 @@ export class Player extends Entity {
       'x': this.x,
       'y': this.y,
       'floor': this.floor ?? 0,
+      'maxFloorReached': this.maxFloorReached ?? 0,
+      'readDialogues': this.readDialogues.slice(),
       'facing': this.facing,
       'moveAngle': this.moveAngle,
       'isMoving': this.isMoving,
@@ -440,6 +447,9 @@ export class Player extends Entity {
     }
     if (entry['maxFloorReached'] !== undefined) {
       this.maxFloorReached = Math.max(this.maxFloorReached || 0, entry['maxFloorReached']);
+    }
+    if (Array.isArray(entry['readDialogues'])) {
+      this.readDialogues = entry['readDialogues'].slice();
     }
     if (entry['isMoving'] !== undefined) {
       this.isMoving = entry['isMoving'];

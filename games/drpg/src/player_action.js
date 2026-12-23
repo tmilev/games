@@ -17,7 +17,8 @@ export class PlayerAction {
    *   targetX: (?number|undefined),
    *   targetY: (?number|undefined),
    *   index: (?number|undefined),
-   *   slot: (?string|undefined)
+   *   slot: (?string|undefined),
+   *   metadata: (?Object|undefined)
    * }} opts
    */
   constructor({
@@ -34,7 +35,8 @@ export class PlayerAction {
     targetX = null,
     targetY = null,
     index = null,
-    slot = null
+    slot = null,
+    metadata = null
   }) {
     /** @type {string} */
     this.type = type;
@@ -64,5 +66,7 @@ export class PlayerAction {
     this.index = index;
     /** @type {?string} */
     this.slot = slot;
+    /** @type {?Object} */
+    this.metadata = metadata;
   }
 }

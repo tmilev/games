@@ -16,6 +16,8 @@ export class NpcPanel {
     this.currentDialogueNodeId = 'root';
     /** @type {number} */
     this.playerMaxFloor = 0;
+    /** @type {!Array<string>} */
+    this.readDialogues = [];
     /** @type {?HTMLElement} */
     this.chillContainer = null;
     /** @type {?HTMLElement} */
@@ -44,6 +46,8 @@ export class NpcPanel {
     this.onResetDungeon = null;
     /** @type {?function(): void} */
     this.onHeal = null;
+    /** @type {?function(string): void} */
+    this.onDialogueRead = null;
   }
 
   /**
@@ -102,10 +106,12 @@ export class NpcPanel {
   /**
    * @param {!Object} npc
    * @param {number=} maxFloorReached
+   * @param {!Array<string>=} readDialogues
    */
-  open(npc, maxFloorReached = 0) {
+  open(npc, maxFloorReached = 0, readDialogues = []) {
     this.activeNpc = npc;
     this.playerMaxFloor = maxFloorReached;
+    this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
@@ -208,18 +214,33 @@ export class NpcPanel {
     }
     choicesElement.textContent = '';
     const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+    const startNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+    const npcKind = npc['kind'] || '';
     for (let i = 0; i < choices.length; i++) {
       const choice = choices[i];
       const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
       if (this.playerMaxFloor < minFloor) {
         continue;
       }
+      const nextNodeId = choice['next'] || startNodeId;
+      const dialogKey = `${npcKind}:${nextNodeId}`;
       const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       btn.type = 'button';
       btn.className = 'npc-choice-btn';
+      if (nextNodeId !== startNodeId && !this.readDialogues.includes(dialogKey)) {
+        btn.classList.add('unread');
+      }
       btn.textContent = choice['label'] || '...';
       btn.addEventListener('click', () => {
-        this.currentDialogueNodeId = choice['next'] || 'root';
+        if (nextNodeId !== startNodeId) {
+          if (!this.readDialogues.includes(dialogKey)) {
+            this.readDialogues.push(dialogKey);
+          }
+          if (this.onDialogueRead) {
+            this.onDialogueRead(dialogKey);
+          }
+        }
+        this.currentDialogueNodeId = nextNodeId;
         this.renderDialogueNode();
       });
       choicesElement.appendChild(btn);
