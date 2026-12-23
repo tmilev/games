@@ -1283,8 +1283,11 @@ export class Renderer {
   carveTorchLights(lctx, scale, w, h) {
     const torchRadius = 140 * scale;
     const warmTorches = [];
-    for (let i = 0; i < this.getMap().torches.length; i++) {
-      const t = this.getMap().torches[i];
+    const torches = this.getMap().torches;
+    for (const t of torches) {
+      if (!t.poly) {
+        this.bakeTorchLights();
+      }
       const ep = this.extrudePoint(t.x, t.y);
       const tx = (ep.x - this.camera.x) * scale;
       const ty = (ep.y - this.camera.y) * scale;
@@ -1632,8 +1635,8 @@ export class Renderer {
     this.portalLightPolys.clear();
     const maxDist = kTiles * TILE_SIZE;
     const maxDist2 = maxDist * maxDist;
-    for (let i = 0; i < this.getMap().torches.length; i++) {
-      const t = this.getMap().torches[i];
+    const torches = this.getMap().torches;
+    for (const t of torches) {
       const dx = t.x - x;
       const dy = t.y - y;
       if (dx * dx + dy * dy <= maxDist2) {
@@ -1649,8 +1652,8 @@ export class Renderer {
     this.portalLightPolys.clear();
     this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
     this.getMap().onWallDestroyed = (wx, wy) => this.rebakeTorchesNear(wx, wy, 6);
-    for (let i = 0; i < this.getMap().torches.length; i++) {
-      const t = this.getMap().torches[i];
+    const torches = this.getMap().torches;
+    for (const t of torches) {
       t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
     }
   }
