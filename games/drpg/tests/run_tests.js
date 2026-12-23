@@ -2,6 +2,7 @@
  * DRPG — Automated Unit Test Runner (bundled into drpg_test.bundle.js)
  */
 
+import { startGame } from '../src/game.js';
 import { runGameTests } from './game_tests.js';
 import { runGameStateTests } from './game_state_tests.js';
 import { runEngineTests } from './engine_tests.js';
@@ -26,6 +27,7 @@ async function runDRPGTests() {
 }
 
 window.runDRPGTests = runDRPGTests;
+startGame(false);
 
 function installTestButton() {
   if (!location.search.includes('test=auto')) {

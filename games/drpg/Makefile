@@ -79,14 +79,19 @@ SRCS := \
 	src/multiplayer_session.js \
 	src/game.js
 
-.PHONY: all clean test utils
+.PHONY: all clean externally_hosted test utils
 
 all: drpg.bundle.js
 
-test: drpg_test.bundle.js
+externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/index.html externally_hosted/style.css
+
+test.html: index.html
+	sed 's/drpg\.bundle\.js/drpg_test.bundle.js/' index.html > test.html
+
+test: drpg_test.bundle.js test.html
 	$(MAKE) -C ../../tools/test_runner
 	../../tools/test_runner/bin/test_runner \
-		--url "http://127.0.0.1:18779/drpg/index.html?test=auto" \
+		--url "http://127.0.0.1:18779/drpg/test.html?test=auto" \
 		--wait-for "typeof window.runDRPGTests === 'function'" \
 		--eval "window.runDRPGTests()" \
 		--pass-token "DRPG_TEST_PASS" \
@@ -96,8 +101,20 @@ test: drpg_test.bundle.js
 $(BUNDLER):
 	$(MAKE) -C ../../tools/bundler
 
-drpg.bundle.js: $(BUNDLER) $(SRCS)
-	$(BUNDLER) drpg.bundle.js $(SRCS)
+drpg.bundle.js: $(BUNDLER) $(SRCS) src/game_main.js
+	$(BUNDLER) drpg.bundle.js $(SRCS) src/game_main.js
+
+externally_hosted/drpg_externally_hosted.bundle.js: $(BUNDLER) $(SRCS) src/game_externally_hosted.js
+	@mkdir -p externally_hosted
+	$(BUNDLER) externally_hosted/drpg_externally_hosted.bundle.js $(SRCS) src/game_externally_hosted.js
+
+externally_hosted/index.html: index.html
+	@mkdir -p externally_hosted
+	sed 's/drpg\.bundle\.js/drpg_externally_hosted.bundle.js/' index.html > externally_hosted/index.html
+
+externally_hosted/style.css: style.css
+	@mkdir -p externally_hosted
+	cp style.css externally_hosted/style.css
 
 TEST_SRCS := \
 	$(wildcard tests/data/reference/*.png) \
@@ -122,4 +139,4 @@ utils:
 	node utils/run_utils.js
 
 clean:
-	rm -f drpg.bundle.js drpg_test.bundle.js
+	rm -rf drpg.bundle.js drpg_test.bundle.js test.html externally_hosted

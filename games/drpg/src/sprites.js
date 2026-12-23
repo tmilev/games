@@ -8,11 +8,7 @@ export class SpriteCache {
   getItemIconImage(iconName) {
     if (!this.iconImages[iconName]) {
       const img = new Image();
-      try {
-        img.src = require(iconName).default;
-      } catch (e) {
-        img.src = `assets/items/${iconName}`;
-      }
+      img.src = require(iconName).default;
       this.iconImages[iconName] = img;
     }
     return this.iconImages[iconName];
@@ -98,8 +94,7 @@ export class SpriteCache {
       const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
       if (typeof Image !== 'undefined') {
         const img = new Image();
-        const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
-        img.src = bundled || `assets/hero/${key}.png`;
+        img.src = require(`${key}.png`).default;
         this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
         img.onload = () => {
           this.sprites[key] = img;
@@ -113,8 +108,7 @@ export class SpriteCache {
       const fallback = this.createPixelSprite(32, drawFallback);
       if (typeof Image !== 'undefined') {
         const shieldImg = new Image();
-        const bundledShield = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
-        shieldImg.src = bundledShield || `assets/hero/${key}.png`;
+        shieldImg.src = require(`${key}.png`).default;
         this.sprites[key] = shieldImg.complete && shieldImg.naturalWidth > 0 ? shieldImg : fallback;
         shieldImg.onload = () => {
           this.sprites[key] = shieldImg;
@@ -321,8 +315,7 @@ export class SpriteCache {
       });
       if (typeof Image !== 'undefined') {
         const img = new Image();
-        const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/npcs/${cfg.key}.png`] : null;
-        img.src = bundled || `assets/npcs/${cfg.key}.png`;
+        img.src = require(`${cfg.key}.png`).default;
         this.sprites[cfg.key] = img.complete && img.naturalWidth > 0 ? img : fallback;
         img.onload = () => {
           this.sprites[cfg.key] = img;
@@ -373,10 +366,7 @@ export class SpriteCache {
     this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
 
     const brokenFloorImg = new Image();
-    const bundledBrokenFloor = (typeof window !== 'undefined' && window['BUNDLED_ASSETS'])
-      ? window['BUNDLED_ASSETS']['assets/tiles/broken_floor.png']
-      : null;
-    brokenFloorImg.src = bundledBrokenFloor || 'assets/tiles/broken_floor.png';
+    brokenFloorImg.src = require('broken_floor.png').default;
     this.sprites['broken_floor'] = brokenFloorImg;
   }
 

@@ -1607,7 +1607,7 @@ export class Renderer {
         continue;
       }
       const img = new Image();
-      img.src = `assets/enemies/${src}`;
+      img.src = require(src).default;
       const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
       this.sprites.sprites[spriteKey] = img;
     }

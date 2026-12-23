@@ -19,11 +19,7 @@ function createItemIconImg(icon, alt, sizePx, iconFilter) {
   const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
   iconImg.className = 'inventory-item-icon';
   iconImg.alt = alt || '';
-  try {
-    iconImg.src = require(icon).default;
-  } catch (e) {
-    iconImg.src = `assets/items/${icon}`;
-  }
+  iconImg.src = require(icon).default;
   iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
   if (iconFilter) {
     iconImg.style.filter = iconFilter;

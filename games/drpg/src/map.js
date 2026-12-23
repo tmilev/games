@@ -120,12 +120,10 @@ export class DungeonMap {
     this.houseRoofImage = null;
     if (typeof Image !== 'undefined') {
       this.grassTileImage = new Image();
-      const bundledGrass = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/grass_tile.png'] : null;
-      this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
+      this.grassTileImage.src = require('grass_tile.png').default;
 
       this.houseRoofImage = new Image();
-      const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
-      this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
+      this.houseRoofImage.src = require('house_roof.png').default;
     }
     /** @type {?{ x: number, y: number }} */
     this.stairsPosition = null;

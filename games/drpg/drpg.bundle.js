@@ -6250,11 +6250,7 @@ const modules = {
     getItemIconImage(iconName) {
       if (!this.iconImages[iconName]) {
         const img = new Image();
-        try {
-          img.src = require(iconName).default;
-        } catch (e) {
-          img.src = `assets/items/${iconName}`;
-        }
+        img.src = require(iconName).default;
         this.iconImages[iconName] = img;
       }
       return this.iconImages[iconName];
@@ -6340,8 +6336,7 @@ const modules = {
         const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
         if (typeof Image !== 'undefined') {
           const img = new Image();
-          const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
-          img.src = bundled || `assets/hero/${key}.png`;
+          img.src = require(`${key}.png`).default;
           this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
           img.onload = () => {
             this.sprites[key] = img;
@@ -6355,8 +6350,7 @@ const modules = {
         const fallback = this.createPixelSprite(32, drawFallback);
         if (typeof Image !== 'undefined') {
           const shieldImg = new Image();
-          const bundledShield = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/hero/${key}.png`] : null;
-          shieldImg.src = bundledShield || `assets/hero/${key}.png`;
+          shieldImg.src = require(`${key}.png`).default;
           this.sprites[key] = shieldImg.complete && shieldImg.naturalWidth > 0 ? shieldImg : fallback;
           shieldImg.onload = () => {
             this.sprites[key] = shieldImg;
@@ -6563,8 +6557,7 @@ const modules = {
         });
         if (typeof Image !== 'undefined') {
           const img = new Image();
-          const bundled = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS'][`assets/npcs/${cfg.key}.png`] : null;
-          img.src = bundled || `assets/npcs/${cfg.key}.png`;
+          img.src = require(`${cfg.key}.png`).default;
           this.sprites[cfg.key] = img.complete && img.naturalWidth > 0 ? img : fallback;
           img.onload = () => {
             this.sprites[cfg.key] = img;
@@ -6615,10 +6608,7 @@ const modules = {
       this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
   
       const brokenFloorImg = new Image();
-      const bundledBrokenFloor = (typeof window !== 'undefined' && window['BUNDLED_ASSETS'])
-        ? window['BUNDLED_ASSETS']['assets/tiles/broken_floor.png']
-        : null;
-      brokenFloorImg.src = bundledBrokenFloor || 'assets/tiles/broken_floor.png';
+      brokenFloorImg.src = require('broken_floor.png').default;
       this.sprites['broken_floor'] = brokenFloorImg;
     }
   
@@ -6862,12 +6852,10 @@ const modules = {
       this.houseRoofImage = null;
       if (typeof Image !== 'undefined') {
         this.grassTileImage = new Image();
-        const bundledGrass = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/grass_tile.png'] : null;
-        this.grassTileImage.src = bundledGrass || 'assets/town/grass_tile.png';
+        this.grassTileImage.src = require('grass_tile.png').default;
   
         this.houseRoofImage = new Image();
-        const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
-        this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
+        this.houseRoofImage.src = require('house_roof.png').default;
       }
       /** @type {?{ x: number, y: number }} */
       this.stairsPosition = null;
@@ -9800,11 +9788,7 @@ const modules = {
     const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
     iconImg.className = 'inventory-item-icon';
     iconImg.alt = alt || '';
-    try {
-      iconImg.src = require(icon).default;
-    } catch (e) {
-      iconImg.src = `assets/items/${icon}`;
-    }
+    iconImg.src = require(icon).default;
     iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
     if (iconFilter) {
       iconImg.style.filter = iconFilter;
@@ -17231,7 +17215,7 @@ const modules = {
           continue;
         }
         const img = new Image();
-        img.src = `assets/enemies/${src}`;
+        img.src = require(src).default;
         const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
         this.sprites.sprites[spriteKey] = img;
       }
@@ -18711,6 +18695,8 @@ const modules = {
   
   class DRPGGame {
     constructor() {
+      /** @type {boolean} */
+      this.externallyHosted = false;
       this.profiler = new Profiler();
       /** @type {!GameState} */
       this.state = new GameState();
@@ -18871,9 +18857,17 @@ const modules = {
     }
   
     async resolveLocalPlayerIdentity() {
+      const userBadge = document.getElementById('userBadge');
+      if (this.externallyHosted) {
+        this.multiplayerSession.isSignedIn = false;
+        if (userBadge) {
+          userBadge.textContent = '';
+          userBadge.classList.add('hidden');
+        }
+        return;
+      }
       const email = await this.user.fetchSession();
       this.multiplayerSession.isSignedIn = this.user.isSignedIn();
-      const userBadge = document.getElementById('userBadge');
       if (userBadge) {
         if (email) {
           userBadge.textContent = `👤 ${email}`;
@@ -18904,6 +18898,15 @@ const modules = {
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
       this.framesSinceMoveInput = 0;
       this.bindUI();
+      if (this.externallyHosted) {
+        const externalHiddenIds = ['backHomeLink', 'hostBtn', 'joinBtn'];
+        for (let i = 0; i < externalHiddenIds.length; i++) {
+          const el = document.getElementById(externalHiddenIds[i]);
+          if (el) {
+            el.classList.add('hidden');
+          }
+        }
+      }
     }
   
     initializeRunUi() {
@@ -20006,16 +20009,26 @@ const modules = {
   // Exposed for debugging live games only.
   window['game'] = game;
   
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', () => {
+  /** @param {boolean=} externallyHosted */
+  function startGame(externallyHosted = false) {
+    game.externallyHosted = externallyHosted;
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', () => {
+        game.initializeAndStartMainLoop();
+      });
+    } else {
       game.initializeAndStartMainLoop();
-    });
-  } else {
-    game.initializeAndStartMainLoop();
+    }
   }
   exports.Profiler = Profiler;
   exports.DRPGGame = DRPGGame;
   exports.game = game;
+  exports.startGame = startGame;
+  },
+  'game_main.js': (exports, require) => {
+  const { startGame } = require('game.js');
+  
+  startGame(false);
   }
 };
 
@@ -20030,5 +20043,5 @@ function require(name) {
   return mod.exports;
 }
 
-require('game.js');
+require('game_main.js');
 })();

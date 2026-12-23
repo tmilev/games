@@ -82,6 +82,8 @@ export class Profiler {
 
 export class DRPGGame {
   constructor() {
+    /** @type {boolean} */
+    this.externallyHosted = false;
     this.profiler = new Profiler();
     /** @type {!GameState} */
     this.state = new GameState();
@@ -242,9 +244,17 @@ export class DRPGGame {
   }
 
   async resolveLocalPlayerIdentity() {
+    const userBadge = document.getElementById('userBadge');
+    if (this.externallyHosted) {
+      this.multiplayerSession.isSignedIn = false;
+      if (userBadge) {
+        userBadge.textContent = '';
+        userBadge.classList.add('hidden');
+      }
+      return;
+    }
     const email = await this.user.fetchSession();
     this.multiplayerSession.isSignedIn = this.user.isSignedIn();
-    const userBadge = document.getElementById('userBadge');
     if (userBadge) {
       if (email) {
         userBadge.textContent = `👤 ${email}`;
@@ -275,6 +285,15 @@ export class DRPGGame {
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
     this.framesSinceMoveInput = 0;
     this.bindUI();
+    if (this.externallyHosted) {
+      const externalHiddenIds = ['backHomeLink', 'hostBtn', 'joinBtn'];
+      for (let i = 0; i < externalHiddenIds.length; i++) {
+        const el = document.getElementById(externalHiddenIds[i]);
+        if (el) {
+          el.classList.add('hidden');
+        }
+      }
+    }
   }
 
   initializeRunUi() {
@@ -1377,10 +1396,14 @@ export const game = new DRPGGame();
 // Exposed for debugging live games only.
 window['game'] = game;
 
-if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', () => {
+/** @param {boolean=} externallyHosted */
+export function startGame(externallyHosted = false) {
+  game.externallyHosted = externallyHosted;
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', () => {
+      game.initializeAndStartMainLoop();
+    });
+  } else {
     game.initializeAndStartMainLoop();
-  });
-} else {
-  game.initializeAndStartMainLoop();
+  }
 }

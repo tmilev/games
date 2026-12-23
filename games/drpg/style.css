@@ -921,7 +921,8 @@ html, body {
 
 .mp-section.hidden,
 .stat-badge.hidden,
-.hud-btn.hidden {
+.hud-btn.hidden,
+.back-link.hidden {
   display: none;
 }
 
