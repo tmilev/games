@@ -279,6 +279,19 @@
         <button id="respawnBtn" class="hud-btn primary" type="button">Respawn in Town</button>
       </div>
     </div>
+
+    <!-- Victory Overlay -->
+    <div id="victoryOverlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h2>🏆 Victory!</h2>
+        <p id="victoryMessage">You vanquished the Abyssal Overlord and conquered the dungeon!</p>
+        <p id="victoryStats">Level 1 • Kills: 0 • Gold: 0</p>
+        <div class="confirm-actions">
+          <button id="victoryKeepExploringBtn" class="hud-btn" type="button">Keep Exploring</button>
+          <button id="victoryNewRunBtn" class="hud-btn primary" type="button">New Run</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="drpg.bundle.js"></script>

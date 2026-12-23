@@ -5,7 +5,8 @@ import { PlayerAction } from './player_action.js';
 import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Projectile, Player, Enemy, Entity, AggravationState } from './entities.js';
 import { FloorState, ExplodingWall } from './floor_state.js';
-import { DungeonMap } from './map.js';
+import { DungeonMap, MAX_FLOOR_NUMBER } from './map.js';
+import { ENEMY_TYPES } from './data/enemies.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
@@ -1459,6 +1460,10 @@ export class FloorEngine {
         this.floorState.loot.push(drops[i]);
       }
       this.maybeUpdateHeadsUpDisplay();
+      const enemyConfig = enemy.kind ? ENEMY_TYPES[enemy.kind] : null;
+      if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
+        this.gameContext.onVictory(player);
+      }
     }
   }
 

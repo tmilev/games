@@ -585,6 +585,47 @@ function testFormatSpellTooltipForAllSpells() {
   assert(dig.includes('Destroy Walls (Lv.8)') && dig.includes('Max Walls: 1') && dig.includes('Fuse Delay:'), `unexpected dig tooltip: ${dig}`);
 }
 
+function testFinalBossKillTriggersVictory() {
+  const state = new GameState();
+  const floor1Map = createWalkableMap(10, 10);
+  const floor13Map = createWalkableMap(10, 10);
+  const floor1State = new FloorState(floor1Map, [
+    { kind: 'dungeon_warlord', x: 64, y: 64, hp: 5, maxHp: 130, radius: 18, speed: 0, xpValue: 60, effects: [] }
+  ]);
+  const floor13State = new FloorState(floor13Map, [
+    { kind: 'goblin', x: 64, y: 64, hp: 5, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] },
+    { kind: 'abyssal_overlord', x: 96, y: 64, hp: 5, maxHp: 3300, radius: 20, speed: 0, xpValue: 220, effects: [] }
+  ]);
+  state.floorStates.set(1, floor1State);
+  state.floorStates.set(13, floor13State);
+
+  const hero = new Player(48, 64, 'hero');
+  hero.floor = 1;
+  state.players.set('hero', hero);
+  state.localPlayerId = 'hero';
+
+  let victoryPlayer = null;
+  const engine = new GameEngine(state, {
+    state,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
+    onVictory(p) {
+      victoryPlayer = p;
+    }
+  });
+
+  const floor1Engine = engine.buildFloorEngine(1);
+  floor1Engine.damageEnemyAndKillIfDead(floor1State.enemies[0], 0, 10, hero);
+  assert(victoryPlayer === null, 'killing floor 1 boss should not trigger victory');
+
+  hero.floor = 13;
+  const floor13Engine = engine.buildFloorEngine(13);
+  floor13Engine.damageEnemyAndKillIfDead(floor13State.enemies[0], 0, 10, hero);
+  assert(victoryPlayer === null, 'killing regular mob on floor 13 should not trigger victory');
+
+  floor13Engine.damageEnemyAndKillIfDead(floor13State.enemies[0], 0, 10, hero);
+  assert(victoryPlayer === hero, 'killing final boss on floor 13 should trigger onVictory with hero');
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -601,4 +642,5 @@ export function runGameEngineTests() {
   testDestroyWallsMarksExplodesAndRecomputesTorches();
   testLevelUpPreservesEquippedHpAndMpBonuses();
   testFormatSpellTooltipForAllSpells();
+  testFinalBossKillTriggersVictory();
 }

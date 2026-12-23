@@ -534,6 +534,21 @@ export class DRPGGame {
       }
       this.queueAction('respawn');
     };
+    const victoryKeepBtn = document.getElementById('victoryKeepExploringBtn');
+    if (victoryKeepBtn) {
+      victoryKeepBtn.onclick = () => {
+        document.getElementById('victoryOverlay').classList.add('hidden');
+        this.setPaused(false);
+      };
+    }
+    const victoryNewRunBtn = document.getElementById('victoryNewRunBtn');
+    if (victoryNewRunBtn) {
+      victoryNewRunBtn.onclick = () => {
+        document.getElementById('victoryOverlay').classList.add('hidden');
+        this.setPaused(false);
+        this.onNewRun();
+      };
+    }
     document.getElementById('spellBtn').onclick = () => {
       this.tryCastSpell();
       document.getElementById('spellBtn').blur();
@@ -861,6 +876,10 @@ export class DRPGGame {
     messageLog.clear();
     this.renderer.floatingTexts.clear();
     document.getElementById('gameOverOverlay').classList.add('hidden');
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    if (victoryOverlay) {
+      victoryOverlay.classList.add('hidden');
+    }
 
     this.engine.loadSaveState(state, this.state.localPlayerId);
     if (this.user.isSignedIn() && this.state.localPlayerId !== this.user.email) {
@@ -898,6 +917,10 @@ export class DRPGGame {
     messageLog.clear();
     this.renderer.floatingTexts.clear();
     document.getElementById('gameOverOverlay').classList.add('hidden');
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    if (victoryOverlay) {
+      victoryOverlay.classList.add('hidden');
+    }
   }
 
   /**
@@ -1099,6 +1122,27 @@ export class DRPGGame {
     }
     multiplayerClient.openModal('join');
     multiplayerClient.setStatus('Host ended the session.', true);
+  }
+
+  /**
+   * @param {!Player} player
+   */
+  onVictory(player) {
+    this.setPaused(true);
+    const statsEl = document.getElementById('victoryStats');
+    if (statsEl) {
+      statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;
+    }
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    if (victoryOverlay) {
+      victoryOverlay.classList.remove('hidden');
+    }
+    this.notifyLifecycle('onVictory', {
+      floor: player.floor ?? 0,
+      level: player.level,
+      kills: player.kills,
+      gold: player.gold
+    });
   }
 
   /**

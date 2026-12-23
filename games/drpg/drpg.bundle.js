@@ -13173,7 +13173,8 @@ const modules = {
   const { TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
   const { Projectile, Player, Enemy, Entity, AggravationState } = require('entities.js');
   const { FloorState, ExplodingWall } = require('floor_state.js');
-  const { DungeonMap } = require('map.js');
+  const { DungeonMap, MAX_FLOOR_NUMBER } = require('map.js');
+  const { ENEMY_TYPES } = require('enemies.js');
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
@@ -14627,6 +14628,10 @@ const modules = {
           this.floorState.loot.push(drops[i]);
         }
         this.maybeUpdateHeadsUpDisplay();
+        const enemyConfig = enemy.kind ? ENEMY_TYPES[enemy.kind] : null;
+        if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
+          this.gameContext.onVictory(player);
+        }
       }
     }
   
@@ -19504,6 +19509,21 @@ const modules = {
         }
         this.queueAction('respawn');
       };
+      const victoryKeepBtn = document.getElementById('victoryKeepExploringBtn');
+      if (victoryKeepBtn) {
+        victoryKeepBtn.onclick = () => {
+          document.getElementById('victoryOverlay').classList.add('hidden');
+          this.setPaused(false);
+        };
+      }
+      const victoryNewRunBtn = document.getElementById('victoryNewRunBtn');
+      if (victoryNewRunBtn) {
+        victoryNewRunBtn.onclick = () => {
+          document.getElementById('victoryOverlay').classList.add('hidden');
+          this.setPaused(false);
+          this.onNewRun();
+        };
+      }
       document.getElementById('spellBtn').onclick = () => {
         this.tryCastSpell();
         document.getElementById('spellBtn').blur();
@@ -19831,6 +19851,10 @@ const modules = {
       messageLog.clear();
       this.renderer.floatingTexts.clear();
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      const victoryOverlay = document.getElementById('victoryOverlay');
+      if (victoryOverlay) {
+        victoryOverlay.classList.add('hidden');
+      }
   
       this.engine.loadSaveState(state, this.state.localPlayerId);
       if (this.user.isSignedIn() && this.state.localPlayerId !== this.user.email) {
@@ -19868,6 +19892,10 @@ const modules = {
       messageLog.clear();
       this.renderer.floatingTexts.clear();
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      const victoryOverlay = document.getElementById('victoryOverlay');
+      if (victoryOverlay) {
+        victoryOverlay.classList.add('hidden');
+      }
     }
   
     /**
@@ -20069,6 +20097,27 @@ const modules = {
       }
       multiplayerClient.openModal('join');
       multiplayerClient.setStatus('Host ended the session.', true);
+    }
+  
+    /**
+     * @param {!Player} player
+     */
+    onVictory(player) {
+      this.setPaused(true);
+      const statsEl = document.getElementById('victoryStats');
+      if (statsEl) {
+        statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;
+      }
+      const victoryOverlay = document.getElementById('victoryOverlay');
+      if (victoryOverlay) {
+        victoryOverlay.classList.remove('hidden');
+      }
+      this.notifyLifecycle('onVictory', {
+        floor: player.floor ?? 0,
+        level: player.level,
+        kills: player.kills,
+        gold: player.gold
+      });
     }
   
     /**
