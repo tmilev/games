@@ -1057,25 +1057,35 @@ export class DungeonMap {
       });
     };
 
-    // 1. Left House (Item Shop)
+    // 1. Left House (Library / Item Shop)
     buildHouse(plaza.x + 4, plaza.y + 5, 9, 8);
-    addTownObj(plaza.x + 6, plaza.y + 7, 'bookshelf');
-    addTownObj(plaza.x + 7, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + 5, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 6, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 7, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 9, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 10, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 11, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf');
+    addTownObj(plaza.x + 5, plaza.y + 9, 'bookshelf');
     addTownObj(plaza.x + 8, plaza.y + 9, 'table');
     addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
 
-    // 2. Right House (Weapon & Ability Shop)
+    // 2. Right House (Salvage Trader)
     buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
-    addTownObj(plaza.x + plaza.w - 11, plaza.y + 7, 'bookshelf');
-    addTownObj(plaza.x + plaza.w - 10, plaza.y + 7, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 11, plaza.y + 6, 'bookshelf');
     addTownObj(plaza.x + plaza.w - 9, plaza.y + 9, 'table');
     addTownObj(plaza.x + plaza.w - 8, plaza.y + 9, 'chair', Math.PI);
 
     // 3. Top-Center House (Town Hall / Inn)
     buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
     addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
+    addTownObj(plaza.cx - 4, plaza.y + 5, 'chair', 0);
     addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
-    addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
+    addTownObj(plaza.cx + 2, plaza.y + 5, 'table');
+    addTownObj(plaza.cx + 1, plaza.y + 5, 'chair', 0);
+    addTownObj(plaza.cx + 3, plaza.y + 5, 'chair', Math.PI);
+    addTownObj(plaza.cx - 3, plaza.y + 7, 'table');
+    addTownObj(plaza.cx - 2, plaza.y + 7, 'chair', Math.PI);
     // Extra torch on the right side of the Inn entrance by the patio table
     this.torches.push({
       x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
@@ -1136,9 +1146,9 @@ export class DungeonMap {
         y: row * TILE_SIZE + TILE_SIZE / 2
       });
     };
-    addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
-    addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
-    addNpc('villager_chill', plaza.cx, plaza.y + 6);
+    addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9, Math.PI / 2);
+    addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9, Math.PI / 2);
+    addNpc('villager_chill', plaza.cx, plaza.y + 6, Math.PI / 2);
     addNpc('storyteller', plaza.cx + 3, plaza.y + 11, Math.PI);
   }
 

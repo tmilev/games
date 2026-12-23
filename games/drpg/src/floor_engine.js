@@ -1045,7 +1045,7 @@ export class FloorEngine {
     player.facing = dx >= 0 ? 1 : -1;
 
     const moved = Math.hypot(player.x - prevX, player.y - prevY);
-    if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget && player.framesSinceMoveInput > STUCK_FRAMES_THRESHOLD) {
+    if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget) {
       this.stuckFrames++;
       if (this.stuckFrames >= STUCK_FRAMES_THRESHOLD) {
         player.moveTarget = null;

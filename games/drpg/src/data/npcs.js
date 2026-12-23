@@ -11,7 +11,7 @@ export const NPC_TYPES = {
   shopkeeper_buy: {
     kind: 'shopkeeper_buy',
     name: 'Pip',
-    title: 'Item Shopkeeper',
+    title: 'Town Librarian',
     role: 'buy',
     sprite: 'npc_buy',
     color: '#38bdf8',
