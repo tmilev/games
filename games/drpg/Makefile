@@ -1,4 +1,5 @@
 BUNDLER := ../../tools/bundler/bin/bundler
+PERSONAL_CONFIG := ../../.agents/rules/personal/externally_hosted.json
 
 SRCS := \
 	assets/ui/character_silhouette.png \
@@ -105,13 +106,13 @@ $(BUNDLER):
 drpg.bundle.js: $(BUNDLER) $(SRCS) src/game_main.js
 	$(BUNDLER) drpg.bundle.js $(SRCS) src/game_main.js
 
-externally_hosted/drpg_externally_hosted.bundle.js: $(BUNDLER) $(SRCS) src/game_externally_hosted.js
+externally_hosted/drpg_externally_hosted.bundle.js: $(BUNDLER) $(SRCS) src/game_externally_hosted.js $(wildcard $(PERSONAL_CONFIG))
 	@mkdir -p externally_hosted
-	$(BUNDLER) externally_hosted/drpg_externally_hosted.bundle.js $(SRCS) src/game_externally_hosted.js
+	$(BUNDLER) --config $(PERSONAL_CONFIG) externally_hosted/drpg_externally_hosted.bundle.js $(SRCS) src/game_externally_hosted.js
 
-externally_hosted/index.html: index.html
+externally_hosted/index.html: $(BUNDLER) index.html $(wildcard $(PERSONAL_CONFIG))
 	@mkdir -p externally_hosted
-	sed 's/drpg\.bundle\.js/drpg_externally_hosted.bundle.js/' index.html > externally_hosted/index.html
+	$(BUNDLER) --html index.html externally_hosted/index.html --bundle-name drpg_externally_hosted.bundle.js --config $(PERSONAL_CONFIG)
 
 externally_hosted/style.css: style.css
 	@mkdir -p externally_hosted

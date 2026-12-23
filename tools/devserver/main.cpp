@@ -17,6 +17,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "configuration_utilities.h"
 
 #include "base64/base64.h"
 #include "database/database.h"
@@ -163,17 +164,10 @@ class DevServer {
       }
     }
 
-    std::ifstream input(configurationPath);
-    if (!input.is_open()) {
-      std::cerr << "[devserver] Missing " << configurationPath << "\n";
-      return false;
-    }
-    std::ostringstream buf;
-    buf << input.rdbuf();
     json::JsonElement parsed;
     std::string err;
-    if (!json::JsonElement::parse(buf.str(), parsed, &err) || !parsed.isObject()) {
-      std::cerr << "[devserver] Invalid JSON in " << configurationPath << ": " << err << "\n";
+    if (!tools::loadJsonFile(configurationPath, parsed, false, &err) || !parsed.isObject()) {
+      std::cerr << "[devserver] " << (err.empty() ? "Invalid JSON object in " + configurationPath : err) << "\n";
       return false;
     }
 
@@ -624,21 +618,15 @@ class Deployer {
   }
 
   bool loadConfig() {
-    std::ifstream input(".agents/rules/personal/production_server.json");
-    if (!input.is_open()) {
-      std::cerr << "[devserver] Missing .agents/rules/personal/production_server.json\n";
-      return false;
-    }
-    std::ostringstream buf;
-    buf << input.rdbuf();
+    const std::string path = ".agents/rules/personal/production_server.json";
     json::JsonElement cfg;
     std::string err;
-    if (!json::JsonElement::parse(buf.str(), cfg, &err) ||
+    if (!tools::loadJsonFile(path, cfg, false, &err) ||
         !cfg.isObject() ||
         !cfg.contains("host") || !cfg["host"].isString() ||
         !cfg.contains("remoteDir") || !cfg["remoteDir"].isString() ||
         !cfg.contains("service") || !cfg["service"].isString()) {
-      std::cerr << "[devserver] Invalid production_server.json\n";
+      std::cerr << "[devserver] " << (err.empty() ? "Invalid production_server.json" : err) << "\n";
       return false;
     }
     this->host_ = cfg["host"].asString();
@@ -656,16 +644,10 @@ class Deployer {
 
 std::string resolveAdminEmail() {
   const std::string configPath = "server/configuration/configuration.json";
-  std::ifstream input(configPath);
-  if (!input.is_open()) {
-    std::cerr << "[devserver] Error: Missing " << configPath << "\n";
-    return "";
-  }
-  std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
   json::JsonElement configJson;
   std::string err;
-  if (!json::JsonElement::parse(content, configJson, &err) || !configJson.isObject()) {
-    std::cerr << "[devserver] Error: Invalid JSON in " << configPath << ": " << err << "\n";
+  if (!tools::loadJsonFile(configPath, configJson, false, &err) || !configJson.isObject()) {
+    std::cerr << "[devserver] Error: " << (err.empty() ? "Invalid JSON in " + configPath : err) << "\n";
     return "";
   }
   const char* arrayKeys[] = {"admins", "adminEmails"};
