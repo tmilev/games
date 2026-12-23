@@ -123,7 +123,7 @@ export const ARMOR = [
     id: 'fine_quilted_hauberk',
     name: 'Quilted Hauberk',
     slot: 'armor',
-    icon: 'armor_leather_jerkin.png',
+    icon: 'armor_quilted_hauberk.png',
     iconFilter: 'brightness(1.15) saturate(1.2)',
     grade: 'fine',
     floorRange: [1, 3],
