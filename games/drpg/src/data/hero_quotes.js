@@ -134,7 +134,7 @@ const HERO_QUOTES_JSON = {
     offsetY: -48,
     color: "#f59e0b",
     texts: [
-      "Boom! Reward? Oh, it's definitely waiting up those stairs—go get that goblin!"
+      "Boom! Your reward's waiting up those stairs—and don't forget to return that shiny blade when you're done, I need it for the next adventurer. Go get that goblin!"
     ]
   },
   STAIRS_DESCEND: {

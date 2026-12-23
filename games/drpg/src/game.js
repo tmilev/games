@@ -561,6 +561,9 @@ export class DRPGGame {
       chatPanel.focusInput();
     } else if (ke.key === 'Escape') {
       this.closeNpcDialog();
+      if (inventory.isOpen()) {
+        this.setInventoryOpen(false);
+      }
     }
   }
 
