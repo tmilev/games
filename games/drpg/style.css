@@ -1010,6 +1010,22 @@ html, body {
   color: #fca5a5;
 }
 
+@keyframes danger-button-flash {
+  0%, 100% {
+    box-shadow: none;
+  }
+  50% {
+    background: #b91c1c;
+    border-color: #f87171;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(248, 113, 113, 0.85);
+  }
+}
+
+.hud-btn.danger-flash {
+  animation: danger-button-flash 2.1s ease-in-out 1;
+}
+
 .mp-invisible {
   visibility: hidden;
 }

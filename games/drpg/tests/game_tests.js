@@ -261,8 +261,14 @@ function testNewRunStartsMainLoopAndClosesMultiplayerModal() {
   assert(overlay && !overlay.classList.contains('hidden'), 'Expected multiplayerOverlay to be open');
 
   const newRunBtn = document.getElementById('newRunBtn');
-  assert(newRunBtn, 'Expected newRunBtn element');
+  const newRunOverlay = document.getElementById('newRunOverlay');
+  const confirmNewRunBtn = document.getElementById('confirmNewRunBtn');
+  assert(newRunBtn && newRunOverlay && confirmNewRunBtn, 'Expected new run confirmation elements');
   newRunBtn.click();
+  assert(!newRunOverlay.classList.contains('hidden'), 'Expected newRunOverlay to open on New click');
+  assert(!game.isLoopRunning, 'Expected main loop not to start before confirming New Run');
+  confirmNewRunBtn.click();
+  assert(newRunOverlay.classList.contains('hidden'), 'Expected newRunOverlay to close after confirm');
 
   assert(game.isLoopRunning, 'Expected startNewRun to start main loop when not running');
   assert(overlay.classList.contains('hidden'), 'Expected startNewRun to close multiplayerOverlay');

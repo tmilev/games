@@ -35,12 +35,35 @@ class ControlPanel {
     }
 
     const newRunBtn = document.getElementById('newRunBtn');
+    const newRunOverlay = document.getElementById('newRunOverlay');
+    const confirmNewRunBtn = /** @type {?HTMLElement} */ (document.getElementById('confirmNewRunBtn'));
+    const cancelNewRunBtn = document.getElementById('cancelNewRunBtn');
     if (newRunBtn) {
       newRunBtn.onclick = () => {
-        if (this.onNewRun) {
+        if (newRunOverlay) {
+          newRunOverlay.classList.remove('hidden');
+          if (confirmNewRunBtn) {
+            confirmNewRunBtn.classList.remove('danger-flash');
+            void confirmNewRunBtn.offsetWidth;
+            confirmNewRunBtn.classList.add('danger-flash');
+          }
+        } else if (this.onNewRun) {
           this.onNewRun();
         }
         newRunBtn.blur();
+      };
+    }
+    if (cancelNewRunBtn && newRunOverlay) {
+      cancelNewRunBtn.onclick = () => {
+        newRunOverlay.classList.add('hidden');
+      };
+    }
+    if (confirmNewRunBtn && newRunOverlay) {
+      confirmNewRunBtn.onclick = () => {
+        newRunOverlay.classList.add('hidden');
+        if (this.onNewRun) {
+          this.onNewRun();
+        }
       };
     }
 
