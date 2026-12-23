@@ -3943,7 +3943,7 @@ const modules = {
       attackCooldown: 1.0,
       speed: 95,
       xpValue: 60,
-      floorRange: [1, 3],
+      floorRange: [1, 1],
       sprites: {
         idle: "boss.png",
         walk1: "boss_walk1.png",
@@ -3952,6 +3952,32 @@ const modules = {
         atk2: "boss_atk2.png",
         corpse: "boss_corpse.png"
       }
+    },
+    dungeon_warlord_2: {
+      kind: "dungeon_warlord_2",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 280,
+      baseDamage: 28,
+      attackCooldown: 1.0,
+      speed: 96,
+      xpValue: 70,
+      floorRange: [2, 2]
+    },
+    dungeon_warlord_3: {
+      kind: "dungeon_warlord_3",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 430,
+      baseDamage: 38,
+      attackCooldown: 1.0,
+      speed: 97,
+      xpValue: 80,
+      floorRange: [3, 3]
     },
     azure_rat: {
       kind: "azure_rat",
@@ -4484,7 +4510,35 @@ const modules = {
       attackCooldown: 1.0,
       speed: 98,
       xpValue: 90,
-      floorRange: [4, 6]
+      floorRange: [4, 4]
+    },
+    crypt_overlord_2: {
+      kind: "crypt_overlord_2",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(110deg) saturate(1.2)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 735,
+      baseDamage: 57,
+      attackCooldown: 1.0,
+      speed: 99,
+      xpValue: 102,
+      floorRange: [5, 5]
+    },
+    crypt_overlord_3: {
+      kind: "crypt_overlord_3",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(110deg) saturate(1.2)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 890,
+      baseDamage: 66,
+      attackCooldown: 1.0,
+      speed: 101,
+      xpValue: 113,
+      floorRange: [6, 6]
     },
     azure_orc: {
       kind: "azure_orc",
@@ -4816,7 +4870,35 @@ const modules = {
       attackCooldown: 1.0,
       speed: 102,
       xpValue: 125,
-      floorRange: [7, 9]
+      floorRange: [7, 7]
+    },
+    hollow_monarch_2: {
+      kind: "hollow_monarch_2",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(40deg) saturate(1.4)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 1315,
+      baseDamage: 85,
+      attackCooldown: 1.0,
+      speed: 103,
+      xpValue: 138,
+      floorRange: [8, 8]
+    },
+    hollow_monarch_3: {
+      kind: "hollow_monarch_3",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(40deg) saturate(1.4)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 1580,
+      baseDamage: 95,
+      attackCooldown: 1.0,
+      speed: 105,
+      xpValue: 152,
+      floorRange: [9, 9]
     },
     wendigo: {
       kind: "wendigo",
@@ -5322,7 +5404,35 @@ const modules = {
       attackCooldown: 1.0,
       speed: 106,
       xpValue: 165,
-      floorRange: [10, 12]
+      floorRange: [10, 10]
+    },
+    void_seraph_2: {
+      kind: "void_seraph_2",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(250deg) saturate(1.3)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 2330,
+      baseDamage: 127,
+      attackCooldown: 1.0,
+      speed: 107,
+      xpValue: 183,
+      floorRange: [11, 11]
+    },
+    void_seraph_3: {
+      kind: "void_seraph_3",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(250deg) saturate(1.3)",
+      attackType: "melee",
+      radius: 18,
+      baseHp: 2815,
+      baseDamage: 148,
+      attackCooldown: 1.0,
+      speed: 109,
+      xpValue: 202,
+      floorRange: [12, 12]
     },
     astral_seraph: {
       kind: "astral_seraph",
@@ -20979,6 +21089,28 @@ const modules = {
             "id": 14,
             "x": 2616,
             "y": 2568,
+            "kind": "dungeon_warlord_2",
+            "hp": 280,
+            "maxHp": 280,
+            "damage": 28,
+            "speed": 96,
+            "xpValue": 70
+          },
+          {
+            "id": 15,
+            "x": 2664,
+            "y": 2568,
+            "kind": "dungeon_warlord_3",
+            "hp": 430,
+            "maxHp": 430,
+            "damage": 38,
+            "speed": 97,
+            "xpValue": 80
+          },
+          {
+            "id": 16,
+            "x": 2712,
+            "y": 2568,
             "kind": "azure_rat",
             "hp": 64,
             "maxHp": 64,
@@ -20987,8 +21119,8 @@ const modules = {
             "xpValue": 3
           },
           {
-            "id": 15,
-            "x": 2664,
+            "id": 17,
+            "x": 2760,
             "y": 2568,
             "kind": "azure_bat",
             "hp": 77,
@@ -20998,8 +21130,8 @@ const modules = {
             "xpValue": 3
           },
           {
-            "id": 16,
-            "x": 2712,
+            "id": 18,
+            "x": 2808,
             "y": 2568,
             "kind": "azure_goblin",
             "hp": 94,
@@ -21009,9 +21141,9 @@ const modules = {
             "xpValue": 4
           },
           {
-            "id": 17,
-            "x": 2760,
-            "y": 2568,
+            "id": 19,
+            "x": 2472,
+            "y": 2664,
             "kind": "azure_wolf",
             "hp": 185,
             "maxHp": 185,
@@ -21020,9 +21152,9 @@ const modules = {
             "xpValue": 7
           },
           {
-            "id": 18,
-            "x": 2808,
-            "y": 2568,
+            "id": 20,
+            "x": 2520,
+            "y": 2664,
             "kind": "azure_bandit",
             "hp": 158,
             "maxHp": 158,
@@ -21031,8 +21163,8 @@ const modules = {
             "xpValue": 6
           },
           {
-            "id": 19,
-            "x": 2472,
+            "id": 21,
+            "x": 2568,
             "y": 2664,
             "kind": "azure_archer",
             "hp": 87,
@@ -21042,8 +21174,8 @@ const modules = {
             "xpValue": 5
           },
           {
-            "id": 20,
-            "x": 2520,
+            "id": 22,
+            "x": 2616,
             "y": 2664,
             "kind": "azure_skeleton",
             "hp": 131,
@@ -21053,8 +21185,8 @@ const modules = {
             "xpValue": 5
           },
           {
-            "id": 21,
-            "x": 2568,
+            "id": 23,
+            "x": 2664,
             "y": 2664,
             "kind": "azure_imp",
             "hp": 103,
@@ -21064,8 +21196,8 @@ const modules = {
             "xpValue": 5
           },
           {
-            "id": 22,
-            "x": 2616,
+            "id": 24,
+            "x": 2712,
             "y": 2664,
             "kind": "azure_poison_slime",
             "hp": 123,
@@ -21075,8 +21207,8 @@ const modules = {
             "xpValue": 6
           },
           {
-            "id": 23,
-            "x": 2664,
+            "id": 25,
+            "x": 2760,
             "y": 2664,
             "kind": "azure_charging_beast",
             "hp": 218,
@@ -21086,8 +21218,8 @@ const modules = {
             "xpValue": 8
           },
           {
-            "id": 24,
-            "x": 2712,
+            "id": 26,
+            "x": 2808,
             "y": 2664,
             "kind": "crimson_rat",
             "hp": 94,
@@ -21097,9 +21229,9 @@ const modules = {
             "xpValue": 4
           },
           {
-            "id": 25,
-            "x": 2760,
-            "y": 2664,
+            "id": 27,
+            "x": 2472,
+            "y": 2760,
             "kind": "crimson_bat",
             "hp": 110,
             "maxHp": 110,
@@ -21108,9 +21240,9 @@ const modules = {
             "xpValue": 5
           },
           {
-            "id": 26,
-            "x": 2808,
-            "y": 2664,
+            "id": 28,
+            "x": 2520,
+            "y": 2760,
             "kind": "crimson_goblin",
             "hp": 137,
             "maxHp": 137,
@@ -21119,8 +21251,8 @@ const modules = {
             "xpValue": 6
           },
           {
-            "id": 27,
-            "x": 2472,
+            "id": 29,
+            "x": 2568,
             "y": 2760,
             "kind": "crimson_wolf",
             "hp": 268,
@@ -21130,8 +21262,8 @@ const modules = {
             "xpValue": 10
           },
           {
-            "id": 28,
-            "x": 2520,
+            "id": 30,
+            "x": 2616,
             "y": 2760,
             "kind": "crimson_bandit",
             "hp": 230,
@@ -21141,8 +21273,8 @@ const modules = {
             "xpValue": 8
           },
           {
-            "id": 29,
-            "x": 2568,
+            "id": 31,
+            "x": 2664,
             "y": 2760,
             "kind": "crimson_archer",
             "hp": 126,
@@ -21152,8 +21284,8 @@ const modules = {
             "xpValue": 6
           },
           {
-            "id": 30,
-            "x": 2616,
+            "id": 32,
+            "x": 2712,
             "y": 2760,
             "kind": "crimson_skeleton",
             "hp": 189,
@@ -21163,8 +21295,8 @@ const modules = {
             "xpValue": 7
           },
           {
-            "id": 31,
-            "x": 2664,
+            "id": 33,
+            "x": 2760,
             "y": 2760,
             "kind": "crimson_imp",
             "hp": 148,
@@ -21174,8 +21306,8 @@ const modules = {
             "xpValue": 7
           },
           {
-            "id": 32,
-            "x": 2712,
+            "id": 34,
+            "x": 2808,
             "y": 2760,
             "kind": "crimson_poison_slime",
             "hp": 178,
@@ -21185,9 +21317,9 @@ const modules = {
             "xpValue": 8
           },
           {
-            "id": 33,
-            "x": 2760,
-            "y": 2760,
+            "id": 35,
+            "x": 2472,
+            "y": 2856,
             "kind": "crimson_charging_beast",
             "hp": 315,
             "maxHp": 315,
@@ -21196,9 +21328,9 @@ const modules = {
             "xpValue": 11
           },
           {
-            "id": 34,
-            "x": 2808,
-            "y": 2760,
+            "id": 36,
+            "x": 2520,
+            "y": 2856,
             "kind": "orc",
             "hp": 312,
             "maxHp": 312,
@@ -21207,8 +21339,8 @@ const modules = {
             "xpValue": 10
           },
           {
-            "id": 35,
-            "x": 2472,
+            "id": 37,
+            "x": 2568,
             "y": 2856,
             "kind": "lizardman",
             "hp": 272,
@@ -21218,8 +21350,8 @@ const modules = {
             "xpValue": 9
           },
           {
-            "id": 36,
-            "x": 2520,
+            "id": 38,
+            "x": 2616,
             "y": 2856,
             "kind": "ghost",
             "hp": 208,
@@ -21229,8 +21361,8 @@ const modules = {
             "xpValue": 9
           },
           {
-            "id": 37,
-            "x": 2568,
+            "id": 39,
+            "x": 2664,
             "y": 2856,
             "kind": "wraith",
             "hp": 288,
@@ -21240,8 +21372,8 @@ const modules = {
             "xpValue": 11
           },
           {
-            "id": 38,
-            "x": 2616,
+            "id": 40,
+            "x": 2712,
             "y": 2856,
             "kind": "cultist",
             "hp": 200,
@@ -21251,8 +21383,8 @@ const modules = {
             "xpValue": 9
           },
           {
-            "id": 39,
-            "x": 2664,
+            "id": 41,
+            "x": 2760,
             "y": 2856,
             "kind": "witch",
             "hp": 220,
@@ -21262,8 +21394,8 @@ const modules = {
             "xpValue": 10
           },
           {
-            "id": 40,
-            "x": 2712,
+            "id": 42,
+            "x": 2808,
             "y": 2856,
             "kind": "mimic",
             "hp": 280,
@@ -21273,9 +21405,9 @@ const modules = {
             "xpValue": 12
           },
           {
-            "id": 41,
-            "x": 2760,
-            "y": 2856,
+            "id": 43,
+            "x": 2472,
+            "y": 2952,
             "kind": "tentacle",
             "hp": 260,
             "maxHp": 260,
@@ -21284,9 +21416,9 @@ const modules = {
             "xpValue": 9
           },
           {
-            "id": 42,
-            "x": 2808,
-            "y": 2856,
+            "id": 44,
+            "x": 2520,
+            "y": 2952,
             "kind": "knight",
             "hp": 380,
             "maxHp": 380,
@@ -21295,8 +21427,8 @@ const modules = {
             "xpValue": 12
           },
           {
-            "id": 43,
-            "x": 2472,
+            "id": 45,
+            "x": 2568,
             "y": 2952,
             "kind": "golem",
             "hp": 480,
@@ -21306,8 +21438,8 @@ const modules = {
             "xpValue": 14
           },
           {
-            "id": 44,
-            "x": 2520,
+            "id": 46,
+            "x": 2616,
             "y": 2952,
             "kind": "crypt_overlord",
             "hp": 580,
@@ -21317,8 +21449,30 @@ const modules = {
             "xpValue": 90
           },
           {
-            "id": 45,
-            "x": 2568,
+            "id": 47,
+            "x": 2664,
+            "y": 2952,
+            "kind": "crypt_overlord_2",
+            "hp": 735,
+            "maxHp": 735,
+            "damage": 57,
+            "speed": 99,
+            "xpValue": 102
+          },
+          {
+            "id": 48,
+            "x": 2712,
+            "y": 2952,
+            "kind": "crypt_overlord_3",
+            "hp": 890,
+            "maxHp": 890,
+            "damage": 66,
+            "speed": 101,
+            "xpValue": 113
+          },
+          {
+            "id": 49,
+            "x": 2760,
             "y": 2952,
             "kind": "azure_orc",
             "hp": 483,
@@ -21328,8 +21482,8 @@ const modules = {
             "xpValue": 14
           },
           {
-            "id": 46,
-            "x": 2616,
+            "id": 50,
+            "x": 2808,
             "y": 2952,
             "kind": "azure_lizardman",
             "hp": 423,
@@ -21339,9 +21493,9 @@ const modules = {
             "xpValue": 13
           },
           {
-            "id": 47,
-            "x": 2664,
-            "y": 2952,
+            "id": 51,
+            "x": 2472,
+            "y": 3048,
             "kind": "azure_ghost",
             "hp": 322,
             "maxHp": 322,
@@ -21350,9 +21504,9 @@ const modules = {
             "xpValue": 12
           },
           {
-            "id": 48,
-            "x": 2712,
-            "y": 2952,
+            "id": 52,
+            "x": 2520,
+            "y": 3048,
             "kind": "azure_wraith",
             "hp": 446,
             "maxHp": 446,
@@ -21361,9 +21515,9 @@ const modules = {
             "xpValue": 16
           },
           {
-            "id": 49,
-            "x": 2760,
-            "y": 2952,
+            "id": 53,
+            "x": 2568,
+            "y": 3048,
             "kind": "azure_cultist",
             "hp": 313,
             "maxHp": 313,
@@ -21372,9 +21526,9 @@ const modules = {
             "xpValue": 12
           },
           {
-            "id": 50,
-            "x": 2808,
-            "y": 2952,
+            "id": 54,
+            "x": 2616,
+            "y": 3048,
             "kind": "azure_witch",
             "hp": 340,
             "maxHp": 340,
@@ -21383,8 +21537,8 @@ const modules = {
             "xpValue": 14
           },
           {
-            "id": 51,
-            "x": 2472,
+            "id": 55,
+            "x": 2664,
             "y": 3048,
             "kind": "azure_mimic",
             "hp": 432,
@@ -21394,8 +21548,8 @@ const modules = {
             "xpValue": 17
           },
           {
-            "id": 52,
-            "x": 2520,
+            "id": 56,
+            "x": 2712,
             "y": 3048,
             "kind": "azure_tentacle",
             "hp": 405,
@@ -21405,8 +21559,8 @@ const modules = {
             "xpValue": 13
           },
           {
-            "id": 53,
-            "x": 2568,
+            "id": 57,
+            "x": 2760,
             "y": 3048,
             "kind": "azure_knight",
             "hp": 589,
@@ -21416,8 +21570,8 @@ const modules = {
             "xpValue": 17
           },
           {
-            "id": 54,
-            "x": 2616,
+            "id": 58,
+            "x": 2808,
             "y": 3048,
             "kind": "azure_golem",
             "hp": 745,
@@ -21427,9 +21581,9 @@ const modules = {
             "xpValue": 20
           },
           {
-            "id": 55,
-            "x": 2664,
-            "y": 3048,
+            "id": 59,
+            "x": 2472,
+            "y": 3144,
             "kind": "crimson_orc",
             "hp": 462,
             "maxHp": 462,
@@ -21438,9 +21592,9 @@ const modules = {
             "xpValue": 19
           },
           {
-            "id": 56,
-            "x": 2712,
-            "y": 3048,
+            "id": 60,
+            "x": 2520,
+            "y": 3144,
             "kind": "crimson_lizardman",
             "hp": 405,
             "maxHp": 405,
@@ -21449,9 +21603,9 @@ const modules = {
             "xpValue": 18
           },
           {
-            "id": 57,
-            "x": 2760,
-            "y": 3048,
+            "id": 61,
+            "x": 2568,
+            "y": 3144,
             "kind": "crimson_ghost",
             "hp": 309,
             "maxHp": 309,
@@ -21460,9 +21614,9 @@ const modules = {
             "xpValue": 17
           },
           {
-            "id": 58,
-            "x": 2808,
-            "y": 3048,
+            "id": 62,
+            "x": 2616,
+            "y": 3144,
             "kind": "crimson_wraith",
             "hp": 428,
             "maxHp": 428,
@@ -21471,8 +21625,8 @@ const modules = {
             "xpValue": 22
           },
           {
-            "id": 59,
-            "x": 2472,
+            "id": 63,
+            "x": 2664,
             "y": 3144,
             "kind": "crimson_cultist",
             "hp": 299,
@@ -21482,8 +21636,8 @@ const modules = {
             "xpValue": 17
           },
           {
-            "id": 60,
-            "x": 2520,
+            "id": 64,
+            "x": 2712,
             "y": 3144,
             "kind": "crimson_witch",
             "hp": 326,
@@ -21493,8 +21647,8 @@ const modules = {
             "xpValue": 19
           },
           {
-            "id": 61,
-            "x": 2568,
+            "id": 65,
+            "x": 2760,
             "y": 3144,
             "kind": "crimson_mimic",
             "hp": 415,
@@ -21504,8 +21658,8 @@ const modules = {
             "xpValue": 23
           },
           {
-            "id": 62,
-            "x": 2616,
+            "id": 66,
+            "x": 2808,
             "y": 3144,
             "kind": "crimson_tentacle",
             "hp": 388,
@@ -21515,9 +21669,9 @@ const modules = {
             "xpValue": 18
           },
           {
-            "id": 63,
-            "x": 2664,
-            "y": 3144,
+            "id": 67,
+            "x": 2472,
+            "y": 3240,
             "kind": "crimson_knight",
             "hp": 564,
             "maxHp": 564,
@@ -21526,9 +21680,9 @@ const modules = {
             "xpValue": 23
           },
           {
-            "id": 64,
-            "x": 2712,
-            "y": 3144,
+            "id": 68,
+            "x": 2520,
+            "y": 3240,
             "kind": "crimson_golem",
             "hp": 714,
             "maxHp": 714,
@@ -21537,9 +21691,9 @@ const modules = {
             "xpValue": 28
           },
           {
-            "id": 65,
-            "x": 2760,
-            "y": 3144,
+            "id": 69,
+            "x": 2568,
+            "y": 3240,
             "kind": "hollow_monarch",
             "hp": 1050,
             "maxHp": 1050,
@@ -21548,9 +21702,31 @@ const modules = {
             "xpValue": 125
           },
           {
-            "id": 66,
-            "x": 2808,
-            "y": 3144,
+            "id": 70,
+            "x": 2616,
+            "y": 3240,
+            "kind": "hollow_monarch_2",
+            "hp": 1315,
+            "maxHp": 1315,
+            "damage": 85,
+            "speed": 103,
+            "xpValue": 138
+          },
+          {
+            "id": 71,
+            "x": 2664,
+            "y": 3240,
+            "kind": "hollow_monarch_3",
+            "hp": 1580,
+            "maxHp": 1580,
+            "damage": 95,
+            "speed": 105,
+            "xpValue": 152
+          },
+          {
+            "id": 72,
+            "x": 2712,
+            "y": 3240,
             "kind": "wendigo",
             "hp": 299,
             "maxHp": 299,
@@ -21559,8 +21735,8 @@ const modules = {
             "xpValue": 48
           },
           {
-            "id": 67,
-            "x": 2472,
+            "id": 73,
+            "x": 2760,
             "y": 3240,
             "kind": "canopy_watcher",
             "hp": 247,
@@ -21570,8 +21746,8 @@ const modules = {
             "xpValue": 44
           },
           {
-            "id": 68,
-            "x": 2520,
+            "id": 74,
+            "x": 2808,
             "y": 3240,
             "kind": "land_angler",
             "hp": 377,
@@ -21581,9 +21757,9 @@ const modules = {
             "xpValue": 54
           },
           {
-            "id": 69,
-            "x": 2568,
-            "y": 3240,
+            "id": 75,
+            "x": 2472,
+            "y": 3336,
             "kind": "husk_oak",
             "hp": 442,
             "maxHp": 442,
@@ -21592,9 +21768,9 @@ const modules = {
             "xpValue": 58
           },
           {
-            "id": 70,
-            "x": 2616,
-            "y": 3240,
+            "id": 76,
+            "x": 2520,
+            "y": 3336,
             "kind": "spore_fiend",
             "hp": 286,
             "maxHp": 286,
@@ -21603,9 +21779,9 @@ const modules = {
             "xpValue": 46
           },
           {
-            "id": 71,
-            "x": 2664,
-            "y": 3240,
+            "id": 77,
+            "x": 2568,
+            "y": 3336,
             "kind": "briar_stalker",
             "hp": 273,
             "maxHp": 273,
@@ -21614,9 +21790,9 @@ const modules = {
             "xpValue": 48
           },
           {
-            "id": 72,
-            "x": 2712,
-            "y": 3240,
+            "id": 78,
+            "x": 2616,
+            "y": 3336,
             "kind": "gloom_moth",
             "hp": 234,
             "maxHp": 234,
@@ -21625,9 +21801,9 @@ const modules = {
             "xpValue": 45
           },
           {
-            "id": 73,
-            "x": 2760,
-            "y": 3240,
+            "id": 79,
+            "x": 2664,
+            "y": 3336,
             "kind": "mire_toad",
             "hp": 351,
             "maxHp": 351,
@@ -21636,9 +21812,9 @@ const modules = {
             "xpValue": 50
           },
           {
-            "id": 74,
-            "x": 2808,
-            "y": 3240,
+            "id": 80,
+            "x": 2712,
+            "y": 3336,
             "kind": "hollow_stag",
             "hp": 338,
             "maxHp": 338,
@@ -21647,8 +21823,8 @@ const modules = {
             "xpValue": 52
           },
           {
-            "id": 75,
-            "x": 2472,
+            "id": 81,
+            "x": 2760,
             "y": 3336,
             "kind": "root_crawler",
             "hp": 299,
@@ -21658,8 +21834,8 @@ const modules = {
             "xpValue": 46
           },
           {
-            "id": 76,
-            "x": 2520,
+            "id": 82,
+            "x": 2808,
             "y": 3336,
             "kind": "azure_wendigo",
             "hp": 837,
@@ -21669,9 +21845,9 @@ const modules = {
             "xpValue": 67
           },
           {
-            "id": 77,
-            "x": 2568,
-            "y": 3336,
+            "id": 83,
+            "x": 2472,
+            "y": 3432,
             "kind": "azure_canopy_watcher",
             "hp": 691,
             "maxHp": 691,
@@ -21680,9 +21856,9 @@ const modules = {
             "xpValue": 62
           },
           {
-            "id": 78,
-            "x": 2616,
-            "y": 3336,
+            "id": 84,
+            "x": 2520,
+            "y": 3432,
             "kind": "azure_land_angler",
             "hp": 1058,
             "maxHp": 1058,
@@ -21691,9 +21867,9 @@ const modules = {
             "xpValue": 76
           },
           {
-            "id": 79,
-            "x": 2664,
-            "y": 3336,
+            "id": 85,
+            "x": 2568,
+            "y": 3432,
             "kind": "azure_husk_oak",
             "hp": 1242,
             "maxHp": 1242,
@@ -21702,9 +21878,9 @@ const modules = {
             "xpValue": 81
           },
           {
-            "id": 80,
-            "x": 2712,
-            "y": 3336,
+            "id": 86,
+            "x": 2616,
+            "y": 3432,
             "kind": "azure_spore_fiend",
             "hp": 799,
             "maxHp": 799,
@@ -21713,9 +21889,9 @@ const modules = {
             "xpValue": 64
           },
           {
-            "id": 81,
-            "x": 2760,
-            "y": 3336,
+            "id": 87,
+            "x": 2664,
+            "y": 3432,
             "kind": "azure_briar_stalker",
             "hp": 767,
             "maxHp": 767,
@@ -21724,9 +21900,9 @@ const modules = {
             "xpValue": 67
           },
           {
-            "id": 82,
-            "x": 2808,
-            "y": 3336,
+            "id": 88,
+            "x": 2712,
+            "y": 3432,
             "kind": "azure_gloom_moth",
             "hp": 659,
             "maxHp": 659,
@@ -21735,8 +21911,8 @@ const modules = {
             "xpValue": 63
           },
           {
-            "id": 83,
-            "x": 2472,
+            "id": 89,
+            "x": 2760,
             "y": 3432,
             "kind": "azure_mire_toad",
             "hp": 983,
@@ -21746,8 +21922,8 @@ const modules = {
             "xpValue": 70
           },
           {
-            "id": 84,
-            "x": 2520,
+            "id": 90,
+            "x": 2808,
             "y": 3432,
             "kind": "azure_hollow_stag",
             "hp": 950,
@@ -21757,9 +21933,9 @@ const modules = {
             "xpValue": 73
           },
           {
-            "id": 85,
-            "x": 2568,
-            "y": 3432,
+            "id": 91,
+            "x": 2472,
+            "y": 3528,
             "kind": "azure_root_crawler",
             "hp": 837,
             "maxHp": 837,
@@ -21768,9 +21944,9 @@ const modules = {
             "xpValue": 64
           },
           {
-            "id": 86,
-            "x": 2616,
-            "y": 3432,
+            "id": 92,
+            "x": 2520,
+            "y": 3528,
             "kind": "crimson_wendigo",
             "hp": 704,
             "maxHp": 704,
@@ -21779,9 +21955,9 @@ const modules = {
             "xpValue": 91
           },
           {
-            "id": 87,
-            "x": 2664,
-            "y": 3432,
+            "id": 93,
+            "x": 2568,
+            "y": 3528,
             "kind": "crimson_canopy_watcher",
             "hp": 581,
             "maxHp": 581,
@@ -21790,9 +21966,9 @@ const modules = {
             "xpValue": 84
           },
           {
-            "id": 88,
-            "x": 2712,
-            "y": 3432,
+            "id": 94,
+            "x": 2616,
+            "y": 3528,
             "kind": "crimson_land_angler",
             "hp": 889,
             "maxHp": 889,
@@ -21801,9 +21977,9 @@ const modules = {
             "xpValue": 103
           },
           {
-            "id": 89,
-            "x": 2760,
-            "y": 3432,
+            "id": 95,
+            "x": 2664,
+            "y": 3528,
             "kind": "crimson_husk_oak",
             "hp": 1043,
             "maxHp": 1043,
@@ -21812,9 +21988,9 @@ const modules = {
             "xpValue": 110
           },
           {
-            "id": 90,
-            "x": 2808,
-            "y": 3432,
+            "id": 96,
+            "x": 2712,
+            "y": 3528,
             "kind": "crimson_spore_fiend",
             "hp": 672,
             "maxHp": 672,
@@ -21823,8 +21999,8 @@ const modules = {
             "xpValue": 87
           },
           {
-            "id": 91,
-            "x": 2472,
+            "id": 97,
+            "x": 2760,
             "y": 3528,
             "kind": "crimson_briar_stalker",
             "hp": 644,
@@ -21834,8 +22010,8 @@ const modules = {
             "xpValue": 91
           },
           {
-            "id": 92,
-            "x": 2520,
+            "id": 98,
+            "x": 2808,
             "y": 3528,
             "kind": "crimson_gloom_moth",
             "hp": 553,
@@ -21845,9 +22021,9 @@ const modules = {
             "xpValue": 86
           },
           {
-            "id": 93,
-            "x": 2568,
-            "y": 3528,
+            "id": 99,
+            "x": 2472,
+            "y": 3624,
             "kind": "crimson_mire_toad",
             "hp": 826,
             "maxHp": 826,
@@ -21856,9 +22032,9 @@ const modules = {
             "xpValue": 95
           },
           {
-            "id": 94,
-            "x": 2616,
-            "y": 3528,
+            "id": 100,
+            "x": 2520,
+            "y": 3624,
             "kind": "crimson_hollow_stag",
             "hp": 798,
             "maxHp": 798,
@@ -21867,9 +22043,9 @@ const modules = {
             "xpValue": 99
           },
           {
-            "id": 95,
-            "x": 2664,
-            "y": 3528,
+            "id": 101,
+            "x": 2568,
+            "y": 3624,
             "kind": "crimson_root_crawler",
             "hp": 704,
             "maxHp": 704,
@@ -21878,9 +22054,9 @@ const modules = {
             "xpValue": 87
           },
           {
-            "id": 96,
-            "x": 2712,
-            "y": 3528,
+            "id": 102,
+            "x": 2616,
+            "y": 3624,
             "kind": "void_seraph",
             "hp": 1850,
             "maxHp": 1850,
@@ -21889,9 +22065,31 @@ const modules = {
             "xpValue": 165
           },
           {
-            "id": 97,
+            "id": 103,
+            "x": 2664,
+            "y": 3624,
+            "kind": "void_seraph_2",
+            "hp": 2330,
+            "maxHp": 2330,
+            "damage": 127,
+            "speed": 107,
+            "xpValue": 183
+          },
+          {
+            "id": 104,
+            "x": 2712,
+            "y": 3624,
+            "kind": "void_seraph_3",
+            "hp": 2815,
+            "maxHp": 2815,
+            "damage": 148,
+            "speed": 109,
+            "xpValue": 202
+          },
+          {
+            "id": 105,
             "x": 2760,
-            "y": 3528,
+            "y": 3624,
             "kind": "astral_seraph",
             "hp": 546,
             "maxHp": 546,
@@ -21900,9 +22098,9 @@ const modules = {
             "xpValue": 72
           },
           {
-            "id": 98,
+            "id": 106,
             "x": 2808,
-            "y": 3528,
+            "y": 3624,
             "kind": "nebula_jelly",
             "hp": 490,
             "maxHp": 490,
@@ -21911,9 +22109,9 @@ const modules = {
             "xpValue": 68
           },
           {
-            "id": 99,
+            "id": 107,
             "x": 2472,
-            "y": 3624,
+            "y": 3720,
             "kind": "eclipse_hound",
             "hp": 532,
             "maxHp": 532,
@@ -21922,9 +22120,9 @@ const modules = {
             "xpValue": 74
           },
           {
-            "id": 100,
+            "id": 108,
             "x": 2520,
-            "y": 3624,
+            "y": 3720,
             "kind": "void_moth",
             "hp": 462,
             "maxHp": 462,
@@ -21933,9 +22131,9 @@ const modules = {
             "xpValue": 66
           },
           {
-            "id": 101,
+            "id": 109,
             "x": 2568,
-            "y": 3624,
+            "y": 3720,
             "kind": "star_weaver",
             "hp": 518,
             "maxHp": 518,
@@ -21944,9 +22142,9 @@ const modules = {
             "xpValue": 70
           },
           {
-            "id": 102,
+            "id": 110,
             "x": 2616,
-            "y": 3624,
+            "y": 3720,
             "kind": "crater_mimic",
             "hp": 644,
             "maxHp": 644,
@@ -21955,9 +22153,9 @@ const modules = {
             "xpValue": 78
           },
           {
-            "id": 103,
+            "id": 111,
             "x": 2664,
-            "y": 3624,
+            "y": 3720,
             "kind": "comet_larva",
             "hp": 504,
             "maxHp": 504,
@@ -21966,9 +22164,9 @@ const modules = {
             "xpValue": 72
           },
           {
-            "id": 104,
+            "id": 112,
             "x": 2712,
-            "y": 3624,
+            "y": 3720,
             "kind": "choir_pillar",
             "hp": 700,
             "maxHp": 700,
@@ -21977,9 +22175,9 @@ const modules = {
             "xpValue": 80
           },
           {
-            "id": 105,
+            "id": 113,
             "x": 2760,
-            "y": 3624,
+            "y": 3720,
             "kind": "gravity_angel",
             "hp": 476,
             "maxHp": 476,
@@ -21988,9 +22186,9 @@ const modules = {
             "xpValue": 74
           },
           {
-            "id": 106,
+            "id": 114,
             "x": 2808,
-            "y": 3624,
+            "y": 3720,
             "kind": "orbit_watcher",
             "hp": 518,
             "maxHp": 518,
@@ -21999,9 +22197,9 @@ const modules = {
             "xpValue": 72
           },
           {
-            "id": 107,
+            "id": 115,
             "x": 2472,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_astral_seraph",
             "hp": 1157,
             "maxHp": 1157,
@@ -22010,9 +22208,9 @@ const modules = {
             "xpValue": 101
           },
           {
-            "id": 108,
+            "id": 116,
             "x": 2520,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_nebula_jelly",
             "hp": 1038,
             "maxHp": 1038,
@@ -22021,9 +22219,9 @@ const modules = {
             "xpValue": 95
           },
           {
-            "id": 109,
+            "id": 117,
             "x": 2568,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_eclipse_hound",
             "hp": 1126,
             "maxHp": 1126,
@@ -22032,9 +22230,9 @@ const modules = {
             "xpValue": 104
           },
           {
-            "id": 110,
+            "id": 118,
             "x": 2616,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_void_moth",
             "hp": 981,
             "maxHp": 981,
@@ -22043,9 +22241,9 @@ const modules = {
             "xpValue": 92
           },
           {
-            "id": 111,
+            "id": 119,
             "x": 2664,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_star_weaver",
             "hp": 1100,
             "maxHp": 1100,
@@ -22054,9 +22252,9 @@ const modules = {
             "xpValue": 98
           },
           {
-            "id": 112,
+            "id": 120,
             "x": 2712,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_crater_mimic",
             "hp": 1364,
             "maxHp": 1364,
@@ -22065,9 +22263,9 @@ const modules = {
             "xpValue": 109
           },
           {
-            "id": 113,
+            "id": 121,
             "x": 2760,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_comet_larva",
             "hp": 1069,
             "maxHp": 1069,
@@ -22076,9 +22274,9 @@ const modules = {
             "xpValue": 101
           },
           {
-            "id": 114,
+            "id": 122,
             "x": 2808,
-            "y": 3720,
+            "y": 3816,
             "kind": "azure_choir_pillar",
             "hp": 1487,
             "maxHp": 1487,
@@ -22087,9 +22285,9 @@ const modules = {
             "xpValue": 112
           },
           {
-            "id": 115,
+            "id": 123,
             "x": 2472,
-            "y": 3816,
+            "y": 3912,
             "kind": "azure_gravity_angel",
             "hp": 1012,
             "maxHp": 1012,
@@ -22098,9 +22296,9 @@ const modules = {
             "xpValue": 104
           },
           {
-            "id": 116,
+            "id": 124,
             "x": 2520,
-            "y": 3816,
+            "y": 3912,
             "kind": "azure_orbit_watcher",
             "hp": 1100,
             "maxHp": 1100,
@@ -22109,9 +22307,9 @@ const modules = {
             "xpValue": 101
           },
           {
-            "id": 117,
+            "id": 125,
             "x": 2568,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_astral_seraph",
             "hp": 1500,
             "maxHp": 1500,
@@ -22120,9 +22318,9 @@ const modules = {
             "xpValue": 137
           },
           {
-            "id": 118,
+            "id": 126,
             "x": 2616,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_nebula_jelly",
             "hp": 1346,
             "maxHp": 1346,
@@ -22131,9 +22329,9 @@ const modules = {
             "xpValue": 129
           },
           {
-            "id": 119,
+            "id": 127,
             "x": 2664,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_eclipse_hound",
             "hp": 1461,
             "maxHp": 1461,
@@ -22142,9 +22340,9 @@ const modules = {
             "xpValue": 141
           },
           {
-            "id": 120,
+            "id": 128,
             "x": 2712,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_void_moth",
             "hp": 1272,
             "maxHp": 1272,
@@ -22153,9 +22351,9 @@ const modules = {
             "xpValue": 125
           },
           {
-            "id": 121,
+            "id": 129,
             "x": 2760,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_star_weaver",
             "hp": 1426,
             "maxHp": 1426,
@@ -22164,9 +22362,9 @@ const modules = {
             "xpValue": 133
           },
           {
-            "id": 122,
+            "id": 130,
             "x": 2808,
-            "y": 3816,
+            "y": 3912,
             "kind": "crimson_crater_mimic",
             "hp": 1769,
             "maxHp": 1769,
@@ -22175,9 +22373,9 @@ const modules = {
             "xpValue": 148
           },
           {
-            "id": 123,
+            "id": 131,
             "x": 2472,
-            "y": 3912,
+            "y": 4008,
             "kind": "crimson_comet_larva",
             "hp": 1386,
             "maxHp": 1386,
@@ -22186,9 +22384,9 @@ const modules = {
             "xpValue": 137
           },
           {
-            "id": 124,
+            "id": 132,
             "x": 2520,
-            "y": 3912,
+            "y": 4008,
             "kind": "crimson_choir_pillar",
             "hp": 1927,
             "maxHp": 1927,
@@ -22197,9 +22395,9 @@ const modules = {
             "xpValue": 152
           },
           {
-            "id": 125,
+            "id": 133,
             "x": 2568,
-            "y": 3912,
+            "y": 4008,
             "kind": "crimson_gravity_angel",
             "hp": 1311,
             "maxHp": 1311,
@@ -22208,9 +22406,9 @@ const modules = {
             "xpValue": 141
           },
           {
-            "id": 126,
+            "id": 134,
             "x": 2616,
-            "y": 3912,
+            "y": 4008,
             "kind": "crimson_orbit_watcher",
             "hp": 1426,
             "maxHp": 1426,
@@ -22219,9 +22417,9 @@ const modules = {
             "xpValue": 137
           },
           {
-            "id": 127,
+            "id": 135,
             "x": 2664,
-            "y": 3912,
+            "y": 4008,
             "kind": "abyssal_overlord",
             "hp": 3300,
             "maxHp": 3300,
@@ -24425,6 +24623,32 @@ const modules = {
     return lines.join('\n');
   }
   
+  /**
+   * Formats a Markdown table of all boss enemy configs sorted by starting floor.
+   * @return {string}
+   */
+  function formatBossStatsTable() {
+    const bosses = Object.values(ENEMY_TYPES)
+      .filter((c) => c.isBoss)
+      .sort((a, b) => (a.floorRange[0] || 0) - (b.floorRange[0] || 0));
+    const lines = [
+      '| Floor | Boss (`kind`) | HP | Damage | Speed | XP | Radius | Cooldown | Presentation (`spriteBase` / `spriteFilter`) |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
+    ];
+    for (let i = 0; i < bosses.length; i++) {
+      const b = bosses[i];
+      const floorStr = b.floorRange[0] === b.floorRange[1]
+        ? `${b.floorRange[0]}`
+        : `${b.floorRange[0]}–${b.floorRange[1]}`;
+      const base = b.spriteBase || b.kind;
+      const filter = b.spriteFilter ? ` / \`${b.spriteFilter}\`` : '';
+      lines.push(
+        `| ${floorStr} | \`${b.kind}\` | ${b.baseHp.toLocaleString('en-US')} | ${b.baseDamage} | ${b.speed} | ${b.xpValue} | ${b.radius} | ${b.attackCooldown}s | \`${base}\`${filter} |`
+      );
+    }
+    return lines.join('\n');
+  }
+  
   function testHeroXpProgressionFloors1To13() {
     const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
     const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
@@ -24529,6 +24753,7 @@ const modules = {
     console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
     console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
     console.log('EQUIPPED_TOP_DIE_TABLE:\n' + formatEquippedTopDieSummaryTable(records));
+    console.log('BOSS_STATS_TABLE:\n' + formatBossStatsTable());
     for (let i = 0; i < records.length; i++) {
       const record = records[i];
       const floor = record.floor;
@@ -24594,6 +24819,7 @@ const modules = {
     testOrdinaryWeaponMonotonicity();
   }
   exports.formatEquippedTopDieSummaryTable = formatEquippedTopDieSummaryTable;
+  exports.formatBossStatsTable = formatBossStatsTable;
   exports.runGameBalanceTests = runGameBalanceTests;
   },
   'multiplayer_tests.js': (exports, require) => {

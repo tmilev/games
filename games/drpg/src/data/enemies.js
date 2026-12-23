@@ -301,7 +301,7 @@ const ENEMY_TYPES_JSON = {
     attackCooldown: 1.0,
     speed: 95,
     xpValue: 60,
-    floorRange: [1, 3],
+    floorRange: [1, 1],
     sprites: {
       idle: "boss.png",
       walk1: "boss_walk1.png",
@@ -310,6 +310,32 @@ const ENEMY_TYPES_JSON = {
       atk2: "boss_atk2.png",
       corpse: "boss_corpse.png"
     }
+  },
+  dungeon_warlord_2: {
+    kind: "dungeon_warlord_2",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 280,
+    baseDamage: 28,
+    attackCooldown: 1.0,
+    speed: 96,
+    xpValue: 70,
+    floorRange: [2, 2]
+  },
+  dungeon_warlord_3: {
+    kind: "dungeon_warlord_3",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 430,
+    baseDamage: 38,
+    attackCooldown: 1.0,
+    speed: 97,
+    xpValue: 80,
+    floorRange: [3, 3]
   },
   azure_rat: {
     kind: "azure_rat",
@@ -842,7 +868,35 @@ const ENEMY_TYPES_JSON = {
     attackCooldown: 1.0,
     speed: 98,
     xpValue: 90,
-    floorRange: [4, 6]
+    floorRange: [4, 4]
+  },
+  crypt_overlord_2: {
+    kind: "crypt_overlord_2",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(110deg) saturate(1.2)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 735,
+    baseDamage: 57,
+    attackCooldown: 1.0,
+    speed: 99,
+    xpValue: 102,
+    floorRange: [5, 5]
+  },
+  crypt_overlord_3: {
+    kind: "crypt_overlord_3",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(110deg) saturate(1.2)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 890,
+    baseDamage: 66,
+    attackCooldown: 1.0,
+    speed: 101,
+    xpValue: 113,
+    floorRange: [6, 6]
   },
   azure_orc: {
     kind: "azure_orc",
@@ -1174,7 +1228,35 @@ const ENEMY_TYPES_JSON = {
     attackCooldown: 1.0,
     speed: 102,
     xpValue: 125,
-    floorRange: [7, 9]
+    floorRange: [7, 7]
+  },
+  hollow_monarch_2: {
+    kind: "hollow_monarch_2",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(40deg) saturate(1.4)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 1315,
+    baseDamage: 85,
+    attackCooldown: 1.0,
+    speed: 103,
+    xpValue: 138,
+    floorRange: [8, 8]
+  },
+  hollow_monarch_3: {
+    kind: "hollow_monarch_3",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(40deg) saturate(1.4)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 1580,
+    baseDamage: 95,
+    attackCooldown: 1.0,
+    speed: 105,
+    xpValue: 152,
+    floorRange: [9, 9]
   },
   wendigo: {
     kind: "wendigo",
@@ -1680,7 +1762,35 @@ const ENEMY_TYPES_JSON = {
     attackCooldown: 1.0,
     speed: 106,
     xpValue: 165,
-    floorRange: [10, 12]
+    floorRange: [10, 10]
+  },
+  void_seraph_2: {
+    kind: "void_seraph_2",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(250deg) saturate(1.3)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 2330,
+    baseDamage: 127,
+    attackCooldown: 1.0,
+    speed: 107,
+    xpValue: 183,
+    floorRange: [11, 11]
+  },
+  void_seraph_3: {
+    kind: "void_seraph_3",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(250deg) saturate(1.3)",
+    attackType: "melee",
+    radius: 18,
+    baseHp: 2815,
+    baseDamage: 148,
+    attackCooldown: 1.0,
+    speed: 109,
+    xpValue: 202,
+    floorRange: [12, 12]
   },
   astral_seraph: {
     kind: "astral_seraph",

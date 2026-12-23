@@ -244,6 +244,32 @@ export function formatEquippedTopDieSummaryTable(records) {
   return lines.join('\n');
 }
 
+/**
+ * Formats a Markdown table of all boss enemy configs sorted by starting floor.
+ * @return {string}
+ */
+export function formatBossStatsTable() {
+  const bosses = Object.values(ENEMY_TYPES)
+    .filter((c) => c.isBoss)
+    .sort((a, b) => (a.floorRange[0] || 0) - (b.floorRange[0] || 0));
+  const lines = [
+    '| Floor | Boss (`kind`) | HP | Damage | Speed | XP | Radius | Cooldown | Presentation (`spriteBase` / `spriteFilter`) |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
+  ];
+  for (let i = 0; i < bosses.length; i++) {
+    const b = bosses[i];
+    const floorStr = b.floorRange[0] === b.floorRange[1]
+      ? `${b.floorRange[0]}`
+      : `${b.floorRange[0]}–${b.floorRange[1]}`;
+    const base = b.spriteBase || b.kind;
+    const filter = b.spriteFilter ? ` / \`${b.spriteFilter}\`` : '';
+    lines.push(
+      `| ${floorStr} | \`${b.kind}\` | ${b.baseHp.toLocaleString('en-US')} | ${b.baseDamage} | ${b.speed} | ${b.xpValue} | ${b.radius} | ${b.attackCooldown}s | \`${base}\`${filter} |`
+    );
+  }
+  return lines.join('\n');
+}
+
 function testHeroXpProgressionFloors1To13() {
   const rng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
   const lootRng = new PseudoRandomGenerator(12345, 0x6D2B79F5);
@@ -348,6 +374,7 @@ function testHeroXpProgressionFloors1To13() {
   console.log('FLOOR_PROGRESSION_RECORDS:', JSON.stringify(records));
   console.log('FLOOR_PROGRESSION_TABLE:\n' + formatFloorProgressionMarkdownTable(records));
   console.log('EQUIPPED_TOP_DIE_TABLE:\n' + formatEquippedTopDieSummaryTable(records));
+  console.log('BOSS_STATS_TABLE:\n' + formatBossStatsTable());
   for (let i = 0; i < records.length; i++) {
     const record = records[i];
     const floor = record.floor;
