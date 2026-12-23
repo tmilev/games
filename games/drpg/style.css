@@ -365,8 +365,8 @@ html, body {
 
 .inventory-toggle-btn {
   position: fixed;
-  left: 16px;
-  bottom: 164px;
+  left: 206px;
+  bottom: 14px;
   z-index: 26;
 }
 
