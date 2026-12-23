@@ -138,19 +138,34 @@ const modules = {
     exports.default = 'data:image/png;base64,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';
   },
   'weapon_battle_axe.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/ABuwAfuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAugAMMDutSXwAAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEwUlEQVR42uWXW2wUZRTHz858M12WoVm5dHdnu7RQENjQbUstpS2EUtyglUIETfShJkQxRvRBAWMCAYm84O0F0cQrD9gYUUIQMBEMW9vl0tKWtlDa0rJlL7P3++zu7Fx9MBougk237YOex8l85/fPOd855zsA/yVb27Ch+f0PD/d+9d2PUn1D495pA6+pt2458m3LiK3npvLLpV7lwCefJ8d7FuUK3/nuvi/2vrd/+/WBIbDZ2tO8IGrOnT7x5bQIaGzaumPb629st7VdTLTa2ihRljHaaAQCx0fH60OVi4CfztmVJJtMX7nUqZmVTwEokkySeeB1uYa//vSDZePxgU8Uvv3N3d+XmEuX239vVwRBwEmSAITjqkyWlzSaWQWI0FAKl9QuMtFrvMFw16RH4PDR40o0wXJOhwMj8vJIRZZ4tZpEPC9hjNMt62kDVmQsgGtnWqDrlrN55M7YsX/yg00EvtRctmq2Ti9GIzF1NBwmXaOjkElnyFQqgwV8AcjX5mNLzYtEbziWCJBGPhxPXn+YrwkJIEhS7XN7kO3syd2//fzD4tPHv1HZzpzYOjY8PEwgTC6vsMhuJ4Nu9l3XqBQFq6xb//bd5+vWWpt27Tko5ZSCBSVLzI7RoYG7vy0vX3Voa/O2d7wuJ+txezWxaAybq9OBzqAHHFOBKGRFNslitQ3rsWwyDrtea1ZNuAzvh5toY11RXnrXlV9PifKMuRSXSoGh0Ah5M2aCwPOiTBCAyBlIO1cta9Rqrqf9wtkJp+B+KzaZ6urNdPs8jSKmmFE0cqPnMxUOowRBAqYCGREIIRxDHJcBA03zBEJq+4XzhyZFQFFhYa211NiOyZm0JwnkkC+67Patvh0jN7pfwRECUk2KGI6DolLBY9p8vuHJderezktdQ4P9HTkLMNHG2qfK5ttB4Fh3FDTXxvzLAkH/IACAx3XbxmVSgBCBSZIEuAoTmzY3kW7HKPvxwT1P5FQFf8GfriiyK0I67QiLVJ8rWBoMBQbv6fOIAFEQxAK9jiuvqkL9vX2JFzZaZ+U8C+YbC2ueWVFsF7kU6whLVK8zaAmG/PfUurXxuX1mS5mona1Vz6QouNnX6/lo/87CnIeRyUBXN1YUX+TS6cRYSMgfYIKWYMjff/c/peXVW9Y1bjqAIxwGeq62Xr3YduTq5dbjObdiE01XbSgr7gCRSztCgmaACVd6/Ux3Lvdo3BEw6vQV65cXdQiZDOuJS9SgL7IyV/i4Bejn6cqtluJuhedYd0ygBn2Rao+P6ZyMHvKv47iQNlZWL6a7EfBpb1yaOeCNVDN+pmOynnOPvAOGAn15VYmxRxI5NszKlDMSW8n4vZ0wiYYeAV9RVUJ3ZfkMm8qqqLFwtMYX8E0q/KGNyFCgr61caOiiCJllOaBu+UM1voDv8lS8qB8QsNA0/9maxUY7ksUEExcpVzRe7w/6pwT+QAoeX7DwRYtR25LluFiCB+1IIGr1+JjWqdwp/o7AouKSV2tL5rRwHJeIZGStIxTf6PEx56d6qUEAAJuef6nNbClb3XXyKCvwSr4zmtzsYtxnpmOr+jMCKrSaCUTS/Jwl1J1Y5mUX4z41XWsdDgAgidIIzwmbJSHb2t/X+Rb8n+wPH5kvC/RMMYYAAAAASUVORK5CYII=';
+  },
+  'weapon_glaive.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACzElEQVR42mNgGKkgKi7lJQMDAwPLQFg+d+GaB09fvhJhYGBgYKK35cWVbR85+MXkv3z9wkDXEJCRVTSOiMs8wMjIysPOyvSHi539D91CQEVNyyG3pOnM379MHAxMjD94eHlZdm/fVEk3B1jauPYzMzP/+PTp4z8rS1Om/7+//Dp6eO8EukSBl1/4FDVNPb0f33/+09PT/uXsYMWVkhDXC5NnpJZFAoIiWsamtpNEREXf37h+ad3jh/fOWlg7V8krqcczM7P/0dLWYLC2tWQ5unfHjayMBE2qO4CBgYHBwMgq19TSaZKwiCjDv79/GR4+uMvwn4Hpj66e/h9PH0+Ovds3ni0vzjJB1sNMTQe8eP741H8GRn8+PkHBhw/u/3r//gOjjr7hHx9/P479O9afLy/ONkbXQ9UQcHD26XF09c0/dvgAw6fPn1g0tfX/KKuqsZw6umfaxrVLsrHpoVoitHf2n+rhG5J19NA+hg8fPvzT1NH7JSMrx7ZozoSwm9curMaljyrZ0NNUY6qjmmDW/j07/lw+f/y+mIQkk7SsHNvqpTOj8FlOFRBgZzJ7YY7n/xg7g798PDyaDAwMDObWzgsiE3JvEqOfoijwtDGb5aqvmLL/8u1/W87f0/z05cstBgYGhpfPnyz+9eOXOk19bqCt49feOvF/gIPtV2EBAVW61mgK0pJms9Ic/kc4W3+le12uICluOSvN8X+Rj9F3uluuJC1p3RVt8z/Pw4D+PleTl7bpjLT6n+yg857uluuoKrjMTHX6n+qk+5bulmsqyjjPSHH4n+aiT3/L9dWVfOamO/1PdNB5QXfLdVXkvOakO/1PctB7SXfLjTSVAuakOf6Ps9V6QP9gV5UPmZpk/z/BQfcR3S031VQKn5Jg9z/MUvPOgFg+Lcn+f4CJ2j26W+5oqF44JcHuv4+x2uUB6Sj6WOge9zbVeMQwEgEAh671hh16T0UAAAAASUVORK5CYII=';
+  },
+  'weapon_greatsword.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE+ElEQVR42uVXa2xTZRh+ey5fT8+ll9GutF0HWwQcDBcuk0EiBBRQwWyGhVskzk0iRsMPozEx8a8/TGaM8Yd/kBGJxBAjwSUiSoLKgFVhYbfS0a7X0562a9d2vZ5zeuqvGTSWy25/+H59yfu+3/PkeZ/3TT6AJ+0Ya63NHUe7Z57btU8CACCWCrhl87YPtmzf+SnHccBwHPz0wwVYEgJbtu/pa1y15lDrtq0UyzJihA9jV3+9gqWTiUsAAKrFBG/b+eKFVw4cbBdFUfF73DJBIhSPx+WQz0fcGvhFtagK7NjbcWH95rb2CB8UnXdGUFQQkNlmVxiWgbJYvDubhy0GeMOqpiO79+9vxzEl67h2HU2n0sBwHGhoSqxUKhD0e3tncxdcgXUb2r7auGXrrvxMRvxz4DoNAKAz6IHlOCCRWpFEkSAJLLAoBF7qOHx+x569ne6JCbhy6TIoigIkQoAQAoqiitFIhPa6xo4L4cDlBSeg1ZueWb+ptVMUS3nnyCglyzJmMBqhLMtQLpeL8WiMco/fORYOTp69v27BpqDn5IdximbZIccgheM4qDAM9AYDqHBc5L0+FAsH3gz4XKf+W7cgJjzx3sfTVputZvDaH6hUKgFBksBptYAoOp+MTyGB9x77P/AFIfDqa2+l1Qytv9TfD5IoYQghoBkWNAwjRvkQ7XON9oT87rPV6ufVgs7X306YLTbt7ZsDUCyJBEWpwWheDpSGyQt8kJ50jnTxQc+ZB70xZwIHjp1IW+127V/XB2RSrSYInACaY0FDM6IQCiHfxFh30H/v9MPewaovk+ZPZu/LrfU77o8d7j6ZqG9YyTqu/S7n8wVCliWQJEkhSXVe4HnkuTv8SOAPHEOL3d65zGSyJ2LRQYbT9QrhgBoAYP+hnpLRXItu/HZVLhQKBM2yUGM0AU6QciwSpgMeZ1c4OHnmUZXEqwXyM1mHrf6pL0wW68tu5/Cz+dxMpOPI8Tir12uGHDcUUZQIkiTBbLGAWkPnM6kUFZqc6PF5nH2P08qqCmgY7nAulwWcwLO1Vvtnq5paNuEIsa6ROwqGYVgFBzDbbIA0tBgN87TXNdrFBzxnHtdLVRUgkTqWySQvkoT6jdVrm1eWlTKaEiKKra4OiwkCWOrqgOV0+Sgfojyu4Z5wcLJvLmauqkAiHhkCgKGyJLdoWOai0bzcYjabCJ/bDQAqYDhOiUV42u8e74kEvV/PdZrwhyUU8tkorWaPcwaDPhryS8lkitQa9HKpWCpPDN8+GA55v53PLnnoHti+fnW6osK0CYUGglSDrmaZqFRUhO+e8xs+6O6a7yZ9IIHdG5sEhsR0qVyRisyUTk8VVd/Xr2js19UYQJakPEEievTWzZapeGR4rgSqemDPxqfjJo7ShqYyKFmQz7n8oW4AAExV2QfQ+KPVvoL2ul3e+YBX3YR7N60VanU0K0znUCxT/G5k0n90NlYsFILFQhEbue3orTHWNpgtdWvnQ4AAAGhqbv15Oil8ROLECw064n0CA30slSPCmfw5Z5A/+i/X4pgSE4JtiXhkkKLoCklq2gFgfF4eWLNuw5d1KxrfoVgOssEJUNICJHLi+XF/6OBi/xswAADX2NC7pZKoIBxLpcvqIl/EP18K8H9a0LrteUmSRHCNjepxgoRsodgHS3QwAIBMJkPMpFLK+LBDlc2me/W6ZaeemN/y39GqJyva62rPAAAAAElFTkSuQmCC';
   },
   'weapon_iron_sword.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAP0lEQVR4nO3OoQ0AIAwAwe4/DxuwAQuBwtRgCEXcJ+8vQvqx1sfclwNKEBkAAQEBAQEBAQFxC/EckBElAOnUAtSRVVCBfl/7AAAAAElFTkSuQmCC';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEPElEQVR42mNgGElAUFRSM6uw4qJ/RMJvmBgLvSzvnTbvibqGhrSgiAjD9KlT4eJM9LC8f8bCt0EhIdJCIiI/9hw8+ufH9x//6BYC3dMXvNfSNxA4cPjon2t3HjCw/P/LcvbYQW+6OKBv+oInShqaAoePn/zz98/ffzxcnBynD+xafv/OjW0wNYy0srxr2txHqhraspcvX/3z59//fywsrGynD+/dunnVIh9kdcy0sLxz6tzXapraknfv3P3DzMb+78+/f2xnj+zbhm45TRJh++TZ91Q1tURu3Lz1h5OL+9+Pnz/Zzh/ev3XTykXe2NRT1QHNvVNuaunoKd66efsPPx//v1fvPrCdO3pg98ZVC31w6aGaA3qmzX3m6eurdvXa9V+8vHz/Xrx5x3bl5KH9G5bPd8OnjyoOaOmbdtU/MFDy0oXLf3i4eRhev/vAdu30kf1rl85zIqSX4lxQ195/2c3LW+fmzVt/Pn35+u/j1x9sl08ePrl2yRwLYvRT5IDypo6bZtb2ao/u3//DyML67+OXb2xXTx89uWrhLAtizSA7GxZWNZ2zsHHQOXr02B8mVjaGX3/+sV45ffTEqoWzLEkxhywH5FfUnTe3dTQ8e/LkL2Z2dkYmFjaW62dPXFm1cIYxqWZhTYTOnn6ZOaW1/7HJZZdWX7SydzY4d/bsn7+MTAw8fAIsdy6fubRywXRdcjyD4QARMUk1QVHJaXqGhj9Ssoo2IMtlFJQfdXTz0jt9+syf/0zMDPxCImxXzxy/sGzOVH1yoxIjCr59/fL22sWzjZ+//kj2DQ61EBERNTx/+uSKhKzC4x5+AZb79+z5xcDCxsgvKMxy48KZuyvmTdWmJCHjrA0P7NioxMzC8iAmLsH/15///7l4BBhOHDn27+Wrt0xaBvIsdy6fvbF87mRNSrMx3kR4/9b1Cd9+/PUOiYwQvH3tKuOtO3cZze0cmO9fu3hj8cwJmtQoxAjmAhGGb3b/OfkN+YVFvn5494bl1pWLxzYsn2dMrSIcb1FsoyHb7SbPEvPyyNofVy9d5pOVU2D58+v7bWpWYDhDwEJZujVET7j87bdfP759/sZ57cnLxs8/f8uamFs78fHxq9y9dX09zRzgoClfF2YoWvfwzZcPX3/85Tn96lfk9XsPpzy6e2sSN49Anpa+kTkPr4DZpw/vL3z/9uU1VaPAQlWm3kKavfH5u6/vPnz5I3D4ybfIa49erIDJ7922Vvja5QvPldQ0vbh5+dSo2prRlROvKHdS/l9or/QxVFf6v76CZCQutWqaeuXUsJORgYGBQUJKViU4Nuni788fuJiubP/y+8cPnnNv/iacv/d0Ia2b7cwMDAwMrj4hb909vVjZBIS/XXv8nvvKrXupFx8+n0+PTgszAwMDA7+giBszG5vsu1evGR8+fvry9Pmz0XTvOJpYOh6wdvb+zzDSAAD2wMRrD9WOHAAAAABJRU5ErkJggg==';
+  },
+  'weapon_katana.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC7klEQVR42mNgGInAwNixc8Asz8wpru6fsuD/gFgeGJbQ9PDVh/9LVm6kvwP8g2NLV2479P/stTvfXT2DculqeVB4fPG6Xcf+r9x+4POi5es/0tfysLjCzftP/Z+zeuvbA6cu/7e2dwugm+Ve/hHZG/ce/z9z5ea3e49d+O/k6htKN8vDIuPztx84/X/G8k3vD5y6/N/BxTuMfqk9JDpt7/EL/+et3f720s37/109AmPpZnlAUETSnqPn/89fs/399buP//v6h9LP8pCQyIw9R8//n7962/tLN+//DwiKTKab5S6u3rE7D535v3DtjvdXbj/87x8UkUE3y23tXSPXbD/0f+GGnW9PX7r538cvOIVultvYucZs2HX0/+yVW97vO37hv5dPUD7dLDc1tw1cve3A/ylLNrzdsPvYf1cPP/pZbmJuGzpp/ur/M1duer96x+H/Di4+hXSz3MjUOqBz6qL/td0z36/cdvC/u3dQBd0s1zc092ybOO9/Vef0t6u2Hfzv4uFfSnNLvR1NpjMwMDAYaqoE1HXN+l/TPfv9qh2H/rt7BdfRPq711OLPbsz7X5Xi/v/YgpD/3XUJPxet3/vfyy+0iRrmMxNS8Ozl24t//rDppIRrq3z/+OQry9dXXLOXHanZvWsbfRwgLqloy8TAVv/+1RNGMe7/3NuOf/q1ds8pN2qFMF4HiIrJWMnIqR/5+oeZ6cmLb2y3Hv9642MpyHvnFevTl2/enaNp3EtJK9oZmrj8NzBxea+tZ/tfSlqtm4GBgUFJTs6dmvYwYhMUE5c1l1fUPvHr989P//8z8H16/3Lqg/vXcmjhURZMy+VMxCWVTvz99+/D3z9/BT5/eD3t4cPrObQKaZQQkJJSMBGTUDzNysbx6evXz3zfPr+b/eDBtTRaRjXcARrqahbsfIrH/zMyffv74zPXj68f59+9ezmJ1uUME7wR6aF5MMaB+d//r6+5vn55N5MelmOA9CCT1+7m2jtHVE8ZACUcUPuypBq3AAAAAElFTkSuQmCC';
   },
   'weapon_oak_staff.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7EQizEzqAwNRhCEffJ+4uQfmz0NvflgBJEBkBAQEBAQEBAQNxCPAdkRAlAOrUA8MjbYfPGyP8AAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADv0lEQVR42uWXW0zbVRzHf/9b+dtRWmDSQVHWDrpquYjKLlS8jDhkm2GJc3XGy14kCjG6h81b9G1EfUCzmCUmPLgtKg8kZFNxStwkAd0YQ2FcxlqhpeXf0fufP/23Pf+bTxJj1DHovz54nn+/8/uc7++c7zkH4D8emJqTVzW3VFe0tneKBmODXpFQfHzk5Fevt76h+qqabKbmg+3twwe8YelLHilHQjHFdsMnNbpiyu7Pe3v/HEuoAXDwkW0u9v6HTIV3APaoZbPcTwgYb6CxZCyeEnVllZayu+/0XjjfBwCAZ7p4c7X5aaMcEwsHv+GxjXp4FQN8HiOAVgDsJQaaDUVE/XbHK3/Ek5kG2FOh7/5ZKZHH205oRasZii4NgGIwALLZYWQuBGRaJAkdtRKfcQUWw0k5uoSgyHUVtn7UCfWd74I0H4P0Lx4oPdMlbzHlA+/3XlRNgbCIDVTiTGPxtx3iTZRDDln3gI+ogIZTH0C5DodxGk9Rn53cqZoCXFIxleRTELjJ4edNuyCx7xnZok3CZgjKM/4oTh4/Rhs8E7OqKWAv0dpoDY4EisLrr3wh05HLZH4ujvi5BQ0KomAMpd/5cdbfpQrAsaaqgbwNhBxmkyAghcToXOA83iBoyKJFRLh6r7utf83JCMBhh/109Sb6+Q0UBnEeIc+ioPEl4UT/9MRrqluxs27rcUeZ/m0ME3k+Lck3fLyWlamJnrGpmtXkr1uB8vyclxWQlplIKjfKyaCQNPRcuVaz2vx1Aeyr2nLUZKAKPKE0eGOKazzIHppmAlezco1us5Tu/vTZOuXNXXahscJyeq3zrMkH6symptb64u8WWX4pxMnkD67ZF9YKcNstaLDe9eRzDxjPRdikGIwpeTPxVNt6lLwtAOf28qOPWw0f+sJpuMYI7unQ0ovTTGBY9RfRTmupw1lb/H2eRtKOelIw6I0f+nWe6c7EXlqVAi124yAFCI3OIbjoYR2TfuanTG3mWwI89aD1LUJMi+6opLkwF98xtRC4nMnT9K+noLLUaHvYrOuIJSRyyMsdyXTxWwIc3mEaYrkkBBLY8rDH/7EafvKPLXj/QN1okk8V/BbGlk+NTOrUMrS/fRW/t7d2TEmh+y7Np/t7xq7fm7WPSW3ZppqWKmOvnBLMIwGpr29yZq/alr7SgrbHKrvtGyknxwswyAhn+6Zc+7Nxp5AAAPtrrR33FJBOd4CPh5YJ7ddZKr4CUJiDP7EQRRBJEIZZLvFSNj+nJAAAi3CO4YQudzTxiSvAjMH/afwO3HKZTOVetbIAAAAASUVORK5CYII=';
+  },
+  'weapon_rapier.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC40lEQVR42mNgGInALzDUsb6559aAWF5aWhV/4Ni5/wNieWFxWdKNBy/+O7n6hNLd8vyi0sQrd5/8d3Hzi6S75bn5xXFX7z4dGMuLSsrjbz188d/R1Sec7pYXl1bEPXn14b+rV0As3S0vKC6Le/Ti/X9XD/9o+ie4wpL42w9f/Hdy9aV/nOflFyfeefL6f2J6wTK6Wz5z7sLV1+8//59dWL2F7pYvXbl2652nb/6n5pSvpbvla9dv3nrnyev/qdmlG+hu+foNW7Y+evHuf2puxVa6W75q9fpNtx6+/J+WU07/OJ89b/Gm05fv/E/LLad/sE+fOW/7geMX/6dmldDf8slTZ23dd+z8/8SMItpY7uzqFVpQUn0Qxg8MiqwJj0roYGBgYOiZMHXT/uMX/6dkl26nln2M2ATTsgq3XDx3ukFQSNS5r7erY/XazQxCwkIM7NzcDIcOHlq3ZO7kYJo6gIGBgaGotObMPwYW40Aflx8Xr95ievr63a9/v35ydbdWM1MzxHEadvzYoVkubq4et+4+kpOUkWZ48+IVw59ffxhZ2TlZHz24s59aDmDCJ/n96/dPisoqf/bu3s+QGB3EEhLoxcLJya1LlxBwtrTYw/D/v+un77+Z//75w3Tzzv1Pp06cWL1qxfwIajoAawi42VhtFeHjdT5/7uSSfTu3OGmqqzB8/PRZ4PDhA73UznUs6AIOFhbbRfn5PG4/ebH/2p17sQwMDAzfvv/89/D2zUkmFlYlpuZWL548un9y394da6juAC1VtSRJIX6P209f7Dp18YI7AwMDg4amrtab9x+Zdu3aWMjAwMAQEZO64MfPX4xUL4CaO/sPJCbn/FdVUKhHFi+va39taevkS6uSlYWBgYEhKiZtn4GRqf3ZMxd3337woNHeySOfiZGZR0ZGzuPimdMNxw/v20wrBzAyMDAwuHr49/z7z6yyd+e6AEcnrxoWdjael8+erL108czpYd9TBgD8CDfyGiyTPAAAAABJRU5ErkJggg==';
   },
   'weapon_rusty_dagger.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7JJIzDpqAwNRhCEffJ+4uQfmz0NvflgBJEBkBAQEBAQEBAQNxCPAdkRAlAOrUAcsX96bEJhvoAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADYElEQVR42u1XWUwTURQdhum0KMVSaBGlFNqydkOjokQlKOAGEk2MwYAQFxDcwqfx1xhjojHGDxONJpoIST+MJiZSBUmUshQoBQUKpS1YmK5CS4cO0+mMX/4o6gClXz1/7+Xed0/uOW8DgAgiCBMu1J57UXOmJvj7PLTehcuOlN0pP1Z6PSExjtXS8mYxrAQe3bsbFItSQMTpxlvft5HaPt3JsBBIT9ma2Xj6qIEbH0uMTpgwk9nCcru82imrpfX3WDDUxYVJvKyaHVsMcTBAIHYX2KvpBhmYH+jVDTYuFx/SDmSkpSuuVuTr2TFMwsbcDOo+qgkhL5ZlNIyOWGemBtaVQGZGluLapVo9J5aJzzg8UNcHNSlP5cJ2xG5+rRmQ/i0vZBKUFhX2JAtSCIvVCXV/VBMyHgOatlhHnrb1if6Vt+YOpAmE2/Pk0jsFe3eBo0PfgKHeLlws4LFsdsfYyy966f/yo9ZSXCoSFtSfKuncJFECVussOTKoI7lbBJDbNa99pVLtorPGqgnkZUqK6kty25lpMgxBQWhcrwN8gSgIsbkfa/q6GuiuQ8sDl89WdlRXVlG/xrJc2cG6Q/J2ks3HpuYIVn/nFzKRnwAtoHjbSorT8gA/gZ9NkcFCmTgZUEgVpX5siao+vFsdIBcxi5tgjRu7cTmHgicNhk/qjp7ilXaStgQle3a+Ld6/u/yr2QnwORARIKMhg9GC52aLYNvY10/NHdoDq5Eymm6gfQ4zC1MFZ7fnpKKGWU+M0+EgBCnJjBm7551K3X5otV6i3YEDypz2ePbGIjY3EaeCOGn1kiCG482dPZratewkWibcJ81UFYjji5JjAoRpfAI22f0s3oZoGHUh/Ws9R/4rgUKcfrMkN+mK7YfXu+AnYmwo8XRi1lkfCEbxt22TNaUmba7wokvDPtT3fTUE/rkL8iTpdflC7i0Pis67PBjHskA910+aLgIAALh/2E4wYaYxkQ3LEQeiCbkH5BJJU2W+4D7imPc6PFjcmBN7ojeb60J9fS9LQJmRceO4kn972jY3jwUozogTfzxsmmwA1gF/SHC+qopKS4oDvnV/XvSjOGfKCzwYNk02rdez7Q8TwtFMcTyDUHqWQMaE3fdsyGRsDPsTOkuc9fBgwb6lyGcignDgJ1DMbGDDbCcGAAAAAElFTkSuQmCC';
+  },
+  'weapon_scythe.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADJ0lEQVR42mNgGGDATA1DbOzcFiemZq2zsrZ1ZGRkfvvo4b1bxOplpJZPlFQ1NP0Cwy9xcnCwHD28v+XD+3evhHk4o/cfOWxB8xBgYGBgeP/uzRsmRuZvP3/8dPv547eduZW156evP2TevX657PuP7+9o7gAGBgaGx4/uH//1++8XQ2NTu1vXr3569vQFq5yCIuujh3e34dLDRO1EpamjF/T06ROOt28/CnFwcjAJCgpmRcSl3qGLAzTUNIqZ/v21evrk6dPXrx4biUlIffj27ceXrx8/Kmfllb6gqQMUlNT0leWlm57fu/748oXjMs+ePjovIip419HNjUdITPzHs+cvxWsaO5/RLA0Y6BudZubkF7lx66br169fnjEwMDBcOn96Njsb2yXfoJBoBhbmLx8/fBHW1NIxvnj+9HKqFyju1ubfNVS1p2CT0zc01th58Pj/hcvXfc0qrP6vpa1vSNUosDM32fCXkfnfjdtXc7DJXzx/9kZVcb6moqI8x7+/f/6oaetNoloUSElIaakpSE+6eu9R6oePHy7iUvf82dM3j588u2jr5Br19tUbuR/fv61+++bVa4odYGdqcPr9h8//Ll2/HkVI7b07t26amVs48vIJyHz+9In13t2bWymKAgsj/R6G///l7zx54U2sns3rVmcJCguxCIqIx1GUBqys7DuEhUSLb95/mvT8xbMTxOo7d/bUtZfPnpwWERPlINsBmhpaQfw8nOV3n76Zc+fh/fmk6r9989ocbm4eJrIcoKiobK2srLr28ZMna25cv5BKjgfu3r516Me3ry9J1igpKa3qHxD+39DQ9B6lidcvIHQuyZrcbCyemBoYvR+QppOfi+MDZwvT79Q2l4W4ks50xu9fv+Qv3XmoSnefW1nZTne1Mv8vJyPrQ3fLNdW10719w/4rK6vn0t1yNWUVN18nu//qKurz6G65gryCRYCb038DHZ1FA5LiPVzc/5saGF4dEMvtrW3eGhsYv6C7xSpq2t4RkQn/zfV0v9LTXnhdICevGPHm/WeGT3/ZDtDd9zp6Ro7xKbn/pWUU3Ack3i0sHZcxjFQAAF48NzyYZyf5AAAAAElFTkSuQmCC';
   },
   'weapon_sunblade.png': (exports, require) => {
-    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAPklEQVR4nO3OoQ0AIAwAwc7E/gMwEwYUpgZDKOI+eX8R0o+N3ua+HFCCyAAICAgICAgICIhbiOeAjCgBSKcWp/MyyCTxf9gAAAAASUVORK5CYII=';
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEQ0lEQVR42uWXbUyTVxTHr1BqQQoShIRo0OyFqaBpaYExAceyGRyC2zJRtsmAsQ2EFsqrDEiEuEQsmmEmmby0CuVloistSDsiLWTA6CxF1uKIg4bJMshKgdKXp09be/ZtyTJkymi/eD/ec3N+93/uuf+bi9DzNshk7xAGkzUZn/AeIIQQwVlgGj28nMHMLdi9e892RNqGrtdfm3Ka6hwGi2+zA5htAD9OqvXVVzng7bWd4pQK5OUXicrOVcUpJlQmkxVIf2hWCGb98pxudeU+cjy8UKI1WoBdx8ULK6tBMHAPk8pVQA2llzsczmDmC7VGK7DruHhJVQ2IhhR4z6AcUjIy7zocfiab2bNkwoFdx8FKqtggHh7HhVIZnE779I7D4VlZjNtLJitc+LoRP3u+BkTDCkwolUFqRqbICcoZfDsAsOuasMqLtTAoV2Fd/aNwOv0zx8M/z8wRPbYDcHi38MrqWhhSTOICiQySU9JvOxyenZPbCQDQ1PwtXnnxCgyP/4Lx+0fh5EdpIqc0nM5sBU7rTay4ig3ioTFcIBmFD5yhnFVQ1DOr0cGVxmas9Pwl6Lgjxes7uiE5JZ3/tDm2bNhkWAWivNKKuJbWDovBYCBSqDSz3mAkSXv53e3NTYlPm2dDVpybVyjJKy2PvcFrt5gMBiKVRres6o2kob7uZ4IjhJDLkwLh4fQPY6IP9f3rYWHmdrLKKmKvt7RZMKOReJBKtegNRuIPfUJxM+da4rOKWXMD0RHBx7uuHuNF0/39/mmvLGFxRdX7N5rbzDiGEQ9QKBaTESOO9IvELZz6oxupputak3GxIVO45qE9NYkasGAk+00op3uZ+SXCHFZBQtvN78y42UTaH3LQjGH41pF+US+3oe7tjfbSE5vQw4Mc9GV25FjCyURPbrtkPvTVdwPclkdsM9O/EbzDcsyAEEna2yXmcTemfN0KIISQ1WrRjkzMd5J9XjiTnXXC2900bHtxxyphbm7VZvePJA6I+Ld43Ibj//cqu6wX1BtN02btmAvu9rKdfKAYSfsUtj89YggD33cLeNyGE5vhJf95DQP9iQhbkNnvyk0uobEZtvsC8VRrk+idzTIz1/WClGDKqK8nyW9WOURUjY/CIu5L+CSZtmNJ/9j3Z5XasT4fQaEok+JehygaHQJ3vVSIEELenu5Bl4uO6LXyIviiNG38cFSUxCFH8GZMlMKL6Bqk1RmRDsMqHv0+XYMQQjoD9vDcN3Kaj9vKWPrRCIp00P7xpqr22Ob1ShglVJHwRgzEHz4E+/fuK1tr3an4SAjdt3NT+mALQggF7AwMDgsPK3srYlfyHvdfUZNgGSlnNXkz6ulaR7+oBIQQSj11RBWe9BVaxRcMGtkF0rzmwdkZ9azD4X/7gB2fRyNtjTb1vRnCPOk1gkw5e8lZvyZXhBBawnwW/dyUx5bmfkLqR4v9Uw+ULc/Nb/kvQW4OVWpzPOEAAAAASUVORK5CYII=';
   },
   'grass_tile.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAX0lEQVR4nGPUjVL/z0ABYIIxeCW5CSrGpoYJJvHi6muCmrGpYaSaF3DZSrYBxHgLrwGfn39l4BbiIt8AYgGKAeREJUo6ICcqaRuNFBlATHjgNIDYNIDTAGLTAE4DSAEA/TAdTUcFHi8AAAAASUVORK5CYII=';
@@ -1091,7 +1106,7 @@ const modules = {
       id: 'silver_estoc',
       name: 'Silver Estoc',
       slot: 'weapon',
-      icon: 'weapon_iron_sword.png',
+      icon: 'weapon_rapier.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [8, 12],
@@ -1102,7 +1117,7 @@ const modules = {
       id: 'void_reaver',
       name: 'Darksteel Greatsword',
       slot: 'weapon',
-      icon: 'weapon_battle_axe.png',
+      icon: 'weapon_greatsword.png',
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       grade: 'ordinary',
       floorRange: [9, 13],
@@ -1147,7 +1162,7 @@ const modules = {
       id: 'fine_tempered_sabre',
       name: 'Tempered Sabre',
       slot: 'weapon',
-      icon: 'weapon_sunblade.png',
+      icon: 'weapon_rapier.png',
       iconFilter: 'hue-rotate(15deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [3, 5],
@@ -1158,7 +1173,7 @@ const modules = {
       id: 'fine_thornwood_glaive',
       name: 'Thornwood Glaive',
       slot: 'weapon',
-      icon: 'weapon_oak_staff.png',
+      icon: 'weapon_glaive.png',
       iconFilter: 'hue-rotate(70deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [5, 7],
@@ -1169,7 +1184,7 @@ const modules = {
       id: 'fine_runed_halberd',
       name: 'Runed Halberd',
       slot: 'weapon',
-      icon: 'weapon_battle_axe.png',
+      icon: 'weapon_glaive.png',
       iconFilter: 'hue-rotate(175deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [7, 9],
@@ -1191,7 +1206,7 @@ const modules = {
       id: 'fine_voidforged_katana',
       name: 'Voidforged Katana',
       slot: 'weapon',
-      icon: 'weapon_sunblade.png',
+      icon: 'weapon_katana.png',
       iconFilter: 'hue-rotate(270deg) saturate(1.4) brightness(1.1)',
       grade: 'fine',
       floorRange: [11, 13],
@@ -1203,7 +1218,7 @@ const modules = {
       id: 'exquisite_duelist_rapier',
       name: 'Duelist Rapier',
       slot: 'weapon',
-      icon: 'weapon_iron_sword.png',
+      icon: 'weapon_rapier.png',
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
@@ -1214,7 +1229,7 @@ const modules = {
       id: 'exquisite_solar_scimitar',
       name: 'Solar Scimitar',
       slot: 'weapon',
-      icon: 'weapon_sunblade.png',
+      icon: 'weapon_rapier.png',
       iconFilter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [4, 7],
@@ -1225,7 +1240,7 @@ const modules = {
       id: 'exquisite_starlight_glaive',
       name: 'Starlight Glaive',
       slot: 'weapon',
-      icon: 'weapon_oak_staff.png',
+      icon: 'weapon_glaive.png',
       iconFilter: 'hue-rotate(230deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [7, 10],
@@ -1236,7 +1251,7 @@ const modules = {
       id: 'exquisite_oblivion_scythe',
       name: 'Oblivion Scythe',
       slot: 'weapon',
-      icon: 'weapon_battle_axe.png',
+      icon: 'weapon_scythe.png',
       iconFilter: 'hue-rotate(295deg) saturate(1.6) brightness(1.05)',
       grade: 'exquisite',
       floorRange: [10, 13],
@@ -1259,7 +1274,7 @@ const modules = {
       id: 'masterwork_chronicle_reaver',
       name: 'Chronicle Reaver',
       slot: 'weapon',
-      icon: 'weapon_battle_axe.png',
+      icon: 'weapon_greatsword.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
       floorRange: [5, 9],
