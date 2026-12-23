@@ -83,7 +83,7 @@ SRCS := \
 
 .PHONY: all clean externally_hosted test utils
 
-all: drpg.bundle.js
+all: drpg.bundle.js externally_hosted
 
 externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/index.html externally_hosted/style.css
 
