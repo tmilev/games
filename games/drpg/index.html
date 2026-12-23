@@ -177,11 +177,30 @@
           </div>
           <div class="npc-header-right">
             <span id="npcPlayerGold" class="npc-gold-badge">Gold: 0</span>
+            <button id="npcChatBtn" class="hud-btn" type="button">Chat</button>
             <button id="closeNpcBtn" class="hud-btn" type="button" title="Close">✕</button>
           </div>
         </div>
         <p id="npcGreeting" class="npc-greeting"></p>
         <div id="npcTradeList" class="npc-trade-list"></div>
+      </div>
+    </div>
+
+    <!-- Dedicated NPC Chat Overlay -->
+    <div id="npcChatOverlay" class="overlay hidden">
+      <div class="overlay-card npc-card">
+        <div class="inventory-header">
+          <div>
+            <strong id="npcChatName">Townsperson</strong>
+            <span id="npcChatTitle" class="npc-title-badge"></span>
+          </div>
+          <div class="npc-header-right">
+            <button id="npcChatBackBtn" class="hud-btn" type="button">Trade</button>
+            <button id="closeNpcChatBtn" class="hud-btn" type="button" title="Close">✕</button>
+          </div>
+        </div>
+        <p id="npcChatText" class="npc-greeting"></p>
+        <div id="npcChatChoices" class="npc-dialogue-choices"></div>
       </div>
     </div>
 

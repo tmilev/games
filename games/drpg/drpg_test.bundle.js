@@ -3517,7 +3517,46 @@ const modules = {
       role: 'buy',
       sprite: 'npc_buy',
       color: '#38bdf8',
-      greeting: 'Welcome! Take a look at my wares.'
+      greeting: 'Welcome! Take a look at my wares.',
+      dialogue: {
+        start: 'root',
+        nodes: {
+          'root': {
+            text: 'Welcome! Fresh potions brewed this morning. What brings you by?',
+            choices: [
+              { label: 'Any survival tips?', next: 'tips' },
+              { label: 'Where do you get these potions?', next: 'alchemy' },
+              { label: 'Seen anyone interesting?', next: 'rumors' }
+            ]
+          },
+          'tips': {
+            text: 'Bind Q for Health and R for Mana! If a ranged monster ducks around a corner, try Dig or Frost Nova.',
+            choices: [
+              { label: 'Good to know! What about potions?', next: 'alchemy' },
+              { label: 'Back', next: 'root' }
+            ]
+          },
+          'alchemy': {
+            text: 'Moonpetal moss for mana, crimson berries for health—Barnaby tries to sneak them into his stew!',
+            choices: [
+              { label: 'Wait, Barnaby eats potions?', next: 'stew' },
+              { label: 'Back', next: 'root' }
+            ]
+          },
+          'stew': {
+            text: 'He swears it cures dungeon fatigue. Honestly, it glows a little, so I stick to bread.',
+            choices: [
+              { label: 'Haha, back', next: 'root' }
+            ]
+          },
+          'rumors': {
+            text: 'Word is the deeper bosses hit like runaway carts. Upgrade your shield and helm before Floor 7!',
+            choices: [
+              { label: 'Thanks, Pip.', next: 'root' }
+            ]
+          }
+        }
+      }
     },
     shopkeeper_sell: {
       kind: 'shopkeeper_sell',
@@ -3526,7 +3565,45 @@ const modules = {
       role: 'sell',
       sprite: 'npc_sell',
       color: '#f59e0b',
-      greeting: 'Got spare loot? I will pay good gold for it!'
+      greeting: 'Got spare loot? I will pay good gold for it!',
+      dialogue: {
+        start: 'root',
+        nodes: {
+          'root': {
+            text: 'Got spare loot? I pay fair gold for anything you haul back from the dark.',
+            choices: [
+              { label: 'How do you price gear?', next: 'pricing' },
+              { label: 'What is the rarest thing you bought?', next: 'relic' },
+              { label: 'Any advice on weapons?', next: 'weapons' }
+            ]
+          },
+          'pricing': {
+            text: 'Stats first, then rarity and grade! A Masterwork or Legendary piece fetches way more than ordinary iron.',
+            choices: [
+              { label: 'Should I keep Exquisite items?', next: 'keep' },
+              { label: 'Back', next: 'root' }
+            ]
+          },
+          'keep': {
+            text: 'Always compare stats before selling—sometimes a fine piece with HP regen beats raw defense.',
+            choices: [
+              { label: 'Fair enough.', next: 'root' }
+            ]
+          },
+          'relic': {
+            text: 'An Eternity Aegis with a crack down the middle. Still hummed in the dark—gave me chills for a week.',
+            choices: [
+              { label: 'Whoa.', next: 'root' }
+            ]
+          },
+          'weapons': {
+            text: 'Axes cleave up to 5 monsters at once when you get swarmed. Swords are steadier for dueling.',
+            choices: [
+              { label: 'I will keep that in mind.', next: 'root' }
+            ]
+          }
+        }
+      }
     },
     villager_chill: {
       kind: 'villager_chill',
@@ -3535,7 +3612,45 @@ const modules = {
       role: 'chill',
       sprite: 'npc_chill',
       color: '#a78bfa',
-      greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!'
+      greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!',
+      dialogue: {
+        start: 'root',
+        nodes: {
+          'root': {
+            text: 'Pull up a chair! The hearth is warm, and there is always room for another hero.',
+            choices: [
+              { label: 'What is in the dungeon?', next: 'dungeon' },
+              { label: 'Pip mentioned your stew...', next: 'stew' },
+              { label: 'Why does resetting cost 10,000g?', next: 'reset_lore' }
+            ]
+          },
+          'dungeon': {
+            text: 'Thirteen floors of trouble, each guarded by a tougher warlord. Keep your torches lit and watch for ambushes!',
+            choices: [
+              { label: 'Who is at the bottom?', next: 'abyss' },
+              { label: 'Back', next: 'root' }
+            ]
+          },
+          'abyss': {
+            text: 'The Abyssal Overlord. Only the bravest adventurers ever make it to Floor 13 and live to brag at my bar.',
+            choices: [
+              { label: 'I will be back with a story.', next: 'root' }
+            ]
+          },
+          'stew': {
+            text: 'A pinch of moonpetal, a splash of red potion, and potatoes! Keeps your HP full for 2 gold a bowl.',
+            choices: [
+              { label: 'Sounds... magical.', next: 'root' }
+            ]
+          },
+          'reset_lore': {
+            text: 'Sealing and re-carving thirteen dungeon floors takes a whole guild of mages—and they do not work cheap!',
+            choices: [
+              { label: 'Makes sense!', next: 'root' }
+            ]
+          }
+        }
+      }
     }
   };
   
@@ -10555,6 +10670,8 @@ const modules = {
     constructor() {
       /** @type {?Object} */
       this.activeNpc = null;
+      /** @type {string} */
+      this.currentDialogueNodeId = 'root';
       /** @type {?HTMLElement} */
       this.chillContainer = null;
       /** @type {?HTMLElement} */
@@ -10605,13 +10722,20 @@ const modules = {
     /** @param {!Object} npc */
     open(npc) {
       this.activeNpc = npc;
+      const dialogue = npc['dialogue'];
+      this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
       const overlay = document.getElementById('npcOverlay');
+      const chatOverlay = document.getElementById('npcChatOverlay');
+      if (chatOverlay) {
+        chatOverlay.classList.add('hidden');
+      }
       if (!overlay) {
         return;
       }
       const nameElement = document.getElementById('npcDialogName');
       const titleElement = document.getElementById('npcDialogTitle');
       const greetingElement = document.getElementById('npcGreeting');
+      const chatButton = document.getElementById('npcChatBtn');
       if (nameElement) {
         nameElement.textContent = npc['name'] || 'Townsperson';
       }
@@ -10621,7 +10745,86 @@ const modules = {
       if (greetingElement) {
         greetingElement.textContent = npc['greeting'] || '';
       }
+      if (chatButton) {
+        chatButton.classList.toggle('hidden', !dialogue);
+      }
       overlay.classList.remove('hidden');
+    }
+  
+    /**
+     * Switches from the trade dialog to the dedicated NPC chat dialog.
+     */
+    openChat() {
+      const npc = this.activeNpc;
+      const chatOverlay = document.getElementById('npcChatOverlay');
+      if (!npc || !chatOverlay) {
+        return;
+      }
+      const overlay = document.getElementById('npcOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+      }
+      const dialogue = npc['dialogue'];
+      this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+      const nameElement = document.getElementById('npcChatName');
+      const titleElement = document.getElementById('npcChatTitle');
+      if (nameElement) {
+        nameElement.textContent = npc['name'] || 'Townsperson';
+      }
+      if (titleElement) {
+        titleElement.textContent = npc['title'] ? `— ${npc['title']}` : '';
+      }
+      this.renderDialogueNode();
+      chatOverlay.classList.remove('hidden');
+    }
+  
+    /**
+     * Returns from the dedicated NPC chat dialog back to the trade dialog.
+     */
+    backToShop() {
+      const chatOverlay = document.getElementById('npcChatOverlay');
+      if (chatOverlay) {
+        chatOverlay.classList.add('hidden');
+      }
+      const overlay = document.getElementById('npcOverlay');
+      if (overlay && this.activeNpc) {
+        overlay.classList.remove('hidden');
+      }
+    }
+  
+    /**
+     * Renders the active NPC's current dialogue node text and choice buttons in `#npcChatOverlay`.
+     */
+    renderDialogueNode() {
+      const npc = this.activeNpc;
+      if (!npc) {
+        return;
+      }
+      const textElement = document.getElementById('npcChatText');
+      const choicesElement = document.getElementById('npcChatChoices');
+      const dialogue = npc['dialogue'];
+      const nodes = dialogue && dialogue['nodes'] ? dialogue['nodes'] : null;
+      const node = nodes ? nodes[this.currentDialogueNodeId] : null;
+      if (textElement) {
+        textElement.textContent = (node && node['text']) ? node['text'] : (npc['greeting'] || '');
+      }
+      if (!choicesElement) {
+        return;
+      }
+      choicesElement.textContent = '';
+      const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+      for (let i = 0; i < choices.length; i++) {
+        const choice = choices[i];
+        const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        btn.type = 'button';
+        btn.className = 'npc-choice-btn';
+        btn.textContent = choice['label'] || '...';
+        btn.addEventListener('click', () => {
+          this.currentDialogueNodeId = choice['next'] || 'root';
+          this.renderDialogueNode();
+        });
+        choicesElement.appendChild(btn);
+      }
     }
   
     close() {
@@ -10629,6 +10832,10 @@ const modules = {
       const overlay = document.getElementById('npcOverlay');
       if (overlay) {
         overlay.classList.add('hidden');
+      }
+      const chatOverlay = document.getElementById('npcChatOverlay');
+      if (chatOverlay) {
+        chatOverlay.classList.add('hidden');
       }
     }
   
@@ -18738,6 +18945,26 @@ const modules = {
       const closeNpcBtn = document.getElementById('closeNpcBtn');
       if (closeNpcBtn) {
         closeNpcBtn.onclick = () => this.closeNpcDialog();
+      }
+      const npcChatBtn = document.getElementById('npcChatBtn');
+      if (npcChatBtn) {
+        npcChatBtn.onclick = () => npcPanel.openChat();
+      }
+      const npcChatBackBtn = document.getElementById('npcChatBackBtn');
+      if (npcChatBackBtn) {
+        npcChatBackBtn.onclick = () => npcPanel.backToShop();
+      }
+      const closeNpcChatBtn = document.getElementById('closeNpcChatBtn');
+      if (closeNpcChatBtn) {
+        closeNpcChatBtn.onclick = () => this.closeNpcDialog();
+      }
+      const npcChatOverlay = document.getElementById('npcChatOverlay');
+      if (npcChatOverlay) {
+        npcChatOverlay.addEventListener('click', (event) => {
+          if (event.target === npcChatOverlay) {
+            this.closeNpcDialog();
+          }
+        });
       }
       const npcOverlay = document.getElementById('npcOverlay');
       if (npcOverlay) {

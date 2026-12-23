@@ -1094,6 +1094,28 @@ html, body {
   padding: 8px 10px;
 }
 
+.npc-dialogue-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.npc-choice-btn {
+  background: rgba(30, 41, 59, 0.85);
+  color: #93c5fd;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.npc-choice-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: #60a5fa;
+  color: #f8fafc;
+}
+
 .npc-trade-list {
   display: flex;
   flex-direction: column;

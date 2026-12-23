@@ -9,6 +9,8 @@ export class NpcPanel {
   constructor() {
     /** @type {?Object} */
     this.activeNpc = null;
+    /** @type {string} */
+    this.currentDialogueNodeId = 'root';
     /** @type {?HTMLElement} */
     this.chillContainer = null;
     /** @type {?HTMLElement} */
@@ -59,13 +61,20 @@ export class NpcPanel {
   /** @param {!Object} npc */
   open(npc) {
     this.activeNpc = npc;
+    const dialogue = npc['dialogue'];
+    this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const overlay = document.getElementById('npcOverlay');
+    const chatOverlay = document.getElementById('npcChatOverlay');
+    if (chatOverlay) {
+      chatOverlay.classList.add('hidden');
+    }
     if (!overlay) {
       return;
     }
     const nameElement = document.getElementById('npcDialogName');
     const titleElement = document.getElementById('npcDialogTitle');
     const greetingElement = document.getElementById('npcGreeting');
+    const chatButton = document.getElementById('npcChatBtn');
     if (nameElement) {
       nameElement.textContent = npc['name'] || 'Townsperson';
     }
@@ -75,7 +84,86 @@ export class NpcPanel {
     if (greetingElement) {
       greetingElement.textContent = npc['greeting'] || '';
     }
+    if (chatButton) {
+      chatButton.classList.toggle('hidden', !dialogue);
+    }
     overlay.classList.remove('hidden');
+  }
+
+  /**
+   * Switches from the trade dialog to the dedicated NPC chat dialog.
+   */
+  openChat() {
+    const npc = this.activeNpc;
+    const chatOverlay = document.getElementById('npcChatOverlay');
+    if (!npc || !chatOverlay) {
+      return;
+    }
+    const overlay = document.getElementById('npcOverlay');
+    if (overlay) {
+      overlay.classList.add('hidden');
+    }
+    const dialogue = npc['dialogue'];
+    this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+    const nameElement = document.getElementById('npcChatName');
+    const titleElement = document.getElementById('npcChatTitle');
+    if (nameElement) {
+      nameElement.textContent = npc['name'] || 'Townsperson';
+    }
+    if (titleElement) {
+      titleElement.textContent = npc['title'] ? `— ${npc['title']}` : '';
+    }
+    this.renderDialogueNode();
+    chatOverlay.classList.remove('hidden');
+  }
+
+  /**
+   * Returns from the dedicated NPC chat dialog back to the trade dialog.
+   */
+  backToShop() {
+    const chatOverlay = document.getElementById('npcChatOverlay');
+    if (chatOverlay) {
+      chatOverlay.classList.add('hidden');
+    }
+    const overlay = document.getElementById('npcOverlay');
+    if (overlay && this.activeNpc) {
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  /**
+   * Renders the active NPC's current dialogue node text and choice buttons in `#npcChatOverlay`.
+   */
+  renderDialogueNode() {
+    const npc = this.activeNpc;
+    if (!npc) {
+      return;
+    }
+    const textElement = document.getElementById('npcChatText');
+    const choicesElement = document.getElementById('npcChatChoices');
+    const dialogue = npc['dialogue'];
+    const nodes = dialogue && dialogue['nodes'] ? dialogue['nodes'] : null;
+    const node = nodes ? nodes[this.currentDialogueNodeId] : null;
+    if (textElement) {
+      textElement.textContent = (node && node['text']) ? node['text'] : (npc['greeting'] || '');
+    }
+    if (!choicesElement) {
+      return;
+    }
+    choicesElement.textContent = '';
+    const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+    for (let i = 0; i < choices.length; i++) {
+      const choice = choices[i];
+      const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      btn.type = 'button';
+      btn.className = 'npc-choice-btn';
+      btn.textContent = choice['label'] || '...';
+      btn.addEventListener('click', () => {
+        this.currentDialogueNodeId = choice['next'] || 'root';
+        this.renderDialogueNode();
+      });
+      choicesElement.appendChild(btn);
+    }
   }
 
   close() {
@@ -83,6 +171,10 @@ export class NpcPanel {
     const overlay = document.getElementById('npcOverlay');
     if (overlay) {
       overlay.classList.add('hidden');
+    }
+    const chatOverlay = document.getElementById('npcChatOverlay');
+    if (chatOverlay) {
+      chatOverlay.classList.add('hidden');
     }
   }
 

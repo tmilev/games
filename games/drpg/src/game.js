@@ -403,6 +403,26 @@ export class DRPGGame {
     if (closeNpcBtn) {
       closeNpcBtn.onclick = () => this.closeNpcDialog();
     }
+    const npcChatBtn = document.getElementById('npcChatBtn');
+    if (npcChatBtn) {
+      npcChatBtn.onclick = () => npcPanel.openChat();
+    }
+    const npcChatBackBtn = document.getElementById('npcChatBackBtn');
+    if (npcChatBackBtn) {
+      npcChatBackBtn.onclick = () => npcPanel.backToShop();
+    }
+    const closeNpcChatBtn = document.getElementById('closeNpcChatBtn');
+    if (closeNpcChatBtn) {
+      closeNpcChatBtn.onclick = () => this.closeNpcDialog();
+    }
+    const npcChatOverlay = document.getElementById('npcChatOverlay');
+    if (npcChatOverlay) {
+      npcChatOverlay.addEventListener('click', (event) => {
+        if (event.target === npcChatOverlay) {
+          this.closeNpcDialog();
+        }
+      });
+    }
     const npcOverlay = document.getElementById('npcOverlay');
     if (npcOverlay) {
       npcOverlay.addEventListener('click', (event) => {
