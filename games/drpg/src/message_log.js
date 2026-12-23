@@ -61,6 +61,21 @@ export class MessageLog {
   }
 
   /**
+   * Flashes the message log panel (3s fade in, 3s fade out, twice).
+   */
+  flashTutorial() {
+    if (!this.panelEl) {
+      this.initialize();
+    }
+    if (!this.panelEl) {
+      return;
+    }
+    this.panelEl.classList.remove('tutorial-flash');
+    void this.panelEl.offsetWidth;
+    this.panelEl.classList.add('tutorial-flash');
+  }
+
+  /**
    * @return {!Array<{ text: string, color: string }>}
    */
   getEntries() {

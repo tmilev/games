@@ -801,6 +801,13 @@ export class FloorEngine {
           this.floorState.loot.splice(i, 1);
           lootPickedUp = true;
           this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
+          const tutorial = this.gameContext && this.gameContext.state ? this.gameContext.state.tutorial : null;
+          if (tutorial && tutorial.active && !tutorial.swordPickedUp && item.kind === 'equipment') {
+            tutorial.swordPickedUp = true;
+            if (this.gameContext.heroQuoteToFloatingText) {
+              this.gameContext.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
+            }
+          }
         } else if (result && !result.collected) {
           const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
           if (lastQuoteTime === undefined || this.floorTime - lastQuoteTime >= 2.0) {

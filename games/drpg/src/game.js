@@ -336,7 +336,34 @@ export class DRPGGame {
   initializeGameState() {
     if (!this.loadGame()) {
       this.startNewRun(USE_TEST_DUNGEON);
+      this.maybeShowFirstVisitTutorial();
     }
+  }
+
+  maybeShowFirstVisitTutorial() {
+    if (USE_TEST_DUNGEON || localStorage.getItem('drpg_tutorial_seen') === 'true') {
+      return;
+    }
+    const overlay = document.getElementById('tutorialOverlay');
+    const startBtn = document.getElementById('startTutorialBtn');
+    const skipBtn = document.getElementById('skipTutorialBtn');
+    if (!overlay || !startBtn || !skipBtn) {
+      return;
+    }
+    const markSeenAndClose = () => {
+      try {
+        localStorage.setItem('drpg_tutorial_seen', 'true');
+      } catch (e) {}
+      overlay.classList.add('hidden');
+    };
+    startBtn.onclick = () => {
+      markSeenAndClose();
+      this.startNewRun(false, true);
+    };
+    skipBtn.onclick = () => {
+      markSeenAndClose();
+    };
+    overlay.classList.remove('hidden');
   }
 
   startMainLoop() {
@@ -698,6 +725,9 @@ export class DRPGGame {
   }
 
   saveGame(silent = false) {
+    if (this.state.tutorial.active) {
+      return;
+    }
     if (multiplayerClient.role === 'guest') {
       if (!silent) {
         this.heroQuoteToFloatingText(HERO_QUOTES['GUEST_CANNOT_SAVE']);
@@ -774,6 +804,8 @@ export class DRPGGame {
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
+    messageLog.clear();
+    this.renderer.floatingTexts.clear();
     document.getElementById('gameOverOverlay').classList.add('hidden');
 
     this.engine.loadSaveState(state, this.state.localPlayerId);
@@ -809,18 +841,21 @@ export class DRPGGame {
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     this.initDebugPanel();
+    messageLog.clear();
+    this.renderer.floatingTexts.clear();
     document.getElementById('gameOverOverlay').classList.add('hidden');
   }
 
   /**
    * @param {boolean} useTestDungeon
+   * @param {boolean=} isTutorial
    */
-  startNewRun(useTestDungeon) {
+  startNewRun(useTestDungeon, isTutorial = false) {
     if (typeof useTestDungeon !== 'boolean') {
       throw new Error('startNewRun: useTestDungeon (boolean) is required');
     }
     this.multiplayerSessionEnded = false;
-    let startingFloorNumber = useTestDungeon ? 1 : 0;
+    const startingFloorNumber = (useTestDungeon || isTutorial) ? 1 : 0;
     if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
       multiplayerClient.disconnect();
     }
@@ -831,6 +866,7 @@ export class DRPGGame {
     this.deathHandledForGuest = false;
     this.resetUiForNewRun();
     this.state.clear();
+    this.state.tutorial.active = isTutorial;
     this.engine.clear();
     const localPlayer = new Player(0, 0, this.state.localPlayerId);
     localPlayer.floor = startingFloorNumber;
@@ -843,7 +879,10 @@ export class DRPGGame {
     localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
     multiplayerClient.clearStartingLinkState();
     this.updateHeadsUpDisplay();
-    if (startingFloorNumber === 0) {
+    if (isTutorial) {
+      this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_START']);
+      messageLog.flashTutorial();
+    } else if (startingFloorNumber === 0) {
       this.heroQuoteToFloatingText(HERO_QUOTES['WELCOME_TO_TOWN']);
     }
   }
@@ -1038,6 +1077,11 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
+    if (this.state.tutorial.active && !this.state.tutorial.moveAttackCompleted &&
+        this.mouse.leftDown && Boolean(this.keys[' '])) {
+      this.state.tutorial.moveAttackCompleted = true;
+      this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_MASTERED']);
+    }
     const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
     const aimX = moveX;
     const aimY = moveY;

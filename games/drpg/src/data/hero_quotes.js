@@ -81,6 +81,30 @@ const HERO_QUOTES_JSON = {
       "Welcome to Town! Population: three merchants and one questionable hero."
     ]
   },
+  TUTORIAL_START: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "Hold down the mouse to move. Press Space to attack while moving, and I will give you 100 gold!"
+    ]
+  },
+  TUTORIAL_MASTERED: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#f59e0b",
+    texts: [
+      "Bravo! You mastered such a difficult skill... Gold? Who said you are getting gold from me?!"
+    ]
+  },
+  TUTORIAL_EQUIP_SWORD: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "Nice sword! Press I to open your inventory and equip it!"
+    ]
+  },
   STAIRS_DESCEND: {
     offsetX: 0,
     offsetY: -48,

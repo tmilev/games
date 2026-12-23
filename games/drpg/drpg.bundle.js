@@ -3245,6 +3245,30 @@ const modules = {
         "Welcome to Town! Population: three merchants and one questionable hero."
       ]
     },
+    TUTORIAL_START: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "Hold down the mouse to move. Press Space to attack while moving, and I will give you 100 gold!"
+      ]
+    },
+    TUTORIAL_MASTERED: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#f59e0b",
+      texts: [
+        "Bravo! You mastered such a difficult skill... Gold? Who said you are getting gold from me?!"
+      ]
+    },
+    TUTORIAL_EQUIP_SWORD: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "Nice sword! Press I to open your inventory and equip it!"
+      ]
+    },
     STAIRS_DESCEND: {
       offsetX: 0,
       offsetY: -48,
@@ -10431,6 +10455,21 @@ const modules = {
     }
   
     /**
+     * Flashes the message log panel (3s fade in, 3s fade out, twice).
+     */
+    flashTutorial() {
+      if (!this.panelEl) {
+        this.initialize();
+      }
+      if (!this.panelEl) {
+        return;
+      }
+      this.panelEl.classList.remove('tutorial-flash');
+      void this.panelEl.offsetWidth;
+      this.panelEl.classList.add('tutorial-flash');
+    }
+  
+    /**
      * @return {!Array<{ text: string, color: string }>}
      */
     getEntries() {
@@ -11281,6 +11320,84 @@ const modules = {
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
   exports.buildTestDungeon = buildTestDungeon;
+  },
+  'tutorial_dungeon.js': (exports, require) => {
+  /**
+   * DRPG — Tutorial Dungeon
+   * 4-room tutorial level: start room -> loot room -> buffer room -> goblin + up staircase.
+   */
+  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { FloorState } = require('floor_state.js');
+  const { Room, TILE_SIZE } = require('room.js');
+  const { TileObject } = require('tile_object.js');
+  const { createEnemy } = require('entities.js');
+  const { LootItem } = require('loot_item.js');
+  const { WEAPONS } = require('weapons.js');
+  const { Weapon } = require('weapon.js');
+  
+  /** @return {!FloorState} */
+  function buildTutorialDungeon() {
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x13579BDF);
+    map.initWallGrid();
+    map.rooms = [];
+    map.torches = [];
+    map.objects = [];
+  
+    const startRoom = new Room(42, 42, 7, 7);
+    const lootRoom = new Room(51, 42, 7, 7);
+    const bufferRoom = new Room(60, 42, 7, 7);
+    const goalRoom = new Room(69, 42, 7, 7);
+    const rooms = [startRoom, lootRoom, bufferRoom, goalRoom];
+  
+    for (let i = 0; i < rooms.length; i++) {
+      const room = rooms[i];
+      map.carveRoom(room);
+      map.rooms.push(room);
+      map.addTorch(room.cx * TILE_SIZE + TILE_SIZE / 2, room.y * TILE_SIZE + 8);
+      if (i > 0) {
+        map.carveCorridor(rooms[i - 1].cx, rooms[i - 1].cy, room.cx, room.cy);
+      }
+    }
+  
+    const doorCols = [startRoom.x + startRoom.w, bufferRoom.x + bufferRoom.w];
+    const doorRow = startRoom.cy;
+    for (let i = 0; i < doorCols.length; i++) {
+      const doorCol = doorCols[i];
+      map.placeTileObject(new TileObject(
+        'door',
+        doorCol * TILE_SIZE + TILE_SIZE / 2,
+        doorRow * TILE_SIZE + TILE_SIZE / 2,
+        [[doorRow, doorCol]],
+        Math.PI / 2
+      ));
+    }
+  
+    map.stairsPosition = null;
+    map.upStairsPosition = {
+      x: (goalRoom.x + goalRoom.w - 2) * TILE_SIZE + TILE_SIZE / 2,
+      y: goalRoom.cy * TILE_SIZE + TILE_SIZE / 2
+    };
+    map.markTileIndestructible(goalRoom.y - 1, goalRoom.x + goalRoom.w - 2);
+  
+    const lootDrop = new LootItem(
+      lootRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+      lootRoom.cy * TILE_SIZE + TILE_SIZE / 2,
+      'equipment',
+      1
+    );
+    lootDrop.equipment = new Weapon(WEAPONS[1]);
+  
+    const enemies = [
+      createEnemy(
+        goalRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+        goalRoom.cy * TILE_SIZE + TILE_SIZE / 2,
+        'goblin',
+        1
+      )
+    ];
+    return new FloorState(map, enemies, [], [lootDrop]);
+  }
+  exports.buildTutorialDungeon = buildTutorialDungeon;
   },
   'authentication.js': (exports, require) => {
   /**
@@ -12643,6 +12760,8 @@ const modules = {
       this.randomGenerator = new PseudoRandomGenerator(null, null);
       /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
+      /** @type {{ active: boolean, moveAttackCompleted: boolean, swordPickedUp: boolean }} */
+      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
       /** @type {!Array<!Object>} */
       this.townPortals = [];
     }
@@ -12663,6 +12782,7 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
+      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
       this.townPortals = [];
     }
   
@@ -12786,6 +12906,7 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
+      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
       this.projectiles = [];
       this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
       this.localPlayerId = state['localPlayerId'] || localPlayerId;
@@ -13677,6 +13798,13 @@ const modules = {
             this.floorState.loot.splice(i, 1);
             lootPickedUp = true;
             this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
+            const tutorial = this.gameContext && this.gameContext.state ? this.gameContext.state.tutorial : null;
+            if (tutorial && tutorial.active && !tutorial.swordPickedUp && item.kind === 'equipment') {
+              tutorial.swordPickedUp = true;
+              if (this.gameContext.heroQuoteToFloatingText) {
+                this.gameContext.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
+              }
+            }
           } else if (result && !result.collected) {
             const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
             if (lastQuoteTime === undefined || this.floorTime - lastQuoteTime >= 2.0) {
@@ -14798,6 +14926,7 @@ const modules = {
   const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { buildTutorialDungeon } = require('tutorial_dungeon.js');
   const { LootItem } = require('loot_item.js');
   const { getEffectiveStats } = require('combat.js');
   
@@ -15033,6 +15162,7 @@ const modules = {
         }
         if (p.onStaircaseUp) {
           this.ascendStairs(p);
+          continue;
         }
         if (p.onStaircaseDown) {
           this.descendStairs(p);
@@ -15064,6 +15194,9 @@ const modules = {
      * @return {!FloorState}
      */
     buildFloorState(floorNumber) {
+      if (floorNumber === 1 && this.state.tutorial.active) {
+        return buildTutorialDungeon();
+      }
       if (floorNumber === 1 && USE_TEST_DUNGEON) {
         return buildTestDungeon();
       }
@@ -15278,6 +15411,10 @@ const modules = {
       const targetFloor = player.floor - 1;
       if (targetFloor < 0) {
         console.log("Unexpected ascendStairs at town level.");
+        return;
+      }
+      if (this.state.tutorial.active && targetFloor === 0 && this.context.startNewRun) {
+        this.context.startNewRun(false);
         return;
       }
       const targetEngine = this.maybeBuildFloorEngine(targetFloor);
@@ -18974,7 +19111,34 @@ const modules = {
     initializeGameState() {
       if (!this.loadGame()) {
         this.startNewRun(USE_TEST_DUNGEON);
+        this.maybeShowFirstVisitTutorial();
       }
+    }
+  
+    maybeShowFirstVisitTutorial() {
+      if (USE_TEST_DUNGEON || localStorage.getItem('drpg_tutorial_seen') === 'true') {
+        return;
+      }
+      const overlay = document.getElementById('tutorialOverlay');
+      const startBtn = document.getElementById('startTutorialBtn');
+      const skipBtn = document.getElementById('skipTutorialBtn');
+      if (!overlay || !startBtn || !skipBtn) {
+        return;
+      }
+      const markSeenAndClose = () => {
+        try {
+          localStorage.setItem('drpg_tutorial_seen', 'true');
+        } catch (e) {}
+        overlay.classList.add('hidden');
+      };
+      startBtn.onclick = () => {
+        markSeenAndClose();
+        this.startNewRun(false, true);
+      };
+      skipBtn.onclick = () => {
+        markSeenAndClose();
+      };
+      overlay.classList.remove('hidden');
     }
   
     startMainLoop() {
@@ -19336,6 +19500,9 @@ const modules = {
     }
   
     saveGame(silent = false) {
+      if (this.state.tutorial.active) {
+        return;
+      }
       if (multiplayerClient.role === 'guest') {
         if (!silent) {
           this.heroQuoteToFloatingText(HERO_QUOTES['GUEST_CANNOT_SAVE']);
@@ -19412,6 +19579,8 @@ const modules = {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
+      messageLog.clear();
+      this.renderer.floatingTexts.clear();
       document.getElementById('gameOverOverlay').classList.add('hidden');
   
       this.engine.loadSaveState(state, this.state.localPlayerId);
@@ -19447,18 +19616,21 @@ const modules = {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       this.initDebugPanel();
+      messageLog.clear();
+      this.renderer.floatingTexts.clear();
       document.getElementById('gameOverOverlay').classList.add('hidden');
     }
   
     /**
      * @param {boolean} useTestDungeon
+     * @param {boolean=} isTutorial
      */
-    startNewRun(useTestDungeon) {
+    startNewRun(useTestDungeon, isTutorial = false) {
       if (typeof useTestDungeon !== 'boolean') {
         throw new Error('startNewRun: useTestDungeon (boolean) is required');
       }
       this.multiplayerSessionEnded = false;
-      let startingFloorNumber = useTestDungeon ? 1 : 0;
+      const startingFloorNumber = (useTestDungeon || isTutorial) ? 1 : 0;
       if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
         multiplayerClient.disconnect();
       }
@@ -19469,6 +19641,7 @@ const modules = {
       this.deathHandledForGuest = false;
       this.resetUiForNewRun();
       this.state.clear();
+      this.state.tutorial.active = isTutorial;
       this.engine.clear();
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
       localPlayer.floor = startingFloorNumber;
@@ -19481,7 +19654,10 @@ const modules = {
       localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
       multiplayerClient.clearStartingLinkState();
       this.updateHeadsUpDisplay();
-      if (startingFloorNumber === 0) {
+      if (isTutorial) {
+        this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_START']);
+        messageLog.flashTutorial();
+      } else if (startingFloorNumber === 0) {
         this.heroQuoteToFloatingText(HERO_QUOTES['WELCOME_TO_TOWN']);
       }
     }
@@ -19676,6 +19852,11 @@ const modules = {
         moveX += 1;
       }
       this.framesSinceMoveInput++;
+      if (this.state.tutorial.active && !this.state.tutorial.moveAttackCompleted &&
+          this.mouse.leftDown && Boolean(this.keys[' '])) {
+        this.state.tutorial.moveAttackCompleted = true;
+        this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_MASTERED']);
+      }
       const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
       const aimX = moveX;
       const aimY = moveY;

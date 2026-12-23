@@ -67,6 +67,7 @@ SRCS := \
 	src/npc_panel.js \
 	src/javascript_dom_printer.js \
 	src/test_dungeon.js \
+	src/tutorial_dungeon.js \
 	../authentication/authentication.js \
 	src/multiplayer.js \
 	src/multiplayer_interfaces.js \

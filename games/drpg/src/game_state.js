@@ -119,6 +119,8 @@ export class GameState {
     this.randomGenerator = new PseudoRandomGenerator(null, null);
     /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
+    /** @type {{ active: boolean, moveAttackCompleted: boolean, swordPickedUp: boolean }} */
+    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
     /** @type {!Array<!Object>} */
     this.townPortals = [];
   }
@@ -139,6 +141,7 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
+    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
     this.townPortals = [];
   }
 
@@ -262,6 +265,7 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
+    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
     this.projectiles = [];
     this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
     this.localPlayerId = state['localPlayerId'] || localPlayerId;

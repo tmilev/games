@@ -15,6 +15,7 @@ import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
+import { buildTutorialDungeon } from './tutorial_dungeon.js';
 import { LootItem } from './loot_item.js';
 import { getEffectiveStats } from './combat.js';
 
@@ -250,6 +251,7 @@ export class GameEngine {
       }
       if (p.onStaircaseUp) {
         this.ascendStairs(p);
+        continue;
       }
       if (p.onStaircaseDown) {
         this.descendStairs(p);
@@ -281,6 +283,9 @@ export class GameEngine {
    * @return {!FloorState}
    */
   buildFloorState(floorNumber) {
+    if (floorNumber === 1 && this.state.tutorial.active) {
+      return buildTutorialDungeon();
+    }
     if (floorNumber === 1 && USE_TEST_DUNGEON) {
       return buildTestDungeon();
     }
@@ -495,6 +500,10 @@ export class GameEngine {
     const targetFloor = player.floor - 1;
     if (targetFloor < 0) {
       console.log("Unexpected ascendStairs at town level.");
+      return;
+    }
+    if (this.state.tutorial.active && targetFloor === 0 && this.context.startNewRun) {
+      this.context.startNewRun(false);
       return;
     }
     const targetEngine = this.maybeBuildFloorEngine(targetFloor);
