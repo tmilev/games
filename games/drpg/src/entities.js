@@ -288,9 +288,9 @@ export class Player extends Entity {
     this.level = level;
     this.xpToNext = HERO_XP_LEVELS[level] || 0;
     this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
-    this.hp = this.maxHp + this.getEquippedStatSum('hpBonus');
+    this.hp = this.maxHp + this.getEquippedStatSum('maxHp');
     this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
-    this.mp = this.maxMp + this.getEquippedStatSum('mpBonus');
+    this.mp = this.maxMp + this.getEquippedStatSum('maxMp');
     this.damage = HERO_BASE_DAMAGE + level;
   }
 

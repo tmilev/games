@@ -8450,9 +8450,9 @@ const modules = {
       this.level = level;
       this.xpToNext = HERO_XP_LEVELS[level] || 0;
       this.maxHp = HERO_BASE_MAX_HP + (level - 1) * HERO_HP_PER_LEVEL;
-      this.hp = this.maxHp + this.getEquippedStatSum('hpBonus');
+      this.hp = this.maxHp + this.getEquippedStatSum('maxHp');
       this.maxMp = HERO_BASE_MAX_MP + (level - 1) * HERO_MP_PER_LEVEL;
-      this.mp = this.maxMp + this.getEquippedStatSum('mpBonus');
+      this.mp = this.maxMp + this.getEquippedStatSum('maxMp');
       this.damage = HERO_BASE_DAMAGE + level;
     }
   
@@ -25680,14 +25680,14 @@ const modules = {
   
   function testLevelUpPreservesEquippedHpAndMpBonuses() {
     const player = new Player(100, 100, 'p1');
-    player.inventoryData.equipped['amulet'] = { slot: 'amulet', stats: { hpBonus: 120, mpBonus: 40 } };
+    player.inventoryData.equipped['amulet'] = { slot: 'amulet', stats: { maxHp: 120, maxMp: 40 } };
     player.hp = 200;
     player.mp = 80;
     const xpNeeded = player.xpToNext;
     const leveled = player.gainXp(xpNeeded);
     assert(leveled === true && player.level === 2, 'player should level up to 2');
-    assert(player.hp === player.maxHp + 120, `level-up hp should include equipped hpBonus, got ${player.hp} vs ${player.maxHp + 120}`);
-    assert(player.mp === player.maxMp + 40, `level-up mp should include equipped mpBonus, got ${player.mp} vs ${player.maxMp + 40}`);
+    assert(player.hp === player.maxHp + 120, `level-up hp should include equipped maxHp, got ${player.hp} vs ${player.maxHp + 120}`);
+    assert(player.mp === player.maxMp + 40, `level-up mp should include equipped maxMp, got ${player.mp} vs ${player.maxMp + 40}`);
   }
   
   function testFormatSpellTooltipForAllSpells() {

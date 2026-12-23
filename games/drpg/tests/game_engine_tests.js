@@ -564,14 +564,14 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
 
 function testLevelUpPreservesEquippedHpAndMpBonuses() {
   const player = new Player(100, 100, 'p1');
-  player.inventoryData.equipped['amulet'] = { slot: 'amulet', stats: { hpBonus: 120, mpBonus: 40 } };
+  player.inventoryData.equipped['amulet'] = { slot: 'amulet', stats: { maxHp: 120, maxMp: 40 } };
   player.hp = 200;
   player.mp = 80;
   const xpNeeded = player.xpToNext;
   const leveled = player.gainXp(xpNeeded);
   assert(leveled === true && player.level === 2, 'player should level up to 2');
-  assert(player.hp === player.maxHp + 120, `level-up hp should include equipped hpBonus, got ${player.hp} vs ${player.maxHp + 120}`);
-  assert(player.mp === player.maxMp + 40, `level-up mp should include equipped mpBonus, got ${player.mp} vs ${player.maxMp + 40}`);
+  assert(player.hp === player.maxHp + 120, `level-up hp should include equipped maxHp, got ${player.hp} vs ${player.maxHp + 120}`);
+  assert(player.mp === player.maxMp + 40, `level-up mp should include equipped maxMp, got ${player.mp} vs ${player.maxMp + 40}`);
 }
 
 function testFormatSpellTooltipForAllSpells() {
