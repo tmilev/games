@@ -1,3 +1,26 @@
+/**
+ * Returns the bundled data URI for `filename`.
+ * @param {string} filename
+ * @return {string}
+ */
+export function getBundledImageSrc(filename) {
+  return require(filename).default;
+}
+
+/**
+ * Loads a bundled PNG into a new `Image` (or returns `null` when `Image` is unavailable).
+ * @param {string} filename
+ * @return {?HTMLImageElement}
+ */
+export function loadBundledImage(filename) {
+  if (typeof Image === 'undefined') {
+    return null;
+  }
+  const img = new Image();
+  img.src = getBundledImageSrc(filename);
+  return img;
+}
+
 export class SpriteCache {
   constructor() {
     this.sprites = {};
@@ -7,11 +30,27 @@ export class SpriteCache {
 
   getItemIconImage(iconName) {
     if (!this.iconImages[iconName]) {
-      const img = new Image();
-      img.src = require(iconName).default;
-      this.iconImages[iconName] = img;
+      this.iconImages[iconName] = loadBundledImage(iconName);
     }
     return this.iconImages[iconName];
+  }
+
+  /**
+   * Loads `filename` into `this.sprites[spriteKey]`, using `fallback` until loaded.
+   * @param {string} spriteKey
+   * @param {string} filename
+   * @param {!HTMLCanvasElement} fallback
+   */
+  loadSpriteWithFallback(spriteKey, filename, fallback) {
+    const img = loadBundledImage(filename);
+    if (!img) {
+      this.sprites[spriteKey] = fallback;
+      return;
+    }
+    this.sprites[spriteKey] = img.complete && img.naturalWidth > 0 ? img : fallback;
+    img.onload = () => {
+      this.sprites[spriteKey] = img;
+    };
   }
 
   createPixelSprite(size, drawFn) {
@@ -22,12 +61,6 @@ export class SpriteCache {
     ctx.imageSmoothingEnabled = false;
     drawFn(ctx, size);
     return c;
-  }
-
-  loadPngSprite(src) {
-    const img = new Image();
-    img.src = src;
-    return img;
   }
 
   buildAll() {
@@ -92,30 +125,12 @@ export class SpriteCache {
       const key = heroFrames[i];
       const pose = heroPoses[i];
       const fallback = this.createPixelSprite(32, (ctx) => drawHeroBase(ctx, pose));
-      if (typeof Image !== 'undefined') {
-        const img = new Image();
-        img.src = require(`${key}.png`).default;
-        this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
-        img.onload = () => {
-          this.sprites[key] = img;
-        };
-      } else {
-        this.sprites[key] = fallback;
-      }
+      this.loadSpriteWithFallback(key, `${key}.png`, fallback);
     }
 
     const loadHeroShield = (key, drawFallback) => {
       const fallback = this.createPixelSprite(32, drawFallback);
-      if (typeof Image !== 'undefined') {
-        const shieldImg = new Image();
-        shieldImg.src = require(`${key}.png`).default;
-        this.sprites[key] = shieldImg.complete && shieldImg.naturalWidth > 0 ? shieldImg : fallback;
-        shieldImg.onload = () => {
-          this.sprites[key] = shieldImg;
-        };
-      } else {
-        this.sprites[key] = fallback;
-      }
+      this.loadSpriteWithFallback(key, `${key}.png`, fallback);
     };
     loadHeroShield('hero_shield_small', (ctx) => {
       ctx.fillStyle = '#0f172a';
@@ -313,16 +328,7 @@ export class SpriteCache {
         ctx.arc(15, 16, 6, 0, Math.PI * 2);
         ctx.fill();
       });
-      if (typeof Image !== 'undefined') {
-        const img = new Image();
-        img.src = require(`${cfg.key}.png`).default;
-        this.sprites[cfg.key] = img.complete && img.naturalWidth > 0 ? img : fallback;
-        img.onload = () => {
-          this.sprites[cfg.key] = img;
-        };
-      } else {
-        this.sprites[cfg.key] = fallback;
-      }
+      this.loadSpriteWithFallback(cfg.key, `${cfg.key}.png`, fallback);
     }
 
     // Open wooden door swung aside (full tile height, with iron reinforcement bands)
@@ -365,9 +371,7 @@ export class SpriteCache {
     this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
     this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
 
-    const brokenFloorImg = new Image();
-    brokenFloorImg.src = require('broken_floor.png').default;
-    this.sprites['broken_floor'] = brokenFloorImg;
+    this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
   }
 
   get(name) {

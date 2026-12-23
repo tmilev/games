@@ -5,7 +5,7 @@ import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { SPELL_FIREBALL } from './data/spells.js';
-import { SpriteCache } from './sprites.js';
+import { SpriteCache, loadBundledImage } from './sprites.js';
 
 /** @const {number} */
 const PORTAL_FLICKER_PERIOD_MS = 3000;
@@ -1606,10 +1606,8 @@ export class Renderer {
       if (!src) {
         continue;
       }
-      const img = new Image();
-      img.src = require(src).default;
       const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-      this.sprites.sprites[spriteKey] = img;
+      this.sprites.sprites[spriteKey] = loadBundledImage(src);
     }
   }
 

@@ -5,6 +5,7 @@
 
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { formatItemStats } from './data/npcs.js';
+import { getBundledImageSrc } from './sprites.js';
 import { MAX_SPELL_LEVEL } from './data/spells.js';
 export { MAX_INVENTORY_SIZE };
 
@@ -19,7 +20,7 @@ function createItemIconImg(icon, alt, sizePx, iconFilter) {
   const iconImg = /** @type {!HTMLImageElement} */ (document.createElement('img'));
   iconImg.className = 'inventory-item-icon';
   iconImg.alt = alt || '';
-  iconImg.src = require(icon).default;
+  iconImg.src = getBundledImageSrc(icon);
   iconImg.style.cssText = `width:${sizePx}px;height:${sizePx}px;image-rendering:pixelated;flex-shrink:0;`;
   if (iconFilter) {
     iconImg.style.filter = iconFilter;
@@ -58,7 +59,7 @@ function formatItemTooltip(item, actionHint) {
   return parts.join('\n');
 }
 
-const silhouetteSource = require('character_silhouette.png').default;
+const silhouetteSource = getBundledImageSrc('character_silhouette.png');
 
 class Inventory {
 

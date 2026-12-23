@@ -8,6 +8,7 @@ import { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
+import { loadBundledImage } from './sprites.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 export const MAX_FLOOR_NUMBER = 13;
@@ -116,15 +117,8 @@ export class DungeonMap {
     this.houses = [];
     /** @type {!Array<!Object>} */
     this.npcs = [];
-    this.grassTileImage = null;
-    this.houseRoofImage = null;
-    if (typeof Image !== 'undefined') {
-      this.grassTileImage = new Image();
-      this.grassTileImage.src = require('grass_tile.png').default;
-
-      this.houseRoofImage = new Image();
-      this.houseRoofImage.src = require('house_roof.png').default;
-    }
+    this.grassTileImage = loadBundledImage('grass_tile.png');
+    this.houseRoofImage = loadBundledImage('house_roof.png');
     /** @type {?{ x: number, y: number }} */
     this.stairsPosition = null;
     /** @type {{ x: number, y: number }|null} */
