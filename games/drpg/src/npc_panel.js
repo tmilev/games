@@ -86,6 +86,20 @@ export class NpcPanel {
   }
 
   /**
+   * @param {?Object} npc
+   * @param {string} view
+   * @return {boolean}
+   */
+  hasView(npc, view) {
+    const kind = npc && npc['kind'];
+    const rawViews = (npc && Array.isArray(npc['availableViews']))
+      ? npc['availableViews']
+      : (kind && NPC_TYPES[kind] && Array.isArray(NPC_TYPES[kind]['availableViews']) ? NPC_TYPES[kind]['availableViews'] : null);
+    const views = rawViews || ['trade', 'chat'];
+    return views.includes(view);
+  }
+
+  /**
    * @param {!Object} npc
    * @param {number=} maxFloorReached
    */
@@ -94,7 +108,7 @@ export class NpcPanel {
     this.playerMaxFloor = maxFloorReached;
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
-    if (npc['role'] === 'story' && dialogue) {
+    if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
       this.openChat();
       return;
     }
@@ -120,7 +134,7 @@ export class NpcPanel {
       greetingElement.textContent = npc['greeting'] || '';
     }
     if (chatButton) {
-      chatButton.classList.toggle('hidden', !dialogue);
+      chatButton.classList.toggle('hidden', !dialogue || !this.hasView(npc, 'chat'));
     }
     overlay.classList.remove('hidden');
   }
@@ -148,6 +162,10 @@ export class NpcPanel {
     if (titleElement) {
       titleElement.textContent = npc['title'] ? `— ${npc['title']}` : '';
     }
+    const backBtn = document.getElementById('npcChatBackBtn');
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', !this.hasView(npc, 'trade'));
+    }
     this.renderDialogueNode();
     chatOverlay.classList.remove('hidden');
   }
@@ -156,6 +174,9 @@ export class NpcPanel {
    * Returns from the dedicated NPC chat dialog back to the trade dialog.
    */
   backToShop() {
+    if (!this.activeNpc || !this.hasView(this.activeNpc, 'trade')) {
+      return;
+    }
     const chatOverlay = document.getElementById('npcChatOverlay');
     if (chatOverlay) {
       chatOverlay.classList.add('hidden');

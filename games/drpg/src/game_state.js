@@ -23,7 +23,9 @@ function encodeTileRow(row) {
     let run = 1;
     while (index + run < normalized.length) {
       const next = normalized[index + run];
-      if (current.type !== next.type || current.explored !== next.explored || current.broken !== next.broken) {
+      if (current.type !== next.type || current.explored !== next.explored ||
+          current.broken !== next.broken || current.impassable !== next.impassable ||
+          current.isIndoor !== next.isIndoor) {
         break;
       }
       run++;
@@ -32,6 +34,12 @@ function encodeTileRow(row) {
       const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
       if (current.broken) {
         runEntry.broken = true;
+      }
+      if (current.impassable) {
+        runEntry.impassable = true;
+      }
+      if (current.isIndoor) {
+        runEntry.isIndoor = true;
       }
       encoded.push(runEntry);
     } else {
@@ -52,9 +60,13 @@ function decodeTileRow(row) {
     const entry = row[i];
     const count = 1 + (entry['repeat'] || 0);
     const broken = Boolean(entry['broken']);
+    const impassable = Boolean(entry['impassable']);
+    const isIndoor = Boolean(entry['isIndoor']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
       tile.broken = broken;
+      tile.impassable = impassable;
+      tile.isIndoor = isIndoor;
       decoded.push(tile);
     }
   }

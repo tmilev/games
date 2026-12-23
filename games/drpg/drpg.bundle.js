@@ -3696,8 +3696,8 @@ const modules = {
       start: 'root',
       nodes: {
         'root': {
-          text: 'Sit by the lantern, traveler. Everyone in town knows the Master ' +
-            'Craftsman—and the tragedy lurking beneath our feet.',
+          text: 'Sit by the lantern, traveler. Would you like to learn how this ' +
+            'town and the dungeon beneath it came to be?',
           choices: [
             { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
             { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
@@ -3709,9 +3709,11 @@ const modules = {
           ]
         },
         'craftsman': {
-          text: 'He could forge walls, traps, and blades faster than ten guilds ' +
-            'combined. All he wanted was to pass his trade down to his two ' +
-            'daughters—but they rolled their eyes at every blueprint.',
+          text: 'Everyone in town knows the Master Craftsman—and the tragedy ' +
+            'lurking beneath our feet. He could forge walls, traps, and blades ' +
+            'faster than ten guilds combined. All he wanted was to pass his ' +
+            'trade down to his two daughters—but they rolled their eyes at ' +
+            'every blueprint.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -3785,6 +3787,7 @@ const modules = {
       name: 'Pip',
       title: 'Town Librarian',
       role: 'buy',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_buy',
       color: '#38bdf8',
       greeting: 'Welcome! Take a look at my wares.',
@@ -3795,6 +3798,7 @@ const modules = {
       name: 'Garrick',
       title: 'Salvage Trader',
       role: 'sell',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_sell',
       color: '#f59e0b',
       greeting: 'Got spare loot? I will pay good gold for it!',
@@ -3805,6 +3809,7 @@ const modules = {
       name: 'Barnaby',
       title: 'Innkeeper',
       role: 'chill',
+      availableViews: ['trade', 'chat'],
       sprite: 'npc_chill',
       color: '#a78bfa',
       greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!',
@@ -3815,6 +3820,7 @@ const modules = {
       name: 'Chronicler Bram',
       title: 'Town Storyteller',
       role: 'story',
+      availableViews: ['chat'],
       sprite: 'npc_chill',
       color: '#fbbf24',
       greeting: 'Sit by the lantern, traveler. Would you hear how this dungeon came to be?',
@@ -6987,6 +6993,12 @@ const modules = {
       if (this.broken) {
         entry.broken = true;
       }
+      if (this.impassable) {
+        entry.impassable = true;
+      }
+      if (this.isIndoor) {
+        entry.isIndoor = true;
+      }
       return entry;
     }
   }
@@ -8053,6 +8065,7 @@ const modules = {
           name: def.name,
           title: def.title,
           role: def.role,
+          availableViews: Array.isArray(def.availableViews) ? def.availableViews : ['trade', 'chat'],
           sprite: def.sprite,
           color: def.color,
           greeting: def.greeting,
@@ -10996,6 +11009,20 @@ const modules = {
     }
   
     /**
+     * @param {?Object} npc
+     * @param {string} view
+     * @return {boolean}
+     */
+    hasView(npc, view) {
+      const kind = npc && npc['kind'];
+      const rawViews = (npc && Array.isArray(npc['availableViews']))
+        ? npc['availableViews']
+        : (kind && NPC_TYPES[kind] && Array.isArray(NPC_TYPES[kind]['availableViews']) ? NPC_TYPES[kind]['availableViews'] : null);
+      const views = rawViews || ['trade', 'chat'];
+      return views.includes(view);
+    }
+  
+    /**
      * @param {!Object} npc
      * @param {number=} maxFloorReached
      */
@@ -11004,7 +11031,7 @@ const modules = {
       this.playerMaxFloor = maxFloorReached;
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
-      if (npc['role'] === 'story' && dialogue) {
+      if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
         this.openChat();
         return;
       }
@@ -11030,7 +11057,7 @@ const modules = {
         greetingElement.textContent = npc['greeting'] || '';
       }
       if (chatButton) {
-        chatButton.classList.toggle('hidden', !dialogue);
+        chatButton.classList.toggle('hidden', !dialogue || !this.hasView(npc, 'chat'));
       }
       overlay.classList.remove('hidden');
     }
@@ -11058,6 +11085,10 @@ const modules = {
       if (titleElement) {
         titleElement.textContent = npc['title'] ? `— ${npc['title']}` : '';
       }
+      const backBtn = document.getElementById('npcChatBackBtn');
+      if (backBtn) {
+        backBtn.classList.toggle('hidden', !this.hasView(npc, 'trade'));
+      }
       this.renderDialogueNode();
       chatOverlay.classList.remove('hidden');
     }
@@ -11066,6 +11097,9 @@ const modules = {
      * Returns from the dedicated NPC chat dialog back to the trade dialog.
      */
     backToShop() {
+      if (!this.activeNpc || !this.hasView(this.activeNpc, 'trade')) {
+        return;
+      }
       const chatOverlay = document.getElementById('npcChatOverlay');
       if (chatOverlay) {
         chatOverlay.classList.add('hidden');
@@ -12753,6 +12787,7 @@ const modules = {
    * DRPG — FloorState (pure per-floor state)
    */
   const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } = require('map.js');
+  const { TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -12906,6 +12941,16 @@ const modules = {
       if (floor === 0 && map.npcs.length === 0) {
         map.populateTownNpcs();
       }
+      if (floor === 0) {
+        for (let i = 0; i < map.npcs.length; i++) {
+          const npc = map.npcs[i];
+          const nr = Math.floor(npc['y'] / TILE_SIZE);
+          const nc = Math.floor(npc['x'] / TILE_SIZE);
+          if (map.tiles[nr] && map.tiles[nr][nc]) {
+            map.tiles[nr][nc].impassable = true;
+          }
+        }
+      }
       if (mapData['torches']) {
         map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
       }
@@ -13001,7 +13046,9 @@ const modules = {
       let run = 1;
       while (index + run < normalized.length) {
         const next = normalized[index + run];
-        if (current.type !== next.type || current.explored !== next.explored || current.broken !== next.broken) {
+        if (current.type !== next.type || current.explored !== next.explored ||
+            current.broken !== next.broken || current.impassable !== next.impassable ||
+            current.isIndoor !== next.isIndoor) {
           break;
         }
         run++;
@@ -13010,6 +13057,12 @@ const modules = {
         const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
         if (current.broken) {
           runEntry.broken = true;
+        }
+        if (current.impassable) {
+          runEntry.impassable = true;
+        }
+        if (current.isIndoor) {
+          runEntry.isIndoor = true;
         }
         encoded.push(runEntry);
       } else {
@@ -13030,9 +13083,13 @@ const modules = {
       const entry = row[i];
       const count = 1 + (entry['repeat'] || 0);
       const broken = Boolean(entry['broken']);
+      const impassable = Boolean(entry['impassable']);
+      const isIndoor = Boolean(entry['isIndoor']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
         tile.broken = broken;
+        tile.impassable = impassable;
+        tile.isIndoor = isIndoor;
         decoded.push(tile);
       }
     }

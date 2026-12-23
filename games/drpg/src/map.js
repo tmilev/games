@@ -81,6 +81,12 @@ export class Tile {
     if (this.broken) {
       entry.broken = true;
     }
+    if (this.impassable) {
+      entry.impassable = true;
+    }
+    if (this.isIndoor) {
+      entry.isIndoor = true;
+    }
     return entry;
   }
 }
@@ -1147,6 +1153,7 @@ export class DungeonMap {
         name: def.name,
         title: def.title,
         role: def.role,
+        availableViews: Array.isArray(def.availableViews) ? def.availableViews : ['trade', 'chat'],
         sprite: def.sprite,
         color: def.color,
         greeting: def.greeting,

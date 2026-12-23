@@ -133,8 +133,8 @@ export const NPC_DIALOGUES = {
     start: 'root',
     nodes: {
       'root': {
-        text: 'Sit by the lantern, traveler. Everyone in town knows the Master ' +
-          'Craftsman—and the tragedy lurking beneath our feet.',
+        text: 'Sit by the lantern, traveler. Would you like to learn how this ' +
+          'town and the dungeon beneath it came to be?',
         choices: [
           { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
           { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
@@ -146,9 +146,11 @@ export const NPC_DIALOGUES = {
         ]
       },
       'craftsman': {
-        text: 'He could forge walls, traps, and blades faster than ten guilds ' +
-          'combined. All he wanted was to pass his trade down to his two ' +
-          'daughters—but they rolled their eyes at every blueprint.',
+        text: 'Everyone in town knows the Master Craftsman—and the tragedy ' +
+          'lurking beneath our feet. He could forge walls, traps, and blades ' +
+          'faster than ten guilds combined. All he wanted was to pass his ' +
+          'trade down to his two daughters—but they rolled their eyes at ' +
+          'every blueprint.',
         choices: [
           { label: 'Back', next: 'root' }
         ]

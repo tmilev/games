@@ -2,6 +2,7 @@
  * DRPG — FloorState (pure per-floor state)
  */
 import { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } from './map.js';
+import { TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -154,6 +155,16 @@ export class FloorState {
     map.npcs = mapData['npcs'] || [];
     if (floor === 0 && map.npcs.length === 0) {
       map.populateTownNpcs();
+    }
+    if (floor === 0) {
+      for (let i = 0; i < map.npcs.length; i++) {
+        const npc = map.npcs[i];
+        const nr = Math.floor(npc['y'] / TILE_SIZE);
+        const nc = Math.floor(npc['x'] / TILE_SIZE);
+        if (map.tiles[nr] && map.tiles[nr][nc]) {
+          map.tiles[nr][nc].impassable = true;
+        }
+      }
     }
     if (mapData['torches']) {
       map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
