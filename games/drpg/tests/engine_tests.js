@@ -1136,6 +1136,42 @@ function testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest() {
   assert(onAxisFarther.hp < 100 && offAxisCloser.hp === 100, 'outer-arc cleave should prioritize facing angle over closer off-axis enemy');
 }
 
+function testEngineCalmBehaviorStillAndPatrolling() {
+  const state = createFloorTestState();
+  state.map = createTestMap(20, 20, 0, false);
+  const player = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'p1');
+  state.players.set('p1', player);
+  const floorEngine = createTestFloorEngine(state, {
+    player,
+    state: {
+      getPlayer() { return player; },
+      randomGenerator: state.randomGenerator
+    }
+  });
+
+  // Put mobs outside aggro radius (320px) but within CALM_UPDATE_MAX_DISTANCE (18 tiles) so they remain CALM and update.
+  const stillMob = createEnemy(10 * TILE_SIZE, 10 * TILE_SIZE, 'skeleton', 1);
+  stillMob.behavior.type = 'still';
+  const patrolMob = createEnemy(11 * TILE_SIZE, 11 * TILE_SIZE, 'goblin', 1);
+  patrolMob.behavior.type = 'patrolling';
+  patrolMob.behavior.patrolWaitTimer = 0;
+  state.enemies.push(stillMob, patrolMob);
+
+  const stillStartX = stillMob.x;
+  const stillStartY = stillMob.y;
+  for (let i = 0; i < 15; i++) {
+    floorEngine.updateOneEnemy(stillMob, 0.1, 0, [player]);
+    floorEngine.updateOneEnemy(patrolMob, 0.1, 1, [player]);
+  }
+  assert(stillMob.x === stillStartX && stillMob.y === stillStartY, 'still calm mob should not move');
+  assert(
+    patrolMob.x !== patrolMob.behavior.spawnX || patrolMob.y !== patrolMob.behavior.spawnY,
+    'patrolling calm mob should move from spawn'
+  );
+  const distFromSpawn = Math.hypot(patrolMob.x - patrolMob.behavior.spawnX, patrolMob.y - patrolMob.behavior.spawnY);
+  assert(distFromSpawn <= patrolMob.behavior.patrolRadius + 4, 'patrolling mob should stay near spawn');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1174,4 +1210,5 @@ export function runEngineTests() {
   testDungeonRegenerateResetsUpStairsPosition();
   testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
   testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
+  testEngineCalmBehaviorStillAndPatrolling();
 }

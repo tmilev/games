@@ -7,6 +7,11 @@
  *   kind: string,
  *   isBoss: (boolean|undefined),
  *   canOpenDoors: (boolean|undefined),
+ *   behavior: ({
+ *     type: (string|undefined),
+ *     canOpenDoors: (boolean|undefined),
+ *     patrolRadius: (number|undefined)
+ *   }|undefined),
  *   attackType: string,
  *   radius: number,
  *   baseHp: number,
@@ -38,8 +43,15 @@ export class EnemyConfig {
     this.kind = config.kind;
     /** @type {boolean} */
     this.isBoss = Boolean(config.isBoss);
+    const rawBehavior = config.behavior;
+    /** @type {{ type: string, canOpenDoors: boolean, patrolRadius: number }} */
+    this.behavior = {
+      type: (rawBehavior && rawBehavior.type) ? rawBehavior.type : 'still',
+      canOpenDoors: Boolean((rawBehavior && rawBehavior.canOpenDoors !== undefined) ? rawBehavior.canOpenDoors : config.canOpenDoors),
+      patrolRadius: (rawBehavior && rawBehavior.patrolRadius) ? rawBehavior.patrolRadius : 120
+    };
     /** @type {boolean} */
-    this.canOpenDoors = Boolean(config.canOpenDoors);
+    this.canOpenDoors = this.behavior.canOpenDoors;
     /** @type {string} */
     this.attackType = config.attackType;
     /** @type {number} */
@@ -121,7 +133,7 @@ const ENEMY_TYPES_JSON = {
   },
   goblin: {
     kind: "goblin",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     radius: 13,
     baseHp: 35,
@@ -162,7 +174,7 @@ const ENEMY_TYPES_JSON = {
   },
   bandit: {
     kind: "bandit",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [1, 3],
     radius: 13,
@@ -182,7 +194,7 @@ const ENEMY_TYPES_JSON = {
   },
   archer: {
     kind: "archer",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "ranged",
     radius: 13,
     baseHp: 32,
@@ -225,7 +237,7 @@ const ENEMY_TYPES_JSON = {
   },
   imp: {
     kind: "imp",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "ranged",
     floorRange: [1, 3],
     radius: 12,
@@ -365,7 +377,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_goblin: {
     kind: "azure_goblin",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "goblin",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -394,7 +406,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_bandit: {
     kind: "azure_bandit",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "bandit",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -408,7 +420,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_archer: {
     kind: "azure_archer",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "archer",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "ranged",
@@ -439,7 +451,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_imp: {
     kind: "azure_imp",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "imp",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "ranged",
@@ -515,7 +527,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_goblin: {
     kind: "crimson_goblin",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "goblin",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -544,7 +556,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_bandit: {
     kind: "crimson_bandit",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "bandit",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -558,7 +570,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_archer: {
     kind: "crimson_archer",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "archer",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "ranged",
@@ -589,7 +601,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_imp: {
     kind: "crimson_imp",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "imp",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "ranged",
@@ -639,7 +651,7 @@ const ENEMY_TYPES_JSON = {
   },
   orc: {
     kind: "orc",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [4, 6],
     radius: 15,
@@ -661,7 +673,7 @@ const ENEMY_TYPES_JSON = {
   },
   lizardman: {
     kind: "lizardman",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [4, 6],
     radius: 14,
@@ -731,7 +743,7 @@ const ENEMY_TYPES_JSON = {
   },
   cultist: {
     kind: "cultist",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "ranged",
     floorRange: [4, 6],
     radius: 13,
@@ -756,7 +768,7 @@ const ENEMY_TYPES_JSON = {
   },
   witch: {
     kind: "witch",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "ranged",
     floorRange: [4, 6],
     radius: 13,
@@ -819,7 +831,7 @@ const ENEMY_TYPES_JSON = {
   },
   knight: {
     kind: "knight",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [4, 6],
     radius: 15,
@@ -900,7 +912,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_orc: {
     kind: "azure_orc",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "orc",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -916,7 +928,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_lizardman: {
     kind: "azure_lizardman",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "lizardman",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -968,7 +980,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_cultist: {
     kind: "azure_cultist",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "cultist",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "ranged",
@@ -987,7 +999,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_witch: {
     kind: "azure_witch",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "witch",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "ranged",
@@ -1032,7 +1044,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_knight: {
     kind: "azure_knight",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "knight",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -1059,7 +1071,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_orc: {
     kind: "crimson_orc",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "orc",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -1075,7 +1087,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_lizardman: {
     kind: "crimson_lizardman",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "lizardman",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -1127,7 +1139,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_cultist: {
     kind: "crimson_cultist",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "cultist",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "ranged",
@@ -1146,7 +1158,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_witch: {
     kind: "crimson_witch",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "witch",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "ranged",
@@ -1191,7 +1203,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_knight: {
     kind: "crimson_knight",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "knight",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -1260,7 +1272,7 @@ const ENEMY_TYPES_JSON = {
   },
   wendigo: {
     kind: "wendigo",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [7, 9],
     radius: 14,
@@ -1342,7 +1354,7 @@ const ENEMY_TYPES_JSON = {
   },
   spore_fiend: {
     kind: "spore_fiend",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     attackType: "melee",
     floorRange: [7, 9],
     radius: 13,
@@ -1464,7 +1476,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_wendigo: {
     kind: "azure_wendigo",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "wendigo",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -1522,7 +1534,7 @@ const ENEMY_TYPES_JSON = {
   },
   azure_spore_fiend: {
     kind: "azure_spore_fiend",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "spore_fiend",
     spriteFilter: "hue-rotate(180deg) saturate(1.4)",
     attackType: "melee",
@@ -1608,7 +1620,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_wendigo: {
     kind: "crimson_wendigo",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "wendigo",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",
@@ -1666,7 +1678,7 @@ const ENEMY_TYPES_JSON = {
   },
   crimson_spore_fiend: {
     kind: "crimson_spore_fiend",
-    canOpenDoors: true,
+    behavior: { type: "patrolling", canOpenDoors: true },
     spriteBase: "spore_fiend",
     spriteFilter: "hue-rotate(300deg) saturate(1.6)",
     attackType: "melee",

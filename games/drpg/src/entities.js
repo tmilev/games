@@ -7,6 +7,9 @@ import { PlayerSpells } from './player_spells.js';
 import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
 
+const PATROL_INITIAL_WAIT_MIN_SECONDS = 0.5;
+const PATROL_INITIAL_WAIT_RANGE_SECONDS = 1.5;
+
 export class Effect {
   /**
    * @param {string} kind - e.g. 'poison' or 'burning'
@@ -540,7 +543,16 @@ export class Enemy extends Entity {
     this.effectDuration = config.effectDuration || 0;
     /** @type {number} */
     this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
-    this.canOpenDoors = Boolean(config.canOpenDoors);
+    const cfgBehavior = config.behavior || {};
+    /** @type {{ type: string, canOpenDoors: boolean, spawnX: number, spawnY: number, patrolRadius: number, patrolWaitTimer: number }} */
+    this.behavior = {
+      type: cfgBehavior.type || 'still',
+      canOpenDoors: Boolean(cfgBehavior.canOpenDoors ?? config.canOpenDoors),
+      spawnX: x,
+      spawnY: y,
+      patrolRadius: cfgBehavior.patrolRadius || 120,
+      patrolWaitTimer: PATROL_INITIAL_WAIT_MIN_SECONDS + Math.random() * PATROL_INITIAL_WAIT_RANGE_SECONDS
+    };
     /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
     this.actionCounter = 0;
     /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
@@ -564,6 +576,16 @@ export class Enemy extends Entity {
     this.walkTimer = 0;
     this.isMoving = false;
   }
+  /** @return {boolean} */
+  get canOpenDoors() {
+    return this.behavior.canOpenDoors;
+  }
+
+  /** @param {boolean} value */
+  set canOpenDoors(value) {
+    this.behavior.canOpenDoors = Boolean(value);
+  }
+
   /**
    * @return {!Object}
    */
@@ -577,7 +599,14 @@ export class Enemy extends Entity {
       maxHp: this.maxHp,
       damage: this.damage,
       speed: this.speed,
-      xpValue: this.xpValue
+      xpValue: this.xpValue,
+      behavior: {
+        type: this.behavior.type,
+        canOpenDoors: this.behavior.canOpenDoors,
+        spawnX: this.behavior.spawnX,
+        spawnY: this.behavior.spawnY,
+        patrolRadius: this.behavior.patrolRadius
+      }
     };
   }
 

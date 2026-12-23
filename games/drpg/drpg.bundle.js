@@ -3649,6 +3649,11 @@ const modules = {
    *   kind: string,
    *   isBoss: (boolean|undefined),
    *   canOpenDoors: (boolean|undefined),
+   *   behavior: ({
+   *     type: (string|undefined),
+   *     canOpenDoors: (boolean|undefined),
+   *     patrolRadius: (number|undefined)
+   *   }|undefined),
    *   attackType: string,
    *   radius: number,
    *   baseHp: number,
@@ -3680,8 +3685,15 @@ const modules = {
       this.kind = config.kind;
       /** @type {boolean} */
       this.isBoss = Boolean(config.isBoss);
+      const rawBehavior = config.behavior;
+      /** @type {{ type: string, canOpenDoors: boolean, patrolRadius: number }} */
+      this.behavior = {
+        type: (rawBehavior && rawBehavior.type) ? rawBehavior.type : 'still',
+        canOpenDoors: Boolean((rawBehavior && rawBehavior.canOpenDoors !== undefined) ? rawBehavior.canOpenDoors : config.canOpenDoors),
+        patrolRadius: (rawBehavior && rawBehavior.patrolRadius) ? rawBehavior.patrolRadius : 120
+      };
       /** @type {boolean} */
-      this.canOpenDoors = Boolean(config.canOpenDoors);
+      this.canOpenDoors = this.behavior.canOpenDoors;
       /** @type {string} */
       this.attackType = config.attackType;
       /** @type {number} */
@@ -3763,7 +3775,7 @@ const modules = {
     },
     goblin: {
       kind: "goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       radius: 13,
       baseHp: 35,
@@ -3804,7 +3816,7 @@ const modules = {
     },
     bandit: {
       kind: "bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [1, 3],
       radius: 13,
@@ -3824,7 +3836,7 @@ const modules = {
     },
     archer: {
       kind: "archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       radius: 13,
       baseHp: 32,
@@ -3867,7 +3879,7 @@ const modules = {
     },
     imp: {
       kind: "imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [1, 3],
       radius: 12,
@@ -4007,7 +4019,7 @@ const modules = {
     },
     azure_goblin: {
       kind: "azure_goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4036,7 +4048,7 @@ const modules = {
     },
     azure_bandit: {
       kind: "azure_bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4050,7 +4062,7 @@ const modules = {
     },
     azure_archer: {
       kind: "azure_archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "archer",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4081,7 +4093,7 @@ const modules = {
     },
     azure_imp: {
       kind: "azure_imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "imp",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4157,7 +4169,7 @@ const modules = {
     },
     crimson_goblin: {
       kind: "crimson_goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4186,7 +4198,7 @@ const modules = {
     },
     crimson_bandit: {
       kind: "crimson_bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4200,7 +4212,7 @@ const modules = {
     },
     crimson_archer: {
       kind: "crimson_archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "archer",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4231,7 +4243,7 @@ const modules = {
     },
     crimson_imp: {
       kind: "crimson_imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "imp",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4281,7 +4293,7 @@ const modules = {
     },
     orc: {
       kind: "orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 15,
@@ -4303,7 +4315,7 @@ const modules = {
     },
     lizardman: {
       kind: "lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 14,
@@ -4373,7 +4385,7 @@ const modules = {
     },
     cultist: {
       kind: "cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [4, 6],
       radius: 13,
@@ -4398,7 +4410,7 @@ const modules = {
     },
     witch: {
       kind: "witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [4, 6],
       radius: 13,
@@ -4461,7 +4473,7 @@ const modules = {
     },
     knight: {
       kind: "knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 15,
@@ -4542,7 +4554,7 @@ const modules = {
     },
     azure_orc: {
       kind: "azure_orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "orc",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4558,7 +4570,7 @@ const modules = {
     },
     azure_lizardman: {
       kind: "azure_lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4610,7 +4622,7 @@ const modules = {
     },
     azure_cultist: {
       kind: "azure_cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4629,7 +4641,7 @@ const modules = {
     },
     azure_witch: {
       kind: "azure_witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "witch",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4674,7 +4686,7 @@ const modules = {
     },
     azure_knight: {
       kind: "azure_knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "knight",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4701,7 +4713,7 @@ const modules = {
     },
     crimson_orc: {
       kind: "crimson_orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "orc",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4717,7 +4729,7 @@ const modules = {
     },
     crimson_lizardman: {
       kind: "crimson_lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4769,7 +4781,7 @@ const modules = {
     },
     crimson_cultist: {
       kind: "crimson_cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4788,7 +4800,7 @@ const modules = {
     },
     crimson_witch: {
       kind: "crimson_witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "witch",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4833,7 +4845,7 @@ const modules = {
     },
     crimson_knight: {
       kind: "crimson_knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "knight",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4902,7 +4914,7 @@ const modules = {
     },
     wendigo: {
       kind: "wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [7, 9],
       radius: 14,
@@ -4984,7 +4996,7 @@ const modules = {
     },
     spore_fiend: {
       kind: "spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [7, 9],
       radius: 13,
@@ -5106,7 +5118,7 @@ const modules = {
     },
     azure_wendigo: {
       kind: "azure_wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "wendigo",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -5164,7 +5176,7 @@ const modules = {
     },
     azure_spore_fiend: {
       kind: "azure_spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "spore_fiend",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -5250,7 +5262,7 @@ const modules = {
     },
     crimson_wendigo: {
       kind: "crimson_wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "wendigo",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -5308,7 +5320,7 @@ const modules = {
     },
     crimson_spore_fiend: {
       kind: "crimson_spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "spore_fiend",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -8042,6 +8054,9 @@ const modules = {
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
   
+  const PATROL_INITIAL_WAIT_MIN_SECONDS = 0.5;
+  const PATROL_INITIAL_WAIT_RANGE_SECONDS = 1.5;
+  
   class Effect {
     /**
      * @param {string} kind - e.g. 'poison' or 'burning'
@@ -8575,7 +8590,16 @@ const modules = {
       this.effectDuration = config.effectDuration || 0;
       /** @type {number} */
       this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
-      this.canOpenDoors = Boolean(config.canOpenDoors);
+      const cfgBehavior = config.behavior || {};
+      /** @type {{ type: string, canOpenDoors: boolean, spawnX: number, spawnY: number, patrolRadius: number, patrolWaitTimer: number }} */
+      this.behavior = {
+        type: cfgBehavior.type || 'still',
+        canOpenDoors: Boolean(cfgBehavior.canOpenDoors ?? config.canOpenDoors),
+        spawnX: x,
+        spawnY: y,
+        patrolRadius: cfgBehavior.patrolRadius || 120,
+        patrolWaitTimer: PATROL_INITIAL_WAIT_MIN_SECONDS + Math.random() * PATROL_INITIAL_WAIT_RANGE_SECONDS
+      };
       /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
       this.actionCounter = 0;
       /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
@@ -8599,6 +8623,16 @@ const modules = {
       this.walkTimer = 0;
       this.isMoving = false;
     }
+    /** @return {boolean} */
+    get canOpenDoors() {
+      return this.behavior.canOpenDoors;
+    }
+  
+    /** @param {boolean} value */
+    set canOpenDoors(value) {
+      this.behavior.canOpenDoors = Boolean(value);
+    }
+  
     /**
      * @return {!Object}
      */
@@ -8612,7 +8646,14 @@ const modules = {
         maxHp: this.maxHp,
         damage: this.damage,
         speed: this.speed,
-        xpValue: this.xpValue
+        xpValue: this.xpValue,
+        behavior: {
+          type: this.behavior.type,
+          canOpenDoors: this.behavior.canOpenDoors,
+          spawnX: this.behavior.spawnX,
+          spawnY: this.behavior.spawnY,
+          patrolRadius: this.behavior.patrolRadius
+        }
       };
     }
   
@@ -12148,6 +12189,24 @@ const modules = {
         }
         e.hp = ed['hp'];
         e.maxHp = ed['maxHp'];
+        if (ed['behavior'] && typeof ed['behavior'] === 'object') {
+          const b = ed['behavior'];
+          if (typeof b['type'] === 'string') {
+            e.behavior.type = b['type'];
+          }
+          if (b['canOpenDoors'] !== undefined) {
+            e.behavior.canOpenDoors = Boolean(b['canOpenDoors']);
+          }
+          if (typeof b['spawnX'] === 'number') {
+            e.behavior.spawnX = b['spawnX'];
+          }
+          if (typeof b['spawnY'] === 'number') {
+            e.behavior.spawnY = b['spawnY'];
+          }
+          if (typeof b['patrolRadius'] === 'number') {
+            e.behavior.patrolRadius = b['patrolRadius'];
+          }
+        }
         return e;
       });
       const corpses = fd['corpses'] || [];
@@ -12563,6 +12622,9 @@ const modules = {
   const HIGH_AGGRO_DURATION_SECONDS = 6;
   const SHORT_PATH_RADIUS_TILES = 8;
   const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
+  const PATROL_IDLE_WAIT_MIN_SECONDS = 2.0;
+  const PATROL_IDLE_WAIT_RANGE_SECONDS = 1.5;
+  const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
   
   /**
    * @typedef {!Object} DRPGGame
@@ -13011,6 +13073,66 @@ const modules = {
     }
   
     /**
+     * Assigns a calm patrol path to `enemy.path` when idle and pathless:
+     * - Returns early if already following a path or waiting between patrols.
+     * - If too far from spawn, pathfinds back with `SHORT_PATH_RADIUS_TILES` (or resets spawn if unreachable).
+     * - Otherwise picks a random nearby tile (up to 4 attempts) and pathfinds to it.
+     * @param {!Enemy} enemy
+     * @param {number} dt
+     */
+    updateCalmBehavior(enemy, dt) {
+      const b = enemy.behavior;
+      if (!b || b.type !== 'patrolling' || enemy.path.length > 0) {
+        return;
+      }
+      b.patrolWaitTimer -= dt;
+      if (b.patrolWaitTimer > 0) {
+        return;
+      }
+      const map = this.floorState.map;
+      const radius = b.patrolRadius || 120;
+      const distFromSpawn = Math.hypot(enemy.x - b.spawnX, enemy.y - b.spawnY);
+      if (distFromSpawn > radius) {
+        const returnPath = map.findPath(enemy.x, enemy.y, b.spawnX, b.spawnY, SHORT_PATH_RADIUS_TILES, true);
+        if (returnPath.length > 0) {
+          enemy.path = returnPath;
+          enemy.pathExpiryTimer = Math.max(4.0, returnPath.length * 0.5);
+          return;
+        }
+        b.spawnX = Math.floor(enemy.x / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+        b.spawnY = Math.floor(enemy.y / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+        b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+        return;
+      }
+  
+      const radiusTiles = Math.max(1, Math.floor(radius / TILE_SIZE));
+      const spawnCol = Math.floor(b.spawnX / TILE_SIZE);
+      const spawnRow = Math.floor(b.spawnY / TILE_SIZE);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const dc = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+        const dr = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+        if (dc === 0 && dr === 0) {
+          continue;
+        }
+        const tc = spawnCol + dc;
+        const tr = spawnRow + dr;
+        if (map.isSolidTile(tr, tc)) {
+          continue;
+        }
+        const tx = tc * TILE_SIZE + TILE_SIZE / 2;
+        const ty = tr * TILE_SIZE + TILE_SIZE / 2;
+        const path = map.findPath(enemy.x, enemy.y, tx, ty, radiusTiles + 2, true);
+        if (path.length > 0) {
+          enemy.path = path;
+          enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);
+          b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS + Math.random() * PATROL_IDLE_WAIT_RANGE_SECONDS;
+          return;
+        }
+      }
+      b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+    }
+  
+    /**
      * @param {!Enemy} enemy
      * @param {number} dt
      * @param {number} enemyIndex
@@ -13047,7 +13169,8 @@ const modules = {
       const dy = p.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-      if (enemy.aggravationState === AggravationState.CALM && (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0)) {
+      const wasCalm = enemy.aggravationState === AggravationState.CALM;
+      if (wasCalm && distance < ENEMY_AGGRO_RADIUS) {
         enemy.aggravationState = AggravationState.AGGRAVATED;
       }
       if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
@@ -13064,7 +13187,14 @@ const modules = {
         enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
       }
       if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
-        enemy.aggravationState = (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0) ? AggravationState.AGGRAVATED : AggravationState.CALM;
+        enemy.aggravationState = distance < ENEMY_AGGRO_RADIUS ? AggravationState.AGGRAVATED : AggravationState.CALM;
+      }
+      if (wasCalm && enemy.aggravationState !== AggravationState.CALM) {
+        enemy.pathTimer = 0;
+      }
+      if (enemy.aggravationState === AggravationState.CALM && distance > CALM_UPDATE_MAX_DISTANCE) {
+        enemy.isMoving = false;
+        return;
       }
       if (enemy.aggravationState !== AggravationState.CALM) {
         enemy.facingAngle = Math.atan2(dy, dx);
@@ -13072,6 +13202,9 @@ const modules = {
   
       enemy.isMoving = false;
       enemy.pathTimer -= dt;
+      if (enemy.aggravationState === AggravationState.CALM) {
+        this.updateCalmBehavior(enemy, dt);
+      }
       if (enemy.aggravationState !== AggravationState.CALM && enemy.pathTimer <= 0) {
         enemy.pathTimer = 0.45;
         const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
@@ -13114,12 +13247,14 @@ const modules = {
         }
       }
   
+      const moveSpeedMult = enemy.aggravationState === AggravationState.CALM ? speedMult * 0.45 : speedMult;
+  
       if (enemy.attackType === 'ranged') {
-        this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+        this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, moveSpeedMult, dt);
       } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
         enemy.isMoving = true;
-        enemy.walkTimer += dt * 10 * speedMult;
-        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
+        enemy.walkTimer += dt * 10 * moveSpeedMult;
+        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * moveSpeedMult * dt, (moveDy / moveDist) * enemy.speed * moveSpeedMult * dt, this.floorState.map);
         enemy.facing = moveDx >= 0 ? 1 : -1;
         if (enemy.aggravationState === AggravationState.CALM) {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);

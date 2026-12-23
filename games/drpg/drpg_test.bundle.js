@@ -3649,6 +3649,11 @@ const modules = {
    *   kind: string,
    *   isBoss: (boolean|undefined),
    *   canOpenDoors: (boolean|undefined),
+   *   behavior: ({
+   *     type: (string|undefined),
+   *     canOpenDoors: (boolean|undefined),
+   *     patrolRadius: (number|undefined)
+   *   }|undefined),
    *   attackType: string,
    *   radius: number,
    *   baseHp: number,
@@ -3680,8 +3685,15 @@ const modules = {
       this.kind = config.kind;
       /** @type {boolean} */
       this.isBoss = Boolean(config.isBoss);
+      const rawBehavior = config.behavior;
+      /** @type {{ type: string, canOpenDoors: boolean, patrolRadius: number }} */
+      this.behavior = {
+        type: (rawBehavior && rawBehavior.type) ? rawBehavior.type : 'still',
+        canOpenDoors: Boolean((rawBehavior && rawBehavior.canOpenDoors !== undefined) ? rawBehavior.canOpenDoors : config.canOpenDoors),
+        patrolRadius: (rawBehavior && rawBehavior.patrolRadius) ? rawBehavior.patrolRadius : 120
+      };
       /** @type {boolean} */
-      this.canOpenDoors = Boolean(config.canOpenDoors);
+      this.canOpenDoors = this.behavior.canOpenDoors;
       /** @type {string} */
       this.attackType = config.attackType;
       /** @type {number} */
@@ -3763,7 +3775,7 @@ const modules = {
     },
     goblin: {
       kind: "goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       radius: 13,
       baseHp: 35,
@@ -3804,7 +3816,7 @@ const modules = {
     },
     bandit: {
       kind: "bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [1, 3],
       radius: 13,
@@ -3824,7 +3836,7 @@ const modules = {
     },
     archer: {
       kind: "archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       radius: 13,
       baseHp: 32,
@@ -3867,7 +3879,7 @@ const modules = {
     },
     imp: {
       kind: "imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [1, 3],
       radius: 12,
@@ -4007,7 +4019,7 @@ const modules = {
     },
     azure_goblin: {
       kind: "azure_goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4036,7 +4048,7 @@ const modules = {
     },
     azure_bandit: {
       kind: "azure_bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4050,7 +4062,7 @@ const modules = {
     },
     azure_archer: {
       kind: "azure_archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "archer",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4081,7 +4093,7 @@ const modules = {
     },
     azure_imp: {
       kind: "azure_imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "imp",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4157,7 +4169,7 @@ const modules = {
     },
     crimson_goblin: {
       kind: "crimson_goblin",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "goblin",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4186,7 +4198,7 @@ const modules = {
     },
     crimson_bandit: {
       kind: "crimson_bandit",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "bandit",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4200,7 +4212,7 @@ const modules = {
     },
     crimson_archer: {
       kind: "crimson_archer",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "archer",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4231,7 +4243,7 @@ const modules = {
     },
     crimson_imp: {
       kind: "crimson_imp",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "imp",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4281,7 +4293,7 @@ const modules = {
     },
     orc: {
       kind: "orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 15,
@@ -4303,7 +4315,7 @@ const modules = {
     },
     lizardman: {
       kind: "lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 14,
@@ -4373,7 +4385,7 @@ const modules = {
     },
     cultist: {
       kind: "cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [4, 6],
       radius: 13,
@@ -4398,7 +4410,7 @@ const modules = {
     },
     witch: {
       kind: "witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "ranged",
       floorRange: [4, 6],
       radius: 13,
@@ -4461,7 +4473,7 @@ const modules = {
     },
     knight: {
       kind: "knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [4, 6],
       radius: 15,
@@ -4542,7 +4554,7 @@ const modules = {
     },
     azure_orc: {
       kind: "azure_orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "orc",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4558,7 +4570,7 @@ const modules = {
     },
     azure_lizardman: {
       kind: "azure_lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4610,7 +4622,7 @@ const modules = {
     },
     azure_cultist: {
       kind: "azure_cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4629,7 +4641,7 @@ const modules = {
     },
     azure_witch: {
       kind: "azure_witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "witch",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
@@ -4674,7 +4686,7 @@ const modules = {
     },
     azure_knight: {
       kind: "azure_knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "knight",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -4701,7 +4713,7 @@ const modules = {
     },
     crimson_orc: {
       kind: "crimson_orc",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "orc",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4717,7 +4729,7 @@ const modules = {
     },
     crimson_lizardman: {
       kind: "crimson_lizardman",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "lizardman",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4769,7 +4781,7 @@ const modules = {
     },
     crimson_cultist: {
       kind: "crimson_cultist",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "cultist",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4788,7 +4800,7 @@ const modules = {
     },
     crimson_witch: {
       kind: "crimson_witch",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "witch",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "ranged",
@@ -4833,7 +4845,7 @@ const modules = {
     },
     crimson_knight: {
       kind: "crimson_knight",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "knight",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -4902,7 +4914,7 @@ const modules = {
     },
     wendigo: {
       kind: "wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [7, 9],
       radius: 14,
@@ -4984,7 +4996,7 @@ const modules = {
     },
     spore_fiend: {
       kind: "spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       attackType: "melee",
       floorRange: [7, 9],
       radius: 13,
@@ -5106,7 +5118,7 @@ const modules = {
     },
     azure_wendigo: {
       kind: "azure_wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "wendigo",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -5164,7 +5176,7 @@ const modules = {
     },
     azure_spore_fiend: {
       kind: "azure_spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "spore_fiend",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
@@ -5250,7 +5262,7 @@ const modules = {
     },
     crimson_wendigo: {
       kind: "crimson_wendigo",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "wendigo",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -5308,7 +5320,7 @@ const modules = {
     },
     crimson_spore_fiend: {
       kind: "crimson_spore_fiend",
-      canOpenDoors: true,
+      behavior: { type: "patrolling", canOpenDoors: true },
       spriteBase: "spore_fiend",
       spriteFilter: "hue-rotate(300deg) saturate(1.6)",
       attackType: "melee",
@@ -8042,6 +8054,9 @@ const modules = {
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
   
+  const PATROL_INITIAL_WAIT_MIN_SECONDS = 0.5;
+  const PATROL_INITIAL_WAIT_RANGE_SECONDS = 1.5;
+  
   class Effect {
     /**
      * @param {string} kind - e.g. 'poison' or 'burning'
@@ -8575,7 +8590,16 @@ const modules = {
       this.effectDuration = config.effectDuration || 0;
       /** @type {number} */
       this.effectDamagePerSecond = config.effectDamagePerSecond || 0;
-      this.canOpenDoors = Boolean(config.canOpenDoors);
+      const cfgBehavior = config.behavior || {};
+      /** @type {{ type: string, canOpenDoors: boolean, spawnX: number, spawnY: number, patrolRadius: number, patrolWaitTimer: number }} */
+      this.behavior = {
+        type: cfgBehavior.type || 'still',
+        canOpenDoors: Boolean(cfgBehavior.canOpenDoors ?? config.canOpenDoors),
+        spawnX: x,
+        spawnY: y,
+        patrolRadius: cfgBehavior.patrolRadius || 120,
+        patrolWaitTimer: PATROL_INITIAL_WAIT_MIN_SECONDS + Math.random() * PATROL_INITIAL_WAIT_RANGE_SECONDS
+      };
       /** @type {number} Tick counter incremented each update until reaching maxActionCounter. */
       this.actionCounter = 0;
       /** @type {number} Number of updates between periodic enemy actions (e.g., door checks). */
@@ -8599,6 +8623,16 @@ const modules = {
       this.walkTimer = 0;
       this.isMoving = false;
     }
+    /** @return {boolean} */
+    get canOpenDoors() {
+      return this.behavior.canOpenDoors;
+    }
+  
+    /** @param {boolean} value */
+    set canOpenDoors(value) {
+      this.behavior.canOpenDoors = Boolean(value);
+    }
+  
     /**
      * @return {!Object}
      */
@@ -8612,7 +8646,14 @@ const modules = {
         maxHp: this.maxHp,
         damage: this.damage,
         speed: this.speed,
-        xpValue: this.xpValue
+        xpValue: this.xpValue,
+        behavior: {
+          type: this.behavior.type,
+          canOpenDoors: this.behavior.canOpenDoors,
+          spawnX: this.behavior.spawnX,
+          spawnY: this.behavior.spawnY,
+          patrolRadius: this.behavior.patrolRadius
+        }
       };
     }
   
@@ -12148,6 +12189,24 @@ const modules = {
         }
         e.hp = ed['hp'];
         e.maxHp = ed['maxHp'];
+        if (ed['behavior'] && typeof ed['behavior'] === 'object') {
+          const b = ed['behavior'];
+          if (typeof b['type'] === 'string') {
+            e.behavior.type = b['type'];
+          }
+          if (b['canOpenDoors'] !== undefined) {
+            e.behavior.canOpenDoors = Boolean(b['canOpenDoors']);
+          }
+          if (typeof b['spawnX'] === 'number') {
+            e.behavior.spawnX = b['spawnX'];
+          }
+          if (typeof b['spawnY'] === 'number') {
+            e.behavior.spawnY = b['spawnY'];
+          }
+          if (typeof b['patrolRadius'] === 'number') {
+            e.behavior.patrolRadius = b['patrolRadius'];
+          }
+        }
         return e;
       });
       const corpses = fd['corpses'] || [];
@@ -12563,6 +12622,9 @@ const modules = {
   const HIGH_AGGRO_DURATION_SECONDS = 6;
   const SHORT_PATH_RADIUS_TILES = 8;
   const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
+  const PATROL_IDLE_WAIT_MIN_SECONDS = 2.0;
+  const PATROL_IDLE_WAIT_RANGE_SECONDS = 1.5;
+  const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
   
   /**
    * @typedef {!Object} DRPGGame
@@ -13011,6 +13073,66 @@ const modules = {
     }
   
     /**
+     * Assigns a calm patrol path to `enemy.path` when idle and pathless:
+     * - Returns early if already following a path or waiting between patrols.
+     * - If too far from spawn, pathfinds back with `SHORT_PATH_RADIUS_TILES` (or resets spawn if unreachable).
+     * - Otherwise picks a random nearby tile (up to 4 attempts) and pathfinds to it.
+     * @param {!Enemy} enemy
+     * @param {number} dt
+     */
+    updateCalmBehavior(enemy, dt) {
+      const b = enemy.behavior;
+      if (!b || b.type !== 'patrolling' || enemy.path.length > 0) {
+        return;
+      }
+      b.patrolWaitTimer -= dt;
+      if (b.patrolWaitTimer > 0) {
+        return;
+      }
+      const map = this.floorState.map;
+      const radius = b.patrolRadius || 120;
+      const distFromSpawn = Math.hypot(enemy.x - b.spawnX, enemy.y - b.spawnY);
+      if (distFromSpawn > radius) {
+        const returnPath = map.findPath(enemy.x, enemy.y, b.spawnX, b.spawnY, SHORT_PATH_RADIUS_TILES, true);
+        if (returnPath.length > 0) {
+          enemy.path = returnPath;
+          enemy.pathExpiryTimer = Math.max(4.0, returnPath.length * 0.5);
+          return;
+        }
+        b.spawnX = Math.floor(enemy.x / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+        b.spawnY = Math.floor(enemy.y / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+        b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+        return;
+      }
+  
+      const radiusTiles = Math.max(1, Math.floor(radius / TILE_SIZE));
+      const spawnCol = Math.floor(b.spawnX / TILE_SIZE);
+      const spawnRow = Math.floor(b.spawnY / TILE_SIZE);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const dc = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+        const dr = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+        if (dc === 0 && dr === 0) {
+          continue;
+        }
+        const tc = spawnCol + dc;
+        const tr = spawnRow + dr;
+        if (map.isSolidTile(tr, tc)) {
+          continue;
+        }
+        const tx = tc * TILE_SIZE + TILE_SIZE / 2;
+        const ty = tr * TILE_SIZE + TILE_SIZE / 2;
+        const path = map.findPath(enemy.x, enemy.y, tx, ty, radiusTiles + 2, true);
+        if (path.length > 0) {
+          enemy.path = path;
+          enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);
+          b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS + Math.random() * PATROL_IDLE_WAIT_RANGE_SECONDS;
+          return;
+        }
+      }
+      b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+    }
+  
+    /**
      * @param {!Enemy} enemy
      * @param {number} dt
      * @param {number} enemyIndex
@@ -13047,7 +13169,8 @@ const modules = {
       const dy = p.y - enemy.y;
       const distance = Math.hypot(dx, dy);
       const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-      if (enemy.aggravationState === AggravationState.CALM && (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0)) {
+      const wasCalm = enemy.aggravationState === AggravationState.CALM;
+      if (wasCalm && distance < ENEMY_AGGRO_RADIUS) {
         enemy.aggravationState = AggravationState.AGGRAVATED;
       }
       if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
@@ -13064,7 +13187,14 @@ const modules = {
         enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
       }
       if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
-        enemy.aggravationState = (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0) ? AggravationState.AGGRAVATED : AggravationState.CALM;
+        enemy.aggravationState = distance < ENEMY_AGGRO_RADIUS ? AggravationState.AGGRAVATED : AggravationState.CALM;
+      }
+      if (wasCalm && enemy.aggravationState !== AggravationState.CALM) {
+        enemy.pathTimer = 0;
+      }
+      if (enemy.aggravationState === AggravationState.CALM && distance > CALM_UPDATE_MAX_DISTANCE) {
+        enemy.isMoving = false;
+        return;
       }
       if (enemy.aggravationState !== AggravationState.CALM) {
         enemy.facingAngle = Math.atan2(dy, dx);
@@ -13072,6 +13202,9 @@ const modules = {
   
       enemy.isMoving = false;
       enemy.pathTimer -= dt;
+      if (enemy.aggravationState === AggravationState.CALM) {
+        this.updateCalmBehavior(enemy, dt);
+      }
       if (enemy.aggravationState !== AggravationState.CALM && enemy.pathTimer <= 0) {
         enemy.pathTimer = 0.45;
         const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
@@ -13114,12 +13247,14 @@ const modules = {
         }
       }
   
+      const moveSpeedMult = enemy.aggravationState === AggravationState.CALM ? speedMult * 0.45 : speedMult;
+  
       if (enemy.attackType === 'ranged') {
-        this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+        this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, moveSpeedMult, dt);
       } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
         enemy.isMoving = true;
-        enemy.walkTimer += dt * 10 * speedMult;
-        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
+        enemy.walkTimer += dt * 10 * moveSpeedMult;
+        enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * moveSpeedMult * dt, (moveDy / moveDist) * enemy.speed * moveSpeedMult * dt, this.floorState.map);
         enemy.facing = moveDx >= 0 ? 1 : -1;
         if (enemy.aggravationState === AggravationState.CALM) {
           enemy.facingAngle = Math.atan2(moveDy, moveDx);
@@ -20951,7 +21086,14 @@ const modules = {
             "maxHp": 35,
             "damage": 6,
             "speed": 130,
-            "xpValue": 2
+            "xpValue": 2,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 3192,
+              "spawnY": 2136,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 2,
@@ -20962,7 +21104,14 @@ const modules = {
             "maxHp": 32,
             "damage": 7,
             "speed": 95,
-            "xpValue": 2
+            "xpValue": 2,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 3240,
+              "spawnY": 2136,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 3,
@@ -20973,7 +21122,14 @@ const modules = {
             "maxHp": 24,
             "damage": 5,
             "speed": 155,
-            "xpValue": 1
+            "xpValue": 1,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 4,
@@ -20984,7 +21140,14 @@ const modules = {
             "maxHp": 28,
             "damage": 5,
             "speed": 165,
-            "xpValue": 2
+            "xpValue": 2,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 5,
@@ -20995,7 +21158,14 @@ const modules = {
             "maxHp": 35,
             "damage": 6,
             "speed": 130,
-            "xpValue": 2
+            "xpValue": 2,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2568,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 6,
@@ -21006,7 +21176,14 @@ const modules = {
             "maxHp": 68,
             "damage": 10,
             "speed": 160,
-            "xpValue": 4
+            "xpValue": 4,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 7,
@@ -21017,7 +21194,14 @@ const modules = {
             "maxHp": 58,
             "damage": 9,
             "speed": 135,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2664,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 8,
@@ -21028,7 +21212,14 @@ const modules = {
             "maxHp": 32,
             "damage": 7,
             "speed": 95,
-            "xpValue": 2
+            "xpValue": 2,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2712,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 9,
@@ -21039,7 +21230,14 @@ const modules = {
             "maxHp": 48,
             "damage": 8,
             "speed": 105,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 10,
@@ -21050,7 +21248,14 @@ const modules = {
             "maxHp": 38,
             "damage": 8,
             "speed": 140,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2808,
+              "spawnY": 2472,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 11,
@@ -21061,7 +21266,14 @@ const modules = {
             "maxHp": 45,
             "damage": 7,
             "speed": 100,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 12,
@@ -21072,7 +21284,14 @@ const modules = {
             "maxHp": 80,
             "damage": 12,
             "speed": 175,
-            "xpValue": 4
+            "xpValue": 4,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 13,
@@ -21083,7 +21302,14 @@ const modules = {
             "maxHp": 130,
             "damage": 18,
             "speed": 95,
-            "xpValue": 60
+            "xpValue": 60,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 14,
@@ -21094,7 +21320,14 @@ const modules = {
             "maxHp": 280,
             "damage": 28,
             "speed": 96,
-            "xpValue": 70
+            "xpValue": 70,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 15,
@@ -21105,7 +21338,14 @@ const modules = {
             "maxHp": 430,
             "damage": 38,
             "speed": 97,
-            "xpValue": 80
+            "xpValue": 80,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 16,
@@ -21116,7 +21356,14 @@ const modules = {
             "maxHp": 64,
             "damage": 7,
             "speed": 163,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 17,
@@ -21127,7 +21374,14 @@ const modules = {
             "maxHp": 77,
             "damage": 9,
             "speed": 173,
-            "xpValue": 3
+            "xpValue": 3,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 18,
@@ -21138,7 +21392,14 @@ const modules = {
             "maxHp": 94,
             "damage": 10,
             "speed": 136,
-            "xpValue": 4
+            "xpValue": 4,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2808,
+              "spawnY": 2568,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 19,
@@ -21149,7 +21410,14 @@ const modules = {
             "maxHp": 185,
             "damage": 15,
             "speed": 168,
-            "xpValue": 7
+            "xpValue": 7,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 20,
@@ -21160,7 +21428,14 @@ const modules = {
             "maxHp": 158,
             "damage": 14,
             "speed": 142,
-            "xpValue": 6
+            "xpValue": 6,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 21,
@@ -21171,7 +21446,14 @@ const modules = {
             "maxHp": 87,
             "damage": 10,
             "speed": 100,
-            "xpValue": 5
+            "xpValue": 5,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2568,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 22,
@@ -21182,7 +21464,14 @@ const modules = {
             "maxHp": 131,
             "damage": 13,
             "speed": 110,
-            "xpValue": 5
+            "xpValue": 5,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 23,
@@ -21193,7 +21482,14 @@ const modules = {
             "maxHp": 103,
             "damage": 13,
             "speed": 147,
-            "xpValue": 5
+            "xpValue": 5,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2664,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 24,
@@ -21204,7 +21500,14 @@ const modules = {
             "maxHp": 123,
             "damage": 11,
             "speed": 105,
-            "xpValue": 6
+            "xpValue": 6,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 25,
@@ -21215,7 +21518,14 @@ const modules = {
             "maxHp": 218,
             "damage": 18,
             "speed": 184,
-            "xpValue": 8
+            "xpValue": 8,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 26,
@@ -21226,7 +21536,14 @@ const modules = {
             "maxHp": 94,
             "damage": 10,
             "speed": 170,
-            "xpValue": 4
+            "xpValue": 4,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 2664,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 27,
@@ -21237,7 +21554,14 @@ const modules = {
             "maxHp": 110,
             "damage": 13,
             "speed": 182,
-            "xpValue": 5
+            "xpValue": 5,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 28,
@@ -21248,7 +21572,14 @@ const modules = {
             "maxHp": 137,
             "damage": 13,
             "speed": 143,
-            "xpValue": 6
+            "xpValue": 6,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 29,
@@ -21259,7 +21590,14 @@ const modules = {
             "maxHp": 268,
             "damage": 23,
             "speed": 176,
-            "xpValue": 10
+            "xpValue": 10,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 30,
@@ -21270,7 +21608,14 @@ const modules = {
             "maxHp": 230,
             "damage": 20,
             "speed": 148,
-            "xpValue": 8
+            "xpValue": 8,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2616,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 31,
@@ -21281,7 +21626,14 @@ const modules = {
             "maxHp": 126,
             "damage": 14,
             "speed": 105,
-            "xpValue": 6
+            "xpValue": 6,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2664,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 32,
@@ -21292,7 +21644,14 @@ const modules = {
             "maxHp": 189,
             "damage": 18,
             "speed": 116,
-            "xpValue": 7
+            "xpValue": 7,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 33,
@@ -21303,7 +21662,14 @@ const modules = {
             "maxHp": 148,
             "damage": 18,
             "speed": 154,
-            "xpValue": 7
+            "xpValue": 7,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2760,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 34,
@@ -21314,7 +21680,14 @@ const modules = {
             "maxHp": 178,
             "damage": 16,
             "speed": 110,
-            "xpValue": 8
+            "xpValue": 8,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 2760,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 35,
@@ -21325,7 +21698,14 @@ const modules = {
             "maxHp": 315,
             "damage": 26,
             "speed": 193,
-            "xpValue": 11
+            "xpValue": 11,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 36,
@@ -21336,7 +21716,14 @@ const modules = {
             "maxHp": 312,
             "damage": 24,
             "speed": 115,
-            "xpValue": 10
+            "xpValue": 10,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 37,
@@ -21347,7 +21734,14 @@ const modules = {
             "maxHp": 272,
             "damage": 24,
             "speed": 125,
-            "xpValue": 9
+            "xpValue": 9,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2568,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 38,
@@ -21358,7 +21752,14 @@ const modules = {
             "maxHp": 208,
             "damage": 20,
             "speed": 120,
-            "xpValue": 9
+            "xpValue": 9,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 39,
@@ -21369,7 +21770,14 @@ const modules = {
             "maxHp": 288,
             "damage": 30,
             "speed": 130,
-            "xpValue": 11
+            "xpValue": 11,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 40,
@@ -21380,7 +21788,14 @@ const modules = {
             "maxHp": 200,
             "damage": 23,
             "speed": 110,
-            "xpValue": 9
+            "xpValue": 9,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2712,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 41,
@@ -21391,7 +21806,14 @@ const modules = {
             "maxHp": 220,
             "damage": 26,
             "speed": 105,
-            "xpValue": 10
+            "xpValue": 10,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2760,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 42,
@@ -21402,7 +21824,14 @@ const modules = {
             "maxHp": 280,
             "damage": 28,
             "speed": 110,
-            "xpValue": 12
+            "xpValue": 12,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 2856,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 43,
@@ -21413,7 +21842,14 @@ const modules = {
             "maxHp": 260,
             "damage": 23,
             "speed": 95,
-            "xpValue": 9
+            "xpValue": 9,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 44,
@@ -21424,7 +21860,14 @@ const modules = {
             "maxHp": 380,
             "damage": 26,
             "speed": 105,
-            "xpValue": 12
+            "xpValue": 12,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 45,
@@ -21435,7 +21878,14 @@ const modules = {
             "maxHp": 480,
             "damage": 32,
             "speed": 75,
-            "xpValue": 14
+            "xpValue": 14,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 46,
@@ -21446,7 +21896,14 @@ const modules = {
             "maxHp": 580,
             "damage": 48,
             "speed": 98,
-            "xpValue": 90
+            "xpValue": 90,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 47,
@@ -21457,7 +21914,14 @@ const modules = {
             "maxHp": 735,
             "damage": 57,
             "speed": 99,
-            "xpValue": 102
+            "xpValue": 102,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 48,
@@ -21468,7 +21932,14 @@ const modules = {
             "maxHp": 890,
             "damage": 66,
             "speed": 101,
-            "xpValue": 113
+            "xpValue": 113,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 49,
@@ -21479,7 +21950,14 @@ const modules = {
             "maxHp": 483,
             "damage": 39,
             "speed": 121,
-            "xpValue": 14
+            "xpValue": 14,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2760,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 50,
@@ -21490,7 +21968,14 @@ const modules = {
             "maxHp": 423,
             "damage": 35,
             "speed": 131,
-            "xpValue": 13
+            "xpValue": 13,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2808,
+              "spawnY": 2952,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 51,
@@ -21501,7 +21986,14 @@ const modules = {
             "maxHp": 322,
             "damage": 32,
             "speed": 126,
-            "xpValue": 12
+            "xpValue": 12,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 52,
@@ -21512,7 +22004,14 @@ const modules = {
             "maxHp": 446,
             "damage": 44,
             "speed": 136,
-            "xpValue": 16
+            "xpValue": 16,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 53,
@@ -21523,7 +22022,14 @@ const modules = {
             "maxHp": 313,
             "damage": 34,
             "speed": 116,
-            "xpValue": 12
+            "xpValue": 12,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2568,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 54,
@@ -21534,7 +22040,14 @@ const modules = {
             "maxHp": 340,
             "damage": 34,
             "speed": 110,
-            "xpValue": 14
+            "xpValue": 14,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2616,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 55,
@@ -21545,7 +22058,14 @@ const modules = {
             "maxHp": 432,
             "damage": 39,
             "speed": 116,
-            "xpValue": 17
+            "xpValue": 17,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 56,
@@ -21556,7 +22076,14 @@ const modules = {
             "maxHp": 405,
             "damage": 35,
             "speed": 100,
-            "xpValue": 13
+            "xpValue": 13,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 57,
@@ -21567,7 +22094,14 @@ const modules = {
             "maxHp": 589,
             "damage": 35,
             "speed": 110,
-            "xpValue": 17
+            "xpValue": 17,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2760,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 58,
@@ -21578,7 +22112,14 @@ const modules = {
             "maxHp": 745,
             "damage": 48,
             "speed": 79,
-            "xpValue": 20
+            "xpValue": 20,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3048,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 59,
@@ -21589,7 +22130,14 @@ const modules = {
             "maxHp": 462,
             "damage": 35,
             "speed": 127,
-            "xpValue": 19
+            "xpValue": 19,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2472,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 60,
@@ -21600,7 +22148,14 @@ const modules = {
             "maxHp": 405,
             "damage": 35,
             "speed": 138,
-            "xpValue": 18
+            "xpValue": 18,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 61,
@@ -21611,7 +22166,14 @@ const modules = {
             "maxHp": 309,
             "damage": 31,
             "speed": 132,
-            "xpValue": 17
+            "xpValue": 17,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 62,
@@ -21622,7 +22184,14 @@ const modules = {
             "maxHp": 428,
             "damage": 40,
             "speed": 143,
-            "xpValue": 22
+            "xpValue": 22,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 63,
@@ -21633,7 +22202,14 @@ const modules = {
             "maxHp": 299,
             "damage": 31,
             "speed": 121,
-            "xpValue": 17
+            "xpValue": 17,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2664,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 64,
@@ -21644,7 +22220,14 @@ const modules = {
             "maxHp": 326,
             "damage": 35,
             "speed": 116,
-            "xpValue": 19
+            "xpValue": 19,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2712,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 65,
@@ -21655,7 +22238,14 @@ const modules = {
             "maxHp": 415,
             "damage": 35,
             "speed": 121,
-            "xpValue": 23
+            "xpValue": 23,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 66,
@@ -21666,7 +22256,14 @@ const modules = {
             "maxHp": 388,
             "damage": 31,
             "speed": 105,
-            "xpValue": 18
+            "xpValue": 18,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3144,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 67,
@@ -21677,7 +22274,14 @@ const modules = {
             "maxHp": 564,
             "damage": 35,
             "speed": 116,
-            "xpValue": 23
+            "xpValue": 23,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2472,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 68,
@@ -21688,7 +22292,14 @@ const modules = {
             "maxHp": 714,
             "damage": 41,
             "speed": 82,
-            "xpValue": 28
+            "xpValue": 28,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 69,
@@ -21699,7 +22310,14 @@ const modules = {
             "maxHp": 1050,
             "damage": 75,
             "speed": 102,
-            "xpValue": 125
+            "xpValue": 125,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 70,
@@ -21710,7 +22328,14 @@ const modules = {
             "maxHp": 1315,
             "damage": 85,
             "speed": 103,
-            "xpValue": 138
+            "xpValue": 138,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 71,
@@ -21721,7 +22346,14 @@ const modules = {
             "maxHp": 1580,
             "damage": 95,
             "speed": 105,
-            "xpValue": 152
+            "xpValue": 152,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 72,
@@ -21732,7 +22364,14 @@ const modules = {
             "maxHp": 299,
             "damage": 64,
             "speed": 145,
-            "xpValue": 48
+            "xpValue": 48,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2712,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 73,
@@ -21743,7 +22382,14 @@ const modules = {
             "maxHp": 247,
             "damage": 38,
             "speed": 85,
-            "xpValue": 44
+            "xpValue": 44,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 74,
@@ -21754,7 +22400,14 @@ const modules = {
             "maxHp": 377,
             "damage": 45,
             "speed": 95,
-            "xpValue": 54
+            "xpValue": 54,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 75,
@@ -21765,7 +22418,14 @@ const modules = {
             "maxHp": 442,
             "damage": 42,
             "speed": 80,
-            "xpValue": 58
+            "xpValue": 58,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 76,
@@ -21776,7 +22436,14 @@ const modules = {
             "maxHp": 286,
             "damage": 34,
             "speed": 110,
-            "xpValue": 46
+            "xpValue": 46,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 77,
@@ -21787,7 +22454,14 @@ const modules = {
             "maxHp": 273,
             "damage": 39,
             "speed": 155,
-            "xpValue": 48
+            "xpValue": 48,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 78,
@@ -21798,7 +22472,14 @@ const modules = {
             "maxHp": 234,
             "damage": 34,
             "speed": 120,
-            "xpValue": 45
+            "xpValue": 45,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 79,
@@ -21809,7 +22490,14 @@ const modules = {
             "maxHp": 351,
             "damage": 38,
             "speed": 105,
-            "xpValue": 50
+            "xpValue": 50,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 80,
@@ -21820,7 +22508,14 @@ const modules = {
             "maxHp": 338,
             "damage": 42,
             "speed": 150,
-            "xpValue": 52
+            "xpValue": 52,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 81,
@@ -21831,7 +22526,14 @@ const modules = {
             "maxHp": 299,
             "damage": 38,
             "speed": 125,
-            "xpValue": 46
+            "xpValue": 46,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 82,
@@ -21842,7 +22544,14 @@ const modules = {
             "maxHp": 837,
             "damage": 48,
             "speed": 152,
-            "xpValue": 67
+            "xpValue": 67,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2808,
+              "spawnY": 3336,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 83,
@@ -21853,7 +22562,14 @@ const modules = {
             "maxHp": 691,
             "damage": 47,
             "speed": 89,
-            "xpValue": 62
+            "xpValue": 62,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 84,
@@ -21864,7 +22580,14 @@ const modules = {
             "maxHp": 1058,
             "damage": 57,
             "speed": 100,
-            "xpValue": 76
+            "xpValue": 76,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 85,
@@ -21875,7 +22598,14 @@ const modules = {
             "maxHp": 1242,
             "damage": 56,
             "speed": 84,
-            "xpValue": 81
+            "xpValue": 81,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 86,
@@ -21886,7 +22616,14 @@ const modules = {
             "maxHp": 799,
             "damage": 44,
             "speed": 116,
-            "xpValue": 64
+            "xpValue": 64,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2616,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 87,
@@ -21897,7 +22634,14 @@ const modules = {
             "maxHp": 767,
             "damage": 51,
             "speed": 163,
-            "xpValue": 67
+            "xpValue": 67,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 88,
@@ -21908,7 +22652,14 @@ const modules = {
             "maxHp": 659,
             "damage": 44,
             "speed": 126,
-            "xpValue": 63
+            "xpValue": 63,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 89,
@@ -21919,7 +22670,14 @@ const modules = {
             "maxHp": 983,
             "damage": 48,
             "speed": 110,
-            "xpValue": 70
+            "xpValue": 70,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 90,
@@ -21930,7 +22688,14 @@ const modules = {
             "maxHp": 950,
             "damage": 54,
             "speed": 158,
-            "xpValue": 73
+            "xpValue": 73,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3432,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 91,
@@ -21941,7 +22706,14 @@ const modules = {
             "maxHp": 837,
             "damage": 47,
             "speed": 131,
-            "xpValue": 64
+            "xpValue": 64,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 92,
@@ -21952,7 +22724,14 @@ const modules = {
             "maxHp": 704,
             "damage": 64,
             "speed": 160,
-            "xpValue": 91
+            "xpValue": 91,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2520,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 93,
@@ -21963,7 +22742,14 @@ const modules = {
             "maxHp": 581,
             "damage": 60,
             "speed": 94,
-            "xpValue": 84
+            "xpValue": 84,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 94,
@@ -21974,7 +22760,14 @@ const modules = {
             "maxHp": 889,
             "damage": 75,
             "speed": 105,
-            "xpValue": 103
+            "xpValue": 103,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 95,
@@ -21985,7 +22778,14 @@ const modules = {
             "maxHp": 1043,
             "damage": 72,
             "speed": 88,
-            "xpValue": 110
+            "xpValue": 110,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 96,
@@ -21996,7 +22796,14 @@ const modules = {
             "maxHp": 672,
             "damage": 57,
             "speed": 121,
-            "xpValue": 87
+            "xpValue": 87,
+            "behavior": {
+              "type": "patrolling",
+              "canOpenDoors": true,
+              "spawnX": 2712,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 97,
@@ -22007,7 +22814,14 @@ const modules = {
             "maxHp": 644,
             "damage": 67,
             "speed": 170,
-            "xpValue": 91
+            "xpValue": 91,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 98,
@@ -22018,7 +22832,14 @@ const modules = {
             "maxHp": 553,
             "damage": 57,
             "speed": 132,
-            "xpValue": 86
+            "xpValue": 86,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3528,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 99,
@@ -22029,7 +22850,14 @@ const modules = {
             "maxHp": 826,
             "damage": 64,
             "speed": 116,
-            "xpValue": 95
+            "xpValue": 95,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 100,
@@ -22040,7 +22868,14 @@ const modules = {
             "maxHp": 798,
             "damage": 72,
             "speed": 165,
-            "xpValue": 99
+            "xpValue": 99,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 101,
@@ -22051,7 +22886,14 @@ const modules = {
             "maxHp": 704,
             "damage": 60,
             "speed": 138,
-            "xpValue": 87
+            "xpValue": 87,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 102,
@@ -22062,7 +22904,14 @@ const modules = {
             "maxHp": 1850,
             "damage": 105,
             "speed": 106,
-            "xpValue": 165
+            "xpValue": 165,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 103,
@@ -22073,7 +22922,14 @@ const modules = {
             "maxHp": 2330,
             "damage": 127,
             "speed": 107,
-            "xpValue": 183
+            "xpValue": 183,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 104,
@@ -22084,7 +22940,14 @@ const modules = {
             "maxHp": 2815,
             "damage": 148,
             "speed": 109,
-            "xpValue": 202
+            "xpValue": 202,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 105,
@@ -22095,7 +22958,14 @@ const modules = {
             "maxHp": 546,
             "damage": 86,
             "speed": 105,
-            "xpValue": 72
+            "xpValue": 72,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 106,
@@ -22106,7 +22976,14 @@ const modules = {
             "maxHp": 490,
             "damage": 65,
             "speed": 95,
-            "xpValue": 68
+            "xpValue": 68,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3624,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 107,
@@ -22117,7 +22994,14 @@ const modules = {
             "maxHp": 532,
             "damage": 73,
             "speed": 165,
-            "xpValue": 74
+            "xpValue": 74,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 108,
@@ -22128,7 +23012,14 @@ const modules = {
             "maxHp": 462,
             "damage": 65,
             "speed": 125,
-            "xpValue": 66
+            "xpValue": 66,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 109,
@@ -22139,7 +23030,14 @@ const modules = {
             "maxHp": 518,
             "damage": 72,
             "speed": 145,
-            "xpValue": 70
+            "xpValue": 70,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 110,
@@ -22150,7 +23048,14 @@ const modules = {
             "maxHp": 644,
             "damage": 81,
             "speed": 90,
-            "xpValue": 78
+            "xpValue": 78,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 111,
@@ -22161,7 +23066,14 @@ const modules = {
             "maxHp": 504,
             "damage": 72,
             "speed": 150,
-            "xpValue": 72
+            "xpValue": 72,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 112,
@@ -22172,7 +23084,14 @@ const modules = {
             "maxHp": 700,
             "damage": 80,
             "speed": 80,
-            "xpValue": 80
+            "xpValue": 80,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 113,
@@ -22183,7 +23102,14 @@ const modules = {
             "maxHp": 476,
             "damage": 72,
             "speed": 160,
-            "xpValue": 74
+            "xpValue": 74,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 114,
@@ -22194,7 +23120,14 @@ const modules = {
             "maxHp": 518,
             "damage": 72,
             "speed": 110,
-            "xpValue": 72
+            "xpValue": 72,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3720,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 115,
@@ -22205,7 +23138,14 @@ const modules = {
             "maxHp": 1157,
             "damage": 83,
             "speed": 110,
-            "xpValue": 101
+            "xpValue": 101,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 116,
@@ -22216,7 +23156,14 @@ const modules = {
             "maxHp": 1038,
             "damage": 74,
             "speed": 100,
-            "xpValue": 95
+            "xpValue": 95,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 117,
@@ -22227,7 +23174,14 @@ const modules = {
             "maxHp": 1126,
             "damage": 89,
             "speed": 173,
-            "xpValue": 104
+            "xpValue": 104,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 118,
@@ -22238,7 +23192,14 @@ const modules = {
             "maxHp": 981,
             "damage": 81,
             "speed": 131,
-            "xpValue": 92
+            "xpValue": 92,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 119,
@@ -22249,7 +23210,14 @@ const modules = {
             "maxHp": 1100,
             "damage": 87,
             "speed": 152,
-            "xpValue": 98
+            "xpValue": 98,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 120,
@@ -22260,7 +23228,14 @@ const modules = {
             "maxHp": 1364,
             "damage": 92,
             "speed": 94,
-            "xpValue": 109
+            "xpValue": 109,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 121,
@@ -22271,7 +23246,14 @@ const modules = {
             "maxHp": 1069,
             "damage": 87,
             "speed": 158,
-            "xpValue": 101
+            "xpValue": 101,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 122,
@@ -22282,7 +23264,14 @@ const modules = {
             "maxHp": 1487,
             "damage": 96,
             "speed": 84,
-            "xpValue": 112
+            "xpValue": 112,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3816,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 123,
@@ -22293,7 +23282,14 @@ const modules = {
             "maxHp": 1012,
             "damage": 89,
             "speed": 168,
-            "xpValue": 104
+            "xpValue": 104,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 124,
@@ -22304,7 +23300,14 @@ const modules = {
             "maxHp": 1100,
             "damage": 83,
             "speed": 116,
-            "xpValue": 101
+            "xpValue": 101,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 125,
@@ -22315,7 +23318,14 @@ const modules = {
             "maxHp": 1500,
             "damage": 94,
             "speed": 116,
-            "xpValue": 137
+            "xpValue": 137,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 126,
@@ -22326,7 +23336,14 @@ const modules = {
             "maxHp": 1346,
             "damage": 90,
             "speed": 105,
-            "xpValue": 129
+            "xpValue": 129,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 127,
@@ -22337,7 +23354,14 @@ const modules = {
             "maxHp": 1461,
             "damage": 108,
             "speed": 182,
-            "xpValue": 141
+            "xpValue": 141,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 128,
@@ -22348,7 +23372,14 @@ const modules = {
             "maxHp": 1272,
             "damage": 95,
             "speed": 138,
-            "xpValue": 125
+            "xpValue": 125,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2712,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 129,
@@ -22359,7 +23390,14 @@ const modules = {
             "maxHp": 1426,
             "damage": 104,
             "speed": 160,
-            "xpValue": 133
+            "xpValue": 133,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2760,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 130,
@@ -22370,7 +23408,14 @@ const modules = {
             "maxHp": 1769,
             "damage": 108,
             "speed": 99,
-            "xpValue": 148
+            "xpValue": 148,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2808,
+              "spawnY": 3912,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 131,
@@ -22381,7 +23426,14 @@ const modules = {
             "maxHp": 1386,
             "damage": 104,
             "speed": 165,
-            "xpValue": 137
+            "xpValue": 137,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2472,
+              "spawnY": 4008,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 132,
@@ -22392,7 +23444,14 @@ const modules = {
             "maxHp": 1927,
             "damage": 115,
             "speed": 88,
-            "xpValue": 152
+            "xpValue": 152,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2520,
+              "spawnY": 4008,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 133,
@@ -22403,7 +23462,14 @@ const modules = {
             "maxHp": 1311,
             "damage": 108,
             "speed": 176,
-            "xpValue": 141
+            "xpValue": 141,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
+              "spawnY": 4008,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 134,
@@ -22414,7 +23480,14 @@ const modules = {
             "maxHp": 1426,
             "damage": 101,
             "speed": 121,
-            "xpValue": 137
+            "xpValue": 137,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2616,
+              "spawnY": 4008,
+              "patrolRadius": 120
+            }
           },
           {
             "id": 135,
@@ -22425,7 +23498,14 @@ const modules = {
             "maxHp": 3300,
             "damage": 170,
             "speed": 110,
-            "xpValue": 220
+            "xpValue": 220,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
+              "spawnY": 4008,
+              "patrolRadius": 120
+            }
           }
         ],
         "corpses": [],
@@ -23728,6 +24808,42 @@ const modules = {
     assert(onAxisFarther.hp < 100 && offAxisCloser.hp === 100, 'outer-arc cleave should prioritize facing angle over closer off-axis enemy');
   }
   
+  function testEngineCalmBehaviorStillAndPatrolling() {
+    const state = createFloorTestState();
+    state.map = createTestMap(20, 20, 0, false);
+    const player = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'p1');
+    state.players.set('p1', player);
+    const floorEngine = createTestFloorEngine(state, {
+      player,
+      state: {
+        getPlayer() { return player; },
+        randomGenerator: state.randomGenerator
+      }
+    });
+  
+    // Put mobs outside aggro radius (320px) but within CALM_UPDATE_MAX_DISTANCE (18 tiles) so they remain CALM and update.
+    const stillMob = createEnemy(10 * TILE_SIZE, 10 * TILE_SIZE, 'skeleton', 1);
+    stillMob.behavior.type = 'still';
+    const patrolMob = createEnemy(11 * TILE_SIZE, 11 * TILE_SIZE, 'goblin', 1);
+    patrolMob.behavior.type = 'patrolling';
+    patrolMob.behavior.patrolWaitTimer = 0;
+    state.enemies.push(stillMob, patrolMob);
+  
+    const stillStartX = stillMob.x;
+    const stillStartY = stillMob.y;
+    for (let i = 0; i < 15; i++) {
+      floorEngine.updateOneEnemy(stillMob, 0.1, 0, [player]);
+      floorEngine.updateOneEnemy(patrolMob, 0.1, 1, [player]);
+    }
+    assert(stillMob.x === stillStartX && stillMob.y === stillStartY, 'still calm mob should not move');
+    assert(
+      patrolMob.x !== patrolMob.behavior.spawnX || patrolMob.y !== patrolMob.behavior.spawnY,
+      'patrolling calm mob should move from spawn'
+    );
+    const distFromSpawn = Math.hypot(patrolMob.x - patrolMob.behavior.spawnX, patrolMob.y - patrolMob.behavior.spawnY);
+    assert(distFromSpawn <= patrolMob.behavior.patrolRadius + 4, 'patrolling mob should stay near spawn');
+  }
+  
   function runEngineTests() {
     testEngineProcessesQueuedPlayerActions();
     testEnginePersistsMoveActionAcrossTicks();
@@ -23766,6 +24882,7 @@ const modules = {
     testDungeonRegenerateResetsUpStairsPosition();
     testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
     testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
+    testEngineCalmBehaviorStillAndPatrolling();
   }
   exports.runEngineTests = runEngineTests;
   },

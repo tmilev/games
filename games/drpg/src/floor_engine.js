@@ -22,6 +22,9 @@ const STUCK_EPSILON = 0.5;
 const HIGH_AGGRO_DURATION_SECONDS = 6;
 const SHORT_PATH_RADIUS_TILES = 8;
 const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
+const PATROL_IDLE_WAIT_MIN_SECONDS = 2.0;
+const PATROL_IDLE_WAIT_RANGE_SECONDS = 1.5;
+const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
 
 /**
  * @typedef {!Object} DRPGGame
@@ -470,6 +473,66 @@ export class FloorEngine {
   }
 
   /**
+   * Assigns a calm patrol path to `enemy.path` when idle and pathless:
+   * - Returns early if already following a path or waiting between patrols.
+   * - If too far from spawn, pathfinds back with `SHORT_PATH_RADIUS_TILES` (or resets spawn if unreachable).
+   * - Otherwise picks a random nearby tile (up to 4 attempts) and pathfinds to it.
+   * @param {!Enemy} enemy
+   * @param {number} dt
+   */
+  updateCalmBehavior(enemy, dt) {
+    const b = enemy.behavior;
+    if (!b || b.type !== 'patrolling' || enemy.path.length > 0) {
+      return;
+    }
+    b.patrolWaitTimer -= dt;
+    if (b.patrolWaitTimer > 0) {
+      return;
+    }
+    const map = this.floorState.map;
+    const radius = b.patrolRadius || 120;
+    const distFromSpawn = Math.hypot(enemy.x - b.spawnX, enemy.y - b.spawnY);
+    if (distFromSpawn > radius) {
+      const returnPath = map.findPath(enemy.x, enemy.y, b.spawnX, b.spawnY, SHORT_PATH_RADIUS_TILES, true);
+      if (returnPath.length > 0) {
+        enemy.path = returnPath;
+        enemy.pathExpiryTimer = Math.max(4.0, returnPath.length * 0.5);
+        return;
+      }
+      b.spawnX = Math.floor(enemy.x / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+      b.spawnY = Math.floor(enemy.y / TILE_SIZE) * TILE_SIZE + TILE_SIZE / 2;
+      b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+      return;
+    }
+
+    const radiusTiles = Math.max(1, Math.floor(radius / TILE_SIZE));
+    const spawnCol = Math.floor(b.spawnX / TILE_SIZE);
+    const spawnRow = Math.floor(b.spawnY / TILE_SIZE);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const dc = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+      const dr = Math.floor(Math.random() * (radiusTiles * 2 + 1)) - radiusTiles;
+      if (dc === 0 && dr === 0) {
+        continue;
+      }
+      const tc = spawnCol + dc;
+      const tr = spawnRow + dr;
+      if (map.isSolidTile(tr, tc)) {
+        continue;
+      }
+      const tx = tc * TILE_SIZE + TILE_SIZE / 2;
+      const ty = tr * TILE_SIZE + TILE_SIZE / 2;
+      const path = map.findPath(enemy.x, enemy.y, tx, ty, radiusTiles + 2, true);
+      if (path.length > 0) {
+        enemy.path = path;
+        enemy.pathExpiryTimer = Math.max(4.0, path.length * 0.5);
+        b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS + Math.random() * PATROL_IDLE_WAIT_RANGE_SECONDS;
+        return;
+      }
+    }
+    b.patrolWaitTimer = PATROL_IDLE_WAIT_MIN_SECONDS;
+  }
+
+  /**
    * @param {!Enemy} enemy
    * @param {number} dt
    * @param {number} enemyIndex
@@ -506,7 +569,8 @@ export class FloorEngine {
     const dy = p.y - enemy.y;
     const distance = Math.hypot(dx, dy);
     const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
-    if (enemy.aggravationState === AggravationState.CALM && (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0)) {
+    const wasCalm = enemy.aggravationState === AggravationState.CALM;
+    if (wasCalm && distance < ENEMY_AGGRO_RADIUS) {
       enemy.aggravationState = AggravationState.AGGRAVATED;
     }
     if (enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED) {
@@ -523,7 +587,14 @@ export class FloorEngine {
       enemy.highAggroTimer = HIGH_AGGRO_DURATION_SECONDS;
     }
     if (enemy.aggravationState !== AggravationState.HIGHLY_AGGRAVATED) {
-      enemy.aggravationState = (distance < ENEMY_AGGRO_RADIUS || enemy.path.length > 0) ? AggravationState.AGGRAVATED : AggravationState.CALM;
+      enemy.aggravationState = distance < ENEMY_AGGRO_RADIUS ? AggravationState.AGGRAVATED : AggravationState.CALM;
+    }
+    if (wasCalm && enemy.aggravationState !== AggravationState.CALM) {
+      enemy.pathTimer = 0;
+    }
+    if (enemy.aggravationState === AggravationState.CALM && distance > CALM_UPDATE_MAX_DISTANCE) {
+      enemy.isMoving = false;
+      return;
     }
     if (enemy.aggravationState !== AggravationState.CALM) {
       enemy.facingAngle = Math.atan2(dy, dx);
@@ -531,6 +602,9 @@ export class FloorEngine {
 
     enemy.isMoving = false;
     enemy.pathTimer -= dt;
+    if (enemy.aggravationState === AggravationState.CALM) {
+      this.updateCalmBehavior(enemy, dt);
+    }
     if (enemy.aggravationState !== AggravationState.CALM && enemy.pathTimer <= 0) {
       enemy.pathTimer = 0.45;
       const pathRadiusTiles = enemy.aggravationState === AggravationState.HIGHLY_AGGRAVATED
@@ -573,12 +647,14 @@ export class FloorEngine {
       }
     }
 
+    const moveSpeedMult = enemy.aggravationState === AggravationState.CALM ? speedMult * 0.45 : speedMult;
+
     if (enemy.attackType === 'ranged') {
-      this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, speedMult, dt);
+      this.updateRangedEnemy(enemy, p, dx, dy, distance, moveDx, moveDy, moveDist, moveSpeedMult, dt);
     } else if ((distance < 320 || enemy.path.length > 0) && distance > enemy.radius + p.radius + 4 && moveDist > 0) {
       enemy.isMoving = true;
-      enemy.walkTimer += dt * 10 * speedMult;
-      enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * speedMult * dt, (moveDy / moveDist) * enemy.speed * speedMult * dt, this.floorState.map);
+      enemy.walkTimer += dt * 10 * moveSpeedMult;
+      enemy.moveWithCollision((moveDx / moveDist) * enemy.speed * moveSpeedMult * dt, (moveDy / moveDist) * enemy.speed * moveSpeedMult * dt, this.floorState.map);
       enemy.facing = moveDx >= 0 ? 1 : -1;
       if (enemy.aggravationState === AggravationState.CALM) {
         enemy.facingAngle = Math.atan2(moveDy, moveDx);

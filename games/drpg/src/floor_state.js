@@ -168,6 +168,24 @@ export class FloorState {
       }
       e.hp = ed['hp'];
       e.maxHp = ed['maxHp'];
+      if (ed['behavior'] && typeof ed['behavior'] === 'object') {
+        const b = ed['behavior'];
+        if (typeof b['type'] === 'string') {
+          e.behavior.type = b['type'];
+        }
+        if (b['canOpenDoors'] !== undefined) {
+          e.behavior.canOpenDoors = Boolean(b['canOpenDoors']);
+        }
+        if (typeof b['spawnX'] === 'number') {
+          e.behavior.spawnX = b['spawnX'];
+        }
+        if (typeof b['spawnY'] === 'number') {
+          e.behavior.spawnY = b['spawnY'];
+        }
+        if (typeof b['patrolRadius'] === 'number') {
+          e.behavior.patrolRadius = b['patrolRadius'];
+        }
+      }
       return e;
     });
     const corpses = fd['corpses'] || [];
