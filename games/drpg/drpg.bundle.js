@@ -5780,7 +5780,7 @@ const modules = {
       spriteBase: "astral_seraph",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 15,
       baseHp: 1157,
       baseDamage: 83,
@@ -5798,7 +5798,7 @@ const modules = {
       spriteBase: "nebula_jelly",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 14,
       baseHp: 1038,
       baseDamage: 74,
@@ -5816,7 +5816,7 @@ const modules = {
       spriteBase: "eclipse_hound",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 14,
       baseHp: 1126,
       baseDamage: 89,
@@ -5829,7 +5829,7 @@ const modules = {
       spriteBase: "void_moth",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 13,
       baseHp: 981,
       baseDamage: 81,
@@ -5847,7 +5847,7 @@ const modules = {
       spriteBase: "star_weaver",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 14,
       baseHp: 1100,
       baseDamage: 87,
@@ -5862,7 +5862,7 @@ const modules = {
       spriteBase: "crater_mimic",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 16,
       baseHp: 1364,
       baseDamage: 92,
@@ -5875,7 +5875,7 @@ const modules = {
       spriteBase: "comet_larva",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 14,
       baseHp: 1069,
       baseDamage: 87,
@@ -5890,7 +5890,7 @@ const modules = {
       spriteBase: "choir_pillar",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 16,
       baseHp: 1487,
       baseDamage: 96,
@@ -5903,7 +5903,7 @@ const modules = {
       spriteBase: "gravity_angel",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "melee",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 14,
       baseHp: 1012,
       baseDamage: 89,
@@ -5916,7 +5916,7 @@ const modules = {
       spriteBase: "orbit_watcher",
       spriteFilter: "hue-rotate(180deg) saturate(1.4)",
       attackType: "ranged",
-      floorRange: [11, 13],
+      floorRange: [11, 12],
       radius: 15,
       baseHp: 1100,
       baseDamage: 83,
@@ -6121,6 +6121,10 @@ const modules = {
     wallTopBorder: '#161e2e',
     wallSideNS: '#1a2434',
     wallSideEW: '#141c29',
+    indestructibleWallTop: '#222634',
+    indestructibleWallTopBorder: '#3a4158',
+    indestructibleWallSideNS: '#31384c',
+    indestructibleWallSideEW: '#272c3d',
     stairsBg: '#f59e0b',
     stairsStep: '#0f172a'
   };
@@ -15270,7 +15274,7 @@ const modules = {
       }
       const targetEngine = this.maybeBuildFloorEngine(targetFloor);
       const targetMap = targetEngine.floorState.map;
-      const stairsPosition = targetMap;
+      const stairsPosition = targetMap ? targetMap.stairsPosition : null;
       if (!stairsPosition) {
         console.log("Map is missing stairs position.");
         return;
@@ -15278,7 +15282,7 @@ const modules = {
   
       player.floor = targetFloor;
       player.stairCooldown = 1.0;
-      this.placePlayerNearStairs(player, targetMap, targetMap.stairsPosition, -1);
+      this.placePlayerNearStairs(player, targetMap, stairsPosition, -1);
       player.moveTarget = null;
       const isLocalPlayer = player.id === this.state.localPlayerId;
       if (isLocalPlayer) {
@@ -16516,9 +16520,12 @@ const modules = {
     }
   
     renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
-      if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+      const tile = map.tiles[r][c];
+      if (!tile || tile.type !== 1) {
         return;
       }
+      const sideNS = tile.indestructible ? MAP_COLORS.indestructibleWallSideNS : MAP_COLORS.wallSideNS;
+      const sideEW = tile.indestructible ? MAP_COLORS.indestructibleWallSideEW : MAP_COLORS.wallSideEW;
       const x = c * TILE_SIZE;
       const y = r * TILE_SIZE;
       const rx = x + (x - centerX) * extrude;
@@ -16527,16 +16534,16 @@ const modules = {
       const rh = TILE_SIZE * (1 + extrude);
   
       if (r + 1 < map.rows && map.tiles[r + 1][c] && map.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
-        this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+        this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS);
       }
       if (r - 1 >= 0 && map.tiles[r - 1][c] && map.tiles[r - 1][c].type === 0 && y > centerY) {
-        this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+        this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS);
       }
       if (c - 1 >= 0 && map.tiles[r][c - 1] && map.tiles[r][c - 1].type === 0 && x > centerX) {
-        this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+        this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW);
       }
       if (c + 1 < map.cols && map.tiles[r][c + 1] && map.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
-        this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
+        this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW);
       }
     }
   
@@ -16599,7 +16606,8 @@ const modules = {
   
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
-          if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+          const tile = map.tiles[r][c];
+          if (!tile || tile.type !== 1) {
             continue;
           }
           const x = c * TILE_SIZE;
@@ -16609,9 +16617,9 @@ const modules = {
           const rw = TILE_SIZE * (1 + extrude);
           const rh = TILE_SIZE * (1 + extrude);
   
-          ctx.fillStyle = MAP_COLORS.wallTop;
+          ctx.fillStyle = tile.indestructible ? MAP_COLORS.indestructibleWallTop : MAP_COLORS.wallTop;
           ctx.fillRect(rx, ry, rw, rh);
-          ctx.strokeStyle = MAP_COLORS.wallTopBorder;
+          ctx.strokeStyle = tile.indestructible ? MAP_COLORS.indestructibleWallTopBorder : MAP_COLORS.wallTopBorder;
           ctx.strokeRect(rx, ry, rw, rh);
         }
       }

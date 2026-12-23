@@ -499,7 +499,7 @@ export class GameEngine {
     }
     const targetEngine = this.maybeBuildFloorEngine(targetFloor);
     const targetMap = targetEngine.floorState.map;
-    const stairsPosition = targetMap;
+    const stairsPosition = targetMap ? targetMap.stairsPosition : null;
     if (!stairsPosition) {
       console.log("Map is missing stairs position.");
       return;
@@ -507,7 +507,7 @@ export class GameEngine {
 
     player.floor = targetFloor;
     player.stairCooldown = 1.0;
-    this.placePlayerNearStairs(player, targetMap, targetMap.stairsPosition, -1);
+    this.placePlayerNearStairs(player, targetMap, stairsPosition, -1);
     player.moveTarget = null;
     const isLocalPlayer = player.id === this.state.localPlayerId;
     if (isLocalPlayer) {

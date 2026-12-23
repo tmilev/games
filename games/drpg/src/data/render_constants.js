@@ -11,6 +11,10 @@ export const MAP_COLORS = {
   wallTopBorder: '#161e2e',
   wallSideNS: '#1a2434',
   wallSideEW: '#141c29',
+  indestructibleWallTop: '#222634',
+  indestructibleWallTopBorder: '#3a4158',
+  indestructibleWallSideNS: '#31384c',
+  indestructibleWallSideEW: '#272c3d',
   stairsBg: '#f59e0b',
   stairsStep: '#0f172a'
 };

@@ -896,9 +896,12 @@ export class Renderer {
   }
 
   renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
-    if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+    const tile = map.tiles[r][c];
+    if (!tile || tile.type !== 1) {
       return;
     }
+    const sideNS = tile.indestructible ? MAP_COLORS.indestructibleWallSideNS : MAP_COLORS.wallSideNS;
+    const sideEW = tile.indestructible ? MAP_COLORS.indestructibleWallSideEW : MAP_COLORS.wallSideEW;
     const x = c * TILE_SIZE;
     const y = r * TILE_SIZE;
     const rx = x + (x - centerX) * extrude;
@@ -907,16 +910,16 @@ export class Renderer {
     const rh = TILE_SIZE * (1 + extrude);
 
     if (r + 1 < map.rows && map.tiles[r + 1][c] && map.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
-      this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, MAP_COLORS.wallSideNS);
+      this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS);
     }
     if (r - 1 >= 0 && map.tiles[r - 1][c] && map.tiles[r - 1][c].type === 0 && y > centerY) {
-      this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, MAP_COLORS.wallSideNS);
+      this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS);
     }
     if (c - 1 >= 0 && map.tiles[r][c - 1] && map.tiles[r][c - 1].type === 0 && x > centerX) {
-      this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, MAP_COLORS.wallSideEW);
+      this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW);
     }
     if (c + 1 < map.cols && map.tiles[r][c + 1] && map.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
-      this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, MAP_COLORS.wallSideEW);
+      this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW);
     }
   }
 
@@ -979,7 +982,8 @@ export class Renderer {
 
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        if (!map.tiles[r][c] || map.tiles[r][c].type !== 1) {
+        const tile = map.tiles[r][c];
+        if (!tile || tile.type !== 1) {
           continue;
         }
         const x = c * TILE_SIZE;
@@ -989,9 +993,9 @@ export class Renderer {
         const rw = TILE_SIZE * (1 + extrude);
         const rh = TILE_SIZE * (1 + extrude);
 
-        ctx.fillStyle = MAP_COLORS.wallTop;
+        ctx.fillStyle = tile.indestructible ? MAP_COLORS.indestructibleWallTop : MAP_COLORS.wallTop;
         ctx.fillRect(rx, ry, rw, rh);
-        ctx.strokeStyle = MAP_COLORS.wallTopBorder;
+        ctx.strokeStyle = tile.indestructible ? MAP_COLORS.indestructibleWallTopBorder : MAP_COLORS.wallTopBorder;
         ctx.strokeRect(rx, ry, rw, rh);
       }
     }
