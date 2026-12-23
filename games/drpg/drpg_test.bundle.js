@@ -11015,11 +11015,11 @@ const modules = {
      * @param {function(number): void} onSell
      * @param {function(): void} onResetDungeon
      * @param {function(): void} onHeal
-     * @param {?function(number): void=} onBuyMax
+     * @param {function(number): void} onBuyMax
      */
-    initialize(onBuy, onSell, onResetDungeon, onHeal, onBuyMax = null) {
-      if (!onBuy || !onSell || !onResetDungeon || !onHeal) {
-        throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, and onHeal');
+    initialize(onBuy, onSell, onResetDungeon, onHeal, onBuyMax) {
+      if (!onBuy || !onSell || !onResetDungeon || !onHeal || !onBuyMax) {
+        throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, onHeal, and onBuyMax');
       }
       this.onBuy = onBuy;
       this.onBuyMax = onBuyMax;
