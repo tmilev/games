@@ -60,6 +60,7 @@ export class Tile {
     this.object = null;
     this.adjacentEntities = [];
     this.occupied = false;
+    this.impassable = false;
     this.broken = false;
     this.indestructible = false;
     /** @type {!Array<!Object>} */
@@ -67,7 +68,7 @@ export class Tile {
   }
 
   isSolid() {
-    return this.type === 1 || Boolean(this.object && this.object.solid);
+    return this.type === 1 || this.impassable || Boolean(this.object && this.object.solid);
   }
 
   /**
@@ -1118,6 +1119,9 @@ export class DungeonMap {
       const def = NPC_TYPES[kind];
       if (!def) {
         return;
+      }
+      if (this.tiles[row] && this.tiles[row][col]) {
+        this.tiles[row][col].impassable = true;
       }
       this.npcs.push({
         kind: def.kind,
