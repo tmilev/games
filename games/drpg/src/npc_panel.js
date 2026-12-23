@@ -3,7 +3,10 @@
  * Manages the Town NPC interaction overlay and buy/sell trade list.
  */
 
-import { SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+
+/** @const {number} */
+const BUY_MAX_GOLD_THRESHOLD = 300;
 
 export class NpcPanel {
   constructor() {
@@ -25,10 +28,14 @@ export class NpcPanel {
     this.leaveTownDesc = null;
     /** @type {!Array<!HTMLButtonElement>} */
     this.buyButtons = [];
+    /** @type {!Array<?HTMLButtonElement>} */
+    this.buyMaxButtons = [];
     /** @type {string} */
     this.lastSellSignature = '';
     /** @type {?function(number): void} */
     this.onBuy = null;
+    /** @type {?function(number): void} */
+    this.onBuyMax = null;
     /** @type {?function(number): void} */
     this.onSell = null;
     /** @type {?function(): void} */
@@ -42,12 +49,14 @@ export class NpcPanel {
    * @param {function(number): void} onSell
    * @param {function(): void} onResetDungeon
    * @param {function(): void} onHeal
+   * @param {?function(number): void=} onBuyMax
    */
-  initialize(onBuy, onSell, onResetDungeon, onHeal) {
+  initialize(onBuy, onSell, onResetDungeon, onHeal, onBuyMax = null) {
     if (!onBuy || !onSell || !onResetDungeon || !onHeal) {
       throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, and onHeal');
     }
     this.onBuy = onBuy;
+    this.onBuyMax = onBuyMax;
     this.onSell = onSell;
     this.onResetDungeon = onResetDungeon;
     this.onHeal = onHeal;
@@ -58,10 +67,26 @@ export class NpcPanel {
     return Boolean(this.activeNpc);
   }
 
+  /**
+   * Resolves dialogue tree data from the NPC instance or its kind definition.
+   * @param {!Object} npc
+   * @return {?Object}
+   */
+  getNpcDialogue(npc) {
+    if (npc['dialogue']) {
+      return npc['dialogue'];
+    }
+    const kind = npc['kind'];
+    if (kind && NPC_TYPES[kind] && NPC_TYPES[kind]['dialogue']) {
+      return NPC_TYPES[kind]['dialogue'];
+    }
+    return null;
+  }
+
   /** @param {!Object} npc */
   open(npc) {
     this.activeNpc = npc;
-    const dialogue = npc['dialogue'];
+    const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const overlay = document.getElementById('npcOverlay');
     const chatOverlay = document.getElementById('npcChatOverlay');
@@ -103,7 +128,7 @@ export class NpcPanel {
     if (overlay) {
       overlay.classList.add('hidden');
     }
-    const dialogue = npc['dialogue'];
+    const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const nameElement = document.getElementById('npcChatName');
     const titleElement = document.getElementById('npcChatTitle');
@@ -141,7 +166,7 @@ export class NpcPanel {
     }
     const textElement = document.getElementById('npcChatText');
     const choicesElement = document.getElementById('npcChatChoices');
-    const dialogue = npc['dialogue'];
+    const dialogue = this.getNpcDialogue(npc);
     const nodes = dialogue && dialogue['nodes'] ? dialogue['nodes'] : null;
     const node = nodes ? nodes[this.currentDialogueNodeId] : null;
     if (textElement) {
@@ -184,7 +209,7 @@ export class NpcPanel {
    * @param {string} buttonText
    * @param {string} buttonClass
    * @param {function(): void} onClick
-   * @return {{ row: !HTMLElement, descriptionElement: !HTMLElement, button: !HTMLButtonElement }}
+   * @return {{ row: !HTMLElement, descriptionElement: !HTMLElement, button: !HTMLButtonElement, actionsContainer: !HTMLElement }}
    */
   createTradeRow(name, description, buttonText, buttonClass, onClick) {
     const row = /** @type {!HTMLElement} */ (document.createElement('div'));
@@ -201,15 +226,19 @@ export class NpcPanel {
     info.appendChild(nameElement);
     info.appendChild(descriptionElement);
 
+    const actionsContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
+    actionsContainer.className = 'npc-trade-actions';
+
     const button = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
     button.type = 'button';
     button.className = buttonClass;
     button.textContent = buttonText;
     button.addEventListener('click', onClick);
+    actionsContainer.appendChild(button);
 
     row.appendChild(info);
-    row.appendChild(button);
-    return { row, descriptionElement, button };
+    row.appendChild(actionsContainer);
+    return { row, descriptionElement, button, actionsContainer };
   }
 
   /**
@@ -247,6 +276,7 @@ export class NpcPanel {
     this.buyContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
     this.buyContainer.style.display = 'none';
     this.buyButtons = [];
+    this.buyMaxButtons = [];
     for (let i = 0; i < SHOP_CATALOG.length; i++) {
       const entry = SHOP_CATALOG[i];
       const buyRow = this.createTradeRow(
@@ -261,6 +291,21 @@ export class NpcPanel {
         }
       );
       this.buyButtons.push(buyRow.button);
+      if (entry.slot === 'potion' || entry.slot === 'mana_potion') {
+        const buyMaxButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        buyMaxButton.type = 'button';
+        buyMaxButton.className = 'hud-btn primary hidden';
+        buyMaxButton.textContent = 'Buy Max';
+        buyMaxButton.addEventListener('click', () => {
+          if (this.onBuyMax) {
+            this.onBuyMax(i);
+          }
+        });
+        buyRow.actionsContainer.appendChild(buyMaxButton);
+        this.buyMaxButtons.push(buyMaxButton);
+      } else {
+        this.buyMaxButtons.push(null);
+      }
       this.buyContainer.appendChild(buyRow.row);
     }
 
@@ -309,8 +354,13 @@ export class NpcPanel {
     }
 
     if (role === 'buy') {
+      const showBuyMax = playerGold >= BUY_MAX_GOLD_THRESHOLD;
       for (let i = 0; i < SHOP_CATALOG.length && i < this.buyButtons.length; i++) {
         this.buyButtons[i].disabled = playerGold < SHOP_CATALOG[i].price;
+        const buyMaxButton = this.buyMaxButtons[i];
+        if (buyMaxButton) {
+          buyMaxButton.classList.toggle('hidden', !showBuyMax);
+        }
       }
       return;
     }

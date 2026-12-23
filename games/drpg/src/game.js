@@ -212,7 +212,8 @@ export class DRPGGame {
       (index) => this.queueAction('buyShopItem', { index }),
       (index) => this.queueAction('sellInventoryItem', { index }),
       () => this.queueAction('resetDungeon'),
-      () => this.queueAction('healAtInn')
+      () => this.queueAction('healAtInn'),
+      (index) => this.queueAction('buyMaxShopItem', { index })
     );
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();

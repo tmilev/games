@@ -1141,6 +1141,13 @@ html, body {
   gap: 2px;
 }
 
+.npc-trade-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .npc-trade-name {
   font-size: 13px;
   font-weight: 600;

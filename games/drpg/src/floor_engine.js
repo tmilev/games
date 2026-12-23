@@ -922,6 +922,8 @@ export class FloorEngine {
       this.unequipSlot(player, action.slot);
     } else if (type === 'buyShopItem' && action.index !== null) {
       this.buyShopItem(player, action.index);
+    } else if (type === 'buyMaxShopItem' && action.index !== null) {
+      this.buyShopItem(player, action.index, true);
     } else if (type === 'sellInventoryItem' && action.index !== null) {
       this.sellInventoryItem(player, action.index);
     }
@@ -1175,29 +1177,42 @@ export class FloorEngine {
    * Buys an item from `SHOP_CATALOG` by index for the given player.
    * @param {!Player} player
    * @param {number} catalogIndex
+   * @param {boolean=} buyMax
    * @return {boolean}
    */
-  buyShopItem(player, catalogIndex) {
+  buyShopItem(player, catalogIndex, buyMax = false) {
     const entry = SHOP_CATALOG[catalogIndex];
     if (!player || !entry || player.gold < entry.price) {
       return false;
     }
-    if (entry.slot === 'potion') {
-      if (player.potions >= HERO_MAX_POTIONS) {
+    let purchasedLabel = entry.name;
+    let totalCost = entry.price;
+    if (entry.slot === 'potion' || entry.slot === 'mana_potion') {
+      const isHealth = entry.slot === 'potion';
+      const currentCount = isHealth ? player.potions : player.manaPotions;
+      const maxCount = isHealth ? HERO_MAX_POTIONS : HERO_MAX_MANA_POTIONS;
+      const itemLabel = isHealth ? 'health potion' : 'mana potion';
+      if (currentCount >= maxCount) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'health potion' }), fullQuote.color, 2.0);
+        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: itemLabel }), fullQuote.color, 2.0);
         return false;
       }
-      player.gold -= entry.price;
-      player.potions += 1;
-    } else if (entry.slot === 'mana_potion') {
-      if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
-        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-        this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'mana potion' }), fullQuote.color, 2.0);
+      const affordable = Math.floor(player.gold / entry.price);
+      const remainingSpace = maxCount - currentCount;
+      const quantity = buyMax ? Math.min(affordable, remainingSpace) : 1;
+      if (quantity <= 0) {
         return false;
       }
-      player.gold -= entry.price;
-      player.manaPotions += 1;
+      totalCost = quantity * entry.price;
+      player.gold -= totalCost;
+      if (isHealth) {
+        player.potions += quantity;
+      } else {
+        player.manaPotions += quantity;
+      }
+      if (quantity > 1) {
+        purchasedLabel = `${quantity}x ${entry.name}`;
+      }
     } else {
       if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
         const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
@@ -1220,7 +1235,7 @@ export class FloorEngine {
     const buyQuote = HERO_QUOTES['SHOP_BUY'];
     this.maybeAddFloatingTextAbovePlayer(
       player,
-      buyQuote.format({ item: entry.name, price: entry.price }),
+      buyQuote.format({ item: purchasedLabel, price: totalCost }),
       buyQuote.color,
       2.5
     );

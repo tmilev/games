@@ -10664,7 +10664,10 @@ const modules = {
    * Manages the Town NPC interaction overlay and buy/sell trade list.
    */
   
-  const { SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
+  const { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
+  
+  /** @const {number} */
+  const BUY_MAX_GOLD_THRESHOLD = 300;
   
   class NpcPanel {
     constructor() {
@@ -10686,10 +10689,14 @@ const modules = {
       this.leaveTownDesc = null;
       /** @type {!Array<!HTMLButtonElement>} */
       this.buyButtons = [];
+      /** @type {!Array<?HTMLButtonElement>} */
+      this.buyMaxButtons = [];
       /** @type {string} */
       this.lastSellSignature = '';
       /** @type {?function(number): void} */
       this.onBuy = null;
+      /** @type {?function(number): void} */
+      this.onBuyMax = null;
       /** @type {?function(number): void} */
       this.onSell = null;
       /** @type {?function(): void} */
@@ -10703,12 +10710,14 @@ const modules = {
      * @param {function(number): void} onSell
      * @param {function(): void} onResetDungeon
      * @param {function(): void} onHeal
+     * @param {?function(number): void=} onBuyMax
      */
-    initialize(onBuy, onSell, onResetDungeon, onHeal) {
+    initialize(onBuy, onSell, onResetDungeon, onHeal, onBuyMax = null) {
       if (!onBuy || !onSell || !onResetDungeon || !onHeal) {
         throw new Error('NpcPanel.initialize requires onBuy, onSell, onResetDungeon, and onHeal');
       }
       this.onBuy = onBuy;
+      this.onBuyMax = onBuyMax;
       this.onSell = onSell;
       this.onResetDungeon = onResetDungeon;
       this.onHeal = onHeal;
@@ -10719,10 +10728,26 @@ const modules = {
       return Boolean(this.activeNpc);
     }
   
+    /**
+     * Resolves dialogue tree data from the NPC instance or its kind definition.
+     * @param {!Object} npc
+     * @return {?Object}
+     */
+    getNpcDialogue(npc) {
+      if (npc['dialogue']) {
+        return npc['dialogue'];
+      }
+      const kind = npc['kind'];
+      if (kind && NPC_TYPES[kind] && NPC_TYPES[kind]['dialogue']) {
+        return NPC_TYPES[kind]['dialogue'];
+      }
+      return null;
+    }
+  
     /** @param {!Object} npc */
     open(npc) {
       this.activeNpc = npc;
-      const dialogue = npc['dialogue'];
+      const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
       const overlay = document.getElementById('npcOverlay');
       const chatOverlay = document.getElementById('npcChatOverlay');
@@ -10764,7 +10789,7 @@ const modules = {
       if (overlay) {
         overlay.classList.add('hidden');
       }
-      const dialogue = npc['dialogue'];
+      const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
       const nameElement = document.getElementById('npcChatName');
       const titleElement = document.getElementById('npcChatTitle');
@@ -10802,7 +10827,7 @@ const modules = {
       }
       const textElement = document.getElementById('npcChatText');
       const choicesElement = document.getElementById('npcChatChoices');
-      const dialogue = npc['dialogue'];
+      const dialogue = this.getNpcDialogue(npc);
       const nodes = dialogue && dialogue['nodes'] ? dialogue['nodes'] : null;
       const node = nodes ? nodes[this.currentDialogueNodeId] : null;
       if (textElement) {
@@ -10845,7 +10870,7 @@ const modules = {
      * @param {string} buttonText
      * @param {string} buttonClass
      * @param {function(): void} onClick
-     * @return {{ row: !HTMLElement, descriptionElement: !HTMLElement, button: !HTMLButtonElement }}
+     * @return {{ row: !HTMLElement, descriptionElement: !HTMLElement, button: !HTMLButtonElement, actionsContainer: !HTMLElement }}
      */
     createTradeRow(name, description, buttonText, buttonClass, onClick) {
       const row = /** @type {!HTMLElement} */ (document.createElement('div'));
@@ -10862,15 +10887,19 @@ const modules = {
       info.appendChild(nameElement);
       info.appendChild(descriptionElement);
   
+      const actionsContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
+      actionsContainer.className = 'npc-trade-actions';
+  
       const button = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       button.type = 'button';
       button.className = buttonClass;
       button.textContent = buttonText;
       button.addEventListener('click', onClick);
+      actionsContainer.appendChild(button);
   
       row.appendChild(info);
-      row.appendChild(button);
-      return { row, descriptionElement, button };
+      row.appendChild(actionsContainer);
+      return { row, descriptionElement, button, actionsContainer };
     }
   
     /**
@@ -10908,6 +10937,7 @@ const modules = {
       this.buyContainer = /** @type {!HTMLElement} */ (document.createElement('div'));
       this.buyContainer.style.display = 'none';
       this.buyButtons = [];
+      this.buyMaxButtons = [];
       for (let i = 0; i < SHOP_CATALOG.length; i++) {
         const entry = SHOP_CATALOG[i];
         const buyRow = this.createTradeRow(
@@ -10922,6 +10952,21 @@ const modules = {
           }
         );
         this.buyButtons.push(buyRow.button);
+        if (entry.slot === 'potion' || entry.slot === 'mana_potion') {
+          const buyMaxButton = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+          buyMaxButton.type = 'button';
+          buyMaxButton.className = 'hud-btn primary hidden';
+          buyMaxButton.textContent = 'Buy Max';
+          buyMaxButton.addEventListener('click', () => {
+            if (this.onBuyMax) {
+              this.onBuyMax(i);
+            }
+          });
+          buyRow.actionsContainer.appendChild(buyMaxButton);
+          this.buyMaxButtons.push(buyMaxButton);
+        } else {
+          this.buyMaxButtons.push(null);
+        }
         this.buyContainer.appendChild(buyRow.row);
       }
   
@@ -10970,8 +11015,13 @@ const modules = {
       }
   
       if (role === 'buy') {
+        const showBuyMax = playerGold >= BUY_MAX_GOLD_THRESHOLD;
         for (let i = 0; i < SHOP_CATALOG.length && i < this.buyButtons.length; i++) {
           this.buyButtons[i].disabled = playerGold < SHOP_CATALOG[i].price;
+          const buyMaxButton = this.buyMaxButtons[i];
+          if (buyMaxButton) {
+            buyMaxButton.classList.toggle('hidden', !showBuyMax);
+          }
         }
         return;
       }
@@ -13729,6 +13779,8 @@ const modules = {
         this.unequipSlot(player, action.slot);
       } else if (type === 'buyShopItem' && action.index !== null) {
         this.buyShopItem(player, action.index);
+      } else if (type === 'buyMaxShopItem' && action.index !== null) {
+        this.buyShopItem(player, action.index, true);
       } else if (type === 'sellInventoryItem' && action.index !== null) {
         this.sellInventoryItem(player, action.index);
       }
@@ -13982,29 +14034,42 @@ const modules = {
      * Buys an item from `SHOP_CATALOG` by index for the given player.
      * @param {!Player} player
      * @param {number} catalogIndex
+     * @param {boolean=} buyMax
      * @return {boolean}
      */
-    buyShopItem(player, catalogIndex) {
+    buyShopItem(player, catalogIndex, buyMax = false) {
       const entry = SHOP_CATALOG[catalogIndex];
       if (!player || !entry || player.gold < entry.price) {
         return false;
       }
-      if (entry.slot === 'potion') {
-        if (player.potions >= HERO_MAX_POTIONS) {
+      let purchasedLabel = entry.name;
+      let totalCost = entry.price;
+      if (entry.slot === 'potion' || entry.slot === 'mana_potion') {
+        const isHealth = entry.slot === 'potion';
+        const currentCount = isHealth ? player.potions : player.manaPotions;
+        const maxCount = isHealth ? HERO_MAX_POTIONS : HERO_MAX_MANA_POTIONS;
+        const itemLabel = isHealth ? 'health potion' : 'mana potion';
+        if (currentCount >= maxCount) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'health potion' }), fullQuote.color, 2.0);
+          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: itemLabel }), fullQuote.color, 2.0);
           return false;
         }
-        player.gold -= entry.price;
-        player.potions += 1;
-      } else if (entry.slot === 'mana_potion') {
-        if (player.manaPotions >= HERO_MAX_MANA_POTIONS) {
-          const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
-          this.maybeAddFloatingTextAbovePlayer(player, fullQuote.format({ item: 'mana potion' }), fullQuote.color, 2.0);
+        const affordable = Math.floor(player.gold / entry.price);
+        const remainingSpace = maxCount - currentCount;
+        const quantity = buyMax ? Math.min(affordable, remainingSpace) : 1;
+        if (quantity <= 0) {
           return false;
         }
-        player.gold -= entry.price;
-        player.manaPotions += 1;
+        totalCost = quantity * entry.price;
+        player.gold -= totalCost;
+        if (isHealth) {
+          player.potions += quantity;
+        } else {
+          player.manaPotions += quantity;
+        }
+        if (quantity > 1) {
+          purchasedLabel = `${quantity}x ${entry.name}`;
+        }
       } else {
         if (player.inventoryData.items.length >= MAX_INVENTORY_SIZE) {
           const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
@@ -14027,7 +14092,7 @@ const modules = {
       const buyQuote = HERO_QUOTES['SHOP_BUY'];
       this.maybeAddFloatingTextAbovePlayer(
         player,
-        buyQuote.format({ item: entry.name, price: entry.price }),
+        buyQuote.format({ item: purchasedLabel, price: totalCost }),
         buyQuote.color,
         2.5
       );
@@ -18756,7 +18821,8 @@ const modules = {
         (index) => this.queueAction('buyShopItem', { index }),
         (index) => this.queueAction('sellInventoryItem', { index }),
         () => this.queueAction('resetDungeon'),
-        () => this.queueAction('healAtInn')
+        () => this.queueAction('healAtInn'),
+        (index) => this.queueAction('buyMaxShopItem', { index })
       );
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
