@@ -7,8 +7,8 @@ import { PlayerSpells } from './player_spells.js';
 import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
 
-const PATROL_INITIAL_WAIT_MIN_SECONDS = 0.5;
-const PATROL_INITIAL_WAIT_RANGE_SECONDS = 1.5;
+const PATROL_INITIAL_WAIT_MIN_SECONDS = 1.0;
+const PATROL_INITIAL_WAIT_RANGE_SECONDS = 4.0;
 
 export class Effect {
   /**

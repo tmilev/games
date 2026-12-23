@@ -8054,8 +8054,8 @@ const modules = {
   const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
   
-  const PATROL_INITIAL_WAIT_MIN_SECONDS = 0.5;
-  const PATROL_INITIAL_WAIT_RANGE_SECONDS = 1.5;
+  const PATROL_INITIAL_WAIT_MIN_SECONDS = 1.0;
+  const PATROL_INITIAL_WAIT_RANGE_SECONDS = 4.0;
   
   class Effect {
     /**
@@ -12622,8 +12622,8 @@ const modules = {
   const HIGH_AGGRO_DURATION_SECONDS = 6;
   const SHORT_PATH_RADIUS_TILES = 8;
   const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
-  const PATROL_IDLE_WAIT_MIN_SECONDS = 2.0;
-  const PATROL_IDLE_WAIT_RANGE_SECONDS = 1.5;
+  const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
+  const PATROL_IDLE_WAIT_RANGE_SECONDS = 4.0;
   const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
   
   /**
