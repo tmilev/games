@@ -3,6 +3,8 @@
  * Non-singleton data model for a player's collected items and equipped gear.
  */
 
+import { refreshEquipmentFromCatalog, stripCatalogIconForSave } from './data/item_lookup.js';
+
 export const MAX_INVENTORY_SIZE = 12;
 
 export class InventoryData {
@@ -87,5 +89,58 @@ export class InventoryData {
     this.equipped[slot] = null;
     this.items.push(item);
     return item;
+  }
+
+  /**
+   * Serializes inventory items, stripping catalog `icon` filenames.
+   * @return {!Array}
+   */
+  serializeItems() {
+    return this.items.map(stripCatalogIconForSave);
+  }
+
+  /**
+   * Serializes equipped gear, stripping catalog `icon` filenames.
+   * @return {!Object}
+   */
+  serializeEquipped() {
+    const out = {};
+    const slots = Object.keys(this.equipped);
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      out[slot] = stripCatalogIconForSave(this.equipped[slot]);
+    }
+    return out;
+  }
+
+  /**
+   * Updates items and equipped gear from serialized/network payloads, refreshing catalog fields by ID.
+   * @param {?Array=} items
+   * @param {?Object=} equipped
+   */
+  applySerialized(items, equipped) {
+    if (Array.isArray(items)) {
+      this.items = items.map(refreshEquipmentFromCatalog);
+    }
+    if (!equipped) {
+      return;
+    }
+    const slots = Object.keys(equipped);
+    for (let i = 0; i < slots.length; i++) {
+      refreshEquipmentFromCatalog(equipped[slots[i]]);
+    }
+    this.equipped = equipped;
+  }
+
+  /**
+   * Restores an InventoryData instance from serialized save data, refreshing catalog fields by ID.
+   * @param {?Array=} items
+   * @param {?Object=} equipped
+   * @return {!InventoryData}
+   */
+  static deserialize(items, equipped) {
+    const data = new InventoryData();
+    data.applySerialized(Array.isArray(items) ? items : [], equipped || null);
+    return data;
   }
 }

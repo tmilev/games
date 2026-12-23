@@ -38,6 +38,7 @@ SRCS := \
 	src/data/amulets.js \
 	src/data/helmets.js \
 	src/data/pants.js \
+	src/data/item_lookup.js \
 	src/data/spells.js \
 	src/data/loot_tables.js \
 	src/data/hero_quotes.js \

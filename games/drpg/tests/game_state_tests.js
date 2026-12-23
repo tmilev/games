@@ -159,7 +159,6 @@ const GOLDEN_DUNGEON_STATE = {
           "id": "rusty_dagger",
           "name": "Rusty Dagger",
           "slot": "weapon",
-          "icon": "weapon_rusty_dagger.png",
           "rarity": "common",
           "grade": "ordinary",
           "floorRange": [

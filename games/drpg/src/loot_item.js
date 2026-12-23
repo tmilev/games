@@ -13,6 +13,7 @@ import { HELMETS } from './data/helmets.js';
 import { PANTS } from './data/pants.js';
 import { Weapon } from './weapon.js';
 import { Armor, Shield, Amulet, Helmet, Pants, isInFloorRange } from './equipment.js';
+import { refreshEquipmentFromCatalog } from './data/item_lookup.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { Player } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
@@ -50,7 +51,7 @@ export class LootItem {
   static deserialize(data) {
     const item = new LootItem(data['x'], data['y'], data['kind'], data['amount']);
     if (data['equipment']) {
-      item.equipment = data['equipment'];
+      item.equipment = refreshEquipmentFromCatalog(data['equipment']);
     }
     return item;
   }

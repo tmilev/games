@@ -2587,6 +2587,66 @@ const modules = {
   ];
   exports.PANTS = PANTS;
   },
+  'item_lookup.js': (exports, require) => {
+  /**
+   * DRPG — Equipment Catalog Lookup by ID
+   */
+  
+  const { WEAPONS } = require('weapons.js');
+  const { ARMOR } = require('armor.js');
+  const { SHIELDS } = require('shields.js');
+  const { HELMETS } = require('helmets.js');
+  const { PANTS } = require('pants.js');
+  const { AMULETS } = require('amulets.js');
+  
+  /** @const {!Object<string, !Object>} */
+  const EQUIPMENT_BY_ID = {};
+  const ALL_EQUIPMENT_LISTS = [WEAPONS, ARMOR, SHIELDS, HELMETS, PANTS, AMULETS];
+  for (let j = 0; j < ALL_EQUIPMENT_LISTS.length; j++) {
+    const list = ALL_EQUIPMENT_LISTS[j];
+    for (let i = 0; i < list.length; i++) {
+      EQUIPMENT_BY_ID[list[i].id] = list[i];
+    }
+  }
+  
+  /**
+   * Refreshes visual/static fields (icon, isLarge) on a deserialized equipment item from its catalog definition.
+   * @param {?} item
+   * @return {?}
+   */
+  function refreshEquipmentFromCatalog(item) {
+    if (!item || typeof item !== 'object' || !item['id']) {
+      return item;
+    }
+    const cfg = EQUIPMENT_BY_ID[item['id']];
+    if (cfg) {
+      item['icon'] = cfg['icon'];
+      if (cfg['isLarge'] !== undefined) {
+        item['isLarge'] = cfg['isLarge'];
+      }
+    }
+    return item;
+  }
+  
+  /**
+   * Returns a shallow copy of an equipment item without `icon` when its `id` is in the catalog.
+   * @param {?} item
+   * @return {?}
+   */
+  function stripCatalogIconForSave(item) {
+    if (!item || typeof item !== 'object') {
+      return item;
+    }
+    if (item['id'] && EQUIPMENT_BY_ID[item['id']]) {
+      const copy = Object.assign({}, item);
+      delete copy['icon'];
+      return copy;
+    }
+    return item;
+  }
+  exports.refreshEquipmentFromCatalog = refreshEquipmentFromCatalog;
+  exports.stripCatalogIconForSave = stripCatalogIconForSave;
+  },
   'spells.js': (exports, require) => {
   /**
    * DRPG — Spell Constants & Display Names
@@ -8200,8 +8260,8 @@ const modules = {
         manaPotions: this.manaPotions,
         knownSpells: this.spells.knownSpells,
         activeSpell: this.spells.activeSpell,
-        inventory: this.inventoryData.items,
-        equipped: this.inventoryData.equipped
+        inventory: this.inventoryData.serializeItems(),
+        equipped: this.inventoryData.serializeEquipped()
       };
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
@@ -8320,12 +8380,10 @@ const modules = {
       if (entry['spellLevels'] && typeof entry['spellLevels'] === 'object') {
         this.spells.spellLevels = Object.assign({}, entry['spellLevels']);
       }
-      if (Array.isArray(entry['inventory'])) {
-        this.inventoryData.items = entry['inventory'];
-      }
-      if (entry['equipped']) {
-        this.inventoryData.equipped = entry['equipped'];
-      }
+      this.inventoryData.applySerialized(
+        Array.isArray(entry['inventory']) ? entry['inventory'] : null,
+        entry['equipped'] || null
+      );
       if (entry['isDead'] !== undefined) {
         this.isDead = entry['isDead'];
       }
@@ -8345,10 +8403,7 @@ const modules = {
       delete copy['activeSpell'];
       delete copy['equipped'];
       Object.assign(p, copy);
-      p.inventoryData = new InventoryData(
-        Array.isArray(data['inventory']) ? data['inventory'] : [],
-        data['equipped'] || null
-      );
+      p.inventoryData = InventoryData.deserialize(data['inventory'], data['equipped']);
       p.spells = new PlayerSpells(
         Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
         data['activeSpell'] !== undefined ? data['activeSpell'] : null,
@@ -8736,6 +8791,7 @@ const modules = {
   const { PANTS } = require('pants.js');
   const { Weapon } = require('weapon.js');
   const { Armor, Shield, Amulet, Helmet, Pants, isInFloorRange } = require('equipment.js');
+  const { refreshEquipmentFromCatalog } = require('item_lookup.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { Player } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
@@ -8773,7 +8829,7 @@ const modules = {
     static deserialize(data) {
       const item = new LootItem(data['x'], data['y'], data['kind'], data['amount']);
       if (data['equipment']) {
-        item.equipment = data['equipment'];
+        item.equipment = refreshEquipmentFromCatalog(data['equipment']);
       }
       return item;
     }
@@ -9271,6 +9327,8 @@ const modules = {
    * Non-singleton data model for a player's collected items and equipped gear.
    */
   
+  const { refreshEquipmentFromCatalog, stripCatalogIconForSave } = require('item_lookup.js');
+  
   const MAX_INVENTORY_SIZE = 12;
   
   class InventoryData {
@@ -9355,6 +9413,59 @@ const modules = {
       this.equipped[slot] = null;
       this.items.push(item);
       return item;
+    }
+  
+    /**
+     * Serializes inventory items, stripping catalog `icon` filenames.
+     * @return {!Array}
+     */
+    serializeItems() {
+      return this.items.map(stripCatalogIconForSave);
+    }
+  
+    /**
+     * Serializes equipped gear, stripping catalog `icon` filenames.
+     * @return {!Object}
+     */
+    serializeEquipped() {
+      const out = {};
+      const slots = Object.keys(this.equipped);
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        out[slot] = stripCatalogIconForSave(this.equipped[slot]);
+      }
+      return out;
+    }
+  
+    /**
+     * Updates items and equipped gear from serialized/network payloads, refreshing catalog fields by ID.
+     * @param {?Array=} items
+     * @param {?Object=} equipped
+     */
+    applySerialized(items, equipped) {
+      if (Array.isArray(items)) {
+        this.items = items.map(refreshEquipmentFromCatalog);
+      }
+      if (!equipped) {
+        return;
+      }
+      const slots = Object.keys(equipped);
+      for (let i = 0; i < slots.length; i++) {
+        refreshEquipmentFromCatalog(equipped[slots[i]]);
+      }
+      this.equipped = equipped;
+    }
+  
+    /**
+     * Restores an InventoryData instance from serialized save data, refreshing catalog fields by ID.
+     * @param {?Array=} items
+     * @param {?Object=} equipped
+     * @return {!InventoryData}
+     */
+    static deserialize(items, equipped) {
+      const data = new InventoryData();
+      data.applySerialized(Array.isArray(items) ? items : [], equipped || null);
+      return data;
     }
   }
   exports.MAX_INVENTORY_SIZE = MAX_INVENTORY_SIZE;
@@ -20043,7 +20154,6 @@ const modules = {
             "id": "rusty_dagger",
             "name": "Rusty Dagger",
             "slot": "weapon",
-            "icon": "weapon_rusty_dagger.png",
             "rarity": "common",
             "grade": "ordinary",
             "floorRange": [
