@@ -1075,13 +1075,21 @@ export class DungeonMap {
     addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
     addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
     addTownObj(plaza.cx + 2, plaza.y + 5, 'bookshelf');
+    // Extra torch on the right side of the Inn entrance by the patio table
+    this.torches.push({
+      x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
+      y: (plaza.y + 10) * TILE_SIZE + 8,
+      col: plaza.cx + 2,
+      row: plaza.y + 10,
+      phase: Math.random() * Math.PI * 2
+    });
 
     this.populateTownNpcs();
 
-    // Outdoor plaza seating
-    addTownObj(plaza.cx - 4, plaza.cy + 2, 'table');
-    addTownObj(plaza.cx - 5, plaza.cy + 2, 'chair', 0);
-    addTownObj(plaza.cx - 3, plaza.cy + 2, 'chair', Math.PI);
+    // Outdoor Inn patio seating (to the right of Bram, oriented north-south)
+    addTownObj(plaza.cx + 4, plaza.y + 11, 'table');
+    addTownObj(plaza.cx + 4, plaza.y + 10, 'chair', Math.PI / 2);
+    addTownObj(plaza.cx + 4, plaza.y + 12, 'chair', -Math.PI / 2);
 
     // Spawn player in the center of the grassy town square
     this.spawnPos = {
@@ -1106,7 +1114,7 @@ export class DungeonMap {
       cx: Math.floor(this.cols / 2)
     };
     this.npcs = [];
-    const addNpc = (kind, col, row) => {
+    const addNpc = (kind, col, row, angle = 0) => {
       const def = NPC_TYPES[kind];
       if (!def) {
         return;
@@ -1119,6 +1127,7 @@ export class DungeonMap {
         sprite: def.sprite,
         color: def.color,
         greeting: def.greeting,
+        angle,
         x: col * TILE_SIZE + TILE_SIZE / 2,
         y: row * TILE_SIZE + TILE_SIZE / 2
       });
@@ -1126,6 +1135,7 @@ export class DungeonMap {
     addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
     addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
     addNpc('villager_chill', plaza.cx, plaza.y + 6);
+    addNpc('storyteller', plaza.cx + 3, plaza.y + 11, Math.PI);
   }
 
   /**

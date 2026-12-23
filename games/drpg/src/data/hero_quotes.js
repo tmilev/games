@@ -78,7 +78,7 @@ const HERO_QUOTES_JSON = {
     texts: [
       "What a peaceful town, I bet there are no monsters around.",
       "Ah, fresh air! Now where is the nearest suspiciously deep staircase?",
-      "Welcome to Town! Population: three merchants and one questionable hero."
+      "Welcome to Town! Population: four townsfolk and one questionable hero."
     ]
   },
   TUTORIAL_START: {

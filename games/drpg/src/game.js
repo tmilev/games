@@ -1529,7 +1529,9 @@ export class DRPGGame {
   /** @param {!Object} npc */
   openNpcDialog(npc) {
     this.activeNpc = npc;
-    npcPanel.open(npc);
+    const player = this.state.getPlayer();
+    const maxFloor = player ? Math.max(player.maxFloorReached || 0, player.floor || 0) : 0;
+    npcPanel.open(npc, maxFloor);
     this.renderNpcTradeList();
   }
 

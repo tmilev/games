@@ -423,7 +423,7 @@ export class Renderer {
     const localPlayer = this.state.getPlayer();
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
-      this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, 0, false, true);
+      this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, npc.angle || 0, false, true);
       const dist = localPlayer ? Math.hypot(npc.x - localPlayer.x, npc.y - localPlayer.y) : 999;
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';

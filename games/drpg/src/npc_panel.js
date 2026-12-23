@@ -14,6 +14,8 @@ export class NpcPanel {
     this.activeNpc = null;
     /** @type {string} */
     this.currentDialogueNodeId = 'root';
+    /** @type {number} */
+    this.playerMaxFloor = 0;
     /** @type {?HTMLElement} */
     this.chillContainer = null;
     /** @type {?HTMLElement} */
@@ -83,11 +85,19 @@ export class NpcPanel {
     return null;
   }
 
-  /** @param {!Object} npc */
-  open(npc) {
+  /**
+   * @param {!Object} npc
+   * @param {number=} maxFloorReached
+   */
+  open(npc, maxFloorReached = 0) {
     this.activeNpc = npc;
+    this.playerMaxFloor = maxFloorReached;
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+    if (npc['role'] === 'story' && dialogue) {
+      this.openChat();
+      return;
+    }
     const overlay = document.getElementById('npcOverlay');
     const chatOverlay = document.getElementById('npcChatOverlay');
     if (chatOverlay) {
@@ -179,6 +189,10 @@ export class NpcPanel {
     const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
     for (let i = 0; i < choices.length; i++) {
       const choice = choices[i];
+      const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
+      if (this.playerMaxFloor < minFloor) {
+        continue;
+      }
       const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       btn.type = 'button';
       btn.className = 'npc-choice-btn';

@@ -3557,10 +3557,196 @@ const modules = {
   exports.SWORD_REACH = SWORD_REACH;
   exports.POINT_BLANK_REACH = POINT_BLANK_REACH;
   },
+  'npc_dialogues.js': (exports, require) => {
+  /**
+   * DRPG — Town NPC Dialogue Trees
+   */
+  
+  const NPC_DIALOGUES = {
+    shopkeeper_buy: {
+      start: 'root',
+      nodes: {
+        'root': {
+          text: 'Welcome! Fresh potions brewed this morning. What brings you by?',
+          choices: [
+            { label: 'Any survival tips?', next: 'tips' },
+            { label: 'Where do you get these potions?', next: 'alchemy' },
+            { label: 'Seen anyone interesting?', next: 'rumors' }
+          ]
+        },
+        'tips': {
+          text: 'Bind Q for Health and R for Mana! If a ranged monster ducks around a corner, try Dig or Frost Nova.',
+          choices: [
+            { label: 'Good to know! What about potions?', next: 'alchemy' },
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'alchemy': {
+          text: 'Moonpetal moss for mana, crimson berries for health—Barnaby tries to sneak them into his stew!',
+          choices: [
+            { label: 'Wait, Barnaby eats potions?', next: 'stew' },
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'stew': {
+          text: 'He swears it cures dungeon fatigue. Honestly, it glows a little, so I stick to bread.',
+          choices: [
+            { label: 'Haha, back', next: 'root' }
+          ]
+        },
+        'rumors': {
+          text: 'Word is the deeper bosses hit like runaway carts. Upgrade your shield and helm before Floor 7!',
+          choices: [
+            { label: 'Thanks, Pip.', next: 'root' }
+          ]
+        }
+      }
+    },
+    shopkeeper_sell: {
+      start: 'root',
+      nodes: {
+        'root': {
+          text: 'Got spare loot? I pay fair gold for anything you haul back from the dark.',
+          choices: [
+            { label: 'How do you price gear?', next: 'pricing' },
+            { label: 'What is the rarest thing you bought?', next: 'relic' },
+            { label: 'Any advice on weapons?', next: 'weapons' }
+          ]
+        },
+        'pricing': {
+          text: 'Stats first, then rarity and grade! A Masterwork or Legendary piece fetches way more than ordinary iron.',
+          choices: [
+            { label: 'Should I keep Exquisite items?', next: 'keep' },
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'keep': {
+          text: 'Always compare stats before selling—sometimes a fine piece with HP regen beats raw defense.',
+          choices: [
+            { label: 'Fair enough.', next: 'root' }
+          ]
+        },
+        'relic': {
+          text: 'An Eternity Aegis with a crack down the middle. Still hummed in the dark—gave me chills for a week.',
+          choices: [
+            { label: 'Whoa.', next: 'root' }
+          ]
+        },
+        'weapons': {
+          text: 'Axes cleave up to 5 monsters at once when you get swarmed. Swords are steadier for dueling.',
+          choices: [
+            { label: 'I will keep that in mind.', next: 'root' }
+          ]
+        }
+      }
+    },
+    villager_chill: {
+      start: 'root',
+      nodes: {
+        'root': {
+          text: 'Pull up a chair! The hearth is warm, and there is always room for another hero.',
+          choices: [
+            { label: 'What is in the dungeon?', next: 'dungeon' },
+            { label: 'Pip mentioned your stew...', next: 'stew' },
+            { label: 'Why does resetting cost 10,000g?', next: 'reset_lore' }
+          ]
+        },
+        'dungeon': {
+          text: 'Thirteen floors of trouble, each guarded by a tougher warlord. Keep your torches lit and watch for ambushes!',
+          choices: [
+            { label: 'Who is at the bottom?', next: 'abyss' },
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'abyss': {
+          text: 'The Abyssal Overlord. Only the bravest adventurers ever make it to Floor 13 and live to brag at my bar.',
+          choices: [
+            { label: 'I will be back with a story.', next: 'root' }
+          ]
+        },
+        'stew': {
+          text: 'A pinch of moonpetal, a splash of red potion, and potatoes! Keeps your HP full for 2 gold a bowl.',
+          choices: [
+            { label: 'Sounds... magical.', next: 'root' }
+          ]
+        },
+        'reset_lore': {
+          text: 'Sealing and re-carving thirteen dungeon floors takes a whole guild of mages—and they do not work cheap!',
+          choices: [
+            { label: 'Makes sense!', next: 'root' }
+          ]
+        }
+      }
+    },
+    storyteller: {
+      start: 'root',
+      nodes: {
+        'root': {
+          text: 'Sit by the lantern, traveler. Everyone in town knows the Master Craftsman—and the tragedy lurking beneath our feet.',
+          choices: [
+            { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
+            { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
+            { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
+            { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
+            { label: 'Is he really in control of Jemmi?', next: 'hubris', minFloor: 9 },
+            { label: 'What became of them on Floor 12?', next: 'madness', minFloor: 12 },
+            { label: 'How do I stop them?', next: 'ending', minFloor: 12 }
+          ]
+        },
+        'craftsman': {
+          text: 'He could forge walls, traps, and blades faster than ten guilds combined. All he wanted was to pass his trade down to his two daughters—but they rolled their eyes at every blueprint.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'early_jemmi': {
+          text: 'Early on, he uncovered an eerie spirit called Jemmi. He was deeply skeptical at first—Jemmi kept disobeying him and churning out wretched goblins and skeletons instead of what he wanted.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'tamed_jemmi': {
+          text: 'So you saw them! Around Floor 6 he finally learned how to control Jemmi, bending it to forge his own wild, custom-crafted creations.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'daughters_notice': {
+          text: 'Once he mastered Jemmi, everything changed—his two daughters finally stopped rolling their eyes and began paying attention to his work!',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'hubris': {
+          text: 'He boasts he is in complete control of Jemmi now, yet his eyes burn and his hands shake. I fear he is losing his mind—and pulling his daughters into the dark with him.',
+          choices: [
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'madness': {
+          text: 'It is too late for words. Jemmi has twisted the Master Craftsman and both his daughters into madness—they wait behind an unbreakable seal on Floor 13.',
+          choices: [
+            { label: 'How do I reach them?', next: 'ending' },
+            { label: 'Back', next: 'root' }
+          ]
+        },
+        'ending': {
+          text: 'Clear Floor 13 to unseal their Sanctum, face the Master Craftsman and his two daughters, and break Jemmi\'s hold!',
+          choices: [
+            { label: 'I will free them.', next: 'root' }
+          ]
+        }
+      }
+    }
+  };
+  exports.NPC_DIALOGUES = NPC_DIALOGUES;
+  },
   'npcs.js': (exports, require) => {
   /**
    * DRPG — Town NPC Definitions & Shop Catalog
    */
+  
+  const { NPC_DIALOGUES } = require('npc_dialogues.js');
   
   const RESET_DUNGEON_COST_GOLD = 10000;
   const INN_HEAL_COST_GOLD = 2;
@@ -3574,45 +3760,7 @@ const modules = {
       sprite: 'npc_buy',
       color: '#38bdf8',
       greeting: 'Welcome! Take a look at my wares.',
-      dialogue: {
-        start: 'root',
-        nodes: {
-          'root': {
-            text: 'Welcome! Fresh potions brewed this morning. What brings you by?',
-            choices: [
-              { label: 'Any survival tips?', next: 'tips' },
-              { label: 'Where do you get these potions?', next: 'alchemy' },
-              { label: 'Seen anyone interesting?', next: 'rumors' }
-            ]
-          },
-          'tips': {
-            text: 'Bind Q for Health and R for Mana! If a ranged monster ducks around a corner, try Dig or Frost Nova.',
-            choices: [
-              { label: 'Good to know! What about potions?', next: 'alchemy' },
-              { label: 'Back', next: 'root' }
-            ]
-          },
-          'alchemy': {
-            text: 'Moonpetal moss for mana, crimson berries for health—Barnaby tries to sneak them into his stew!',
-            choices: [
-              { label: 'Wait, Barnaby eats potions?', next: 'stew' },
-              { label: 'Back', next: 'root' }
-            ]
-          },
-          'stew': {
-            text: 'He swears it cures dungeon fatigue. Honestly, it glows a little, so I stick to bread.',
-            choices: [
-              { label: 'Haha, back', next: 'root' }
-            ]
-          },
-          'rumors': {
-            text: 'Word is the deeper bosses hit like runaway carts. Upgrade your shield and helm before Floor 7!',
-            choices: [
-              { label: 'Thanks, Pip.', next: 'root' }
-            ]
-          }
-        }
-      }
+      dialogue: NPC_DIALOGUES.shopkeeper_buy
     },
     shopkeeper_sell: {
       kind: 'shopkeeper_sell',
@@ -3622,44 +3770,7 @@ const modules = {
       sprite: 'npc_sell',
       color: '#f59e0b',
       greeting: 'Got spare loot? I will pay good gold for it!',
-      dialogue: {
-        start: 'root',
-        nodes: {
-          'root': {
-            text: 'Got spare loot? I pay fair gold for anything you haul back from the dark.',
-            choices: [
-              { label: 'How do you price gear?', next: 'pricing' },
-              { label: 'What is the rarest thing you bought?', next: 'relic' },
-              { label: 'Any advice on weapons?', next: 'weapons' }
-            ]
-          },
-          'pricing': {
-            text: 'Stats first, then rarity and grade! A Masterwork or Legendary piece fetches way more than ordinary iron.',
-            choices: [
-              { label: 'Should I keep Exquisite items?', next: 'keep' },
-              { label: 'Back', next: 'root' }
-            ]
-          },
-          'keep': {
-            text: 'Always compare stats before selling—sometimes a fine piece with HP regen beats raw defense.',
-            choices: [
-              { label: 'Fair enough.', next: 'root' }
-            ]
-          },
-          'relic': {
-            text: 'An Eternity Aegis with a crack down the middle. Still hummed in the dark—gave me chills for a week.',
-            choices: [
-              { label: 'Whoa.', next: 'root' }
-            ]
-          },
-          'weapons': {
-            text: 'Axes cleave up to 5 monsters at once when you get swarmed. Swords are steadier for dueling.',
-            choices: [
-              { label: 'I will keep that in mind.', next: 'root' }
-            ]
-          }
-        }
-      }
+      dialogue: NPC_DIALOGUES.shopkeeper_sell
     },
     villager_chill: {
       kind: 'villager_chill',
@@ -3669,44 +3780,17 @@ const modules = {
       sprite: 'npc_chill',
       color: '#a78bfa',
       greeting: 'Just taking it easy in the inn. Good luck down in the dungeon!',
-      dialogue: {
-        start: 'root',
-        nodes: {
-          'root': {
-            text: 'Pull up a chair! The hearth is warm, and there is always room for another hero.',
-            choices: [
-              { label: 'What is in the dungeon?', next: 'dungeon' },
-              { label: 'Pip mentioned your stew...', next: 'stew' },
-              { label: 'Why does resetting cost 10,000g?', next: 'reset_lore' }
-            ]
-          },
-          'dungeon': {
-            text: 'Thirteen floors of trouble, each guarded by a tougher warlord. Keep your torches lit and watch for ambushes!',
-            choices: [
-              { label: 'Who is at the bottom?', next: 'abyss' },
-              { label: 'Back', next: 'root' }
-            ]
-          },
-          'abyss': {
-            text: 'The Abyssal Overlord. Only the bravest adventurers ever make it to Floor 13 and live to brag at my bar.',
-            choices: [
-              { label: 'I will be back with a story.', next: 'root' }
-            ]
-          },
-          'stew': {
-            text: 'A pinch of moonpetal, a splash of red potion, and potatoes! Keeps your HP full for 2 gold a bowl.',
-            choices: [
-              { label: 'Sounds... magical.', next: 'root' }
-            ]
-          },
-          'reset_lore': {
-            text: 'Sealing and re-carving thirteen dungeon floors takes a whole guild of mages—and they do not work cheap!',
-            choices: [
-              { label: 'Makes sense!', next: 'root' }
-            ]
-          }
-        }
-      }
+      dialogue: NPC_DIALOGUES.villager_chill
+    },
+    storyteller: {
+      kind: 'storyteller',
+      name: 'Chronicler Bram',
+      title: 'Town Storyteller',
+      role: 'story',
+      sprite: 'npc_chill',
+      color: '#fbbf24',
+      greeting: 'Sit by the lantern, traveler. Would you hear how this dungeon came to be?',
+      dialogue: NPC_DIALOGUES.storyteller
     }
   };
   
@@ -7920,6 +8004,7 @@ const modules = {
       addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9);
       addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9);
       addNpc('villager_chill', plaza.cx, plaza.y + 6);
+      addNpc('storyteller', plaza.x + 7, plaza.y + 15);
     }
   
     /**
@@ -8425,6 +8510,7 @@ const modules = {
       this.id = id;
       this.isPlayer = true;
       this.floor = 0;
+      this.maxFloorReached = 0;
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
       this.equipStarterWeapon();
@@ -8588,6 +8674,9 @@ const modules = {
         inventory: this.inventoryData.serializeItems(),
         equipped: this.inventoryData.serializeEquipped()
       };
+      if (this.maxFloorReached > 0) {
+        serialized['maxFloorReached'] = this.maxFloorReached;
+      }
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
       }
@@ -8649,6 +8738,10 @@ const modules = {
       }
       if (entry['floor'] !== undefined) {
         this.floor = entry['floor'];
+        this.maxFloorReached = Math.max(this.maxFloorReached || 0, this.floor);
+      }
+      if (entry['maxFloorReached'] !== undefined) {
+        this.maxFloorReached = Math.max(this.maxFloorReached || 0, entry['maxFloorReached']);
       }
       if (entry['isMoving'] !== undefined) {
         this.isMoving = entry['isMoving'];
@@ -10771,6 +10864,8 @@ const modules = {
       this.activeNpc = null;
       /** @type {string} */
       this.currentDialogueNodeId = 'root';
+      /** @type {number} */
+      this.playerMaxFloor = 0;
       /** @type {?HTMLElement} */
       this.chillContainer = null;
       /** @type {?HTMLElement} */
@@ -10840,11 +10935,19 @@ const modules = {
       return null;
     }
   
-    /** @param {!Object} npc */
-    open(npc) {
+    /**
+     * @param {!Object} npc
+     * @param {number=} maxFloorReached
+     */
+    open(npc, maxFloorReached = 0) {
       this.activeNpc = npc;
+      this.playerMaxFloor = maxFloorReached;
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+      if (npc['role'] === 'story' && dialogue) {
+        this.openChat();
+        return;
+      }
       const overlay = document.getElementById('npcOverlay');
       const chatOverlay = document.getElementById('npcChatOverlay');
       if (chatOverlay) {
@@ -10936,6 +11039,10 @@ const modules = {
       const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
       for (let i = 0; i < choices.length; i++) {
         const choice = choices[i];
+        const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
+        if (this.playerMaxFloor < minFloor) {
+          continue;
+        }
         const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         btn.type = 'button';
         btn.className = 'npc-choice-btn';
@@ -15626,6 +15733,7 @@ const modules = {
       }
   
       player.floor = targetFloor;
+      player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
       player.stairCooldown = 1.0;
       this.placePlayerNearStairs(player, targetMap, stairsPosition, -1);
       player.moveTarget = null;
@@ -15661,6 +15769,7 @@ const modules = {
       }
   
       player.floor = targetFloor;
+      player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
       player.stairCooldown = 1.0;
       this.placePlayerNearStairs(player, targetMap, upStairsPosition, 1);
       player.moveTarget = null;
@@ -15741,6 +15850,7 @@ const modules = {
       this.maybeBuildFloorEngine(targetFloor);
       const targetEngine = this.getExistingFloorEngine(targetFloor);
       player.floor = targetFloor;
+      player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
       this.placePlayerNearStairs(player, targetEngine.floorState.map, { x: targetX, y: targetY }, 1);
       player.stairCooldown = 1.0;
       player.moveTarget = null;
@@ -20504,7 +20614,9 @@ const modules = {
     /** @param {!Object} npc */
     openNpcDialog(npc) {
       this.activeNpc = npc;
-      npcPanel.open(npc);
+      const player = this.state.getPlayer();
+      const maxFloor = player ? Math.max(player.maxFloorReached || 0, player.floor || 0) : 0;
+      npcPanel.open(npc, maxFloor);
       this.renderNpcTradeList();
     }
   
@@ -21044,12 +21156,27 @@ const modules = {
     game.startNewRun(false);
     const player = game.state.getPlayer();
     const townFloor = game.state.getFloorState(0);
-    assert(townFloor && townFloor.map && townFloor.map.npcs.length === 3, 'Expected 3 NPCs in Town');
+    assert(townFloor && townFloor.map && townFloor.map.npcs.length === 4, 'Expected 4 NPCs in Town');
   
     const buyNpc = townFloor.map.npcs.find((n) => n.role === 'buy');
     const sellNpc = townFloor.map.npcs.find((n) => n.role === 'sell');
     const chillNpc = townFloor.map.npcs.find((n) => n.role === 'chill');
-    assert(buyNpc && sellNpc && chillNpc, 'Expected buy, sell, and chill NPCs in Town');
+    const storyNpc = townFloor.map.npcs.find((n) => n.role === 'story');
+    assert(buyNpc && sellNpc && chillNpc && storyNpc, 'Expected buy, sell, chill, and story NPCs in Town');
+  
+    player.maxFloorReached = 0;
+    game.openNpcDialog(storyNpc);
+    const floor0Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+    assert(floor0Choices === 1, `Expected 1 unlocked story choice at floor 0, got ${floor0Choices}`);
+    player.maxFloorReached = 7;
+    game.openNpcDialog(storyNpc);
+    const floor7Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+    assert(floor7Choices === 4, `Expected 4 unlocked story choices at floor 7, got ${floor7Choices}`);
+    player.maxFloorReached = 12;
+    game.openNpcDialog(storyNpc);
+    const floor12Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+    assert(floor12Choices === 7, `Expected 7 unlocked story choices at floor 12, got ${floor12Choices}`);
+    game.closeNpcDialog();
   
     const found = game.findNpcNear(buyNpc.x, buyNpc.y, 80);
     assert(found && found.kind === buyNpc.kind, 'Expected findNpcNear to locate nearby NPC');

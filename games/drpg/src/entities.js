@@ -208,6 +208,7 @@ export class Player extends Entity {
     this.id = id;
     this.isPlayer = true;
     this.floor = 0;
+    this.maxFloorReached = 0;
     /** @type {!InventoryData} */
     this.inventoryData = new InventoryData();
     this.equipStarterWeapon();
@@ -371,6 +372,9 @@ export class Player extends Entity {
       inventory: this.inventoryData.serializeItems(),
       equipped: this.inventoryData.serializeEquipped()
     };
+    if (this.maxFloorReached > 0) {
+      serialized['maxFloorReached'] = this.maxFloorReached;
+    }
     if (Object.keys(this.spells.spellLevels).length > 0) {
       serialized['spellLevels'] = this.spells.spellLevels;
     }
@@ -432,6 +436,10 @@ export class Player extends Entity {
     }
     if (entry['floor'] !== undefined) {
       this.floor = entry['floor'];
+      this.maxFloorReached = Math.max(this.maxFloorReached || 0, this.floor);
+    }
+    if (entry['maxFloorReached'] !== undefined) {
+      this.maxFloorReached = Math.max(this.maxFloorReached || 0, entry['maxFloorReached']);
     }
     if (entry['isMoving'] !== undefined) {
       this.isMoving = entry['isMoving'];

@@ -307,12 +307,27 @@ function testTownNpcsAndTrading() {
   game.startNewRun(false);
   const player = game.state.getPlayer();
   const townFloor = game.state.getFloorState(0);
-  assert(townFloor && townFloor.map && townFloor.map.npcs.length === 3, 'Expected 3 NPCs in Town');
+  assert(townFloor && townFloor.map && townFloor.map.npcs.length === 4, 'Expected 4 NPCs in Town');
 
   const buyNpc = townFloor.map.npcs.find((n) => n.role === 'buy');
   const sellNpc = townFloor.map.npcs.find((n) => n.role === 'sell');
   const chillNpc = townFloor.map.npcs.find((n) => n.role === 'chill');
-  assert(buyNpc && sellNpc && chillNpc, 'Expected buy, sell, and chill NPCs in Town');
+  const storyNpc = townFloor.map.npcs.find((n) => n.role === 'story');
+  assert(buyNpc && sellNpc && chillNpc && storyNpc, 'Expected buy, sell, chill, and story NPCs in Town');
+
+  player.maxFloorReached = 0;
+  game.openNpcDialog(storyNpc);
+  const floor0Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+  assert(floor0Choices === 1, `Expected 1 unlocked story choice at floor 0, got ${floor0Choices}`);
+  player.maxFloorReached = 7;
+  game.openNpcDialog(storyNpc);
+  const floor7Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+  assert(floor7Choices === 4, `Expected 4 unlocked story choices at floor 7, got ${floor7Choices}`);
+  player.maxFloorReached = 12;
+  game.openNpcDialog(storyNpc);
+  const floor12Choices = document.getElementById('npcChatChoices').querySelectorAll('button').length;
+  assert(floor12Choices === 7, `Expected 7 unlocked story choices at floor 12, got ${floor12Choices}`);
+  game.closeNpcDialog();
 
   const found = game.findNpcNear(buyNpc.x, buyNpc.y, 80);
   assert(found && found.kind === buyNpc.kind, 'Expected findNpcNear to locate nearby NPC');

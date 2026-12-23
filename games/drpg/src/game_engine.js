@@ -515,6 +515,7 @@ export class GameEngine {
     }
 
     player.floor = targetFloor;
+    player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
     player.stairCooldown = 1.0;
     this.placePlayerNearStairs(player, targetMap, stairsPosition, -1);
     player.moveTarget = null;
@@ -550,6 +551,7 @@ export class GameEngine {
     }
 
     player.floor = targetFloor;
+    player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
     player.stairCooldown = 1.0;
     this.placePlayerNearStairs(player, targetMap, upStairsPosition, 1);
     player.moveTarget = null;
@@ -630,6 +632,7 @@ export class GameEngine {
     this.maybeBuildFloorEngine(targetFloor);
     const targetEngine = this.getExistingFloorEngine(targetFloor);
     player.floor = targetFloor;
+    player.maxFloorReached = Math.max(player.maxFloorReached || 0, targetFloor);
     this.placePlayerNearStairs(player, targetEngine.floorState.map, { x: targetX, y: targetY }, 1);
     player.stairCooldown = 1.0;
     player.moveTarget = null;
