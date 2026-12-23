@@ -823,11 +823,14 @@ export class Renderer {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
           if (map.isTown) {
-            if (map.grassTileImage && map.grassTileImage.complete && map.grassTileImage.naturalWidth > 0) {
-              ctx.drawImage(map.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            const tileImg = map.tiles[r][c].isIndoor ? map.dirtFloorImage : map.grassTileImage;
+            if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+              ctx.drawImage(tileImg, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
               continue;
             }
-            ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+            ctx.fillStyle = map.tiles[r][c].isIndoor
+              ? '#65472f'
+              : (((r + c) % 2 === 0) ? '#2d5a27' : '#34682d');
           } else if (map.tiles[r][c].broken) {
             const brokenImg = sprites ? sprites.get('broken_floor') : null;
             if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {

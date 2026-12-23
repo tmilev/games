@@ -167,6 +167,9 @@ const modules = {
   'weapon_sunblade.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEQ0lEQVR42uWXbUyTVxTHr1BqQQoShIRo0OyFqaBpaYExAceyGRyC2zJRtsmAsQ2EFsqrDEiEuEQsmmEmmby0CuVloistSDsiLWTA6CxF1uKIg4bJMshKgdKXp09be/ZtyTJkymi/eD/ec3N+93/uuf+bi9DzNshk7xAGkzUZn/AeIIQQwVlgGj28nMHMLdi9e892RNqGrtdfm3Ka6hwGi2+zA5htAD9OqvXVVzng7bWd4pQK5OUXicrOVcUpJlQmkxVIf2hWCGb98pxudeU+cjy8UKI1WoBdx8ULK6tBMHAPk8pVQA2llzsczmDmC7VGK7DruHhJVQ2IhhR4z6AcUjIy7zocfiab2bNkwoFdx8FKqtggHh7HhVIZnE779I7D4VlZjNtLJitc+LoRP3u+BkTDCkwolUFqRqbICcoZfDsAsOuasMqLtTAoV2Fd/aNwOv0zx8M/z8wRPbYDcHi38MrqWhhSTOICiQySU9JvOxyenZPbCQDQ1PwtXnnxCgyP/4Lx+0fh5EdpIqc0nM5sBU7rTay4ig3ioTFcIBmFD5yhnFVQ1DOr0cGVxmas9Pwl6Lgjxes7uiE5JZ3/tDm2bNhkWAWivNKKuJbWDovBYCBSqDSz3mAkSXv53e3NTYlPm2dDVpybVyjJKy2PvcFrt5gMBiKVRres6o2kob7uZ4IjhJDLkwLh4fQPY6IP9f3rYWHmdrLKKmKvt7RZMKOReJBKtegNRuIPfUJxM+da4rOKWXMD0RHBx7uuHuNF0/39/mmvLGFxRdX7N5rbzDiGEQ9QKBaTESOO9IvELZz6oxupputak3GxIVO45qE9NYkasGAk+00op3uZ+SXCHFZBQtvN78y42UTaH3LQjGH41pF+US+3oe7tjfbSE5vQw4Mc9GV25FjCyURPbrtkPvTVdwPclkdsM9O/EbzDcsyAEEna2yXmcTemfN0KIISQ1WrRjkzMd5J9XjiTnXXC2900bHtxxyphbm7VZvePJA6I+Ld43Ibj//cqu6wX1BtN02btmAvu9rKdfKAYSfsUtj89YggD33cLeNyGE5vhJf95DQP9iQhbkNnvyk0uobEZtvsC8VRrk+idzTIz1/WClGDKqK8nyW9WOURUjY/CIu5L+CSZtmNJ/9j3Z5XasT4fQaEok+JehygaHQJ3vVSIEELenu5Bl4uO6LXyIviiNG38cFSUxCFH8GZMlMKL6Bqk1RmRDsMqHv0+XYMQQjoD9vDcN3Kaj9vKWPrRCIp00P7xpqr22Ob1ShglVJHwRgzEHz4E+/fuK1tr3an4SAjdt3NT+mALQggF7AwMDgsPK3srYlfyHvdfUZNgGSlnNXkz6ulaR7+oBIQQSj11RBWe9BVaxRcMGtkF0rzmwdkZ9azD4X/7gB2fRyNtjTb1vRnCPOk1gkw5e8lZvyZXhBBawnwW/dyUx5bmfkLqR4v9Uw+ULc/Nb/kvQW4OVWpzPOEAAAAASUVORK5CYII=';
   },
+  'dirt_floor.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVR42mNIddf/TwlmIFZhWYgFGJNtAEEX4LKBal6A4RAr1f+u+nK4DUBXQHUXUM0AkEvBBsAYVHcBsbFC+zAgFCsM2AKGlGSN4QJS0gDcAHKSMEmBiM9rACqF2TOoG0uaAAAAAElFTkSuQmCC';
+  },
   'grass_tile.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAX0lEQVR4nGPUjVL/z0ABYIIxeCW5CSrGpoYJJvHi6muCmrGpYaSaF3DZSrYBxHgLrwGfn39l4BbiIt8AYgGKAeREJUo6ICcqaRuNFBlATHjgNIDYNIDTAGLTAE4DSAEA/TAdTUcFHi8AAAAASUVORK5CYII=';
   },
@@ -6964,6 +6967,7 @@ const modules = {
       this.adjacentEntities = [];
       this.occupied = false;
       this.impassable = false;
+      this.isIndoor = false;
       this.broken = false;
       this.indestructible = false;
       /** @type {!Array<!Object>} */
@@ -7022,6 +7026,7 @@ const modules = {
       /** @type {!Array<!Object>} */
       this.npcs = [];
       this.grassTileImage = loadBundledImage('grass_tile.png');
+      this.dirtFloorImage = loadBundledImage('dirt_floor.png');
       this.houseRoofImage = loadBundledImage('house_roof.png');
       /** @type {?{ x: number, y: number }} */
       this.stairsPosition = null;
@@ -7947,6 +7952,8 @@ const modules = {
             const isDoor = r === hy + hh - 1 && (c === hx + Math.floor(hw / 2) - 1 || c === hx + Math.floor(hw / 2));
             if (isEdge && !isDoor) {
               this.tiles[r][c].type = 1;
+            } else {
+              this.tiles[r][c].isIndoor = true;
             }
           }
         }
@@ -7969,9 +7976,12 @@ const modules = {
       addTownObj(plaza.x + 10, plaza.y + 6, 'bookshelf');
       addTownObj(plaza.x + 11, plaza.y + 6, 'bookshelf');
       addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf');
-      addTownObj(plaza.x + 5, plaza.y + 9, 'bookshelf');
-      addTownObj(plaza.x + 8, plaza.y + 9, 'table');
-      addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
+      addTownObj(plaza.x + 6, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 10, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 11, plaza.y + 8, 'bookshelf');
+      addTownObj(plaza.x + 9, plaza.y + 11, 'chair', 0);
+      addTownObj(plaza.x + 10, plaza.y + 11, 'table');
+      addTownObj(plaza.x + 11, plaza.y + 11, 'chair', Math.PI);
   
       // 2. Right House (Salvage Trader)
       buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
@@ -7981,14 +7991,16 @@ const modules = {
   
       // 3. Top-Center House (Town Hall / Inn)
       buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
-      addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
-      addTownObj(plaza.cx - 4, plaza.y + 5, 'chair', 0);
-      addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
-      addTownObj(plaza.cx + 2, plaza.y + 5, 'table');
-      addTownObj(plaza.cx + 1, plaza.y + 5, 'chair', 0);
-      addTownObj(plaza.cx + 3, plaza.y + 5, 'chair', Math.PI);
-      addTownObj(plaza.cx - 3, plaza.y + 7, 'table');
-      addTownObj(plaza.cx - 2, plaza.y + 7, 'chair', Math.PI);
+      const innRows = [plaza.y + 4, plaza.y + 6, plaza.y + 8];
+      for (let i = 0; i < innRows.length; i++) {
+        const row = innRows[i];
+        addTownObj(plaza.cx - 4, row, 'chair', 0);
+        addTownObj(plaza.cx - 3, row, 'table');
+        addTownObj(plaza.cx - 2, row, 'chair', Math.PI);
+        addTownObj(plaza.cx + 1, row, 'chair', 0);
+        addTownObj(plaza.cx + 2, row, 'table');
+        addTownObj(plaza.cx + 3, row, 'chair', Math.PI);
+      }
       // Extra torch on the right side of the Inn entrance by the patio table
       this.torches.push({
         x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
@@ -8049,7 +8061,7 @@ const modules = {
           y: row * TILE_SIZE + TILE_SIZE / 2
         });
       };
-      addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9, Math.PI / 2);
+      addNpc('shopkeeper_buy', plaza.x + 8, plaza.y + 9, Math.PI / 2);
       addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9, Math.PI / 2);
       addNpc('villager_chill', plaza.cx, plaza.y + 6, Math.PI / 2);
       addNpc('storyteller', plaza.cx + 3, plaza.y + 11, Math.PI);
@@ -16950,11 +16962,14 @@ const modules = {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
             if (map.isTown) {
-              if (map.grassTileImage && map.grassTileImage.complete && map.grassTileImage.naturalWidth > 0) {
-                ctx.drawImage(map.grassTileImage, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+              const tileImg = map.tiles[r][c].isIndoor ? map.dirtFloorImage : map.grassTileImage;
+              if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+                ctx.drawImage(tileImg, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
                 continue;
               }
-              ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+              ctx.fillStyle = map.tiles[r][c].isIndoor
+                ? '#65472f'
+                : (((r + c) % 2 === 0) ? '#2d5a27' : '#34682d');
             } else if (map.tiles[r][c].broken) {
               const brokenImg = sprites ? sprites.get('broken_floor') : null;
               if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {

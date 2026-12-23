@@ -61,6 +61,7 @@ export class Tile {
     this.adjacentEntities = [];
     this.occupied = false;
     this.impassable = false;
+    this.isIndoor = false;
     this.broken = false;
     this.indestructible = false;
     /** @type {!Array<!Object>} */
@@ -119,6 +120,7 @@ export class DungeonMap {
     /** @type {!Array<!Object>} */
     this.npcs = [];
     this.grassTileImage = loadBundledImage('grass_tile.png');
+    this.dirtFloorImage = loadBundledImage('dirt_floor.png');
     this.houseRoofImage = loadBundledImage('house_roof.png');
     /** @type {?{ x: number, y: number }} */
     this.stairsPosition = null;
@@ -1044,6 +1046,8 @@ export class DungeonMap {
           const isDoor = r === hy + hh - 1 && (c === hx + Math.floor(hw / 2) - 1 || c === hx + Math.floor(hw / 2));
           if (isEdge && !isDoor) {
             this.tiles[r][c].type = 1;
+          } else {
+            this.tiles[r][c].isIndoor = true;
           }
         }
       }
@@ -1066,9 +1070,12 @@ export class DungeonMap {
     addTownObj(plaza.x + 10, plaza.y + 6, 'bookshelf');
     addTownObj(plaza.x + 11, plaza.y + 6, 'bookshelf');
     addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf');
-    addTownObj(plaza.x + 5, plaza.y + 9, 'bookshelf');
-    addTownObj(plaza.x + 8, plaza.y + 9, 'table');
-    addTownObj(plaza.x + 9, plaza.y + 9, 'chair', Math.PI);
+    addTownObj(plaza.x + 6, plaza.y + 8, 'bookshelf');
+    addTownObj(plaza.x + 10, plaza.y + 8, 'bookshelf');
+    addTownObj(plaza.x + 11, plaza.y + 8, 'bookshelf');
+    addTownObj(plaza.x + 9, plaza.y + 11, 'chair', 0);
+    addTownObj(plaza.x + 10, plaza.y + 11, 'table');
+    addTownObj(plaza.x + 11, plaza.y + 11, 'chair', Math.PI);
 
     // 2. Right House (Salvage Trader)
     buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
@@ -1078,14 +1085,16 @@ export class DungeonMap {
 
     // 3. Top-Center House (Town Hall / Inn)
     buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
-    addTownObj(plaza.cx - 3, plaza.y + 5, 'table');
-    addTownObj(plaza.cx - 4, plaza.y + 5, 'chair', 0);
-    addTownObj(plaza.cx - 2, plaza.y + 5, 'chair', Math.PI);
-    addTownObj(plaza.cx + 2, plaza.y + 5, 'table');
-    addTownObj(plaza.cx + 1, plaza.y + 5, 'chair', 0);
-    addTownObj(plaza.cx + 3, plaza.y + 5, 'chair', Math.PI);
-    addTownObj(plaza.cx - 3, plaza.y + 7, 'table');
-    addTownObj(plaza.cx - 2, plaza.y + 7, 'chair', Math.PI);
+    const innRows = [plaza.y + 4, plaza.y + 6, plaza.y + 8];
+    for (let i = 0; i < innRows.length; i++) {
+      const row = innRows[i];
+      addTownObj(plaza.cx - 4, row, 'chair', 0);
+      addTownObj(plaza.cx - 3, row, 'table');
+      addTownObj(plaza.cx - 2, row, 'chair', Math.PI);
+      addTownObj(plaza.cx + 1, row, 'chair', 0);
+      addTownObj(plaza.cx + 2, row, 'table');
+      addTownObj(plaza.cx + 3, row, 'chair', Math.PI);
+    }
     // Extra torch on the right side of the Inn entrance by the patio table
     this.torches.push({
       x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
@@ -1146,7 +1155,7 @@ export class DungeonMap {
         y: row * TILE_SIZE + TILE_SIZE / 2
       });
     };
-    addNpc('shopkeeper_buy', plaza.x + 7, plaza.y + 9, Math.PI / 2);
+    addNpc('shopkeeper_buy', plaza.x + 8, plaza.y + 9, Math.PI / 2);
     addNpc('shopkeeper_sell', plaza.x + plaza.w - 10, plaza.y + 9, Math.PI / 2);
     addNpc('villager_chill', plaza.cx, plaza.y + 6, Math.PI / 2);
     addNpc('storyteller', plaza.cx + 3, plaza.y + 11, Math.PI);
