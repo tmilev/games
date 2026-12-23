@@ -6,6 +6,7 @@ import { heroStatsPanel } from './hero_stats_panel.js';
 import { messageLog } from './message_log.js';
 import { chatPanel } from './chat_panel.js';
 import { USE_TEST_DUNGEON } from './test_dungeon.js';
+import { onTutorialInventoryToggled, onTutorialMoveInput } from './tutorial_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
@@ -314,6 +315,13 @@ export class DRPGGame {
       } else {
         heroStatsPanel.syncWithInventory(this.state.getPlayer());
       }
+      if (this.state.tutorial.active) {
+        onTutorialInventoryToggled(
+          this.state.tutorial,
+          isOpen,
+          (q) => this.heroQuoteToFloatingText(q)
+        );
+      }
     };
     inventory.initialize(
       (i) => this.queueAction('consumeInventoryItem', { index: i }),
@@ -353,7 +361,7 @@ export class DRPGGame {
     const markSeenAndClose = () => {
       try {
         localStorage.setItem('drpg_tutorial_seen', 'true');
-      } catch (e) {}
+      } catch (e) { }
       overlay.classList.add('hidden');
     };
     startBtn.onclick = () => {
@@ -869,6 +877,10 @@ export class DRPGGame {
     this.state.tutorial.active = isTutorial;
     this.engine.clear();
     const localPlayer = new Player(0, 0, this.state.localPlayerId);
+    if (isTutorial) {
+      localPlayer.inventoryData.equipped['weapon'] = null;
+      localPlayer.gold = 0;
+    }
     localPlayer.floor = startingFloorNumber;
     this.state.players.set(this.state.localPlayerId, localPlayer);
     this.multiplayerSession.updateHostPlayersTable();
@@ -926,7 +938,7 @@ export class DRPGGame {
 
   renderInventory() {
     const player = this.state.getPlayer();
-    inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels);
+    inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels, player.gold);
     heroStatsPanel.syncWithInventory(player);
   }
 
@@ -1077,10 +1089,13 @@ export class DRPGGame {
       moveX += 1;
     }
     this.framesSinceMoveInput++;
-    if (this.state.tutorial.active && !this.state.tutorial.moveAttackCompleted &&
-        this.mouse.leftDown && Boolean(this.keys[' '])) {
-      this.state.tutorial.moveAttackCompleted = true;
-      this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_MASTERED']);
+    if (this.state.tutorial.active) {
+      onTutorialMoveInput(
+        this.state.tutorial,
+        this.mouse.leftDown,
+        Boolean(this.keys[' ']),
+        (q) => this.heroQuoteToFloatingText(q)
+      );
     }
     const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
     const aimX = moveX;
@@ -1309,7 +1324,7 @@ export class DRPGGame {
     }
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
     if (inventory.isOpen()) {
-      inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels);
+      inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels, p.gold);
       heroStatsPanel.syncWithInventory(p);
     }
     if (this.activeNpc) {

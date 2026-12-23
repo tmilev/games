@@ -8,8 +8,127 @@ import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
-import { WEAPONS } from './data/weapons.js';
 import { Weapon } from './weapon.js';
+import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
+import { SPELL_FIREBALL } from './data/spells.js';
+
+/**
+ * @typedef {{
+ *   active: boolean,
+ *   moveAttackCompleted: boolean,
+ *   swordPickedUp: boolean,
+ *   spellbookPickedUp: boolean,
+ *   swordEquipped: boolean,
+ *   spellLearned: boolean,
+ *   closeInventoryPrompted: boolean,
+ *   inventoryClosedAfterReady: boolean,
+ *   spellCast: boolean
+ * }}
+ */
+export let TutorialState;
+
+/** @return {!TutorialState} */
+export function createTutorialState() {
+  return {
+    active: false,
+    moveAttackCompleted: false,
+    swordPickedUp: false,
+    spellbookPickedUp: false,
+    swordEquipped: false,
+    spellLearned: false,
+    closeInventoryPrompted: false,
+    inventoryClosedAfterReady: false,
+    spellCast: false
+  };
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {function(!HeroQuote): void} showQuote
+ */
+function maybePromptCloseInventory(tutorial, showQuote) {
+  if (tutorial.closeInventoryPrompted || !tutorial.swordEquipped || !tutorial.spellLearned) {
+    return;
+  }
+  tutorial.closeInventoryPrompted = true;
+  showQuote(HERO_QUOTES['TUTORIAL_CLOSE_INVENTORY']);
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {string} itemKind
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialLootCollected(tutorial, itemKind, showQuote) {
+  if (!tutorial.swordPickedUp && itemKind === 'equipment') {
+    tutorial.swordPickedUp = true;
+    showQuote(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
+  } else if (!tutorial.spellbookPickedUp && itemKind === 'spellbook_fireball') {
+    tutorial.spellbookPickedUp = true;
+    showQuote(HERO_QUOTES['TUTORIAL_LEARN_SPELL']);
+  }
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {string} slot
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialItemEquipped(tutorial, slot, showQuote) {
+  if (!tutorial.swordEquipped && slot === 'weapon') {
+    tutorial.swordEquipped = true;
+    maybePromptCloseInventory(tutorial, showQuote);
+  }
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {?string} spellId
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialSpellLearned(tutorial, spellId, showQuote) {
+  if (!tutorial.spellLearned && spellId === SPELL_FIREBALL) {
+    tutorial.spellLearned = true;
+    maybePromptCloseInventory(tutorial, showQuote);
+  }
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {boolean} isOpen
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialInventoryToggled(tutorial, isOpen, showQuote) {
+  if (!isOpen && tutorial.closeInventoryPrompted && !tutorial.inventoryClosedAfterReady) {
+    tutorial.inventoryClosedAfterReady = true;
+    showQuote(HERO_QUOTES['TUTORIAL_FIGHT_GOBLIN']);
+  }
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {boolean} leftDown
+ * @param {boolean} spaceDown
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialMoveInput(tutorial, leftDown, spaceDown, showQuote) {
+  if (!tutorial.moveAttackCompleted && leftDown && spaceDown) {
+    tutorial.moveAttackCompleted = true;
+    showQuote(HERO_QUOTES['TUTORIAL_MASTERED']);
+  }
+}
+
+/**
+ * @param {!TutorialState} tutorial
+ * @param {string} spellId
+ * @param {function(!HeroQuote): void} showQuote
+ */
+export function onTutorialSpellCast(tutorial, spellId, showQuote) {
+  if (!tutorial.spellCast && spellId === SPELL_FIREBALL) {
+    tutorial.spellCast = true;
+    showQuote(HERO_QUOTES['TUTORIAL_CAST_SPELL']);
+  }
+}
 
 /** @return {!FloorState} */
 export function buildTutorialDungeon() {
@@ -55,13 +174,18 @@ export function buildTutorialDungeon() {
   };
   map.markTileIndestructible(goalRoom.y - 1, goalRoom.x + goalRoom.w - 2);
 
-  const lootDrop = new LootItem(
-    lootRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-    lootRoom.cy * TILE_SIZE + TILE_SIZE / 2,
-    'equipment',
-    1
-  );
-  lootDrop.equipment = new Weapon(WEAPONS[1]);
+  const lootCenterX = lootRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+  const lootCenterY = lootRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+  const lootDrop = new LootItem(lootCenterX - 24, lootCenterY, 'equipment', 1);
+  lootDrop.equipment = new Weapon({
+    id: 'tutorial_doomblade',
+    name: 'Totally Balanced Tutorial Blade',
+    icon: 'weapon_sunblade.png',
+    rarity: 'legendary',
+    floorRange: [1, 1],
+    stats: { damageBonusMin: 20, damageBonusMax: 25, defense: 10, maxHp: 0, maxMp: 0, critChance: 0.25 }
+  });
+  const spellbookDrop = new LootItem(lootCenterX + 24, lootCenterY, 'spellbook_fireball', 1);
 
   const enemies = [
     createEnemy(
@@ -71,5 +195,5 @@ export function buildTutorialDungeon() {
       1
     )
   ];
-  return new FloorState(map, enemies, [], [lootDrop]);
+  return new FloorState(map, enemies, [], [lootDrop, spellbookDrop]);
 }

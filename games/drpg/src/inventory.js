@@ -193,14 +193,15 @@ class Inventory {
    * @param {!Array<string>} knownSpells
    * @param {?Object=} equipped
    * @param {?Object<string, number>=} spellLevels
+   * @param {number=} gold
    * @return {boolean} Whether the inventory UI was re-rendered.
    */
-  renderIfChanged(items, knownSpells, equipped = null, spellLevels = null) {
-    const snapshot = JSON.stringify({ items, knownSpells, equipped, spellLevels });
+  renderIfChanged(items, knownSpells, equipped = null, spellLevels = null, gold = 0) {
+    const snapshot = JSON.stringify({ items, knownSpells, equipped, spellLevels, gold });
     if (snapshot === this.lastRenderedJson) {
       return false;
     }
-    this.render(items, knownSpells, equipped, spellLevels);
+    this.render(items, knownSpells, equipped, spellLevels, gold);
     return true;
   }
 
@@ -209,9 +210,14 @@ class Inventory {
    * @param {!Array<string>=} knownSpells
    * @param {?Object=} equipped
    * @param {?Object<string, number>=} spellLevels
+   * @param {number=} gold
    */
-  render(items = [], knownSpells = [], equipped = null, spellLevels = null) {
-    this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped, spellLevels });
+  render(items = [], knownSpells = [], equipped = null, spellLevels = null, gold = 0) {
+    this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped, spellLevels, gold });
+    const dropGoldRow = /** @type {?HTMLElement} */ (document.querySelector('.drop-gold-row'));
+    if (dropGoldRow) {
+      dropGoldRow.style.display = gold > 0 ? '' : 'none';
+    }
     const grid = document.getElementById('inventoryGrid');
     grid.textContent = '';
     if (items.length === 0) {

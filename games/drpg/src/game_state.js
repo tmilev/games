@@ -6,6 +6,7 @@ import { Tile } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { Player } from './entities.js';
 import { FloorState } from './floor_state.js';
+import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 
 export { FloorState };
 
@@ -119,8 +120,8 @@ export class GameState {
     this.randomGenerator = new PseudoRandomGenerator(null, null);
     /** @type {!Map<number, !FloorState>} */
     this.floorStates = new Map();
-    /** @type {{ active: boolean, moveAttackCompleted: boolean, swordPickedUp: boolean }} */
-    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+    /** @type {!TutorialState} */
+    this.tutorial = createTutorialState();
     /** @type {!Array<!Object>} */
     this.townPortals = [];
   }
@@ -141,7 +142,7 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
-    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+    this.tutorial = createTutorialState();
     this.townPortals = [];
   }
 
@@ -265,7 +266,7 @@ export class GameState {
     this.players.clear();
     this.disconnectedPlayers.clear();
     this.floorStates.clear();
-    this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+    this.tutorial = createTutorialState();
     this.projectiles = [];
     this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
     this.localPlayerId = state['localPlayerId'] || localPlayerId;

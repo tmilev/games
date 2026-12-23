@@ -3266,7 +3266,39 @@ const modules = {
       offsetY: -48,
       color: "#38bdf8",
       texts: [
-        "Nice sword! Press I to open your inventory and equip it!"
+        "Nice sword! Press I to open your inventory and equip it for a shiny reward!"
+      ]
+    },
+    TUTORIAL_LEARN_SPELL: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "Ooh, a Fireball book! Open your inventory (I) and learn it for a bonus reward!"
+      ]
+    },
+    TUTORIAL_CLOSE_INVENTORY: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "All geared up! Press I to close the inventory window!"
+      ]
+    },
+    TUTORIAL_FIGHT_GOBLIN: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#38bdf8",
+      texts: [
+        "Right-click to cast Fireball for a grand reward! Then dispatch the goblin and take the stairs up!"
+      ]
+    },
+    TUTORIAL_CAST_SPELL: {
+      offsetX: 0,
+      offsetY: -48,
+      color: "#f59e0b",
+      texts: [
+        "Boom! Reward? Oh, it's definitely waiting up those stairs—go get that goblin!"
       ]
     },
     STAIRS_DESCEND: {
@@ -9986,14 +10018,15 @@ const modules = {
      * @param {!Array<string>} knownSpells
      * @param {?Object=} equipped
      * @param {?Object<string, number>=} spellLevels
+     * @param {number=} gold
      * @return {boolean} Whether the inventory UI was re-rendered.
      */
-    renderIfChanged(items, knownSpells, equipped = null, spellLevels = null) {
-      const snapshot = JSON.stringify({ items, knownSpells, equipped, spellLevels });
+    renderIfChanged(items, knownSpells, equipped = null, spellLevels = null, gold = 0) {
+      const snapshot = JSON.stringify({ items, knownSpells, equipped, spellLevels, gold });
       if (snapshot === this.lastRenderedJson) {
         return false;
       }
-      this.render(items, knownSpells, equipped, spellLevels);
+      this.render(items, knownSpells, equipped, spellLevels, gold);
       return true;
     }
   
@@ -10002,9 +10035,14 @@ const modules = {
      * @param {!Array<string>=} knownSpells
      * @param {?Object=} equipped
      * @param {?Object<string, number>=} spellLevels
+     * @param {number=} gold
      */
-    render(items = [], knownSpells = [], equipped = null, spellLevels = null) {
-      this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped, spellLevels });
+    render(items = [], knownSpells = [], equipped = null, spellLevels = null, gold = 0) {
+      this.lastRenderedJson = JSON.stringify({ items, knownSpells, equipped, spellLevels, gold });
+      const dropGoldRow = /** @type {?HTMLElement} */ (document.querySelector('.drop-gold-row'));
+      if (dropGoldRow) {
+        dropGoldRow.style.display = gold > 0 ? '' : 'none';
+      }
       const grid = document.getElementById('inventoryGrid');
       grid.textContent = '';
       if (items.length === 0) {
@@ -11332,8 +11370,127 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
-  const { WEAPONS } = require('weapons.js');
   const { Weapon } = require('weapon.js');
+  const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
+  const { SPELL_FIREBALL } = require('spells.js');
+  
+  /**
+   * @typedef {{
+   *   active: boolean,
+   *   moveAttackCompleted: boolean,
+   *   swordPickedUp: boolean,
+   *   spellbookPickedUp: boolean,
+   *   swordEquipped: boolean,
+   *   spellLearned: boolean,
+   *   closeInventoryPrompted: boolean,
+   *   inventoryClosedAfterReady: boolean,
+   *   spellCast: boolean
+   * }}
+   */
+  let TutorialState;
+  
+  /** @return {!TutorialState} */
+  function createTutorialState() {
+    return {
+      active: false,
+      moveAttackCompleted: false,
+      swordPickedUp: false,
+      spellbookPickedUp: false,
+      swordEquipped: false,
+      spellLearned: false,
+      closeInventoryPrompted: false,
+      inventoryClosedAfterReady: false,
+      spellCast: false
+    };
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function maybePromptCloseInventory(tutorial, showQuote) {
+    if (tutorial.closeInventoryPrompted || !tutorial.swordEquipped || !tutorial.spellLearned) {
+      return;
+    }
+    tutorial.closeInventoryPrompted = true;
+    showQuote(HERO_QUOTES['TUTORIAL_CLOSE_INVENTORY']);
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {string} itemKind
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialLootCollected(tutorial, itemKind, showQuote) {
+    if (!tutorial.swordPickedUp && itemKind === 'equipment') {
+      tutorial.swordPickedUp = true;
+      showQuote(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
+    } else if (!tutorial.spellbookPickedUp && itemKind === 'spellbook_fireball') {
+      tutorial.spellbookPickedUp = true;
+      showQuote(HERO_QUOTES['TUTORIAL_LEARN_SPELL']);
+    }
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {string} slot
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialItemEquipped(tutorial, slot, showQuote) {
+    if (!tutorial.swordEquipped && slot === 'weapon') {
+      tutorial.swordEquipped = true;
+      maybePromptCloseInventory(tutorial, showQuote);
+    }
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {?string} spellId
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialSpellLearned(tutorial, spellId, showQuote) {
+    if (!tutorial.spellLearned && spellId === SPELL_FIREBALL) {
+      tutorial.spellLearned = true;
+      maybePromptCloseInventory(tutorial, showQuote);
+    }
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {boolean} isOpen
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialInventoryToggled(tutorial, isOpen, showQuote) {
+    if (!isOpen && tutorial.closeInventoryPrompted && !tutorial.inventoryClosedAfterReady) {
+      tutorial.inventoryClosedAfterReady = true;
+      showQuote(HERO_QUOTES['TUTORIAL_FIGHT_GOBLIN']);
+    }
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {boolean} leftDown
+   * @param {boolean} spaceDown
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialMoveInput(tutorial, leftDown, spaceDown, showQuote) {
+    if (!tutorial.moveAttackCompleted && leftDown && spaceDown) {
+      tutorial.moveAttackCompleted = true;
+      showQuote(HERO_QUOTES['TUTORIAL_MASTERED']);
+    }
+  }
+  
+  /**
+   * @param {!TutorialState} tutorial
+   * @param {string} spellId
+   * @param {function(!HeroQuote): void} showQuote
+   */
+  function onTutorialSpellCast(tutorial, spellId, showQuote) {
+    if (!tutorial.spellCast && spellId === SPELL_FIREBALL) {
+      tutorial.spellCast = true;
+      showQuote(HERO_QUOTES['TUTORIAL_CAST_SPELL']);
+    }
+  }
   
   /** @return {!FloorState} */
   function buildTutorialDungeon() {
@@ -11379,13 +11536,18 @@ const modules = {
     };
     map.markTileIndestructible(goalRoom.y - 1, goalRoom.x + goalRoom.w - 2);
   
-    const lootDrop = new LootItem(
-      lootRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-      lootRoom.cy * TILE_SIZE + TILE_SIZE / 2,
-      'equipment',
-      1
-    );
-    lootDrop.equipment = new Weapon(WEAPONS[1]);
+    const lootCenterX = lootRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+    const lootCenterY = lootRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+    const lootDrop = new LootItem(lootCenterX - 24, lootCenterY, 'equipment', 1);
+    lootDrop.equipment = new Weapon({
+      id: 'tutorial_doomblade',
+      name: 'Totally Balanced Tutorial Blade',
+      icon: 'weapon_sunblade.png',
+      rarity: 'legendary',
+      floorRange: [1, 1],
+      stats: { damageBonusMin: 20, damageBonusMax: 25, defense: 10, maxHp: 0, maxMp: 0, critChance: 0.25 }
+    });
+    const spellbookDrop = new LootItem(lootCenterX + 24, lootCenterY, 'spellbook_fireball', 1);
   
     const enemies = [
       createEnemy(
@@ -11395,8 +11557,16 @@ const modules = {
         1
       )
     ];
-    return new FloorState(map, enemies, [], [lootDrop]);
+    return new FloorState(map, enemies, [], [lootDrop, spellbookDrop]);
   }
+  exports.TutorialState = TutorialState;
+  exports.createTutorialState = createTutorialState;
+  exports.onTutorialLootCollected = onTutorialLootCollected;
+  exports.onTutorialItemEquipped = onTutorialItemEquipped;
+  exports.onTutorialSpellLearned = onTutorialSpellLearned;
+  exports.onTutorialInventoryToggled = onTutorialInventoryToggled;
+  exports.onTutorialMoveInput = onTutorialMoveInput;
+  exports.onTutorialSpellCast = onTutorialSpellCast;
   exports.buildTutorialDungeon = buildTutorialDungeon;
   },
   'authentication.js': (exports, require) => {
@@ -12647,6 +12817,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Player } = require('entities.js');
   const { FloorState } = require('floor_state.js');
+  const { createTutorialState, TutorialState } = require('tutorial_dungeon.js');
   
   { FloorState };
   
@@ -12760,8 +12931,8 @@ const modules = {
       this.randomGenerator = new PseudoRandomGenerator(null, null);
       /** @type {!Map<number, !FloorState>} */
       this.floorStates = new Map();
-      /** @type {{ active: boolean, moveAttackCompleted: boolean, swordPickedUp: boolean }} */
-      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+      /** @type {!TutorialState} */
+      this.tutorial = createTutorialState();
       /** @type {!Array<!Object>} */
       this.townPortals = [];
     }
@@ -12782,7 +12953,7 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
-      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+      this.tutorial = createTutorialState();
       this.townPortals = [];
     }
   
@@ -12906,7 +13077,7 @@ const modules = {
       this.players.clear();
       this.disconnectedPlayers.clear();
       this.floorStates.clear();
-      this.tutorial = { active: false, moveAttackCompleted: false, swordPickedUp: false };
+      this.tutorial = createTutorialState();
       this.projectiles = [];
       this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
       this.localPlayerId = state['localPlayerId'] || localPlayerId;
@@ -13013,6 +13184,7 @@ const modules = {
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
+  const { onTutorialLootCollected, onTutorialItemEquipped, onTutorialSpellLearned, onTutorialSpellCast } = require('tutorial_dungeon.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
@@ -13798,12 +13970,12 @@ const modules = {
             this.floorState.loot.splice(i, 1);
             lootPickedUp = true;
             this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
-            const tutorial = this.gameContext && this.gameContext.state ? this.gameContext.state.tutorial : null;
-            if (tutorial && tutorial.active && !tutorial.swordPickedUp && item.kind === 'equipment') {
-              tutorial.swordPickedUp = true;
-              if (this.gameContext.heroQuoteToFloatingText) {
-                this.gameContext.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
-              }
+            if (this.gameContext.state?.tutorial.active) {
+              onTutorialLootCollected(
+                this.gameContext.state.tutorial,
+                item.kind,
+                (q) => this.gameContext.heroQuoteToFloatingText(q)
+              );
             }
           } else if (result && !result.collected) {
             const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
@@ -14154,6 +14326,13 @@ const modules = {
       const equippedItem = player.inventoryData.equip(index);
       if (equippedItem) {
         this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
+        if (this.gameContext.state?.tutorial.active) {
+          onTutorialItemEquipped(
+            this.gameContext.state.tutorial,
+            equippedItem.slot,
+            (q) => this.gameContext.heroQuoteToFloatingText(q)
+          );
+        }
         this.maybeRenderInventory();
         this.maybeUpdateHeadsUpDisplay();
         return true;
@@ -14169,6 +14348,13 @@ const modules = {
         return false;
       }
       player.inventoryData.removeAt(index);
+      if (this.gameContext.state?.tutorial.active) {
+        onTutorialSpellLearned(
+          this.gameContext.state.tutorial,
+          result.spell,
+          (q) => this.gameContext.heroQuoteToFloatingText(q)
+        );
+      }
       const label = getSpellDisplayName(result.spell);
       const msg = result.upgraded ? `${label} Lv.${result.level}!` : `Learned ${label}!`;
       this.maybeAddFloatingTextAbovePlayer(player, msg, '#38bdf8', 1.0);
@@ -14606,6 +14792,9 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
+      if (this.gameContext.state?.tutorial.active) {
+        onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+      }
       const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
         ? Math.atan2(targetY - player.y, targetX - player.x)
         : player.moveAngle;
@@ -14637,6 +14826,9 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
+      if (this.gameContext.state?.tutorial.active) {
+        onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+      }
       this.maybeAddNovaEffect(player.x, player.y, 10, stats.radius, 0.35);
       for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
         const enemy = this.floorState.enemies[i];
@@ -14799,6 +14991,9 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
+      if (this.gameContext.state?.tutorial.active) {
+        onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+      }
       const delay = stats.digDelay || 3.0;
       for (let i = 0; i < tilesToDestroy.length; i++) {
         this.floorState.explodingWalls.push(
@@ -18781,6 +18976,7 @@ const modules = {
   const { messageLog } = require('message_log.js');
   const { chatPanel } = require('chat_panel.js');
   const { USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { onTutorialInventoryToggled, onTutorialMoveInput } = require('tutorial_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
@@ -19089,6 +19285,13 @@ const modules = {
         } else {
           heroStatsPanel.syncWithInventory(this.state.getPlayer());
         }
+        if (this.state.tutorial.active) {
+          onTutorialInventoryToggled(
+            this.state.tutorial,
+            isOpen,
+            (q) => this.heroQuoteToFloatingText(q)
+          );
+        }
       };
       inventory.initialize(
         (i) => this.queueAction('consumeInventoryItem', { index: i }),
@@ -19128,7 +19331,7 @@ const modules = {
       const markSeenAndClose = () => {
         try {
           localStorage.setItem('drpg_tutorial_seen', 'true');
-        } catch (e) {}
+        } catch (e) { }
         overlay.classList.add('hidden');
       };
       startBtn.onclick = () => {
@@ -19644,6 +19847,10 @@ const modules = {
       this.state.tutorial.active = isTutorial;
       this.engine.clear();
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
+      if (isTutorial) {
+        localPlayer.inventoryData.equipped['weapon'] = null;
+        localPlayer.gold = 0;
+      }
       localPlayer.floor = startingFloorNumber;
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.multiplayerSession.updateHostPlayersTable();
@@ -19701,7 +19908,7 @@ const modules = {
   
     renderInventory() {
       const player = this.state.getPlayer();
-      inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels);
+      inventory.render(player.inventoryData.items, player.spells.knownSpells, player.inventoryData.equipped, player.spells.spellLevels, player.gold);
       heroStatsPanel.syncWithInventory(player);
     }
   
@@ -19852,10 +20059,13 @@ const modules = {
         moveX += 1;
       }
       this.framesSinceMoveInput++;
-      if (this.state.tutorial.active && !this.state.tutorial.moveAttackCompleted &&
-          this.mouse.leftDown && Boolean(this.keys[' '])) {
-        this.state.tutorial.moveAttackCompleted = true;
-        this.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_MASTERED']);
+      if (this.state.tutorial.active) {
+        onTutorialMoveInput(
+          this.state.tutorial,
+          this.mouse.leftDown,
+          Boolean(this.keys[' ']),
+          (q) => this.heroQuoteToFloatingText(q)
+        );
       }
       const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
       const aimX = moveX;
@@ -20084,7 +20294,7 @@ const modules = {
       }
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
       if (inventory.isOpen()) {
-        inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels);
+        inventory.renderIfChanged(p.inventoryData.items, p.spells.knownSpells, p.inventoryData.equipped, p.spells.spellLevels, p.gold);
         heroStatsPanel.syncWithInventory(p);
       }
       if (this.activeNpc) {

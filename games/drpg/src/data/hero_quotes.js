@@ -102,7 +102,39 @@ const HERO_QUOTES_JSON = {
     offsetY: -48,
     color: "#38bdf8",
     texts: [
-      "Nice sword! Press I to open your inventory and equip it!"
+      "Nice sword! Press I to open your inventory and equip it for a shiny reward!"
+    ]
+  },
+  TUTORIAL_LEARN_SPELL: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "Ooh, a Fireball book! Open your inventory (I) and learn it for a bonus reward!"
+    ]
+  },
+  TUTORIAL_CLOSE_INVENTORY: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "All geared up! Press I to close the inventory window!"
+    ]
+  },
+  TUTORIAL_FIGHT_GOBLIN: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#38bdf8",
+    texts: [
+      "Right-click to cast Fireball for a grand reward! Then dispatch the goblin and take the stairs up!"
+    ]
+  },
+  TUTORIAL_CAST_SPELL: {
+    offsetX: 0,
+    offsetY: -48,
+    color: "#f59e0b",
+    texts: [
+      "Boom! Reward? Oh, it's definitely waiting up those stairs—go get that goblin!"
     ]
   },
   STAIRS_DESCEND: {

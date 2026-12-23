@@ -16,6 +16,7 @@ import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
+import { onTutorialLootCollected, onTutorialItemEquipped, onTutorialSpellLearned, onTutorialSpellCast } from './tutorial_dungeon.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
@@ -801,12 +802,12 @@ export class FloorEngine {
           this.floorState.loot.splice(i, 1);
           lootPickedUp = true;
           this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
-          const tutorial = this.gameContext && this.gameContext.state ? this.gameContext.state.tutorial : null;
-          if (tutorial && tutorial.active && !tutorial.swordPickedUp && item.kind === 'equipment') {
-            tutorial.swordPickedUp = true;
-            if (this.gameContext.heroQuoteToFloatingText) {
-              this.gameContext.heroQuoteToFloatingText(HERO_QUOTES['TUTORIAL_EQUIP_SWORD']);
-            }
+          if (this.gameContext.state?.tutorial.active) {
+            onTutorialLootCollected(
+              this.gameContext.state.tutorial,
+              item.kind,
+              (q) => this.gameContext.heroQuoteToFloatingText(q)
+            );
           }
         } else if (result && !result.collected) {
           const lastQuoteTime = this.lastInventoryFullQuoteTimeByPlayer.get(p.id);
@@ -1157,6 +1158,13 @@ export class FloorEngine {
     const equippedItem = player.inventoryData.equip(index);
     if (equippedItem) {
       this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
+      if (this.gameContext.state?.tutorial.active) {
+        onTutorialItemEquipped(
+          this.gameContext.state.tutorial,
+          equippedItem.slot,
+          (q) => this.gameContext.heroQuoteToFloatingText(q)
+        );
+      }
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
@@ -1172,6 +1180,13 @@ export class FloorEngine {
       return false;
     }
     player.inventoryData.removeAt(index);
+    if (this.gameContext.state?.tutorial.active) {
+      onTutorialSpellLearned(
+        this.gameContext.state.tutorial,
+        result.spell,
+        (q) => this.gameContext.heroQuoteToFloatingText(q)
+      );
+    }
     const label = getSpellDisplayName(result.spell);
     const msg = result.upgraded ? `${label} Lv.${result.level}!` : `Learned ${label}!`;
     this.maybeAddFloatingTextAbovePlayer(player, msg, '#38bdf8', 1.0);
@@ -1609,6 +1624,9 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
+    if (this.gameContext.state?.tutorial.active) {
+      onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+    }
     const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
       ? Math.atan2(targetY - player.y, targetX - player.x)
       : player.moveAngle;
@@ -1640,6 +1658,9 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
+    if (this.gameContext.state?.tutorial.active) {
+      onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+    }
     this.maybeAddNovaEffect(player.x, player.y, 10, stats.radius, 0.35);
     for (let i = this.floorState.enemies.length - 1; i >= 0; i--) {
       const enemy = this.floorState.enemies[i];
@@ -1802,6 +1823,9 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
+    if (this.gameContext.state?.tutorial.active) {
+      onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
+    }
     const delay = stats.digDelay || 3.0;
     for (let i = 0; i < tilesToDestroy.length; i++) {
       this.floorState.explodingWalls.push(
