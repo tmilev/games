@@ -10,6 +10,7 @@ import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
+export const MAX_FLOOR_NUMBER = 13;
 
 
 export class TileSetWithValues {
@@ -126,8 +127,8 @@ export class DungeonMap {
       const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
       this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
     }
-    /** @type {{ x: number, y: number }} */
-    this.stairsPosition = { x: 0, y: 0 };
+    /** @type {?{ x: number, y: number }} */
+    this.stairsPosition = null;
     /** @type {{ x: number, y: number }|null} */
     this.upStairsPosition = null;
   }
@@ -245,7 +246,7 @@ export class DungeonMap {
     this.rooms.push(room);
   }
 
-  generate(isTown = false) {
+  generate(isTown = false, isFinalFloor = false) {
     this.isTown = isTown;
     this.initWallGrid();
     this.markEdgeTilesIndestructible();
@@ -260,7 +261,7 @@ export class DungeonMap {
     this.onWallDestroyed = null;
     this.houses = [];
     this.npcs = [];
-    this.stairsPosition = { x: 0, y: 0 };
+    this.stairsPosition = null;
     this.upStairsPosition = null;
 
     if (isTown) {
@@ -302,11 +303,13 @@ export class DungeonMap {
 
     this.ensureAllRoomsConnected();
 
-    const lastRoom = this.rooms[this.rooms.length - 1];
-    this.stairsPosition = {
-      x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-      y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-    };
+    if (!isFinalFloor) {
+      const lastRoom = this.rooms[this.rooms.length - 1];
+      this.stairsPosition = {
+        x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+        y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+      };
+    }
     const firstRoom = this.rooms[0];
     let upCol = firstRoom.cx;
     const upRow = firstRoom.y;
@@ -618,6 +621,9 @@ export class DungeonMap {
    * @return {boolean}
    */
   isStairsOrBelow(r, c) {
+    if (!this.stairsPosition) {
+      return false;
+    }
     const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
     const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
     return c === stairsCol && (r === stairsRow || r === stairsRow + 1);

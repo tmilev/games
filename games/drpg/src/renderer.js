@@ -687,11 +687,13 @@ export class Renderer {
 
     // Stairs down indicator (if explored)
     const map = this.getMap();
-    const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
-    const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
-    if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+    if (map.stairsPosition) {
+      const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
+      const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
+      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+      }
     }
 
     // Stairs up indicator (if explored)
@@ -810,8 +812,8 @@ export class Renderer {
     this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
 
     const floorColors = this.getPhaseFloorColors(this.getFloor());
-    const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
-    const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
+    const stairsCol = map.stairsPosition ? Math.floor(map.stairsPosition.x / TILE_SIZE) : -1;
+    const stairsRow = map.stairsPosition ? Math.floor(map.stairsPosition.y / TILE_SIZE) : -1;
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         if (r === stairsRow && c === stairsCol) {
@@ -862,6 +864,9 @@ export class Renderer {
   }
 
   renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+    if (!map.stairsPosition) {
+      return;
+    }
     const sx = Math.floor(map.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
     const sy = Math.floor(map.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
     if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {

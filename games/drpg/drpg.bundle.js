@@ -6748,6 +6748,7 @@ const modules = {
   const { NPC_TYPES } = require('npcs.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
+  const MAX_FLOOR_NUMBER = 13;
   
   
   class TileSetWithValues {
@@ -6864,8 +6865,8 @@ const modules = {
         const bundledRoof = (typeof window !== 'undefined' && window['BUNDLED_ASSETS']) ? window['BUNDLED_ASSETS']['assets/town/house_roof.png'] : null;
         this.houseRoofImage.src = bundledRoof || 'assets/town/house_roof.png';
       }
-      /** @type {{ x: number, y: number }} */
-      this.stairsPosition = { x: 0, y: 0 };
+      /** @type {?{ x: number, y: number }} */
+      this.stairsPosition = null;
       /** @type {{ x: number, y: number }|null} */
       this.upStairsPosition = null;
     }
@@ -6983,7 +6984,7 @@ const modules = {
       this.rooms.push(room);
     }
   
-    generate(isTown = false) {
+    generate(isTown = false, isFinalFloor = false) {
       this.isTown = isTown;
       this.initWallGrid();
       this.markEdgeTilesIndestructible();
@@ -6998,7 +6999,7 @@ const modules = {
       this.onWallDestroyed = null;
       this.houses = [];
       this.npcs = [];
-      this.stairsPosition = { x: 0, y: 0 };
+      this.stairsPosition = null;
       this.upStairsPosition = null;
   
       if (isTown) {
@@ -7040,11 +7041,13 @@ const modules = {
   
       this.ensureAllRoomsConnected();
   
-      const lastRoom = this.rooms[this.rooms.length - 1];
-      this.stairsPosition = {
-        x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-        y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-      };
+      if (!isFinalFloor) {
+        const lastRoom = this.rooms[this.rooms.length - 1];
+        this.stairsPosition = {
+          x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+          y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+        };
+      }
       const firstRoom = this.rooms[0];
       let upCol = firstRoom.cx;
       const upRow = firstRoom.y;
@@ -7356,6 +7359,9 @@ const modules = {
      * @return {boolean}
      */
     isStairsOrBelow(r, c) {
+      if (!this.stairsPosition) {
+        return false;
+      }
       const stairsCol = Math.floor(this.stairsPosition.x / TILE_SIZE);
       const stairsRow = Math.floor(this.stairsPosition.y / TILE_SIZE);
       return c === stairsCol && (r === stairsRow || r === stairsRow + 1);
@@ -7955,6 +7961,7 @@ const modules = {
   }
   exports.MAP_COLS = MAP_COLS;
   exports.MAP_ROWS = MAP_ROWS;
+  exports.MAX_FLOOR_NUMBER = MAX_FLOOR_NUMBER;
   exports.TileSetWithValues = TileSetWithValues;
   exports.Tile = Tile;
   exports.DungeonMap = DungeonMap;
@@ -12279,7 +12286,7 @@ const modules = {
   /**
    * DRPG — FloorState (pure per-floor state)
    */
-  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } = require('map.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -12426,7 +12433,7 @@ const modules = {
       }
       map.tiles = decodeTiles(mapData['tiles']);
       map.rooms = mapData['rooms'];
-      map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
+      map.stairsPosition = (floor >= MAX_FLOOR_NUMBER) ? null : (mapData['stairsPosition'] || mapData['stairsPos'] || null);
       map.upStairsPosition = mapData['upStairsPosition'] || null;
       map.houses = mapData['houses'] || [];
       map.npcs = mapData['npcs'] || [];
@@ -16300,11 +16307,13 @@ const modules = {
   
       // Stairs down indicator (if explored)
       const map = this.getMap();
-      const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
-      const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
-      if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+      if (map.stairsPosition) {
+        const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
+        const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
+        if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
+        }
       }
   
       // Stairs up indicator (if explored)
@@ -16423,8 +16432,8 @@ const modules = {
       this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
   
       const floorColors = this.getPhaseFloorColors(this.getFloor());
-      const stairsCol = Math.floor(map.stairsPosition.x / TILE_SIZE);
-      const stairsRow = Math.floor(map.stairsPosition.y / TILE_SIZE);
+      const stairsCol = map.stairsPosition ? Math.floor(map.stairsPosition.x / TILE_SIZE) : -1;
+      const stairsRow = map.stairsPosition ? Math.floor(map.stairsPosition.y / TILE_SIZE) : -1;
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
           if (r === stairsRow && c === stairsCol) {
@@ -16475,6 +16484,9 @@ const modules = {
     }
   
     renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+      if (!map.stairsPosition) {
+        return;
+      }
       const sx = Math.floor(map.stairsPosition.x / TILE_SIZE) * TILE_SIZE;
       const sy = Math.floor(map.stairsPosition.y / TILE_SIZE) * TILE_SIZE;
       if (sx + TILE_SIZE < camX || sx > camX + viewW || sy + TILE_SIZE < camY || sy > camY + viewH) {

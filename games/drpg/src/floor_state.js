@@ -1,7 +1,7 @@
 /**
  * DRPG — FloorState (pure per-floor state)
  */
-import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } from './map.js';
 import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -148,7 +148,7 @@ export class FloorState {
     }
     map.tiles = decodeTiles(mapData['tiles']);
     map.rooms = mapData['rooms'];
-    map.stairsPosition = mapData['stairsPosition'] || mapData['stairsPos'] || { x: 0, y: 0 };
+    map.stairsPosition = (floor >= MAX_FLOOR_NUMBER) ? null : (mapData['stairsPosition'] || mapData['stairsPos'] || null);
     map.upStairsPosition = mapData['upStairsPosition'] || null;
     map.houses = mapData['houses'] || [];
     map.npcs = mapData['npcs'] || [];
