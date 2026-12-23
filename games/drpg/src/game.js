@@ -85,6 +85,12 @@ export class DRPGGame {
   constructor() {
     /** @type {boolean} */
     this.externallyHosted = false;
+    /** @type {boolean} */
+    this.paused = false;
+    /** @type {!Object<string, function(*=): void>} */
+    this.lifecycleHooks = {};
+    /** @type {boolean} */
+    this.loadingCompleted = false;
     this.profiler = new Profiler();
     /** @type {!GameState} */
     this.state = new GameState();
@@ -208,7 +214,29 @@ export class DRPGGame {
     this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
   }
 
+  /**
+   * @param {!Object<string, function(*=): void>} hooks
+   */
+  setLifecycleHooks(hooks) {
+    this.lifecycleHooks = hooks || {};
+    if (this.loadingCompleted) {
+      this.notifyLifecycle('onLoadingStop');
+    }
+  }
+
+  /**
+   * @param {string} eventName
+   * @param {*=} detail
+   */
+  notifyLifecycle(eventName, detail = undefined) {
+    const callback = this.lifecycleHooks && this.lifecycleHooks[eventName];
+    if (typeof callback === 'function') {
+      callback(detail);
+    }
+  }
+
   async initializeAndStartMainLoop() {
+    this.notifyLifecycle('onLoadingStart');
     messageLog.initialize();
     chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
     npcPanel.initialize(
@@ -363,6 +391,7 @@ export class DRPGGame {
         localStorage.setItem('drpg_tutorial_seen', 'true');
       } catch (e) { }
       overlay.classList.add('hidden');
+      this.notifyLifecycle('onTutorialClosed');
     };
     startBtn.onclick = () => {
       markSeenAndClose();
@@ -372,10 +401,18 @@ export class DRPGGame {
       markSeenAndClose();
     };
     overlay.classList.remove('hidden');
+    this.notifyLifecycle('onTutorialShown');
   }
 
   startMainLoop() {
     this.resize();
+    if (!this.loadingCompleted) {
+      this.loadingCompleted = true;
+      this.notifyLifecycle('onLoadingStop');
+      const tutorialOverlay = document.getElementById('tutorialOverlay');
+      const tutorialModalOpen = Boolean(tutorialOverlay && !tutorialOverlay.classList.contains('hidden'));
+      this.notifyLifecycle('onMainLoopStarted', { tutorialModalOpen });
+    }
     if (this.isLoopRunning) {
       return;
     }
@@ -404,6 +441,7 @@ export class DRPGGame {
     this.startNewRun(USE_TEST_DUNGEON);
     multiplayerClient.hideModal();
     this.startMainLoop();
+    this.notifyLifecycle('onNewRun');
   }
 
   bindUI() {
@@ -489,6 +527,7 @@ export class DRPGGame {
     document.getElementById('respawnBtn').onclick = () => {
       this.keys = {};
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      this.notifyLifecycle('onRespawn');
       if (this.state.tutorial.active) {
         this.startNewRun(false, true);
         return;
@@ -969,13 +1008,25 @@ export class DRPGGame {
     this.engine.drinkPotion(this.state.getPlayer());
   }
 
+  /** @param {boolean} paused */
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    if (this.paused) {
+      this.keys = {};
+      this.mouse.leftDown = false;
+      this.mouse.rightDown = false;
+    }
+  }
+
   loop(timestamp) {
     const dt = Math.min(0.05, (timestamp - this.renderer.lastTime) / 1000 || 0.016);
     this.renderer.lastTime = timestamp;
 
     this.profiler.recordStart();
     if (!this.multiplayerSessionEnded) {
-      this.update(dt);
+      if (!this.paused) {
+        this.update(dt);
+      }
       this.profiler.recordAfterUpdate();
       this.render();
     }
@@ -1058,6 +1109,12 @@ export class DRPGGame {
     document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
     document.getElementById('respawnBtn').textContent = this.state.tutorial.active ? 'Restart Tutorial' : 'Respawn in Town';
     document.getElementById('gameOverOverlay').classList.remove('hidden');
+    this.notifyLifecycle('onHeroDeath', {
+      floor: player.floor ?? 0,
+      level: player.level,
+      kills: player.kills,
+      tutorial: this.state.tutorial.active
+    });
   }
 
   /**
