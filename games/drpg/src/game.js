@@ -489,6 +489,10 @@ export class DRPGGame {
     document.getElementById('respawnBtn').onclick = () => {
       this.keys = {};
       document.getElementById('gameOverOverlay').classList.add('hidden');
+      if (this.state.tutorial.active) {
+        this.startNewRun(false, true);
+        return;
+      }
       this.queueAction('respawn');
     };
     document.getElementById('spellBtn').onclick = () => {
@@ -1052,6 +1056,7 @@ export class DRPGGame {
   onHeroDied(player) {
     this.keys = {};
     document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
+    document.getElementById('respawnBtn').textContent = this.state.tutorial.active ? 'Restart Tutorial' : 'Respawn in Town';
     document.getElementById('gameOverOverlay').classList.remove('hidden');
   }
 
