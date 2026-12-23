@@ -558,8 +558,10 @@ export class FloorEngine {
     if (enemy.chillTimer > 0) {
       enemy.chillTimer -= dt;
     }
+    const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
+    const attackSpeedMult = enemy.chillTimer > 0 ? 0.8 : 1;
     if (enemy.attackCooldown > 0) {
-      enemy.attackCooldown -= dt;
+      enemy.attackCooldown -= dt * attackSpeedMult;
     }
     if (enemy.attackAnimTimer > 0) {
       enemy.attackAnimTimer -= dt;
@@ -568,7 +570,6 @@ export class FloorEngine {
     const dx = p.x - enemy.x;
     const dy = p.y - enemy.y;
     const distance = Math.hypot(dx, dy);
-    const speedMult = enemy.chillTimer > 0 ? 0.45 : 1;
     const wasCalm = enemy.aggravationState === AggravationState.CALM;
     if (wasCalm && distance < ENEMY_AGGRO_RADIUS) {
       enemy.aggravationState = AggravationState.AGGRAVATED;
