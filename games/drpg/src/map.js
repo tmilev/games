@@ -381,6 +381,28 @@ export class DungeonMap {
   }
 
   /**
+   * Returns the first solid adjacent wall side ('north' | 'south' | 'west' | 'east') around `(row, col)`.
+   * @param {number} row
+   * @param {number} col
+   * @return {string}
+   */
+  getAdjacentWallSide(row, col) {
+    if (this.isSolidTile(row - 1, col)) {
+      return 'north';
+    }
+    if (this.isSolidTile(row + 1, col)) {
+      return 'south';
+    }
+    if (this.isSolidTile(row, col - 1)) {
+      return 'west';
+    }
+    if (this.isSolidTile(row, col + 1)) {
+      return 'east';
+    }
+    return 'north';
+  }
+
+  /**
    * Stamps an ASCII-art RoomSpec onto the map at (originColumn, originRow).
    * All border walls are automatically marked indestructible.
    * @param {!RoomSpec} spec
@@ -426,7 +448,8 @@ export class DungeonMap {
     }
 
     for (let i = 0; i < torchTiles.length; i++) {
-      this.placeWallTorch(torchTiles[i].row, torchTiles[i].col);
+      const { row, col } = torchTiles[i];
+      this.placeWallTorch(row, col, this.getAdjacentWallSide(row, col));
     }
 
     this.rooms.push(room);
@@ -959,6 +982,42 @@ export class DungeonMap {
   }
 
   /**
+   * Attempts to place one torch on the north or south wall of `room`.
+   * @param {!Room} room
+   * @param {string} side 'north' | 'south'
+   * @param {?number=} candidateIndex
+   */
+  placeTorchOnHorizontalRoomWall(room, side, candidateIndex = null) {
+    const tr = side === 'north' ? room.y : room.y + room.h - 1;
+    const wr = side === 'north' ? tr - 1 : tr + 1;
+    const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+    const tc = candidateIndex !== null
+      ? candidateCols[candidateIndex]
+      : this.pseudoRandomGenerator.pick(candidateCols);
+    if (tc !== undefined && !this.isSolidTile(tr, tc) && this.isSolidTile(wr, tc)) {
+      this.placeWallTorch(tr, tc, side);
+    }
+  }
+
+  /**
+   * Attempts to place one torch on the west or east wall of `room`.
+   * @param {!Room} room
+   * @param {string} side 'west' | 'east'
+   * @param {?number=} candidateIndex
+   */
+  placeTorchOnVerticalRoomWall(room, side, candidateIndex = null) {
+    const tc = side === 'west' ? room.x : room.x + room.w - 1;
+    const wc = side === 'west' ? tc - 1 : tc + 1;
+    const candidateRows = room.h >= 6 ? [room.y + 1, room.y + room.h - 2] : [room.y + 1];
+    const tr = candidateIndex !== null
+      ? candidateRows[candidateIndex]
+      : this.pseudoRandomGenerator.pick(candidateRows);
+    if (tr !== undefined && !this.isSolidTile(tr, tc) && this.isSolidTile(tr, wc)) {
+      this.placeWallTorch(tr, tc, side);
+    }
+  }
+
+  /**
    * Attempts to place one torch on the given wall side ('north' | 'south' | 'west' | 'east') of `room`.
    * @param {!Room} room
    * @param {string} side
@@ -966,31 +1025,9 @@ export class DungeonMap {
    */
   placeTorchOnRoomWall(room, side, candidateIndex = null) {
     if (side === 'north' || side === 'south') {
-      const tr = side === 'north' ? room.y : room.y + room.h - 1;
-      const wr = side === 'north' ? tr - 1 : tr + 1;
-      const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
-      const tc = candidateIndex !== null
-        ? candidateCols[candidateIndex]
-        : this.pseudoRandomGenerator.pick(candidateCols);
-      if (tc === undefined) {
-        return;
-      }
-      if (!this.isSolidTile(tr, tc) && this.isSolidTile(wr, tc)) {
-        this.placeWallTorch(tr, tc, side);
-      }
-      return;
-    }
-    const tc = side === 'west' ? room.x : room.x + room.w - 1;
-    const wc = side === 'west' ? tc - 1 : tc + 1;
-    const candidateRows = room.h >= 6 ? [room.y + 1, room.y + room.h - 2] : [room.y + 1];
-    const tr = candidateIndex !== null
-      ? candidateRows[candidateIndex]
-      : this.pseudoRandomGenerator.pick(candidateRows);
-    if (tr === undefined) {
-      return;
-    }
-    if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr, wc)) {
-      this.placeWallTorch(tr, tc, side);
+      this.placeTorchOnHorizontalRoomWall(room, side, candidateIndex);
+    } else {
+      this.placeTorchOnVerticalRoomWall(room, side, candidateIndex);
     }
   }
 
@@ -1033,9 +1070,9 @@ export class DungeonMap {
    * Places a torch on `(row, col)` snapped to an adjacent wall (or corner) with its mounting angle.
    * @param {number} row
    * @param {number} col
-   * @param {?string=} preferredSide Optional 'north' | 'south' | 'west' | 'east'.
+   * @param {string} preferredSide 'north' | 'south' | 'west' | 'east'.
    */
-  placeWallTorch(row, col, preferredSide = null) {
+  placeWallTorch(row, col, preferredSide) {
     const up = this.isSolidTile(row - 1, col);
     const down = this.isSolidTile(row + 1, col);
     const left = this.isSolidTile(row, col - 1);
@@ -1044,8 +1081,7 @@ export class DungeonMap {
     let ty = row * TILE_SIZE + TILE_SIZE / 2;
     let angle = 0;
 
-    const side = preferredSide || (up ? 'north' : down ? 'south' : left ? 'west' : right ? 'east' : 'north');
-    if (side === 'north') {
+    if (preferredSide === 'north') {
       ty = row * TILE_SIZE + ((left || right) ? 6 : 8);
       if (left) {
         tx = col * TILE_SIZE + 6;
@@ -1053,7 +1089,7 @@ export class DungeonMap {
         tx = (col + 1) * TILE_SIZE - 6;
       }
       angle = 0;
-    } else if (side === 'south') {
+    } else if (preferredSide === 'south') {
       ty = (row + 1) * TILE_SIZE - ((left || right) ? 6 : 8);
       if (left) {
         tx = col * TILE_SIZE + 6;
@@ -1061,7 +1097,7 @@ export class DungeonMap {
         tx = (col + 1) * TILE_SIZE - 6;
       }
       angle = Math.PI;
-    } else if (side === 'west') {
+    } else if (preferredSide === 'west') {
       tx = col * TILE_SIZE + ((up || down) ? 6 : 8);
       if (up) {
         ty = row * TILE_SIZE + 6;
@@ -1069,7 +1105,7 @@ export class DungeonMap {
         ty = (row + 1) * TILE_SIZE - 6;
       }
       angle = -Math.PI / 2;
-    } else if (side === 'east') {
+    } else if (preferredSide === 'east') {
       tx = (col + 1) * TILE_SIZE - ((up || down) ? 6 : 8);
       if (up) {
         ty = row * TILE_SIZE + 6;
