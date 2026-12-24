@@ -516,10 +516,12 @@ export class MultiplayerSession {
       return;
     }
     tileObject.isOpen = isOpen;
-    tileObject.solid = !isOpen;
-    tileObject.blocksLight = !isOpen;
-    if (floorState.map && floorState.map.onDoorToggle) {
-      floorState.map.onDoorToggle(tileObject);
+    if (tileObject.kind === 'door') {
+      tileObject.solid = !isOpen;
+      tileObject.blocksLight = !isOpen;
+      if (floorState.map && floorState.map.onDoorToggle) {
+        floorState.map.onDoorToggle(tileObject);
+      }
     }
   }
 
@@ -534,7 +536,7 @@ export class MultiplayerSession {
     let doorIndex = 0;
     for (let i = 0; i < floorState.map.objects.length && doorIndex < doorStates.length; i++) {
       const tileObject = floorState.map.objects[i];
-      if (tileObject.kind === 'door') {
+      if (tileObject.kind === 'door' || tileObject.kind === 'lever') {
         this.applyDynamicDoorState(floorState, tileObject, Boolean(doorStates[doorIndex++]));
       }
     }
@@ -918,7 +920,7 @@ export class MultiplayerSession {
 
     const currentDoors = floorState.map && floorState.map.objects
       ? floorState.map.objects
-        .filter((tileObject) => tileObject.kind === 'door')
+        .filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever')
         .map((tileObject) => ({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) }))
       : [];
     const changedDoors = [];
@@ -1086,7 +1088,7 @@ export class MultiplayerSession {
       floorState.corpses = floorDifference['corpses'];
     }
     if (Array.isArray(floorDifference['doors']) && floorState.map && floorState.map.objects) {
-      const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door');
+      const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever');
       for (const doorPatch of floorDifference['doors']) {
         const doorObj = doorObjects[doorPatch['index']];
         if (doorObj) {

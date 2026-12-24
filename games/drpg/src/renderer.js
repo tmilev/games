@@ -378,7 +378,8 @@ export class Renderer {
         }
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (obj.kind !== 'bookshelf') {
-          this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
+          const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
+          this.drawSprite(spriteKey, ep.x, ep.y, 40, obj.angle, false, true);
         }
       }
     }
@@ -1084,9 +1085,10 @@ export class Renderer {
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
     const isLectern = obj.kind === 'lectern';
+    const isStoneObj = isLectern || obj.kind === 'lever';
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-    const doorQuadY = isLectern ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-    const doorQuadX = isLectern ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+    const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
+    const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;
       const leafH = rotated ? 12 : TILE_SIZE;

@@ -5,12 +5,24 @@
 
 /**
  * @typedef {{
+ *   type: string,
+ *   questId: (string|undefined),
+ *   count: (number|undefined),
+ *   enemyKind: (string|undefined),
+ *   maxAlive: (number|undefined)
+ * }}
+ */
+export let UnlockStep;
+
+/**
+ * @typedef {{
  *   id: string,
  *   layout: !Array<string>,
  *   legend: (!Object<string, !Object>|undefined),
  *   skipRandomObjects: (boolean|undefined),
  *   skipRandomEnemies: (boolean|undefined),
- *   remaining_mob_count_to_unlock: (number|undefined)
+ *   remaining_mob_count_to_unlock: (number|undefined),
+ *   unlockSteps: (!Array<!UnlockStep>|undefined)
  * }}
  */
 export let RoomSpec;
@@ -43,7 +55,9 @@ export const FINAL_BOSS_ROOM_SPEC = {
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
-  remaining_mob_count_to_unlock: 3
+  unlockSteps: [
+    { type: 'remaining_mobs', maxAlive: 3 }
+  ]
 };
 
 /** @type {!Object<string, !RoomSpec>} */

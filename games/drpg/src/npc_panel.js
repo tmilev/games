@@ -48,6 +48,8 @@ export class NpcPanel {
     this.onHeal = null;
     /** @type {?function(string): void} */
     this.onDialogueRead = null;
+    /** @type {?function(string): void} */
+    this.onQuestUnlock = null;
   }
 
   /**
@@ -253,6 +255,10 @@ export class NpcPanel {
           if (this.onDialogueRead) {
             this.onDialogueRead(dialogKey);
           }
+        }
+        const questId = choice['unlockQuest'] || (nodes[nextNodeId] && nodes[nextNodeId]['unlockQuest']);
+        if (typeof questId === 'string' && this.onQuestUnlock) {
+          this.onQuestUnlock(questId);
         }
         this.currentDialogueNodeId = nextNodeId;
         this.renderDialogueNode();

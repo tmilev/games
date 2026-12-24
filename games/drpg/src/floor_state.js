@@ -125,6 +125,9 @@ export class FloorState {
         if (!copy['loreId']) {
           delete copy['loreId'];
         }
+        if (!copy['questRoomId']) {
+          delete copy['questRoomId'];
+        }
         return copy;
       })
     };
@@ -252,6 +255,12 @@ export class FloorState {
       }
       if (o['loreId']) {
         obj.loreId = String(o['loreId']);
+      }
+      if (o['questRoomId']) {
+        obj.questRoomId = String(o['questRoomId']);
+      }
+      if (obj.kind === 'lever') {
+        obj.isOpen = Boolean(o['isOpen']);
       }
       map.placeTileObject(obj);
     }

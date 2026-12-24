@@ -256,6 +256,28 @@ export class SpriteCache {
     // Stone lore lectern with an open glowing tome (Diablo 1 style)
     this.sprites.lectern = loadBundledImage('lectern.png');
 
+    // Dungeon floor levers (unpulled vs pulled)
+    const makeLeverSprite = (pulled) => this.createPixelSprite(32, (ctx) => {
+      // Stone base plate
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(8, 8, 16, 16);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(9, 9, 14, 14);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(11, 11, 10, 10);
+      // Slot
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(12, 14, 8, 4);
+      // Lever handle + knob
+      const handleX = pulled ? 17 : 10;
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(handleX, 12, 5, 8);
+      ctx.fillStyle = pulled ? '#facc15' : '#dc2626';
+      ctx.fillRect(handleX + 1, 10, 3, 4);
+    });
+    this.sprites.lever_off = makeLeverSprite(false);
+    this.sprites.lever_on = makeLeverSprite(true);
+
     // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
     this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
       // Drop shadow

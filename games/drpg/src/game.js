@@ -253,6 +253,9 @@ export class DRPGGame {
     npcPanel.onDialogueRead = (dialogKey) => {
       this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
     };
+    npcPanel.onQuestUnlock = (questId) => {
+      this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
+    };
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
@@ -646,9 +649,14 @@ export class DRPGGame {
       if (npc) {
         this.openNpcDialog(npc);
       } else {
-        const lectern = p ? this.findLoreLecternNear(p.x, p.y, 80) : null;
+        const lectern = p ? this.findTileObjectNear('lectern', p.x, p.y, 80) : null;
         if (lectern && lectern.loreId) {
           this.openLoreModal(lectern.loreId);
+        } else {
+          const lever = p ? this.findTileObjectNear('lever', p.x, p.y, 80) : null;
+          if (lever && !lever.isOpen) {
+            this.queueAction('toggleDoors', { targetX: lever.x, targetY: lever.y });
+          }
         }
       }
     } else if (code === 'Enter' || code === 'NumpadEnter') {
@@ -741,9 +749,14 @@ export class DRPGGame {
       this.openNpcDialog(clickedNpc);
       return;
     }
-    const clickedLectern = this.findLoreLecternNear(worldX, worldY, 32);
+    const clickedLectern = this.findTileObjectNear('lectern', worldX, worldY, 32);
     if (clickedLectern && clickedLectern.loreId && p && Math.hypot(clickedLectern.x - p.x, clickedLectern.y - p.y) <= 80) {
       this.openLoreModal(clickedLectern.loreId);
+      return;
+    }
+    const clickedLever = this.findTileObjectNear('lever', worldX, worldY, 32);
+    if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= 80) {
+      this.queueAction('toggleDoors', { targetX: clickedLever.x, targetY: clickedLever.y });
       return;
     }
     const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
@@ -1582,12 +1595,13 @@ export class DRPGGame {
   }
 
   /**
+   * @param {string} kind
    * @param {number} x
    * @param {number} y
    * @param {number} maxDist
    * @return {?TileObject}
    */
-  findLoreLecternNear(x, y, maxDist) {
+  findTileObjectNear(kind, x, y, maxDist) {
     const p = this.state.getPlayer();
     const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
     const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
@@ -1596,7 +1610,10 @@ export class DRPGGame {
     let bestDist = maxDist;
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
-      if (obj.kind !== 'lectern' || !obj.loreId) {
+      if (obj.kind !== kind) {
+        continue;
+      }
+      if (kind === 'lectern' && !obj.loreId) {
         continue;
       }
       const d = Math.hypot(obj.x - x, obj.y - y);

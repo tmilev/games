@@ -5,7 +5,8 @@ import { PlayerAction } from './player_action.js';
 import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Projectile, Player, Enemy, Entity, AggravationState } from './entities.js';
 import { FloorState, ExplodingWall } from './floor_state.js';
-import { DungeonMap, MAX_FLOOR_NUMBER } from './map.js';
+import { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } from './map.js';
+import { RoomSpec, UnlockStep } from './data/room_specs.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
@@ -926,7 +927,11 @@ export class FloorEngine {
     } else if (type === 'drinkManaPotion') {
       this.drinkManaPotion(player);
     } else if (type === 'toggleDoors') {
-      this.closeNearbyDoors(player);
+      if (action.targetX !== null && action.targetY !== null) {
+        this.activateNearbyLever(player, action.targetX, action.targetY);
+      } else {
+        this.closeNearbyDoors(player);
+      }
     } else if (type === 'consumeInventoryItem' && action.index !== null) {
       this.consumeInventoryItem(player, action.index);
     } else if (type === 'dropInventoryItem' && action.index !== null) {
@@ -947,6 +952,11 @@ export class FloorEngine {
       if (typeof action.metadata['readDialogue'] === 'string' &&
           !player.readDialogues.includes(action.metadata['readDialogue'])) {
         player.readDialogues.push(action.metadata['readDialogue']);
+      }
+      if (typeof action.metadata['unlockQuest'] === 'string' &&
+          !player.unlockedQuests.includes(action.metadata['unlockQuest'])) {
+        player.unlockedQuests.push(action.metadata['unlockQuest']);
+        this.checkCustomRoomUnlocks(player);
       }
     }
   }
@@ -1484,7 +1494,75 @@ export class FloorEngine {
   }
 
   /**
-   * Unlocks any custom room quest doors whose `remaining_mob_count_to_unlock` threshold is met.
+   * Returns the ordered unlock steps for a custom RoomSpec.
+   * @param {!RoomSpec} spec
+   * @return {!Array<!UnlockStep>}
+   */
+  getCustomRoomUnlockSteps(spec) {
+    if (Array.isArray(spec.unlockSteps) && spec.unlockSteps.length > 0) {
+      return spec.unlockSteps;
+    }
+    if (typeof spec.remaining_mob_count_to_unlock === 'number') {
+      return [{ type: 'remaining_mobs', maxAlive: spec.remaining_mob_count_to_unlock }];
+    }
+    return [];
+  }
+
+  /**
+   * @param {!UnlockStep} step
+   * @param {!CustomRoomPlacement} placement
+   * @param {?Player} player
+   * @return {boolean}
+   */
+  isUnlockStepSatisfied(step, placement, player) {
+    const map = this.floorState.map;
+    if (step.type === 'quest') {
+      return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
+        player.unlockedQuests.includes(step.questId));
+    }
+    if (step.type === 'lever') {
+      const objects = (map && map.objects) ? map.objects : [];
+      let pulledCount = 0;
+      for (let i = 0; i < objects.length; i++) {
+        const obj = objects[i];
+        if (obj.kind === 'lever' && obj.questRoomId === placement.spec.id && obj.isOpen) {
+          pulledCount++;
+        }
+      }
+      return pulledCount >= (step.count || 1);
+    }
+    if (step.type === 'enemy_kill') {
+      for (let i = 0; i < this.floorState.enemies.length; i++) {
+        if (this.floorState.enemies[i].kind === step.enemyKind) {
+          return false;
+        }
+      }
+      return true;
+    }
+    if (step.type === 'remaining_mobs') {
+      return this.floorState.enemies.length <= (step.maxAlive ?? 0);
+    }
+    return false;
+  }
+
+  /**
+   * Evaluates `unlockSteps` in order and returns the first unsatisfied step, or null if all pass.
+   * @param {!CustomRoomPlacement} placement
+   * @param {?Player} player
+   * @return {?UnlockStep}
+   */
+  getFirstUnsatisfiedStep(placement, player) {
+    const steps = this.getCustomRoomUnlockSteps(placement.spec);
+    for (let i = 0; i < steps.length; i++) {
+      if (!this.isUnlockStepSatisfied(steps[i], placement, player)) {
+        return steps[i];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Unlocks any custom room quest doors whose ordered `unlockSteps` are all satisfied.
    * @param {?Player=} player
    */
   checkCustomRoomUnlocks(player = null) {
@@ -1492,11 +1570,10 @@ export class FloorEngine {
     if (!map || !map.customRoomPlacements || map.customRoomPlacements.length === 0) {
       return;
     }
-    const aliveCount = this.floorState.enemies.length;
     for (let i = 0; i < map.customRoomPlacements.length; i++) {
       const placement = map.customRoomPlacements[i];
-      const threshold = placement.spec.remaining_mob_count_to_unlock;
-      if (typeof threshold !== 'number' || aliveCount > threshold) {
+      const steps = this.getCustomRoomUnlockSteps(placement.spec);
+      if (steps.length === 0 || this.getFirstUnsatisfiedStep(placement, player) !== null) {
         continue;
       }
       let unlockedAny = false;
@@ -1511,6 +1588,52 @@ export class FloorEngine {
         this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
       }
     }
+  }
+
+  /**
+   * Activates a nearby floor lever if its preceding `unlockSteps` are satisfied.
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   */
+  activateNearbyLever(player, targetX = null, targetY = null) {
+    const map = this.floorState.map;
+    const objects = (map && map.objects) ? map.objects : [];
+    let bestLever = null;
+    let bestDist = 80;
+    for (let i = 0; i < objects.length; i++) {
+      const obj = objects[i];
+      if (obj.kind !== 'lever' || obj.isOpen) {
+        continue;
+      }
+      const playerDist = Math.hypot(obj.x - player.x, obj.y - player.y);
+      if (playerDist > 80) {
+        continue;
+      }
+      const scoreDist = (targetX !== null && targetY !== null)
+        ? Math.hypot(obj.x - targetX, obj.y - targetY)
+        : playerDist;
+      if (scoreDist <= bestDist) {
+        bestLever = obj;
+        bestDist = scoreDist;
+      }
+    }
+    if (!bestLever) {
+      return;
+    }
+    const placement = map && map.customRoomPlacements
+      ? map.customRoomPlacements.find((p) => p.spec.id === bestLever.questRoomId)
+      : null;
+    if (placement) {
+      const firstUnsatisfied = this.getFirstUnsatisfiedStep(placement, player);
+      if (firstUnsatisfied && firstUnsatisfied.type !== 'lever') {
+        this.maybeAddFloatingTextAbovePlayer(player, 'A ward binds this lever—ask Bram in town.', '#facc15', 2.0);
+        return;
+      }
+    }
+    bestLever.isOpen = true;
+    this.maybeAddFloatingTextAbovePlayer(player, 'Lever pulled!', '#facc15', 1.2);
+    this.checkCustomRoomUnlocks(player);
   }
 
   /**
@@ -1600,6 +1723,9 @@ export class FloorEngine {
           continue;
         }
         if (info.inReach) {
+          if (info.door.locked) {
+            this.checkCustomRoomUnlocks(player);
+          }
           if (info.door.locked) {
             const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
             this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);

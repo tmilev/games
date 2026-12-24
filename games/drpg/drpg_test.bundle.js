@@ -6466,12 +6466,24 @@ const modules = {
   
   /**
    * @typedef {{
+   *   type: string,
+   *   questId: (string|undefined),
+   *   count: (number|undefined),
+   *   enemyKind: (string|undefined),
+   *   maxAlive: (number|undefined)
+   * }}
+   */
+  let UnlockStep;
+  
+  /**
+   * @typedef {{
    *   id: string,
    *   layout: !Array<string>,
    *   legend: (!Object<string, !Object>|undefined),
    *   skipRandomObjects: (boolean|undefined),
    *   skipRandomEnemies: (boolean|undefined),
-   *   remaining_mob_count_to_unlock: (number|undefined)
+   *   remaining_mob_count_to_unlock: (number|undefined),
+   *   unlockSteps: (!Array<!UnlockStep>|undefined)
    * }}
    */
   let RoomSpec;
@@ -6504,13 +6516,16 @@ const modules = {
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
-    remaining_mob_count_to_unlock: 3
+    unlockSteps: [
+      { type: 'remaining_mobs', maxAlive: 3 }
+    ]
   };
   
   /** @type {!Object<string, !RoomSpec>} */
   const ROOM_SPECS = {
     'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
   };
+  exports.UnlockStep = UnlockStep;
   exports.RoomSpec = RoomSpec;
   exports.FINAL_BOSS_ROOM_SPEC = FINAL_BOSS_ROOM_SPEC;
   exports.ROOM_SPECS = ROOM_SPECS;
@@ -7208,6 +7223,28 @@ const modules = {
       // Stone lore lectern with an open glowing tome (Diablo 1 style)
       this.sprites.lectern = loadBundledImage('lectern.png');
   
+      // Dungeon floor levers (unpulled vs pulled)
+      const makeLeverSprite = (pulled) => this.createPixelSprite(32, (ctx) => {
+        // Stone base plate
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(8, 8, 16, 16);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(9, 9, 14, 14);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(11, 11, 10, 10);
+        // Slot
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(12, 14, 8, 4);
+        // Lever handle + knob
+        const handleX = pulled ? 17 : 10;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(handleX, 12, 5, 8);
+        ctx.fillStyle = pulled ? '#facc15' : '#dc2626';
+        ctx.fillRect(handleX + 1, 10, 3, 4);
+      });
+      this.sprites.lever_off = makeLeverSprite(false);
+      this.sprites.lever_on = makeLeverSprite(true);
+  
       // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
       this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
         // Drop shadow
@@ -7388,6 +7425,15 @@ const modules = {
       destructible: false,
       hp: 0,
       extrudeFactor: 0.5
+    },
+    lever: {
+      w: 22,
+      h: 22,
+      solid: true,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0.25
     }
   };
   
@@ -7414,6 +7460,8 @@ const modules = {
       this.questDoor = false;
       /** @type {?string} */
       this.loreId = null;
+      /** @type {?string} */
+      this.questRoomId = null;
     }
   }
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
@@ -8398,6 +8446,48 @@ const modules = {
     }
   
     /**
+     * Places any floor levers required by custom rooms' `unlockSteps` in non-custom rooms.
+     */
+    placeCustomRoomLevers() {
+      if (!this.customRoomPlacements || this.customRoomPlacements.length === 0 || this.rooms.length < 2) {
+        return;
+      }
+      const candidates = [];
+      for (let i = 1; i < this.rooms.length; i++) {
+        const room = this.rooms[i];
+        if (!this.customRooms.has(room) && room.w >= 4 && room.h >= 4) {
+          candidates.push(room);
+        }
+      }
+      if (candidates.length === 0) {
+        return;
+      }
+      for (let p = 0; p < this.customRoomPlacements.length; p++) {
+        const placement = this.customRoomPlacements[p];
+        const steps = placement.spec.unlockSteps || [];
+        for (let s = 0; s < steps.length; s++) {
+          const step = steps[s];
+          if (step.type !== 'lever' || !step.count) {
+            continue;
+          }
+          let placed = 0;
+          for (let attempt = 0; attempt < 60 && placed < step.count; attempt++) {
+            const room = candidates[Math.floor(this.generateRandom() * candidates.length)];
+            const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+            const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+            const tile = this.tiles[tr] && this.tiles[tr][tc];
+            if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
+              const lever = new TileObject('lever', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+              lever.questRoomId = placement.spec.id;
+              this.placeTileObject(lever);
+              placed++;
+            }
+          }
+        }
+      }
+    }
+  
+    /**
      * Returns true if (r, c) is the down-stairs tile or the tile directly below it.
      * @param {number} r
      * @param {number} c
@@ -8767,6 +8857,7 @@ const modules = {
         }
       }
       this.placeFloorLoreLectern();
+      this.placeCustomRoomLevers();
     }
   
     /**
@@ -9190,6 +9281,7 @@ const modules = {
   exports.MAX_FLOOR_NUMBER = MAX_FLOOR_NUMBER;
   exports.TileSetWithValues = TileSetWithValues;
   exports.Tile = Tile;
+  exports.CustomRoomPlacement = CustomRoomPlacement;
   exports.DungeonMap = DungeonMap;
   },
   'weapon.js': (exports, require) => {
@@ -9606,6 +9698,8 @@ const modules = {
       this.maxFloorReached = 0;
       /** @type {!Array<string>} */
       this.readDialogues = [];
+      /** @type {!Array<string>} */
+      this.unlockedQuests = [];
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
       this.equipStarterWeapon();
@@ -9775,6 +9869,9 @@ const modules = {
       if (this.readDialogues.length > 0) {
         serialized['readDialogues'] = this.readDialogues.slice();
       }
+      if (this.unlockedQuests.length > 0) {
+        serialized['unlockedQuests'] = this.unlockedQuests.slice();
+      }
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
       }
@@ -9793,6 +9890,7 @@ const modules = {
         'floor': this.floor ?? 0,
         'maxFloorReached': this.maxFloorReached ?? 0,
         'readDialogues': this.readDialogues.slice(),
+        'unlockedQuests': this.unlockedQuests.slice(),
         'facing': this.facing,
         'moveAngle': this.moveAngle,
         'isMoving': this.isMoving,
@@ -9845,6 +9943,9 @@ const modules = {
       }
       if (Array.isArray(entry['readDialogues'])) {
         this.readDialogues = entry['readDialogues'].slice();
+      }
+      if (Array.isArray(entry['unlockedQuests'])) {
+        this.unlockedQuests = entry['unlockedQuests'].slice();
       }
       if (entry['isMoving'] !== undefined) {
         this.isMoving = entry['isMoving'];
@@ -12001,6 +12102,8 @@ const modules = {
       this.onHeal = null;
       /** @type {?function(string): void} */
       this.onDialogueRead = null;
+      /** @type {?function(string): void} */
+      this.onQuestUnlock = null;
     }
   
     /**
@@ -12206,6 +12309,10 @@ const modules = {
             if (this.onDialogueRead) {
               this.onDialogueRead(dialogKey);
             }
+          }
+          const questId = choice['unlockQuest'] || (nodes[nextNodeId] && nodes[nextNodeId]['unlockQuest']);
+          if (typeof questId === 'string' && this.onQuestUnlock) {
+            this.onQuestUnlock(questId);
           }
           this.currentDialogueNodeId = nextNodeId;
           this.renderDialogueNode();
@@ -14008,6 +14115,9 @@ const modules = {
           if (!copy['loreId']) {
             delete copy['loreId'];
           }
+          if (!copy['questRoomId']) {
+            delete copy['questRoomId'];
+          }
           return copy;
         })
       };
@@ -14135,6 +14245,12 @@ const modules = {
         }
         if (o['loreId']) {
           obj.loreId = String(o['loreId']);
+        }
+        if (o['questRoomId']) {
+          obj.questRoomId = String(o['questRoomId']);
+        }
+        if (obj.kind === 'lever') {
+          obj.isOpen = Boolean(o['isOpen']);
         }
         map.placeTileObject(obj);
       }
@@ -14541,7 +14657,8 @@ const modules = {
   const { TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
   const { Projectile, Player, Enemy, Entity, AggravationState } = require('entities.js');
   const { FloorState, ExplodingWall } = require('floor_state.js');
-  const { DungeonMap, MAX_FLOOR_NUMBER } = require('map.js');
+  const { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } = require('map.js');
+  const { RoomSpec, UnlockStep } = require('room_specs.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
@@ -15462,7 +15579,11 @@ const modules = {
       } else if (type === 'drinkManaPotion') {
         this.drinkManaPotion(player);
       } else if (type === 'toggleDoors') {
-        this.closeNearbyDoors(player);
+        if (action.targetX !== null && action.targetY !== null) {
+          this.activateNearbyLever(player, action.targetX, action.targetY);
+        } else {
+          this.closeNearbyDoors(player);
+        }
       } else if (type === 'consumeInventoryItem' && action.index !== null) {
         this.consumeInventoryItem(player, action.index);
       } else if (type === 'dropInventoryItem' && action.index !== null) {
@@ -15483,6 +15604,11 @@ const modules = {
         if (typeof action.metadata['readDialogue'] === 'string' &&
             !player.readDialogues.includes(action.metadata['readDialogue'])) {
           player.readDialogues.push(action.metadata['readDialogue']);
+        }
+        if (typeof action.metadata['unlockQuest'] === 'string' &&
+            !player.unlockedQuests.includes(action.metadata['unlockQuest'])) {
+          player.unlockedQuests.push(action.metadata['unlockQuest']);
+          this.checkCustomRoomUnlocks(player);
         }
       }
     }
@@ -16020,7 +16146,75 @@ const modules = {
     }
   
     /**
-     * Unlocks any custom room quest doors whose `remaining_mob_count_to_unlock` threshold is met.
+     * Returns the ordered unlock steps for a custom RoomSpec.
+     * @param {!RoomSpec} spec
+     * @return {!Array<!UnlockStep>}
+     */
+    getCustomRoomUnlockSteps(spec) {
+      if (Array.isArray(spec.unlockSteps) && spec.unlockSteps.length > 0) {
+        return spec.unlockSteps;
+      }
+      if (typeof spec.remaining_mob_count_to_unlock === 'number') {
+        return [{ type: 'remaining_mobs', maxAlive: spec.remaining_mob_count_to_unlock }];
+      }
+      return [];
+    }
+  
+    /**
+     * @param {!UnlockStep} step
+     * @param {!CustomRoomPlacement} placement
+     * @param {?Player} player
+     * @return {boolean}
+     */
+    isUnlockStepSatisfied(step, placement, player) {
+      const map = this.floorState.map;
+      if (step.type === 'quest') {
+        return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
+          player.unlockedQuests.includes(step.questId));
+      }
+      if (step.type === 'lever') {
+        const objects = (map && map.objects) ? map.objects : [];
+        let pulledCount = 0;
+        for (let i = 0; i < objects.length; i++) {
+          const obj = objects[i];
+          if (obj.kind === 'lever' && obj.questRoomId === placement.spec.id && obj.isOpen) {
+            pulledCount++;
+          }
+        }
+        return pulledCount >= (step.count || 1);
+      }
+      if (step.type === 'enemy_kill') {
+        for (let i = 0; i < this.floorState.enemies.length; i++) {
+          if (this.floorState.enemies[i].kind === step.enemyKind) {
+            return false;
+          }
+        }
+        return true;
+      }
+      if (step.type === 'remaining_mobs') {
+        return this.floorState.enemies.length <= (step.maxAlive ?? 0);
+      }
+      return false;
+    }
+  
+    /**
+     * Evaluates `unlockSteps` in order and returns the first unsatisfied step, or null if all pass.
+     * @param {!CustomRoomPlacement} placement
+     * @param {?Player} player
+     * @return {?UnlockStep}
+     */
+    getFirstUnsatisfiedStep(placement, player) {
+      const steps = this.getCustomRoomUnlockSteps(placement.spec);
+      for (let i = 0; i < steps.length; i++) {
+        if (!this.isUnlockStepSatisfied(steps[i], placement, player)) {
+          return steps[i];
+        }
+      }
+      return null;
+    }
+  
+    /**
+     * Unlocks any custom room quest doors whose ordered `unlockSteps` are all satisfied.
      * @param {?Player=} player
      */
     checkCustomRoomUnlocks(player = null) {
@@ -16028,11 +16222,10 @@ const modules = {
       if (!map || !map.customRoomPlacements || map.customRoomPlacements.length === 0) {
         return;
       }
-      const aliveCount = this.floorState.enemies.length;
       for (let i = 0; i < map.customRoomPlacements.length; i++) {
         const placement = map.customRoomPlacements[i];
-        const threshold = placement.spec.remaining_mob_count_to_unlock;
-        if (typeof threshold !== 'number' || aliveCount > threshold) {
+        const steps = this.getCustomRoomUnlockSteps(placement.spec);
+        if (steps.length === 0 || this.getFirstUnsatisfiedStep(placement, player) !== null) {
           continue;
         }
         let unlockedAny = false;
@@ -16047,6 +16240,52 @@ const modules = {
           this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
         }
       }
+    }
+  
+    /**
+     * Activates a nearby floor lever if its preceding `unlockSteps` are satisfied.
+     * @param {!Player} player
+     * @param {?number=} targetX
+     * @param {?number=} targetY
+     */
+    activateNearbyLever(player, targetX = null, targetY = null) {
+      const map = this.floorState.map;
+      const objects = (map && map.objects) ? map.objects : [];
+      let bestLever = null;
+      let bestDist = 80;
+      for (let i = 0; i < objects.length; i++) {
+        const obj = objects[i];
+        if (obj.kind !== 'lever' || obj.isOpen) {
+          continue;
+        }
+        const playerDist = Math.hypot(obj.x - player.x, obj.y - player.y);
+        if (playerDist > 80) {
+          continue;
+        }
+        const scoreDist = (targetX !== null && targetY !== null)
+          ? Math.hypot(obj.x - targetX, obj.y - targetY)
+          : playerDist;
+        if (scoreDist <= bestDist) {
+          bestLever = obj;
+          bestDist = scoreDist;
+        }
+      }
+      if (!bestLever) {
+        return;
+      }
+      const placement = map && map.customRoomPlacements
+        ? map.customRoomPlacements.find((p) => p.spec.id === bestLever.questRoomId)
+        : null;
+      if (placement) {
+        const firstUnsatisfied = this.getFirstUnsatisfiedStep(placement, player);
+        if (firstUnsatisfied && firstUnsatisfied.type !== 'lever') {
+          this.maybeAddFloatingTextAbovePlayer(player, 'A ward binds this lever—ask Bram in town.', '#facc15', 2.0);
+          return;
+        }
+      }
+      bestLever.isOpen = true;
+      this.maybeAddFloatingTextAbovePlayer(player, 'Lever pulled!', '#facc15', 1.2);
+      this.checkCustomRoomUnlocks(player);
     }
   
     /**
@@ -16136,6 +16375,9 @@ const modules = {
             continue;
           }
           if (info.inReach) {
+            if (info.door.locked) {
+              this.checkCustomRoomUnlocks(player);
+            }
             if (info.door.locked) {
               const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
               this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
@@ -17779,7 +18021,8 @@ const modules = {
           }
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind !== 'bookshelf') {
-            this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
+            const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
+            this.drawSprite(spriteKey, ep.x, ep.y, 40, obj.angle, false, true);
           }
         }
       }
@@ -18485,9 +18728,10 @@ const modules = {
       const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
       const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
       const isLectern = obj.kind === 'lectern';
+      const isStoneObj = isLectern || obj.kind === 'lever';
       const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-      const doorQuadY = isLectern ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-      const doorQuadX = isLectern ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+      const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
+      const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
       if (obj.kind === 'door' && obj.isOpen) {
         const leafW = rotated ? TILE_SIZE : 12;
         const leafH = rotated ? 12 : TILE_SIZE;
@@ -19715,10 +19959,12 @@ const modules = {
         return;
       }
       tileObject.isOpen = isOpen;
-      tileObject.solid = !isOpen;
-      tileObject.blocksLight = !isOpen;
-      if (floorState.map && floorState.map.onDoorToggle) {
-        floorState.map.onDoorToggle(tileObject);
+      if (tileObject.kind === 'door') {
+        tileObject.solid = !isOpen;
+        tileObject.blocksLight = !isOpen;
+        if (floorState.map && floorState.map.onDoorToggle) {
+          floorState.map.onDoorToggle(tileObject);
+        }
       }
     }
   
@@ -19733,7 +19979,7 @@ const modules = {
       let doorIndex = 0;
       for (let i = 0; i < floorState.map.objects.length && doorIndex < doorStates.length; i++) {
         const tileObject = floorState.map.objects[i];
-        if (tileObject.kind === 'door') {
+        if (tileObject.kind === 'door' || tileObject.kind === 'lever') {
           this.applyDynamicDoorState(floorState, tileObject, Boolean(doorStates[doorIndex++]));
         }
       }
@@ -20117,7 +20363,7 @@ const modules = {
   
       const currentDoors = floorState.map && floorState.map.objects
         ? floorState.map.objects
-          .filter((tileObject) => tileObject.kind === 'door')
+          .filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever')
           .map((tileObject) => ({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) }))
         : [];
       const changedDoors = [];
@@ -20285,7 +20531,7 @@ const modules = {
         floorState.corpses = floorDifference['corpses'];
       }
       if (Array.isArray(floorDifference['doors']) && floorState.map && floorState.map.objects) {
-        const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door');
+        const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever');
         for (const doorPatch of floorDifference['doors']) {
           const doorObj = doorObjects[doorPatch['index']];
           if (doorObj) {
@@ -20721,6 +20967,9 @@ const modules = {
       npcPanel.onDialogueRead = (dialogKey) => {
         this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
       };
+      npcPanel.onQuestUnlock = (questId) => {
+        this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
+      };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
@@ -21114,9 +21363,14 @@ const modules = {
         if (npc) {
           this.openNpcDialog(npc);
         } else {
-          const lectern = p ? this.findLoreLecternNear(p.x, p.y, 80) : null;
+          const lectern = p ? this.findTileObjectNear('lectern', p.x, p.y, 80) : null;
           if (lectern && lectern.loreId) {
             this.openLoreModal(lectern.loreId);
+          } else {
+            const lever = p ? this.findTileObjectNear('lever', p.x, p.y, 80) : null;
+            if (lever && !lever.isOpen) {
+              this.queueAction('toggleDoors', { targetX: lever.x, targetY: lever.y });
+            }
           }
         }
       } else if (code === 'Enter' || code === 'NumpadEnter') {
@@ -21209,9 +21463,14 @@ const modules = {
         this.openNpcDialog(clickedNpc);
         return;
       }
-      const clickedLectern = this.findLoreLecternNear(worldX, worldY, 32);
+      const clickedLectern = this.findTileObjectNear('lectern', worldX, worldY, 32);
       if (clickedLectern && clickedLectern.loreId && p && Math.hypot(clickedLectern.x - p.x, clickedLectern.y - p.y) <= 80) {
         this.openLoreModal(clickedLectern.loreId);
+        return;
+      }
+      const clickedLever = this.findTileObjectNear('lever', worldX, worldY, 32);
+      if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= 80) {
+        this.queueAction('toggleDoors', { targetX: clickedLever.x, targetY: clickedLever.y });
         return;
       }
       const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
@@ -22050,12 +22309,13 @@ const modules = {
     }
   
     /**
+     * @param {string} kind
      * @param {number} x
      * @param {number} y
      * @param {number} maxDist
      * @return {?TileObject}
      */
-    findLoreLecternNear(x, y, maxDist) {
+    findTileObjectNear(kind, x, y, maxDist) {
       const p = this.state.getPlayer();
       const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
       const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
@@ -22064,7 +22324,10 @@ const modules = {
       let bestDist = maxDist;
       for (let i = 0; i < objects.length; i++) {
         const obj = objects[i];
-        if (obj.kind !== 'lectern' || !obj.loreId) {
+        if (obj.kind !== kind) {
+          continue;
+        }
+        if (kind === 'lectern' && !obj.loreId) {
           continue;
         }
         const d = Math.hypot(obj.x - x, obj.y - y);
