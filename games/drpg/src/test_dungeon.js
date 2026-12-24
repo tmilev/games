@@ -64,7 +64,10 @@ export function buildTestDungeon() {
   }
   map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
   map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
-  const testLectern = new TileObject('lectern', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
+  map.placeTileObject(new TileObject('table', (r1.x + 10) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 10]]));
+  map.placeTileObject(new TileObject('chair', (r1.x + 9) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 9]], Math.PI / 2));
+  map.placeTileObject(new TileObject('chair', (r1.x + 11) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 11]], -Math.PI / 2));
+  const testLectern = new TileObject('lectern', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 2]]);
   testLectern.loreId = 'floor_13_sanctum_threshold';
   map.placeTileObject(testLectern);
   map.placeTileObject(new TileObject('lever', (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 7]]));

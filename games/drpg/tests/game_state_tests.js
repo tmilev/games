@@ -1409,13 +1409,76 @@ const GOLDEN_DUNGEON_STATE = {
             "isOpen": false
           },
           {
-            "kind": "lectern",
-            "x": 2472,
-            "y": 1944,
+            "kind": "table",
+            "x": 2712,
+            "y": 1896,
             "tileIndices": [
               [
-                40,
-                51
+                39,
+                56
+              ]
+            ],
+            "angle": 0,
+            "w": 36,
+            "h": 28,
+            "solid": true,
+            "blocksLight": false,
+            "destructible": true,
+            "hp": 20,
+            "maxHp": 20,
+            "extrudeFactor": 0.15,
+            "isOpen": false
+          },
+          {
+            "kind": "chair",
+            "x": 2664,
+            "y": 1896,
+            "tileIndices": [
+              [
+                39,
+                55
+              ]
+            ],
+            "angle": 1.5707963267948966,
+            "w": 20,
+            "h": 20,
+            "solid": true,
+            "blocksLight": false,
+            "destructible": true,
+            "hp": 10,
+            "maxHp": 10,
+            "extrudeFactor": 0.1,
+            "isOpen": false
+          },
+          {
+            "kind": "chair",
+            "x": 2760,
+            "y": 1896,
+            "tileIndices": [
+              [
+                39,
+                57
+              ]
+            ],
+            "angle": -1.5707963267948966,
+            "w": 20,
+            "h": 20,
+            "solid": true,
+            "blocksLight": false,
+            "destructible": true,
+            "hp": 10,
+            "maxHp": 10,
+            "extrudeFactor": 0.1,
+            "isOpen": false
+          },
+          {
+            "kind": "lectern",
+            "x": 2328,
+            "y": 1896,
+            "tileIndices": [
+              [
+                39,
+                48
               ]
             ],
             "angle": 0,

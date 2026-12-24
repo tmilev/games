@@ -12783,7 +12783,10 @@ const modules = {
     }
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
-    const testLectern = new TileObject('lectern', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
+    map.placeTileObject(new TileObject('table', (r1.x + 10) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 10]]));
+    map.placeTileObject(new TileObject('chair', (r1.x + 9) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 9]], Math.PI / 2));
+    map.placeTileObject(new TileObject('chair', (r1.x + 11) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 11]], -Math.PI / 2));
+    const testLectern = new TileObject('lectern', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 1) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 1, r1.x + 2]]);
     testLectern.loreId = 'floor_13_sanctum_threshold';
     map.placeTileObject(testLectern);
     map.placeTileObject(new TileObject('lever', (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 7]]));
@@ -18571,6 +18574,27 @@ const modules = {
       this.renderMinimap();
     }
   
+    /**
+     * Renders one clipped warm radial tint pass for a torch.
+     * @param {number} tx
+     * @param {number} ty
+     * @param {number} radius
+     * @param {!Array<{ x: number, y: number }>} poly
+     * @param {number} innerAlpha
+     * @param {number} midAlpha
+     */
+    renderWarmTorchTintPass(tx, ty, radius, poly, innerAlpha, midAlpha) {
+      this.context.save();
+      this.clipExtrudedPolygon(this.context, poly, 1);
+      const wGrad = this.context.createRadialGradient(tx, ty, 6, tx, ty, radius);
+      wGrad.addColorStop(0, `rgba(250, 204, 21, ${innerAlpha})`);
+      wGrad.addColorStop(0.45, `rgba(249, 115, 22, ${midAlpha})`);
+      wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      this.context.fillStyle = wGrad;
+      this.context.fillRect(tx - radius, ty - radius, radius * 2, radius * 2);
+      this.context.restore();
+    }
+  
     renderWarmTorchTints(warmTorches) {
       for (let i = 0; i < warmTorches.length; i++) {
         const t = warmTorches[i];
@@ -18578,15 +18602,10 @@ const modules = {
         const tx = ep.x - this.camera.x;
         const ty = ep.y - this.camera.y;
         const r = 140;
-        this.context.save();
-        this.clipExtrudedPolygon(this.context, t.poly, 1);
-        const wGrad = this.context.createRadialGradient(tx, ty, 6, tx, ty, r);
-        wGrad.addColorStop(0, 'rgba(250, 204, 21, 0.22)');
-        wGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.14)');
-        wGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        this.context.fillStyle = wGrad;
-        this.context.fillRect(tx - r, ty - r, r * 2, r * 2);
-        this.context.restore();
+        this.renderWarmTorchTintPass(tx, ty, r, t.poly, 0.12, 0.08);
+        if (t.solidPoly) {
+          this.renderWarmTorchTintPass(tx, ty, r, t.solidPoly, 0.10, 0.06);
+        }
       }
     }
   
@@ -19444,9 +19463,10 @@ const modules = {
       }
       const centerX = this.camera.x + this.canvas.width / 2;
       const centerY = this.camera.y + this.canvas.height / 2;
-      const extrudeScale = 1 + WALL_EXTRUDE;
       ctx.beginPath();
       for (let i = 0; i < poly.length; i++) {
+        const extrude = poly[i].extrude !== undefined ? poly[i].extrude : WALL_EXTRUDE;
+        const extrudeScale = 1 + extrude;
         const ex = centerX + (poly[i].x - centerX) * extrudeScale;
         const ey = centerY + (poly[i].y - centerY) * extrudeScale;
         const sx = (ex - this.camera.x) * scale;
@@ -19594,12 +19614,35 @@ const modules = {
       };
     }
   
+    /**
+     * Carves a single visibility-clipped torch light pass onto `lctx`.
+     * @param {!CanvasRenderingContext2D} lctx
+     * @param {number} scale
+     * @param {number} tx
+     * @param {number} ty
+     * @param {number} torchRadius
+     * @param {!Array<{ x: number, y: number }>} poly
+     * @param {number} alpha
+     */
+    carveTorchLightPass(lctx, scale, tx, ty, torchRadius, poly, alpha) {
+      lctx.save();
+      lctx.globalCompositeOperation = 'destination-out';
+      lctx.filter = 'blur(1.5px)';
+      this.clipExtrudedPolygon(lctx, poly, scale);
+      const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
+      tGrad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+      tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      lctx.fillStyle = tGrad;
+      lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
+      lctx.restore();
+    }
+  
     carveTorchLights(lctx, scale, w, h) {
       const torchRadius = 140 * scale;
       const warmTorches = [];
       const torches = this.getMap().torches;
       for (const t of torches) {
-        if (!t.poly) {
+        if (!t.poly || !t.solidPoly) {
           this.bakeTorchLights();
         }
         const ep = this.extrudePoint(t.x, t.y);
@@ -19609,17 +19652,8 @@ const modules = {
           continue;
         }
         warmTorches.push(t);
-  
-        lctx.save();
-        lctx.globalCompositeOperation = 'destination-out';
-        lctx.filter = 'blur(1.5px)';
-        this.clipExtrudedPolygon(lctx, t.poly, scale);
-        const tGrad = lctx.createRadialGradient(tx, ty, 8 * scale, tx, ty, torchRadius);
-        tGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        lctx.fillStyle = tGrad;
-        lctx.fillRect(tx - torchRadius, ty - torchRadius, torchRadius * 2, torchRadius * 2);
-        lctx.restore();
+        this.carveTorchLightPass(lctx, scale, tx, ty, torchRadius, t.poly, 0.42);
+        this.carveTorchLightPass(lctx, scale, tx, ty, torchRadius, t.solidPoly, 0.36);
       }
       return warmTorches;
     }
@@ -19721,7 +19755,7 @@ const modules = {
      * @return {{ hw: number, hh: number }}
      */
     getObjectShadowHalfSize(obj) {
-      const scale = obj.kind === 'lectern' ? 0.36 : 1;
+      const scale = (obj.kind === 'lectern' || obj.kind === 'lever') ? 0.36 : 1;
       return { hw: (obj.w * scale) / 2, hh: (obj.h * scale) / 2 };
     }
   
@@ -19818,7 +19852,8 @@ const modules = {
                 distance: tHit,
                 nx: 0,
                 ny: 0,
-                hit: true
+                hit: true,
+                extrude: obj.blocksLight ? WALL_EXTRUDE : 0
               };
             }
           }
@@ -19971,7 +20006,8 @@ const modules = {
         const dy = t.y - y;
         if (dx * dx + dy * dy <= maxDist2) {
           const origin = this.getTorchLightOrigin(t);
-          t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
+          t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64, false);
+          t.solidPoly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64, true);
         }
       }
     }
@@ -19999,7 +20035,8 @@ const modules = {
       const torches = this.getMap().torches;
       for (const t of torches) {
         const origin = this.getTorchLightOrigin(t);
-        t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
+        t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64, false);
+        t.solidPoly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64, true);
       }
     }
   
