@@ -101,6 +101,52 @@ export class FloorState {
   }
 
   /**
+   * Serializes a torch entry into a plain JSON-friendly object.
+   * @param {{ x: number, y: number }} torch
+   * @return {{ x: number, y: number, angle: * }}
+   */
+  static serializeTorch(torch) {
+    return { x: torch.x, y: torch.y, angle: torch['angle'] };
+  }
+
+  /**
+   * Serializes a map TileObject, deleting falsy optional flags 
+   * for JSON compression
+   * (TileObject initializes them back to false/null on load).
+   * @param {!TileObject} tileObject
+   * @return {!Object}
+   */
+  static serializeMapObject(tileObject) {
+    const copy = Object.assign({}, tileObject);
+    if (!copy['locked']) {
+      delete copy['locked'];
+    }
+    if (!copy['questDoor']) {
+      delete copy['questDoor'];
+    }
+    if (!copy['loreId']) {
+      delete copy['loreId'];
+    }
+    if (!copy['questRoomId']) {
+      delete copy['questRoomId'];
+    }
+    return copy;
+  }
+
+  /**
+   * Serializes an array of objects that each implement `.serialize()`.
+   * @param {!Array<{ serialize: function(): !Object }>} items
+   * @return {!Array<!Object>}
+   */
+  static serializeList(items) {
+    const result = [];
+    for (let i = 0; i < items.length; i++) {
+      result.push(items[i].serialize());
+    }
+    return result;
+  }
+
+  /**
    * @param {function(!Array<!Array<!Object>>): !Array} encodeTiles
    * @return {!Object}
    */
@@ -113,47 +159,119 @@ export class FloorState {
       stairsPosition: this.map.stairsPosition,
       upStairsPosition: this.map.upStairsPosition || null,
       houses: this.map.houses || [],
-      torches: this.map.torches.map((t) => ({ x: t.x, y: t.y, angle: t['angle'] })),
-      objects: this.map.objects.map((o) => {
-        const copy = Object.assign({}, o);
-        if (!copy['locked']) {
-          delete copy['locked'];
-        }
-        if (!copy['questDoor']) {
-          delete copy['questDoor'];
-        }
-        if (!copy['loreId']) {
-          delete copy['loreId'];
-        }
-        if (!copy['questRoomId']) {
-          delete copy['questRoomId'];
-        }
-        return copy;
-      })
+      torches: this.map.torches.map(FloorState.serializeTorch),
+      objects: this.map.objects.map(FloorState.serializeMapObject)
     };
     if (this.map.npcs && this.map.npcs.length > 0) {
       serializedMap.npcs = this.map.npcs;
     }
     const serializedFloor = {
       map: serializedMap,
-      enemies: this.enemies.map((e) => e.serialize()),
+      enemies: FloorState.serializeList(this.enemies),
       corpses: this.corpses,
-      loot: this.loot.map((l) => l.serialize())
+      loot: FloorState.serializeList(this.loot)
     };
     if (this.explodingWalls.length > 0) {
-      serializedFloor.explodingWalls = this.explodingWalls.map((w) => w.serialize());
+      serializedFloor.explodingWalls = FloorState.serializeList(this.explodingWalls);
     }
     return serializedFloor;
   }
 
   /**
+   * Deserializes a torch entry from saved JSON.
+   * @param {!Object} t
+   * @return {{ x: number, y: number, angle: number }}
+   */
+  static deserializeTorch(t) {
+    return {
+      x: t['x'],
+      y: t['y'],
+      angle: typeof t['angle'] === 'number' ? t['angle'] : 0
+    };
+  }
+
+  /**
+   * Deserializes a single enemy from saved JSON.
+   * @param {*} ed
    * @param {number} floor
-   * @param {*} fd
+   * @return {!Enemy}
+   */
+  static deserializeEnemy(ed, floor) {
+    const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
+    if (ed['id'] !== undefined) {
+      e.id = ed['id'];
+      if (typeof ed['id'] === 'number' && ed['id'] >= Enemy.nextId) {
+        Enemy.nextId = ed['id'] + 1;
+      }
+    }
+    e.hp = ed['hp'];
+    e.maxHp = ed['maxHp'];
+    if (ed['behavior'] && typeof ed['behavior'] === 'object') {
+      const b = ed['behavior'];
+      if (typeof b['type'] === 'string') {
+        e.behavior.type = b['type'];
+      }
+      if (b['canOpenDoors'] !== undefined) {
+        e.behavior.canOpenDoors = Boolean(b['canOpenDoors']);
+      }
+      if (typeof b['spawnX'] === 'number') {
+        e.behavior.spawnX = b['spawnX'];
+      }
+      if (typeof b['spawnY'] === 'number') {
+        e.behavior.spawnY = b['spawnY'];
+      }
+      if (typeof b['patrolRadius'] === 'number') {
+        e.behavior.patrolRadius = b['patrolRadius'];
+      }
+    }
+    return e;
+  }
+
+  /**
+   * Deserializes an array of items using the provided deserializer function.
+   * @template T
+   * @param {!Array<*>} items
+   * @param {function(!Object): T} deserializer
+   * @return {!Array<T>}
+   */
+  static deserializeList(items, deserializer) {
+    const result = [];
+    for (let i = 0; i < items.length; i++) {
+      result.push(deserializer(/** @type {!Object} */ (items[i])));
+    }
+    return result;
+  }
+
+  /**
+   * For town (`floor === 0`), populates default town NPCs if missing and marks their tiles impassable.
+   * @param {number} floor
+   * @param {!DungeonMap} map
+   */
+  static restoreTownNpcs(floor, map) {
+    if (floor !== 0) {
+      return;
+    }
+    if (map.npcs.length === 0) {
+      map.populateTownNpcs();
+    }
+    for (let i = 0; i < map.npcs.length; i++) {
+      const npc = map.npcs[i];
+      const nr = Math.floor(npc['y'] / TILE_SIZE);
+      const nc = Math.floor(npc['x'] / TILE_SIZE);
+      if (map.tiles[nr] && map.tiles[nr][nc]) {
+        map.tiles[nr][nc].impassable = true;
+      }
+    }
+  }
+
+  /**
+   * @param {number} floor
+   * @param {*} floorData
    * @param {function(!Array): !Array<!Array<!Object>>} decodeTiles
    * @return {!FloorState}
    */
-  static deserialize(floor, fd, decodeTiles) {
-    const mapData = fd['map'];
+  static deserialize(floor, floorData, decodeTiles) {
+    const mapData = floorData['map'];
     const mapSeed = mapData['mapSeed'];
     const initialMapSeed = mapSeed ? mapSeed['state'] : mapData['seed'];
     const initialMapIncrement = mapSeed ? mapSeed['increment'] : 0x6D2B79F5;
@@ -168,66 +286,55 @@ export class FloorState {
     map.upStairsPosition = mapData['upStairsPosition'] || null;
     map.houses = mapData['houses'] || [];
     map.npcs = mapData['npcs'] || [];
-    if (floor === 0 && map.npcs.length === 0) {
-      map.populateTownNpcs();
-    }
-    if (floor === 0) {
-      for (let i = 0; i < map.npcs.length; i++) {
-        const npc = map.npcs[i];
-        const nr = Math.floor(npc['y'] / TILE_SIZE);
-        const nc = Math.floor(npc['x'] / TILE_SIZE);
-        if (map.tiles[nr] && map.tiles[nr][nc]) {
-          map.tiles[nr][nc].impassable = true;
-        }
-      }
-    }
+    FloorState.restoreTownNpcs(floor, map);
     if (mapData['torches']) {
-      map.torches = mapData['torches'].map((t) => ({
-        x: t['x'],
-        y: t['y'],
-        angle: typeof t['angle'] === 'number' ? t['angle'] : 0
-      }));
+      map.torches = FloorState.deserializeList(mapData['torches'], FloorState.deserializeTorch);
     }
-    const enemies = (fd['enemies'] || []).map((ed) => {
-      const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
-      if (ed['id'] !== undefined) {
-        e.id = ed['id'];
-        if (typeof ed['id'] === 'number' && ed['id'] >= Enemy.nextId) {
-          Enemy.nextId = ed['id'] + 1;
-        }
-      }
-      e.hp = ed['hp'];
-      e.maxHp = ed['maxHp'];
-      if (ed['behavior'] && typeof ed['behavior'] === 'object') {
-        const b = ed['behavior'];
-        if (typeof b['type'] === 'string') {
-          e.behavior.type = b['type'];
-        }
-        if (b['canOpenDoors'] !== undefined) {
-          e.behavior.canOpenDoors = Boolean(b['canOpenDoors']);
-        }
-        if (typeof b['spawnX'] === 'number') {
-          e.behavior.spawnX = b['spawnX'];
-        }
-        if (typeof b['spawnY'] === 'number') {
-          e.behavior.spawnY = b['spawnY'];
-        }
-        if (typeof b['patrolRadius'] === 'number') {
-          e.behavior.patrolRadius = b['patrolRadius'];
-        }
-      }
-      return e;
-    });
-    const corpses = fd['corpses'] || [];
-    const loot = (fd['loot'] || []).map((ld) => LootItem.deserialize(ld));
+    const rawEnemies = floorData['enemies'] || [];
+    const enemies = [];
+    for (let i = 0; i < rawEnemies.length; i++) {
+      enemies.push(FloorState.deserializeEnemy(rawEnemies[i], floor));
+    }
+    const corpses = floorData['corpses'] || [];
+    const loot = FloorState.deserializeList(floorData['loot'] || [], LootItem.deserialize);
     FloorState.loadMapObjects(map, mapData['objects']);
     map.markIndestructibleTiles();
     map.attachTorchesToWalls();
     const state = new FloorState(map, enemies, corpses, loot);
-    if (Array.isArray(fd['explodingWalls'])) {
-      state.explodingWalls = fd['explodingWalls'].map((w) => ExplodingWall.deserialize(w));
+    if (Array.isArray(floorData['explodingWalls'])) {
+      state.explodingWalls = FloorState.deserializeList(floorData['explodingWalls'], ExplodingWall.deserialize);
     }
     return state;
+  }
+
+  /**
+   * Inverse of `FloorState.serializeMapObject`: reconstructs a TileObject from saved JSON.
+   * @param {*} o
+   * @return {!TileObject}
+   */
+  static deserializeMapObject(o) {
+    const obj = new TileObject(o['kind'], o['x'], o['y'], o['tileIndices'], o['angle']);
+    if (obj.kind === 'door') {
+      obj.isOpen = Boolean(o['isOpen']);
+      obj.solid = !obj.isOpen;
+      obj.blocksLight = !obj.isOpen;
+      if (o['locked'] !== undefined) {
+        obj.locked = Boolean(o['locked']);
+      }
+      if (o['questDoor'] !== undefined) {
+        obj.questDoor = Boolean(o['questDoor']);
+      }
+    }
+    if (o['loreId']) {
+      obj.loreId = String(o['loreId']);
+    }
+    if (o['questRoomId']) {
+      obj.questRoomId = String(o['questRoomId']);
+    }
+    if (obj.kind === 'lever') {
+      obj.isOpen = Boolean(o['isOpen']);
+    }
+    return obj;
   }
 
   /**
@@ -240,29 +347,7 @@ export class FloorState {
       return;
     }
     for (let i = 0; i < serializedObjects.length; i++) {
-      const o = serializedObjects[i];
-      const obj = new TileObject(o['kind'], o['x'], o['y'], o['tileIndices'], o['angle']);
-      if (obj.kind === 'door') {
-        obj.isOpen = Boolean(o['isOpen']);
-        obj.solid = !obj.isOpen;
-        obj.blocksLight = !obj.isOpen;
-        if (o['locked'] !== undefined) {
-          obj.locked = Boolean(o['locked']);
-        }
-        if (o['questDoor'] !== undefined) {
-          obj.questDoor = Boolean(o['questDoor']);
-        }
-      }
-      if (o['loreId']) {
-        obj.loreId = String(o['loreId']);
-      }
-      if (o['questRoomId']) {
-        obj.questRoomId = String(o['questRoomId']);
-      }
-      if (obj.kind === 'lever') {
-        obj.isOpen = Boolean(o['isOpen']);
-      }
-      map.placeTileObject(obj);
+      map.placeTileObject(FloorState.deserializeMapObject(serializedObjects[i]));
     }
   }
 }
