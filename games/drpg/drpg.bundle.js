@@ -6577,6 +6577,13 @@ const modules = {
         'They rolled their eyes and slipped back to the courtyard before the forge even cooled. ' +
         'He laughed it off, but I saw his hands tighten around the tongs. Tonight he went down to the old cellar alone.'
     },
+    floor_1_workshop_receipt: {
+      title: 'Forge Supply Receipt',
+      subtitle: 'Tucked under an empty iron rack',
+      text:
+        'Forty kegs of lamp oil, twelve crates of slate, and double-tempered chisels—all billed to the Master Craftsman’s cellar account. ' +
+        'The courier noted nobody answered the bell, though sparks were pouring through the floorboards.'
+    },
     floor_2_ember_sketch: {
       title: 'Scorched Blueprint',
       subtitle: 'Margin notes in hurried ink',
@@ -6585,12 +6592,26 @@ const modules = {
         'Yet the work comes out crooked. Instead of wardens, the stone spits out chittering goblins and brittle bones. ' +
         'He swears it is only a calibration flaw.'
     },
+    floor_2_chipped_mold: {
+      title: 'Cracked Casting Note',
+      subtitle: 'Smudged with soot and chalk',
+      text:
+        'Second attempt at a stone warden. Halfway through the pour, the bronze cooled into bone and ran off into the dark laughing. ' +
+        'Emini insists the mold was flawed, not the incantation.'
+    },
     floor_3_broken_chisel: {
       title: 'Apprentice Ledger, Entry IV',
       subtitle: 'Pages damp with tunnel condensation',
       text:
         'I begged him to seal the lower shaft. Every corridor he drafts overnight stretches twice as far by morning, as if the dark itself were hungry. ' +
         'He barely sleeps now. "One masterpiece," he muttered at dawn. "Just one vault grand enough to make the girls look twice."'
+    },
+    floor_3_watchman_log: {
+      title: 'Night Watchman’s Tally',
+      subtitle: 'Pages ripped from a pocket ledger',
+      text:
+        'Heard hammering below the square until third bell, then silence—then scratching behind the north masonry. ' +
+        'Barred the cellar grate with oak beams, though the iron hinges felt oddly warm.'
     },
     floor_4_torn_letter: {
       title: 'Unsent Letter',
@@ -6600,12 +6621,26 @@ const modules = {
         'Wait until you see what sleeps under the plaza. No smith in the realm has ever shaped living stone like this. ' +
         'Soon you will not look away when I speak of the craft.'
     },
+    floor_4_daughter_ribbon: {
+      title: 'Note Pinned to a Velvet Ribbon',
+      subtitle: 'Discarded near a stairwell',
+      text:
+        '"Father, stop sending apprentices to fetch us. We are not spending another evening breathing coal dust while you mutter at rocks." ' +
+        'The ink is still sharp; the ribbon is singed at one corner.'
+    },
     floor_5_eerie_hum: {
       title: 'Mason’s Warning',
       subtitle: 'Carved hastily onto vellum',
       text:
         'Do not touch the black iron brackets on this floor. They hum when you hold a torch near them. ' +
         'The Master says Emini is finally learning to obey, though I heard him arguing with an empty forge for an hour last night.'
+    },
+    floor_5_twisted_hinge: {
+      title: 'Locksmith’s Margin Sketch',
+      subtitle: 'Drawn on oiled parchment',
+      text:
+        'The Master asked me to inspect the new vault doors. No keyhole, no counterweight—just a faint thrum inside the brass. ' +
+        'When I asked how they open, he smiled and said the floor decides.'
     },
     floor_6_taming_emini: {
       title: 'Craftsman’s Journal, Page XII',
@@ -6614,12 +6649,26 @@ const modules = {
         'At last! The spirit no longer fights the mold. No more wretched goblins—today the kiln birthed proper sentinels, ' +
         'plated in obsidian and bound to my cadence. Emini bends when I strike the anvil. Tomorrow I invite my daughters down to see.'
     },
+    floor_6_obsidian_shard: {
+      title: 'Kiln Master’s Memo',
+      subtitle: 'Stamped with the Craftsman’s seal',
+      text:
+        'Discard all earlier iron patterns. Today’s batch held its shape without a single crack. ' +
+        'Emini’s voice no longer fights the bellows—it sings in time with the hammer.'
+    },
     floor_7_daughters_gaze: {
       title: 'Craftsman’s Journal, Page XIX',
       subtitle: 'Ink smudged with ash and gold leaf',
       text:
         'They came down today! Neither of them yawned once. They traced the glowing runes along the vault doors and asked how I made the fire breathe. ' +
         'For the first time in years, my workshop felt warm. I promised to teach them both the deeper sigils.'
+    },
+    floor_7_two_chairs: {
+      title: 'Workshop Inventory',
+      subtitle: 'Added in a neat, proud hand',
+      text:
+        'Two smaller workbenches carried down to the seventh landing today, one stocked with alembics and the other with firebrick. ' +
+        'They stayed past midnight asking questions. I have never been happier.'
     },
     floor_8_twin_sigils: {
       title: 'Apprentice’s Final Note',
@@ -6628,12 +6677,26 @@ const modules = {
         'The daughters no longer go back up to town. The elder spends hours distilling green venom in the south wing; ' +
         'the younger feeds embers with bare hands and never blisters. Master smiles and calls it talent. I am leaving before the doors lock behind me.'
     },
+    floor_8_green_vial: {
+      title: 'Shattered Label',
+      subtitle: 'Clinging to a stained cork',
+      text:
+        'Distillate of night-moss and furnace slag—far too caustic for any mortal blade. ' +
+        'The elder daughter tested a drop on an iron plate; the metal hissed and began to breathe.'
+    },
     floor_9_hubris: {
       title: 'Craftsman’s Journal, Page XXXI',
       subtitle: 'The script grows jagged and cramped',
       text:
         'Fools in town whisper that I have lost myself to the deep. Let them. I hold Emini on a short chain—every pulse of the artifact answers my will! ' +
         'My daughters understand now. Flesh is clumsy, iron is dull, but what we three are shaping will outlast the sun.'
+    },
+    floor_9_sealed_stair: {
+      title: 'Mason’s Resignation',
+      subtitle: 'Left beside an unlit lantern',
+      text:
+        'I will not lay another stone for him. When I pointed out the arches were leaning inward like ribs, ' +
+        'he laughed and told me the dungeon was finally growing its own spine.'
     },
     floor_10_void_echo: {
       title: 'Cracked Tablet',
@@ -6642,12 +6705,26 @@ const modules = {
         'Three voices echo down the stairwell now—one heavy and booming like a bellows, two sharp and laughing in unison. ' +
         'Anyone who wanders past the tenth landing does not climb back up.'
     },
+    floor_10_choir_of_hammers: {
+      title: 'Surveyor’s Fragment',
+      subtitle: 'Scorched along one edge',
+      text:
+        'Every corridor below the ninth landing vibrates like a struck anvil. ' +
+        'The air tastes of copper and ash, and the shadows seem to lean toward the stairs.'
+    },
     floor_11_ember_and_bile: {
       title: 'Scout’s Last Report',
       subtitle: 'Stained with soot and green ichor',
       text:
         'The air down here burns the throat and curdles potions in the pack. ' +
         'I caught a glimpse of the daughters near the lower arch—cloaks billowing, eyes lit like furnace coals. They are not apprentices anymore.'
+    },
+    floor_11_charred_cloak: {
+      title: 'Survivor’s Scrawl',
+      subtitle: 'Written in charcoal on bandage cloth',
+      text:
+        'We split up at the fork. One of the sisters came through the smoke with green mist trailing her sleeves; ' +
+        'the other lit the entire hall in white fire before we could draw steel.'
     },
     floor_12_madness: {
       title: 'Fragment of a Shattered Slate',
@@ -6656,39 +6733,60 @@ const modules = {
         'No words left to reach them. The Master laughs at nothing and calls Emini his crown. ' +
         'Below this stair lies the Sanctum, sealed until the floor’s guardians fall. Strike hard—there is no one left inside to save.'
     },
+    floor_12_empty_town_promise: {
+      title: 'Torn Blueprint Corner',
+      subtitle: 'Signed in trembling ink',
+      text:
+        'Once the Sanctum is finished, the town above will finally understand what we built. ' +
+        'No one leaves until the last guard falls—Emini demands an audience.'
+    },
     floor_13_sanctum_threshold: {
       title: 'Inscription Before the Sanctum',
       subtitle: 'Etched into indestructible stone',
       text:
         'Here ends the Craft. A father’s pride, two daughters’ curiosity, and a relic that never learned to sleep. ' +
         'Clear the halls to break the seal—and beware what still pulses in his hand when he falls.'
+    },
+    floor_13_last_anvil: {
+      title: 'Apprentice’s Farewell',
+      subtitle: 'Wedged into a crack by the stairs',
+      text:
+        'If you made it this far, do not listen when the relic hums. ' +
+        'The Master still clutches it like a dying man holds a lantern—and it is waiting for a warmer hand.'
     }
   };
   
-  /** @const {!Object<number, string>} */
+  /** @const {!Object<number, !Array<string>>} */
   const FLOOR_LORE_IDS = {
-    1: 'floor_1_apprentice',
-    2: 'floor_2_ember_sketch',
-    3: 'floor_3_broken_chisel',
-    4: 'floor_4_torn_letter',
-    5: 'floor_5_eerie_hum',
-    6: 'floor_6_taming_emini',
-    7: 'floor_7_daughters_gaze',
-    8: 'floor_8_twin_sigils',
-    9: 'floor_9_hubris',
-    10: 'floor_10_void_echo',
-    11: 'floor_11_ember_and_bile',
-    12: 'floor_12_madness',
-    13: 'floor_13_sanctum_threshold'
+    1: ['floor_1_apprentice', 'floor_1_workshop_receipt'],
+    2: ['floor_2_ember_sketch', 'floor_2_chipped_mold'],
+    3: ['floor_3_broken_chisel', 'floor_3_watchman_log'],
+    4: ['floor_4_torn_letter', 'floor_4_daughter_ribbon'],
+    5: ['floor_5_eerie_hum', 'floor_5_twisted_hinge'],
+    6: ['floor_6_taming_emini', 'floor_6_obsidian_shard'],
+    7: ['floor_7_daughters_gaze', 'floor_7_two_chairs'],
+    8: ['floor_8_twin_sigils', 'floor_8_green_vial'],
+    9: ['floor_9_hubris', 'floor_9_sealed_stair'],
+    10: ['floor_10_void_echo', 'floor_10_choir_of_hammers'],
+    11: ['floor_11_ember_and_bile', 'floor_11_charred_cloak'],
+    12: ['floor_12_madness', 'floor_12_empty_town_promise'],
+    13: ['floor_13_sanctum_threshold', 'floor_13_last_anvil']
   };
   
   /**
-   * Returns the lore ID for a given dungeon floor, or null if none.
+   * Picks 1 lore ID at random for a given floor, with equal chance for each
+   * piece of lore and for no lore (`null`), i.e. 1 / (N + 1) each.
    * @param {number} floorNumber
+   * @param {{ next: function(): number }} pseudoRandomGenerator
    * @return {?string}
    */
-  function getLoreIdForFloor(floorNumber) {
-    return FLOOR_LORE_IDS[floorNumber] || null;
+  function pickLoreIdForFloor(floorNumber, pseudoRandomGenerator) {
+    const ids = FLOOR_LORE_IDS[floorNumber];
+    if (!ids || ids.length === 0) {
+      return null;
+    }
+    const idx = Math.floor(pseudoRandomGenerator.next() * (ids.length + 1));
+    return idx < ids.length ? ids[idx] : null;
   }
   
   /**
@@ -6705,7 +6803,7 @@ const modules = {
   exports.FINAL_QUEST_VICTORY_MESSAGE = FINAL_QUEST_VICTORY_MESSAGE;
   exports.LORE_ENTRIES = LORE_ENTRIES;
   exports.FLOOR_LORE_IDS = FLOOR_LORE_IDS;
-  exports.getLoreIdForFloor = getLoreIdForFloor;
+  exports.pickLoreIdForFloor = pickLoreIdForFloor;
   exports.getLoreEntry = getLoreEntry;
   },
   'control_options.js': (exports, require) => {
@@ -7378,7 +7476,7 @@ const modules = {
   const { NPC_TYPES } = require('npcs.js');
   const { RoomSpec } = require('room_specs.js');
   const { LevelSpec } = require('levels.js');
-  const { getLoreIdForFloor } = require('quests.js');
+  const { pickLoreIdForFloor } = require('quests.js');
   const { loadBundledImage } = require('sprites.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
@@ -8271,7 +8369,7 @@ const modules = {
      * Places a single Diablo 1-style lore lectern in a non-start, non-custom dungeon room.
      */
     placeFloorLoreLectern() {
-      const loreId = getLoreIdForFloor(this.floorNumber);
+      const loreId = pickLoreIdForFloor(this.floorNumber, this.pseudoRandomGenerator);
       if (!loreId || this.rooms.length < 2) {
         return;
       }

@@ -10,7 +10,7 @@ import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
 import { RoomSpec } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
-import { getLoreIdForFloor } from './data/quests.js';
+import { pickLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
@@ -903,7 +903,7 @@ export class DungeonMap {
    * Places a single Diablo 1-style lore lectern in a non-start, non-custom dungeon room.
    */
   placeFloorLoreLectern() {
-    const loreId = getLoreIdForFloor(this.floorNumber);
+    const loreId = pickLoreIdForFloor(this.floorNumber, this.pseudoRandomGenerator);
     if (!loreId || this.rooms.length < 2) {
       return;
     }
