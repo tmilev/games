@@ -1395,7 +1395,7 @@ const GOLDEN_DUNGEON_STATE = {
               "isOpen": false
             },
             {
-              "kind": "pedestal",
+              "kind": "lectern",
               "x": 2472,
               "y": 1944,
               "tileIndices": [
@@ -1412,9 +1412,31 @@ const GOLDEN_DUNGEON_STATE = {
               "destructible": false,
               "hp": 0,
               "maxHp": 0,
-              "extrudeFactor": 0.3,
+              "extrudeFactor": 0.5,
               "isOpen": false,
               "loreId": "floor_13_sanctum_threshold"
+            },
+            {
+              "kind": "lectern",
+              "x": 1944,
+              "y": 2088,
+              "tileIndices": [
+                [
+                  43,
+                  40
+                ]
+              ],
+              "angle": 0,
+              "w": 28,
+              "h": 28,
+              "solid": true,
+              "blocksLight": false,
+              "destructible": false,
+              "hp": 0,
+              "maxHp": 0,
+              "extrudeFactor": 0.5,
+              "isOpen": false,
+              "loreId": "floor_6_taming_emini"
             },
             {
               "kind": "door",

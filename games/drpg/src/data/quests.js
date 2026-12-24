@@ -10,7 +10,7 @@ export const FINAL_QUEST_VICTORY_MESSAGE =
   "Your hand hovers just above the relic. The Sanctum is silent, the town above is safe... yet such power lies waiting on the ground.";
 
 /**
- * Diablo 1-style readable lore entries placed on dungeon pedestals.
+ * Diablo 1-style readable lore entries placed on dungeon lecterns.
  * @const {!Object<string, { title: string, subtitle: string, text: string }>}
  */
 export const LORE_ENTRIES = {

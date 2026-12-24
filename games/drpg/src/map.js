@@ -900,9 +900,9 @@ export class DungeonMap {
   }
 
   /**
-   * Places a single Diablo 1-style lore pedestal in a non-start, non-custom dungeon room.
+   * Places a single Diablo 1-style lore lectern in a non-start, non-custom dungeon room.
    */
-  placeFloorLorePedestal() {
+  placeFloorLoreLectern() {
     const loreId = getLoreIdForFloor(this.floorNumber);
     if (!loreId || this.rooms.length < 2) {
       return;
@@ -923,9 +923,9 @@ export class DungeonMap {
       const tc = chosenRoom.x + 1 + Math.floor(this.generateRandom() * (chosenRoom.w - 2));
       const tile = this.tiles[tr] && this.tiles[tr][tc];
       if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
-        const pedestal = new TileObject('pedestal', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
-        pedestal.loreId = loreId;
-        this.placeTileObject(pedestal);
+        const lectern = new TileObject('lectern', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+        lectern.loreId = loreId;
+        this.placeTileObject(lectern);
         return;
       }
     }
@@ -1300,7 +1300,7 @@ export class DungeonMap {
         this.tryPlaceDoor(tr, room.x + room.w, Math.PI / 2);
       }
     }
-    this.placeFloorLorePedestal();
+    this.placeFloorLoreLectern();
   }
 
   /**

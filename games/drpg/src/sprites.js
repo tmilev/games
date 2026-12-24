@@ -253,42 +253,8 @@ export class SpriteCache {
       ctx.fillRect(9, 7, 14, 4);
     });
 
-    // Stone lore pedestal with an open glowing tome (Diablo 1 style)
-    this.sprites.pedestal = this.createPixelSprite(32, (ctx) => {
-      // Drop shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(5, 6, 22, 22);
-
-      // Carved stone plinth
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(6, 5, 20, 20);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(7, 6, 18, 18);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(8, 7, 16, 16);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(9, 8, 14, 14);
-
-      // Leather-bound open tome
-      ctx.fillStyle = '#7c2d12';
-      ctx.fillRect(8, 9, 16, 12);
-      // Parchment pages
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(9, 10, 6, 10);
-      ctx.fillRect(17, 10, 6, 10);
-      // Spine crease
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(15, 10, 2, 10);
-      // Ink / arcane rune lines
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(10, 12, 4, 1);
-      ctx.fillRect(10, 14, 4, 1);
-      ctx.fillRect(10, 16, 3, 1);
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(18, 12, 4, 1);
-      ctx.fillRect(18, 14, 3, 1);
-      ctx.fillRect(18, 16, 4, 1);
-    });
+    // Stone lore lectern with an open glowing tome (Diablo 1 style)
+    this.sprites.lectern = loadBundledImage('lectern.png');
 
     // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
     this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {

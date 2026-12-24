@@ -638,9 +638,9 @@ export class DRPGGame {
       if (npc) {
         this.openNpcDialog(npc);
       } else {
-        const pedestal = p ? this.findLorePedestalNear(p.x, p.y, 80) : null;
-        if (pedestal && pedestal.loreId) {
-          this.openLoreModal(pedestal.loreId);
+        const lectern = p ? this.findLoreLecternNear(p.x, p.y, 80) : null;
+        if (lectern && lectern.loreId) {
+          this.openLoreModal(lectern.loreId);
         }
       }
     } else if (code === 'Enter' || code === 'NumpadEnter') {
@@ -733,9 +733,9 @@ export class DRPGGame {
       this.openNpcDialog(clickedNpc);
       return;
     }
-    const clickedPedestal = this.findLorePedestalNear(worldX, worldY, 32);
-    if (clickedPedestal && clickedPedestal.loreId && p && Math.hypot(clickedPedestal.x - p.x, clickedPedestal.y - p.y) <= 80) {
-      this.openLoreModal(clickedPedestal.loreId);
+    const clickedLectern = this.findLoreLecternNear(worldX, worldY, 32);
+    if (clickedLectern && clickedLectern.loreId && p && Math.hypot(clickedLectern.x - p.x, clickedLectern.y - p.y) <= 80) {
+      this.openLoreModal(clickedLectern.loreId);
       return;
     }
     const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
@@ -1579,7 +1579,7 @@ export class DRPGGame {
    * @param {number} maxDist
    * @return {?TileObject}
    */
-  findLorePedestalNear(x, y, maxDist) {
+  findLoreLecternNear(x, y, maxDist) {
     const p = this.state.getPlayer();
     const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
     const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
@@ -1588,7 +1588,7 @@ export class DRPGGame {
     let bestDist = maxDist;
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
-      if (obj.kind !== 'pedestal' || !obj.loreId) {
+      if (obj.kind !== 'lectern' || !obj.loreId) {
         continue;
       }
       const d = Math.hypot(obj.x - x, obj.y - y);

@@ -40,14 +40,14 @@ export const TILE_OBJECT_DEFS = {
     hp: 0,
     extrudeFactor: 1.0
   },
-  pedestal: {
+  lectern: {
     w: 28,
     h: 28,
     solid: true,
     blocksLight: false,
     destructible: false,
     hp: 0,
-    extrudeFactor: 0.3
+    extrudeFactor: 0.5
   }
 };
 

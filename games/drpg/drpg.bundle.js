@@ -179,6 +179,9 @@ const modules = {
   'broken_floor.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEq0lEQVR42pWavaoUURCEzxOIyI0UBEENxNCbCCYGxkZGPoPvn105CzXU1H7Vc28wzO7Oz+mf6u7qPrs+fvj69P7dp+P48vnb0/5tn/d3v56f9d3v1/P+vvZ+/6z30W/+fB5LN+Wi/psr49dcEHq5X0sB0yh5Le+je/Z5pUVIAT/nvb5gCpsWJ2+nAV767kUwSCXIEvRdC71+9XB3X8LE10qPEoTp/huEmpXcOmSVCf9bgX0QjlOR9OwkbML5BqHUniBDDxP2XVl5gQKU3kUebTD2tRdZh+LABXwOprcC3x9/Hdf+/vn39PDm7e3888fv0ct+btfk4QNCbrGXZBNaVAtsBfTdhd+f90HGagnE5dS793HygC7qRW41HVo4Azxd6wtp8S28DkqPBBt9TsH3cYuBhI4HXwqvxV0JKkxuEC3UCtJUHD0huPC+3iIL6oEUPC3Ygow82oSmOuTPuuB078oXuye2pUn4/fsEgbRgeodiyj2+z3rOBaeCi2nUb0olJHwWvcaDMg6IoihLpcc9CTQIrszDiWe5T1mKMhQJ5UXN0ykVK4+1NBZVZjf4ovSYCu2zlCCa0LIRKdCKIEG1sVL/vKhAERQoK5Bb01peD6jwecAKroJp40YuzyLsJiSIArgijUF6KiX4eAFNJanmIJlLzFLE58O5cHKbDGIJklQj0yTBLPl/yrdocb8hgymzi8dGLpjBKWi48B5TrbOb2Osi7t/au6zYnuakgGOcMot7Tlb3Z4nguQczE62pNcwAIutTXEw1hCDjnvB1yIMZD4usn9ZL6Dj2KSh1j4TNytoykXu0eTDhtAg2Tn1dc19IglCAJe0lq09U2QtcozAHhBJvukDU1+GTmSILDtFfgmcqk4VSHKlNKVZGOrV8erGskNanI/sBInI0jfBiOc2sDghRZDdhMu9T4E91gsY2rT2lik98C4M4reGkjgKQskXifxpQpXDUm9CQ4IiBRsIm4V0JyhbKKI2NTsMtapCSTErORSQuhSeGmhU3s4UXKfICeZKIZeLf28pTR3YFmfZCihc9n3C6ykJTk9SMiFQie9BmMarQVJCItTZhiTa3gdcpjdKc52oWlFbLtOnPaUiQxaiNDMkzNHhb/uPUsLdRSzJMx2c2QunVKbV6gvA+PI22pilzWsUFJ5aZU4TErA/NKNNMY8s2wllNWKq005yIsJ9xQ6yTmKe4V/YiJNu6wphfa8Ir77ctqRw5urGm6R91Y5lm19T1UOFpOZ/yfPa32eER800FJvZ6pFEaq7Txip8951/N9DMWpLAbRIqmAq2dPM2FMn1OCnm1bqO/q3kojd+z95jY7skDLQdPu4uZMtveWtsFlRLTZuK0xXu3SzlN14gnebVu209t/5c4F819KKPdjRbbTsw09hY7bHu6mQjaeMW5U2OoLrBD7G6PbKIKtLXTZp20w9ia8+T7ZMCp0GFLOTUVyjhtMt12869G9FrjuRuLbuCVuMqD6PUVzKa9L6o31Hm1hJIwWq1AUMC2PYD2x4xpJ7PBNUeUOSdy4U+TucbBfYQybdBR+rs60wCXWO30l4fVZvbUIdEfM6a95GaYaQ7rTVWmXdrF/A8jGBTsqI3UQAAAAABJRU5ErkJggg==';
   },
+  'lectern.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAdklEQVR42mNgGAWjYBTgAHKa1v+piclygHtoJlUwRQ5IKemmCFPFAcaOoWRhqjigRleIIkwVB/z7fBwrvlnOBsa45IeXAyY58KFgdAcwtaDikR0Cwz8NYHPA8E8DI9sBA1oUD3hlNODV8YA2SAa0STYKRsGIAQBkrqWFeUzbSgAAAABJRU5ErkJggg==';
+  },
   'npc_buy.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR4nO2WMW7CQBBFPwGExBHoKKNUNJEiOnwATMkdopRpqLkASpk+ZcwBoEOW3LhCKdNxh4giaTxmWXZnZ8Cu4lfBeDz/exjGCzQ0/Hda2ht68+WvHfv5WKjrqA24hKswIrrBFD8+TC6ud/db08QMQCI1cHeruB3vzZefAGKpgY400RR5fBpdXM9w3onCRBKqy3aAnj4kTnHKK7pAJljYGbAN+MRNdvers+/twSs7E94OXCMOAOOvFwyjNYbRWpQfHEKNOEN8kwEtg7cNvjdTUW4tBjTUYuDwHFU7A3UiWkRZmqsGUfr7A0wHip1ebrcszUUF7T0QgutAYgdCncjSHP33I4DTA/hqEewM2F0gEZ845VniLKEZSOhDd78tt6LLhPUictZwEfwXmIcMn4jjPCASB6o/EanEVQYKYuNV6xMWi19joDTiiYuFGxqIP7GNebKhLxU4AAAAAElFTkSuQmCC';
   },
@@ -6562,7 +6565,7 @@ const modules = {
     "Your hand hovers just above the relic. The Sanctum is silent, the town above is safe... yet such power lies waiting on the ground.";
   
   /**
-   * Diablo 1-style readable lore entries placed on dungeon pedestals.
+   * Diablo 1-style readable lore entries placed on dungeon lecterns.
    * @const {!Object<string, { title: string, subtitle: string, text: string }>}
    */
   const LORE_ENTRIES = {
@@ -7104,42 +7107,8 @@ const modules = {
         ctx.fillRect(9, 7, 14, 4);
       });
   
-      // Stone lore pedestal with an open glowing tome (Diablo 1 style)
-      this.sprites.pedestal = this.createPixelSprite(32, (ctx) => {
-        // Drop shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(5, 6, 22, 22);
-  
-        // Carved stone plinth
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(6, 5, 20, 20);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(7, 6, 18, 18);
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(8, 7, 16, 16);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(9, 8, 14, 14);
-  
-        // Leather-bound open tome
-        ctx.fillStyle = '#7c2d12';
-        ctx.fillRect(8, 9, 16, 12);
-        // Parchment pages
-        ctx.fillStyle = '#fef3c7';
-        ctx.fillRect(9, 10, 6, 10);
-        ctx.fillRect(17, 10, 6, 10);
-        // Spine crease
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(15, 10, 2, 10);
-        // Ink / arcane rune lines
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(10, 12, 4, 1);
-        ctx.fillRect(10, 14, 4, 1);
-        ctx.fillRect(10, 16, 3, 1);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(18, 12, 4, 1);
-        ctx.fillRect(18, 14, 3, 1);
-        ctx.fillRect(18, 16, 4, 1);
-      });
+      // Stone lore lectern with an open glowing tome (Diablo 1 style)
+      this.sprites.lectern = loadBundledImage('lectern.png');
   
       // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
       this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
@@ -7313,14 +7282,14 @@ const modules = {
       hp: 0,
       extrudeFactor: 1.0
     },
-    pedestal: {
+    lectern: {
       w: 28,
       h: 28,
       solid: true,
       blocksLight: false,
       destructible: false,
       hp: 0,
-      extrudeFactor: 0.3
+      extrudeFactor: 0.5
     }
   };
   
@@ -8299,9 +8268,9 @@ const modules = {
     }
   
     /**
-     * Places a single Diablo 1-style lore pedestal in a non-start, non-custom dungeon room.
+     * Places a single Diablo 1-style lore lectern in a non-start, non-custom dungeon room.
      */
-    placeFloorLorePedestal() {
+    placeFloorLoreLectern() {
       const loreId = getLoreIdForFloor(this.floorNumber);
       if (!loreId || this.rooms.length < 2) {
         return;
@@ -8322,9 +8291,9 @@ const modules = {
         const tc = chosenRoom.x + 1 + Math.floor(this.generateRandom() * (chosenRoom.w - 2));
         const tile = this.tiles[tr] && this.tiles[tr][tc];
         if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
-          const pedestal = new TileObject('pedestal', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
-          pedestal.loreId = loreId;
-          this.placeTileObject(pedestal);
+          const lectern = new TileObject('lectern', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+          lectern.loreId = loreId;
+          this.placeTileObject(lectern);
           return;
         }
       }
@@ -8699,7 +8668,7 @@ const modules = {
           this.tryPlaceDoor(tr, room.x + room.w, Math.PI / 2);
         }
       }
-      this.placeFloorLorePedestal();
+      this.placeFloorLoreLectern();
     }
   
     /**
@@ -12505,9 +12474,12 @@ const modules = {
     }
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
-    const testPedestal = new TileObject('pedestal', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
-    testPedestal.loreId = 'floor_13_sanctum_threshold';
-    map.placeTileObject(testPedestal);
+    const testLectern = new TileObject('lectern', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
+    testLectern.loreId = 'floor_13_sanctum_threshold';
+    map.placeTileObject(testLectern);
+    const testLecternLeft = new TileObject('lectern', r4.cx * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.cx]]);
+    testLecternLeft.loreId = 'floor_6_taming_emini';
+    map.placeTileObject(testLecternLeft);
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
     map.placeTileObject(new TileObject('door', (r4.x + r4.w) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x + r4.w]], Math.PI / 2));
@@ -17704,6 +17676,9 @@ const modules = {
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
+          if (obj.kind === 'lectern') {
+            this.renderLecternShadow(ctx, obj);
+          }
           this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
           if (obj.kind !== 'bookshelf') {
             this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
@@ -18396,15 +18371,25 @@ const modules = {
       }
     }
   
+    /**
+     * Draws a subtle contact shadow beneath a lore lectern's narrow base.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {{ x: number, y: number }} obj
+     */
+    renderLecternShadow(ctx, obj) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.fillRect(obj.x - 5, obj.y - 4, 10, 10);
+    }
+  
     renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
       const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
       const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
-      const isPedestal = obj.kind === 'pedestal';
+      const isLectern = obj.kind === 'lectern';
       const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-      const doorQuadY = isPedestal ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-      const doorQuadX = isPedestal ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+      const doorQuadY = isLectern ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
+      const doorQuadX = isLectern ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
       if (obj.kind === 'door' && obj.isOpen) {
         const leafW = rotated ? TILE_SIZE : 12;
         const leafH = rotated ? 12 : TILE_SIZE;
@@ -18459,13 +18444,14 @@ const modules = {
       const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
       const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
       const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-      const x1 = baseX - bw / 2;
-      const y1 = baseY - bh / 2;
-      const x2 = baseX + bw / 2;
-      const y2 = baseY + bh / 2;
+      const baseScale = isLectern ? 0.36 : 1;
+      const x1 = baseX - (bw * baseScale) / 2;
+      const y1 = baseY - (bh * baseScale) / 2;
+      const x2 = baseX + (bw * baseScale) / 2;
+      const y2 = baseY + (bh * baseScale) / 2;
   
-      const rw = bw * (1 + factor);
-      const rh = bh * (1 + factor);
+      const rw = bw * baseScale * (1 + factor);
+      const rh = bh * baseScale * (1 + factor);
       const rx1 = bep.x - rw / 2;
       const ry1 = bep.y - rh / 2;
       const rx2 = bep.x + rw / 2;
@@ -18757,6 +18743,15 @@ const modules = {
       return tmin >= 0 ? tmin : tmax;
     }
   
+    /**
+     * @param {{ kind: string, w: number, h: number }} obj
+     * @return {{ hw: number, hh: number }}
+     */
+    getObjectShadowHalfSize(obj) {
+      const scale = obj.kind === 'lectern' ? 0.36 : 1;
+      return { hw: (obj.w * scale) / 2, hh: (obj.h * scale) / 2 };
+    }
+  
     castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
       let mapCol = Math.floor(startX / TILE_SIZE);
       let mapRow = Math.floor(startY / TILE_SIZE);
@@ -18836,10 +18831,11 @@ const modules = {
         if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
           const obj = this.getMap().tiles[mapRow][mapCol].object;
           if (obj && obj.solid) {
+            const { hw, hh } = this.getObjectShadowHalfSize(obj);
             const tHit = this.intersectRayAxisAlignedBoundingBox(
               startX, startY, dx, dy,
-              obj.x - obj.w / 2, obj.y - obj.h / 2,
-              obj.x + obj.w / 2, obj.y + obj.h / 2
+              obj.x - hw, obj.y - hh,
+              obj.x + hw, obj.y + hh
             );
             if (tHit !== null && tHit < maxDist) {
               return {
@@ -18890,12 +18886,13 @@ const modules = {
           }
           const tile = this.getMap().tiles[r] && this.getMap().tiles[r][c];
           const obj = includeAllSolid && tile && tile.object ? tile.object : null;
-          const corners = obj
+          const half = obj ? this.getObjectShadowHalfSize(obj) : null;
+          const corners = obj && half
             ? [
-              [obj.x - obj.w / 2, obj.y - obj.h / 2],
-              [obj.x + obj.w / 2, obj.y - obj.h / 2],
-              [obj.x - obj.w / 2, obj.y + obj.h / 2],
-              [obj.x + obj.w / 2, obj.y + obj.h / 2]
+              [obj.x - half.hw, obj.y - half.hh],
+              [obj.x + half.hw, obj.y - half.hh],
+              [obj.x - half.hw, obj.y + half.hh],
+              [obj.x + half.hw, obj.y + half.hh]
             ]
             : [
               [c * TILE_SIZE, r * TILE_SIZE],
@@ -21011,9 +21008,9 @@ const modules = {
         if (npc) {
           this.openNpcDialog(npc);
         } else {
-          const pedestal = p ? this.findLorePedestalNear(p.x, p.y, 80) : null;
-          if (pedestal && pedestal.loreId) {
-            this.openLoreModal(pedestal.loreId);
+          const lectern = p ? this.findLoreLecternNear(p.x, p.y, 80) : null;
+          if (lectern && lectern.loreId) {
+            this.openLoreModal(lectern.loreId);
           }
         }
       } else if (code === 'Enter' || code === 'NumpadEnter') {
@@ -21106,9 +21103,9 @@ const modules = {
         this.openNpcDialog(clickedNpc);
         return;
       }
-      const clickedPedestal = this.findLorePedestalNear(worldX, worldY, 32);
-      if (clickedPedestal && clickedPedestal.loreId && p && Math.hypot(clickedPedestal.x - p.x, clickedPedestal.y - p.y) <= 80) {
-        this.openLoreModal(clickedPedestal.loreId);
+      const clickedLectern = this.findLoreLecternNear(worldX, worldY, 32);
+      if (clickedLectern && clickedLectern.loreId && p && Math.hypot(clickedLectern.x - p.x, clickedLectern.y - p.y) <= 80) {
+        this.openLoreModal(clickedLectern.loreId);
         return;
       }
       const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
@@ -21952,7 +21949,7 @@ const modules = {
      * @param {number} maxDist
      * @return {?TileObject}
      */
-    findLorePedestalNear(x, y, maxDist) {
+    findLoreLecternNear(x, y, maxDist) {
       const p = this.state.getPlayer();
       const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
       const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
@@ -21961,7 +21958,7 @@ const modules = {
       let bestDist = maxDist;
       for (let i = 0; i < objects.length; i++) {
         const obj = objects[i];
-        if (obj.kind !== 'pedestal' || !obj.loreId) {
+        if (obj.kind !== 'lectern' || !obj.loreId) {
           continue;
         }
         const d = Math.hypot(obj.x - x, obj.y - y);

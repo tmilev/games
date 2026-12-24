@@ -373,6 +373,9 @@ export class Renderer {
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
+        if (obj.kind === 'lectern') {
+          this.renderLecternShadow(ctx, obj);
+        }
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (obj.kind !== 'bookshelf') {
           this.drawSprite(obj.kind, ep.x, ep.y, 40, obj.angle, false, true);
@@ -1065,15 +1068,25 @@ export class Renderer {
     }
   }
 
+  /**
+   * Draws a subtle contact shadow beneath a lore lectern's narrow base.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {{ x: number, y: number }} obj
+   */
+  renderLecternShadow(ctx, obj) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.fillRect(obj.x - 5, obj.y - 4, 10, 10);
+  }
+
   renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
     const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
     const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
-    const isPedestal = obj.kind === 'pedestal';
+    const isLectern = obj.kind === 'lectern';
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-    const doorQuadY = isPedestal ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-    const doorQuadX = isPedestal ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+    const doorQuadY = isLectern ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
+    const doorQuadX = isLectern ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;
       const leafH = rotated ? 12 : TILE_SIZE;
@@ -1128,13 +1141,14 @@ export class Renderer {
     const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
     const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
     const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-    const x1 = baseX - bw / 2;
-    const y1 = baseY - bh / 2;
-    const x2 = baseX + bw / 2;
-    const y2 = baseY + bh / 2;
+    const baseScale = isLectern ? 0.36 : 1;
+    const x1 = baseX - (bw * baseScale) / 2;
+    const y1 = baseY - (bh * baseScale) / 2;
+    const x2 = baseX + (bw * baseScale) / 2;
+    const y2 = baseY + (bh * baseScale) / 2;
 
-    const rw = bw * (1 + factor);
-    const rh = bh * (1 + factor);
+    const rw = bw * baseScale * (1 + factor);
+    const rh = bh * baseScale * (1 + factor);
     const rx1 = bep.x - rw / 2;
     const ry1 = bep.y - rh / 2;
     const rx2 = bep.x + rw / 2;
@@ -1426,6 +1440,15 @@ export class Renderer {
     return tmin >= 0 ? tmin : tmax;
   }
 
+  /**
+   * @param {{ kind: string, w: number, h: number }} obj
+   * @return {{ hw: number, hh: number }}
+   */
+  getObjectShadowHalfSize(obj) {
+    const scale = obj.kind === 'lectern' ? 0.36 : 1;
+    return { hw: (obj.w * scale) / 2, hh: (obj.h * scale) / 2 };
+  }
+
   castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
     let mapCol = Math.floor(startX / TILE_SIZE);
     let mapRow = Math.floor(startY / TILE_SIZE);
@@ -1505,10 +1528,11 @@ export class Renderer {
       if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
         const obj = this.getMap().tiles[mapRow][mapCol].object;
         if (obj && obj.solid) {
+          const { hw, hh } = this.getObjectShadowHalfSize(obj);
           const tHit = this.intersectRayAxisAlignedBoundingBox(
             startX, startY, dx, dy,
-            obj.x - obj.w / 2, obj.y - obj.h / 2,
-            obj.x + obj.w / 2, obj.y + obj.h / 2
+            obj.x - hw, obj.y - hh,
+            obj.x + hw, obj.y + hh
           );
           if (tHit !== null && tHit < maxDist) {
             return {
@@ -1559,12 +1583,13 @@ export class Renderer {
         }
         const tile = this.getMap().tiles[r] && this.getMap().tiles[r][c];
         const obj = includeAllSolid && tile && tile.object ? tile.object : null;
-        const corners = obj
+        const half = obj ? this.getObjectShadowHalfSize(obj) : null;
+        const corners = obj && half
           ? [
-            [obj.x - obj.w / 2, obj.y - obj.h / 2],
-            [obj.x + obj.w / 2, obj.y - obj.h / 2],
-            [obj.x - obj.w / 2, obj.y + obj.h / 2],
-            [obj.x + obj.w / 2, obj.y + obj.h / 2]
+            [obj.x - half.hw, obj.y - half.hh],
+            [obj.x + half.hw, obj.y - half.hh],
+            [obj.x - half.hw, obj.y + half.hh],
+            [obj.x + half.hw, obj.y + half.hh]
           ]
           : [
             [c * TILE_SIZE, r * TILE_SIZE],
