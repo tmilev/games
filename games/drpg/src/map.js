@@ -484,6 +484,19 @@ export class DungeonMap {
   }
 
   /**
+   * Places any mandatory custom rooms defined in `levelSpec`.
+   * @param {?LevelSpec} levelSpec
+   */
+  placeMandatoryCustomRooms(levelSpec) {
+    if (!levelSpec || !Array.isArray(levelSpec.mandatoryCustomRooms)) {
+      return;
+    }
+    for (let i = 0; i < levelSpec.mandatoryCustomRooms.length; i++) {
+      this.tryPlaceCustomRoomSpec(levelSpec.mandatoryCustomRooms[i]);
+    }
+  }
+
+  /**
    * @param {boolean=} isTown
    * @param {boolean=} isFinalFloor
    * @param {?LevelSpec=} levelSpec
@@ -518,48 +531,14 @@ export class DungeonMap {
       this.tryAddRandomRoom();
     }
 
-    if (levelSpec && Array.isArray(levelSpec.mandatoryCustomRooms)) {
-      for (let i = 0; i < levelSpec.mandatoryCustomRooms.length; i++) {
-        this.tryPlaceCustomRoomSpec(levelSpec.mandatoryCustomRooms[i]);
-      }
-    }
+    this.placeMandatoryCustomRooms(levelSpec);
 
     const maxRooms = 60;
     for (let i = 1; i < maxRooms; i++) {
       this.tryAddRandomRoom();
     }
 
-    // Place wall-mounted torches on random walls after all rooms & corridors are carved
-    const wallSides = ['north', 'south', 'west', 'east'];
-    for (let i = 0; i < this.rooms.length; i++) {
-      const room = this.rooms[i];
-      if (this.customRooms.has(room)) {
-        continue;
-      }
-      const primarySide = wallSides[Math.floor(this.generateRandom() * wallSides.length)];
-      const secondarySide = wallSides[Math.floor(this.generateRandom() * wallSides.length)];
-      const sidesToUse = primarySide === secondarySide ? [primarySide] : [primarySide, secondarySide];
-      for (let s = 0; s < sidesToUse.length; s++) {
-        const side = sidesToUse[s];
-        if (side === 'north' || side === 'south') {
-          const tr = side === 'north' ? room.y : room.y + room.h - 1;
-          const wr = side === 'north' ? tr - 1 : tr + 1;
-          const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
-          const tc = candidateCols[Math.floor(this.generateRandom() * candidateCols.length)];
-          if (!this.isSolidTile(tr, tc) && this.isSolidTile(wr, tc)) {
-            this.placeWallTorch(tr, tc, side);
-          }
-        } else {
-          const tc = side === 'west' ? room.x : room.x + room.w - 1;
-          const wc = side === 'west' ? tc - 1 : tc + 1;
-          const candidateRows = room.h >= 6 ? [room.y + 1, room.y + room.h - 2] : [room.y + 1];
-          const tr = candidateRows[Math.floor(this.generateRandom() * candidateRows.length)];
-          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr, wc)) {
-            this.placeWallTorch(tr, tc, side);
-          }
-        }
-      }
-    }
+    this.placeRoomTorches();
 
     this.ensureAllRoomsConnected();
 
@@ -977,6 +956,77 @@ export class DungeonMap {
     }
     const tile = this.tiles[row] && this.tiles[row][col];
     return !tile || Boolean(tile.indestructible);
+  }
+
+  /**
+   * Attempts to place one torch on the given wall side ('north' | 'south' | 'west' | 'east') of `room`.
+   * @param {!Room} room
+   * @param {string} side
+   * @param {?number=} candidateIndex Optional index into the wall's candidate positions.
+   */
+  placeTorchOnRoomWall(room, side, candidateIndex = null) {
+    if (side === 'north' || side === 'south') {
+      const tr = side === 'north' ? room.y : room.y + room.h - 1;
+      const wr = side === 'north' ? tr - 1 : tr + 1;
+      const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+      const tc = candidateIndex !== null
+        ? candidateCols[candidateIndex]
+        : this.pseudoRandomGenerator.pick(candidateCols);
+      if (tc === undefined) {
+        return;
+      }
+      if (!this.isSolidTile(tr, tc) && this.isSolidTile(wr, tc)) {
+        this.placeWallTorch(tr, tc, side);
+      }
+      return;
+    }
+    const tc = side === 'west' ? room.x : room.x + room.w - 1;
+    const wc = side === 'west' ? tc - 1 : tc + 1;
+    const candidateRows = room.h >= 6 ? [room.y + 1, room.y + room.h - 2] : [room.y + 1];
+    const tr = candidateIndex !== null
+      ? candidateRows[candidateIndex]
+      : this.pseudoRandomGenerator.pick(candidateRows);
+    if (tr === undefined) {
+      return;
+    }
+    if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr, wc)) {
+      this.placeWallTorch(tr, tc, side);
+    }
+  }
+
+  /**
+   * Places wall-mounted torches on 0-2 random walls of a single procedural room.
+   * Primary and secondary rolls can be any of the 4 walls or null; if both roll the same wall,
+   * two torches are placed on that wall when there is enough space.
+   * @param {!Room} room
+   */
+  placeTorchesInRoom(room) {
+    if (this.customRooms.has(room)) {
+      return;
+    }
+    const wallOptions = ['north', 'south', 'west', 'east', null];
+    const primarySide = this.pseudoRandomGenerator.pick(wallOptions);
+    const secondarySide = this.pseudoRandomGenerator.pick(wallOptions);
+    if (primarySide && secondarySide && primarySide === secondarySide) {
+      this.placeTorchOnRoomWall(room, primarySide, 0);
+      this.placeTorchOnRoomWall(room, primarySide, 1);
+      return;
+    }
+    if (primarySide) {
+      this.placeTorchOnRoomWall(room, primarySide);
+    }
+    if (secondarySide) {
+      this.placeTorchOnRoomWall(room, secondarySide);
+    }
+  }
+
+  /**
+   * Places wall-mounted torches across all procedural rooms after rooms & corridors are carved.
+   */
+  placeRoomTorches() {
+    for (let i = 0; i < this.rooms.length; i++) {
+      this.placeTorchesInRoom(this.rooms[i]);
+    }
   }
 
   /**
