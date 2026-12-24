@@ -1845,7 +1845,7 @@ export class DungeonMap {
     return !this.tiles[r][c] || this.tiles[r][c].isSolid();
   }
 
-  blocksLight(r, c) {
+  blocksLight(r, c, ignoreLowering = false) {
     if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
       return true;
     }
@@ -1853,7 +1853,8 @@ export class DungeonMap {
     if (!tile) {
       return true;
     }
-    return (tile.type === 1 && !tile.lowered) || Boolean(tile.object && tile.object.blocksLight);
+    const blockedByTile = tile.type === 1 && !tile.lowered && !(ignoreLowering && tile.lowering);
+    return blockedByTile || Boolean(tile.object && tile.object.blocksLight);
   }
 
   hasNeighborFloor(r, c) {

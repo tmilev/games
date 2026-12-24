@@ -1418,12 +1418,79 @@ export class Renderer {
     ctx.clip();
   }
 
+  /**
+   * Returns sink progress in [0, 1] if any lowering gate wall tile on `map` is within `maxDist` of `(px, py)`, or null.
+   * @param {?DungeonMap} map
+   * @param {number} px
+   * @param {number} py
+   * @param {number} maxDist
+   * @return {?number}
+   */
+  getActiveLoweringProgress(map, px, py, maxDist) {
+    if (!map) {
+      return null;
+    }
+    const coords = map.loweredWallCoords;
+    if (!coords || coords.length === 0) {
+      return null;
+    }
+    const range = maxDist + TILE_SIZE;
+    for (let i = 0; i < coords.length; i++) {
+      const r = coords[i][0];
+      const c = coords[i][1];
+      const tile = map.tiles[r] && map.tiles[r][c];
+      if (!tile || !tile.lowering) {
+        continue;
+      }
+      const wx = c * TILE_SIZE + TILE_SIZE / 2;
+      const wy = r * TILE_SIZE + TILE_SIZE / 2;
+      if (Math.hypot(wx - px, wy - py) <= range) {
+        return this.getWallSinkProgress(tile);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Carves a single visibility-clipped radial light pass onto `lctx`.
+   * @param {!CanvasRenderingContext2D} lctx
+   * @param {number} scale
+   * @param {number} w
+   * @param {number} h
+   * @param {number} px
+   * @param {number} py
+   * @param {number} screenPx
+   * @param {number} screenPy
+   * @param {number} maxDist
+   * @param {boolean} includeAllSolid
+   * @param {boolean} ignoreLowering
+   * @param {number} alpha
+   */
+  carvePlayerLightPass(lctx, scale, w, h, px, py, screenPx, screenPy, maxDist, includeAllSolid, ignoreLowering, alpha) {
+    if (alpha <= 0.001) {
+      return;
+    }
+    const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, includeAllSolid, ignoreLowering);
+    lctx.save();
+    lctx.globalCompositeOperation = 'destination-out';
+    lctx.filter = 'blur(1.5px)';
+    this.clipExtrudedPolygon(lctx, hits, scale);
+
+    const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    lctx.fillStyle = grad;
+    lctx.fillRect(0, 0, w, h);
+    lctx.restore();
+  }
+
   carvePlayerLight(lctx, scale, w, h) {
     const maxDist = 440;
     const px = this.state.getPlayer().x;
     const py = this.state.getPlayer().y;
     const screenPx = (px - this.camera.x) * scale;
     const screenPy = (py - this.camera.y) * scale;
+    const loweringProgress = this.getActiveLoweringProgress(this.getMap(), px, py, maxDist);
 
     const passes = [
       { includeAllSolid: false, alpha: 0.65 },
@@ -1431,18 +1498,21 @@ export class Renderer {
     ];
     for (let p = 0; p < passes.length; p++) {
       const pass = passes[p];
-      const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, pass.includeAllSolid);
-      lctx.save();
-      lctx.globalCompositeOperation = 'destination-out';
-      lctx.filter = 'blur(1.5px)';
-      this.clipExtrudedPolygon(lctx, hits, scale);
-
-      const grad = lctx.createRadialGradient(screenPx, screenPy, 70 * scale, screenPx, screenPy, maxDist * scale);
-      grad.addColorStop(0, `rgba(255, 255, 255, ${pass.alpha})`);
-      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      lctx.fillStyle = grad;
-      lctx.fillRect(0, 0, w, h);
-      lctx.restore();
+      if (loweringProgress === null) {
+        this.carvePlayerLightPass(
+          lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
+          pass.includeAllSolid, false, pass.alpha
+        );
+      } else {
+        this.carvePlayerLightPass(
+          lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
+          pass.includeAllSolid, false, pass.alpha * (1 - loweringProgress)
+        );
+        this.carvePlayerLightPass(
+          lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
+          pass.includeAllSolid, true, pass.alpha * loweringProgress
+        );
+      }
     }
   }
 
@@ -1586,7 +1656,7 @@ export class Renderer {
     return { hw: (obj.w * scale) / 2, hh: (obj.h * scale) / 2 };
   }
 
-  castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false) {
+  castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false, ignoreLowering = false) {
     let mapCol = Math.floor(startX / TILE_SIZE);
     let mapRow = Math.floor(startY / TILE_SIZE);
 
@@ -1652,7 +1722,7 @@ export class Renderer {
             hit: true
           };
         }
-      } else if (this.getMap().blocksLight(mapRow, mapCol)) {
+      } else if (this.getMap().blocksLight(mapRow, mapCol, ignoreLowering)) {
         return {
           x: startX + dx * distance,
           y: startY + dy * distance,
@@ -1664,7 +1734,8 @@ export class Renderer {
       }
       if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
         const obj = this.getMap().tiles[mapRow][mapCol].object;
-        if (obj && obj.solid) {
+        const lowering = this.getMap().tiles[mapRow][mapCol].lowering;
+        if (!(ignoreLowering && lowering) && obj && obj.solid) {
           const { hw, hh } = this.getObjectShadowHalfSize(obj);
           const tHit = this.intersectRayAxisAlignedBoundingBox(
             startX, startY, dx, dy,
@@ -1704,8 +1775,9 @@ export class Renderer {
    * @param {number} maxDist
    * @param {!Array<number>} angles
    * @param {boolean=} includeAllSolid
+   * @param {boolean=} ignoreLowering
    */
-  collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false) {
+  collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false, ignoreLowering = false) {
     const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
     const maxCol = Math.min(this.getMap().cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
@@ -1713,8 +1785,8 @@ export class Renderer {
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         const isBlocker = includeAllSolid
-          ? this.getMap().isSolidTile(r, c)
-          : this.getMap().blocksLight(r, c);
+          ? (this.getMap().isSolidTile(r, c) && !(ignoreLowering && this.getMap().tiles[r][c] && this.getMap().tiles[r][c].lowering))
+          : this.getMap().blocksLight(r, c, ignoreLowering);
         if (!isBlocker || !this.getMap().hasNeighborFloor(r, c)) {
           continue;
         }
@@ -1754,18 +1826,19 @@ export class Renderer {
    * @param {number} maxDist
    * @param {number=} numRays
    * @param {boolean=} includeAllSolid
+   * @param {boolean=} ignoreLowering
    * @return {!Array<{x: number, y: number}>}
    */
-  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false) {
+  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false, ignoreLowering = false) {
     const angles = [];
     for (let i = 0; i < numRays; i++) {
       angles.push((i / numRays) * Math.PI * 2 - Math.PI);
     }
-    this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid);
+    this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid, ignoreLowering);
     const poly = [];
     for (let i = 0; i < angles.length; i++) {
       const a = angles[i];
-      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid));
+      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid, ignoreLowering));
     }
     return poly;
   }
