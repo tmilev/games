@@ -6362,8 +6362,7 @@ const modules = {
    */
   
   const CONTROL_OPTIONS = {
-    closeInventoryOnEscape: false,
-    npc_modal_close_shortcut: 'Escape'
+    npc_modal_close_shortcut: 'Tab'
   };
   exports.CONTROL_OPTIONS = CONTROL_OPTIONS;
   },
@@ -20119,8 +20118,8 @@ const modules = {
       if (ke.target && (/** @type {!HTMLElement} */ (ke.target)).tagName === 'INPUT') {
         return;
       }
-      const k = ke.key.toLowerCase();
-      if ((ke.ctrlKey || ke.metaKey) && k === 's') {
+      const code = ke.code;
+      if ((ke.ctrlKey || ke.metaKey) && code === 'KeyS') {
         ke.preventDefault();
         this.saveGame();
         return;
@@ -20129,9 +20128,12 @@ const modules = {
       if (gameOverOverlay && !gameOverOverlay.classList.contains('hidden')) {
         return;
       }
-      this.keys[k] = true;
+      this.keys[code] = true;
       this.shiftDown = Boolean(ke.shiftKey);
-      if (ke.code === 'Space' || k === ' ') {
+      if (npcPanel.isOpen() && code === CONTROL_OPTIONS.npc_modal_close_shortcut) {
+        ke.preventDefault();
+        this.closeNpcDialog();
+      } else if (code === 'Space') {
         ke.preventDefault();
         if (this.mouse.leftDown) {
           this.lastHeldAttackAt = Date.now();
@@ -20142,42 +20144,36 @@ const modules = {
         } else {
           this.queueAction('attackMelee');
         }
-      } else if (ke.code === 'Digit1' || k === '1' || k === '!' || k === 'q') {
+      } else if (code === 'Digit1' || code === 'KeyQ') {
         this.queueAction('drinkPotion');
-      } else if (ke.code === 'Digit2' || k === '2' || k === '@' || k === 'r') {
+      } else if (code === 'Digit2' || code === 'KeyR') {
         this.queueAction('drinkManaPotion');
-      } else if (ke.code === 'Tab') {
+      } else if (code === 'Tab') {
         ke.preventDefault();
         this.queueAction('cycleSpell');
-      } else if (k === 'i') {
+      } else if (code === 'KeyI') {
         this.toggleInventory();
-      } else if (k === 'c') {
+      } else if (code === 'KeyC') {
         this.queueAction('toggleDoors');
-      } else if (k === 'e') {
+      } else if (code === 'KeyE') {
         const p = this.state.getPlayer();
         const npc = p ? this.findNpcNear(p.x, p.y, 80) : null;
         if (npc) {
           this.openNpcDialog(npc);
         }
-      } else if (ke.key === 'Enter') {
+      } else if (code === 'Enter' || code === 'NumpadEnter') {
         ke.preventDefault();
         chatPanel.focusInput();
-      } else if (ke.key === CONTROL_OPTIONS.npc_modal_close_shortcut && npcPanel.isOpen()) {
-        this.closeNpcDialog();
-      } else if (ke.key === 'Escape') {
-        if (CONTROL_OPTIONS.closeInventoryOnEscape && inventory.isOpen()) {
-          this.setInventoryOpen(false);
-        }
       }
     }
   
     /** @param {!Event} e */
     handleKeyUp(e) {
       const ke = /** @type {!KeyboardEvent} */ (e);
-      if (ke.code === 'Space' || ke.key === ' ') {
+      if (ke.code === 'Space') {
         ke.preventDefault();
       }
-      this.keys[ke.key.toLowerCase()] = false;
+      this.keys[ke.code] = false;
       this.shiftDown = Boolean(ke.shiftKey);
       if (!this.isAttackModifierDown()) {
         this.lastHeldAttackAt = 0;
@@ -20270,7 +20266,7 @@ const modules = {
   
     /** @return {boolean} */
     isAttackModifierDown() {
-      return this.shiftDown || Boolean(this.keys[' ']);
+      return this.shiftDown || Boolean(this.keys['Space']);
     }
   
     /** @param {!Event} e */
@@ -20731,16 +20727,16 @@ const modules = {
     sampleMovementAction() {
       let moveX = 0;
       let moveY = 0;
-      if (this.keys['w'] || this.keys['arrowup']) {
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) {
         moveY -= 1;
       }
-      if (this.keys['s'] || this.keys['arrowdown']) {
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) {
         moveY += 1;
       }
-      if (this.keys['a'] || this.keys['arrowleft']) {
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
         moveX -= 1;
       }
-      if (this.keys['d'] || this.keys['arrowright']) {
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) {
         moveX += 1;
       }
       this.framesSinceMoveInput++;
@@ -20748,11 +20744,11 @@ const modules = {
         onTutorialMoveInput(
           this.state.tutorial,
           this.mouse.leftDown,
-          Boolean(this.keys[' ']),
+          Boolean(this.keys['Space']),
           (q) => this.heroQuoteToFloatingText(q)
         );
       }
-      const isStandSlashing = Boolean(this.keys[' ']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
+      const isStandSlashing = Boolean(this.keys['Space']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
       const aimX = moveX;
       const aimY = moveY;
       if (isStandSlashing) {

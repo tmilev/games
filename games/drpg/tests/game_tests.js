@@ -76,14 +76,14 @@ async function testWalkCharacter() {
   const door = map.objects.find((o) => o.kind === 'door');
   assert(door && !door.isOpen, 'Expected closed door in test dungeon');
   const startX = player.x;
-  g.keys['d'] = true;
+  g.keys['KeyD'] = true;
   for (let frame = 0; frame < 180; frame += 1) {
     g.update(0.016);
     if (Math.hypot(door.x - player.x, door.y - player.y) < 56) {
       break;
     }
   }
-  g.keys['d'] = false;
+  g.keys['KeyD'] = false;
   assert(player.x > startX, `Expected player.x (${player.x}) to increase from ${startX}`);
   g.closeNearbyDoors();
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');

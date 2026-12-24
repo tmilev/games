@@ -4,6 +4,5 @@
  */
 
 export const CONTROL_OPTIONS = {
-  closeInventoryOnEscape: false,
-  npc_modal_close_shortcut: 'Escape'
+  npc_modal_close_shortcut: 'Tab'
 };
