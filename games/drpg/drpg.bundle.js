@@ -6549,6 +6549,19 @@ const modules = {
   exports.LEVEL_SPECS = LEVEL_SPECS;
   exports.getLevelSpec = getLevelSpec;
   },
+  'quests.js': (exports, require) => {
+  /**
+   * DRPG — Quest Definitions & Story Text
+   */
+  
+  /** @const {string} */
+  const FINAL_QUEST_VICTORY_MESSAGE =
+    "The Master Craftsman collapses to the cold stone, his blackened fingers still clutching a faintly pulsing artifact. " +
+    "Drawn by a quiet, unmistakable hum, you feel its temptation tugging at your chest and reach down toward it. " +
+    "In that stillness, his mad, echoing laughter rings in your memory—and the twisted, corrupted shapes of his daughters flash behind your eyes. " +
+    "Your hand hovers just above the relic. The Sanctum is silent, the town above is safe... yet such power lies waiting on the ground.";
+  exports.FINAL_QUEST_VICTORY_MESSAGE = FINAL_QUEST_VICTORY_MESSAGE;
+  },
   'control_options.js': (exports, require) => {
   /**
    * DRPG — Control Options
@@ -20132,6 +20145,7 @@ const modules = {
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
+  const { FINAL_QUEST_VICTORY_MESSAGE } = require('quests.js');
   const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { CONTROL_OPTIONS } = require('control_options.js');
@@ -21253,6 +21267,10 @@ const modules = {
      */
     onVictory(player) {
       this.setPaused(true);
+      const messageEl = document.getElementById('victoryMessage');
+      if (messageEl) {
+        messageEl.textContent = FINAL_QUEST_VICTORY_MESSAGE;
+      }
       const statsEl = document.getElementById('victoryStats');
       if (statsEl) {
         statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;

@@ -49,6 +49,7 @@ SRCS := \
 	src/data/enemies.js \
 	src/data/room_specs.js \
 	src/data/levels.js \
+	src/data/quests.js \
 	src/data/control_options.js \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \

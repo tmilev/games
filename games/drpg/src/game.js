@@ -11,6 +11,7 @@ import { onTutorialInventoryToggled, onTutorialMoveInput } from './tutorial_dung
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
+import { FINAL_QUEST_VICTORY_MESSAGE } from './data/quests.js';
 import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { CONTROL_OPTIONS } from './data/control_options.js';
@@ -1132,6 +1133,10 @@ export class DRPGGame {
    */
   onVictory(player) {
     this.setPaused(true);
+    const messageEl = document.getElementById('victoryMessage');
+    if (messageEl) {
+      messageEl.textContent = FINAL_QUEST_VICTORY_MESSAGE;
+    }
     const statsEl = document.getElementById('victoryStats');
     if (statsEl) {
       statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;
