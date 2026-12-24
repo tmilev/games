@@ -27982,10 +27982,18 @@ const modules = {
   
   function testDungeonAllRoomsAndStairsReachable() {
     let totalRooms = 0;
+    let totalLecterns = 0;
     for (let seed = 1; seed <= 30; seed++) {
+      const floorNumber = ((seed - 1) % 13) + 1;
       const map = new DungeonMap(80, 60, seed, 0x6D2B79F5);
-      map.generate(false);
+      map.generate(false, false, null, floorNumber);
       totalRooms += map.rooms.length;
+      const lecterns = map.objects.filter((o) => o.kind === 'lectern');
+      assert(lecterns.length <= 1, `Expected at most 1 lectern on floor ${floorNumber} (seed ${seed}), got ${lecterns.length}`);
+      if (lecterns.length === 1) {
+        assert(typeof lecterns[0].loreId === 'string' && lecterns[0].loreId.length > 0, `Lectern on floor ${floorNumber} missing loreId`);
+      }
+      totalLecterns += lecterns.length;
       assert(map.rooms.length >= 2, `Expected at least 2 rooms for seed ${seed}`);
       const startingRoom = map.rooms[0];
       const startingStaircaseX = startingRoom.cx * TILE_SIZE + TILE_SIZE / 2;
@@ -28016,7 +28024,9 @@ const modules = {
         }
       }
     }
+    assert(totalLecterns > 0 && totalLecterns < 30, `Expected between 1 and 29 lecterns across 30 seeds, got ${totalLecterns}`);
     console.log(`AVERAGE_ROOMS_PER_DUNGEON (30 seeds): ${(totalRooms / 30).toFixed(2)}`);
+    console.log(`LECTERNS_GENERATED (30 seeds): ${totalLecterns}`);
   
     // Verify ensurePassableAfterObjects clears a non-door solid object blocking a corridor.
   }
