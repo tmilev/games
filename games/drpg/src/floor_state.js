@@ -1,8 +1,9 @@
 /**
  * DRPG — FloorState (pure per-floor state)
  */
-import { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER } from './map.js';
-import { TILE_SIZE } from './room.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, CustomRoomPlacement } from './map.js';
+import { Room, TILE_SIZE } from './room.js';
+import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
 import { Enemy, createEnemy } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -165,6 +166,9 @@ export class FloorState {
     if (this.map.npcs && this.map.npcs.length > 0) {
       serializedMap.npcs = this.map.npcs;
     }
+    if (this.map.customRoomPlacements && this.map.customRoomPlacements.length > 0) {
+      serializedMap.customRoomPlacements = FloorState.serializeCustomRoomPlacements(this.map.customRoomPlacements);
+    }
     const serializedFloor = {
       map: serializedMap,
       enemies: FloorState.serializeList(this.enemies),
@@ -298,6 +302,7 @@ export class FloorState {
     const corpses = floorData['corpses'] || [];
     const loot = FloorState.deserializeList(floorData['loot'] || [], LootItem.deserialize);
     FloorState.loadMapObjects(map, mapData['objects']);
+    FloorState.loadCustomRoomPlacements(map, mapData['customRoomPlacements']);
     map.markIndestructibleTiles();
     map.attachTorchesToWalls();
     const state = new FloorState(map, enemies, corpses, loot);
@@ -348,6 +353,97 @@ export class FloorState {
     }
     for (let i = 0; i < serializedObjects.length; i++) {
       map.placeTileObject(FloorState.deserializeMapObject(serializedObjects[i]));
+    }
+  }
+
+  /**
+   * Serializes custom room placements (spec ID, room bounds, gate tiles, and door coordinates).
+   * @param {!Array<!CustomRoomPlacement>} placements
+   * @return {!Array<!Object>}
+   */
+  static serializeCustomRoomPlacements(placements) {
+    const result = [];
+    for (let i = 0; i < placements.length; i++) {
+      const p = placements[i];
+      const doorCoords = [];
+      const doors = p.doors || [];
+      for (let j = 0; j < doors.length; j++) {
+        doorCoords.push({ x: doors[j].x, y: doors[j].y });
+      }
+      const gateTiles = [];
+      const gates = p.gateTiles || [];
+      for (let j = 0; j < gates.length; j++) {
+        gateTiles.push({ row: gates[j].row, col: gates[j].col });
+      }
+      result.push({
+        specId: p.spec.id,
+        room: { x: p.room.x, y: p.room.y, w: p.room.w, h: p.room.h },
+        gateTiles,
+        doorCoords
+      });
+    }
+    return result;
+  }
+
+  /**
+   * Restores `map.customRoomPlacements` and `map.customRooms` from serialized placement data.
+   * @param {!DungeonMap} map
+   * @param {?Array<*>} serializedPlacements
+   */
+  static loadCustomRoomPlacements(map, serializedPlacements) {
+    map.customRoomPlacements = [];
+    map.customRooms.clear();
+    if (!Array.isArray(serializedPlacements)) {
+      return;
+    }
+    for (let i = 0; i < serializedPlacements.length; i++) {
+      const entry = serializedPlacements[i];
+      const spec = ROOM_SPECS[entry['specId']];
+      if (!spec) {
+        continue;
+      }
+      const rData = entry['room'];
+      let room = null;
+      if (rData) {
+        for (let j = 0; j < map.rooms.length; j++) {
+          const candidate = map.rooms[j];
+          if (candidate.x === rData['x'] && candidate.y === rData['y']) {
+            room = candidate;
+            break;
+          }
+        }
+        if (!room) {
+          room = new Room(rData['x'], rData['y'], rData['w'], rData['h']);
+        }
+      } else {
+        room = new Room(0, 0, 0, 0);
+      }
+      const doors = [];
+      const doorCoords = entry['doorCoords'] || [];
+      for (let j = 0; j < doorCoords.length; j++) {
+        const dc = doorCoords[j];
+        for (let k = 0; k < map.objects.length; k++) {
+          const obj = map.objects[k];
+          if (obj.kind === 'door' && obj.x === dc['x'] && obj.y === dc['y']) {
+            doors.push(obj);
+            break;
+          }
+        }
+      }
+      const gateTiles = [];
+      const rawGates = entry['gateTiles'] || [];
+      for (let j = 0; j < rawGates.length; j++) {
+        gateTiles.push({ row: rawGates[j]['row'], col: rawGates[j]['col'] });
+      }
+      map.customRooms.add(room);
+      map.customRoomPlacements.push({
+        spec,
+        room,
+        markers: {},
+        doors,
+        gateTiles,
+        entryPoints: []
+      });
     }
   }
 }

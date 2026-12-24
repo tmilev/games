@@ -26,7 +26,7 @@ const HIGH_AGGRO_DURATION_SECONDS = 6;
 /** @const {number} */
 export const LEVER_TRIGGER_RANGE = 160;
 /** @const {number} */
-const WALL_LOWER_DURATION_SECONDS = 1.1;
+const WALL_LOWER_DURATION_SECONDS = 5.0;
 const SHORT_PATH_RADIUS_TILES = 8;
 const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
 const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;

@@ -1621,6 +1621,32 @@ const GOLDEN_DUNGEON_STATE = {
             "isOpen": false,
             "questRoomId": "final_boss_sanctum"
           }
+        ],
+        "customRoomPlacements": [
+          {
+            "specId": "final_boss_sanctum",
+            "room": {
+              "x": 43,
+              "y": 18,
+              "w": 21,
+              "h": 17
+            },
+            "gateTiles": [
+              {
+                "row": 33,
+                "col": 52
+              },
+              {
+                "row": 33,
+                "col": 53
+              },
+              {
+                "row": 33,
+                "col": 54
+              }
+            ],
+            "doorCoords": []
+          }
         ]
       },
       "enemies": [

@@ -11,6 +11,8 @@ import { SpriteCache, loadBundledImage } from './sprites.js';
 const PORTAL_FLICKER_PERIOD_MS = 3000;
 /** @const {number} */
 const LEVER_SINK_DURATION_MS = 1100;
+/** @const {number} */
+const WALL_LOWER_DURATION_MS = 5000;
 
 /**
  * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -1130,7 +1132,7 @@ export class Renderer {
       this.loweringWallAnimState.set(tile, startTime);
       return 0;
     }
-    const t = Math.min(1, Math.max(0, (now - startTime) / LEVER_SINK_DURATION_MS));
+    const t = Math.min(1, Math.max(0, (now - startTime) / WALL_LOWER_DURATION_MS));
     return 1 - (1 - t) * (1 - t);
   }
 
