@@ -8446,12 +8446,10 @@ const modules = {
     }
   
     /**
-     * Places any floor levers required by custom rooms' `unlockSteps` in non-custom rooms.
+     * Collects non-start, non-custom rooms large enough to hold floor levers.
+     * @return {!Array<!Room>}
      */
-    placeCustomRoomLevers() {
-      if (!this.customRoomPlacements || this.customRoomPlacements.length === 0 || this.rooms.length < 2) {
-        return;
-      }
+    getLeverCandidateRooms() {
       const candidates = [];
       for (let i = 1; i < this.rooms.length; i++) {
         const room = this.rooms[i];
@@ -8459,31 +8457,59 @@ const modules = {
           candidates.push(room);
         }
       }
+      return candidates;
+    }
+  
+    /**
+     * Places up to `count` levers for `questRoomId` on open tiles within `candidates`.
+     * @param {!Array<!Room>} candidates
+     * @param {string} questRoomId
+     * @param {number} count
+     */
+    placeLeversInCandidateRooms(candidates, questRoomId, count) {
+      let placed = 0;
+      for (let attempt = 0; attempt < 60 && placed < count; attempt++) {
+        const room = candidates[Math.floor(this.generateRandom() * candidates.length)];
+        const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+        const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+        const tile = this.tiles[tr] && this.tiles[tr][tc];
+        if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
+          const lever = new TileObject('lever', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+          lever.questRoomId = questRoomId;
+          this.placeTileObject(lever);
+          placed++;
+        }
+      }
+    }
+  
+    /**
+     * Places unlock levers for all `'lever'` steps on a single custom room placement.
+     * @param {!Array<!Room>} candidates
+     * @param {!CustomRoomPlacement} placement
+     */
+    placeUnlockLeversForCustomRoom(candidates, placement) {
+      const steps = placement.spec.unlockSteps || [];
+      for (let s = 0; s < steps.length; s++) {
+        const step = steps[s];
+        if (step.type === 'lever' && step.count) {
+          this.placeLeversInCandidateRooms(candidates, placement.spec.id, step.count);
+        }
+      }
+    }
+  
+    /**
+     * Places any floor levers required by custom rooms' `unlockSteps` in non-custom rooms.
+     */
+    placeUnlockLeversForCustomRooms() {
+      if (!this.customRoomPlacements || this.customRoomPlacements.length === 0 || this.rooms.length < 2) {
+        return;
+      }
+      const candidates = this.getLeverCandidateRooms();
       if (candidates.length === 0) {
         return;
       }
       for (let p = 0; p < this.customRoomPlacements.length; p++) {
-        const placement = this.customRoomPlacements[p];
-        const steps = placement.spec.unlockSteps || [];
-        for (let s = 0; s < steps.length; s++) {
-          const step = steps[s];
-          if (step.type !== 'lever' || !step.count) {
-            continue;
-          }
-          let placed = 0;
-          for (let attempt = 0; attempt < 60 && placed < step.count; attempt++) {
-            const room = candidates[Math.floor(this.generateRandom() * candidates.length)];
-            const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
-            const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
-            const tile = this.tiles[tr] && this.tiles[tr][tc];
-            if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
-              const lever = new TileObject('lever', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
-              lever.questRoomId = placement.spec.id;
-              this.placeTileObject(lever);
-              placed++;
-            }
-          }
-        }
+        this.placeUnlockLeversForCustomRoom(candidates, this.customRoomPlacements[p]);
       }
     }
   
@@ -8857,7 +8883,7 @@ const modules = {
         }
       }
       this.placeFloorLoreLectern();
-      this.placeCustomRoomLevers();
+      this.placeUnlockLeversForCustomRooms();
     }
   
     /**
