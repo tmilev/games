@@ -11,7 +11,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: true,
     hp: 20,
-    extrudeFactor: 0.15
+    extrudeFactor: 0.15,
+    extrudeFactorForRaycasting: 0.15,
   },
   chair: {
     w: 20,
@@ -20,7 +21,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: true,
     hp: 10,
-    extrudeFactor: 0.1
+    extrudeFactor: 0.1,
+    extrudeFactorForRaycasting: 0.1
   },
   bookshelf: {
     w: 42,
@@ -29,7 +31,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: true,
     destructible: false,
     hp: 0,
-    extrudeFactor: 1.0
+    extrudeFactor: 1.0,
+    extrudeFactorForRaycasting: 1.0
   },
   door: {
     w: 48,
@@ -38,7 +41,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: true,
     destructible: false,
     hp: 0,
-    extrudeFactor: 1.0
+    extrudeFactor: 1.0,
+    extrudeFactorForRaycasting: 1.0
   },
   lectern: {
     w: 10,
@@ -47,7 +51,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: false,
     hp: 0,
-    extrudeFactor: 0.5
+    extrudeFactor: 0.5,
+    extrudeFactorForRaycasting: 0
   },
   lever: {
     w: 10,
@@ -56,7 +61,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: false,
     hp: 0,
-    extrudeFactor: 0.75
+    extrudeFactor: 0.75,
+    extrudeFactorForRaycasting: 0
   }
 };
 
@@ -76,6 +82,13 @@ export class TileObject {
     this.hp = def.hp;
     this.maxHp = def.hp;
     this.extrudeFactor = def.extrudeFactor;
+    /**
+     * Separate extrusion factor used when raycasting shadows for T-shaped objects
+     * (such as lecterns and levers), where rays only intersect the pillar base.
+     * Since the overhang is not modeled in 2D raycasting, this avoids unnatural
+     * perspective stretching of the shadow polygon.
+     */
+    this.extrudeFactorForRaycasting = def.extrudeFactorForRaycasting;
     this.isOpen = false;
     /** @type {boolean} */
     this.locked = false;

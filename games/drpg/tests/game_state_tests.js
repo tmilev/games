@@ -1322,6 +1322,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1343,6 +1344,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1364,6 +1366,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1385,6 +1388,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 20,
             "maxHp": 20,
             "extrudeFactor": 0.15,
+            "extrudeFactorForRaycasting": 0.15,
             "isOpen": false
           },
           {
@@ -1406,6 +1410,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 10,
             "maxHp": 10,
             "extrudeFactor": 0.1,
+            "extrudeFactorForRaycasting": 0.1,
             "isOpen": false
           },
           {
@@ -1427,6 +1432,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 20,
             "maxHp": 20,
             "extrudeFactor": 0.15,
+            "extrudeFactorForRaycasting": 0.15,
             "isOpen": false
           },
           {
@@ -1448,6 +1454,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 10,
             "maxHp": 10,
             "extrudeFactor": 0.1,
+            "extrudeFactorForRaycasting": 0.1,
             "isOpen": false
           },
           {
@@ -1469,6 +1476,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 10,
             "maxHp": 10,
             "extrudeFactor": 0.1,
+            "extrudeFactorForRaycasting": 0.1,
             "isOpen": false
           },
           {
@@ -1490,6 +1498,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 0.5,
+            "extrudeFactorForRaycasting": 0,
             "isOpen": false,
             "loreId": "floor_13_sanctum_threshold"
           },
@@ -1512,6 +1521,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 0.75,
+            "extrudeFactorForRaycasting": 0,
             "isOpen": false
           },
           {
@@ -1533,6 +1543,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 0.5,
+            "extrudeFactorForRaycasting": 0,
             "isOpen": false,
             "loreId": "floor_6_taming_emini"
           },
@@ -1555,6 +1566,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1576,6 +1588,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1597,6 +1610,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1618,6 +1632,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1639,6 +1654,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1660,6 +1676,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 1,
+            "extrudeFactorForRaycasting": 1,
             "isOpen": false
           },
           {
@@ -1681,6 +1698,7 @@ const GOLDEN_DUNGEON_STATE = {
             "hp": 0,
             "maxHp": 0,
             "extrudeFactor": 0.75,
+            "extrudeFactorForRaycasting": 0,
             "isOpen": false,
             "questRoomId": "final_boss_sanctum"
           }

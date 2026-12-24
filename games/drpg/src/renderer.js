@@ -1414,6 +1414,13 @@ export class Renderer {
     }
   }
 
+  /**
+   * Clips `ctx` to the visibility polygon, extruding each vertex outward from the screen center.
+   *
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {?Array<{x: number, y: number, extrude: (number|undefined)}>} poly
+   * @param {number} scale
+   */
   clipExtrudedPolygon(ctx, poly, scale) {
     if (!poly || poly.length === 0) {
       return;
@@ -1482,16 +1489,16 @@ export class Renderer {
    * @param {number} screenPx
    * @param {number} screenPy
    * @param {number} maxDist
-   * @param {boolean} includeAllSolid
+   * @param {boolean} includePartialHeightObjects
    * @param {boolean} ignoreLowering
    * @param {number} alpha
    * @param {number=} numRays
    */
-  carvePlayerLightPass(lctx, scale, w, h, px, py, screenPx, screenPy, maxDist, includeAllSolid, ignoreLowering, alpha, numRays = 150) {
+  carvePlayerLightPass(lctx, scale, w, h, px, py, screenPx, screenPy, maxDist, includePartialHeightObjects, ignoreLowering, alpha, numRays = 150) {
     if (alpha <= 0.001) {
       return;
     }
-    const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays, includeAllSolid, ignoreLowering);
+    const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays, includePartialHeightObjects, ignoreLowering);
     lctx.save();
     lctx.globalCompositeOperation = 'destination-out';
     lctx.filter = 'blur(1.5px)';
@@ -1527,24 +1534,24 @@ export class Renderer {
     const loweringProgress = this.getActiveLoweringProgress(this.getMap(), px, py, maxDist);
 
     const passes = [
-      { includeAllSolid: false, alpha: 0.65 },
-      { includeAllSolid: true, alpha: 0.35 }
+      { includePartialHeightObjects: false, alpha: 0.65 },
+      { includePartialHeightObjects: true, alpha: 0.35 }
     ];
     for (let p = 0; p < passes.length; p++) {
       const pass = passes[p];
       if (loweringProgress === null) {
         this.carvePlayerLightPass(
           lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-          pass.includeAllSolid, false, pass.alpha, numRays
+          pass.includePartialHeightObjects, false, pass.alpha, numRays
         );
       } else {
         this.carvePlayerLightPass(
           lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-          pass.includeAllSolid, false, pass.alpha * (1 - loweringProgress), numRays
+          pass.includePartialHeightObjects, false, pass.alpha * (1 - loweringProgress), numRays
         );
         this.carvePlayerLightPass(
           lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-          pass.includeAllSolid, true, pass.alpha * loweringProgress, numRays
+          pass.includePartialHeightObjects, true, pass.alpha * loweringProgress, numRays
         );
       }
     }
@@ -1709,14 +1716,47 @@ export class Renderer {
 
   /**
    * Returns the extrusion factor for shadow vertices hitting `obj`.
-   * @param {{ blocksLight: boolean, extrudeFactor: number }} obj
+   * @param {!TileObject} obj
    * @return {number}
    */
   getObjectShadowExtrude(obj) {
-    return obj.blocksLight ? WALL_EXTRUDE : obj.extrudeFactor * WALL_EXTRUDE;
+    if (obj.blocksLight) {
+      return WALL_EXTRUDE;
+    }
+    return obj.extrudeFactorForRaycasting * WALL_EXTRUDE;
   }
 
-  castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false, ignoreLowering = false) {
+  /**
+   * Returns true if `tile` has a solid object that should block shadow rays
+   * (skipping objects on lowering gate tiles when `ignoreLowering` is true).
+   *
+   * @param {!Tile} tile
+   * @param {boolean} ignoreLowering
+   * @return {boolean}
+   */
+  isShadowCastingTileObject(tile, ignoreLowering) {
+    if (ignoreLowering && tile.lowering) {
+      return false;
+    }
+    return Boolean(tile.object && tile.object.solid);
+  }
+
+  /**
+   * Casts a single DDA light ray from `(startX, startY)` along unit direction `(dx, dy)`.
+   *
+   * @param {number} startX World X coordinate of the ray origin in pixels.
+   * @param {number} startY World Y coordinate of the ray origin in pixels.
+   * @param {number} dx X component of the unit ray direction vector.
+   * @param {number} dy Y component of the unit ray direction vector.
+   * @param {number} maxDist Maximum ray travel distance in pixels.
+   * @param {boolean=} includePartialHeightObjects If true, also intersect solid tile objects that do not block light.
+   * @param {boolean=} ignoreLowering If true, allow rays to pass through lowering gate wall tiles.
+   * @return {{x: number, y: number, distance: number, nx: number, ny: number, hit: boolean, extrude: (number|undefined)}}
+   */
+  castLightRay(
+    startX, startY, dx, dy, maxDist,
+    includePartialHeightObjects = false, ignoreLowering = false
+  ) {
     let mapCol = Math.floor(startX / TILE_SIZE);
     let mapRow = Math.floor(startY / TILE_SIZE);
 
@@ -1792,10 +1832,10 @@ export class Renderer {
           hit: true
         };
       }
-      if (includeAllSolid && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
-        const obj = this.getMap().tiles[mapRow][mapCol].object;
-        const lowering = this.getMap().tiles[mapRow][mapCol].lowering;
-        if (!(ignoreLowering && lowering) && obj && obj.solid) {
+      if (includePartialHeightObjects && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
+        const tile = this.getMap().tiles[mapRow][mapCol];
+        if (this.isShadowCastingTileObject(tile, ignoreLowering)) {
+          const obj = /** @type {!TileObject} */ (tile.object);
           const hw = obj.w / 2;
           const hh = obj.h / 2;
           const tHit = this.intersectRayAxisAlignedBoundingBox(
@@ -1854,17 +1894,17 @@ export class Renderer {
    * @param {number} py
    * @param {number} maxDist
    * @param {!Array<number>} angles
-   * @param {boolean=} includeAllSolid
+   * @param {boolean=} includePartialHeightObjects
    * @param {boolean=} ignoreLowering
    */
-  collectCornerRayAngles(px, py, maxDist, angles, includeAllSolid = false, ignoreLowering = false) {
+  collectCornerRayAngles(px, py, maxDist, angles, includePartialHeightObjects = false, ignoreLowering = false) {
     const minCol = Math.max(0, Math.floor((px - maxDist) / TILE_SIZE));
     const maxCol = Math.min(this.getMap().cols - 1, Math.floor((px + maxDist) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor((py - maxDist) / TILE_SIZE));
     const maxRow = Math.min(this.getMap().rows - 1, Math.floor((py + maxDist) / TILE_SIZE));
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
-        const isBlocker = includeAllSolid
+        const isBlocker = includePartialHeightObjects
           ? (this.getMap().isSolidTile(r, c) && !(ignoreLowering && this.getMap().tiles[r][c] && this.getMap().tiles[r][c].lowering))
           : this.getMap().blocksLight(r, c, ignoreLowering);
         if (!isBlocker || !this.getMap().hasNeighborFloor(r, c)) {
@@ -1872,7 +1912,7 @@ export class Renderer {
         }
         const tile = this.getMap().tiles[r][c];
         let corners;
-        if (includeAllSolid && tile.object) {
+        if (includePartialHeightObjects && tile.object) {
           corners = this.getObjectCornersForRaycasting(tile.object);
         } else {
           corners = [
@@ -1901,21 +1941,21 @@ export class Renderer {
    * @param {number} y
    * @param {number} maxDist
    * @param {number=} numRays
-   * @param {boolean=} includeAllSolid
+   * @param {boolean=} includePartialHeightObjects
    * @param {boolean=} ignoreLowering
    * @return {!Array<{x: number, y: number}>}
    */
-  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false, ignoreLowering = false) {
+  computeVisibilityPolygon(x, y, maxDist, numRays = 150, includePartialHeightObjects = false, ignoreLowering = false) {
     const rayStart = performance.now();
     const angles = [];
     for (let i = 0; i < numRays; i++) {
       angles.push((i / numRays) * Math.PI * 2 - Math.PI);
     }
-    this.collectCornerRayAngles(x, y, maxDist, angles, includeAllSolid, ignoreLowering);
+    this.collectCornerRayAngles(x, y, maxDist, angles, includePartialHeightObjects, ignoreLowering);
     const poly = [];
     for (let i = 0; i < angles.length; i++) {
       const a = angles[i];
-      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid, ignoreLowering));
+      poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includePartialHeightObjects, ignoreLowering));
     }
     this.lastRaycastMs += performance.now() - rayStart;
     return poly;
