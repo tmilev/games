@@ -113,8 +113,14 @@ export class FloorState {
       stairsPosition: this.map.stairsPosition,
       upStairsPosition: this.map.upStairsPosition || null,
       houses: this.map.houses || [],
-      torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-      objects: this.map.objects
+      torches: this.map.torches.map((t) => ({ x: t.x, y: t.y, angle: t['angle'] })),
+      objects: this.map.objects.map((o) => {
+        const copy = Object.assign({}, o);
+        if (!copy['locked']) {
+          delete copy['locked'];
+        }
+        return copy;
+      })
     };
     if (this.map.npcs && this.map.npcs.length > 0) {
       serializedMap.npcs = this.map.npcs;
@@ -167,7 +173,11 @@ export class FloorState {
       }
     }
     if (mapData['torches']) {
-      map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
+      map.torches = mapData['torches'].map((t) => ({
+        x: t['x'],
+        y: t['y'],
+        angle: typeof t['angle'] === 'number' ? t['angle'] : 0
+      }));
     }
     const enemies = (fd['enemies'] || []).map((ed) => {
       const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
@@ -227,6 +237,9 @@ export class FloorState {
         obj.isOpen = Boolean(o['isOpen']);
         obj.solid = !obj.isOpen;
         obj.blocksLight = !obj.isOpen;
+        if (o['locked'] !== undefined) {
+          obj.locked = Boolean(o['locked']);
+        }
       }
       map.placeTileObject(obj);
     }

@@ -10,6 +10,7 @@ import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { createEnemy } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { FINAL_BOSS_ROOM_SPEC } from './data/room_specs.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
@@ -49,9 +50,9 @@ export function buildTestDungeon() {
   map.rooms.push(r1, r2, r3, r4);
 
   // Torches
-  map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
-  map.torches.push({ x: (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
-  map.torches.push({ x: (r2.x + 3) * TILE_SIZE + TILE_SIZE / 2, y: r2.y * TILE_SIZE + 8 });
+  map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8, angle: 0 });
+  map.torches.push({ x: (r1.x + 10) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8, angle: 0 });
+  map.torches.push({ x: (r2.x + 3) * TILE_SIZE + TILE_SIZE / 2, y: r2.y * TILE_SIZE + 8, angle: 0 });
 
   // Bookshelf, table, chairs, and a closed door between rooms
   map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
@@ -69,6 +70,12 @@ export function buildTestDungeon() {
   map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
+
+  const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 47, 24);
+  if (sanctumPlacement.entryPoints.length > 0) {
+    const entry = sanctumPlacement.entryPoints[0];
+    map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
+  }
 
   map.stairsPosition = r2.centerPixel();
   map.upStairsPosition = null;

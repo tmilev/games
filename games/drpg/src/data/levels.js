@@ -3,16 +3,7 @@
  * Defines per-floor level specs including mandatory custom rooms.
  */
 
-/**
- * @typedef {{
- *   id: string,
- *   layout: !Array<string>,
- *   legend: (!Object<string, !Object>|undefined),
- *   skipRandomObjects: (boolean|undefined),
- *   skipRandomEnemies: (boolean|undefined)
- * }}
- */
-export let RoomSpec;
+import { RoomSpec, ROOM_SPECS } from './room_specs.js';
 
 /**
  * @typedef {{
@@ -28,7 +19,7 @@ export const LEVEL_SPECS = {
   13: {
     floor: 13,
     isFinalFloor: true,
-    mandatoryCustomRooms: []
+    mandatoryCustomRooms: [ROOM_SPECS['final_boss_sanctum']]
   }
 };
 

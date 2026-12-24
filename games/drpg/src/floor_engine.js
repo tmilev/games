@@ -260,6 +260,14 @@ export class FloorEngine {
     }
   }
 
+  /**
+   * @param {?TileObject} obj
+   * @return {boolean}
+   */
+  isClosedUnlockedDoor(obj) {
+    return Boolean(obj && obj.kind === 'door' && !obj.isOpen && !obj.locked);
+  }
+
   openNearbyDoorsForEnemy(enemy) {
     if (!enemy.canOpenDoors || !this.floorState.map || !this.floorState.map.objects) {
       return;
@@ -273,7 +281,7 @@ export class FloorEngine {
     const reachDistance = 42;
     for (let i = 0; i < this.floorState.map.objects.length; i++) {
       const obj = this.floorState.map.objects[i];
-      if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
+      if (this.isClosedUnlockedDoor(obj) && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
         obj.isOpen = true;
         obj.solid = false;
         obj.blocksLight = false;
@@ -1559,6 +1567,11 @@ export class FloorEngine {
           continue;
         }
         if (info.inReach) {
+          if (info.door.locked) {
+            this.maybeAddFloatingTextAbovePlayer(player, 'Quest door is sealed!', '#fbbf24', 1.0);
+            toggled = true;
+            continue;
+          }
           info.door.isOpen = !info.door.isOpen;
           info.door.solid = !info.door.isOpen;
           info.door.blocksLight = !info.door.isOpen;

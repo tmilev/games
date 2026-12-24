@@ -148,7 +148,7 @@ export function buildTutorialDungeon() {
     const room = rooms[i];
     map.carveRoom(room);
     map.rooms.push(room);
-    map.addTorch(room.cx * TILE_SIZE + TILE_SIZE / 2, room.y * TILE_SIZE + 8);
+    map.addTorch(room.cx * TILE_SIZE + TILE_SIZE / 2, room.y * TILE_SIZE + 8, 0);
     if (i > 0) {
       map.carveCorridor(rooms[i - 1].cx, rooms[i - 1].cy, room.cx, room.cy);
     }

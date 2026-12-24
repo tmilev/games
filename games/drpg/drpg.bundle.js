@@ -6308,10 +6308,10 @@ const modules = {
   exports.EnemyConfig = EnemyConfig;
   exports.ENEMY_TYPES = ENEMY_TYPES;
   },
-  'levels.js': (exports, require) => {
+  'room_specs.js': (exports, require) => {
   /**
-   * DRPG — Level & Custom Room Specs
-   * Defines per-floor level specs including mandatory custom rooms.
+   * DRPG — Room Specs Library
+   * Reusable ASCII-art RoomSpec definitions for special dungeon rooms.
    */
   
   /**
@@ -6324,6 +6324,45 @@ const modules = {
    * }}
    */
   let RoomSpec;
+  
+  /** @type {!RoomSpec} */
+  const FINAL_BOSS_ROOM_SPEC = {
+    id: 'final_boss_sanctum',
+    layout: [
+      '#############',
+      '#T_________T#',
+      '#__I_____I__#',
+      '#___F___P___#',
+      '#_____M_____#',
+      '#___________#',
+      '#__I_____I__#',
+      '#T_________T#',
+      '######Q######'
+    ],
+    legend: {
+      'M': { tile: '_', marker: 'boss_craftsman' },
+      'F': { tile: '_', marker: 'boss_daughter_fire' },
+      'P': { tile: '_', marker: 'boss_daughter_poison' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true
+  };
+  
+  /** @type {!Object<string, !RoomSpec>} */
+  const ROOM_SPECS = {
+    'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
+  };
+  exports.RoomSpec = RoomSpec;
+  exports.FINAL_BOSS_ROOM_SPEC = FINAL_BOSS_ROOM_SPEC;
+  exports.ROOM_SPECS = ROOM_SPECS;
+  },
+  'levels.js': (exports, require) => {
+  /**
+   * DRPG — Level & Custom Room Specs
+   * Defines per-floor level specs including mandatory custom rooms.
+   */
+  
+  const { RoomSpec, ROOM_SPECS } = require('room_specs.js');
   
   /**
    * @typedef {{
@@ -6339,7 +6378,7 @@ const modules = {
     13: {
       floor: 13,
       isFinalFloor: true,
-      mandatoryCustomRooms: []
+      mandatoryCustomRooms: [ROOM_SPECS['final_boss_sanctum']]
     }
   };
   
@@ -6350,7 +6389,6 @@ const modules = {
   function getLevelSpec(floorNumber) {
     return LEVEL_SPECS[floorNumber] || null;
   }
-  exports.RoomSpec = RoomSpec;
   exports.LevelSpec = LevelSpec;
   exports.LEVEL_SPECS = LEVEL_SPECS;
   exports.getLevelSpec = getLevelSpec;
@@ -6945,6 +6983,8 @@ const modules = {
       this.maxHp = def.hp;
       this.extrudeFactor = def.extrudeFactor;
       this.isOpen = false;
+      /** @type {boolean} */
+      this.locked = false;
     }
   }
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
@@ -7005,7 +7045,8 @@ const modules = {
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NPC_TYPES } = require('npcs.js');
-  const { RoomSpec, LevelSpec } = require('levels.js');
+  const { RoomSpec } = require('room_specs.js');
+  const { LevelSpec } = require('levels.js');
   const { loadBundledImage } = require('sprites.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
@@ -7274,18 +7315,121 @@ const modules = {
     }
   
     /**
-     * Stamps an ASCII-art RoomSpec onto the map at (originCol, originRow).
+     * Stamps a single cell of a RoomSpec onto the map and records any doors, entry points, or markers.
+     * @param {string} tileChar
+     * @param {number} localRow
+     * @param {number} localColumn
+     * @param {number} roomWidth
+     * @param {number} roomHeight
+     * @param {number} originColumn
+     * @param {number} originRow
+     * @param {!Object<string, !Object>} legend
+     * @param {!Object<string, !Array<!Object>>} markers
+     * @param {!Array<!TileObject>} doors
+     * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
+     * @param {!Array<{ row: number, col: number }>} torchTiles
+     */
+    stampRoomTile(
+      tileChar,
+      localRow,
+      localColumn,
+      roomWidth,
+      roomHeight,
+      originColumn,
+      originRow,
+      legend,
+      markers,
+      doors,
+      entryPoints,
+      torchTiles
+    ) {
+      const worldRow = originRow + localRow;
+      const worldCol = originColumn + localColumn;
+      const isBorder = (localRow === 0 || localRow === roomHeight - 1 || localColumn === 0 || localColumn === roomWidth - 1);
+      const legendEntry = legend[tileChar] || null;
+      const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : tileChar;
+  
+      if (tileKind === '#' || tileKind === 'I') {
+        const tile = new Tile(1, false);
+        tile.indestructible = isBorder || tileKind === 'I' || Boolean(legendEntry && legendEntry['indestructible']);
+        this.tiles[worldRow][worldCol] = tile;
+      } else {
+        const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
+        const tile = new Tile(0, false);
+        tile.indestructible = Boolean(legendEntry && legendEntry['indestructible']);
+        tile.isIndoor = isIndoor;
+        if (legendEntry && legendEntry['impassable']) {
+          tile.impassable = true;
+        }
+        this.tiles[worldRow][worldCol] = tile;
+      }
+  
+      const px = worldCol * TILE_SIZE + TILE_SIZE / 2;
+      const py = worldRow * TILE_SIZE + TILE_SIZE / 2;
+  
+      if (tileKind === 'T' || (legendEntry && legendEntry['torch'])) {
+        torchTiles.push({ row: worldRow, col: worldCol });
+      }
+  
+      const isDoor = tileKind === 'D' || tileKind === 'Q' ||
+        (legendEntry && (legendEntry['object'] === 'door' || legendEntry['object'] === 'quest_door'));
+      if (isDoor) {
+        let doorAngle = 0;
+        if (legendEntry && typeof legendEntry['angle'] === 'number') {
+          doorAngle = legendEntry['angle'];
+        } else if (localRow === 0 || localRow === roomHeight - 1) {
+          doorAngle = 0;
+        } else if (localColumn === 0 || localColumn === roomWidth - 1) {
+          doorAngle = Math.PI / 2;
+        }
+        const doorObj = new TileObject('door', px, py, [[worldRow, worldCol]], doorAngle);
+        if (tileKind === 'Q' || (legendEntry && (legendEntry['object'] === 'quest_door' || legendEntry['locked']))) {
+          doorObj.locked = true;
+        }
+        this.placeTileObject(doorObj);
+        doors.push(doorObj);
+  
+        if (isBorder) {
+          let outsideRow = worldRow;
+          let outsideCol = worldCol;
+          if (localRow === 0) {
+            outsideRow = worldRow - 1;
+          } else if (localRow === roomHeight - 1) {
+            outsideRow = worldRow + 1;
+          } else if (localColumn === 0) {
+            outsideCol = worldCol - 1;
+          } else if (localColumn === roomWidth - 1) {
+            outsideCol = worldCol + 1;
+          }
+          entryPoints.push({ row: outsideRow, col: outsideCol, doorRow: worldRow, doorCol: worldCol });
+        }
+      } else if (legendEntry && legendEntry['object']) {
+        const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
+        this.placeTileObject(new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle));
+      }
+  
+      if (legendEntry && typeof legendEntry['marker'] === 'string') {
+        const markerName = legendEntry['marker'];
+        if (!markers[markerName]) {
+          markers[markerName] = [];
+        }
+        markers[markerName].push({ row: worldRow, col: worldCol, x: px, y: py });
+      }
+    }
+  
+    /**
+     * Stamps an ASCII-art RoomSpec onto the map at (originColumn, originRow).
      * All border walls are automatically marked indestructible.
      * @param {!RoomSpec} spec
-     * @param {number} originCol
+     * @param {number} originColumn
      * @param {number} originRow
      * @return {!CustomRoomPlacement}
      */
-    stampRoomSpec(spec, originCol, originRow) {
+    stampRoomSpec(spec, originColumn, originRow) {
       const layout = spec.layout || [];
       const h = layout.length;
       const w = h > 0 ? layout[0].length : 0;
-      const room = new Room(originCol, originRow, w, h);
+      const room = new Room(originColumn, originRow, w, h);
       this.customRooms.add(room);
   
       const legend = spec.legend || {};
@@ -7293,86 +7437,63 @@ const modules = {
       const markers = {};
       /** @type {!Array<!TileObject>} */
       const doors = [];
-      /** @type {!Array<!Object>} */
+      /** @type {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} */
       const entryPoints = [];
+      /** @type {!Array<{ row: number, col: number }>} */
+      const torchTiles = [];
   
       for (let r = 0; r < h; r++) {
-        const rowStr = layout[r];
+        const rowString = layout[r];
         for (let c = 0; c < w; c++) {
-          const ch = rowStr[c];
-          const worldRow = originRow + r;
-          const worldCol = originCol + c;
-          const isBorder = (r === 0 || r === h - 1 || c === 0 || c === w - 1);
-          const legendEntry = legend[ch] || null;
-          const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : ch;
-  
-          if (tileKind === '#' || tileKind === 'I') {
-            const tile = new Tile(1, false);
-            tile.indestructible = isBorder || tileKind === 'I' || Boolean(legendEntry && legendEntry['indestructible']);
-            this.tiles[worldRow][worldCol] = tile;
-          } else {
-            const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
-            const tile = new Tile(0, false);
-            tile.indestructible = Boolean(legendEntry && legendEntry['indestructible']);
-            tile.isIndoor = isIndoor;
-            if (legendEntry && legendEntry['impassable']) {
-              tile.impassable = true;
-            }
-            this.tiles[worldRow][worldCol] = tile;
-          }
-  
-          const px = worldCol * TILE_SIZE + TILE_SIZE / 2;
-          const py = worldRow * TILE_SIZE + TILE_SIZE / 2;
-  
-          if (tileKind === 'T' || (legendEntry && legendEntry['torch'])) {
-            this.addTorch(px, py);
-          }
-  
-          if (tileKind === 'D' || (legendEntry && legendEntry['object'] === 'door')) {
-            let doorAngle = 0;
-            if (legendEntry && typeof legendEntry['angle'] === 'number') {
-              doorAngle = legendEntry['angle'];
-            } else if (r === 0 || r === h - 1) {
-              doorAngle = 0;
-            } else if (c === 0 || c === w - 1) {
-              doorAngle = Math.PI / 2;
-            }
-            const doorObj = new TileObject('door', px, py, [[worldRow, worldCol]], doorAngle);
-            this.placeTileObject(doorObj);
-            doors.push(doorObj);
-  
-            if (isBorder) {
-              let outsideRow = worldRow;
-              let outsideCol = worldCol;
-              if (r === 0) {
-                outsideRow = worldRow - 1;
-              } else if (r === h - 1) {
-                outsideRow = worldRow + 1;
-              } else if (c === 0) {
-                outsideCol = worldCol - 1;
-              } else if (c === w - 1) {
-                outsideCol = worldCol + 1;
-              }
-              entryPoints.push({ row: outsideRow, col: outsideCol, doorRow: worldRow, doorCol: worldCol });
-            }
-          } else if (legendEntry && legendEntry['object']) {
-            const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
-            this.placeTileObject(new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle));
-          }
-  
-          if (legendEntry && typeof legendEntry['marker'] === 'string') {
-            const markerName = legendEntry['marker'];
-            if (!markers[markerName]) {
-              markers[markerName] = [];
-            }
-            markers[markerName].push({ row: worldRow, col: worldCol, x: px, y: py });
-          }
+          this.stampRoomTile(
+            /* tileChar= */ rowString[c],
+            /* localRow= */ r,
+            /* localColumn= */ c,
+            /* roomWidth= */ w,
+            /* roomHeight= */ h,
+            /* originColumn= */ originColumn,
+            /* originRow= */ originRow,
+            /* legend= */ legend,
+            /* markers= */ markers,
+            /* doors= */ doors,
+            /* entryPoints= */ entryPoints,
+            /* torchTiles= */ torchTiles
+          );
         }
+      }
+  
+      for (let i = 0; i < torchTiles.length; i++) {
+        this.placeWallTorch(torchTiles[i].row, torchTiles[i].col);
       }
   
       this.rooms.push(room);
       const placement = { spec, room, markers, doors, entryPoints };
       this.customRoomPlacements.push(placement);
+      return placement;
+    }
+  
+    /**
+     * Attempts one random placement of a custom RoomSpec of size w x h.
+     * @param {!RoomSpec} spec
+     * @param {number} w
+     * @param {number} h
+     * @return {?CustomRoomPlacement}
+     */
+    tryPlaceCustomRoomSpecOnce(spec, w, h) {
+      const originColumn = 2 + Math.floor(this.generateRandom() * (this.cols - w - 3));
+      const originRow = 2 + Math.floor(this.generateRandom() * (this.rows - h - 3));
+      const candidate = new Room(originColumn, originRow, w, h);
+      if (this.roomOverlapsAny(candidate) || this.isTooCloseToStartRoom(candidate)) {
+        return null;
+      }
+      const placement = this.stampRoomSpec(spec, originColumn, originRow);
+      if (this.rooms.length > 1) {
+        const nearest = this.findNearestRoom(placement.room);
+        const target = placement.entryPoints.length > 0
+          ? placement.entryPoints[0]
+          : { row: placement.room.cy, col: placement.room.cx };
+        this.carveCorridor(nearest.cx, nearest.cy, target.col, target.row);
+      }
       return placement;
     }
   
@@ -7391,21 +7512,10 @@ const modules = {
   
       const maxAttempts = 200;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const originCol = 2 + Math.floor(this.generateRandom() * (this.cols - w - 3));
-        const originRow = 2 + Math.floor(this.generateRandom() * (this.rows - h - 3));
-        const candidate = new Room(originCol, originRow, w, h);
-        if (this.roomOverlapsAny(candidate) || this.isTooCloseToStartRoom(candidate)) {
-          continue;
+        const placement = this.tryPlaceCustomRoomSpecOnce(spec, w, h);
+        if (placement) {
+          return placement;
         }
-        const placement = this.stampRoomSpec(spec, originCol, originRow);
-        if (this.rooms.length > 1) {
-          const nearest = this.findNearestRoom(placement.room);
-          const target = placement.entryPoints.length > 0
-            ? placement.entryPoints[0]
-            : { row: placement.room.cy, col: placement.room.cx };
-          this.carveCorridor(nearest.cx, nearest.cy, target.col, target.row);
-        }
-        return placement;
       }
       return null;
     }
@@ -7456,29 +7566,34 @@ const modules = {
         this.tryAddRandomRoom();
       }
   
-      // Place wall-mounted torches after all rooms & corridors are carved
+      // Place wall-mounted torches on random walls after all rooms & corridors are carved
+      const wallSides = ['north', 'south', 'west', 'east'];
       for (let i = 0; i < this.rooms.length; i++) {
         const room = this.rooms[i];
-        const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
-        for (let k = 0; k < candidateCols.length; k++) {
-          const tc = candidateCols[k];
-          const tr = room.y;
-          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc)) {
-            const leftCorner = this.isSolidTile(tr, tc - 1);
-            const rightCorner = this.isSolidTile(tr, tc + 1);
-            let tx = tc * TILE_SIZE + TILE_SIZE / 2;
-            let ty = tr * TILE_SIZE + 8;
-            if (leftCorner && rightCorner) {
-              tx = this.generateRandom() < 0.5 ? tc * TILE_SIZE + 6 : (tc + 1) * TILE_SIZE - 6;
-              ty = tr * TILE_SIZE + 6;
-            } else if (leftCorner) {
-              tx = tc * TILE_SIZE + 6;
-              ty = tr * TILE_SIZE + 6;
-            } else if (rightCorner) {
-              tx = (tc + 1) * TILE_SIZE - 6;
-              ty = tr * TILE_SIZE + 6;
+        if (this.customRooms.has(room)) {
+          continue;
+        }
+        const primarySide = wallSides[Math.floor(this.generateRandom() * wallSides.length)];
+        const secondarySide = wallSides[Math.floor(this.generateRandom() * wallSides.length)];
+        const sidesToUse = primarySide === secondarySide ? [primarySide] : [primarySide, secondarySide];
+        for (let s = 0; s < sidesToUse.length; s++) {
+          const side = sidesToUse[s];
+          if (side === 'north' || side === 'south') {
+            const tr = side === 'north' ? room.y : room.y + room.h - 1;
+            const wr = side === 'north' ? tr - 1 : tr + 1;
+            const candidateCols = room.w >= 6 ? [room.x + 1, room.x + room.w - 2] : [room.x + 1];
+            const tc = candidateCols[Math.floor(this.generateRandom() * candidateCols.length)];
+            if (!this.isSolidTile(tr, tc) && this.isSolidTile(wr, tc)) {
+              this.placeWallTorch(tr, tc, side);
             }
-            this.addTorch(tx, ty);
+          } else {
+            const tc = side === 'west' ? room.x : room.x + room.w - 1;
+            const wc = side === 'west' ? tc - 1 : tc + 1;
+            const candidateRows = room.h >= 6 ? [room.y + 1, room.y + room.h - 2] : [room.y + 1];
+            const tr = candidateRows[Math.floor(this.generateRandom() * candidateRows.length)];
+            if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr, wc)) {
+              this.placeWallTorch(tr, tc, side);
+            }
           }
         }
       }
@@ -7902,28 +8017,85 @@ const modules = {
     }
   
     /**
-     * Resolves the wall tile a torch is mounted on (`(tr - 1, tc)` north wall, or `(tr, tc)` fallback)
+     * Places a torch on `(row, col)` snapped to an adjacent wall (or corner) with its mounting angle.
+     * @param {number} row
+     * @param {number} col
+     * @param {?string=} preferredSide Optional 'north' | 'south' | 'west' | 'east'.
+     */
+    placeWallTorch(row, col, preferredSide = null) {
+      const up = this.isSolidTile(row - 1, col);
+      const down = this.isSolidTile(row + 1, col);
+      const left = this.isSolidTile(row, col - 1);
+      const right = this.isSolidTile(row, col + 1);
+      let tx = col * TILE_SIZE + TILE_SIZE / 2;
+      let ty = row * TILE_SIZE + TILE_SIZE / 2;
+      let angle = 0;
+  
+      const side = preferredSide || (up ? 'north' : down ? 'south' : left ? 'west' : right ? 'east' : 'north');
+      if (side === 'north') {
+        ty = row * TILE_SIZE + ((left || right) ? 6 : 8);
+        if (left) {
+          tx = col * TILE_SIZE + 6;
+        } else if (right) {
+          tx = (col + 1) * TILE_SIZE - 6;
+        }
+        angle = 0;
+      } else if (side === 'south') {
+        ty = (row + 1) * TILE_SIZE - ((left || right) ? 6 : 8);
+        if (left) {
+          tx = col * TILE_SIZE + 6;
+        } else if (right) {
+          tx = (col + 1) * TILE_SIZE - 6;
+        }
+        angle = Math.PI;
+      } else if (side === 'west') {
+        tx = col * TILE_SIZE + ((up || down) ? 6 : 8);
+        if (up) {
+          ty = row * TILE_SIZE + 6;
+        } else if (down) {
+          ty = (row + 1) * TILE_SIZE - 6;
+        }
+        angle = -Math.PI / 2;
+      } else if (side === 'east') {
+        tx = (col + 1) * TILE_SIZE - ((up || down) ? 6 : 8);
+        if (up) {
+          ty = row * TILE_SIZE + 6;
+        } else if (down) {
+          ty = (row + 1) * TILE_SIZE - 6;
+        }
+        angle = Math.PI / 2;
+      }
+      this.addTorch(tx, ty, angle);
+    }
+  
+    /**
+     * Resolves the wall tile a torch is mounted on using its `angle` (north/south/west/east)
      * and attaches `torch` to that tile's `attachedTorches`.
-     * @param {{ x: number, y: number }} torch
+     * @param {{ x: number, y: number, angle: number }} torch
      */
     attachTorchToWall(torch) {
       const tr = Math.floor(torch.y / TILE_SIZE);
       const tc = Math.floor(torch.x / TILE_SIZE);
-      const northWall = this.tiles[tr - 1] && this.tiles[tr - 1][tc];
-      if (northWall && northWall.type === 1) {
-        northWall.attachedTorches.push(torch);
-      } else if (this.tiles[tr] && this.tiles[tr][tc] && this.tiles[tr][tc].type === 1) {
+      const dr = -Math.round(Math.cos(torch.angle));
+      const dc = Math.round(Math.sin(torch.angle));
+      const mountedWall = this.tiles[tr + dr] && this.tiles[tr + dr][tc + dc];
+      if (mountedWall && mountedWall.type === 1) {
+        mountedWall.attachedTorches.push(torch);
+        return;
+      }
+      if (this.tiles[tr] && this.tiles[tr][tc] && this.tiles[tr][tc].type === 1) {
         this.tiles[tr][tc].attachedTorches.push(torch);
       }
     }
   
     /**
-     * Adds a torch at `(x, y)` and attaches it to its mounting wall tile.
+     * Adds a torch at `(x, y)` with mounting `angle` and attaches it to its mounting wall tile.
      * @param {number} x
      * @param {number} y
+     * @param {number} angle
      */
-    addTorch(x, y) {
-      const torch = { x, y };
+    addTorch(x, y, angle) {
+      const torch = { x, y, angle };
       this.torches.push(torch);
       this.attachTorchToWall(torch);
     }
@@ -8260,6 +8432,7 @@ const modules = {
         this.torches.push({
           x: (hx + Math.floor(hw / 2) - 2) * TILE_SIZE + TILE_SIZE / 2,
           y: (hy + hh) * TILE_SIZE + 8,
+          angle: 0,
           col: hx + Math.floor(hw / 2) - 2,
           row: hy + hh,
           phase: Math.random() * Math.PI * 2
@@ -8304,6 +8477,7 @@ const modules = {
       this.torches.push({
         x: (plaza.cx + 2) * TILE_SIZE + TILE_SIZE / 2,
         y: (plaza.y + 10) * TILE_SIZE + 8,
+        angle: 0,
         col: plaza.cx + 2,
         row: plaza.y + 10,
         phase: Math.random() * Math.PI * 2
@@ -8408,13 +8582,13 @@ const modules = {
      */
     isStairsTile(r, c) {
       if (this.stairsPosition &&
-          Math.floor(this.stairsPosition.y / TILE_SIZE) === r &&
-          Math.floor(this.stairsPosition.x / TILE_SIZE) === c) {
+        Math.floor(this.stairsPosition.y / TILE_SIZE) === r &&
+        Math.floor(this.stairsPosition.x / TILE_SIZE) === c) {
         return true;
       }
       if (this.upStairsPosition &&
-          Math.floor(this.upStairsPosition.y / TILE_SIZE) === r &&
-          Math.floor(this.upStairsPosition.x / TILE_SIZE) === c) {
+        Math.floor(this.upStairsPosition.y / TILE_SIZE) === r &&
+        Math.floor(this.upStairsPosition.x / TILE_SIZE) === c) {
         return true;
       }
       return false;
@@ -11771,6 +11945,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { createEnemy } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { FINAL_BOSS_ROOM_SPEC } = require('room_specs.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -11810,9 +11985,9 @@ const modules = {
     map.rooms.push(r1, r2, r3, r4);
   
     // Torches
-    map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
-    map.torches.push({ x: (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8 });
-    map.torches.push({ x: (r2.x + 3) * TILE_SIZE + TILE_SIZE / 2, y: r2.y * TILE_SIZE + 8 });
+    map.torches.push({ x: (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8, angle: 0 });
+    map.torches.push({ x: (r1.x + 10) * TILE_SIZE + TILE_SIZE / 2, y: r1.y * TILE_SIZE + 8, angle: 0 });
+    map.torches.push({ x: (r2.x + 3) * TILE_SIZE + TILE_SIZE / 2, y: r2.y * TILE_SIZE + 8, angle: 0 });
   
     // Bookshelf, table, chairs, and a closed door between rooms
     map.placeTileObject(new TileObject('bookshelf', (r1.x + 4) * TILE_SIZE + TILE_SIZE / 2, r1.y * TILE_SIZE + TILE_SIZE / 2, [[r1.y, r1.x + 4]]));
@@ -11830,6 +12005,12 @@ const modules = {
     map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
+  
+    const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 47, 24);
+    if (sanctumPlacement.entryPoints.length > 0) {
+      const entry = sanctumPlacement.entryPoints[0];
+      map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
+    }
   
     map.stairsPosition = r2.centerPixel();
     map.upStairsPosition = null;
@@ -12029,7 +12210,7 @@ const modules = {
       const room = rooms[i];
       map.carveRoom(room);
       map.rooms.push(room);
-      map.addTorch(room.cx * TILE_SIZE + TILE_SIZE / 2, room.y * TILE_SIZE + 8);
+      map.addTorch(room.cx * TILE_SIZE + TILE_SIZE / 2, room.y * TILE_SIZE + 8, 0);
       if (i > 0) {
         map.carveCorridor(rooms[i - 1].cx, rooms[i - 1].cy, room.cx, room.cy);
       }
@@ -13216,8 +13397,14 @@ const modules = {
         stairsPosition: this.map.stairsPosition,
         upStairsPosition: this.map.upStairsPosition || null,
         houses: this.map.houses || [],
-        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y })),
-        objects: this.map.objects
+        torches: this.map.torches.map((t) => ({ x: t.x, y: t.y, angle: t['angle'] })),
+        objects: this.map.objects.map((o) => {
+          const copy = Object.assign({}, o);
+          if (!copy['locked']) {
+            delete copy['locked'];
+          }
+          return copy;
+        })
       };
       if (this.map.npcs && this.map.npcs.length > 0) {
         serializedMap.npcs = this.map.npcs;
@@ -13270,7 +13457,11 @@ const modules = {
         }
       }
       if (mapData['torches']) {
-        map.torches = mapData['torches'].map((t) => ({ x: t['x'], y: t['y'] }));
+        map.torches = mapData['torches'].map((t) => ({
+          x: t['x'],
+          y: t['y'],
+          angle: typeof t['angle'] === 'number' ? t['angle'] : 0
+        }));
       }
       const enemies = (fd['enemies'] || []).map((ed) => {
         const e = createEnemy(ed['x'], ed['y'], ed['kind'], floor);
@@ -13330,6 +13521,9 @@ const modules = {
           obj.isOpen = Boolean(o['isOpen']);
           obj.solid = !obj.isOpen;
           obj.blocksLight = !obj.isOpen;
+          if (o['locked'] !== undefined) {
+            obj.locked = Boolean(o['locked']);
+          }
         }
         map.placeTileObject(obj);
       }
@@ -13974,6 +14168,14 @@ const modules = {
       }
     }
   
+    /**
+     * @param {?TileObject} obj
+     * @return {boolean}
+     */
+    isClosedUnlockedDoor(obj) {
+      return Boolean(obj && obj.kind === 'door' && !obj.isOpen && !obj.locked);
+    }
+  
     openNearbyDoorsForEnemy(enemy) {
       if (!enemy.canOpenDoors || !this.floorState.map || !this.floorState.map.objects) {
         return;
@@ -13987,7 +14189,7 @@ const modules = {
       const reachDistance = 42;
       for (let i = 0; i < this.floorState.map.objects.length; i++) {
         const obj = this.floorState.map.objects[i];
-        if (obj.kind === 'door' && !obj.isOpen && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
+        if (this.isClosedUnlockedDoor(obj) && Math.hypot(obj.x - enemy.x, obj.y - enemy.y) < reachDistance) {
           obj.isOpen = true;
           obj.solid = false;
           obj.blocksLight = false;
@@ -15273,6 +15475,11 @@ const modules = {
             continue;
           }
           if (info.inReach) {
+            if (info.door.locked) {
+              this.maybeAddFloatingTextAbovePlayer(player, 'Quest door is sealed!', '#fbbf24', 1.0);
+              toggled = true;
+              continue;
+            }
             info.door.isOpen = !info.door.isOpen;
             info.door.solid = !info.door.isOpen;
             info.door.blocksLight = !info.door.isOpen;
@@ -16917,7 +17124,7 @@ const modules = {
         if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
           t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
           const ep = this.extrudePoint(t.x, t.y);
-          this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
+          this.drawSprite(torchSprite, ep.x, ep.y, 26, t['angle'], false, true);
         }
       }
   
@@ -18309,7 +18516,7 @@ const modules = {
       this.lootJson = '[]';
       /** @type {number} */
       this.corpsesCount = 0;
-      /** @type {!Array<boolean>} */
+      /** @type {!Array<{ isOpen: boolean, locked: boolean }>} */
       this.doors = [];
       /** @type {!Array<!Array<number>>} */
       this.pendingExploredTiles = [];
@@ -18789,8 +18996,12 @@ const modules = {
      * @param {!FloorState} floorState
      * @param {!TileObject} tileObject
      * @param {boolean} isOpen
+     * @param {(boolean|undefined)=} locked
      */
-    applyDynamicDoorState(floorState, tileObject, isOpen) {
+    applyDynamicDoorState(floorState, tileObject, isOpen, locked = undefined) {
+      if (locked !== undefined) {
+        tileObject.locked = Boolean(locked);
+      }
       if (tileObject.isOpen === isOpen) {
         return;
       }
@@ -19196,12 +19407,20 @@ const modules = {
       }
   
       const currentDoors = floorState.map && floorState.map.objects
-        ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
+        ? floorState.map.objects
+          .filter((tileObject) => tileObject.kind === 'door')
+          .map((tileObject) => ({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) }))
         : [];
       const changedDoors = [];
       for (let i = 0; i < currentDoors.length; i++) {
-        if (currentDoors[i] !== previousFloor.doors[i]) {
-          changedDoors.push({ 'index': i, 'isOpen': currentDoors[i] });
+        const prev = previousFloor.doors[i];
+        const curr = currentDoors[i];
+        if (!prev || prev.isOpen !== curr.isOpen || prev.locked !== curr.locked) {
+          const patch = { 'index': i, 'isOpen': curr.isOpen };
+          if (curr.locked || (prev && prev.locked)) {
+            patch['locked'] = curr.locked;
+          }
+          changedDoors.push(patch);
         }
       }
       if (changedDoors.length > 0) {
@@ -19361,7 +19580,7 @@ const modules = {
         for (const doorPatch of floorDifference['doors']) {
           const doorObj = doorObjects[doorPatch['index']];
           if (doorObj) {
-            this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']));
+            this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']), doorPatch['locked']);
           }
         }
       }

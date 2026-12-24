@@ -26,7 +26,7 @@ class LastSentFloorState {
     this.lootJson = '[]';
     /** @type {number} */
     this.corpsesCount = 0;
-    /** @type {!Array<boolean>} */
+    /** @type {!Array<{ isOpen: boolean, locked: boolean }>} */
     this.doors = [];
     /** @type {!Array<!Array<number>>} */
     this.pendingExploredTiles = [];
@@ -506,8 +506,12 @@ export class MultiplayerSession {
    * @param {!FloorState} floorState
    * @param {!TileObject} tileObject
    * @param {boolean} isOpen
+   * @param {(boolean|undefined)=} locked
    */
-  applyDynamicDoorState(floorState, tileObject, isOpen) {
+  applyDynamicDoorState(floorState, tileObject, isOpen, locked = undefined) {
+    if (locked !== undefined) {
+      tileObject.locked = Boolean(locked);
+    }
     if (tileObject.isOpen === isOpen) {
       return;
     }
@@ -913,12 +917,20 @@ export class MultiplayerSession {
     }
 
     const currentDoors = floorState.map && floorState.map.objects
-      ? floorState.map.objects.filter((tileObject) => tileObject.kind === 'door').map((tileObject) => Boolean(tileObject.isOpen))
+      ? floorState.map.objects
+        .filter((tileObject) => tileObject.kind === 'door')
+        .map((tileObject) => ({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) }))
       : [];
     const changedDoors = [];
     for (let i = 0; i < currentDoors.length; i++) {
-      if (currentDoors[i] !== previousFloor.doors[i]) {
-        changedDoors.push({ 'index': i, 'isOpen': currentDoors[i] });
+      const prev = previousFloor.doors[i];
+      const curr = currentDoors[i];
+      if (!prev || prev.isOpen !== curr.isOpen || prev.locked !== curr.locked) {
+        const patch = { 'index': i, 'isOpen': curr.isOpen };
+        if (curr.locked || (prev && prev.locked)) {
+          patch['locked'] = curr.locked;
+        }
+        changedDoors.push(patch);
       }
     }
     if (changedDoors.length > 0) {
@@ -1078,7 +1090,7 @@ export class MultiplayerSession {
       for (const doorPatch of floorDifference['doors']) {
         const doorObj = doorObjects[doorPatch['index']];
         if (doorObj) {
-          this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']));
+          this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']), doorPatch['locked']);
         }
       }
     }

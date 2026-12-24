@@ -507,7 +507,7 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
     map1.tiles[5][c].type = 1;
   }
   // Place a torch in floor tile (6, 6) attached to north wall (5, 6).
-  map1.torches = [{ x: 6 * TILE_SIZE + TILE_SIZE / 2, y: 6 * TILE_SIZE + 8 }];
+  map1.torches = [{ x: 6 * TILE_SIZE + TILE_SIZE / 2, y: 6 * TILE_SIZE + 8, angle: 0 }];
   map1.attachTorchesToWalls();
   assert(map1.tiles[5][6].attachedTorches.length === 1, 'torch in (6,6) should attach to north wall (5,6)');
   let rebakedCount = 0;

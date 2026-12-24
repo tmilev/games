@@ -59,5 +59,7 @@ export class TileObject {
     this.maxHp = def.hp;
     this.extrudeFactor = def.extrudeFactor;
     this.isOpen = false;
+    /** @type {boolean} */
+    this.locked = false;
   }
 }

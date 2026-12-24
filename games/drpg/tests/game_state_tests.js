@@ -206,7 +206,175 @@ const GOLDEN_DUNGEON_STATE = {
                 "repeat": 119
               }
             ],
-            "repeat": 33
+            "repeat": 24
+          },
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 47
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 8,
+              "isIndoor": true
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 60
+            }
+          ],
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 47
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 4,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 60
+            }
+          ],
+          {
+            "row": [
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 47
+              },
+              {
+                "type": 0,
+                "explored": false,
+                "repeat": 10,
+                "isIndoor": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 60
+              }
+            ],
+            "repeat": 2
+          },
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 47
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 4,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "isIndoor": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 60
+            }
+          ],
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 47
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 8,
+              "isIndoor": true
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 60
+            }
+          ],
+          {
+            "row": [
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 52
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 65
+              }
+            ],
+            "repeat": 1
           },
           {
             "row": [
@@ -231,7 +399,16 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 69
+                "repeat": 2
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 65
               }
             ],
             "repeat": 1
@@ -268,7 +445,16 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 69
+                "repeat": 2
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 65
               }
             ],
             "repeat": 1
@@ -550,6 +736,14 @@ const GOLDEN_DUNGEON_STATE = {
             "h": 8,
             "cx": 40,
             "cy": 43
+          },
+          {
+            "x": 47,
+            "y": 24,
+            "w": 13,
+            "h": 9,
+            "cx": 53,
+            "cy": 28
           }
         ],
         "stairsPosition": {
@@ -561,15 +755,38 @@ const GOLDEN_DUNGEON_STATE = {
         "torches": [
           {
             "x": 2328,
-            "y": 1832
+            "y": 1832,
+            "angle": 0
           },
           {
-            "x": 2568,
-            "y": 1832
+            "x": 2712,
+            "y": 1832,
+            "angle": 0
           },
           {
             "x": 3144,
-            "y": 1928
+            "y": 1928,
+            "angle": 0
+          },
+          {
+            "x": 2310,
+            "y": 1206,
+            "angle": 0
+          },
+          {
+            "x": 2826,
+            "y": 1206,
+            "angle": 0
+          },
+          {
+            "x": 2310,
+            "y": 1530,
+            "angle": 3.141592653589793
+          },
+          {
+            "x": 2826,
+            "y": 1530,
+            "angle": 3.141592653589793
           }
         ],
         "objects": [
@@ -803,6 +1020,28 @@ const GOLDEN_DUNGEON_STATE = {
             "maxHp": 0,
             "extrudeFactor": 1,
             "isOpen": false
+          },
+          {
+            "kind": "door",
+            "x": 2568,
+            "y": 1560,
+            "tileIndices": [
+              [
+                32,
+                53
+              ]
+            ],
+            "angle": 0,
+            "w": 48,
+            "h": 12,
+            "solid": true,
+            "blocksLight": true,
+            "destructible": false,
+            "hp": 0,
+            "maxHp": 0,
+            "extrudeFactor": 1,
+            "isOpen": false,
+            "locked": true
           }
         ]
       },

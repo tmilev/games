@@ -386,7 +386,7 @@ export class Renderer {
       if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
         t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
         const ep = this.extrudePoint(t.x, t.y);
-        this.drawSprite(torchSprite, ep.x, ep.y, 26, 1, false, false);
+        this.drawSprite(torchSprite, ep.x, ep.y, 26, t['angle'], false, true);
       }
     }
 

@@ -1234,6 +1234,63 @@ function testLevelSpecMandatoryCustomRooms() {
   assert(reachable.hasTile(customRoom.cy, customRoom.cx), 'custom room should be reachable from spawn');
 }
 
+function testQuestDoorsAndNormalDoors() {
+  const roomSpec = {
+    id: 'door_test_room',
+    layout: [
+      '#######',
+      '#.....#',
+      'D.....Q',
+      '#.....#',
+      '#######'
+    ]
+  };
+  const map = createTestMap(20, 20, 0, false);
+  const placement = map.stampRoomSpec(roomSpec, 4, 4);
+  assert(placement.doors.length === 2, 'should place both normal and quest doors');
+
+  const normalDoor = placement.doors[0];
+  const questDoor = placement.doors[1];
+  assert(!normalDoor.locked, 'D should create a normal unlocked door');
+  assert(questDoor.locked === true, 'Q should create a locked quest door');
+
+  // Verify savefile round-trip preserves locked state.
+  const serialized = new FloorState(map, []).serialize((tiles) => tiles);
+  const loadedObjectsMap = createTestMap(20, 20, 0, false);
+  FloorState.loadMapObjects(loadedObjectsMap, serialized['map']['objects']);
+  const loadedDoors = loadedObjectsMap.objects.filter((o) => o.kind === 'door');
+  assert(loadedDoors.length === 2, 'round-trip should preserve both doors');
+  assert(loadedDoors[0].locked === false, 'normal door should remain unlocked after load');
+  assert(loadedDoors[1].locked === true, 'quest door should remain locked after load');
+
+  const state = createFloorTestState();
+  state.map = map;
+  const engine = createTestFloorEngine(state);
+  const player = new Player(questDoor.x - TILE_SIZE, questDoor.y, 'p1');
+  state.players.set('p1', player);
+
+  // Enemies and players cannot open a locked quest door.
+  const goblin = createEnemy(questDoor.x - 10, questDoor.y, 'goblin', 1);
+  goblin.canOpenDoors = true;
+  goblin.actionCounter = 15;
+  engine.openNearbyDoorsForEnemy(goblin);
+  assert(questDoor.isOpen === false, 'enemy must not open locked quest door');
+
+  engine.closeNearbyDoors(player);
+  assert(questDoor.isOpen === false, 'player must not open locked quest door');
+
+  // Once unlocked, player can open the quest door.
+  questDoor.locked = false;
+  engine.closeNearbyDoors(player);
+  assert(questDoor.isOpen === true, 'player should open quest door after unlocking');
+
+  // Normal door opens as before.
+  player.x = normalDoor.x + TILE_SIZE;
+  player.y = normalDoor.y;
+  engine.closeNearbyDoors(player);
+  assert(normalDoor.isOpen === true, 'normal door should open via closeNearbyDoors');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1274,4 +1331,5 @@ export function runEngineTests() {
   testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
   testEngineCalmBehaviorStillAndPatrolling();
   testLevelSpecMandatoryCustomRooms();
+  testQuestDoorsAndNormalDoors();
 }
