@@ -47,6 +47,8 @@ SRCS := \
 	src/data/npc_dialogues.js \
 	src/data/npcs.js \
 	src/data/enemies.js \
+	src/data/levels.js \
+	src/data/control_options.js \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \
 	src/sprites.js \

@@ -1172,6 +1172,68 @@ function testEngineCalmBehaviorStillAndPatrolling() {
   assert(distFromSpawn <= patrolMob.behavior.patrolRadius + 4, 'patrolling mob should stay near spawn');
 }
 
+function testLevelSpecMandatoryCustomRooms() {
+  const customRoomSpec = {
+    id: 'test_sanctum',
+    layout: [
+      '#######',
+      '#T...T#',
+      '#.1.2.#',
+      '#.....#',
+      '###D###'
+    ],
+    legend: {
+      '1': { tile: '.', marker: 'boss_a' },
+      '2': { tile: '.', marker: 'boss_b' }
+    }
+  };
+  const levelSpec = {
+    floor: 13,
+    isFinalFloor: true,
+    mandatoryCustomRooms: [customRoomSpec]
+  };
+  const map = new DungeonMap(120, 90, 0x12345678, 0x9ABCDEF1);
+  map.generate(false, true, levelSpec);
+
+  assert(map.customRoomPlacements.length === 1, 'mandatoryCustomRooms should place 1 custom room');
+  const placement = map.customRoomPlacements[0];
+  const customRoom = placement.room;
+  assert(map.customRooms.has(customRoom), 'custom room should be registered in map.customRooms');
+  assert(placement.doors.length === 1, 'custom room should have 1 door');
+  assert(placement.markers['boss_a'].length === 1, 'custom room should record boss_a marker');
+  assert(placement.markers['boss_b'].length === 1, 'custom room should record boss_b marker');
+
+  // Verify all border wall tiles (except the door) are indestructible.
+  for (let r = 0; r < customRoom.h; r++) {
+    for (let c = 0; c < customRoom.w; c++) {
+      const isBorder = r === 0 || r === customRoom.h - 1 || c === 0 || c === customRoom.w - 1;
+      if (!isBorder) {
+        continue;
+      }
+      const worldRow = customRoom.y + r;
+      const worldCol = customRoom.x + c;
+      const tile = map.tiles[worldRow][worldCol];
+      if (tile.type === 1) {
+        assert(tile.indestructible === true, 'custom room border wall should be indestructible');
+      }
+    }
+  }
+
+  // Verify custom room does not overlap any other room.
+  for (let i = 0; i < map.rooms.length; i++) {
+    const other = map.rooms[i];
+    if (other === customRoom) {
+      continue;
+    }
+    assert(!customRoom.overlaps(other, 0), `custom room should not overlap room ${i}`);
+  }
+
+  // Verify reachability from spawn tile.
+  const [spawnRow, spawnCol] = map.getSpawnTile();
+  const reachable = map.computeReachableTiles(spawnRow, spawnCol, true);
+  assert(reachable.hasTile(customRoom.cy, customRoom.cx), 'custom room should be reachable from spawn');
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1211,4 +1273,5 @@ export function runEngineTests() {
   testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
   testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
   testEngineCalmBehaviorStillAndPatrolling();
+  testLevelSpecMandatoryCustomRooms();
 }

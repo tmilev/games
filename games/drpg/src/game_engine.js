@@ -11,6 +11,7 @@ import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { getLevelSpec } from './data/levels.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -295,7 +296,8 @@ export class GameEngine {
       this.state.randomGenerator.int(1, 0x7FFFFFFF),
       this.state.randomGenerator.int(1, 0x7FFFFFFF)
     );
-    map.generate(floorNumber === 0);
+    const levelSpec = getLevelSpec(floorNumber);
+    map.generate(floorNumber === 0, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec);
     const enemies = [];
     const pool = Object.values(ENEMY_TYPES)
       .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
@@ -304,6 +306,12 @@ export class GameEngine {
       .find((c) => c.isBoss && isInFloorRange(c.floorRange, floorNumber));
     for (let i = 1; i < map.rooms.length; i++) {
       const room = map.rooms[i];
+      const placement = map.customRooms.has(room)
+        ? map.customRoomPlacements.find((p) => p.room === room)
+        : null;
+      if (placement && placement.spec.skipRandomEnemies !== false) {
+        continue;
+      }
       const count = 2 + Math.floor(Math.random() * 5);
       for (let j = 0; j < count; j++) {
         const pos = randomPointInRoom(room);

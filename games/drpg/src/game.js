@@ -12,6 +12,7 @@ import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
+import { CONTROL_OPTIONS } from './data/control_options.js';
 import { computeMeleeDamage, getEffectiveStats } from './combat.js';
 import { SWORD_REACH, HERO_MAX_LEVEL } from './data/hero.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
@@ -620,9 +621,10 @@ export class DRPGGame {
     } else if (ke.key === 'Enter') {
       ke.preventDefault();
       chatPanel.focusInput();
-    } else if (ke.key === 'Escape') {
+    } else if (ke.key === CONTROL_OPTIONS.npc_modal_close_shortcut && npcPanel.isOpen()) {
       this.closeNpcDialog();
-      if (inventory.isOpen()) {
+    } else if (ke.key === 'Escape') {
+      if (CONTROL_OPTIONS.closeInventoryOnEscape && inventory.isOpen()) {
         this.setInventoryOpen(false);
       }
     }

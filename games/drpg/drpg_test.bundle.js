@@ -6308,6 +6308,65 @@ const modules = {
   exports.EnemyConfig = EnemyConfig;
   exports.ENEMY_TYPES = ENEMY_TYPES;
   },
+  'levels.js': (exports, require) => {
+  /**
+   * DRPG — Level & Custom Room Specs
+   * Defines per-floor level specs including mandatory custom rooms.
+   */
+  
+  /**
+   * @typedef {{
+   *   id: string,
+   *   layout: !Array<string>,
+   *   legend: (!Object<string, !Object>|undefined),
+   *   skipRandomObjects: (boolean|undefined),
+   *   skipRandomEnemies: (boolean|undefined)
+   * }}
+   */
+  let RoomSpec;
+  
+  /**
+   * @typedef {{
+   *   floor: number,
+   *   isFinalFloor: (boolean|undefined),
+   *   mandatoryCustomRooms: (!Array<!RoomSpec>|undefined)
+   * }}
+   */
+  let LevelSpec;
+  
+  /** @type {!Object<number, !LevelSpec>} */
+  const LEVEL_SPECS = {
+    13: {
+      floor: 13,
+      isFinalFloor: true,
+      mandatoryCustomRooms: []
+    }
+  };
+  
+  /**
+   * @param {number} floorNumber
+   * @return {?LevelSpec}
+   */
+  function getLevelSpec(floorNumber) {
+    return LEVEL_SPECS[floorNumber] || null;
+  }
+  exports.RoomSpec = RoomSpec;
+  exports.LevelSpec = LevelSpec;
+  exports.LEVEL_SPECS = LEVEL_SPECS;
+  exports.getLevelSpec = getLevelSpec;
+  },
+  'control_options.js': (exports, require) => {
+  /**
+   * DRPG — Control Options
+   * Configurable keyboard and input behavior flags.
+   */
+  
+  const CONTROL_OPTIONS = {
+    closeInventoryOnEscape: false,
+    npc_modal_close_shortcut: 'Escape'
+  };
+  exports.CONTROL_OPTIONS = CONTROL_OPTIONS;
+  },
   'render_constants.js': (exports, require) => {
   /**
    * DRPG — Render Constants
@@ -6947,6 +7006,7 @@ const modules = {
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NPC_TYPES } = require('npcs.js');
+  const { RoomSpec, LevelSpec } = require('levels.js');
   const { loadBundledImage } = require('sprites.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
@@ -7030,6 +7090,17 @@ const modules = {
     }
   }
   
+  /**
+   * @typedef {{
+   *   spec: !RoomSpec,
+   *   room: !Room,
+   *   markers: !Object<string, !Array<!Object>>,
+   *   doors: !Array<!TileObject>,
+   *   entryPoints: !Array<{ row: number, col: number, doorRow: number, doorCol: number }>
+   * }}
+   */
+  let CustomRoomPlacement;
+  
   class DungeonMap {
     /**
      * @param {number} cols
@@ -7051,6 +7122,10 @@ const modules = {
       this.increment = this.pseudoRandomGenerator.increment;
       this.tiles = [];
       this.rooms = [];
+      /** @type {!Array<!CustomRoomPlacement>} */
+      this.customRoomPlacements = [];
+      /** @type {!Set<!Room>} */
+      this.customRooms = new Set();
       this.torches = [];
       this.objects = [];
       /** @type {boolean} */
@@ -7099,6 +7174,19 @@ const modules = {
     roomOverlapsAny(room) {
       for (let j = 0; j < this.rooms.length; j++) {
         if (room.overlaps(this.rooms[j], 1)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    /**
+     * @param {!Room} room
+     * @return {boolean}
+     */
+    roomOverlapsCustomRoom(room) {
+      for (const customRoom of this.customRooms) {
+        if (room.overlaps(customRoom, 1)) {
           return true;
         }
       }
@@ -7172,7 +7260,7 @@ const modules = {
   
       const allowOverlap = this.generateRandom() < 0.25;
       const overlaps = this.roomOverlapsAny(room);
-      if (overlaps && !allowOverlap) {
+      if (this.roomOverlapsCustomRoom(room) || (overlaps && !allowOverlap)) {
         return;
       }
       this.carveRoom(room);
@@ -7186,11 +7274,155 @@ const modules = {
       this.rooms.push(room);
     }
   
-    generate(isTown = false, isFinalFloor = false) {
+    /**
+     * Stamps an ASCII-art RoomSpec onto the map at (originCol, originRow).
+     * All border walls are automatically marked indestructible.
+     * @param {!RoomSpec} spec
+     * @param {number} originCol
+     * @param {number} originRow
+     * @return {!CustomRoomPlacement}
+     */
+    stampRoomSpec(spec, originCol, originRow) {
+      const layout = spec.layout || [];
+      const h = layout.length;
+      const w = h > 0 ? layout[0].length : 0;
+      const room = new Room(originCol, originRow, w, h);
+      this.customRooms.add(room);
+  
+      const legend = spec.legend || {};
+      /** @type {!Object<string, !Array<!Object>>} */
+      const markers = {};
+      /** @type {!Array<!TileObject>} */
+      const doors = [];
+      /** @type {!Array<!Object>} */
+      const entryPoints = [];
+  
+      for (let r = 0; r < h; r++) {
+        const rowStr = layout[r];
+        for (let c = 0; c < w; c++) {
+          const ch = rowStr[c];
+          const worldRow = originRow + r;
+          const worldCol = originCol + c;
+          const isBorder = (r === 0 || r === h - 1 || c === 0 || c === w - 1);
+          const legendEntry = legend[ch] || null;
+          const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : ch;
+  
+          if (tileKind === '#' || tileKind === 'I') {
+            const tile = new Tile(1, false);
+            tile.indestructible = isBorder || tileKind === 'I' || Boolean(legendEntry && legendEntry['indestructible']);
+            this.tiles[worldRow][worldCol] = tile;
+          } else {
+            const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
+            const tile = new Tile(0, false);
+            tile.indestructible = Boolean(legendEntry && legendEntry['indestructible']);
+            tile.isIndoor = isIndoor;
+            if (legendEntry && legendEntry['impassable']) {
+              tile.impassable = true;
+            }
+            this.tiles[worldRow][worldCol] = tile;
+          }
+  
+          const px = worldCol * TILE_SIZE + TILE_SIZE / 2;
+          const py = worldRow * TILE_SIZE + TILE_SIZE / 2;
+  
+          if (tileKind === 'T' || (legendEntry && legendEntry['torch'])) {
+            this.addTorch(px, py);
+          }
+  
+          if (tileKind === 'D' || (legendEntry && legendEntry['object'] === 'door')) {
+            let doorAngle = 0;
+            if (legendEntry && typeof legendEntry['angle'] === 'number') {
+              doorAngle = legendEntry['angle'];
+            } else if (r === 0 || r === h - 1) {
+              doorAngle = 0;
+            } else if (c === 0 || c === w - 1) {
+              doorAngle = Math.PI / 2;
+            }
+            const doorObj = new TileObject('door', px, py, [[worldRow, worldCol]], doorAngle);
+            this.placeTileObject(doorObj);
+            doors.push(doorObj);
+  
+            if (isBorder) {
+              let outsideRow = worldRow;
+              let outsideCol = worldCol;
+              if (r === 0) {
+                outsideRow = worldRow - 1;
+              } else if (r === h - 1) {
+                outsideRow = worldRow + 1;
+              } else if (c === 0) {
+                outsideCol = worldCol - 1;
+              } else if (c === w - 1) {
+                outsideCol = worldCol + 1;
+              }
+              entryPoints.push({ row: outsideRow, col: outsideCol, doorRow: worldRow, doorCol: worldCol });
+            }
+          } else if (legendEntry && legendEntry['object']) {
+            const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
+            this.placeTileObject(new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle));
+          }
+  
+          if (legendEntry && typeof legendEntry['marker'] === 'string') {
+            const markerName = legendEntry['marker'];
+            if (!markers[markerName]) {
+              markers[markerName] = [];
+            }
+            markers[markerName].push({ row: worldRow, col: worldCol, x: px, y: py });
+          }
+        }
+      }
+  
+      this.rooms.push(room);
+      const placement = { spec, room, markers, doors, entryPoints };
+      this.customRoomPlacements.push(placement);
+      return placement;
+    }
+  
+    /**
+     * Attempts to place a custom RoomSpec at a non-overlapping position on the map.
+     * @param {!RoomSpec} spec
+     * @return {?CustomRoomPlacement}
+     */
+    tryPlaceCustomRoomSpec(spec) {
+      const layout = spec.layout || [];
+      const h = layout.length;
+      const w = h > 0 ? layout[0].length : 0;
+      if (w === 0 || h === 0 || w > this.cols - 4 || h > this.rows - 4) {
+        return null;
+      }
+  
+      const maxAttempts = 200;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const originCol = 2 + Math.floor(this.generateRandom() * (this.cols - w - 3));
+        const originRow = 2 + Math.floor(this.generateRandom() * (this.rows - h - 3));
+        const candidate = new Room(originCol, originRow, w, h);
+        if (this.roomOverlapsAny(candidate) || this.isTooCloseToStartRoom(candidate)) {
+          continue;
+        }
+        const placement = this.stampRoomSpec(spec, originCol, originRow);
+        if (this.rooms.length > 1) {
+          const nearest = this.findNearestRoom(placement.room);
+          const target = placement.entryPoints.length > 0
+            ? placement.entryPoints[0]
+            : { row: placement.room.cy, col: placement.room.cx };
+          this.carveCorridor(nearest.cx, nearest.cy, target.col, target.row);
+        }
+        return placement;
+      }
+      return null;
+    }
+  
+    /**
+     * @param {boolean=} isTown
+     * @param {boolean=} isFinalFloor
+     * @param {?LevelSpec=} levelSpec
+     */
+    generate(isTown = false, isFinalFloor = false, levelSpec = null) {
       this.isTown = isTown;
       this.initWallGrid();
       this.markEdgeTilesIndestructible();
       this.rooms = [];
+      this.customRoomPlacements = [];
+      this.customRooms.clear();
       this.torches = [];
       this.objects = [];
       /** @type {?{x: number, y: number}} */
@@ -7209,8 +7441,19 @@ const modules = {
         return;
       }
   
+      // Ensure rooms[0] (starting room) is placed first before any mandatory custom rooms.
+      while (this.rooms.length === 0) {
+        this.tryAddRandomRoom();
+      }
+  
+      if (levelSpec && Array.isArray(levelSpec.mandatoryCustomRooms)) {
+        for (let i = 0; i < levelSpec.mandatoryCustomRooms.length; i++) {
+          this.tryPlaceCustomRoomSpec(levelSpec.mandatoryCustomRooms[i]);
+        }
+      }
+  
       const maxRooms = 60;
-      for (let i = 0; i < maxRooms; i++) {
+      for (let i = 1; i < maxRooms; i++) {
         this.tryAddRandomRoom();
       }
   
@@ -7446,7 +7689,19 @@ const modules = {
         return false;
       }
       const nearest = this.findNearestRoom(unreachableRoom, reachable);
-      this.carveCorridor(nearest.cx, nearest.cy, unreachableRoom.cx, unreachableRoom.cy);
+      let targetCol = unreachableRoom.cx;
+      let targetRow = unreachableRoom.cy;
+      if (this.customRooms.has(unreachableRoom)) {
+        for (let i = 0; i < this.customRoomPlacements.length; i++) {
+          const placement = this.customRoomPlacements[i];
+          if (placement.room === unreachableRoom && placement.entryPoints.length > 0) {
+            targetCol = placement.entryPoints[0].col;
+            targetRow = placement.entryPoints[0].row;
+            break;
+          }
+        }
+      }
+      this.carveCorridor(nearest.cx, nearest.cy, targetCol, targetRow);
       return true;
     }
   
@@ -7739,6 +7994,12 @@ const modules = {
     generateRoomObjects() {
       for (let i = 1; i < this.rooms.length; i++) {
         const room = this.rooms[i];
+        const placement = this.customRooms.has(room)
+          ? this.customRoomPlacements.find((p) => p.room === room)
+          : null;
+        if (placement && placement.spec.skipRandomObjects !== false) {
+          continue;
+        }
         // Bookshelves along north wall
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
           const tr = room.y;
@@ -15413,6 +15674,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
+  const { getLevelSpec } = require('levels.js');
   const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -15697,7 +15959,8 @@ const modules = {
         this.state.randomGenerator.int(1, 0x7FFFFFFF),
         this.state.randomGenerator.int(1, 0x7FFFFFFF)
       );
-      map.generate(floorNumber === 0);
+      const levelSpec = getLevelSpec(floorNumber);
+      map.generate(floorNumber === 0, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec);
       const enemies = [];
       const pool = Object.values(ENEMY_TYPES)
         .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
@@ -15706,6 +15969,12 @@ const modules = {
         .find((c) => c.isBoss && isInFloorRange(c.floorRange, floorNumber));
       for (let i = 1; i < map.rooms.length; i++) {
         const room = map.rooms[i];
+        const placement = map.customRooms.has(room)
+          ? map.customRoomPlacements.find((p) => p.room === room)
+          : null;
+        if (placement && placement.spec.skipRandomEnemies !== false) {
+          continue;
+        }
         const count = 2 + Math.floor(Math.random() * 5);
         for (let j = 0; j < count; j++) {
           const pos = randomPointInRoom(room);
@@ -19284,6 +19553,7 @@ const modules = {
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
+  const { CONTROL_OPTIONS } = require('control_options.js');
   const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
   const { SWORD_REACH, HERO_MAX_LEVEL } = require('hero.js');
   const { functionToDomElement } = require('javascript_dom_printer.js');
@@ -19892,9 +20162,10 @@ const modules = {
       } else if (ke.key === 'Enter') {
         ke.preventDefault();
         chatPanel.focusInput();
-      } else if (ke.key === 'Escape') {
+      } else if (ke.key === CONTROL_OPTIONS.npc_modal_close_shortcut && npcPanel.isOpen()) {
         this.closeNpcDialog();
-        if (inventory.isOpen()) {
+      } else if (ke.key === 'Escape') {
+        if (CONTROL_OPTIONS.closeInventoryOnEscape && inventory.isOpen()) {
           this.setInventoryOpen(false);
         }
       }
@@ -26028,6 +26299,68 @@ const modules = {
     assert(distFromSpawn <= patrolMob.behavior.patrolRadius + 4, 'patrolling mob should stay near spawn');
   }
   
+  function testLevelSpecMandatoryCustomRooms() {
+    const customRoomSpec = {
+      id: 'test_sanctum',
+      layout: [
+        '#######',
+        '#T...T#',
+        '#.1.2.#',
+        '#.....#',
+        '###D###'
+      ],
+      legend: {
+        '1': { tile: '.', marker: 'boss_a' },
+        '2': { tile: '.', marker: 'boss_b' }
+      }
+    };
+    const levelSpec = {
+      floor: 13,
+      isFinalFloor: true,
+      mandatoryCustomRooms: [customRoomSpec]
+    };
+    const map = new DungeonMap(120, 90, 0x12345678, 0x9ABCDEF1);
+    map.generate(false, true, levelSpec);
+  
+    assert(map.customRoomPlacements.length === 1, 'mandatoryCustomRooms should place 1 custom room');
+    const placement = map.customRoomPlacements[0];
+    const customRoom = placement.room;
+    assert(map.customRooms.has(customRoom), 'custom room should be registered in map.customRooms');
+    assert(placement.doors.length === 1, 'custom room should have 1 door');
+    assert(placement.markers['boss_a'].length === 1, 'custom room should record boss_a marker');
+    assert(placement.markers['boss_b'].length === 1, 'custom room should record boss_b marker');
+  
+    // Verify all border wall tiles (except the door) are indestructible.
+    for (let r = 0; r < customRoom.h; r++) {
+      for (let c = 0; c < customRoom.w; c++) {
+        const isBorder = r === 0 || r === customRoom.h - 1 || c === 0 || c === customRoom.w - 1;
+        if (!isBorder) {
+          continue;
+        }
+        const worldRow = customRoom.y + r;
+        const worldCol = customRoom.x + c;
+        const tile = map.tiles[worldRow][worldCol];
+        if (tile.type === 1) {
+          assert(tile.indestructible === true, 'custom room border wall should be indestructible');
+        }
+      }
+    }
+  
+    // Verify custom room does not overlap any other room.
+    for (let i = 0; i < map.rooms.length; i++) {
+      const other = map.rooms[i];
+      if (other === customRoom) {
+        continue;
+      }
+      assert(!customRoom.overlaps(other, 0), `custom room should not overlap room ${i}`);
+    }
+  
+    // Verify reachability from spawn tile.
+    const [spawnRow, spawnCol] = map.getSpawnTile();
+    const reachable = map.computeReachableTiles(spawnRow, spawnCol, true);
+    assert(reachable.hasTile(customRoom.cy, customRoom.cx), 'custom room should be reachable from spawn');
+  }
+  
   function runEngineTests() {
     testEngineProcessesQueuedPlayerActions();
     testEnginePersistsMoveActionAcrossTicks();
@@ -26067,6 +26400,7 @@ const modules = {
     testEngineIntelligentRangedMobPathsUntilLosAndKeepsOutOfSwordReach();
     testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest();
     testEngineCalmBehaviorStillAndPatrolling();
+    testLevelSpecMandatoryCustomRooms();
   }
   exports.runEngineTests = runEngineTests;
   },
