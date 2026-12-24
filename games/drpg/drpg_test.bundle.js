@@ -21619,6 +21619,9 @@ const modules = {
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MessageLog, MAX_LOG_ENTRIES } = require('message_log.js');
+  const { inventory } = require('inventory.js');
+  const { npcPanel } = require('npc_panel.js');
+  const { CONTROL_OPTIONS } = require('control_options.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -22002,6 +22005,37 @@ const modules = {
     assert(entries[entries.length - 1].text === 'Message 59', 'Expected newest entry to be Message 59');
   }
   
+  function testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen() {
+    game.initialize();
+    game.startNewRun(true);
+    const player = game.state.getPlayer();
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+    game.consumeInventoryItem(0);
+    player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
+    game.consumeInventoryItem(0);
+    const initialSpell = player.spells.activeSpell;
+  
+    // Escape should not close inventory.
+    game.setInventoryOpen(true);
+    assert(inventory.isOpen(), 'Expected inventory to be open');
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
+    assert(inventory.isOpen(), 'Expected Escape not to close inventory');
+  
+    // Opening NPC modal and pressing npc_modal_close_shortcut (Tab) closes modal without cycling spell.
+    const npc = { kind: 'shopkeeper_buy', name: 'Garrick', title: 'Armorer', greeting: 'Hi', availableViews: ['trade', 'chat'] };
+    game.openNpcDialog(npc);
+    assert(npcPanel.isOpen(), 'Expected NPC modal to be open');
+    const shortcutCode = CONTROL_OPTIONS.npc_modal_close_shortcut;
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: shortcutCode, code: shortcutCode }));
+    assert(!npcPanel.isOpen(), 'Expected npc_modal_close_shortcut to close NPC modal');
+    assert(player.spells.activeSpell === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
+  
+    // Pressing Tab with NPC modal closed should cycle spell as normal.
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab' }));
+    game.update(0.016);
+    assert(player.spells.activeSpell !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -22016,6 +22050,7 @@ const modules = {
     testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
     testTownNpcsAndTrading();
     testMessageLogCircularBufferMax50Entries();
+    testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }
@@ -29034,6 +29069,82 @@ const modules = {
       'guest should receive broken wall tile from FloorEngine -> MultiplayerSession pipeline');
   }
   
+  function testLockedQuestDoorSyncsToGuestViaStateDifference() {
+    const roomSpec = {
+      id: 'sync_door_room',
+      layout: [
+        '#####',
+        '#...#',
+        '##Q##'
+      ]
+    };
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostMap = createWalkableMap(12, 12);
+    const hostPlacement = hostMap.stampRoomSpec(roomSpec, 3, 3);
+    const hostDoor = hostPlacement.doors[0];
+    const hostFloor1 = new FloorState(hostMap);
+    hostState.floorStates.set(1, hostFloor1);
+    const guestPlayerOnHost = new Player(4 * TILE_SIZE, 6 * TILE_SIZE, 'guest1');
+    guestPlayerOnHost.floor = 1;
+    hostState.players.set('guest1', guestPlayerOnHost);
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest1';
+    const guestMap = createWalkableMap(12, 12);
+    const guestPlacement = guestMap.stampRoomSpec(roomSpec, 3, 3);
+    const guestDoor = guestPlacement.doors[0];
+    guestState.floorStates.set(1, new FloorState(guestMap));
+    const guestPlayer = new Player(4 * TILE_SIZE, 6 * TILE_SIZE, 'guest1');
+    guestPlayer.floor = 1;
+    guestState.players.set('guest1', guestPlayer);
+  
+    assert(hostDoor.locked === true && guestDoor.locked === true, 'both doors should start locked');
+  
+    const hostSession = new MultiplayerSession(hostState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostSession.connectionToPlayer.set(1, 'guest1');
+  
+    const guestSession = new MultiplayerSession(guestState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    // Prime baseline
+    const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    if (initialDiff) {
+      guestSession.handleStateDifference(initialDiff);
+    }
+  
+    // Unlock quest door on host and sync to guest
+    hostDoor.locked = false;
+    const unlockDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(unlockDiff !== null, 'host should emit state_difference when quest door unlocks');
+    guestSession.handleStateDifference(unlockDiff);
+    assert(guestDoor.locked === false, 'guest door should unlock via state_difference');
+  
+    // Open door on host and sync to guest
+    hostDoor.isOpen = true;
+    hostDoor.solid = false;
+    hostDoor.blocksLight = false;
+    const openDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(openDiff !== null, 'host should emit state_difference when unlocked door opens');
+    guestSession.handleStateDifference(openDiff);
+    assert(guestDoor.isOpen === true && guestDoor.solid === false, 'guest door should open via state_difference');
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -29050,6 +29161,7 @@ const modules = {
     testHostAscendStairsKeepsGuestOnFloor1WithConsistentState();
     testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
     testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
+    testLockedQuestDoorSyncsToGuestViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

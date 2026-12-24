@@ -934,6 +934,82 @@ function testFloorEngineDestroyWallsSyncsBrokenTilesToGuest() {
     'guest should receive broken wall tile from FloorEngine -> MultiplayerSession pipeline');
 }
 
+function testLockedQuestDoorSyncsToGuestViaStateDifference() {
+  const roomSpec = {
+    id: 'sync_door_room',
+    layout: [
+      '#####',
+      '#...#',
+      '##Q##'
+    ]
+  };
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostMap = createWalkableMap(12, 12);
+  const hostPlacement = hostMap.stampRoomSpec(roomSpec, 3, 3);
+  const hostDoor = hostPlacement.doors[0];
+  const hostFloor1 = new FloorState(hostMap);
+  hostState.floorStates.set(1, hostFloor1);
+  const guestPlayerOnHost = new Player(4 * TILE_SIZE, 6 * TILE_SIZE, 'guest1');
+  guestPlayerOnHost.floor = 1;
+  hostState.players.set('guest1', guestPlayerOnHost);
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest1';
+  const guestMap = createWalkableMap(12, 12);
+  const guestPlacement = guestMap.stampRoomSpec(roomSpec, 3, 3);
+  const guestDoor = guestPlacement.doors[0];
+  guestState.floorStates.set(1, new FloorState(guestMap));
+  const guestPlayer = new Player(4 * TILE_SIZE, 6 * TILE_SIZE, 'guest1');
+  guestPlayer.floor = 1;
+  guestState.players.set('guest1', guestPlayer);
+
+  assert(hostDoor.locked === true && guestDoor.locked === true, 'both doors should start locked');
+
+  const hostSession = new MultiplayerSession(hostState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostSession.connectionToPlayer.set(1, 'guest1');
+
+  const guestSession = new MultiplayerSession(guestState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  // Prime baseline
+  const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  if (initialDiff) {
+    guestSession.handleStateDifference(initialDiff);
+  }
+
+  // Unlock quest door on host and sync to guest
+  hostDoor.locked = false;
+  const unlockDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(unlockDiff !== null, 'host should emit state_difference when quest door unlocks');
+  guestSession.handleStateDifference(unlockDiff);
+  assert(guestDoor.locked === false, 'guest door should unlock via state_difference');
+
+  // Open door on host and sync to guest
+  hostDoor.isOpen = true;
+  hostDoor.solid = false;
+  hostDoor.blocksLight = false;
+  const openDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(openDiff !== null, 'host should emit state_difference when unlocked door opens');
+  guestSession.handleStateDifference(openDiff);
+  assert(guestDoor.isOpen === true && guestDoor.solid === false, 'guest door should open via state_difference');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -950,4 +1026,5 @@ export function runMultiplayerTests() {
   testHostAscendStairsKeepsGuestOnFloor1WithConsistentState();
   testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
   testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
+  testLockedQuestDoorSyncsToGuestViaStateDifference();
 }

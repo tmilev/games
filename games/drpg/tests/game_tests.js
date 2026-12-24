@@ -8,6 +8,9 @@ import { TILE_SIZE } from '../src/room.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } from '../src/data/spells.js';
 import { HERO_QUOTES } from '../src/data/hero_quotes.js';
 import { MessageLog, MAX_LOG_ENTRIES } from '../src/message_log.js';
+import { inventory } from '../src/inventory.js';
+import { npcPanel } from '../src/npc_panel.js';
+import { CONTROL_OPTIONS } from '../src/data/control_options.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -391,6 +394,37 @@ function testMessageLogCircularBufferMax50Entries() {
   assert(entries[entries.length - 1].text === 'Message 59', 'Expected newest entry to be Message 59');
 }
 
+function testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen() {
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+  game.consumeInventoryItem(0);
+  player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
+  game.consumeInventoryItem(0);
+  const initialSpell = player.spells.activeSpell;
+
+  // Escape should not close inventory.
+  game.setInventoryOpen(true);
+  assert(inventory.isOpen(), 'Expected inventory to be open');
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }));
+  assert(inventory.isOpen(), 'Expected Escape not to close inventory');
+
+  // Opening NPC modal and pressing npc_modal_close_shortcut (Tab) closes modal without cycling spell.
+  const npc = { kind: 'shopkeeper_buy', name: 'Garrick', title: 'Armorer', greeting: 'Hi', availableViews: ['trade', 'chat'] };
+  game.openNpcDialog(npc);
+  assert(npcPanel.isOpen(), 'Expected NPC modal to be open');
+  const shortcutCode = CONTROL_OPTIONS.npc_modal_close_shortcut;
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: shortcutCode, code: shortcutCode }));
+  assert(!npcPanel.isOpen(), 'Expected npc_modal_close_shortcut to close NPC modal');
+  assert(player.spells.activeSpell === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
+
+  // Pressing Tab with NPC modal closed should cycle spell as normal.
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab' }));
+  game.update(0.016);
+  assert(player.spells.activeSpell !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -405,6 +439,7 @@ async function runGameTests() {
   testSignedInLoadSaveMigratesAnonymousLocalPlayerIdToEmail();
   testTownNpcsAndTrading();
   testMessageLogCircularBufferMax50Entries();
+  testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }
