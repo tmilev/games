@@ -12203,7 +12203,7 @@ const modules = {
    * Enable via USE_TEST_DUNGEON = true or ?test=1 in the URL.
    */
   
-  const { DungeonMap, MAP_COLS, MAP_ROWS, Tile } = require('map.js');
+  const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, Tile } = require('map.js');
   const { FloorState } = require('floor_state.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
@@ -12224,7 +12224,7 @@ const modules = {
   
   /** @return {!FloorState} */
   function buildTestDungeon() {
-    const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
+    const map = new DungeonMap(MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, 0x6D2B79F5);
     const enemies = [];
     const loot = [];
     map.initWallGrid();
@@ -12284,8 +12284,19 @@ const modules = {
       }
     }
   
-    map.stairsPosition = r2.centerPixel();
-    map.upStairsPosition = null;
+    const upRow = r1.y;
+    const upCol = r1.x + 12;
+    map.tiles[upRow][upCol] = new Tile(0, false);
+    map.tiles[upRow - 1][upCol] = new Tile(1, false);
+    map.tiles[upRow][upCol - 1] = new Tile(1, false);
+    map.tiles[upRow][upCol + 1] = new Tile(1, false);
+    map.tiles[upRow + 1][upCol] = new Tile(0, false);
+    map.stairsPosition = null;
+    map.upStairsPosition = {
+      x: upCol * TILE_SIZE + TILE_SIZE / 2,
+      y: upRow * TILE_SIZE + TILE_SIZE / 2
+    };
+    map.markIndestructibleTiles();
     const spawnX = r1.cx * TILE_SIZE + TILE_SIZE / 2;
     const spawnY = r1.cy * TILE_SIZE + TILE_SIZE / 2;
   
@@ -15678,7 +15689,9 @@ const modules = {
         }
         this.maybeUpdateHeadsUpDisplay();
         const enemyConfig = enemy.kind ? ENEMY_TYPES[enemy.kind] : null;
-        if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
+        const finalBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
+        const hasRemainingFinalBoss = this.floorState.enemies.some((e) => finalBossKinds.includes(e.kind));
+        if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && !hasRemainingFinalBoss && this.gameContext.onVictory) {
           this.gameContext.onVictory(player);
         }
         this.checkCustomRoomUnlocks(player);
@@ -16485,7 +16498,7 @@ const modules = {
       if (floorNumber === 1 && this.state.tutorial.active) {
         return buildTutorialDungeon();
       }
-      if (floorNumber === 1 && USE_TEST_DUNGEON) {
+      if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON) {
         return buildTestDungeon();
       }
       const map = new DungeonMap(
@@ -20107,6 +20120,7 @@ const modules = {
   },
   'game.js': (exports, require) => {
   const { TILE_SIZE } = require('room.js');
+  const { MAX_FLOOR_NUMBER } = require('map.js');
   const { inventory } = require('inventory.js');
   const { controlPanel } = require('control_panel.js');
   const { statsPanel } = require('stats_panel.js');
@@ -21042,7 +21056,7 @@ const modules = {
         throw new Error('startNewRun: useTestDungeon (boolean) is required');
       }
       this.multiplayerSessionEnded = false;
-      const startingFloorNumber = (useTestDungeon || isTutorial) ? 1 : 0;
+      const startingFloorNumber = useTestDungeon ? MAX_FLOOR_NUMBER : (isTutorial ? 1 : 0);
       if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
         multiplayerClient.disconnect();
       }

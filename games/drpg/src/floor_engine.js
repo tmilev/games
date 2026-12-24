@@ -1474,7 +1474,9 @@ export class FloorEngine {
       }
       this.maybeUpdateHeadsUpDisplay();
       const enemyConfig = enemy.kind ? ENEMY_TYPES[enemy.kind] : null;
-      if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
+      const finalBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
+      const hasRemainingFinalBoss = this.floorState.enemies.some((e) => finalBossKinds.includes(e.kind));
+      if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && !hasRemainingFinalBoss && this.gameContext.onVictory) {
         this.gameContext.onVictory(player);
       }
       this.checkCustomRoomUnlocks(player);

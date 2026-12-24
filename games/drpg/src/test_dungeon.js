@@ -4,7 +4,7 @@
  * Enable via USE_TEST_DUNGEON = true or ?test=1 in the URL.
  */
 
-import { DungeonMap, MAP_COLS, MAP_ROWS, Tile } from './map.js';
+import { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, Tile } from './map.js';
 import { FloorState } from './floor_state.js';
 import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
@@ -25,7 +25,7 @@ export const USE_TEST_DUNGEON = new URLSearchParams(
 
 /** @return {!FloorState} */
 export function buildTestDungeon() {
-  const map = new DungeonMap(MAP_COLS, MAP_ROWS, 1, 0x6D2B79F5);
+  const map = new DungeonMap(MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, 0x6D2B79F5);
   const enemies = [];
   const loot = [];
   map.initWallGrid();
@@ -85,8 +85,19 @@ export function buildTestDungeon() {
     }
   }
 
-  map.stairsPosition = r2.centerPixel();
-  map.upStairsPosition = null;
+  const upRow = r1.y;
+  const upCol = r1.x + 12;
+  map.tiles[upRow][upCol] = new Tile(0, false);
+  map.tiles[upRow - 1][upCol] = new Tile(1, false);
+  map.tiles[upRow][upCol - 1] = new Tile(1, false);
+  map.tiles[upRow][upCol + 1] = new Tile(1, false);
+  map.tiles[upRow + 1][upCol] = new Tile(0, false);
+  map.stairsPosition = null;
+  map.upStairsPosition = {
+    x: upCol * TILE_SIZE + TILE_SIZE / 2,
+    y: upRow * TILE_SIZE + TILE_SIZE / 2
+  };
+  map.markIndestructibleTiles();
   const spawnX = r1.cx * TILE_SIZE + TILE_SIZE / 2;
   const spawnY = r1.cy * TILE_SIZE + TILE_SIZE / 2;
 

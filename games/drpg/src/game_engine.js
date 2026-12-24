@@ -287,7 +287,7 @@ export class GameEngine {
     if (floorNumber === 1 && this.state.tutorial.active) {
       return buildTutorialDungeon();
     }
-    if (floorNumber === 1 && USE_TEST_DUNGEON) {
+    if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON) {
       return buildTestDungeon();
     }
     const map = new DungeonMap(

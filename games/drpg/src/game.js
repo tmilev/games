@@ -1,4 +1,5 @@
 import { TILE_SIZE } from './room.js';
+import { MAX_FLOOR_NUMBER } from './map.js';
 import { inventory } from './inventory.js';
 import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
@@ -934,7 +935,7 @@ export class DRPGGame {
       throw new Error('startNewRun: useTestDungeon (boolean) is required');
     }
     this.multiplayerSessionEnded = false;
-    const startingFloorNumber = (useTestDungeon || isTutorial) ? 1 : 0;
+    const startingFloorNumber = useTestDungeon ? MAX_FLOOR_NUMBER : (isTutorial ? 1 : 0);
     if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
       multiplayerClient.disconnect();
     }
