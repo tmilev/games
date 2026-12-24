@@ -19555,7 +19555,7 @@ const modules = {
       /** @type {number} */
       this.corpsesCount = 0;
       /** @type {!Array<{ isOpen: boolean, locked: boolean }>} */
-      this.doors = [];
+      this.toggleableObjects = [];
       /** @type {!Array<!Array<number>>} */
       this.pendingExploredTiles = [];
       /** @type {string} */
@@ -20031,12 +20031,41 @@ const modules = {
     }
   
     /**
+     * Returns true if a TileObject's `isOpen` state is synced as a toggleable object (door or lever).
+     * @param {!TileObject} tileObject
+     * @return {boolean}
+     */
+    static isToggleableObject(tileObject) {
+      return tileObject.kind === 'door' || tileObject.kind === 'lever';
+    }
+  
+    /**
+     * Returns all toggleable TileObjects (doors and levers) on a floor in map order.
+     * @param {!FloorState} floorState
+     * @return {!Array<!TileObject>}
+     */
+    static getToggleableObjects(floorState) {
+      if (!floorState.map || !floorState.map.objects) {
+        return [];
+      }
+      const result = [];
+      for (let i = 0; i < floorState.map.objects.length; i++) {
+        const tileObject = floorState.map.objects[i];
+        if (MultiplayerSession.isToggleableObject(tileObject)) {
+          result.push(tileObject);
+        }
+      }
+      return result;
+    }
+  
+    /**
+     * Applies replicated open/locked state to a toggleable TileObject (door or lever).
      * @param {!FloorState} floorState
      * @param {!TileObject} tileObject
      * @param {boolean} isOpen
      * @param {(boolean|undefined)=} locked
      */
-    applyDynamicDoorState(floorState, tileObject, isOpen, locked = undefined) {
+    applyToggleableObjectState(floorState, tileObject, isOpen, locked = undefined) {
       if (locked !== undefined) {
         tileObject.locked = Boolean(locked);
       }
@@ -20054,18 +20083,30 @@ const modules = {
     }
   
     /**
+     * Applies initial boolean `isOpen` states for all toggleable objects on a floor.
      * @param {!FloorState} floorState
-     * @param {!Array<boolean>} doorStates
+     * @param {!Array<boolean>} objectStates
      */
-    applyDynamicDoors(floorState, doorStates) {
-      if (!floorState.map || !floorState.map.objects) {
-        return;
+    applyToggleableObjects(floorState, objectStates) {
+      const toggleableObjects = MultiplayerSession.getToggleableObjects(floorState);
+      const count = Math.min(toggleableObjects.length, objectStates.length);
+      for (let i = 0; i < count; i++) {
+        this.applyToggleableObjectState(floorState, toggleableObjects[i], Boolean(objectStates[i]));
       }
-      let doorIndex = 0;
-      for (let i = 0; i < floorState.map.objects.length && doorIndex < doorStates.length; i++) {
-        const tileObject = floorState.map.objects[i];
-        if (tileObject.kind === 'door' || tileObject.kind === 'lever') {
-          this.applyDynamicDoorState(floorState, tileObject, Boolean(doorStates[doorIndex++]));
+    }
+  
+    /**
+     * Applies incremental diff patches to toggleable objects (doors and levers) on a guest floor.
+     * @param {!FloorState} floorState
+     * @param {!Array<!Object>} patches
+     */
+    applyToggleableObjectDiffs(floorState, patches) {
+      const toggleableObjects = MultiplayerSession.getToggleableObjects(floorState);
+      for (let i = 0; i < patches.length; i++) {
+        const patch = patches[i];
+        const targetObj = toggleableObjects[patch['index']];
+        if (targetObj) {
+          this.applyToggleableObjectState(floorState, targetObj, Boolean(patch['isOpen']), patch['locked']);
         }
       }
     }
@@ -20092,8 +20133,8 @@ const modules = {
       if (Array.isArray(floorData['corpses'])) {
         floorState.corpses = floorData['corpses'];
       }
-      if (Array.isArray(floorData['doors'])) {
-        this.applyDynamicDoors(floorState, floorData['doors']);
+      if (Array.isArray(floorData['toggleableObjects'])) {
+        this.applyToggleableObjects(floorState, floorData['toggleableObjects']);
       }
     }
   
@@ -20446,26 +20487,27 @@ const modules = {
         hasChanges = true;
       }
   
-      const currentDoors = floorState.map && floorState.map.objects
-        ? floorState.map.objects
-          .filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever')
-          .map((tileObject) => ({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) }))
-        : [];
-      const changedDoors = [];
-      for (let i = 0; i < currentDoors.length; i++) {
-        const prev = previousFloor.doors[i];
-        const curr = currentDoors[i];
+      const toggleableObjects = MultiplayerSession.getToggleableObjects(floorState);
+      const currentToggleableStates = [];
+      for (let i = 0; i < toggleableObjects.length; i++) {
+        const tileObject = toggleableObjects[i];
+        currentToggleableStates.push({ isOpen: Boolean(tileObject.isOpen), locked: Boolean(tileObject.locked) });
+      }
+      const changedToggleableObjects = [];
+      for (let i = 0; i < currentToggleableStates.length; i++) {
+        const prev = previousFloor.toggleableObjects[i];
+        const curr = currentToggleableStates[i];
         if (!prev || prev.isOpen !== curr.isOpen || prev.locked !== curr.locked) {
           const patch = { 'index': i, 'isOpen': curr.isOpen };
           if (curr.locked || (prev && prev.locked)) {
             patch['locked'] = curr.locked;
           }
-          changedDoors.push(patch);
+          changedToggleableObjects.push(patch);
         }
       }
-      if (changedDoors.length > 0) {
-        floorDifference['doors'] = changedDoors;
-        previousFloor.doors = currentDoors;
+      if (changedToggleableObjects.length > 0) {
+        floorDifference['toggleableObjects'] = changedToggleableObjects;
+        previousFloor.toggleableObjects = currentToggleableStates;
         hasChanges = true;
       }
   
@@ -20615,14 +20657,8 @@ const modules = {
       } else if (Array.isArray(floorDifference['corpses'])) {
         floorState.corpses = floorDifference['corpses'];
       }
-      if (Array.isArray(floorDifference['doors']) && floorState.map && floorState.map.objects) {
-        const doorObjects = floorState.map.objects.filter((tileObject) => tileObject.kind === 'door' || tileObject.kind === 'lever');
-        for (const doorPatch of floorDifference['doors']) {
-          const doorObj = doorObjects[doorPatch['index']];
-          if (doorObj) {
-            this.applyDynamicDoorState(floorState, doorObj, Boolean(doorPatch['isOpen']), doorPatch['locked']);
-          }
-        }
+      if (Array.isArray(floorDifference['toggleableObjects'])) {
+        this.applyToggleableObjectDiffs(floorState, floorDifference['toggleableObjects']);
       }
       if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
         for (const ft of floorDifference['floatingTexts']) {
