@@ -36,6 +36,8 @@ class LastSentFloorState {
     this.pendingBrokenTiles = [];
     /** @type {number} */
     this.loweredWallsCount = 0;
+    /** @type {!Set<string>} */
+    this.completedLoweredWallKeys = new Set();
   }
 }
 
@@ -1021,6 +1023,25 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    if (floorState.map && floorState.map.loweredWallCoords.length > 0) {
+      const completed = [];
+      for (const pair of floorState.map.loweredWallCoords) {
+        const key = `${pair[0]},${pair[1]}`;
+        if (previousFloor.completedLoweredWallKeys.has(key)) {
+          continue;
+        }
+        const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+        if (tile && tile.lowered) {
+          previousFloor.completedLoweredWallKeys.add(key);
+          completed.push(pair);
+        }
+      }
+      if (completed.length > 0) {
+        floorDifference['completedLoweredWalls'] = completed;
+        hasChanges = true;
+      }
+    }
+
     return hasChanges ? floorDifference : null;
   }
 
@@ -1189,6 +1210,15 @@ export class MultiplayerSession {
       }
       if (loweredAny && this.callbacks.markMinimapDirty) {
         this.callbacks.markMinimapDirty();
+      }
+    }
+    if (Array.isArray(floorDifference['completedLoweredWalls']) && floorState.map) {
+      for (const pair of floorDifference['completedLoweredWalls']) {
+        const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+        if (tile) {
+          tile.lowering = false;
+          tile.lowered = true;
+        }
       }
     }
   }

@@ -11,14 +11,15 @@ import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 export { FloorState };
 
 /**
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
  * @return {boolean}
  */
 function encodedTilesEqual(a, b) {
   return a.type === b.type &&
     a.explored === b.explored &&
     a.broken === b.broken &&
+    a.lowered === b.lowered &&
     a.impassable === b.impassable &&
     a.isIndoor === b.isIndoor &&
     a.indestructible === b.indestructible;
@@ -46,6 +47,9 @@ function encodeTileRow(row) {
       const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
       if (current.broken) {
         runEntry.broken = true;
+      }
+      if (current.lowered) {
+        runEntry.lowered = true;
       }
       if (current.impassable) {
         runEntry.impassable = true;
@@ -75,12 +79,14 @@ function decodeTileRow(row) {
     const entry = row[i];
     const count = 1 + (entry['repeat'] || 0);
     const broken = Boolean(entry['broken']);
+    const lowered = Boolean(entry['lowered']);
     const impassable = Boolean(entry['impassable']);
     const isIndoor = Boolean(entry['isIndoor']);
     const indestructible = Boolean(entry['indestructible']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
       tile.broken = broken;
+      tile.lowered = lowered;
       tile.impassable = impassable;
       tile.isIndoor = isIndoor;
       tile.indestructible = indestructible;

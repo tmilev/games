@@ -25,6 +25,8 @@ const STUCK_EPSILON = 0.5;
 const HIGH_AGGRO_DURATION_SECONDS = 6;
 /** @const {number} */
 export const LEVER_TRIGGER_RANGE = 160;
+/** @const {number} */
+const WALL_LOWER_DURATION_SECONDS = 1.1;
 const SHORT_PATH_RADIUS_TILES = 8;
 const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
 const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
@@ -72,6 +74,8 @@ export class FloorEngine {
     this.stuckFrames = 0;
     /** @type {!Map<string, { c: number, r: number }>} */
     this.lastMinimapTileByPlayer = new Map();
+    /** @type {!Array<{ row: number, col: number, remaining: number }>} */
+    this.loweringWalls = [];
     /** @type {number} */
     this.floorTime = 0;
     /** @type {!Map<string, number>} */
@@ -172,6 +176,7 @@ export class FloorEngine {
     this.updateProjectiles(dt, playersInFloor);
     const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
     this.updateExplodingWalls(dt, floorNumber);
+    this.updateLoweringWalls(dt);
     if (this.gameContext.renderer) {
       if (playersInFloor.length > 0) {
         this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
@@ -179,6 +184,36 @@ export class FloorEngine {
       this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
     }
     this.updateStaircaseTransitions(playersInFloor);
+  }
+
+  /**
+   * Advances lowering gate walls and marks them passable (`tile.lowered = true`) once fully sunk.
+   * @param {number} dt
+   */
+  updateLoweringWalls(dt) {
+    if (this.loweringWalls.length === 0) {
+      return;
+    }
+    const map = this.floorState.map;
+    for (let i = this.loweringWalls.length - 1; i >= 0; i--) {
+      const entry = this.loweringWalls[i];
+      entry.remaining -= dt;
+      if (entry.remaining <= 0) {
+        const tile = map.tiles[entry.row] && map.tiles[entry.row][entry.col];
+        if (tile) {
+          tile.lowering = false;
+          tile.lowered = true;
+          if (this.gameContext.renderer && this.gameContext.renderer.rebakeTorchesNear) {
+            this.gameContext.renderer.rebakeTorchesNear(
+              entry.col * TILE_SIZE + TILE_SIZE / 2,
+              entry.row * TILE_SIZE + TILE_SIZE / 2,
+              6
+            );
+          }
+        }
+        this.loweringWalls.splice(i, 1);
+      }
+    }
   }
 
   /**
@@ -1626,7 +1661,9 @@ export class FloorEngine {
       let loweredAny = false;
       const gateTiles = placement.gateTiles || [];
       for (let j = 0; j < gateTiles.length; j++) {
-        if (map.lowerWallTile(gateTiles[j].row, gateTiles[j].col)) {
+        const gt = gateTiles[j];
+        if (map.lowerWallTile(gt.row, gt.col)) {
+          this.loweringWalls.push({ row: gt.row, col: gt.col, remaining: WALL_LOWER_DURATION_SECONDS });
           loweredAny = true;
         }
       }

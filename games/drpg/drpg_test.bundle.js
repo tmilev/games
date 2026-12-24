@@ -7578,6 +7578,7 @@ const modules = {
       this.impassable = false;
       this.isIndoor = false;
       this.broken = false;
+      this.lowering = false;
       this.lowered = false;
       this.indestructible = false;
       /** @type {!Array<!Object>} */
@@ -7585,7 +7586,7 @@ const modules = {
     }
   
     isSolid() {
-      return this.type === 1 || this.impassable || Boolean(this.object && this.object.solid);
+      return (this.type === 1 && !this.lowered) || this.impassable || Boolean(this.object && this.object.solid);
     }
   
     /**
@@ -7596,6 +7597,9 @@ const modules = {
       const entry = { type: this.type, explored: this.explored };
       if (this.broken) {
         entry.broken = true;
+      }
+      if (this.lowered) {
+        entry.lowered = true;
       }
       if (this.impassable) {
         entry.impassable = true;
@@ -8847,13 +8851,6 @@ const modules = {
     }
   
     /**
-     * Destroys a destructible inner wall tile at (row, col), turning it into a broken floor tile,
-     * removing any torches attached to it, and notifying listeners to recompute nearby torchlights.
-     * @param {number} row
-     * @param {number} col
-     * @return {boolean}
-     */
-    /**
      * Lowers an indestructible gate wall tile into the floor and records it for rendering/sync.
      * @param {number} row
      * @param {number} col
@@ -8861,17 +8858,22 @@ const modules = {
      */
     lowerWallTile(row, col) {
       const tile = this.tiles[row] && this.tiles[row][col];
-      if (!tile || tile.type !== 1) {
+      if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
         return false;
       }
-      tile.type = 0;
-      tile.indestructible = false;
-      tile.lowered = true;
+      tile.lowering = true;
       tile.explored = true;
       this.loweredWallCoords.push([row, col]);
       return true;
     }
   
+    /**
+     * Destroys a destructible inner wall tile at (row, col), turning it into a broken floor tile,
+     * removing any torches attached to it, and notifying listeners to recompute nearby torchlights.
+     * @param {number} row
+     * @param {number} col
+     * @return {boolean}
+     */
     destroyWallTile(row, col) {
       if (this.isTileIndestructible(row, col)) {
         return false;
@@ -9363,7 +9365,7 @@ const modules = {
       if (!tile) {
         return true;
       }
-      return tile.type === 1 || Boolean(tile.object && tile.object.blocksLight);
+      return (tile.type === 1 && !tile.lowered) || Boolean(tile.object && tile.object.blocksLight);
     }
   
     hasNeighborFloor(r, c) {
@@ -14460,14 +14462,15 @@ const modules = {
   { FloorState };
   
   /**
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
    * @return {boolean}
    */
   function encodedTilesEqual(a, b) {
     return a.type === b.type &&
       a.explored === b.explored &&
       a.broken === b.broken &&
+      a.lowered === b.lowered &&
       a.impassable === b.impassable &&
       a.isIndoor === b.isIndoor &&
       a.indestructible === b.indestructible;
@@ -14495,6 +14498,9 @@ const modules = {
         const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
         if (current.broken) {
           runEntry.broken = true;
+        }
+        if (current.lowered) {
+          runEntry.lowered = true;
         }
         if (current.impassable) {
           runEntry.impassable = true;
@@ -14524,12 +14530,14 @@ const modules = {
       const entry = row[i];
       const count = 1 + (entry['repeat'] || 0);
       const broken = Boolean(entry['broken']);
+      const lowered = Boolean(entry['lowered']);
       const impassable = Boolean(entry['impassable']);
       const isIndoor = Boolean(entry['isIndoor']);
       const indestructible = Boolean(entry['indestructible']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
         tile.broken = broken;
+        tile.lowered = lowered;
         tile.impassable = impassable;
         tile.isIndoor = isIndoor;
         tile.indestructible = indestructible;
@@ -14864,6 +14872,8 @@ const modules = {
   const HIGH_AGGRO_DURATION_SECONDS = 6;
   /** @const {number} */
   const LEVER_TRIGGER_RANGE = 160;
+  /** @const {number} */
+  const WALL_LOWER_DURATION_SECONDS = 1.1;
   const SHORT_PATH_RADIUS_TILES = 8;
   const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
   const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
@@ -14911,6 +14921,8 @@ const modules = {
       this.stuckFrames = 0;
       /** @type {!Map<string, { c: number, r: number }>} */
       this.lastMinimapTileByPlayer = new Map();
+      /** @type {!Array<{ row: number, col: number, remaining: number }>} */
+      this.loweringWalls = [];
       /** @type {number} */
       this.floorTime = 0;
       /** @type {!Map<string, number>} */
@@ -15011,6 +15023,7 @@ const modules = {
       this.updateProjectiles(dt, playersInFloor);
       const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
       this.updateExplodingWalls(dt, floorNumber);
+      this.updateLoweringWalls(dt);
       if (this.gameContext.renderer) {
         if (playersInFloor.length > 0) {
           this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
@@ -15018,6 +15031,36 @@ const modules = {
         this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
       }
       this.updateStaircaseTransitions(playersInFloor);
+    }
+  
+    /**
+     * Advances lowering gate walls and marks them passable (`tile.lowered = true`) once fully sunk.
+     * @param {number} dt
+     */
+    updateLoweringWalls(dt) {
+      if (this.loweringWalls.length === 0) {
+        return;
+      }
+      const map = this.floorState.map;
+      for (let i = this.loweringWalls.length - 1; i >= 0; i--) {
+        const entry = this.loweringWalls[i];
+        entry.remaining -= dt;
+        if (entry.remaining <= 0) {
+          const tile = map.tiles[entry.row] && map.tiles[entry.row][entry.col];
+          if (tile) {
+            tile.lowering = false;
+            tile.lowered = true;
+            if (this.gameContext.renderer && this.gameContext.renderer.rebakeTorchesNear) {
+              this.gameContext.renderer.rebakeTorchesNear(
+                entry.col * TILE_SIZE + TILE_SIZE / 2,
+                entry.row * TILE_SIZE + TILE_SIZE / 2,
+                6
+              );
+            }
+          }
+          this.loweringWalls.splice(i, 1);
+        }
+      }
     }
   
     /**
@@ -16465,7 +16508,9 @@ const modules = {
         let loweredAny = false;
         const gateTiles = placement.gateTiles || [];
         for (let j = 0; j < gateTiles.length; j++) {
-          if (map.lowerWallTile(gateTiles[j].row, gateTiles[j].col)) {
+          const gt = gateTiles[j];
+          if (map.lowerWallTile(gt.row, gt.col)) {
+            this.loweringWalls.push({ row: gt.row, col: gt.col, remaining: WALL_LOWER_DURATION_SECONDS });
             loweredAny = true;
           }
         }
@@ -18816,7 +18861,7 @@ const modules = {
   
     renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
       const tile = map.tiles[r][c];
-      if (!tile || tile.type !== 1) {
+      if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
         return;
       }
       const sideNS = tile.indestructible ? MAP_COLORS.indestructibleWallSideNS : MAP_COLORS.wallSideNS;
@@ -18902,7 +18947,7 @@ const modules = {
       for (let r = minRow; r <= maxRow; r++) {
         for (let c = minCol; c <= maxCol; c++) {
           const tile = map.tiles[r][c];
-          if (!tile || tile.type !== 1) {
+          if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
             continue;
           }
           const x = c * TILE_SIZE;
@@ -19868,6 +19913,8 @@ const modules = {
       this.pendingBrokenTiles = [];
       /** @type {number} */
       this.loweredWallsCount = 0;
+      /** @type {!Set<string>} */
+      this.completedLoweredWallKeys = new Set();
     }
   }
   
@@ -20853,6 +20900,25 @@ const modules = {
         hasChanges = true;
       }
   
+      if (floorState.map && floorState.map.loweredWallCoords.length > 0) {
+        const completed = [];
+        for (const pair of floorState.map.loweredWallCoords) {
+          const key = `${pair[0]},${pair[1]}`;
+          if (previousFloor.completedLoweredWallKeys.has(key)) {
+            continue;
+          }
+          const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+          if (tile && tile.lowered) {
+            previousFloor.completedLoweredWallKeys.add(key);
+            completed.push(pair);
+          }
+        }
+        if (completed.length > 0) {
+          floorDifference['completedLoweredWalls'] = completed;
+          hasChanges = true;
+        }
+      }
+  
       return hasChanges ? floorDifference : null;
     }
   
@@ -21021,6 +21087,15 @@ const modules = {
         }
         if (loweredAny && this.callbacks.markMinimapDirty) {
           this.callbacks.markMinimapDirty();
+        }
+      }
+      if (Array.isArray(floorDifference['completedLoweredWalls']) && floorState.map) {
+        for (const pair of floorDifference['completedLoweredWalls']) {
+          const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+          if (tile) {
+            tile.lowering = false;
+            tile.lowered = true;
+          }
         }
       }
     }

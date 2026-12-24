@@ -66,6 +66,7 @@ export class Tile {
     this.impassable = false;
     this.isIndoor = false;
     this.broken = false;
+    this.lowering = false;
     this.lowered = false;
     this.indestructible = false;
     /** @type {!Array<!Object>} */
@@ -73,7 +74,7 @@ export class Tile {
   }
 
   isSolid() {
-    return this.type === 1 || this.impassable || Boolean(this.object && this.object.solid);
+    return (this.type === 1 && !this.lowered) || this.impassable || Boolean(this.object && this.object.solid);
   }
 
   /**
@@ -84,6 +85,9 @@ export class Tile {
     const entry = { type: this.type, explored: this.explored };
     if (this.broken) {
       entry.broken = true;
+    }
+    if (this.lowered) {
+      entry.lowered = true;
     }
     if (this.impassable) {
       entry.impassable = true;
@@ -1335,13 +1339,6 @@ export class DungeonMap {
   }
 
   /**
-   * Destroys a destructible inner wall tile at (row, col), turning it into a broken floor tile,
-   * removing any torches attached to it, and notifying listeners to recompute nearby torchlights.
-   * @param {number} row
-   * @param {number} col
-   * @return {boolean}
-   */
-  /**
    * Lowers an indestructible gate wall tile into the floor and records it for rendering/sync.
    * @param {number} row
    * @param {number} col
@@ -1349,17 +1346,22 @@ export class DungeonMap {
    */
   lowerWallTile(row, col) {
     const tile = this.tiles[row] && this.tiles[row][col];
-    if (!tile || tile.type !== 1) {
+    if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
       return false;
     }
-    tile.type = 0;
-    tile.indestructible = false;
-    tile.lowered = true;
+    tile.lowering = true;
     tile.explored = true;
     this.loweredWallCoords.push([row, col]);
     return true;
   }
 
+  /**
+   * Destroys a destructible inner wall tile at (row, col), turning it into a broken floor tile,
+   * removing any torches attached to it, and notifying listeners to recompute nearby torchlights.
+   * @param {number} row
+   * @param {number} col
+   * @return {boolean}
+   */
   destroyWallTile(row, col) {
     if (this.isTileIndestructible(row, col)) {
       return false;
@@ -1851,7 +1853,7 @@ export class DungeonMap {
     if (!tile) {
       return true;
     }
-    return tile.type === 1 || Boolean(tile.object && tile.object.blocksLight);
+    return (tile.type === 1 && !tile.lowered) || Boolean(tile.object && tile.object.blocksLight);
   }
 
   hasNeighborFloor(r, c) {

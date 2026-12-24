@@ -918,7 +918,7 @@ export class Renderer {
 
   renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
     const tile = map.tiles[r][c];
-    if (!tile || tile.type !== 1) {
+    if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
       return;
     }
     const sideNS = tile.indestructible ? MAP_COLORS.indestructibleWallSideNS : MAP_COLORS.wallSideNS;
@@ -1004,7 +1004,7 @@ export class Renderer {
     for (let r = minRow; r <= maxRow; r++) {
       for (let c = minCol; c <= maxCol; c++) {
         const tile = map.tiles[r][c];
-        if (!tile || tile.type !== 1) {
+        if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
           continue;
         }
         const x = c * TILE_SIZE;
