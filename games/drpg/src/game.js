@@ -1604,7 +1604,9 @@ export class DRPGGame {
   findTileObjectNear(kind, x, y, maxDist) {
     const p = this.state.getPlayer();
     const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
-    const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
+    const objects = fs && fs.map
+      ? (kind === 'lever' ? fs.map.getLevers() : (fs.map.objects || []))
+      : [];
     /** @type {?TileObject} */
     let best = null;
     let bestDist = maxDist;

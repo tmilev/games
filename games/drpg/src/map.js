@@ -135,6 +135,8 @@ export class DungeonMap {
     this.customRooms = new Set();
     this.torches = [];
     this.objects = [];
+    /** @type {?Array<!TileObject>} */
+    this.cachedLevers = null;
     /** @type {boolean} */
     this.isTown = false;
     /** @type {number} */
@@ -544,6 +546,8 @@ export class DungeonMap {
     this.customRooms.clear();
     this.torches = [];
     this.objects = [];
+    /** @type {?Array<!TileObject>} */
+    this.cachedLevers = null;
     /** @type {?{x: number, y: number}} */
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
@@ -891,12 +895,32 @@ export class DungeonMap {
 
   placeTileObject(obj) {
     this.objects.push(obj);
+    if (obj.kind === 'lever') {
+      this.cachedLevers = null;
+    }
     for (let i = 0; i < obj.tileIndices.length; i++) {
       const [r, c] = obj.tileIndices[i];
       if (this.tiles[r] && this.tiles[r][c]) {
         this.tiles[r][c].object = obj;
       }
     }
+  }
+
+  /**
+   * Returns all lever TileObjects on the map, cached after the first call.
+   * @return {!Array<!TileObject>}
+   */
+  getLevers() {
+    if (this.cachedLevers) {
+      return this.cachedLevers;
+    }
+    this.cachedLevers = [];
+    for (let i = 0; i < this.objects.length; i++) {
+      if (this.objects[i].kind === 'lever') {
+        this.cachedLevers.push(this.objects[i]);
+      }
+    }
+    return this.cachedLevers;
   }
 
   /**
@@ -987,7 +1011,7 @@ export class DungeonMap {
    * Places any floor levers required by custom rooms' `unlockSteps` in non-custom rooms.
    */
   placeUnlockLeversForCustomRooms() {
-    if (!this.customRoomPlacements || this.customRoomPlacements.length === 0 || this.rooms.length < 2) {
+    if (this.customRoomPlacements.length === 0 || this.rooms.length < 2) {
       return;
     }
     const candidates = this.getLeverCandidateRooms();

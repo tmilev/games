@@ -1515,17 +1515,16 @@ export class FloorEngine {
    * @return {boolean}
    */
   isUnlockStepSatisfied(step, placement, player) {
-    const map = this.floorState.map;
     if (step.type === 'quest') {
       return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
         player.unlockedQuests.includes(step.questId));
     }
     if (step.type === 'lever') {
-      const objects = (map && map.objects) ? map.objects : [];
+      const levers = this.floorState.map.getLevers();
       let pulledCount = 0;
-      for (let i = 0; i < objects.length; i++) {
-        const obj = objects[i];
-        if (obj.kind === 'lever' && obj.questRoomId === placement.spec.id && obj.isOpen) {
+      for (let i = 0; i < levers.length; i++) {
+        const lever = levers[i];
+        if (lever.questRoomId === placement.spec.id && lever.isOpen) {
           pulledCount++;
         }
       }
@@ -1567,7 +1566,7 @@ export class FloorEngine {
    */
   checkCustomRoomUnlocks(player = null) {
     const map = this.floorState.map;
-    if (!map || !map.customRoomPlacements || map.customRoomPlacements.length === 0) {
+    if (map.customRoomPlacements.length === 0) {
       return;
     }
     for (let i = 0; i < map.customRoomPlacements.length; i++) {
@@ -1591,39 +1590,58 @@ export class FloorEngine {
   }
 
   /**
+   * Finds the closest unpulled lever within `maxRange` of `player`, preferring proximity to `(targetX, targetY)` if given.
+   * @param {!Player} player
+   * @param {?number=} targetX
+   * @param {?number=} targetY
+   * @param {number=} maxRange
+   * @return {?TileObject}
+   */
+  findClosestUnpulledLeverInRange(player, targetX = null, targetY = null, maxRange = 80) {
+    const levers = this.floorState.map.getLevers();
+    let bestLever = null;
+    let bestDist = maxRange;
+    for (let i = 0; i < levers.length; i++) {
+      const lever = levers[i];
+      if (lever.isOpen) {
+        continue;
+      }
+      const playerDist = Math.hypot(lever.x - player.x, lever.y - player.y);
+      if (playerDist > maxRange) {
+        continue;
+      }
+      const scoreDist = (targetX !== null && targetY !== null)
+        ? Math.hypot(lever.x - targetX, lever.y - targetY)
+        : playerDist;
+      if (scoreDist <= bestDist) {
+        bestLever = lever;
+        bestDist = scoreDist;
+      }
+    }
+    return bestLever;
+  }
+
+  /**
+   * Finds the custom room placement matching `questRoomId`, or null if none.
+   * @param {?string} questRoomId
+   * @return {?CustomRoomPlacement}
+   */
+  findCustomRoomPlacementById(questRoomId) {
+    return this.floorState.map.customRoomPlacements.find((p) => p.spec.id === questRoomId) || null;
+  }
+
+  /**
    * Activates a nearby floor lever if its preceding `unlockSteps` are satisfied.
    * @param {!Player} player
    * @param {?number=} targetX
    * @param {?number=} targetY
    */
   activateNearbyLever(player, targetX = null, targetY = null) {
-    const map = this.floorState.map;
-    const objects = (map && map.objects) ? map.objects : [];
-    let bestLever = null;
-    let bestDist = 80;
-    for (let i = 0; i < objects.length; i++) {
-      const obj = objects[i];
-      if (obj.kind !== 'lever' || obj.isOpen) {
-        continue;
-      }
-      const playerDist = Math.hypot(obj.x - player.x, obj.y - player.y);
-      if (playerDist > 80) {
-        continue;
-      }
-      const scoreDist = (targetX !== null && targetY !== null)
-        ? Math.hypot(obj.x - targetX, obj.y - targetY)
-        : playerDist;
-      if (scoreDist <= bestDist) {
-        bestLever = obj;
-        bestDist = scoreDist;
-      }
-    }
+    const bestLever = this.findClosestUnpulledLeverInRange(player, targetX, targetY);
     if (!bestLever) {
       return;
     }
-    const placement = map && map.customRoomPlacements
-      ? map.customRoomPlacements.find((p) => p.spec.id === bestLever.questRoomId)
-      : null;
+    const placement = this.findCustomRoomPlacementById(bestLever.questRoomId);
     if (placement) {
       const firstUnsatisfied = this.getFirstUnsatisfiedStep(placement, player);
       if (firstUnsatisfied && firstUnsatisfied.type !== 'lever') {

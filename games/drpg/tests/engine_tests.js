@@ -43,6 +43,7 @@ function createFloorTestState() {
 function createMockMap() {
   return {
     objects: [],
+    customRoomPlacements: [],
     isSolidTile() { return false; },
     isSolidAt() { return false; },
     isSolidAtPixel() { return false; },
