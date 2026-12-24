@@ -89,6 +89,9 @@ export class Tile {
     if (this.isIndoor) {
       entry.isIndoor = true;
     }
+    if (this.indestructible) {
+      entry.indestructible = true;
+    }
     return entry;
   }
 }
@@ -346,7 +349,10 @@ export class DungeonMap {
         doorAngle = Math.PI / 2;
       }
       const doorObj = new TileObject('door', px, py, [[worldRow, worldCol]], doorAngle);
-      if (tileKind === 'Q' || (legendEntry && (legendEntry['object'] === 'quest_door' || legendEntry['locked']))) {
+      if (tileKind === 'Q' || (legendEntry && legendEntry['object'] === 'quest_door')) {
+        doorObj.questDoor = true;
+        doorObj.locked = true;
+      } else if (legendEntry && legendEntry['locked']) {
         doorObj.locked = true;
       }
       this.placeTileObject(doorObj);

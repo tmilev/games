@@ -360,7 +360,8 @@ export class Renderer {
       const ep = this.extrudePoint(obj.x, obj.y, factor);
       this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
       if (!obj.isOpen) {
-        this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+        const filter = (obj.questDoor || obj.locked) ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
+        this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true, filter);
       }
     }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
@@ -1068,6 +1069,10 @@ export class Renderer {
     const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
     const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+    const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
+    const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
+    const doorQuadY = isGoldDoor ? '#854d0e' : '#5c280a';
+    const doorQuadX = isGoldDoor ? '#713f12' : '#451a03';
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;
       const leafH = rotated ? 12 : TILE_SIZE;
@@ -1091,21 +1096,24 @@ export class Renderer {
       const isBookshelf = obj.kind === 'bookshelf';
 
       if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
       }
       if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
       }
       if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
       }
       if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
       }
       const sprite = this.sprites.get('door_open');
       if (sprite) {
         const s = TILE_SIZE * (1 + factor);
         ctx.save();
+        if (goldDoorFilter) {
+          ctx.filter = goldDoorFilter;
+        }
         ctx.translate(ep.x, ep.y);
         ctx.rotate(obj.angle || 0);
         ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
@@ -1138,7 +1146,7 @@ export class Renderer {
     const isBookshelf = obj.kind === 'bookshelf';
 
     if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-      this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+      this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, y2 - ry2);
@@ -1146,6 +1154,9 @@ export class Renderer {
         if (sideSprite && w > 0) {
           const skewX = (x1 - rx1) / h;
           ctx.save();
+          if (goldDoorFilter) {
+            ctx.filter = goldDoorFilter;
+          }
           ctx.translate(rx1, ry2);
           ctx.transform(1, 0, skewX, 1, 0, 0);
           ctx.drawImage(sideSprite, 0, 0, w, h);
@@ -1170,7 +1181,7 @@ export class Renderer {
       }
     }
     if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-      this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+      this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const h = Math.max(2, ry1 - y1);
@@ -1178,6 +1189,9 @@ export class Renderer {
         if (sideSprite && w > 0) {
           const skewX = (rx1 - x1) / h;
           ctx.save();
+          if (goldDoorFilter) {
+            ctx.filter = goldDoorFilter;
+          }
           ctx.translate(x1, y1);
           ctx.transform(1, 0, skewX, 1, 0, 0);
           ctx.drawImage(sideSprite, 0, 0, w, h);
@@ -1186,7 +1200,7 @@ export class Renderer {
       }
     }
     if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-      this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+      this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, rx1 - x1);
@@ -1194,6 +1208,9 @@ export class Renderer {
         if (sideSprite && h > 0) {
           const skewY = (ry1 - y1) / w;
           ctx.save();
+          if (goldDoorFilter) {
+            ctx.filter = goldDoorFilter;
+          }
           ctx.translate(x1, y1);
           ctx.transform(1, skewY, 0, 1, 0, 0);
           ctx.translate(w, 0);
@@ -1204,7 +1221,7 @@ export class Renderer {
       }
     }
     if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-      this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+      this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
       if (obj.kind === 'door') {
         const sideSprite = this.sprites.get('door_side');
         const w = Math.max(2, x2 - rx2);
@@ -1212,6 +1229,9 @@ export class Renderer {
         if (sideSprite && h > 0) {
           const skewY = (y1 - ry1) / w;
           ctx.save();
+          if (goldDoorFilter) {
+            ctx.filter = goldDoorFilter;
+          }
           ctx.translate(rx2, ry1);
           ctx.transform(1, skewY, 0, 1, 0, 0);
           ctx.translate(w, 0);

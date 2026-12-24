@@ -261,6 +261,28 @@ const HERO_QUOTES_JSON = {
       "I'd need a second head just to store enough mana for that!",
       "Even at 100% mana, I'm still too broke to cast this!"
     ]
+  },
+  DOOR_BLOCKED_BY_PLAYER: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#fbbf24",
+    texts: [
+      "Step aside, me! I'm standing in my own doorway!",
+      "Bold strategy: trying to slam a door on my own toes!",
+      "Can't close this—my heroic ego is blocking the hinges!",
+      "Excuse me, self, could I move a foot so I can shut this?"
+    ]
+  },
+  QUEST_DOOR_SEALED: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#fbbf24",
+    texts: [
+      "Locked tight! Looks like more monsters need a polite evicting first.",
+      "Sealed by ancient magic... and an overdue monster quota.",
+      "Won't budge! Maybe the dungeon bouncer wants fewer mobs breathing.",
+      "A golden quest door! Clearly it only opens for overachievers."
+    ]
   }
 };
 

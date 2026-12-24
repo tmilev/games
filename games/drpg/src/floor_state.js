@@ -119,6 +119,9 @@ export class FloorState {
         if (!copy['locked']) {
           delete copy['locked'];
         }
+        if (!copy['questDoor']) {
+          delete copy['questDoor'];
+        }
         return copy;
       })
     };
@@ -239,6 +242,9 @@ export class FloorState {
         obj.blocksLight = !obj.isOpen;
         if (o['locked'] !== undefined) {
           obj.locked = Boolean(o['locked']);
+        }
+        if (o['questDoor'] !== undefined) {
+          obj.questDoor = Boolean(o['questDoor']);
         }
       }
       map.placeTileObject(obj);

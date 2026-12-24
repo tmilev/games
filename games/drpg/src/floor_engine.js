@@ -1477,6 +1477,37 @@ export class FloorEngine {
       if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
         this.gameContext.onVictory(player);
       }
+      this.checkCustomRoomUnlocks(player);
+    }
+  }
+
+  /**
+   * Unlocks any custom room quest doors whose `remaining_mob_count_to_unlock` threshold is met.
+   * @param {?Player=} player
+   */
+  checkCustomRoomUnlocks(player = null) {
+    const map = this.floorState.map;
+    if (!map || !map.customRoomPlacements || map.customRoomPlacements.length === 0) {
+      return;
+    }
+    const aliveCount = this.floorState.enemies.length;
+    for (let i = 0; i < map.customRoomPlacements.length; i++) {
+      const placement = map.customRoomPlacements[i];
+      const threshold = placement.spec.remaining_mob_count_to_unlock;
+      if (typeof threshold !== 'number' || aliveCount > threshold) {
+        continue;
+      }
+      let unlockedAny = false;
+      for (let j = 0; j < placement.doors.length; j++) {
+        const door = placement.doors[j];
+        if (door.locked) {
+          door.locked = false;
+          unlockedAny = true;
+        }
+      }
+      if (unlockedAny && player) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
+      }
     }
   }
 
@@ -1568,7 +1599,8 @@ export class FloorEngine {
         }
         if (info.inReach) {
           if (info.door.locked) {
-            this.maybeAddFloatingTextAbovePlayer(player, 'Quest door is sealed!', '#fbbf24', 1.0);
+            const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
+            this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
             toggled = true;
             continue;
           }
@@ -1581,7 +1613,8 @@ export class FloorEngine {
       }
     }
     if (!toggled && blockedByPlayer) {
-      this.maybeAddFloatingTextAbovePlayer(player, "Doorway's blocked—step aside!", '#fbbf24', 1.0);
+      const blockedQuote = HERO_QUOTES['DOOR_BLOCKED_BY_PLAYER'];
+      this.maybeAddFloatingTextAbovePlayer(player, blockedQuote.format(), blockedQuote.color, 2.0);
     }
   }
 

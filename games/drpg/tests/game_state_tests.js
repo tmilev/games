@@ -206,13 +206,36 @@ const GOLDEN_DUNGEON_STATE = {
                 "repeat": 119
               }
             ],
-            "repeat": 24
+            "repeat": 23
           },
           [
             {
               "type": 1,
               "explored": false,
-              "repeat": 47
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 12,
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
+            }
+          ],
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -231,14 +254,24 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 60
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
             }
           ],
           [
             {
               "type": 1,
               "explored": false,
-              "repeat": 47
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -248,7 +281,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 1,
-              "explored": false
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -258,7 +292,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 1,
-              "explored": false
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -269,7 +304,12 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 60
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
             }
           ],
           {
@@ -277,7 +317,12 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 47
+                "repeat": 46
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
               },
               {
                 "type": 0,
@@ -288,7 +333,12 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 60
+                "indestructible": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 59
               }
             ],
             "repeat": 2
@@ -297,7 +347,12 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 47
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -307,7 +362,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 1,
-              "explored": false
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -317,7 +373,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 1,
-              "explored": false
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -328,14 +385,24 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 60
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
             }
           ],
           [
             {
               "type": 1,
               "explored": false,
-              "repeat": 47
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
@@ -354,28 +421,58 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 60
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
             }
           ],
-          {
-            "row": [
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 52
-              },
-              {
-                "type": 0,
-                "explored": false
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 65
-              }
-            ],
-            "repeat": 1
-          },
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 46
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 5,
+              "indestructible": true
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 5,
+              "indestructible": true
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 59
+            }
+          ],
+          [
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 52
+            },
+            {
+              "type": 0,
+              "explored": false
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "repeat": 65
+            }
+          ],
           {
             "row": [
               {
@@ -1041,7 +1138,8 @@ const GOLDEN_DUNGEON_STATE = {
             "maxHp": 0,
             "extrudeFactor": 1,
             "isOpen": false,
-            "locked": true
+            "locked": true,
+            "questDoor": true
           }
         ]
       },

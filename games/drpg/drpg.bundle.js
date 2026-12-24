@@ -3428,6 +3428,28 @@ const modules = {
         "I'd need a second head just to store enough mana for that!",
         "Even at 100% mana, I'm still too broke to cast this!"
       ]
+    },
+    DOOR_BLOCKED_BY_PLAYER: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#fbbf24",
+      texts: [
+        "Step aside, me! I'm standing in my own doorway!",
+        "Bold strategy: trying to slam a door on my own toes!",
+        "Can't close this—my heroic ego is blocking the hinges!",
+        "Excuse me, self, could I move a foot so I can shut this?"
+      ]
+    },
+    QUEST_DOOR_SEALED: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#fbbf24",
+      texts: [
+        "Locked tight! Looks like more monsters need a polite evicting first.",
+        "Sealed by ancient magic... and an overdue monster quota.",
+        "Won't budge! Maybe the dungeon bouncer wants fewer mobs breathing.",
+        "A golden quest door! Clearly it only opens for overachievers."
+      ]
     }
   };
   
@@ -6321,7 +6343,8 @@ const modules = {
    *   layout: !Array<string>,
    *   legend: (!Object<string, !Object>|undefined),
    *   skipRandomObjects: (boolean|undefined),
-   *   skipRandomEnemies: (boolean|undefined)
+   *   skipRandomEnemies: (boolean|undefined),
+   *   remaining_mob_count_to_unlock: (number|undefined)
    * }}
    */
   let RoomSpec;
@@ -6346,7 +6369,8 @@ const modules = {
       'P': { tile: '_', marker: 'boss_daughter_poison' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: true
+    skipRandomEnemies: true,
+    remaining_mob_count_to_unlock: 3
   };
   
   /** @type {!Object<string, !RoomSpec>} */
@@ -6986,6 +7010,8 @@ const modules = {
       this.isOpen = false;
       /** @type {boolean} */
       this.locked = false;
+      /** @type {boolean} */
+      this.questDoor = false;
     }
   }
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
@@ -7126,6 +7152,9 @@ const modules = {
       }
       if (this.isIndoor) {
         entry.isIndoor = true;
+      }
+      if (this.indestructible) {
+        entry.indestructible = true;
       }
       return entry;
     }
@@ -7384,7 +7413,10 @@ const modules = {
           doorAngle = Math.PI / 2;
         }
         const doorObj = new TileObject('door', px, py, [[worldRow, worldCol]], doorAngle);
-        if (tileKind === 'Q' || (legendEntry && (legendEntry['object'] === 'quest_door' || legendEntry['locked']))) {
+        if (tileKind === 'Q' || (legendEntry && legendEntry['object'] === 'quest_door')) {
+          doorObj.questDoor = true;
+          doorObj.locked = true;
+        } else if (legendEntry && legendEntry['locked']) {
           doorObj.locked = true;
         }
         this.placeTileObject(doorObj);
@@ -9040,7 +9072,7 @@ const modules = {
       if (dist >= this.radius) {
         return;
       }
-      if (this.isPlayer && door && this.isMovingInto(nx, ny)) {
+      if (this.isPlayer && door && !door.locked && this.isMovingInto(nx, ny)) {
         door.isOpen = true;
         door.solid = false;
         door.blocksLight = false;
@@ -13504,6 +13536,9 @@ const modules = {
           if (!copy['locked']) {
             delete copy['locked'];
           }
+          if (!copy['questDoor']) {
+            delete copy['questDoor'];
+          }
           return copy;
         })
       };
@@ -13625,6 +13660,9 @@ const modules = {
           if (o['locked'] !== undefined) {
             obj.locked = Boolean(o['locked']);
           }
+          if (o['questDoor'] !== undefined) {
+            obj.questDoor = Boolean(o['questDoor']);
+          }
         }
         map.placeTileObject(obj);
       }
@@ -13647,6 +13685,20 @@ const modules = {
   { FloorState };
   
   /**
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+   * @return {boolean}
+   */
+  function encodedTilesEqual(a, b) {
+    return a.type === b.type &&
+      a.explored === b.explored &&
+      a.broken === b.broken &&
+      a.impassable === b.impassable &&
+      a.isIndoor === b.isIndoor &&
+      a.indestructible === b.indestructible;
+  }
+  
+  /**
    * @param {!Array<!Tile>} row
    * @return {!Array<!Object>}
    */
@@ -13659,9 +13711,7 @@ const modules = {
       let run = 1;
       while (index + run < normalized.length) {
         const next = normalized[index + run];
-        if (current.type !== next.type || current.explored !== next.explored ||
-            current.broken !== next.broken || current.impassable !== next.impassable ||
-            current.isIndoor !== next.isIndoor) {
+        if (!encodedTilesEqual(current, next)) {
           break;
         }
         run++;
@@ -13676,6 +13726,9 @@ const modules = {
         }
         if (current.isIndoor) {
           runEntry.isIndoor = true;
+        }
+        if (current.indestructible) {
+          runEntry.indestructible = true;
         }
         encoded.push(runEntry);
       } else {
@@ -13698,11 +13751,13 @@ const modules = {
       const broken = Boolean(entry['broken']);
       const impassable = Boolean(entry['impassable']);
       const isIndoor = Boolean(entry['isIndoor']);
+      const indestructible = Boolean(entry['indestructible']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
         tile.broken = broken;
         tile.impassable = impassable;
         tile.isIndoor = isIndoor;
+        tile.indestructible = indestructible;
         decoded.push(tile);
       }
     }
@@ -15486,6 +15541,37 @@ const modules = {
         if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && this.gameContext.onVictory) {
           this.gameContext.onVictory(player);
         }
+        this.checkCustomRoomUnlocks(player);
+      }
+    }
+  
+    /**
+     * Unlocks any custom room quest doors whose `remaining_mob_count_to_unlock` threshold is met.
+     * @param {?Player=} player
+     */
+    checkCustomRoomUnlocks(player = null) {
+      const map = this.floorState.map;
+      if (!map || !map.customRoomPlacements || map.customRoomPlacements.length === 0) {
+        return;
+      }
+      const aliveCount = this.floorState.enemies.length;
+      for (let i = 0; i < map.customRoomPlacements.length; i++) {
+        const placement = map.customRoomPlacements[i];
+        const threshold = placement.spec.remaining_mob_count_to_unlock;
+        if (typeof threshold !== 'number' || aliveCount > threshold) {
+          continue;
+        }
+        let unlockedAny = false;
+        for (let j = 0; j < placement.doors.length; j++) {
+          const door = placement.doors[j];
+          if (door.locked) {
+            door.locked = false;
+            unlockedAny = true;
+          }
+        }
+        if (unlockedAny && player) {
+          this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
+        }
       }
     }
   
@@ -15577,7 +15663,8 @@ const modules = {
           }
           if (info.inReach) {
             if (info.door.locked) {
-              this.maybeAddFloatingTextAbovePlayer(player, 'Quest door is sealed!', '#fbbf24', 1.0);
+              const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
+              this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
               toggled = true;
               continue;
             }
@@ -15590,7 +15677,8 @@ const modules = {
         }
       }
       if (!toggled && blockedByPlayer) {
-        this.maybeAddFloatingTextAbovePlayer(player, "Doorway's blocked—step aside!", '#fbbf24', 1.0);
+        const blockedQuote = HERO_QUOTES['DOOR_BLOCKED_BY_PLAYER'];
+        this.maybeAddFloatingTextAbovePlayer(player, blockedQuote.format(), blockedQuote.color, 2.0);
       }
     }
   
@@ -17199,7 +17287,8 @@ const modules = {
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
         if (!obj.isOpen) {
-          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true);
+          const filter = (obj.questDoor || obj.locked) ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
+          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true, filter);
         }
       }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
   
@@ -17907,6 +17996,10 @@ const modules = {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
       const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+      const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
+      const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
+      const doorQuadY = isGoldDoor ? '#854d0e' : '#5c280a';
+      const doorQuadX = isGoldDoor ? '#713f12' : '#451a03';
       if (obj.kind === 'door' && obj.isOpen) {
         const leafW = rotated ? TILE_SIZE : 12;
         const leafH = rotated ? 12 : TILE_SIZE;
@@ -17930,21 +18023,24 @@ const modules = {
         const isBookshelf = obj.kind === 'bookshelf';
   
         if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-          this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+          this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
         }
         if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-          this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+          this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
         }
         if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-          this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+          this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
         }
         if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-          this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+          this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
         }
         const sprite = this.sprites.get('door_open');
         if (sprite) {
           const s = TILE_SIZE * (1 + factor);
           ctx.save();
+          if (goldDoorFilter) {
+            ctx.filter = goldDoorFilter;
+          }
           ctx.translate(ep.x, ep.y);
           ctx.rotate(obj.angle || 0);
           ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
@@ -17977,7 +18073,7 @@ const modules = {
       const isBookshelf = obj.kind === 'bookshelf';
   
       if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
-        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, '#5c280a');
+        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
           const h = Math.max(2, y2 - ry2);
@@ -17985,6 +18081,9 @@ const modules = {
           if (sideSprite && w > 0) {
             const skewX = (x1 - rx1) / h;
             ctx.save();
+            if (goldDoorFilter) {
+              ctx.filter = goldDoorFilter;
+            }
             ctx.translate(rx1, ry2);
             ctx.transform(1, 0, skewX, 1, 0, 0);
             ctx.drawImage(sideSprite, 0, 0, w, h);
@@ -18009,7 +18108,7 @@ const modules = {
         }
       }
       if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
-        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, '#5c280a');
+        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
           const h = Math.max(2, ry1 - y1);
@@ -18017,6 +18116,9 @@ const modules = {
           if (sideSprite && w > 0) {
             const skewX = (rx1 - x1) / h;
             ctx.save();
+            if (goldDoorFilter) {
+              ctx.filter = goldDoorFilter;
+            }
             ctx.translate(x1, y1);
             ctx.transform(1, 0, skewX, 1, 0, 0);
             ctx.drawImage(sideSprite, 0, 0, w, h);
@@ -18025,7 +18127,7 @@ const modules = {
         }
       }
       if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
-        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, '#451a03');
+        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
           const w = Math.max(2, rx1 - x1);
@@ -18033,6 +18135,9 @@ const modules = {
           if (sideSprite && h > 0) {
             const skewY = (ry1 - y1) / w;
             ctx.save();
+            if (goldDoorFilter) {
+              ctx.filter = goldDoorFilter;
+            }
             ctx.translate(x1, y1);
             ctx.transform(1, skewY, 0, 1, 0, 0);
             ctx.translate(w, 0);
@@ -18043,7 +18148,7 @@ const modules = {
         }
       }
       if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
-        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, '#451a03');
+        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
         if (obj.kind === 'door') {
           const sideSprite = this.sprites.get('door_side');
           const w = Math.max(2, x2 - rx2);
@@ -18051,6 +18156,9 @@ const modules = {
           if (sideSprite && h > 0) {
             const skewY = (y1 - ry1) / w;
             ctx.save();
+            if (goldDoorFilter) {
+              ctx.filter = goldDoorFilter;
+            }
             ctx.translate(rx2, ry1);
             ctx.transform(1, skewY, 0, 1, 0, 0);
             ctx.translate(w, 0);

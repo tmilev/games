@@ -61,5 +61,7 @@ export class TileObject {
     this.isOpen = false;
     /** @type {boolean} */
     this.locked = false;
+    /** @type {boolean} */
+    this.questDoor = false;
   }
 }

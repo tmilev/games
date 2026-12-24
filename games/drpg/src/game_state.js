@@ -11,6 +11,20 @@ import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 export { FloorState };
 
 /**
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+ * @return {boolean}
+ */
+function encodedTilesEqual(a, b) {
+  return a.type === b.type &&
+    a.explored === b.explored &&
+    a.broken === b.broken &&
+    a.impassable === b.impassable &&
+    a.isIndoor === b.isIndoor &&
+    a.indestructible === b.indestructible;
+}
+
+/**
  * @param {!Array<!Tile>} row
  * @return {!Array<!Object>}
  */
@@ -23,9 +37,7 @@ function encodeTileRow(row) {
     let run = 1;
     while (index + run < normalized.length) {
       const next = normalized[index + run];
-      if (current.type !== next.type || current.explored !== next.explored ||
-          current.broken !== next.broken || current.impassable !== next.impassable ||
-          current.isIndoor !== next.isIndoor) {
+      if (!encodedTilesEqual(current, next)) {
         break;
       }
       run++;
@@ -40,6 +52,9 @@ function encodeTileRow(row) {
       }
       if (current.isIndoor) {
         runEntry.isIndoor = true;
+      }
+      if (current.indestructible) {
+        runEntry.indestructible = true;
       }
       encoded.push(runEntry);
     } else {
@@ -62,11 +77,13 @@ function decodeTileRow(row) {
     const broken = Boolean(entry['broken']);
     const impassable = Boolean(entry['impassable']);
     const isIndoor = Boolean(entry['isIndoor']);
+    const indestructible = Boolean(entry['indestructible']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
       tile.broken = broken;
       tile.impassable = impassable;
       tile.isIndoor = isIndoor;
+      tile.indestructible = indestructible;
       decoded.push(tile);
     }
   }

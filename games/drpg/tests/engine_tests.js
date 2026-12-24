@@ -1265,7 +1265,7 @@ function testQuestDoorsAndNormalDoors() {
 
   const state = createFloorTestState();
   state.map = map;
-  const engine = createTestFloorEngine(state);
+  const engine = createTestFloorEngine(state, { state });
   const player = new Player(questDoor.x - TILE_SIZE, questDoor.y, 'p1');
   state.players.set('p1', player);
 
@@ -1289,6 +1289,46 @@ function testQuestDoorsAndNormalDoors() {
   player.y = normalDoor.y;
   engine.closeNearbyDoors(player);
   assert(normalDoor.isOpen === true, 'normal door should open via closeNearbyDoors');
+}
+
+function testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold() {
+  const roomSpec = {
+    id: 'unlock_threshold_room',
+    layout: [
+      '#####',
+      '#...#',
+      '##Q##'
+    ],
+    remaining_mob_count_to_unlock: 1
+  };
+  const map = createTestMap(20, 20, 0, false);
+  const placement = map.stampRoomSpec(roomSpec, 4, 4);
+  const door = placement.doors[0];
+  assert(door.locked === true, 'quest door should start locked');
+
+  const state = createFloorTestState();
+  state.map = map;
+  const player = new Player(TILE_SIZE, TILE_SIZE, 'p1');
+  state.players.set('p1', player);
+
+  const e1 = createEnemy(2 * TILE_SIZE, 2 * TILE_SIZE, 'goblin', 1);
+  const e2 = createEnemy(3 * TILE_SIZE, 2 * TILE_SIZE, 'goblin', 1);
+  const e3 = createEnemy(4 * TILE_SIZE, 2 * TILE_SIZE, 'goblin', 1);
+  state.enemies = [e1, e2, e3];
+
+  const engine = createTestFloorEngine(state, { state });
+
+  // Killing e1 leaves 2 mobs (> 1), so door stays locked.
+  e1.hp = 0;
+  engine.killEnemyIfDead(e1, 0, player);
+  assert(state.enemies.length === 2, 'should have 2 enemies left');
+  assert(door.locked === true, 'quest door should remain locked when alive count > threshold');
+
+  // Killing e2 leaves 1 mob (<= 1), so door unlocks.
+  e2.hp = 0;
+  engine.killEnemyIfDead(e2, 0, player);
+  assert(state.enemies.length === 1, 'should have 1 enemy left');
+  assert(door.locked === false, 'quest door should unlock when alive count <= threshold');
 }
 
 export function runEngineTests() {
@@ -1332,4 +1372,5 @@ export function runEngineTests() {
   testEngineCalmBehaviorStillAndPatrolling();
   testLevelSpecMandatoryCustomRooms();
   testQuestDoorsAndNormalDoors();
+  testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold();
 }

@@ -9,7 +9,8 @@
  *   layout: !Array<string>,
  *   legend: (!Object<string, !Object>|undefined),
  *   skipRandomObjects: (boolean|undefined),
- *   skipRandomEnemies: (boolean|undefined)
+ *   skipRandomEnemies: (boolean|undefined),
+ *   remaining_mob_count_to_unlock: (number|undefined)
  * }}
  */
 export let RoomSpec;
@@ -34,7 +35,8 @@ export const FINAL_BOSS_ROOM_SPEC = {
     'P': { tile: '_', marker: 'boss_daughter_poison' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: true
+  skipRandomEnemies: true,
+  remaining_mob_count_to_unlock: 3
 };
 
 /** @type {!Object<string, !RoomSpec>} */

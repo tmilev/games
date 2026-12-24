@@ -117,7 +117,7 @@ export class Entity {
     if (dist >= this.radius) {
       return;
     }
-    if (this.isPlayer && door && this.isMovingInto(nx, ny)) {
+    if (this.isPlayer && door && !door.locked && this.isMovingInto(nx, ny)) {
       door.isOpen = true;
       door.solid = false;
       door.blocksLight = false;
