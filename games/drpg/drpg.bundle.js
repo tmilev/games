@@ -20726,6 +20726,11 @@ const modules = {
       }
       this.keys[code] = true;
       this.shiftDown = Boolean(ke.shiftKey);
+      if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
+        if (!ke.ctrlKey && !ke.metaKey && !ke.altKey) {
+          ke.preventDefault();
+        }
+      }
       if (npcPanel.isOpen() && code === CONTROL_OPTIONS.npc_modal_close_shortcut) {
         ke.preventDefault();
         this.closeNpcDialog();

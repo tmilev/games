@@ -290,6 +290,7 @@ html, body {
   border: 2px solid #991b1b;
   border-radius: 12px;
   padding: 28px 36px;
+  max-width: min(520px, 90vw);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -299,6 +300,10 @@ html, body {
 .overlay-card h2 {
   color: #ef4444;
   font-size: 1.75rem;
+}
+
+#victoryMessage {
+  line-height: 1.5;
 }
 
 .town-flash {
