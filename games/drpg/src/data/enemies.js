@@ -2339,6 +2339,76 @@ const ENEMY_TYPES_JSON = {
     speed: 110,
     xpValue: 220,
     floorRange: [13, 13]
+  },
+  demonic_master_craftsman: {
+    kind: "demonic_master_craftsman",
+    isBoss: true,
+    attackType: "melee",
+    radius: 20,
+    baseHp: 3500,
+    baseDamage: 175,
+    attackCooldown: 1.0,
+    speed: 110,
+    xpValue: 300,
+    floorRange: [14, 14],
+    sprites: {
+      idle: "demonic_master_craftsman.png",
+      walk1: "demonic_master_craftsman_walk1.png",
+      walk2: "demonic_master_craftsman_walk2.png",
+      atk1: "demonic_master_craftsman_atk1.png",
+      atk2: "demonic_master_craftsman_atk2.png",
+      corpse: "demonic_master_craftsman_corpse.png"
+    }
+  },
+  demonic_burning_daughter: {
+    kind: "demonic_burning_daughter",
+    isBoss: true,
+    attackType: "ranged",
+    radius: 16,
+    baseHp: 2200,
+    baseDamage: 110,
+    attackCooldown: 1.2,
+    speed: 120,
+    xpValue: 200,
+    attackRange: 260,
+    projectileColor: "#f97316",
+    projectileType: "fireball",
+    effectDamagePerSecond: 12,
+    projectileSpeed: 300,
+    floorRange: [14, 14],
+    sprites: {
+      idle: "demonic_burning_daughter.png",
+      walk1: "demonic_burning_daughter_walk1.png",
+      walk2: "demonic_burning_daughter_walk2.png",
+      atk1: "demonic_burning_daughter_atk1.png",
+      atk2: "demonic_burning_daughter_atk2.png",
+      corpse: "demonic_burning_daughter_corpse.png"
+    }
+  },
+  demonic_poisonous_daughter: {
+    kind: "demonic_poisonous_daughter",
+    isBoss: true,
+    attackType: "ranged",
+    radius: 16,
+    baseHp: 2200,
+    baseDamage: 110,
+    attackCooldown: 1.2,
+    speed: 120,
+    xpValue: 200,
+    attackRange: 260,
+    projectileColor: "#22c55e",
+    projectileType: "poison",
+    effectDamagePerSecond: 12,
+    projectileSpeed: 300,
+    floorRange: [14, 14],
+    sprites: {
+      idle: "demonic_poisonous_daughter.png",
+      walk1: "demonic_poisonous_daughter_walk1.png",
+      walk2: "demonic_poisonous_daughter_walk2.png",
+      atk1: "demonic_poisonous_daughter_atk1.png",
+      atk2: "demonic_poisonous_daughter_atk2.png",
+      corpse: "demonic_poisonous_daughter_corpse.png"
+    }
   }
 };
 

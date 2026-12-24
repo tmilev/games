@@ -30,9 +30,9 @@ export const FINAL_BOSS_ROOM_SPEC = {
     '######Q######'
   ],
   legend: {
-    'M': { tile: '_', marker: 'boss_craftsman' },
-    'F': { tile: '_', marker: 'boss_daughter_fire' },
-    'P': { tile: '_', marker: 'boss_daughter_poison' }
+    'M': { tile: '_', marker: 'demonic_master_craftsman' },
+    'F': { tile: '_', marker: 'demonic_burning_daughter' },
+    'P': { tile: '_', marker: 'demonic_poisonous_daughter' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,

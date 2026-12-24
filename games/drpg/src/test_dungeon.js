@@ -35,7 +35,7 @@ export function buildTestDungeon() {
 
   const r1 = new Room(46, 38, 14, 10);
   const r2 = new Room(62, 40, 8, 8);
-  const r3 = new Room(50, 50, 10, 16);
+  const r3 = new Room(36, 50, 34, 24);
   const r4 = new Room(36, 39, 8, 8);
   map.carveRoom(r1);
   map.carveRoom(r2);
@@ -76,6 +76,14 @@ export function buildTestDungeon() {
     const entry = sanctumPlacement.entryPoints[0];
     map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
   }
+  const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
+  for (let k = 0; k < sanctumBossKinds.length; k++) {
+    const bossKind = sanctumBossKinds[k];
+    const points = sanctumPlacement.markers[bossKind] || [];
+    for (let i = 0; i < points.length; i++) {
+      enemies.push(createEnemy(points[i]['x'], points[i]['y'], bossKind, 1));
+    }
+  }
 
   map.stairsPosition = r2.centerPixel();
   map.upStairsPosition = null;
@@ -95,11 +103,11 @@ export function buildTestDungeon() {
     new Amulet(AMULETS[0]),
     new Weapon({
       id: 'rare_iron_sword',
-      name: 'Fine Iron Sword',
+      name: 'OP Test Sword',
       icon: WEAPONS[1].icon,
-      rarity: 'rare',
+      rarity: 'legendary',
       floorRange: WEAPONS[1].floorRange,
-      stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
+      stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
     })
   ];
   for (let i = 0; i < starterEquipment.length; i++) {
@@ -113,9 +121,10 @@ export function buildTestDungeon() {
 
   // One of each mob type in r3 (below the main character)
   const allKinds = Object.keys(ENEMY_TYPES);
+  const mobCols = Math.max(1, Math.floor((r3.w - 2) / 2));
   for (let i = 0; i < allKinds.length; i++) {
-    const col = r3.x + 1 + (i % (r3.w - 2));
-    const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
+    const col = r3.x + 1 + (i % mobCols) * 2;
+    const row = r3.y + 1 + Math.floor(i / mobCols) * 2;
     enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
   }
 

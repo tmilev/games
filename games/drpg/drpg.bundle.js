@@ -476,6 +476,60 @@ const modules = {
   'cultist_walk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAy0lEQVR42mNgGAXDBUhw8f3HhunqgApTfhQ8IA749/k4GNPcAdiCmy4hALOsT0IPBdMlBF5t5vgPwxECCiiY5iEAMgzdQmIw1S1HDnZsoUCzBIduOTqmmQOIsRyUJmjmCGwO2KFmB8cwB4hx8IExTRyAy3IQBlkKc8CPwkIwPWAOgOGR6wCaRcGAJ8IBzYYDXhANiqIYW2VEqFJC1odMU606xlUtwzDM0tNXH/5HpqneEsKVJkDtgR+//oDVoNN0aw3jokfBKBgFyAAAeRnHxZmQDCgAAAAASUVORK5CYII=';
   },
+  'demonic_burning_daughter_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACD0lEQVR4nO2Xv0sjQRTHPwlhWdeNLBLUykJBxMJC9EghHPgHXHU2NnflVSoosbKyMihoI9h5TZr4T9iFQ1JYHDbXpFJIEUwuhiCJxWb2h7sbd2eT2PhtdnZ2Z95n37yZ9xY+9Ua6ZnR1zeiOyl7irfGskgSg1O5Y/Y1mLcGQlAp6kFWSzKkKAAVMjwwDJBDAqa0J1QUySJhQAE6QrGF6ZbuCJ05koCIBOLUyM+XpKz/QjQohDQBwc6pb7a97Dak5knEABqFAD6S0Lehc9x0s+9WhAAAqye8ALE+uU6vuup79VFoA5FsT5NQnAMqDBnDKyJwBcN+7X1lapXm3IWFSEsBP96k833QbCn5FnkM6CMt/bwHTEwDHR3nqd1+Imkdi7QJhXFyr/35EnkMaQBiNq9hL8GEATghxzcz/Hh2AWAJh/OAwR3r5T9+E5Begsbbh4kvOdRC9Z7i+OUa6iKu2CA0gTkKRji9uVcCsE67aau8tL4iuGd365ph1L9rpopk5+wLM9nJBreqfE+xsqFh5IfAcOD+02ztHVjMQ4KVZgF5JFqT9S/uL1xZgbSHjeedk+r/vWLEcQ0/H+4/jvv3p4jONZi0RWBUDVlHqlIgBoe1K/wAEe939AKR3gTAcpgQTkW+6/dk1LpIHCk8tqy1TgOqa4akZQ3lAGI5bivuNDwQotTuU2oMxHEmj/jf8cL0CodG9UM148kMAAAAASUVORK5CYII=';
+  },
+  'demonic_burning_daughter_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACEUlEQVR4nO2Xv2/TQBTHP42iyDF2ZVURMFUIlqpDh6hCGSohdUViIksW2OhUkEDdmDoRgQRLZ1iyOP8EW4YqQyVQFxgyFdShSkpjRchhMOf411m5c1IWvovtd757n7x7vvcC/5WQZTpTy3Sm1+VvJem8USkB0Jv4of3y6mKFJaksG2hUStw1KgB0CCKyDBApQFStVSMGskiYuQCiIA0niMr+gFSe6EApAURVv30zZeufMVWF0AYA+PzOCu8fvLzUWqNUBGARkkagbLbA7+ZO1v3VcwEADEqPAdha2+Hi/EVs7GnFA6DtrXJgDAHoLxogKqf2HoDTv8/1zW2uTnY1XGoCZOm03OaRNYOCPeU1tJOw//UYCCIB8OawzejkPqp1pNBXIJyL6/m3J8praAMIp0VVeAtUldyiQlsgIMS1du9TrmPLdKajZjXWc0j7gbLZCu1bazupBeub26koHH3fyyxIwnFStjsu9hlu/D6IHUTCmXTCh9ez++eHgMI5IE5CUY6Pjg3A4OGGxxcC27M7tcy5b2/9yrSPmtX8HFj3u6z73dQxLBSthnl69eNGpt12x/IcAMKWLCoRgY8TI1WO+2c/pRBLyYGsaihrSGw36KBGzSq2Ow7f1QYQ1XB/MEvAvG5IjNluvGvSBhCOVVuw5PtKAJ2hR2foaTmWaS6ARTudC6A38elNludYquv+b/jP9QfIIMFmNHE+RQAAAABJRU5ErkJggg==';
+  },
+  'demonic_burning_daughter_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABC0lEQVR4nGNgGAWjYBSQCXi4BP5TwxxGci20YGNiOPHrH4qaL98+EG0e0Q6AWWzBxkTQMJiDSHEIXoU8XAL/ibEYm0OIdQRO0/FZHiXBg9dQCzYmotMIVldisxyfpctefMEqTkxIsBByISHfIqvB5RB8ACOMkX1PjOXYHAIDxEQF6SmMymBwOYCS4IcBUqMBxQFfvn1ghBUm5CQobPoI5YTBFQWDwgGURAO6+t3+7AT10KwkRLacd/V3nOkAZ+LA5ghVEwGcjkAG06S/QxgTaxkY8pvxOoKk2pBYB6A4Ao/lBB0AcwQDA2ntARj4HMqJ13KiHIDuEBggpkXEwyXwn5xWElkOGgWjYMgCAPTRfKb0oN+qAAAAAElFTkSuQmCC';
+  },
+  'demonic_burning_daughter.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8ElEQVR4nO2XP0sjQRiHH0NY1r2NLCJ61SHaiIWFyJFCEO4DWJkmjVdedR6cxCqVlUHBawQ7r0mjX0KrcEgKQUljk0ohRTBeLgRJLDaz2SQ7MTObxOZ+zcz+m9+TmXnnfQP/1SXbcpq25TTH5TfRbR43IgDk6g3v/nO1PMGIFJU9iBsRFkwDgCzujIwCRArgV3LK7AAZJsxAAH6QuOPOyvciPftEB0oJwK/Vj7M99/IPNFUhtAEALo9sr7/x81lrjEgYgGFIOgNRKwmNi74f6/7qgQAAipEtAFam1ymXfnQ8+2rUAMjUpkiZTwDkhw3glzNzDEChdb26vEb15ouGpSZAkArRDJt2Gwq+KY+hvQnzd9eAOxMAB/sZKjefUc0joaJAmIu2dL+tPIY2gDANq9BL8G4AfgjRziz+Hh+AWAJhvpdOEVv5o5yQQoXh0kuq4yDS0cAA4iQU6fjk2gTcOuGsbrbeCgaxLUeaJfsCfGrlgnIpOCe0s6EhzQu25TQriUli58GpWgrwUs1CqyRTUfdBVElMem0QhLQoBbya0C+xBLfzb8Mdzv11O7/SsLMPQOz8X8dGHWk9sPv4we1IzCFEFJxelQZ7DzH9veaguATZp5rXV4l37SjoNtYtxft9JwXI1Rvk6uGMtTTu/4bvrldsjrObaNwQZQAAAABJRU5ErkJggg==';
+  },
+  'demonic_burning_daughter_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB6UlEQVR4nO2XP0vDQBiHH0sJMaYSRNRJRBdRcBCRDoLgB3CySxcdnVRQ6uTkZFHQRXDTxUW/hFuR0kFQXATppNChWP+UIK1DejFteqVJ2rj4W+6aS+/35M17917gXw3SNaOqa0Y1LL+eRvO4EgEgY1bs6++fxR66pKhsIK5EGFcVAC6xItINECmAU8l+tQ6kkzBtAThB4oYVlY08rjzxA+UJwKnZkSHXtdwLVa8QvgEAbo50u7+4/e5rjkgQgE5IGoGoloTKdcs/+33qtgAA8pEVAGYGFigWturG1pQyAOlyPyn1DYBcpwGcMgaPAXis/Z6dmuPzbsmHpU+AZnqMplnWf6Fg3fMcvpMw95AFrEgAHOynKd3N47WOBFoFwly0hadVz3P4BhCmQRX4FfwZgBNCtIMTF+EBiFcgzHf3UsRmbj0XpEDLcPI7VbcRyaRrhrRItQ0gdkJRjk+zKmCdE85NtXaXG0TXjGop0UvsqnmlbAkwWqsFxULzmvBbDRW7LjTuA6VEr902g5CeCQH7SOaUiMD9mHusUYfDH1bnZA829wGIXX3V5UlXy/HOa5/VkZhDgCScfjYB2Mi3TsAzRPjd5oEAhHE7y06WgOAxBy7fynY/1FOxMA71uyBjVsiY3TOWKuxvwz/XD32ftcmRTug3AAAAAElFTkSuQmCC';
+  },
+  'demonic_burning_daughter_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8ElEQVR4nO2XP0sjQRiHH0NY1r2NLCJ61SHaiIWFyJFCEO4DWJkmjVdedR6cxCqVlUHBawQ7r0mjX0KrcEgKQUljk0ohRTBeLgRJLDaz2SQ7MTObxOZ+zcz+m9+TmXnnfQP/1SXbcpq25TTH5TfRbR43IgDk6g3v/nO1PMGIFJU9iBsRFkwDgCzujIwCRArgV3LK7AAZJsxAAH6QuOPOyvciPftEB0oJwK/Vj7M99/IPNFUhtAEALo9sr7/x81lrjEgYgGFIOgNRKwmNi74f6/7qgQAAipEtAFam1ymXfnQ8+2rUAMjUpkiZTwDkhw3glzNzDEChdb26vEb15ouGpSZAkArRDJt2Gwq+KY+hvQnzd9eAOxMAB/sZKjefUc0joaJAmIu2dL+tPIY2gDANq9BL8G4AfgjRziz+Hh+AWAJhvpdOEVv5o5yQQoXh0kuq4yDS0cAA4iQU6fjk2gTcOuGsbrbeCgaxLUeaJfsCfGrlgnIpOCe0s6EhzQu25TQriUli58GpWgrwUs1CqyRTUfdBVElMem0QhLQoBbya0C+xBLfzb8Mdzv11O7/SsLMPQOz8X8dGHWk9sPv4we1IzCFEFJxelQZ7DzH9veaguATZp5rXV4l37SjoNtYtxft9JwXI1Rvk6uGMtTTu/4bvrldsjrObaNwQZQAAAABJRU5ErkJggg==';
+  },
+  'demonic_master_craftsman_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACUElEQVR4nO2XP2gTURzHPwkhlOMMhxQJQaKlpUYNIraDYKZOLv6BEoQMIhQ0Q+ro2CFujlohDkLpkCUIti5OnepWHGLUWCzUUoKIlHAcIUTxHMK73MVLLu/StIuf5d37vfd+v2/e++X9gWMmYK+oimYCGI16wK2zaO9Fr3EDCVAVzUyFQwBstn7/41RVNHN2NtXX2dbWprSIkJsxFQ4RHxsDoAiOX1168M3VUfrFGYRQYRtEjKsAO5mICkBCUVj36Ls8HXPUc9uYXiKCXgJGzX8BnjnQjUi2bkrLdwGYuHrfsh1KEtq5ub9NUYsCEG/uA3BRC/OwkOdpdomP9dbAgQVDL4EI7pehBQwTHHzkgKDSirTLH+36nVPNoxOg6zrx+JTDln/+HYATMwdSvqSXwB48eemKZd+Z25F15U+AQAQXZfb8Nc7dMKT9SC1BIagA8OxWBah0GiZgcS0JQCx2llpt1/MM8CUg+6dBIaiwuJZ0TH+l/N76rtV2j2YfEEFFWfj8ji9vVGk/0gIikQh7e18dwQEmNyalg4PPv6FdhGBpoWltxSMXAJAM60D7LOhHr3ukyBPfAgT9zgJV0cz5zIJr26viS9No1ANSAtZPTyPS7EC9AEA6t0qpkCedW+Ukn1zHrSReO+r3qretb+kZcL2UfnjM3PgvGA9zORHlyVv6Xt/tDL0Ego2fUxiGTrVa5tH1qGX32qAPTQBAtVrGaNQD9hmYz/QfM5I7odGoB0ayFfvFnnTduD7NgM7LSO+ccH6eZl77gGdnu8NRPE6Pnb/BddMBWdEzMQAAAABJRU5ErkJggg==';
+  },
+  'demonic_master_craftsman_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACYklEQVR4nO2XzWsTQRjGfwkhlGWNiwcpoURLS/wKPdQcFHPRkxc/oAQhBxEEzSH16EX0EP8DjRAPBckhl1Cw9eZBL/VWPNRUazEQSwlFpIRlCSWK8ZBO3M3uZrObtLn4wDI778w87zMz7847CyOGT1+RJaUFoDXqPqvOot0OduP6EiBLSisRDACw0vxtIpUlpRWPJ3qSra6uuBYRsDImggEiY2MAFMEw69L975ZEyZcnEEKFrR8xlgL0SIVkAE5LEssOfXPRsKGe2aTlJMLvJOCg8V+AYwx0QwRbN0q52wBMXrjXsQ0lCPW4vr1JURkHILK3DcA5JciDfJZn6Ses15t9OxYYeAuEc68YWMAgzsFDDAiUm6F2+aNdv3V87/AEqKpKJDJtsGVf7ABw5Pyuqb9dDtEadZ9rAXrnsZlZymsfAahcqTD1bsrS+VzqriXXYnGh5TkGYjOzhjJ95hKnrmmueVytQN4vAfD8Rhko/2uYhPmlGADh8ElqtaopB7y6+d7Adef1ZfcC0n8a5P0S80uxzsyBzjYA1GrVwzkHhFNR5r984OubduaUJaUlHice10EYCoXY2vpGJDJtmHnx4lF49JOHV8dNYyrDFKAXYYDihWmAgygWVIF2LgD4tQPr9SZvq+ZzYC5lzzOUXNANrVH3icdpvKsVWJ6IIu+/78pnAUhmCpTyWZKZAsf4bDtWfHYDCQCbS+mnp5RyjwHjfaAfeI6BbiQzBTRNNdm1Rt23WFwYXi7ohY2NNctDqFcsjPxOOHIBjltQVPcznKoRn4jaXkq9wvLnVA/9/h3Ez+nI8Rf7Jtk1YzxtMgAAAABJRU5ErkJggg==';
+  },
+  'demonic_master_craftsman_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTklEQVR4nO2WsU7EMAyGXVSWyKBOt3TK0gdgZmI4IaYTD4oQE2KAN0DMt5SlC1N1srLcSWXo9ZSmiZO0oFvyLVUT1/5jO2kAEonEAlAU3VIf2ZKAEnOo6TCyIdVG+QwyHgJLzL22g6BQIV4jFEUXEtgmJETExdzgJQrWscQ8qEecCm3BuaANKeu4LxNBuS1RwG5VwY6xuVoBXP9snUJcWEugr96XahPT3leK6O56bOvJ2FMhY92cYJuQY73Zzw7KCghN/9vzpXPOVQZbKSYlINVmNfQiGlJOEevN3ilCb0R5+9A/j+/vry+dvitml4DLQAzRTcg1XFX166kAT2PfHn/WDJBqs+FMj93XsQRloCEFQF/+k/AGnfPRAvRmHAU5UqKYZOfjk0bvNR3g7p4XwDahXgoTX2lc35n8+33A3Pvmj+nsN6JF/MWdMJE4O7+A3I8g6RMxrwAAAABJRU5ErkJggg==';
+  },
+  'demonic_master_craftsman.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACQ0lEQVR4nO2Xz2sTQRTHPwkhlGVd9lCkBImWhlpr8KA9CObkyYs/oBQhBxEKmkPbozeLxP9AI64HQTzkEgRb770Yb8GDRtRioZYSRCSEEEII4noIk+xuJ9nMRiMFP5fZ+ZH3vrvz8uYN/GNCzo6umTZAo1kLyRaL+X70+91QAnTNtFPRCADF9s8DRnXNtBcWUgONlUpFZRER2WAqGiE+MQFAHlxvXbj9VWpo6clxhFAxNowYqQAnaUMHYE7T2PRZm5uNufor29h+IsJ+Av42/wX4xoAXEWxeCrkbAEyfv9Ud+yNB6OTK/jZ5cwqAeGsfgNNmlDUry4PMOh9q7aEdC0beAuE8KCMLGMU5BIgBQbltdNrvnf71o63xCajX68TjCddY9tE3AI6cqyrZUt4Cp/PkmbPd8Z2LO6qmggkQCOeizZy6wMnLDWU7SltghTUAHl4tA+XexDSsbiQBiMVOUKns+p4BgQRkfjWxwhqrG0nX5y+/e9t9rlR2x5MHhFPRWh/f8PmVrmxHWYBhGOztfXE5B5jZmlF2DgH/hk4RgvXlVjcVe+lXyjWatVDgRJSM1oHOWTAIXTPtxfSydO5F/qkdWIBg2LPg2dxLV//mp2uAYgxsHptF1w103aA6OU91cp6lleesWVleRxL+BiQofwFpUfr+PoXcXaBTD/iV7yMJ6Mfje51tuHNp6sDcoCR9+Eqyfmz9SFAqFaVzi+kxCBB407CIBxH1XqRXM6B3M6r3TrigV7NBiUiq1rvIz5Bs7aHhN9ipxMATFJQkAAAAAElFTkSuQmCC';
+  },
+  'demonic_master_craftsman_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACXUlEQVR4nN2Xz2sTQRTHPwkhlGVdcihSgqaWhhpr8KA9iObkyYs/oAQhBxEKmkPbozeLxP+gRkwPgnjIJQg23jz0Yu2peNAUY7EQawkiEkIIIQQxHsIk2WSSzexSpX4vs/Pm7Xvf3fdm3hv4x3B1T3TN1wSo1soumbJYH4RB741EQNd8zYjXA8Bm41efUV3zNefmIkONbW9vKhPyyIQRr4fA2BgAaTB9debeV6mh6NokyRm/Sba4S9OKhJRAN2KGDkBI08haKduA+xBsHi0CliFQQbZR502h1J7bTsJhiK5NSuWZ5G0Api7eVdqOSgSuH+yS9k0AEKgfAHDW52U5lWA1vsJOucGl0Em28tbZL+A4B4Rzu3BMwIlzcJCEuYbRGn+05reO1wHYyn87vBwQqFQqBAJBkyzx5DsAxy6UZK8MhHIIup2Hz51vy/eu7KmaskdAQDgXY/zMZU5fqyrbUQpByq0B8PhGDsh1FqZgaT0MgN9/imKxMPI2VCIQ/10j5dZYWg+bfn/uw/v2c7FYUEpC2yEQTsWY+vSOz691ZTvKBAzDYH//i8k5wPTGtLJzsLkNu0kIrCzU2Sk3pPqDWrlqreyyfRCFvRWgVQuGQdd8zfnYgnTtZfpZ03E5HrUWPA+9Ms3v5G8CijmQPTGDrhvoukFpfJbS+CzRxRcspxK89QStDUig/AekTenHR2SSD4BWP2DVvjsiMAhPH7bCcP/qRN/asEP6/+kJN34G+y4mAvOxv0BAoPcYFvkgsr4X0qsZ0LkZVToVbpSrmawODDuIpGx7lawMyXSPDP4Aj+rRQRO8skEAAAAASUVORK5CYII=';
+  },
+  'demonic_master_craftsman_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACWElEQVR4nNWXz2sTQRTHPwkhlGVd9lCkBI2Wlhpr8KA9iObkyYs/oBQhhyIUNIe2R2+WEv8DjTQeBPGQSxBsxYuHXow9BQ+aYiwWYi1BREIIIYQgrocwyW66m2S2bUq/l9k3b+a9785782YGjhges6AqugFQrZU9doOF3glO8/oioCq6EfH7AMg0/u4xqiq6MTUV6Wosm81Ik/DZdUb8PoJDQwCkwPLX6Qc/bA3NPD8j47c7ATOimgpASFFY68OgOUz9rEZPAjJITAQs8vwWRi8S3oMk4AZHTkA6BE7Jlk7MAvBudvnwCNza3SKljwAQrO8CcEH3s5iM8yS2xGa5wftCqTV+IEkonJshUwv2nQOdzmXhegVyDa3Z/m7Kd0/WB0egUqkQDI5b+uLPfgFw4nLJboojpENgdh6+eKnVv319W9aUOwICwrloY+evce5mVdqOVAiSXgWAp7dzQK6tGIWF1TAAgcBZisVCzxLsikDsX42kV2FhNWxZ/tznT63vYrEwmG0onIo2+fUj396q0nakCWiaxs7Od4tzgLH1MWnn4HIbmkkILM3V2Sw3uBo6zUbeegw7XeWqtbLHdSEK+ytA8yzoBlXRjenonK3udeqFcShngR1eht5Y5Hv5O4BkDqydmkBVNVRVozQ8SWl4kpn5Vywm43zwNYvTRv6n1C6QXgHbS+mXx6QTjwAYvXK/5/V9XwScsLLcDMPDGyN7dN2K9PG7kjlh/c842WzGVjcdHQABgc4EFPkgsr4Ttk8zoP0yqrRPOLdPs26FyJZt56BehuzGHhv8BwK903MsVtkYAAAAAElFTkSuQmCC';
+  },
+  'demonic_poisonous_daughter_atk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB7UlEQVR4nGNgGAVogIdL4D8Pl8B/etnHgm45g5oQhH2LAe6IL98+MNLFAShATYiBQ4IPwj704D+tHILbAUiAw04BxSHUdAxRDkB2CI+WCIQz4wxGOiHHUSQ5ABkIqElhCt5i+E+qI8h2AAMDA0P40Qg4e6X1CrLMYKLEAdQAFIUAub6migNYnCBpgGPdC4YfQRIQwVvPSDZnaEfBJL9pDAx+CH7UDDOSzUDJMshFMQMDA6IkhIJ5FasYGBgYGA6armCwPw3JAZamqgzHT99mOGi6gkGO6w1DNfciksoDoqNgXsUqBktTVQZLU1W4GIwNo21ephBrHOkOQAfIDqEEkO2A46dv09cBSR1hDMdP30axGMaG0UfE55DsAJISIQMDA6IyYoDmAiQQ5WWGNwHycAlg1BUUZcO8TVmoBREeixkYGBhkTrgyPLHYjdK2INsBf/bBSj0mJDZ2y2VOuML5MPYTi93/v3z7wEj12hBXe3KBbjycnXB5IZxNkQMYghchHCPBwMAgIYKhZGuXIVatsOigeV3gXXYeq/gTi90MFEUBi5MUw1oGBoY3M84QVCvDgBrsKOaQ6wCYxcSU+7CUDw12FH0klQM/Dj2As8lpgJJdDsAsprQpjk0/bgfcesfw49Y7qlhMEqB333DAAQAOdbuK+fIASQAAAABJRU5ErkJggg==';
+  },
+  'demonic_poisonous_daughter_atk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB90lEQVR4nGNgGAVogIdL4D8Pl8B/etnHgm45g5oQhH2LAe6IL98+MNLFAShATYiBQ4IPwj704D+tHILbAUiAw04BxSHUdAxRDkB2CI+WCIQz4wxGOiHHUSQ5ABkIqElhCt5i+E+qI8h2AAMDA0P40Qg4e6X1CrLMYKLEAdQAFIUAub6migNYnCBpgGPdC4YfQRIQwVvPSDZnaEfBJL9pDAx+CH7UDDOSzUDJMshFMQMDA6IkhIJ5FasYGBgYGA6armCwPw3JAZamqgzHT99mOGi6gkGO6w1DNfciksoDoqNgXsUqBktTVQZLU1W4GIwNo21ephBrHOkOQAfIDqEEkO2A46dvk6UPvaon2gFJHWEMx0/fRrEYxobRR8Tn4LWYh0vgv8wJV5Q2B0mJkIGBAVEZMUBzARKI8jLDmgBhFqODJxa7KcuGeZuyUAsiBswgRgYLdOPh7ITLCxkYGCgoB/7sg5R63hq/GBiuPYAI2olgVbu1yxCruMwJV8pKQuTaEB/wLjuPVZziKGBgYGBgWBvHwMAAqZg+4KkLZBgQwY4MqF4b4ioFn1js/s/AAAn2Jxa74WopygUMDAwMb2acIWg5uh3I6sgOAZjFpDbB0NWT5IAfhx4w/Dj0gCyLcQGiHEBtS4lzwK13DD9uvaOZxTgBvfuGAw4A9+630JmMCsQAAAAASUVORK5CYII=';
+  },
+  'demonic_poisonous_daughter_corpse.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABCUlEQVR4nGNgGAWjYBSQCXi4BP5TwxwWsi1UE2LgucWAIvbl2wdGUh1AUAPcYjUhwqbdekeyQ/Aq5OES+E+UxVgcQqwjmMixXMRJCb+pakJEpxGsrsRmOT5L3+y7h12CiJAgmAgJ+hZJDU6H4AEYUYDse2Isx+YQOCAiKnCmAXqBweUASoIfBkiNBhQHfPn2gRFWmJCToLDqI5ATBlcUDAoHUBIN6OplFhkT1EOzkhDZ8icWu3GmA5yJA5sjYkVwugEF7O+DWL5AN54h4fJCvI4gqTYk1gHIjsBnOUEHwB3BwEBSewAGZE644rWcKAdgOAQG1IQwLES3iIdL4D85rSTyHDQKRsFQBQBNHXSCCrxsSQAAAABJRU5ErkJggg==';
+  },
+  'demonic_poisonous_daughter.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB3UlEQVR4nO2XvUvDQBjGH0uHEoOEIlikiEs7CA4OKS2KgtBFoYOCShdFnBwcpeA/II4OUkGKOtUODoJTQWhRWojgIDikS4ciCqU4iHQQ4pBemrSJ5i5pRfCBkDdHcu8vuffjAvyrQzwnKDwnKP3y5+10jrBftWVoEO8fbwN9ATAo7IcvMKTaxarSKxBrAJ18s+MGEDdhbAHoQfiJYfUifd8VJyxQVAB6CeHR7kEZCi0EMwAArN6tafbFdJZpDo8TADfk6AuwvrUrAN55NQZ8ly9oLgXUQfmZep6/vQSHiSMg0b5OpiPUcxhSRl+KAbQrYUuZVA4AUBCzmJPUDIiJIZSkCgpiFmNcHXuD51T1wPYSZFI5xMQQYmJIGyM2Oc+8btmdjh6gU3oQJ2IGKEmV/gJs7q+gJFUMjolNzrcjJ9QAVEEIoN2M0MoCnZILEeqG5CgNd662jYWIQcwAnzek6nl0trl4TrDskj3vhjwnKMFyHLVo3hTC9VJMNrXkCJbjAIBgOQ6zzS5zEC4/VX+EuT6YAgCcTq5j4/EMAFCL5g2B2tNmtLj7AACWzgEHMXBcrNu7MZpHKwZMU5RqCZrFqmbT5LvjLCCOWbfi3z1nDSA30JQbjhwzqd//hr+uL1O8tAQTOzXEAAAAAElFTkSuQmCC';
+  },
+  'demonic_poisonous_daughter_walk1.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB1ElEQVR4nGNgGAVogIdL4D8Pl8B/etnHgm45g5oQhH2LAe6IL98+MNLFAShATYiBQ4IPwj704D+tHILbAUiAw04BxSHUdAxRDkB2CI+WCIQz4wxGOiHHUSQ5ABkIqElhCt5i+E+qI8h2AAMDA0P40Qg4e6X1CrLMYKLEAdQAFIUAub6migNYnCBpgGPdC4YfQRIQwVvPSDZnaEfBJL9pDAx+CH7UDDOSzUDJMshFMQMDA6IkhIJ5FasYGBgYGA6armCwPw3JAZamqgzHT99mOGi6gkGO6w1DNfciksoDoqNgXsUqBktTVQZLU1W4GIwNo21ephBrHOkOQAfIDqEEkO2A46dv09cBSR1hDMdP30axGMaG0UfE55DsAJISIQMDA6IyYoDmAiQQ5WVGcoVEUTbM25SFWhDhADxcAjgrKbId8GcfrNRjQmJjt1zmhCvDE4vdWB1B9doQvT0pc8IVTmNzBNlpIPjaA4IO3NplyMDAwMCwQDeeIeHyQgYGBgaGJxa7UdIJTesC77LzDAwMDDgtZ2CgMBcwMDAwvJlxhqBDoMGPNYeQnQZgFhOT7XAlQAYGEkPgx6EHcDZdW8Uwi+nbL7j1juHHrXc0sxgnoHffcMABAAf2ugz+BFqyAAAAAElFTkSuQmCC';
+  },
+  'demonic_poisonous_daughter_walk2.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB3UlEQVR4nO2XvUvDQBjGH0uHEoOEIlikiEs7CA4OKS2KgtBFoYOCShdFnBwcpeA/II4OUkGKOtUODoJTQWhRWojgIDikS4ciCqU4iHQQ4pBemrSJ5i5pRfCBkDdHcu8vuffjAvyrQzwnKDwnKP3y5+10jrBftWVoEO8fbwN9ATAo7IcvMKTaxarSKxBrAJ18s+MGEDdhbAHoQfiJYfUifd8VJyxQVAB6CeHR7kEZCi0EMwAArN6tafbFdJZpDo8TADfk6AuwvrUrAN55NQZ8ly9oLgXUQfmZep6/vQSHiSMg0b5OpiPUcxhSRl+KAbQrYUuZVA4AUBCzmJPUDIiJIZSkCgpiFmNcHXuD51T1wPYSZFI5xMQQYmJIGyM2Oc+8btmdjh6gU3oQJ2IGKEmV/gJs7q+gJFUMjolNzrcjJ9QAVEEIoN2M0MoCnZILEeqG5CgNd662jYWIQcwAnzek6nl0trl4TrDskj3vhjwnKMFyHLVo3hTC9VJMNrXkCJbjAIBgOQ6zzS5zEC4/VX+EuT6YAgCcTq5j4/EMAFCL5g2B2tNmtLj7AACWzgEHMXBcrNu7MZpHKwZMU5RqCZrFqmbT5LvjLCCOWbfi3z1nDSA30JQbjhwzqd//hr+uL1O8tAQTOzXEAAAAAElFTkSuQmCC';
+  },
   'eclipse_hound_atk1.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAmUlEQVR42mNgGAWjYBSMglEABSpCFv9BmFL9ZJkB0qQgpQPGpBoCUw/TDzODZMt3+f3HMIQYjKwH2RySPILNIEowyBEwTLRD0H3ExyNCNEa2+M0mTAxzCFGhADP025d3/xvUrhBFg9TDLEd3HHpoEGU5yGBSMTbLsTmGaEfQNQQGPA0MaC4YdOUA3UvCQVEXjIJRMApGwUACAIPy2wrP39hJAAAAAElFTkSuQmCC';
   },
@@ -6320,6 +6374,76 @@ const modules = {
       speed: 110,
       xpValue: 220,
       floorRange: [13, 13]
+    },
+    demonic_master_craftsman: {
+      kind: "demonic_master_craftsman",
+      isBoss: true,
+      attackType: "melee",
+      radius: 20,
+      baseHp: 3500,
+      baseDamage: 175,
+      attackCooldown: 1.0,
+      speed: 110,
+      xpValue: 300,
+      floorRange: [14, 14],
+      sprites: {
+        idle: "demonic_master_craftsman.png",
+        walk1: "demonic_master_craftsman_walk1.png",
+        walk2: "demonic_master_craftsman_walk2.png",
+        atk1: "demonic_master_craftsman_atk1.png",
+        atk2: "demonic_master_craftsman_atk2.png",
+        corpse: "demonic_master_craftsman_corpse.png"
+      }
+    },
+    demonic_burning_daughter: {
+      kind: "demonic_burning_daughter",
+      isBoss: true,
+      attackType: "ranged",
+      radius: 16,
+      baseHp: 2200,
+      baseDamage: 110,
+      attackCooldown: 1.2,
+      speed: 120,
+      xpValue: 200,
+      attackRange: 260,
+      projectileColor: "#f97316",
+      projectileType: "fireball",
+      effectDamagePerSecond: 12,
+      projectileSpeed: 300,
+      floorRange: [14, 14],
+      sprites: {
+        idle: "demonic_burning_daughter.png",
+        walk1: "demonic_burning_daughter_walk1.png",
+        walk2: "demonic_burning_daughter_walk2.png",
+        atk1: "demonic_burning_daughter_atk1.png",
+        atk2: "demonic_burning_daughter_atk2.png",
+        corpse: "demonic_burning_daughter_corpse.png"
+      }
+    },
+    demonic_poisonous_daughter: {
+      kind: "demonic_poisonous_daughter",
+      isBoss: true,
+      attackType: "ranged",
+      radius: 16,
+      baseHp: 2200,
+      baseDamage: 110,
+      attackCooldown: 1.2,
+      speed: 120,
+      xpValue: 200,
+      attackRange: 260,
+      projectileColor: "#22c55e",
+      projectileType: "poison",
+      effectDamagePerSecond: 12,
+      projectileSpeed: 300,
+      floorRange: [14, 14],
+      sprites: {
+        idle: "demonic_poisonous_daughter.png",
+        walk1: "demonic_poisonous_daughter_walk1.png",
+        walk2: "demonic_poisonous_daughter_walk2.png",
+        atk1: "demonic_poisonous_daughter_atk1.png",
+        atk2: "demonic_poisonous_daughter_atk2.png",
+        corpse: "demonic_poisonous_daughter_corpse.png"
+      }
     }
   };
   
@@ -6364,9 +6488,9 @@ const modules = {
       '######Q######'
     ],
     legend: {
-      'M': { tile: '_', marker: 'boss_craftsman' },
-      'F': { tile: '_', marker: 'boss_daughter_fire' },
-      'P': { tile: '_', marker: 'boss_daughter_poison' }
+      'M': { tile: '_', marker: 'demonic_master_craftsman' },
+      'F': { tile: '_', marker: 'demonic_burning_daughter' },
+      'P': { tile: '_', marker: 'demonic_poisonous_daughter' }
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
@@ -12103,7 +12227,7 @@ const modules = {
   
     const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
-    const r3 = new Room(50, 50, 10, 16);
+    const r3 = new Room(36, 50, 34, 24);
     const r4 = new Room(36, 39, 8, 8);
     map.carveRoom(r1);
     map.carveRoom(r2);
@@ -12144,6 +12268,14 @@ const modules = {
       const entry = sanctumPlacement.entryPoints[0];
       map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
     }
+    const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
+    for (let k = 0; k < sanctumBossKinds.length; k++) {
+      const bossKind = sanctumBossKinds[k];
+      const points = sanctumPlacement.markers[bossKind] || [];
+      for (let i = 0; i < points.length; i++) {
+        enemies.push(createEnemy(points[i]['x'], points[i]['y'], bossKind, 1));
+      }
+    }
   
     map.stairsPosition = r2.centerPixel();
     map.upStairsPosition = null;
@@ -12163,11 +12295,11 @@ const modules = {
       new Amulet(AMULETS[0]),
       new Weapon({
         id: 'rare_iron_sword',
-        name: 'Fine Iron Sword',
+        name: 'OP Test Sword',
         icon: WEAPONS[1].icon,
-        rarity: 'rare',
+        rarity: 'legendary',
         floorRange: WEAPONS[1].floorRange,
-        stats: { ...WEAPONS[1].stats, damageBonusMin: 8, damageBonusMax: 12 }
+        stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
       })
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
@@ -12181,9 +12313,10 @@ const modules = {
   
     // One of each mob type in r3 (below the main character)
     const allKinds = Object.keys(ENEMY_TYPES);
+    const mobCols = Math.max(1, Math.floor((r3.w - 2) / 2));
     for (let i = 0; i < allKinds.length; i++) {
-      const col = r3.x + 1 + (i % (r3.w - 2));
-      const row = r3.y + 1 + Math.floor(i / (r3.w - 2)) * 2;
+      const col = r3.x + 1 + (i % mobCols) * 2;
+      const row = r3.y + 1 + Math.floor(i / mobCols) * 2;
       enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
     }
   
