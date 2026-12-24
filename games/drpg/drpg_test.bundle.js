@@ -3776,10 +3776,10 @@ const modules = {
             'town and the dungeon beneath it came to be?',
           choices: [
             { label: 'Tell me about the Master Craftsman.', next: 'craftsman', minFloor: 0 },
-            { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
-            { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
+            { label: 'What happened with Emini early on?', next: 'early_emini', minFloor: 1 },
+            { label: 'The monsters down there look... crafted.', next: 'tamed_emini', minFloor: 6 },
             { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
-            { label: 'Is he really in control of Jemmi?', next: 'hubris', minFloor: 9 },
+            { label: 'Is he really in control of Emini?', next: 'hubris', minFloor: 9 },
             { label: 'What became of them on Floor 12?', next: 'madness', minFloor: 12 },
             { label: 'How do I stop them?', next: 'ending', minFloor: 12 },
             { divider: true },
@@ -3822,24 +3822,24 @@ const modules = {
             { label: 'Back', next: 'root' }
           ]
         },
-        'early_jemmi': {
-          text: 'Early on, he uncovered an eerie spirit called Jemmi. He was ' +
-            'deeply skeptical at first—Jemmi kept disobeying him and churning ' +
+        'early_emini': {
+          text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
+            'deeply skeptical at first—Emini kept disobeying him and churning ' +
             'out wretched goblins and skeletons instead of what he wanted.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
-        'tamed_jemmi': {
+        'tamed_emini': {
           text: 'So you saw them! Around Floor 6 he finally learned how to ' +
-            'control Jemmi, bending it to forge his own wild, custom-crafted ' +
+            'control Emini, bending it to forge his own wild, custom-crafted ' +
             'creations.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'daughters_notice': {
-          text: 'Once he mastered Jemmi, everything changed—his two daughters ' +
+          text: 'Once he mastered Emini, everything changed—his two daughters ' +
             'finally stopped rolling their eyes and began paying attention to ' +
             'his work!',
           choices: [
@@ -3847,7 +3847,7 @@ const modules = {
           ]
         },
         'hubris': {
-          text: 'He boasts he is in complete control of Jemmi now, yet his eyes ' +
+          text: 'He boasts he is in complete control of Emini now, yet his eyes ' +
             'burn and his hands shake. I fear he is losing his mind—and ' +
             'pulling his daughters into the dark with him.',
           choices: [
@@ -3855,7 +3855,7 @@ const modules = {
           ]
         },
         'madness': {
-          text: 'It is too late for words. Jemmi has twisted the Master ' +
+          text: 'It is too late for words. Emini has twisted the Master ' +
             'Craftsman and both his daughters into madness—they wait behind ' +
             'an unbreakable seal on Floor 13.',
           choices: [
@@ -3865,7 +3865,7 @@ const modules = {
         },
         'ending': {
           text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
-            'Craftsman and his two daughters, and break Jemmi\'s hold!',
+            'Craftsman and his two daughters, and break Emini\'s hold!',
           choices: [
             { label: 'I will free them.', next: 'root' }
           ]
@@ -6477,15 +6477,22 @@ const modules = {
   const FINAL_BOSS_ROOM_SPEC = {
     id: 'final_boss_sanctum',
     layout: [
-      '#############',
-      '#T_________T#',
-      '#__I_____I__#',
-      '#___F___P___#',
-      '#_____M_____#',
-      '#___________#',
-      '#__I_____I__#',
-      '#T_________T#',
-      '######Q######'
+      '#####################',
+      '#T_________________T#',
+      '#___________________#',
+      '#_____F_______P_____#',
+      '#_________M_________#',
+      '#___I___________I___#',
+      '#T_________________T#',
+      '#___________________#',
+      '#___________________#',
+      '#___________________#',
+      '#___I___________I___#',
+      '#___________________#',
+      '#___________________#',
+      '#___________________#',
+      '#T_________________T#',
+      '##########Q##########'
     ],
     legend: {
       'M': { tile: '_', marker: 'demonic_master_craftsman' },
@@ -12257,13 +12264,13 @@ const modules = {
     map.placeTileObject(new TileObject('table', (r1.x + 3) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 3]]));
     map.placeTileObject(new TileObject('chair', (r1.x + 2) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 4) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 4, r1.x + 2]], -Math.PI / 2));
     map.placeTileObject(new TileObject('door', 60 * TILE_SIZE + TILE_SIZE / 2, r1.cy * TILE_SIZE + TILE_SIZE / 2, [[r1.cy, 60]], Math.PI / 2));
-    map.placeTileObject(new TileObject('door', (r1.cx + 2) * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx + 2]], 0));
+    map.placeTileObject(new TileObject('door', r1.cx * TILE_SIZE + TILE_SIZE / 2, 48 * TILE_SIZE + TILE_SIZE / 2, [[48, r1.cx]], 0));
     map.placeTileObject(new TileObject('door', (r4.x + r4.w) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x + r4.w]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', (r4.x - 1) * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.x - 1]], Math.PI / 2));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
-    const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 47, 24);
+    const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 43, 18);
     if (sanctumPlacement.entryPoints.length > 0) {
       const entry = sanctumPlacement.entryPoints[0];
       map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
@@ -22523,31 +22530,31 @@ const modules = {
                     "repeat": 119
                   }
                 ],
-                "repeat": 23
+                "repeat": 17
               },
               [
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 46
+                  "repeat": 42
                 },
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 12,
+                  "repeat": 20,
                   "indestructible": true
                 },
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 59
+                  "repeat": 55
                 }
               ],
               [
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 46
+                  "repeat": 42
                 },
                 {
                   "type": 1,
@@ -22561,7 +22568,7 @@ const modules = {
                 {
                   "type": 0,
                   "explored": false,
-                  "repeat": 8,
+                  "repeat": 16,
                   "isIndoor": true
                 },
                 {
@@ -22576,57 +22583,7 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 59
-                }
-              ],
-              [
-                {
-                  "type": 1,
-                  "explored": false,
-                  "repeat": 46
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "indestructible": true
-                },
-                {
-                  "type": 0,
-                  "explored": false,
-                  "repeat": 1,
-                  "isIndoor": true
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "indestructible": true
-                },
-                {
-                  "type": 0,
-                  "explored": false,
-                  "repeat": 4,
-                  "isIndoor": true
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "indestructible": true
-                },
-                {
-                  "type": 0,
-                  "explored": false,
-                  "repeat": 1,
-                  "isIndoor": true
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "indestructible": true
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "repeat": 59
+                  "repeat": 55
                 }
               ],
               {
@@ -22634,7 +22591,7 @@ const modules = {
                   {
                     "type": 1,
                     "explored": false,
-                    "repeat": 46
+                    "repeat": 42
                   },
                   {
                     "type": 1,
@@ -22644,7 +22601,7 @@ const modules = {
                   {
                     "type": 0,
                     "explored": false,
-                    "repeat": 10,
+                    "repeat": 18,
                     "isIndoor": true
                   },
                   {
@@ -22655,7 +22612,7 @@ const modules = {
                   {
                     "type": 1,
                     "explored": false,
-                    "repeat": 59
+                    "repeat": 55
                   }
                 ],
                 "repeat": 2
@@ -22664,7 +22621,7 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 46
+                  "repeat": 42
                 },
                 {
                   "type": 1,
@@ -22674,7 +22631,7 @@ const modules = {
                 {
                   "type": 0,
                   "explored": false,
-                  "repeat": 1,
+                  "repeat": 2,
                   "isIndoor": true
                 },
                 {
@@ -22685,7 +22642,7 @@ const modules = {
                 {
                   "type": 0,
                   "explored": false,
-                  "repeat": 4,
+                  "repeat": 10,
                   "isIndoor": true
                 },
                 {
@@ -22696,7 +22653,7 @@ const modules = {
                 {
                   "type": 0,
                   "explored": false,
-                  "repeat": 1,
+                  "repeat": 2,
                   "isIndoor": true
                 },
                 {
@@ -22707,14 +22664,14 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 59
+                  "repeat": 55
                 }
               ],
               [
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 46
+                  "repeat": 42
                 },
                 {
                   "type": 1,
@@ -22728,7 +22685,7 @@ const modules = {
                 {
                   "type": 0,
                   "explored": false,
-                  "repeat": 8,
+                  "repeat": 16,
                   "isIndoor": true
                 },
                 {
@@ -22743,19 +22700,167 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 59
+                  "repeat": 55
+                }
+              ],
+              {
+                "row": [
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "repeat": 42
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "indestructible": true
+                  },
+                  {
+                    "type": 0,
+                    "explored": false,
+                    "repeat": 18,
+                    "isIndoor": true
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "indestructible": true
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "repeat": 55
+                  }
+                ],
+                "repeat": 2
+              },
+              [
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 42
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 0,
+                  "explored": false,
+                  "repeat": 2,
+                  "isIndoor": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 0,
+                  "explored": false,
+                  "repeat": 10,
+                  "isIndoor": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 0,
+                  "explored": false,
+                  "repeat": 2,
+                  "isIndoor": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 55
+                }
+              ],
+              {
+                "row": [
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "repeat": 42
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "indestructible": true
+                  },
+                  {
+                    "type": 0,
+                    "explored": false,
+                    "repeat": 18,
+                    "isIndoor": true
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "indestructible": true
+                  },
+                  {
+                    "type": 1,
+                    "explored": false,
+                    "repeat": 55
+                  }
+                ],
+                "repeat": 2
+              },
+              [
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 42
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 0,
+                  "explored": false
+                },
+                {
+                  "type": 0,
+                  "explored": false,
+                  "repeat": 16,
+                  "isIndoor": true
+                },
+                {
+                  "type": 0,
+                  "explored": false
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 55
                 }
               ],
               [
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 46
+                  "repeat": 42
                 },
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 5,
+                  "repeat": 9,
                   "indestructible": true
                 },
                 {
@@ -22765,29 +22870,13 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 5,
+                  "repeat": 9,
                   "indestructible": true
                 },
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 59
-                }
-              ],
-              [
-                {
-                  "type": 1,
-                  "explored": false,
-                  "repeat": 52
-                },
-                {
-                  "type": 0,
-                  "explored": false
-                },
-                {
-                  "type": 1,
-                  "explored": false,
-                  "repeat": 65
+                  "repeat": 55
                 }
               ],
               {
@@ -23152,12 +23241,12 @@ const modules = {
                 "cy": 43
               },
               {
-                "x": 47,
-                "y": 24,
-                "w": 13,
-                "h": 9,
+                "x": 43,
+                "y": 18,
+                "w": 21,
+                "h": 16,
                 "cx": 53,
-                "cy": 28
+                "cy": 26
               }
             ],
             "stairsPosition": {
@@ -23183,23 +23272,33 @@ const modules = {
                 "angle": 0
               },
               {
-                "x": 2310,
-                "y": 1206,
+                "x": 2118,
+                "y": 918,
                 "angle": 0
               },
               {
-                "x": 2826,
-                "y": 1206,
+                "x": 3018,
+                "y": 918,
                 "angle": 0
               },
               {
-                "x": 2310,
-                "y": 1530,
+                "x": 2120,
+                "y": 1176,
+                "angle": -1.5707963267948966
+              },
+              {
+                "x": 3016,
+                "y": 1176,
+                "angle": 1.5707963267948966
+              },
+              {
+                "x": 2118,
+                "y": 1578,
                 "angle": 3.141592653589793
               },
               {
-                "x": 2826,
-                "y": 1530,
+                "x": 3018,
+                "y": 1578,
                 "angle": 3.141592653589793
               }
             ],
@@ -23332,12 +23431,12 @@ const modules = {
               },
               {
                 "kind": "door",
-                "x": 2664,
+                "x": 2568,
                 "y": 2328,
                 "tileIndices": [
                   [
                     48,
-                    55
+                    53
                   ]
                 ],
                 "angle": 0,
@@ -23438,10 +23537,10 @@ const modules = {
               {
                 "kind": "door",
                 "x": 2568,
-                "y": 1560,
+                "y": 1608,
                 "tileIndices": [
                   [
-                    32,
+                    33,
                     53
                   ]
                 ],
@@ -23464,7 +23563,7 @@ const modules = {
             {
               "id": 1,
               "x": 2568,
-              "y": 1368,
+              "y": 1080,
               "kind": "demonic_master_craftsman",
               "hp": 3500,
               "maxHp": 3500,
@@ -23475,14 +23574,14 @@ const modules = {
                 "type": "still",
                 "canOpenDoors": false,
                 "spawnX": 2568,
-                "spawnY": 1368,
+                "spawnY": 1080,
                 "patrolRadius": 120
               }
             },
             {
               "id": 2,
-              "x": 2472,
-              "y": 1320,
+              "x": 2376,
+              "y": 1032,
               "kind": "demonic_burning_daughter",
               "hp": 2200,
               "maxHp": 2200,
@@ -23492,15 +23591,15 @@ const modules = {
               "behavior": {
                 "type": "still",
                 "canOpenDoors": false,
-                "spawnX": 2472,
-                "spawnY": 1320,
+                "spawnX": 2376,
+                "spawnY": 1032,
                 "patrolRadius": 120
               }
             },
             {
               "id": 3,
-              "x": 2664,
-              "y": 1320,
+              "x": 2760,
+              "y": 1032,
               "kind": "demonic_poisonous_daughter",
               "hp": 2200,
               "maxHp": 2200,
@@ -23510,8 +23609,8 @@ const modules = {
               "behavior": {
                 "type": "still",
                 "canOpenDoors": false,
-                "spawnX": 2664,
-                "spawnY": 1320,
+                "spawnX": 2760,
+                "spawnY": 1032,
                 "patrolRadius": 120
               }
             },

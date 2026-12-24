@@ -137,10 +137,10 @@ export const NPC_DIALOGUES = {
           'town and the dungeon beneath it came to be?',
         choices: [
           { label: 'Tell me about the Master Craftsman.', next: 'craftsman', minFloor: 0 },
-          { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
-          { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
+          { label: 'What happened with Emini early on?', next: 'early_emini', minFloor: 1 },
+          { label: 'The monsters down there look... crafted.', next: 'tamed_emini', minFloor: 6 },
           { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
-          { label: 'Is he really in control of Jemmi?', next: 'hubris', minFloor: 9 },
+          { label: 'Is he really in control of Emini?', next: 'hubris', minFloor: 9 },
           { label: 'What became of them on Floor 12?', next: 'madness', minFloor: 12 },
           { label: 'How do I stop them?', next: 'ending', minFloor: 12 },
           { divider: true },
@@ -183,24 +183,24 @@ export const NPC_DIALOGUES = {
           { label: 'Back', next: 'root' }
         ]
       },
-      'early_jemmi': {
-        text: 'Early on, he uncovered an eerie spirit called Jemmi. He was ' +
-          'deeply skeptical at first—Jemmi kept disobeying him and churning ' +
+      'early_emini': {
+        text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
+          'deeply skeptical at first—Emini kept disobeying him and churning ' +
           'out wretched goblins and skeletons instead of what he wanted.',
         choices: [
           { label: 'Back', next: 'root' }
         ]
       },
-      'tamed_jemmi': {
+      'tamed_emini': {
         text: 'So you saw them! Around Floor 6 he finally learned how to ' +
-          'control Jemmi, bending it to forge his own wild, custom-crafted ' +
+          'control Emini, bending it to forge his own wild, custom-crafted ' +
           'creations.',
         choices: [
           { label: 'Back', next: 'root' }
         ]
       },
       'daughters_notice': {
-        text: 'Once he mastered Jemmi, everything changed—his two daughters ' +
+        text: 'Once he mastered Emini, everything changed—his two daughters ' +
           'finally stopped rolling their eyes and began paying attention to ' +
           'his work!',
         choices: [
@@ -208,7 +208,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'hubris': {
-        text: 'He boasts he is in complete control of Jemmi now, yet his eyes ' +
+        text: 'He boasts he is in complete control of Emini now, yet his eyes ' +
           'burn and his hands shake. I fear he is losing his mind—and ' +
           'pulling his daughters into the dark with him.',
         choices: [
@@ -216,7 +216,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'madness': {
-        text: 'It is too late for words. Jemmi has twisted the Master ' +
+        text: 'It is too late for words. Emini has twisted the Master ' +
           'Craftsman and both his daughters into madness—they wait behind ' +
           'an unbreakable seal on Floor 13.',
         choices: [
@@ -226,7 +226,7 @@ export const NPC_DIALOGUES = {
       },
       'ending': {
         text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
-          'Craftsman and his two daughters, and break Jemmi\'s hold!',
+          'Craftsman and his two daughters, and break Emini\'s hold!',
         choices: [
           { label: 'I will free them.', next: 'root' }
         ]
