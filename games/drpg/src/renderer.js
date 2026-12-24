@@ -217,60 +217,12 @@ export class Renderer {
 
     this.renderTownPortals(ctx);
 
-    // Fallen enemy corpses
-    const corpses = this.getCorpses();
-    for (let i = 0; i < corpses.length; i++) {
-      const c = corpses[i];
-      if (c.kind === 'hero') {
-        this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
-        continue;
-      }
-      const cfg = ENEMY_TYPES[c.kind];
-      const base = cfg?.spriteBase || c.kind;
-      const size = cfg?.isBoss ? 48 : 34;
-      const filter = cfg?.spriteFilter || null;
-      this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
-    }
+    this.renderCorpsesInViewport();
 
-    // Loot (drawn above corpses)
-    const loot = this.getLoot();
-    for (let i = 0; i < loot.length; i++) {
-      const item = loot[i];
-      const bob = Math.sin(item.bobTimer) * 3;
-      if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
-        const img = this.sprites.getItemIconImage(item.equipment.icon);
-        if (img.complete) {
-          if (item.equipment.iconFilter) {
-            ctx.save();
-            ctx.filter = item.equipment.iconFilter;
-            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
-            ctx.restore();
-          } else {
-            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
-          }
-        }
-      } else {
-        this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
-      }
-    }
+    this.renderLootInViewport(ctx);
 
-    // Enemies (pure top-down rotated toward player with walk animation)
-    const enemies = this.getEnemies();
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
-      let eSprite = e.kind;
-      let sway = 0;
-      if (e.attackAnimTimer > 0) {
-        eSprite = (e.attackAnimTimer > 0.11) ? `${e.kind}_atk1` : `${e.kind}_atk2`;
-      } else if (e.isMoving) {
-        eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
-        sway = Math.sin(e.walkTimer) * 0.08;
-      }
-      const eAngle = e.facingAngle;
-      const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
-      this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
-    }
+    const enemiesInViewPort = this.getEnemiesInViewport();
+    this.renderEnemiesInViewport(enemiesInViewPort);
 
     // Players (pure top-down rotated along moveAngle with attack & walk animation)
     const localFloor = this.state.getPlayer().floor;
@@ -378,9 +330,7 @@ export class Renderer {
     const map = this.getMap();
     for (let i = 0; i < map.objects.length; i++) {
       const obj = map.objects[i];
-      if (obj.kind === 'door' &&
-        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
-        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+      if (obj.kind === 'door' && this.isInViewport(obj.x, obj.y, 48)) {
         const dr = Math.floor(obj.y / TILE_SIZE);
         const dc = Math.floor(obj.x / TILE_SIZE);
         doorByTile.set(dr * map.cols + dc, obj);
@@ -404,9 +354,7 @@ export class Renderer {
     // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
     for (let i = 0; i < map.objects.length; i++) {
       const obj = map.objects[i];
-      if (obj.kind !== 'door' &&
-        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
-        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+      if (obj.kind !== 'door' && this.isInViewport(obj.x, obj.y, 48)) {
         const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
         const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
         const ep = this.extrudePoint(obj.x, obj.y, factor);
@@ -430,8 +378,7 @@ export class Renderer {
     const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
     for (let i = 0; i < map.torches.length; i++) {
       const t = map.torches[i];
-      if (t.x >= this.camera.x - 32 && t.x <= this.camera.x + this.canvas.width + 32 &&
-        t.y >= this.camera.y - 32 && t.y <= this.camera.y + this.canvas.height + 32) {
+      if (this.isInViewport(t.x, t.y, 32)) {
         const ep = this.extrudePoint(t.x, t.y);
         this.drawSprite(torchSprite, ep.x, ep.y, 26, t['angle'], false, true);
       }
@@ -452,9 +399,7 @@ export class Renderer {
     // Draw bookshelf tops in the roof phase as clean wooden roofs
     for (let i = 0; i < map.objects.length; i++) {
       const obj = map.objects[i];
-      if (obj.kind === 'bookshelf' &&
-        obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
-        obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
+      if (obj.kind === 'bookshelf' && this.isInViewport(obj.x, obj.y, 48)) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         const rw = TILE_SIZE * (1 + factor);
@@ -492,8 +437,8 @@ export class Renderer {
     // Draw enemy health bars and floating combat text on top of everything in the world
     const mouseWorldX = this.hoverScreenX + this.camera.x;
     const mouseWorldY = this.hoverScreenY + this.camera.y;
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
+    for (let i = 0; i < enemiesInViewPort.length; i++) {
+      const e = enemiesInViewPort[i];
       const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(e.x - 16, e.y - size / 2 - 8, 32, 4);
@@ -502,14 +447,8 @@ export class Renderer {
       const isAggro = e.aggravationState !== AggravationState.CALM;
       if (Math.hypot(mouseWorldX - e.x, mouseWorldY - e.y) <= size / 2 + 8) {
         const label = (e.kind || 'enemy').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        ctx.font = 'bold 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        const tw = ctx.measureText(label).width;
         const labelY = e.y - size / 2 - (isAggro ? 28 : 16);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.fillRect(e.x - tw / 2 - 6, labelY - 11, tw + 12, 16);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(label, e.x, labelY + 1);
+        this.drawWorldHoverLabel(ctx, label, e.x, labelY, '#f8fafc');
       }
       if (isAggro) {
         const isHigh = e.aggravationState === AggravationState.HIGHLY_AGGRAVATED;
@@ -538,6 +477,8 @@ export class Renderer {
       }
     }
 
+    this.renderInteractiveObjectHoverLabel(ctx, map, mouseWorldX, mouseWorldY);
+
     ctx.font = 'bold 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const floatingTexts = this.getFloatingTexts(this.getFloor());
@@ -554,6 +495,156 @@ export class Renderer {
       this.renderMinimapTiles();
     }
     this.renderMinimap();
+  }
+
+  /**
+   * Returns all enemies currently within the camera viewport plus a 48px margin.
+   * @return {!Array<?>}
+   */
+  getEnemiesInViewport() {
+    const allEnemies = this.getEnemies();
+    return allEnemies.filter((e) => this.isInViewport(e.x, e.y, 48));
+  }
+
+  /**
+   * Draws all enemy sprites in `enemiesInViewPort`.
+   * @param {!Array<?>} enemiesInViewPort
+   */
+  renderEnemiesInViewport(enemiesInViewPort) {
+    for (let i = 0; i < enemiesInViewPort.length; i++) {
+      const e = enemiesInViewPort[i];
+      const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
+      let eSprite = e.kind;
+      let sway = 0;
+      if (e.attackAnimTimer > 0) {
+        eSprite = (e.attackAnimTimer > 0.11) ? `${e.kind}_atk1` : `${e.kind}_atk2`;
+      } else if (e.isMoving) {
+        eSprite = (Math.floor(e.walkTimer / 2) % 2 === 0) ? `${e.kind}_walk1` : `${e.kind}_walk2`;
+        sway = Math.sin(e.walkTimer) * 0.08;
+      }
+      const eAngle = e.facingAngle;
+      const filter = ENEMY_TYPES[e.kind]?.spriteFilter || null;
+      this.drawSprite(eSprite, e.x, e.y, size, eAngle + sway, e.hitFlash > 0, true, filter);
+    }
+  }
+
+  /**
+   * Draws all hero and enemy corpses currently within the camera viewport.
+   */
+  renderCorpsesInViewport() {
+    const allCorpses = this.getCorpses();
+    const corpsesInViewport = allCorpses.filter((c) => this.isInViewport(c.x, c.y, 48));
+    for (let i = 0; i < corpsesInViewport.length; i++) {
+      const c = corpsesInViewport[i];
+      if (c.kind === 'hero') {
+        this.drawSprite('hero_corpse', c.x, c.y, 34, c.facingAngle, false, true);
+        continue;
+      }
+      const cfg = ENEMY_TYPES[c.kind];
+      const base = cfg?.spriteBase || c.kind;
+      const size = cfg?.isBoss ? 48 : 34;
+      const filter = cfg?.spriteFilter || null;
+      this.drawSprite(`${base}_corpse`, c.x, c.y, size, c.facingAngle, false, true, filter);
+    }
+  }
+
+  /**
+   * Draws all dropped loot items currently within the camera viewport.
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  renderLootInViewport(ctx) {
+    const allLoot = this.getLoot();
+    const lootInViewport = allLoot.filter((item) => this.isInViewport(item.x, item.y, 32));
+    for (let i = 0; i < lootInViewport.length; i++) {
+      const item = lootInViewport[i];
+      const bob = Math.sin(item.bobTimer) * 3;
+      if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
+        const img = this.sprites.getItemIconImage(item.equipment.icon);
+        if (img.complete) {
+          if (item.equipment.iconFilter) {
+            ctx.save();
+            ctx.filter = item.equipment.iconFilter;
+            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+            ctx.restore();
+          } else {
+            ctx.drawImage(img, item.x - 12, item.y + bob - 12, 24, 24);
+          }
+        }
+      } else {
+        this.drawSprite(item.kind, item.x, item.y + bob, 24, 1, false);
+      }
+    }
+  }
+
+  /**
+   * Returns true if world position `(x, y)` falls within the camera viewport plus `margin`.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} margin
+   * @return {boolean}
+   */
+  isInViewport(x, y, margin) {
+    return x >= this.camera.x - margin && x <= this.camera.x + this.canvas.width + margin &&
+      y >= this.camera.y - margin && y <= this.camera.y + this.canvas.height + margin;
+  }
+
+  /**
+   * Draws a dark pill label centered horizontally at `(x, y)` in world space.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {string} text
+   * @param {number} x
+   * @param {number} y
+   * @param {string} textColor
+   */
+  drawWorldHoverLabel(ctx, text, x, y, textColor) {
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(x - tw / 2 - 6, y - 11, tw + 12, 16);
+    ctx.fillStyle = textColor;
+    ctx.fillText(text, x, y + 1);
+  }
+
+  /**
+   * Updates the canvas cursor only when it changes.
+   * @param {string} cursor
+   */
+  setCanvasCursor(cursor) {
+    if (this.canvas.style.cursor !== cursor) {
+      this.canvas.style.cursor = cursor;
+    }
+  }
+
+  /**
+   * Draws a hover label above a clickable lectern or unpulled lever on the hovered tile.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {!DungeonMap} map
+   * @param {number} mouseWorldX
+   * @param {number} mouseWorldY
+   */
+  renderInteractiveObjectHoverLabel(ctx, map, mouseWorldX, mouseWorldY) {
+    const tr = Math.floor(mouseWorldY / TILE_SIZE);
+    const tc = Math.floor(mouseWorldX / TILE_SIZE);
+    if (tr < 0 || tr >= map.rows || tc < 0 || tc >= map.cols) {
+      this.setCanvasCursor('');
+      return;
+    }
+    const tile = map.tiles[tr][tc];
+    const obj = tile.explored ? tile.object : null;
+    let label = '';
+    if (obj && obj.kind === 'lectern' && obj.loreId) {
+      label = 'Click to Read';
+    } else if (obj && obj.kind === 'lever' && !obj.isOpen) {
+      label = 'Click to Pull';
+    } else {
+      this.setCanvasCursor('');
+      return;
+    }
+    this.setCanvasCursor('pointer');
+    const factor = WALL_EXTRUDE * obj.extrudeFactor;
+    const ep = this.extrudePoint(obj.x, obj.y, factor);
+    this.drawWorldHoverLabel(ctx, label, ep.x, ep.y - 28, '#facc15');
   }
 
   /**
