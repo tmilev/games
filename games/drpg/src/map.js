@@ -66,6 +66,7 @@ export class Tile {
     this.impassable = false;
     this.isIndoor = false;
     this.broken = false;
+    this.lowered = false;
     this.indestructible = false;
     /** @type {!Array<!Object>} */
     this.attachedTorches = [];
@@ -103,6 +104,7 @@ export class Tile {
  *   room: !Room,
  *   markers: !Object<string, !Array<!Object>>,
  *   doors: !Array<!TileObject>,
+ *   gateTiles: !Array<{ row: number, col: number }>,
  *   entryPoints: !Array<{ row: number, col: number, doorRow: number, doorCol: number }>
  * }}
  */
@@ -137,6 +139,8 @@ export class DungeonMap {
     this.objects = [];
     /** @type {?Array<!TileObject>} */
     this.cachedLevers = null;
+    /** @type {!Array<!Array<number>>} */
+    this.loweredWallCoords = [];
     /** @type {boolean} */
     this.isTown = false;
     /** @type {number} */
@@ -297,8 +301,10 @@ export class DungeonMap {
    * @param {!Object<string, !Object>} legend
    * @param {!Object<string, !Array<!Object>>} markers
    * @param {!Array<!TileObject>} doors
+   * @param {!Array<{ row: number, col: number }>} gateTiles
    * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
    * @param {!Array<{ row: number, col: number }>} torchTiles
+   * @param {string} specId
    */
   stampRoomTile(
     tileChar,
@@ -311,8 +317,10 @@ export class DungeonMap {
     legend,
     markers,
     doors,
+    gateTiles,
     entryPoints,
-    torchTiles
+    torchTiles,
+    specId
   ) {
     const worldRow = originRow + localRow;
     const worldCol = originColumn + localColumn;
@@ -320,10 +328,22 @@ export class DungeonMap {
     const legendEntry = legend[tileChar] || null;
     const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : tileChar;
 
-    if (tileKind === '#' || tileKind === 'I') {
+    if (tileKind === '#' || tileKind === 'I' || tileKind === 'G') {
       const tile = new Tile(1, false);
-      tile.indestructible = isBorder || tileKind === 'I' || Boolean(legendEntry && legendEntry['indestructible']);
+      tile.indestructible = isBorder || tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
       this.tiles[worldRow][worldCol] = tile;
+      if (tileKind === 'G') {
+        gateTiles.push({ row: worldRow, col: worldCol });
+        if (localRow === 0) {
+          entryPoints.push({ row: worldRow - 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
+        } else if (localRow >= roomHeight - 2) {
+          entryPoints.push({ row: worldRow + 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
+        } else if (localColumn === 0) {
+          entryPoints.push({ row: worldRow, col: worldCol - 1, doorRow: worldRow, doorCol: worldCol });
+        } else if (localColumn === roomWidth - 1) {
+          entryPoints.push({ row: worldRow, col: worldCol + 1, doorRow: worldRow, doorCol: worldCol });
+        }
+      }
     } else {
       const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
       const tile = new Tile(0, false);
@@ -379,7 +399,11 @@ export class DungeonMap {
       }
     } else if (legendEntry && legendEntry['object']) {
       const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
-      this.placeTileObject(new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle));
+      const obj = new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle);
+      if (obj.kind === 'lever') {
+        obj.questRoomId = specId;
+      }
+      this.placeTileObject(obj);
     }
 
     if (legendEntry && typeof legendEntry['marker'] === 'string') {
@@ -433,6 +457,8 @@ export class DungeonMap {
     const markers = {};
     /** @type {!Array<!TileObject>} */
     const doors = [];
+    /** @type {!Array<{ row: number, col: number }>} */
+    const gateTiles = [];
     /** @type {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} */
     const entryPoints = [];
     /** @type {!Array<{ row: number, col: number }>} */
@@ -452,8 +478,10 @@ export class DungeonMap {
           /* legend= */ legend,
           /* markers= */ markers,
           /* doors= */ doors,
+          /* gateTiles= */ gateTiles,
           /* entryPoints= */ entryPoints,
-          /* torchTiles= */ torchTiles
+          /* torchTiles= */ torchTiles,
+          /* specId= */ spec.id
         );
       }
     }
@@ -464,7 +492,7 @@ export class DungeonMap {
     }
 
     this.rooms.push(room);
-    const placement = { spec, room, markers, doors, entryPoints };
+    const placement = { spec, room, markers, doors, gateTiles, entryPoints };
     this.customRoomPlacements.push(placement);
     return placement;
   }
@@ -548,6 +576,8 @@ export class DungeonMap {
     this.objects = [];
     /** @type {?Array<!TileObject>} */
     this.cachedLevers = null;
+    /** @type {!Array<!Array<number>>} */
+    this.loweredWallCoords = [];
     /** @type {?{x: number, y: number}} */
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
@@ -1002,7 +1032,11 @@ export class DungeonMap {
     for (let s = 0; s < steps.length; s++) {
       const step = steps[s];
       if (step.type === 'lever' && step.count) {
-        this.placeLeversInCandidateRooms(candidates, placement.spec.id, step.count);
+        const existingCount = this.getLevers().filter((l) => l.questRoomId === placement.spec.id).length;
+        const remaining = step.count - existingCount;
+        if (remaining > 0) {
+          this.placeLeversInCandidateRooms(candidates, placement.spec.id, remaining);
+        }
       }
     }
   }
@@ -1307,6 +1341,25 @@ export class DungeonMap {
    * @param {number} col
    * @return {boolean}
    */
+  /**
+   * Lowers an indestructible gate wall tile into the floor and records it for rendering/sync.
+   * @param {number} row
+   * @param {number} col
+   * @return {boolean}
+   */
+  lowerWallTile(row, col) {
+    const tile = this.tiles[row] && this.tiles[row][col];
+    if (!tile || tile.type !== 1) {
+      return false;
+    }
+    tile.type = 0;
+    tile.indestructible = false;
+    tile.lowered = true;
+    tile.explored = true;
+    this.loweredWallCoords.push([row, col]);
+    return true;
+  }
+
   destroyWallTile(row, col) {
     if (this.isTileIndestructible(row, col)) {
       return false;

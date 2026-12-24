@@ -9,7 +9,8 @@
  *   questId: (string|undefined),
  *   count: (number|undefined),
  *   enemyKind: (string|undefined),
- *   maxAlive: (number|undefined)
+ *   maxAlive: (number|undefined),
+ *   blockedMessage: (string|undefined)
  * }}
  */
 export let UnlockStep;
@@ -46,17 +47,20 @@ export const FINAL_BOSS_ROOM_SPEC = {
     '#___________________#',
     '#___________________#',
     '#T_________________T#',
-    '##########Q##########'
+    'IIIIIIIIIGGGIIIIIIIII',
+    '........L............'
   ],
   legend: {
     'M': { tile: '_', marker: 'demonic_master_craftsman' },
     'F': { tile: '_', marker: 'demonic_burning_daughter' },
-    'P': { tile: '_', marker: 'demonic_poisonous_daughter' }
+    'P': { tile: '_', marker: 'demonic_poisonous_daughter' },
+    'L': { tile: '.', object: 'lever' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
   unlockSteps: [
-    { type: 'remaining_mobs', maxAlive: 3 }
+    { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
+    { type: 'lever', count: 1 }
   ]
 };
 

@@ -6470,7 +6470,8 @@ const modules = {
    *   questId: (string|undefined),
    *   count: (number|undefined),
    *   enemyKind: (string|undefined),
-   *   maxAlive: (number|undefined)
+   *   maxAlive: (number|undefined),
+   *   blockedMessage: (string|undefined)
    * }}
    */
   let UnlockStep;
@@ -6507,17 +6508,20 @@ const modules = {
       '#___________________#',
       '#___________________#',
       '#T_________________T#',
-      '##########Q##########'
+      'IIIIIIIIIGGGIIIIIIIII',
+      '........L............'
     ],
     legend: {
       'M': { tile: '_', marker: 'demonic_master_craftsman' },
       'F': { tile: '_', marker: 'demonic_burning_daughter' },
-      'P': { tile: '_', marker: 'demonic_poisonous_daughter' }
+      'P': { tile: '_', marker: 'demonic_poisonous_daughter' },
+      'L': { tile: '.', object: 'lever' }
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
     unlockSteps: [
-      { type: 'remaining_mobs', maxAlive: 3 }
+      { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
+      { type: 'lever', count: 1 }
     ]
   };
   
@@ -7574,6 +7578,7 @@ const modules = {
       this.impassable = false;
       this.isIndoor = false;
       this.broken = false;
+      this.lowered = false;
       this.indestructible = false;
       /** @type {!Array<!Object>} */
       this.attachedTorches = [];
@@ -7611,6 +7616,7 @@ const modules = {
    *   room: !Room,
    *   markers: !Object<string, !Array<!Object>>,
    *   doors: !Array<!TileObject>,
+   *   gateTiles: !Array<{ row: number, col: number }>,
    *   entryPoints: !Array<{ row: number, col: number, doorRow: number, doorCol: number }>
    * }}
    */
@@ -7645,6 +7651,8 @@ const modules = {
       this.objects = [];
       /** @type {?Array<!TileObject>} */
       this.cachedLevers = null;
+      /** @type {!Array<!Array<number>>} */
+      this.loweredWallCoords = [];
       /** @type {boolean} */
       this.isTown = false;
       /** @type {number} */
@@ -7805,8 +7813,10 @@ const modules = {
      * @param {!Object<string, !Object>} legend
      * @param {!Object<string, !Array<!Object>>} markers
      * @param {!Array<!TileObject>} doors
+     * @param {!Array<{ row: number, col: number }>} gateTiles
      * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
      * @param {!Array<{ row: number, col: number }>} torchTiles
+     * @param {string} specId
      */
     stampRoomTile(
       tileChar,
@@ -7819,8 +7829,10 @@ const modules = {
       legend,
       markers,
       doors,
+      gateTiles,
       entryPoints,
-      torchTiles
+      torchTiles,
+      specId
     ) {
       const worldRow = originRow + localRow;
       const worldCol = originColumn + localColumn;
@@ -7828,10 +7840,22 @@ const modules = {
       const legendEntry = legend[tileChar] || null;
       const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : tileChar;
   
-      if (tileKind === '#' || tileKind === 'I') {
+      if (tileKind === '#' || tileKind === 'I' || tileKind === 'G') {
         const tile = new Tile(1, false);
-        tile.indestructible = isBorder || tileKind === 'I' || Boolean(legendEntry && legendEntry['indestructible']);
+        tile.indestructible = isBorder || tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
         this.tiles[worldRow][worldCol] = tile;
+        if (tileKind === 'G') {
+          gateTiles.push({ row: worldRow, col: worldCol });
+          if (localRow === 0) {
+            entryPoints.push({ row: worldRow - 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
+          } else if (localRow >= roomHeight - 2) {
+            entryPoints.push({ row: worldRow + 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
+          } else if (localColumn === 0) {
+            entryPoints.push({ row: worldRow, col: worldCol - 1, doorRow: worldRow, doorCol: worldCol });
+          } else if (localColumn === roomWidth - 1) {
+            entryPoints.push({ row: worldRow, col: worldCol + 1, doorRow: worldRow, doorCol: worldCol });
+          }
+        }
       } else {
         const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
         const tile = new Tile(0, false);
@@ -7887,7 +7911,11 @@ const modules = {
         }
       } else if (legendEntry && legendEntry['object']) {
         const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
-        this.placeTileObject(new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle));
+        const obj = new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle);
+        if (obj.kind === 'lever') {
+          obj.questRoomId = specId;
+        }
+        this.placeTileObject(obj);
       }
   
       if (legendEntry && typeof legendEntry['marker'] === 'string') {
@@ -7941,6 +7969,8 @@ const modules = {
       const markers = {};
       /** @type {!Array<!TileObject>} */
       const doors = [];
+      /** @type {!Array<{ row: number, col: number }>} */
+      const gateTiles = [];
       /** @type {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} */
       const entryPoints = [];
       /** @type {!Array<{ row: number, col: number }>} */
@@ -7960,8 +7990,10 @@ const modules = {
             /* legend= */ legend,
             /* markers= */ markers,
             /* doors= */ doors,
+            /* gateTiles= */ gateTiles,
             /* entryPoints= */ entryPoints,
-            /* torchTiles= */ torchTiles
+            /* torchTiles= */ torchTiles,
+            /* specId= */ spec.id
           );
         }
       }
@@ -7972,7 +8004,7 @@ const modules = {
       }
   
       this.rooms.push(room);
-      const placement = { spec, room, markers, doors, entryPoints };
+      const placement = { spec, room, markers, doors, gateTiles, entryPoints };
       this.customRoomPlacements.push(placement);
       return placement;
     }
@@ -8056,6 +8088,8 @@ const modules = {
       this.objects = [];
       /** @type {?Array<!TileObject>} */
       this.cachedLevers = null;
+      /** @type {!Array<!Array<number>>} */
+      this.loweredWallCoords = [];
       /** @type {?{x: number, y: number}} */
       this.spawnPos = null;
       /** @type {?function(!Object): void} */
@@ -8510,7 +8544,11 @@ const modules = {
       for (let s = 0; s < steps.length; s++) {
         const step = steps[s];
         if (step.type === 'lever' && step.count) {
-          this.placeLeversInCandidateRooms(candidates, placement.spec.id, step.count);
+          const existingCount = this.getLevers().filter((l) => l.questRoomId === placement.spec.id).length;
+          const remaining = step.count - existingCount;
+          if (remaining > 0) {
+            this.placeLeversInCandidateRooms(candidates, placement.spec.id, remaining);
+          }
         }
       }
     }
@@ -8815,6 +8853,25 @@ const modules = {
      * @param {number} col
      * @return {boolean}
      */
+    /**
+     * Lowers an indestructible gate wall tile into the floor and records it for rendering/sync.
+     * @param {number} row
+     * @param {number} col
+     * @return {boolean}
+     */
+    lowerWallTile(row, col) {
+      const tile = this.tiles[row] && this.tiles[row][col];
+      if (!tile || tile.type !== 1) {
+        return false;
+      }
+      tile.type = 0;
+      tile.indestructible = false;
+      tile.lowered = true;
+      tile.explored = true;
+      this.loweredWallCoords.push([row, col]);
+      return true;
+    }
+  
     destroyWallTile(row, col) {
       if (this.isTileIndestructible(row, col)) {
         return false;
@@ -16405,8 +16462,16 @@ const modules = {
             unlockedAny = true;
           }
         }
-        if (unlockedAny && player) {
-          this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
+        let loweredAny = false;
+        const gateTiles = placement.gateTiles || [];
+        for (let j = 0; j < gateTiles.length; j++) {
+          if (map.lowerWallTile(gateTiles[j].row, gateTiles[j].col)) {
+            loweredAny = true;
+          }
+        }
+        if ((unlockedAny || loweredAny) && player) {
+          const message = loweredAny ? 'Gate lowered!' : 'Quest door unlocked!';
+          this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 1.5);
         }
       }
     }
@@ -16467,7 +16532,8 @@ const modules = {
       if (placement) {
         const firstUnsatisfied = this.getFirstUnsatisfiedStep(placement, player);
         if (firstUnsatisfied && firstUnsatisfied.type !== 'lever') {
-          this.maybeAddFloatingTextAbovePlayer(player, 'A ward binds this lever—ask Bram in town.', '#facc15', 2.0);
+          const message = firstUnsatisfied.blockedMessage || 'This lever is locked.';
+          this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 2.0);
           return;
         }
       }
@@ -17884,6 +17950,8 @@ const modules = {
       this.portalLightPolys = new Map();
       /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
       this.leverAnimState = new WeakMap();
+      /** @type {!WeakMap<!Object, number>} */
+      this.loweringWallAnimState = new WeakMap();
       /** @type {!HTMLCanvasElement|null} */
       this.minimapCanvas = null;
       /** @type {!CanvasRenderingContext2D|null} */
@@ -18246,6 +18314,7 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
       this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+      this.renderLoweringWalls(map, ctx, centerX, centerY);
       this.renderExplodingWalls(map, ctx);
   
       // Draw bookshelf tops in the roof phase as clean wooden roofs
@@ -18947,6 +19016,75 @@ const modules = {
     }
   
     /**
+     * Returns eased sink progress in [0, 1] for a lowering gate wall tile.
+     * @param {!Object} tile
+     * @return {number}
+     */
+    getWallSinkProgress(tile) {
+      const now = this.lastTime || Date.now();
+      let startTime = this.loweringWallAnimState.get(tile);
+      if (startTime === undefined) {
+        startTime = now;
+        this.loweringWallAnimState.set(tile, startTime);
+        return 0;
+      }
+      const t = Math.min(1, Math.max(0, (now - startTime) / LEVER_SINK_DURATION_MS));
+      return 1 - (1 - t) * (1 - t);
+    }
+  
+    /**
+     * Draws any gate wall tiles currently sinking into the floor.
+     * @param {!DungeonMap} map
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {number} centerX
+     * @param {number} centerY
+     */
+    renderLoweringWalls(map, ctx, centerX, centerY) {
+      const coords = map.loweredWallCoords;
+      if (!coords || coords.length === 0) {
+        return;
+      }
+      for (let i = 0; i < coords.length; i++) {
+        const r = coords[i][0];
+        const c = coords[i][1];
+        const tile = map.tiles[r] && map.tiles[r][c];
+        if (!tile) {
+          continue;
+        }
+        const progress = this.getWallSinkProgress(tile);
+        if (progress >= 1) {
+          continue;
+        }
+        const factor = WALL_EXTRUDE * (1 - progress);
+        const x1 = c * TILE_SIZE;
+        const y1 = r * TILE_SIZE;
+        const x2 = x1 + TILE_SIZE;
+        const y2 = y1 + TILE_SIZE;
+        const rx1 = x1 + (x1 - centerX) * factor;
+        const ry1 = y1 + (y1 - centerY) * factor;
+        const rw = TILE_SIZE * (1 + factor);
+        const rh = TILE_SIZE * (1 + factor);
+        const rx2 = rx1 + rw;
+        const ry2 = ry1 + rh;
+  
+        if (y2 < centerY) {
+          this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, MAP_COLORS.indestructibleWallSideNS);
+        }
+        if (y1 > centerY) {
+          this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, MAP_COLORS.indestructibleWallSideNS);
+        }
+        if (x1 > centerX) {
+          this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, MAP_COLORS.indestructibleWallSideEW);
+        }
+        if (x2 < centerX) {
+          this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, MAP_COLORS.indestructibleWallSideEW);
+        }
+        ctx.fillStyle = MAP_COLORS.indestructibleWallTop;
+        ctx.fillRect(rx1, ry1, rw, rh);
+      }
+    }
+  
+    /**
      * Draws a recessed stone floor socket beneath a T-shaped floor lever.
      * @param {!CanvasRenderingContext2D} ctx
      * @param {{ x: number, y: number }} obj
@@ -19570,9 +19708,23 @@ const modules = {
         const dx = t.x - x;
         const dy = t.y - y;
         if (dx * dx + dy * dy <= maxDist2) {
-          t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+          const origin = this.getTorchLightOrigin(t);
+          t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
         }
       }
+    }
+  
+    /**
+     * Returns a raycast origin nudged 6px into the room away from the torch's mounted wall.
+     * @param {{ x: number, y: number, angle: (number|undefined) }} torch
+     * @return {{ x: number, y: number }}
+     */
+    getTorchLightOrigin(torch) {
+      const angle = torch.angle || 0;
+      return {
+        x: torch.x - Math.sin(angle) * 6,
+        y: torch.y + Math.cos(angle) * 6
+      };
     }
   
     /**
@@ -19584,7 +19736,8 @@ const modules = {
       this.getMap().onWallDestroyed = (wx, wy) => this.rebakeTorchesNear(wx, wy, 6);
       const torches = this.getMap().torches;
       for (const t of torches) {
-        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+        const origin = this.getTorchLightOrigin(t);
+        t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
       }
     }
   
@@ -19713,6 +19866,8 @@ const modules = {
       this.markedWallsJson = '[]';
       /** @type {!Array<!Array<number>>} */
       this.pendingBrokenTiles = [];
+      /** @type {number} */
+      this.loweredWallsCount = 0;
     }
   }
   
@@ -20692,6 +20847,12 @@ const modules = {
         hasChanges = true;
       }
   
+      if (floorState.map && floorState.map.loweredWallCoords.length > previousFloor.loweredWallsCount) {
+        floorDifference['loweredWalls'] = floorState.map.loweredWallCoords.slice(previousFloor.loweredWallsCount);
+        previousFloor.loweredWallsCount = floorState.map.loweredWallCoords.length;
+        hasChanges = true;
+      }
+  
       return hasChanges ? floorDifference : null;
     }
   
@@ -20848,6 +21009,17 @@ const modules = {
           }
         }
         if (destroyedAny && this.callbacks.markMinimapDirty) {
+          this.callbacks.markMinimapDirty();
+        }
+      }
+      if (Array.isArray(floorDifference['loweredWalls']) && floorState.map) {
+        let loweredAny = false;
+        for (const pair of floorDifference['loweredWalls']) {
+          if (floorState.map.lowerWallTile(pair[0], pair[1])) {
+            loweredAny = true;
+          }
+        }
+        if (loweredAny && this.callbacks.markMinimapDirty) {
           this.callbacks.markMinimapDirty();
         }
       }

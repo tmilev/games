@@ -34,6 +34,8 @@ class LastSentFloorState {
     this.markedWallsJson = '[]';
     /** @type {!Array<!Array<number>>} */
     this.pendingBrokenTiles = [];
+    /** @type {number} */
+    this.loweredWallsCount = 0;
   }
 }
 
@@ -1013,6 +1015,12 @@ export class MultiplayerSession {
       hasChanges = true;
     }
 
+    if (floorState.map && floorState.map.loweredWallCoords.length > previousFloor.loweredWallsCount) {
+      floorDifference['loweredWalls'] = floorState.map.loweredWallCoords.slice(previousFloor.loweredWallsCount);
+      previousFloor.loweredWallsCount = floorState.map.loweredWallCoords.length;
+      hasChanges = true;
+    }
+
     return hasChanges ? floorDifference : null;
   }
 
@@ -1169,6 +1177,17 @@ export class MultiplayerSession {
         }
       }
       if (destroyedAny && this.callbacks.markMinimapDirty) {
+        this.callbacks.markMinimapDirty();
+      }
+    }
+    if (Array.isArray(floorDifference['loweredWalls']) && floorState.map) {
+      let loweredAny = false;
+      for (const pair of floorDifference['loweredWalls']) {
+        if (floorState.map.lowerWallTile(pair[0], pair[1])) {
+          loweredAny = true;
+        }
+      }
+      if (loweredAny && this.callbacks.markMinimapDirty) {
         this.callbacks.markMinimapDirty();
       }
     }

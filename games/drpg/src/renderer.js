@@ -52,6 +52,8 @@ export class Renderer {
     this.portalLightPolys = new Map();
     /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
     this.leverAnimState = new WeakMap();
+    /** @type {!WeakMap<!Object, number>} */
+    this.loweringWallAnimState = new WeakMap();
     /** @type {!HTMLCanvasElement|null} */
     this.minimapCanvas = null;
     /** @type {!CanvasRenderingContext2D|null} */
@@ -414,6 +416,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.renderLoweringWalls(map, ctx, centerX, centerY);
     this.renderExplodingWalls(map, ctx);
 
     // Draw bookshelf tops in the roof phase as clean wooden roofs
@@ -1115,6 +1118,75 @@ export class Renderer {
   }
 
   /**
+   * Returns eased sink progress in [0, 1] for a lowering gate wall tile.
+   * @param {!Object} tile
+   * @return {number}
+   */
+  getWallSinkProgress(tile) {
+    const now = this.lastTime || Date.now();
+    let startTime = this.loweringWallAnimState.get(tile);
+    if (startTime === undefined) {
+      startTime = now;
+      this.loweringWallAnimState.set(tile, startTime);
+      return 0;
+    }
+    const t = Math.min(1, Math.max(0, (now - startTime) / LEVER_SINK_DURATION_MS));
+    return 1 - (1 - t) * (1 - t);
+  }
+
+  /**
+   * Draws any gate wall tiles currently sinking into the floor.
+   * @param {!DungeonMap} map
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {number} centerX
+   * @param {number} centerY
+   */
+  renderLoweringWalls(map, ctx, centerX, centerY) {
+    const coords = map.loweredWallCoords;
+    if (!coords || coords.length === 0) {
+      return;
+    }
+    for (let i = 0; i < coords.length; i++) {
+      const r = coords[i][0];
+      const c = coords[i][1];
+      const tile = map.tiles[r] && map.tiles[r][c];
+      if (!tile) {
+        continue;
+      }
+      const progress = this.getWallSinkProgress(tile);
+      if (progress >= 1) {
+        continue;
+      }
+      const factor = WALL_EXTRUDE * (1 - progress);
+      const x1 = c * TILE_SIZE;
+      const y1 = r * TILE_SIZE;
+      const x2 = x1 + TILE_SIZE;
+      const y2 = y1 + TILE_SIZE;
+      const rx1 = x1 + (x1 - centerX) * factor;
+      const ry1 = y1 + (y1 - centerY) * factor;
+      const rw = TILE_SIZE * (1 + factor);
+      const rh = TILE_SIZE * (1 + factor);
+      const rx2 = rx1 + rw;
+      const ry2 = ry1 + rh;
+
+      if (y2 < centerY) {
+        this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, MAP_COLORS.indestructibleWallSideNS);
+      }
+      if (y1 > centerY) {
+        this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, MAP_COLORS.indestructibleWallSideNS);
+      }
+      if (x1 > centerX) {
+        this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, MAP_COLORS.indestructibleWallSideEW);
+      }
+      if (x2 < centerX) {
+        this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, MAP_COLORS.indestructibleWallSideEW);
+      }
+      ctx.fillStyle = MAP_COLORS.indestructibleWallTop;
+      ctx.fillRect(rx1, ry1, rw, rh);
+    }
+  }
+
+  /**
    * Draws a recessed stone floor socket beneath a T-shaped floor lever.
    * @param {!CanvasRenderingContext2D} ctx
    * @param {{ x: number, y: number }} obj
@@ -1738,9 +1810,23 @@ export class Renderer {
       const dx = t.x - x;
       const dy = t.y - y;
       if (dx * dx + dy * dy <= maxDist2) {
-        t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+        const origin = this.getTorchLightOrigin(t);
+        t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
       }
     }
+  }
+
+  /**
+   * Returns a raycast origin nudged 6px into the room away from the torch's mounted wall.
+   * @param {{ x: number, y: number, angle: (number|undefined) }} torch
+   * @return {{ x: number, y: number }}
+   */
+  getTorchLightOrigin(torch) {
+    const angle = torch.angle || 0;
+    return {
+      x: torch.x - Math.sin(angle) * 6,
+      y: torch.y + Math.cos(angle) * 6
+    };
   }
 
   /**
@@ -1752,7 +1838,8 @@ export class Renderer {
     this.getMap().onWallDestroyed = (wx, wy) => this.rebakeTorchesNear(wx, wy, 6);
     const torches = this.getMap().torches;
     for (const t of torches) {
-      t.poly = this.computeVisibilityPolygon(t.x, t.y + 6, 140, 64);
+      const origin = this.getTorchLightOrigin(t);
+      t.poly = this.computeVisibilityPolygon(origin.x, origin.y, 140, 64);
     }
   }
 

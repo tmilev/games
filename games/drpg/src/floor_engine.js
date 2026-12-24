@@ -1623,8 +1623,16 @@ export class FloorEngine {
           unlockedAny = true;
         }
       }
-      if (unlockedAny && player) {
-        this.maybeAddFloatingTextAbovePlayer(player, 'Quest door unlocked!', '#facc15', 1.5);
+      let loweredAny = false;
+      const gateTiles = placement.gateTiles || [];
+      for (let j = 0; j < gateTiles.length; j++) {
+        if (map.lowerWallTile(gateTiles[j].row, gateTiles[j].col)) {
+          loweredAny = true;
+        }
+      }
+      if ((unlockedAny || loweredAny) && player) {
+        const message = loweredAny ? 'Gate lowered!' : 'Quest door unlocked!';
+        this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 1.5);
       }
     }
   }
@@ -1685,7 +1693,8 @@ export class FloorEngine {
     if (placement) {
       const firstUnsatisfied = this.getFirstUnsatisfiedStep(placement, player);
       if (firstUnsatisfied && firstUnsatisfied.type !== 'lever') {
-        this.maybeAddFloatingTextAbovePlayer(player, 'A ward binds this lever—ask Bram in town.', '#facc15', 2.0);
+        const message = firstUnsatisfied.blockedMessage || 'This lever is locked.';
+        this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 2.0);
         return;
       }
     }
