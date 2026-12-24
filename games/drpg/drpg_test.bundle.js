@@ -15102,7 +15102,7 @@ const modules = {
       if (this.gameContext.renderer && this.gameContext.state) {
         const localFloor = this.gameContext.state.getPlayer().floor;
         if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
-          this.gameContext.renderer.getFloatingTexts(localFloor).push({ x, y, text, color, life });
+          this.gameContext.renderer.addFloatingText(localFloor, x, y, text, color, life);
           if (this.gameContext.addLogMessage) {
             this.gameContext.addLogMessage(text, color);
           }
@@ -18188,12 +18188,36 @@ const modules = {
       }
     }
   
+    /**
+     * Adds a floating text entry to `floor`, nudging it upward if needed so it does not overlap nearby active texts.
+     *
+     * @param {number} floor
+     * @param {number} x
+     * @param {number} y
+     * @param {string} text
+     * @param {string} color
+     * @param {number=} life
+     */
+    addFloatingText(floor, x, y, text, color, life = 1.0) {
+      const list = this.getFloatingTexts(floor);
+      const minVerticalGap = 16;
+      const horizontalOverlapThreshold = 80;
+      let adjustedY = y;
+      if (list.length > 0) {
+        const last = list[list.length - 1];
+        if (Math.abs(last.x - x) < horizontalOverlapThreshold && adjustedY > last.y - minVerticalGap) {
+          adjustedY = last.y - minVerticalGap;
+        }
+      }
+      list.push({ x, y: adjustedY, text, color, life });
+    }
+  
     addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
       const player = this.state.getPlayer();
       if (!player) {
         return;
       }
-      this.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 24, text, color, life });
+      this.addFloatingText(player.floor, player.x, player.y - 24, text, color, life);
     }
   
     addNovaEffect(x, y, radius, maxRadius, life) {
@@ -21668,7 +21692,7 @@ const modules = {
         startMainLoop: () => this.startMainLoop(),
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         addFloatingText: (floor, x, y, text, color, life) => {
-          this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+          this.renderer.addFloatingText(floor, x, y, text, color, life);
           messageLog.add(text, color);
         },
         addNovaEffect: (x, y, radius, maxRadius, life) => {

@@ -147,7 +147,7 @@ export class FloorEngine {
     if (this.gameContext.renderer && this.gameContext.state) {
       const localFloor = this.gameContext.state.getPlayer().floor;
       if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
-        this.gameContext.renderer.getFloatingTexts(localFloor).push({ x, y, text, color, life });
+        this.gameContext.renderer.addFloatingText(localFloor, x, y, text, color, life);
         if (this.gameContext.addLogMessage) {
           this.gameContext.addLogMessage(text, color);
         }

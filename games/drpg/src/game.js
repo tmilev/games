@@ -112,7 +112,7 @@ export class DRPGGame {
       startMainLoop: () => this.startMainLoop(),
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
       addFloatingText: (floor, x, y, text, color, life) => {
-        this.renderer.getFloatingTexts(floor).push({ x, y, text, color, life });
+        this.renderer.addFloatingText(floor, x, y, text, color, life);
         messageLog.add(text, color);
       },
       addNovaEffect: (x, y, radius, maxRadius, life) => {
