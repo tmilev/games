@@ -1417,6 +1417,27 @@ const GOLDEN_DUNGEON_STATE = {
               "loreId": "floor_13_sanctum_threshold"
             },
             {
+              "kind": "lever",
+              "x": 2568,
+              "y": 1944,
+              "tileIndices": [
+                [
+                  40,
+                  53
+                ]
+              ],
+              "angle": 0,
+              "w": 22,
+              "h": 22,
+              "solid": true,
+              "blocksLight": false,
+              "destructible": false,
+              "hp": 0,
+              "maxHp": 0,
+              "extrudeFactor": 0.25,
+              "isOpen": false
+            },
+            {
               "kind": "lectern",
               "x": 1944,
               "y": 2088,

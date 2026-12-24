@@ -12732,6 +12732,7 @@ const modules = {
     const testLectern = new TileObject('lectern', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
     testLectern.loreId = 'floor_13_sanctum_threshold';
     map.placeTileObject(testLectern);
+    map.placeTileObject(new TileObject('lever', (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 7]]));
     const testLecternLeft = new TileObject('lectern', r4.cx * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.cx]]);
     testLecternLeft.loreId = 'floor_6_taming_emini';
     map.placeTileObject(testLecternLeft);
@@ -24706,6 +24707,27 @@ const modules = {
                 "extrudeFactor": 0.5,
                 "isOpen": false,
                 "loreId": "floor_13_sanctum_threshold"
+              },
+              {
+                "kind": "lever",
+                "x": 2568,
+                "y": 1944,
+                "tileIndices": [
+                  [
+                    40,
+                    53
+                  ]
+                ],
+                "angle": 0,
+                "w": 22,
+                "h": 22,
+                "solid": true,
+                "blocksLight": false,
+                "destructible": false,
+                "hp": 0,
+                "maxHp": 0,
+                "extrudeFactor": 0.25,
+                "isOpen": false
               },
               {
                 "kind": "lectern",

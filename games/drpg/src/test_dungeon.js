@@ -67,6 +67,7 @@ export function buildTestDungeon() {
   const testLectern = new TileObject('lectern', (r1.x + 5) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 5]]);
   testLectern.loreId = 'floor_13_sanctum_threshold';
   map.placeTileObject(testLectern);
+  map.placeTileObject(new TileObject('lever', (r1.x + 7) * TILE_SIZE + TILE_SIZE / 2, (r1.y + 2) * TILE_SIZE + TILE_SIZE / 2, [[r1.y + 2, r1.x + 7]]));
   const testLecternLeft = new TileObject('lectern', r4.cx * TILE_SIZE + TILE_SIZE / 2, r4.cy * TILE_SIZE + TILE_SIZE / 2, [[r4.cy, r4.cx]]);
   testLecternLeft.loreId = 'floor_6_taming_emini';
   map.placeTileObject(testLecternLeft);
