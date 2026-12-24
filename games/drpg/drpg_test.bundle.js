@@ -7386,8 +7386,7 @@ const modules = {
       blocksLight: false,
       destructible: true,
       hp: 20,
-      extrudeFactor: 0.15,
-      extrudeFactorForRaycasting: 0.15,
+      extrudeFactor: 0.15
     },
     chair: {
       w: 20,
@@ -7396,8 +7395,7 @@ const modules = {
       blocksLight: false,
       destructible: true,
       hp: 10,
-      extrudeFactor: 0.1,
-      extrudeFactorForRaycasting: 0.1
+      extrudeFactor: 0.1
     },
     bookshelf: {
       w: 42,
@@ -7406,8 +7404,7 @@ const modules = {
       blocksLight: true,
       destructible: false,
       hp: 0,
-      extrudeFactor: 1.0,
-      extrudeFactorForRaycasting: 1.0
+      extrudeFactor: 1.0
     },
     door: {
       w: 48,
@@ -7416,8 +7413,7 @@ const modules = {
       blocksLight: true,
       destructible: false,
       hp: 0,
-      extrudeFactor: 1.0,
-      extrudeFactorForRaycasting: 1.0
+      extrudeFactor: 1.0
     },
     lectern: {
       w: 10,
@@ -7426,8 +7422,7 @@ const modules = {
       blocksLight: false,
       destructible: false,
       hp: 0,
-      extrudeFactor: 0.5,
-      extrudeFactorForRaycasting: 0
+      extrudeFactor: 0.5
     },
     lever: {
       w: 10,
@@ -7436,8 +7431,7 @@ const modules = {
       blocksLight: false,
       destructible: false,
       hp: 0,
-      extrudeFactor: 0.75,
-      extrudeFactorForRaycasting: 0
+      extrudeFactor: 0.75
     }
   };
   
@@ -7457,13 +7451,6 @@ const modules = {
       this.hp = def.hp;
       this.maxHp = def.hp;
       this.extrudeFactor = def.extrudeFactor;
-      /**
-       * Separate extrusion factor used when raycasting shadows for T-shaped objects
-       * (such as lecterns and levers), where rays only intersect the pillar base.
-       * Since the overhang is not modeled in 2D raycasting, this avoids unnatural
-       * perspective stretching of the shadow polygon.
-       */
-      this.extrudeFactorForRaycasting = def.extrudeFactorForRaycasting;
       this.isOpen = false;
       /** @type {boolean} */
       this.locked = false;
@@ -19779,7 +19766,7 @@ const modules = {
       if (obj.blocksLight) {
         return WALL_EXTRUDE;
       }
-      return obj.extrudeFactorForRaycasting * WALL_EXTRUDE;
+      return 0;
     }
   
     /**
@@ -25230,7 +25217,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25252,7 +25238,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25274,7 +25259,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25296,7 +25280,6 @@ const modules = {
               "hp": 20,
               "maxHp": 20,
               "extrudeFactor": 0.15,
-              "extrudeFactorForRaycasting": 0.15,
               "isOpen": false
             },
             {
@@ -25318,7 +25301,6 @@ const modules = {
               "hp": 10,
               "maxHp": 10,
               "extrudeFactor": 0.1,
-              "extrudeFactorForRaycasting": 0.1,
               "isOpen": false
             },
             {
@@ -25340,7 +25322,6 @@ const modules = {
               "hp": 20,
               "maxHp": 20,
               "extrudeFactor": 0.15,
-              "extrudeFactorForRaycasting": 0.15,
               "isOpen": false
             },
             {
@@ -25362,7 +25343,6 @@ const modules = {
               "hp": 10,
               "maxHp": 10,
               "extrudeFactor": 0.1,
-              "extrudeFactorForRaycasting": 0.1,
               "isOpen": false
             },
             {
@@ -25384,7 +25364,6 @@ const modules = {
               "hp": 10,
               "maxHp": 10,
               "extrudeFactor": 0.1,
-              "extrudeFactorForRaycasting": 0.1,
               "isOpen": false
             },
             {
@@ -25406,7 +25385,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 0.5,
-              "extrudeFactorForRaycasting": 0,
               "isOpen": false,
               "loreId": "floor_13_sanctum_threshold"
             },
@@ -25429,7 +25407,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 0.75,
-              "extrudeFactorForRaycasting": 0,
               "isOpen": false
             },
             {
@@ -25451,7 +25428,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 0.5,
-              "extrudeFactorForRaycasting": 0,
               "isOpen": false,
               "loreId": "floor_6_taming_emini"
             },
@@ -25474,7 +25450,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25496,7 +25471,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25518,7 +25492,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25540,7 +25513,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25562,7 +25534,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25584,7 +25555,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 1,
-              "extrudeFactorForRaycasting": 1,
               "isOpen": false
             },
             {
@@ -25606,7 +25576,6 @@ const modules = {
               "hp": 0,
               "maxHp": 0,
               "extrudeFactor": 0.75,
-              "extrudeFactorForRaycasting": 0,
               "isOpen": false,
               "questRoomId": "final_boss_sanctum"
             }

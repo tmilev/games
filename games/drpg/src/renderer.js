@@ -1723,7 +1723,7 @@ export class Renderer {
     if (obj.blocksLight) {
       return WALL_EXTRUDE;
     }
-    return obj.extrudeFactorForRaycasting * WALL_EXTRUDE;
+    return 0;
   }
 
   /**
