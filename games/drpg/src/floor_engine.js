@@ -926,7 +926,7 @@ export class FloorEngine {
       this.drinkPotion(player);
     } else if (type === 'drinkManaPotion') {
       this.drinkManaPotion(player);
-    } else if (type === 'toggleDoors') {
+    } else if (type === 'toggleObject') {
       if (action.targetX !== null && action.targetY !== null) {
         this.activateNearbyLever(player, action.targetX, action.targetY);
       } else {
@@ -1509,6 +1509,58 @@ export class FloorEngine {
   }
 
   /**
+   * Returns true if `player` has unlocked the quest required by `step`.
+   * @param {!UnlockStep} step
+   * @param {?Player} player
+   * @return {boolean}
+   */
+  isQuestUnlockStepSatisfied(step, player) {
+    return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
+      player.unlockedQuests.includes(step.questId));
+  }
+
+  /**
+   * Returns true if enough levers linked to `placement` have been pulled.
+   * @param {!UnlockStep} step
+   * @param {!CustomRoomPlacement} placement
+   * @return {boolean}
+   */
+  isLeverUnlockStepSatisfied(step, placement) {
+    const levers = this.floorState.map.getLevers();
+    let pulledCount = 0;
+    for (let i = 0; i < levers.length; i++) {
+      const lever = levers[i];
+      if (lever.questRoomId === placement.spec.id && lever.isOpen) {
+        pulledCount++;
+      }
+    }
+    return pulledCount >= (step.count || 1);
+  }
+
+  /**
+   * Returns true if no living enemy on the floor matches `step.enemyKind`.
+   * @param {!UnlockStep} step
+   * @return {boolean}
+   */
+  isEnemyKillUnlockStepSatisfied(step) {
+    for (let i = 0; i < this.floorState.enemies.length; i++) {
+      if (this.floorState.enemies[i].kind === step.enemyKind) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Returns true if total living enemies on the floor is at most `step.maxAlive`.
+   * @param {!UnlockStep} step
+   * @return {boolean}
+   */
+  isRemainingMobsUnlockStepSatisfied(step) {
+    return this.floorState.enemies.length <= (step.maxAlive ?? 0);
+  }
+
+  /**
    * @param {!UnlockStep} step
    * @param {!CustomRoomPlacement} placement
    * @param {?Player} player
@@ -1516,30 +1568,16 @@ export class FloorEngine {
    */
   isUnlockStepSatisfied(step, placement, player) {
     if (step.type === 'quest') {
-      return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
-        player.unlockedQuests.includes(step.questId));
+      return this.isQuestUnlockStepSatisfied(step, player);
     }
     if (step.type === 'lever') {
-      const levers = this.floorState.map.getLevers();
-      let pulledCount = 0;
-      for (let i = 0; i < levers.length; i++) {
-        const lever = levers[i];
-        if (lever.questRoomId === placement.spec.id && lever.isOpen) {
-          pulledCount++;
-        }
-      }
-      return pulledCount >= (step.count || 1);
+      return this.isLeverUnlockStepSatisfied(step, placement);
     }
     if (step.type === 'enemy_kill') {
-      for (let i = 0; i < this.floorState.enemies.length; i++) {
-        if (this.floorState.enemies[i].kind === step.enemyKind) {
-          return false;
-        }
-      }
-      return true;
+      return this.isEnemyKillUnlockStepSatisfied(step);
     }
     if (step.type === 'remaining_mobs') {
-      return this.floorState.enemies.length <= (step.maxAlive ?? 0);
+      return this.isRemainingMobsUnlockStepSatisfied(step);
     }
     return false;
   }

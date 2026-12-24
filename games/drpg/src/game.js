@@ -498,7 +498,7 @@ export class DRPGGame {
     const closeDoorsBtn = document.getElementById('closeDoorsBtn');
     if (closeDoorsBtn) {
       closeDoorsBtn.onclick = () => {
-        this.queueAction('toggleDoors');
+        this.queueAction('toggleObject');
         closeDoorsBtn.blur();
       };
     }
@@ -642,7 +642,7 @@ export class DRPGGame {
     } else if (code === 'KeyI') {
       this.toggleInventory();
     } else if (code === 'KeyC') {
-      this.queueAction('toggleDoors');
+      this.queueAction('toggleObject');
     } else if (code === 'KeyE') {
       const p = this.state.getPlayer();
       const npc = p ? this.findNpcNear(p.x, p.y, 80) : null;
@@ -655,7 +655,7 @@ export class DRPGGame {
         } else {
           const lever = p ? this.findTileObjectNear('lever', p.x, p.y, 80) : null;
           if (lever && !lever.isOpen) {
-            this.queueAction('toggleDoors', { targetX: lever.x, targetY: lever.y });
+            this.queueAction('toggleObject', { targetX: lever.x, targetY: lever.y });
           }
         }
       }
@@ -756,7 +756,7 @@ export class DRPGGame {
     }
     const clickedLever = this.findTileObjectNear('lever', worldX, worldY, 32);
     if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= 80) {
-      this.queueAction('toggleDoors', { targetX: clickedLever.x, targetY: clickedLever.y });
+      this.queueAction('toggleObject', { targetX: clickedLever.x, targetY: clickedLever.y });
       return;
     }
     const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
