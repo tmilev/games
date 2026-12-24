@@ -86,4 +86,12 @@ export class TileObject {
     /** @type {?string} */
     this.questRoomId = null;
   }
+
+  /**
+   * Returns true if this object casts a shadow.
+   * @return {boolean}
+   */
+  castsShadow() {
+    return this.solid;
+  }
 }

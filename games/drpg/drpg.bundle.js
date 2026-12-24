@@ -7461,6 +7461,14 @@ const modules = {
       /** @type {?string} */
       this.questRoomId = null;
     }
+  
+    /**
+     * Returns true if this object casts a shadow.
+     * @return {boolean}
+     */
+    castsShadow() {
+      return this.solid;
+    }
   }
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
   exports.TileObject = TileObject;
@@ -18054,7 +18062,7 @@ const modules = {
   /** @const {number} */
   const PORTAL_FLICKER_PERIOD_MS = 3000;
   /** @const {number} */
-  const LEVER_SINK_DURATION_MS = 1100;
+  const LEVER_SINK_DURATION_MS = 5000;
   /** @const {number} */
   const WALL_LOWER_DURATION_MS = 5000;
   
@@ -19781,7 +19789,13 @@ const modules = {
       if (ignoreLowering && tile.lowering) {
         return false;
       }
-      return Boolean(tile.object && tile.object.solid);
+      if (!tile.object) {
+        return false;
+      }
+      if (tile.object.kind === 'lever' && this.getLeverSinkProgress(tile.object) >= 1) {
+        return false;
+      }
+      return tile.object.castsShadow();
     }
   
     /**
@@ -19877,8 +19891,8 @@ const modules = {
         }
         if (includePartialHeightObjects && this.getMap().tiles[mapRow] && this.getMap().tiles[mapRow][mapCol]) {
           const tile = this.getMap().tiles[mapRow][mapCol];
-          if (this.isShadowCastingTileObject(tile, ignoreLowering)) {
-            const obj = /** @type {!TileObject} */ (tile.object);
+          const obj = tile.object;
+          if (obj && this.isShadowCastingTileObject(tile, ignoreLowering)) {
             const hw = obj.w / 2;
             const hh = obj.h / 2;
             const tHit = this.intersectRayAxisAlignedBoundingBox(
@@ -19955,7 +19969,7 @@ const modules = {
           }
           const tile = this.getMap().tiles[r][c];
           let corners;
-          if (includePartialHeightObjects && tile.object) {
+          if (includePartialHeightObjects && tile.object && this.isShadowCastingTileObject(tile, ignoreLowering)) {
             corners = this.getObjectCornersForRaycasting(tile.object);
           } else {
             corners = [
