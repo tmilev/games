@@ -1482,8 +1482,8 @@ const GOLDEN_DUNGEON_STATE = {
               ]
             ],
             "angle": 0,
-            "w": 28,
-            "h": 28,
+            "w": 10,
+            "h": 10,
             "solid": true,
             "blocksLight": false,
             "destructible": false,
@@ -1504,8 +1504,8 @@ const GOLDEN_DUNGEON_STATE = {
               ]
             ],
             "angle": 0,
-            "w": 28,
-            "h": 16,
+            "w": 10,
+            "h": 6,
             "solid": true,
             "blocksLight": false,
             "destructible": false,
@@ -1525,8 +1525,8 @@ const GOLDEN_DUNGEON_STATE = {
               ]
             ],
             "angle": 0,
-            "w": 28,
-            "h": 28,
+            "w": 10,
+            "h": 10,
             "solid": true,
             "blocksLight": false,
             "destructible": false,
@@ -1673,8 +1673,8 @@ const GOLDEN_DUNGEON_STATE = {
               ]
             ],
             "angle": 0,
-            "w": 28,
-            "h": 16,
+            "w": 10,
+            "h": 6,
             "solid": true,
             "blocksLight": false,
             "destructible": false,

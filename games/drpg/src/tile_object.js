@@ -41,8 +41,8 @@ export const TILE_OBJECT_DEFS = {
     extrudeFactor: 1.0
   },
   lectern: {
-    w: 28,
-    h: 28,
+    w: 10,
+    h: 10,
     solid: true,
     blocksLight: false,
     destructible: false,
@@ -50,8 +50,8 @@ export const TILE_OBJECT_DEFS = {
     extrudeFactor: 0.5
   },
   lever: {
-    w: 28,
-    h: 16,
+    w: 10,
+    h: 6,
     solid: true,
     blocksLight: false,
     destructible: false,

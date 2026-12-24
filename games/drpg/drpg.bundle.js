@@ -7416,8 +7416,8 @@ const modules = {
       extrudeFactor: 1.0
     },
     lectern: {
-      w: 28,
-      h: 28,
+      w: 10,
+      h: 10,
       solid: true,
       blocksLight: false,
       destructible: false,
@@ -7425,8 +7425,8 @@ const modules = {
       extrudeFactor: 0.5
     },
     lever: {
-      w: 28,
-      h: 16,
+      w: 10,
+      h: 6,
       solid: true,
       blocksLight: false,
       destructible: false,
@@ -18043,6 +18043,7 @@ const modules = {
   'renderer.js': (exports, require) => {
   const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
+  const { TileObject } = require('tile_object.js');
   const { GameState } = require('game_state.js');
   const { Player, AggravationState } = require('entities.js');
   const { TILE_SIZE } = require('room.js');
@@ -19340,14 +19341,13 @@ const modules = {
       const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
       const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
       const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-      const baseScale = isStoneObj ? 0.36 : 1;
-      const x1 = baseX - (bw * baseScale) / 2;
-      const y1 = baseY - (bh * baseScale) / 2;
-      const x2 = baseX + (bw * baseScale) / 2;
-      const y2 = baseY + (bh * baseScale) / 2;
+      const x1 = baseX - bw / 2;
+      const y1 = baseY - bh / 2;
+      const x2 = baseX + bw / 2;
+      const y2 = baseY + bh / 2;
   
-      const rw = bw * baseScale * (1 + factor);
-      const rh = bh * baseScale * (1 + factor);
+      const rw = bw * (1 + factor);
+      const rh = bh * (1 + factor);
       const rx1 = bep.x - rw / 2;
       const ry1 = bep.y - rh / 2;
       const rx2 = bep.x + rw / 2;
@@ -19751,12 +19751,12 @@ const modules = {
     }
   
     /**
-     * @param {{ kind: string, w: number, h: number }} obj
-     * @return {{ hw: number, hh: number }}
+     * Returns the extrusion factor for shadow vertices hitting `obj`.
+     * @param {{ blocksLight: boolean, extrudeFactor: number }} obj
+     * @return {number}
      */
-    getObjectShadowHalfSize(obj) {
-      const scale = (obj.kind === 'lectern' || obj.kind === 'lever') ? 0.36 : 1;
-      return { hw: (obj.w * scale) / 2, hh: (obj.h * scale) / 2 };
+    getObjectShadowExtrude(obj) {
+      return obj.blocksLight ? WALL_EXTRUDE : obj.extrudeFactor * WALL_EXTRUDE;
     }
   
     castLightRay(startX, startY, dx, dy, maxDist, includeAllSolid = false, ignoreLowering = false) {
@@ -19839,7 +19839,8 @@ const modules = {
           const obj = this.getMap().tiles[mapRow][mapCol].object;
           const lowering = this.getMap().tiles[mapRow][mapCol].lowering;
           if (!(ignoreLowering && lowering) && obj && obj.solid) {
-            const { hw, hh } = this.getObjectShadowHalfSize(obj);
+            const hw = obj.w / 2;
+            const hh = obj.h / 2;
             const tHit = this.intersectRayAxisAlignedBoundingBox(
               startX, startY, dx, dy,
               obj.x - hw, obj.y - hh,
@@ -19853,7 +19854,7 @@ const modules = {
                 nx: 0,
                 ny: 0,
                 hit: true,
-                extrude: obj.blocksLight ? WALL_EXTRUDE : 0
+                extrude: this.getObjectShadowExtrude(obj)
               };
             }
           }
@@ -19869,6 +19870,24 @@ const modules = {
         hit: false
       };
     }
+  
+    /**
+     * Returns the four bounding corners of a tile object for corner raycasting.
+     *
+     * @param {!TileObject} obj
+     * @return {!Array<!Array<number>>}
+     */
+    getObjectCornersForRaycasting(obj) {
+      const halfWidth = obj.w / 2;
+      const halfHeight = obj.h / 2;
+      return [
+        [obj.x - halfWidth, obj.y - halfHeight],
+        [obj.x + halfWidth, obj.y - halfHeight],
+        [obj.x - halfWidth, obj.y + halfHeight],
+        [obj.x + halfWidth, obj.y + halfHeight]
+      ];
+    }
+  
   
     /**
      * Appends ray angles (+/- 0.0005 rad) aimed at exposed corners of nearby solid wall tiles
@@ -19894,22 +19913,18 @@ const modules = {
           if (!isBlocker || !this.getMap().hasNeighborFloor(r, c)) {
             continue;
           }
-          const tile = this.getMap().tiles[r] && this.getMap().tiles[r][c];
-          const obj = includeAllSolid && tile && tile.object ? tile.object : null;
-          const half = obj ? this.getObjectShadowHalfSize(obj) : null;
-          const corners = obj && half
-            ? [
-              [obj.x - half.hw, obj.y - half.hh],
-              [obj.x + half.hw, obj.y - half.hh],
-              [obj.x - half.hw, obj.y + half.hh],
-              [obj.x + half.hw, obj.y + half.hh]
-            ]
-            : [
+          const tile = this.getMap().tiles[r][c];
+          let corners;
+          if (includeAllSolid && tile.object) {
+            corners = this.getObjectCornersForRaycasting(tile.object);
+          } else {
+            corners = [
               [c * TILE_SIZE, r * TILE_SIZE],
               [(c + 1) * TILE_SIZE, r * TILE_SIZE],
               [c * TILE_SIZE, (r + 1) * TILE_SIZE],
               [(c + 1) * TILE_SIZE, (r + 1) * TILE_SIZE]
             ];
+          }
           for (let k = 0; k < 4; k++) {
             const dx = corners[k][0] - px;
             const dy = corners[k][1] - py;
