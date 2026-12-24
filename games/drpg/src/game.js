@@ -560,6 +560,14 @@ export class DRPGGame {
     if (loreCloseBtn) {
       loreCloseBtn.onclick = () => this.closeLoreModal();
     }
+    const loreOverlay = document.getElementById('loreOverlay');
+    if (loreOverlay) {
+      loreOverlay.onclick = (e) => {
+        if (e.target === loreOverlay) {
+          this.closeLoreModal();
+        }
+      };
+    }
     document.getElementById('spellBtn').onclick = () => {
       this.tryCastSpell();
       document.getElementById('spellBtn').blur();
@@ -1606,6 +1614,11 @@ export class DRPGGame {
     return Boolean(loreOverlay && !loreOverlay.classList.contains('hidden'));
   }
 
+  /** @return {boolean} */
+  isMultiplayerActive() {
+    return multiplayerClient.role === 'host' || multiplayerClient.role === 'guest';
+  }
+
   /** @param {string} loreId */
   openLoreModal(loreId) {
     const entry = getLoreEntry(loreId);
@@ -1627,7 +1640,10 @@ export class DRPGGame {
     }
     if (overlayEl) {
       overlayEl.classList.remove('hidden');
-      this.setPaused(true);
+      this.keys = {};
+      if (!this.isMultiplayerActive()) {
+        this.setPaused(true);
+      }
     }
   }
 
@@ -1635,7 +1651,9 @@ export class DRPGGame {
     const overlayEl = document.getElementById('loreOverlay');
     if (overlayEl) {
       overlayEl.classList.add('hidden');
-      this.setPaused(false);
+      if (!this.isMultiplayerActive()) {
+        this.setPaused(false);
+      }
     }
   }
 
