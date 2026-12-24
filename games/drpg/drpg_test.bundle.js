@@ -7223,27 +7223,21 @@ const modules = {
       // Stone lore lectern with an open glowing tome (Diablo 1 style)
       this.sprites.lectern = loadBundledImage('lectern.png');
   
-      // Dungeon floor levers (unpulled vs pulled)
-      const makeLeverSprite = (pulled) => this.createPixelSprite(32, (ctx) => {
-        // Stone base plate
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(8, 8, 16, 16);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(9, 9, 14, 14);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(11, 11, 10, 10);
-        // Slot
+      // Dungeon floor levers (rectangular T-shaped plunger cap)
+      const makeLeverSprite = () => this.createPixelSprite(32, (ctx) => {
+        // Outer rim
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(12, 14, 8, 4);
-        // Lever handle + knob
-        const handleX = pulled ? 17 : 10;
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(handleX, 12, 5, 8);
-        ctx.fillStyle = pulled ? '#facc15' : '#dc2626';
-        ctx.fillRect(handleX + 1, 10, 3, 4);
+        ctx.fillRect(4, 9, 24, 14);
+        // Bevelled stone/iron cap
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(5, 10, 22, 12);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(6, 11, 20, 10);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(7, 12, 18, 8);
       });
-      this.sprites.lever_off = makeLeverSprite(false);
-      this.sprites.lever_on = makeLeverSprite(true);
+      this.sprites.lever_off = makeLeverSprite();
+      this.sprites.lever_on = makeLeverSprite();
   
       // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
       this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
@@ -7427,13 +7421,13 @@ const modules = {
       extrudeFactor: 0.5
     },
     lever: {
-      w: 22,
-      h: 22,
+      w: 28,
+      h: 16,
       solid: true,
       blocksLight: false,
       destructible: false,
       hp: 0,
-      extrudeFactor: 0.25
+      extrudeFactor: 0.75
     }
   };
   
@@ -14811,6 +14805,8 @@ const modules = {
   const STUCK_FRAMES_THRESHOLD = 36;
   const STUCK_EPSILON = 0.5;
   const HIGH_AGGRO_DURATION_SECONDS = 6;
+  /** @const {number} */
+  const LEVER_TRIGGER_RANGE = 160;
   const SHORT_PATH_RADIUS_TILES = 8;
   const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
   const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
@@ -16423,7 +16419,7 @@ const modules = {
      * @param {number=} maxRange
      * @return {?TileObject}
      */
-    findClosestUnpulledLeverInRange(player, targetX = null, targetY = null, maxRange = 80) {
+    findClosestUnpulledLeverInRange(player, targetX = null, targetY = null, maxRange = LEVER_TRIGGER_RANGE) {
       const levers = this.floorState.map.getLevers();
       let bestLever = null;
       let bestDist = maxRange;
@@ -16960,6 +16956,7 @@ const modules = {
       this.maybeUpdateHeadsUpDisplay();
     }
   }
+  exports.LEVER_TRIGGER_RANGE = LEVER_TRIGGER_RANGE;
   exports.STAIRCASE_TRIGGER_RADIUS = STAIRCASE_TRIGGER_RADIUS;
   exports.FloorEngine = FloorEngine;
   },
@@ -17844,6 +17841,8 @@ const modules = {
   
   /** @const {number} */
   const PORTAL_FLICKER_PERIOD_MS = 3000;
+  /** @const {number} */
+  const LEVER_SINK_DURATION_MS = 1100;
   
   /**
    * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -17883,6 +17882,8 @@ const modules = {
       this.sprites = null;
       /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
       this.portalLightPolys = new Map();
+      /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
+      this.leverAnimState = new WeakMap();
       /** @type {!HTMLCanvasElement|null} */
       this.minimapCanvas = null;
       /** @type {!CanvasRenderingContext2D|null} */
@@ -18206,15 +18207,21 @@ const modules = {
         if (obj.kind !== 'door' &&
           obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
           obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
-          const factor = WALL_EXTRUDE * obj.extrudeFactor;
+          const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
+          const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           if (obj.kind === 'lectern') {
             this.renderLecternShadow(ctx, obj);
+          } else if (obj.kind === 'lever') {
+            this.renderLeverSocket(ctx, obj);
           }
-          this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+          if (factor > 0.001) {
+            this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+          }
           if (obj.kind !== 'bookshelf') {
             const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
-            this.drawSprite(spriteKey, ep.x, ep.y, 40, obj.angle, false, true);
+            const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
+            this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
           }
         }
       }
@@ -18914,6 +18921,43 @@ const modules = {
       ctx.fillRect(obj.x - 5, obj.y - 4, 10, 10);
     }
   
+    /**
+     * Returns eased sink progress in [0, 1] for a floor lever (0 = raised, 1 = sunk flush).
+     * @param {{ isOpen: boolean }} obj
+     * @return {number}
+     */
+    getLeverSinkProgress(obj) {
+      const now = this.lastTime || Date.now();
+      const isOpen = Boolean(obj.isOpen);
+      let entry = this.leverAnimState.get(obj);
+      if (!entry) {
+        entry = { startTime: isOpen ? (now - LEVER_SINK_DURATION_MS) : 0, isOpen };
+        this.leverAnimState.set(obj, entry);
+        return isOpen ? 1 : 0;
+      }
+      if (entry.isOpen !== isOpen) {
+        entry.isOpen = isOpen;
+        entry.startTime = now;
+      }
+      if (!entry.isOpen) {
+        return 0;
+      }
+      const t = Math.min(1, Math.max(0, (now - entry.startTime) / LEVER_SINK_DURATION_MS));
+      return 1 - (1 - t) * (1 - t);
+    }
+  
+    /**
+     * Draws a recessed stone floor socket beneath a T-shaped floor lever.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {{ x: number, y: number }} obj
+     */
+    renderLeverSocket(ctx, obj) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(obj.x - 14, obj.y - 8, 28, 16);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(obj.x - 12, obj.y - 6, 24, 12);
+    }
+  
     renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
       const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
@@ -18978,7 +19022,7 @@ const modules = {
       const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
       const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
       const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-      const baseScale = isLectern ? 0.36 : 1;
+      const baseScale = isStoneObj ? 0.36 : 1;
       const x1 = baseX - (bw * baseScale) / 2;
       const y1 = baseY - (bh * baseScale) / 2;
       const x2 = baseX + (bw * baseScale) / 2;
@@ -20965,6 +21009,7 @@ const modules = {
   const { MultiplayerSession } = require('multiplayer_session.js');
   const { GameState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
+  const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
   const { GameEngine } = require('game_engine.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
@@ -21595,7 +21640,7 @@ const modules = {
           if (lectern && lectern.loreId) {
             this.openLoreModal(lectern.loreId);
           } else {
-            const lever = p ? this.findTileObjectNear('lever', p.x, p.y, 80) : null;
+            const lever = p ? this.findTileObjectNear('lever', p.x, p.y, LEVER_TRIGGER_RANGE) : null;
             if (lever && !lever.isOpen) {
               this.queueAction('toggleObject', { targetX: lever.x, targetY: lever.y });
             }
@@ -21697,7 +21742,7 @@ const modules = {
         return;
       }
       const clickedLever = this.findTileObjectNear('lever', worldX, worldY, 32);
-      if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= 80) {
+      if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= LEVER_TRIGGER_RANGE) {
         this.queueAction('toggleObject', { targetX: clickedLever.x, targetY: clickedLever.y });
         return;
       }
@@ -24719,14 +24764,14 @@ const modules = {
                   ]
                 ],
                 "angle": 0,
-                "w": 22,
-                "h": 22,
+                "w": 28,
+                "h": 16,
                 "solid": true,
                 "blocksLight": false,
                 "destructible": false,
                 "hp": 0,
                 "maxHp": 0,
-                "extrudeFactor": 0.25,
+                "extrudeFactor": 0.75,
                 "isOpen": false
               },
               {

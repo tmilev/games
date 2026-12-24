@@ -23,6 +23,7 @@ import { multiplayerClient } from './multiplayer.js';
 import { MultiplayerSession } from './multiplayer_session.js';
 import { GameState } from './game_state.js';
 import { PlayerAction } from './player_action.js';
+import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { GameEngine } from './game_engine.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
@@ -653,7 +654,7 @@ export class DRPGGame {
         if (lectern && lectern.loreId) {
           this.openLoreModal(lectern.loreId);
         } else {
-          const lever = p ? this.findTileObjectNear('lever', p.x, p.y, 80) : null;
+          const lever = p ? this.findTileObjectNear('lever', p.x, p.y, LEVER_TRIGGER_RANGE) : null;
           if (lever && !lever.isOpen) {
             this.queueAction('toggleObject', { targetX: lever.x, targetY: lever.y });
           }
@@ -755,7 +756,7 @@ export class DRPGGame {
       return;
     }
     const clickedLever = this.findTileObjectNear('lever', worldX, worldY, 32);
-    if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= 80) {
+    if (clickedLever && !clickedLever.isOpen && p && Math.hypot(clickedLever.x - p.x, clickedLever.y - p.y) <= LEVER_TRIGGER_RANGE) {
       this.queueAction('toggleObject', { targetX: clickedLever.x, targetY: clickedLever.y });
       return;
     }

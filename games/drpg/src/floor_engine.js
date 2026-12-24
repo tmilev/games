@@ -23,6 +23,8 @@ import { onTutorialLootCollected, onTutorialItemEquipped, onTutorialSpellLearned
 const STUCK_FRAMES_THRESHOLD = 36;
 const STUCK_EPSILON = 0.5;
 const HIGH_AGGRO_DURATION_SECONDS = 6;
+/** @const {number} */
+export const LEVER_TRIGGER_RANGE = 160;
 const SHORT_PATH_RADIUS_TILES = 8;
 const ENEMY_SIGHT_RADIUS = 24 * TILE_SIZE;
 const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
@@ -1635,7 +1637,7 @@ export class FloorEngine {
    * @param {number=} maxRange
    * @return {?TileObject}
    */
-  findClosestUnpulledLeverInRange(player, targetX = null, targetY = null, maxRange = 80) {
+  findClosestUnpulledLeverInRange(player, targetX = null, targetY = null, maxRange = LEVER_TRIGGER_RANGE) {
     const levers = this.floorState.map.getLevers();
     let bestLever = null;
     let bestDist = maxRange;

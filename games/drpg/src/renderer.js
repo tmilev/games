@@ -9,6 +9,8 @@ import { SpriteCache, loadBundledImage } from './sprites.js';
 
 /** @const {number} */
 const PORTAL_FLICKER_PERIOD_MS = 3000;
+/** @const {number} */
+const LEVER_SINK_DURATION_MS = 1100;
 
 /**
  * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -48,6 +50,8 @@ export class Renderer {
     this.sprites = null;
     /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
     this.portalLightPolys = new Map();
+    /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
+    this.leverAnimState = new WeakMap();
     /** @type {!HTMLCanvasElement|null} */
     this.minimapCanvas = null;
     /** @type {!CanvasRenderingContext2D|null} */
@@ -371,15 +375,21 @@ export class Renderer {
       if (obj.kind !== 'door' &&
         obj.x >= this.camera.x - 48 && obj.x <= this.camera.x + this.canvas.width + 48 &&
         obj.y >= this.camera.y - 48 && obj.y <= this.camera.y + this.canvas.height + 48) {
-        const factor = WALL_EXTRUDE * obj.extrudeFactor;
+        const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
+        const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         if (obj.kind === 'lectern') {
           this.renderLecternShadow(ctx, obj);
+        } else if (obj.kind === 'lever') {
+          this.renderLeverSocket(ctx, obj);
         }
-        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        if (factor > 0.001) {
+          this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+        }
         if (obj.kind !== 'bookshelf') {
           const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
-          this.drawSprite(spriteKey, ep.x, ep.y, 40, obj.angle, false, true);
+          const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
+          this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
         }
       }
     }
@@ -1079,6 +1089,43 @@ export class Renderer {
     ctx.fillRect(obj.x - 5, obj.y - 4, 10, 10);
   }
 
+  /**
+   * Returns eased sink progress in [0, 1] for a floor lever (0 = raised, 1 = sunk flush).
+   * @param {{ isOpen: boolean }} obj
+   * @return {number}
+   */
+  getLeverSinkProgress(obj) {
+    const now = this.lastTime || Date.now();
+    const isOpen = Boolean(obj.isOpen);
+    let entry = this.leverAnimState.get(obj);
+    if (!entry) {
+      entry = { startTime: isOpen ? (now - LEVER_SINK_DURATION_MS) : 0, isOpen };
+      this.leverAnimState.set(obj, entry);
+      return isOpen ? 1 : 0;
+    }
+    if (entry.isOpen !== isOpen) {
+      entry.isOpen = isOpen;
+      entry.startTime = now;
+    }
+    if (!entry.isOpen) {
+      return 0;
+    }
+    const t = Math.min(1, Math.max(0, (now - entry.startTime) / LEVER_SINK_DURATION_MS));
+    return 1 - (1 - t) * (1 - t);
+  }
+
+  /**
+   * Draws a recessed stone floor socket beneath a T-shaped floor lever.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {{ x: number, y: number }} obj
+   */
+  renderLeverSocket(ctx, obj) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(obj.x - 14, obj.y - 8, 28, 16);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(obj.x - 12, obj.y - 6, 24, 12);
+  }
+
   renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
     const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
     const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
@@ -1143,7 +1190,7 @@ export class Renderer {
     const baseX = obj.kind === 'door' && rotated ? obj.x + TILE_SIZE / 2 - bw / 2 : obj.x;
     const baseY = obj.kind === 'door' && !rotated ? obj.y - TILE_SIZE / 2 + bh / 2 : obj.y;
     const bep = obj.kind === 'door' ? this.extrudePoint(baseX, baseY, factor) : ep;
-    const baseScale = isLectern ? 0.36 : 1;
+    const baseScale = isStoneObj ? 0.36 : 1;
     const x1 = baseX - (bw * baseScale) / 2;
     const y1 = baseY - (bh * baseScale) / 2;
     const x2 = baseX + (bw * baseScale) / 2;

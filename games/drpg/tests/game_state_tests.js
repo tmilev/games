@@ -1427,14 +1427,14 @@ const GOLDEN_DUNGEON_STATE = {
                 ]
               ],
               "angle": 0,
-              "w": 22,
-              "h": 22,
+              "w": 28,
+              "h": 16,
               "solid": true,
               "blocksLight": false,
               "destructible": false,
               "hp": 0,
               "maxHp": 0,
-              "extrudeFactor": 0.25,
+              "extrudeFactor": 0.75,
               "isOpen": false
             },
             {

@@ -256,27 +256,21 @@ export class SpriteCache {
     // Stone lore lectern with an open glowing tome (Diablo 1 style)
     this.sprites.lectern = loadBundledImage('lectern.png');
 
-    // Dungeon floor levers (unpulled vs pulled)
-    const makeLeverSprite = (pulled) => this.createPixelSprite(32, (ctx) => {
-      // Stone base plate
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(8, 8, 16, 16);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(9, 9, 14, 14);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(11, 11, 10, 10);
-      // Slot
+    // Dungeon floor levers (rectangular T-shaped plunger cap)
+    const makeLeverSprite = () => this.createPixelSprite(32, (ctx) => {
+      // Outer rim
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(12, 14, 8, 4);
-      // Lever handle + knob
-      const handleX = pulled ? 17 : 10;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(handleX, 12, 5, 8);
-      ctx.fillStyle = pulled ? '#facc15' : '#dc2626';
-      ctx.fillRect(handleX + 1, 10, 3, 4);
+      ctx.fillRect(4, 9, 24, 14);
+      // Bevelled stone/iron cap
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(5, 10, 22, 12);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 11, 20, 10);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(7, 12, 18, 8);
     });
-    this.sprites.lever_off = makeLeverSprite(false);
-    this.sprites.lever_on = makeLeverSprite(true);
+    this.sprites.lever_off = makeLeverSprite();
+    this.sprites.lever_on = makeLeverSprite();
 
     // Bookshelf (top-down wooden top shelf with paper-colored books & thin colorful covers sticking out)
     this.sprites.bookshelf = this.createPixelSprite(32, (ctx) => {
