@@ -1165,6 +1165,13 @@ html, body {
   color: #dcfce7;
 }
 
+.npc-choice-divider {
+  flex-basis: 100%;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.28);
+  margin: 4px 0;
+}
+
 .npc-trade-list {
   display: flex;
   flex-direction: column;

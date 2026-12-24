@@ -136,16 +136,17 @@ export const NPC_DIALOGUES = {
         text: 'Sit by the lantern, traveler. Would you like to learn how this ' +
           'town and the dungeon beneath it came to be?',
         choices: [
-          { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
-          { label: 'Tell me about Pip.', next: 'about_pip' },
-          { label: 'Tell me about Garrick.', next: 'about_garrick' },
-          { label: 'Tell me about Barnaby.', next: 'about_barnaby' },
+          { label: 'Tell me about the Master Craftsman.', next: 'craftsman', minFloor: 0 },
           { label: 'What happened with Jemmi early on?', next: 'early_jemmi', minFloor: 1 },
           { label: 'The monsters down there look... crafted.', next: 'tamed_jemmi', minFloor: 6 },
           { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
           { label: 'Is he really in control of Jemmi?', next: 'hubris', minFloor: 9 },
           { label: 'What became of them on Floor 12?', next: 'madness', minFloor: 12 },
-          { label: 'How do I stop them?', next: 'ending', minFloor: 12 }
+          { label: 'How do I stop them?', next: 'ending', minFloor: 12 },
+          { divider: true },
+          { label: 'Tell me about Pip.', next: 'about_pip' },
+          { label: 'Tell me about Garrick.', next: 'about_garrick' },
+          { label: 'Tell me about Barnaby.', next: 'about_barnaby' }
         ]
       },
       'craftsman': {

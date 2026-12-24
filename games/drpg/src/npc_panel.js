@@ -216,12 +216,26 @@ export class NpcPanel {
     const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
     const startNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const npcKind = npc['kind'] || '';
-    for (let i = 0; i < choices.length; i++) {
-      const choice = choices[i];
+    const visibleChoices = choices.filter((choice) => {
+      if (choice['divider']) {
+        return true;
+      }
       const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
-      if (this.playerMaxFloor < minFloor) {
+      return this.playerMaxFloor >= minFloor;
+    });
+    let hasButtonBefore = false;
+    for (let i = 0; i < visibleChoices.length; i++) {
+      const choice = visibleChoices[i];
+      if (choice['divider']) {
+        const hasButtonAfter = visibleChoices.slice(i + 1).some((nextChoice) => !nextChoice['divider']);
+        if (hasButtonBefore && hasButtonAfter) {
+          const divider = document.createElement('div');
+          divider.className = 'npc-choice-divider';
+          choicesElement.appendChild(divider);
+        }
         continue;
       }
+      hasButtonBefore = true;
       const nextNodeId = choice['next'] || startNodeId;
       const dialogKey = `${npcKind}:${nextNodeId}`;
       const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
