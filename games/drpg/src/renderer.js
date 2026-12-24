@@ -1,5 +1,5 @@
 import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } from './data/render_constants.js';
-import { DungeonMap } from './map.js';
+import { DungeonMap, Tile } from './map.js';
 import { GameState } from './game_state.js';
 import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
@@ -918,6 +918,15 @@ export class Renderer {
     ctx.fill();
   }
 
+  /**
+   * Returns true if a neighboring tile exposes this wall's side face (floor, lowering, or lowered).
+   * @param {?Tile} tile
+   * @return {boolean}
+   */
+  isWallSideExposed(tile) {
+    return Boolean(tile && (tile.type === 0 || tile.lowering || tile.lowered));
+  }
+
   renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude) {
     const tile = map.tiles[r][c];
     if (!tile || tile.type !== 1 || tile.lowering || tile.lowered) {
@@ -932,16 +941,16 @@ export class Renderer {
     const rw = TILE_SIZE * (1 + extrude);
     const rh = TILE_SIZE * (1 + extrude);
 
-    if (r + 1 < map.rows && map.tiles[r + 1][c] && map.tiles[r + 1][c].type === 0 && y + TILE_SIZE < centerY) {
+    if (r + 1 < map.rows && this.isWallSideExposed(map.tiles[r + 1][c]) && y + TILE_SIZE < centerY) {
       this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS);
     }
-    if (r - 1 >= 0 && map.tiles[r - 1][c] && map.tiles[r - 1][c].type === 0 && y > centerY) {
+    if (r - 1 >= 0 && this.isWallSideExposed(map.tiles[r - 1][c]) && y > centerY) {
       this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS);
     }
-    if (c - 1 >= 0 && map.tiles[r][c - 1] && map.tiles[r][c - 1].type === 0 && x > centerX) {
+    if (c - 1 >= 0 && this.isWallSideExposed(map.tiles[r][c - 1]) && x > centerX) {
       this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW);
     }
-    if (c + 1 < map.cols && map.tiles[r][c + 1] && map.tiles[r][c + 1].type === 0 && x + TILE_SIZE < centerX) {
+    if (c + 1 < map.cols && this.isWallSideExposed(map.tiles[r][c + 1]) && x + TILE_SIZE < centerX) {
       this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW);
     }
   }
@@ -1148,9 +1157,14 @@ export class Renderer {
     if (!coords || coords.length === 0) {
       return;
     }
-    for (let i = 0; i < coords.length; i++) {
-      const r = coords[i][0];
-      const c = coords[i][1];
+    const ordered = coords.slice().sort((a, b) => {
+      const da = Math.hypot(a[1] * TILE_SIZE + TILE_SIZE / 2 - centerX, a[0] * TILE_SIZE + TILE_SIZE / 2 - centerY);
+      const db = Math.hypot(b[1] * TILE_SIZE + TILE_SIZE / 2 - centerX, b[0] * TILE_SIZE + TILE_SIZE / 2 - centerY);
+      return db - da;
+    });
+    for (let i = 0; i < ordered.length; i++) {
+      const r = ordered[i][0];
+      const c = ordered[i][1];
       const tile = map.tiles[r] && map.tiles[r][c];
       if (!tile) {
         continue;
