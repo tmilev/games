@@ -11,7 +11,8 @@ import { onTutorialInventoryToggled, onTutorialMoveInput } from './tutorial_dung
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
-import { FINAL_QUEST_VICTORY_MESSAGE } from './data/quests.js';
+import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
+import { TileObject } from './tile_object.js';
 import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { CONTROL_OPTIONS } from './data/control_options.js';
@@ -555,6 +556,10 @@ export class DRPGGame {
         this.onNewRun();
       };
     }
+    const loreCloseBtn = document.getElementById('loreCloseBtn');
+    if (loreCloseBtn) {
+      loreCloseBtn.onclick = () => this.closeLoreModal();
+    }
     document.getElementById('spellBtn').onclick = () => {
       this.tryCastSpell();
       document.getElementById('spellBtn').blur();
@@ -597,6 +602,11 @@ export class DRPGGame {
         ke.preventDefault();
       }
     }
+    if (this.isLoreModalOpen() && (code === 'Escape' || code === 'KeyE' || code === CONTROL_OPTIONS.npc_modal_close_shortcut)) {
+      ke.preventDefault();
+      this.closeLoreModal();
+      return;
+    }
     if (npcPanel.isOpen() && code === CONTROL_OPTIONS.npc_modal_close_shortcut) {
       ke.preventDefault();
       this.closeNpcDialog();
@@ -627,6 +637,11 @@ export class DRPGGame {
       const npc = p ? this.findNpcNear(p.x, p.y, 80) : null;
       if (npc) {
         this.openNpcDialog(npc);
+      } else {
+        const pedestal = p ? this.findLorePedestalNear(p.x, p.y, 80) : null;
+        if (pedestal && pedestal.loreId) {
+          this.openLoreModal(pedestal.loreId);
+        }
       }
     } else if (code === 'Enter' || code === 'NumpadEnter') {
       ke.preventDefault();
@@ -716,6 +731,11 @@ export class DRPGGame {
     const clickedNpc = this.findNpcNear(worldX, worldY, 32);
     if (clickedNpc && p && Math.hypot(clickedNpc['x'] - p.x, clickedNpc['y'] - p.y) <= 80) {
       this.openNpcDialog(clickedNpc);
+      return;
+    }
+    const clickedPedestal = this.findLorePedestalNear(worldX, worldY, 32);
+    if (clickedPedestal && clickedPedestal.loreId && p && Math.hypot(clickedPedestal.x - p.x, clickedPedestal.y - p.y) <= 80) {
+      this.openLoreModal(clickedPedestal.loreId);
       return;
     }
     const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
@@ -1551,6 +1571,72 @@ export class DRPGGame {
   closeNpcDialog() {
     this.activeNpc = null;
     npcPanel.close();
+  }
+
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} maxDist
+   * @return {?TileObject}
+   */
+  findLorePedestalNear(x, y, maxDist) {
+    const p = this.state.getPlayer();
+    const fs = p && this.state.getFloorState ? this.state.getFloorState(p.floor) : null;
+    const objects = fs && fs.map && fs.map.objects ? fs.map.objects : [];
+    /** @type {?TileObject} */
+    let best = null;
+    let bestDist = maxDist;
+    for (let i = 0; i < objects.length; i++) {
+      const obj = objects[i];
+      if (obj.kind !== 'pedestal' || !obj.loreId) {
+        continue;
+      }
+      const d = Math.hypot(obj.x - x, obj.y - y);
+      if (d <= bestDist) {
+        best = obj;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /** @return {boolean} */
+  isLoreModalOpen() {
+    const loreOverlay = document.getElementById('loreOverlay');
+    return Boolean(loreOverlay && !loreOverlay.classList.contains('hidden'));
+  }
+
+  /** @param {string} loreId */
+  openLoreModal(loreId) {
+    const entry = getLoreEntry(loreId);
+    if (!entry) {
+      return;
+    }
+    const titleEl = document.getElementById('loreTitle');
+    const subtitleEl = document.getElementById('loreSubtitle');
+    const textEl = document.getElementById('loreText');
+    const overlayEl = document.getElementById('loreOverlay');
+    if (titleEl) {
+      titleEl.textContent = entry.title;
+    }
+    if (subtitleEl) {
+      subtitleEl.textContent = entry.subtitle;
+    }
+    if (textEl) {
+      textEl.textContent = entry.text;
+    }
+    if (overlayEl) {
+      overlayEl.classList.remove('hidden');
+      this.setPaused(true);
+    }
+  }
+
+  closeLoreModal() {
+    const overlayEl = document.getElementById('loreOverlay');
+    if (overlayEl) {
+      overlayEl.classList.add('hidden');
+      this.setPaused(false);
+    }
   }
 
   renderNpcTradeList() {

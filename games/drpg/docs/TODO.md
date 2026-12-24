@@ -13,3 +13,10 @@
 
 ## Quests & Polish
 - [ ] Add quests
+- [ ] **[Unaudited Proposal] Main Questline — Chronicler Bram's Archive:**
+  - Milestone-driven progression tied to `player.maxFloor` and boss kills, unlocking deeper chapters with Bram every few floors up to Floor 13 (Craftsman's fall, Emini's vessels, and his two daughters)
+  - Post-victory epilogue when choosing "Keep Exploring": town NPCs react to the Sanctum falling silent and notice the faint hum/temptation lingering on the hero
+- [ ] **[Unaudited Proposal] Town NPC Side Quests (1 optional quest per NPC):**
+  - **Pip (Town Librarian):** Recover lost alchemy notes / rare mid-floor boss drop for a permanent passive or unique potion recipe
+  - **Garrick (Salvage Trader):** Find the cracked/cursed Eternity Aegis relic on Floors 6–9 to unlock a special shop tier or upgrade
+  - **Barnaby (Innkeeper):** Bring back an exotic reagent from deeper floors for his stew to upgrade his hearth buff or healing rate

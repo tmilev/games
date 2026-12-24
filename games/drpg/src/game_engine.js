@@ -297,7 +297,7 @@ export class GameEngine {
       this.state.randomGenerator.int(1, 0x7FFFFFFF)
     );
     const levelSpec = getLevelSpec(floorNumber);
-    map.generate(floorNumber === 0, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec);
+    map.generate(floorNumber === 0, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec, floorNumber);
     const enemies = [];
     const pool = Object.values(ENEMY_TYPES)
       .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))

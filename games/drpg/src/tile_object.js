@@ -39,6 +39,15 @@ export const TILE_OBJECT_DEFS = {
     destructible: false,
     hp: 0,
     extrudeFactor: 1.0
+  },
+  pedestal: {
+    w: 28,
+    h: 28,
+    solid: true,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0.3
   }
 };
 
@@ -63,5 +72,7 @@ export class TileObject {
     this.locked = false;
     /** @type {boolean} */
     this.questDoor = false;
+    /** @type {?string} */
+    this.loreId = null;
   }
 }

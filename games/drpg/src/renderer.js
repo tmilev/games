@@ -1070,9 +1070,10 @@ export class Renderer {
     const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
+    const isPedestal = obj.kind === 'pedestal';
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-    const doorQuadY = isGoldDoor ? '#854d0e' : '#5c280a';
-    const doorQuadX = isGoldDoor ? '#713f12' : '#451a03';
+    const doorQuadY = isPedestal ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
+    const doorQuadX = isPedestal ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;
       const leafH = rotated ? 12 : TILE_SIZE;

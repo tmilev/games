@@ -122,6 +122,9 @@ export class FloorState {
         if (!copy['questDoor']) {
           delete copy['questDoor'];
         }
+        if (!copy['loreId']) {
+          delete copy['loreId'];
+        }
         return copy;
       })
     };
@@ -246,6 +249,9 @@ export class FloorState {
         if (o['questDoor'] !== undefined) {
           obj.questDoor = Boolean(o['questDoor']);
         }
+      }
+      if (o['loreId']) {
+        obj.loreId = String(o['loreId']);
       }
       map.placeTileObject(obj);
     }

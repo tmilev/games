@@ -10,6 +10,7 @@ import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
 import { RoomSpec } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
+import { getLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
@@ -136,6 +137,8 @@ export class DungeonMap {
     this.objects = [];
     /** @type {boolean} */
     this.isTown = false;
+    /** @type {number} */
+    this.floorNumber = 0;
     /** @type {?{x: number, y: number}} */
     this.spawnPos = null;
     /** @type {?function(!Object): void} */
@@ -529,9 +532,11 @@ export class DungeonMap {
    * @param {boolean=} isTown
    * @param {boolean=} isFinalFloor
    * @param {?LevelSpec=} levelSpec
+   * @param {number=} floorNumber
    */
-  generate(isTown = false, isFinalFloor = false, levelSpec = null) {
+  generate(isTown = false, isFinalFloor = false, levelSpec = null, floorNumber = 0) {
     this.isTown = isTown;
+    this.floorNumber = floorNumber;
     this.initWallGrid();
     this.markEdgeTilesIndestructible();
     this.rooms = [];
@@ -890,6 +895,38 @@ export class DungeonMap {
       const [r, c] = obj.tileIndices[i];
       if (this.tiles[r] && this.tiles[r][c]) {
         this.tiles[r][c].object = obj;
+      }
+    }
+  }
+
+  /**
+   * Places a single Diablo 1-style lore pedestal in a non-start, non-custom dungeon room.
+   */
+  placeFloorLorePedestal() {
+    const loreId = getLoreIdForFloor(this.floorNumber);
+    if (!loreId || this.rooms.length < 2) {
+      return;
+    }
+    const candidates = [];
+    for (let i = 1; i < this.rooms.length; i++) {
+      const room = this.rooms[i];
+      if (!this.customRooms.has(room) && room.w >= 4 && room.h >= 4) {
+        candidates.push(room);
+      }
+    }
+    if (candidates.length === 0) {
+      return;
+    }
+    const chosenRoom = candidates[Math.floor(this.generateRandom() * candidates.length)];
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const tr = chosenRoom.y + 1 + Math.floor(this.generateRandom() * (chosenRoom.h - 2));
+      const tc = chosenRoom.x + 1 + Math.floor(this.generateRandom() * (chosenRoom.w - 2));
+      const tile = this.tiles[tr] && this.tiles[tr][tc];
+      if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
+        const pedestal = new TileObject('pedestal', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+        pedestal.loreId = loreId;
+        this.placeTileObject(pedestal);
+        return;
       }
     }
   }
@@ -1263,6 +1300,7 @@ export class DungeonMap {
         this.tryPlaceDoor(tr, room.x + room.w, Math.PI / 2);
       }
     }
+    this.placeFloorLorePedestal();
   }
 
   /**

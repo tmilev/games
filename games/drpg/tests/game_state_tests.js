@@ -1395,6 +1395,28 @@ const GOLDEN_DUNGEON_STATE = {
               "isOpen": false
             },
             {
+              "kind": "pedestal",
+              "x": 2472,
+              "y": 1944,
+              "tileIndices": [
+                [
+                  40,
+                  51
+                ]
+              ],
+              "angle": 0,
+              "w": 28,
+              "h": 28,
+              "solid": true,
+              "blocksLight": false,
+              "destructible": false,
+              "hp": 0,
+              "maxHp": 0,
+              "extrudeFactor": 0.3,
+              "isOpen": false,
+              "loreId": "floor_13_sanctum_threshold"
+            },
+            {
               "kind": "door",
               "x": 2904,
               "y": 2088,
