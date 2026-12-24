@@ -20,3 +20,6 @@
   - **Pip (Town Librarian):** Recover lost alchemy notes / rare mid-floor boss drop for a permanent passive or unique potion recipe
   - **Garrick (Salvage Trader):** Find the cracked/cursed Eternity Aegis relic on Floors 6–9 to unlock a special shop tier or upgrade
   - **Barnaby (Innkeeper):** Bring back an exotic reagent from deeper floors for his stew to upgrade his hearth buff or healing rate
+
+## Map Generation & Playtesting
+- [ ] Playtest the generated maps and decide if `ensureAllRoomsConnected()` is overdoing the number of corridors (and whether to skip rooms already reached via earlier corridors in the loop)

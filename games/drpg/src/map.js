@@ -990,6 +990,17 @@ export class DungeonMap {
     }
     for (const room of remainingUnconnectedRooms) {
       remainingUnconnectedRooms.delete(room);
+      // Note: we intentionally do not re-check `reachableTiles` 
+      // here before carving a corridor,
+      // even though an earlier corridor in this loop may have
+      // already connected `room` incidentally.
+      // This produces extra corridors (loops/alternate paths), 
+      // which may or may not be a desirable game feature.
+      // Should this corridor excess be undesirable, 
+      // you can exclude redundant corridors as follows: check 
+      // `reachableTiles.hasTile(target.row, target.col)` for
+      // `room.getConnectivityTarget()` here, add non-custom 
+      // rooms to `connectedRegularRooms`, and `continue`.
       const nearest = this.findNearestRoom(room, connectedRegularRooms);
       const connectedPoint = this.connectRoomToRegularRoom(room, nearest);
       if (!connectedPoint) {
