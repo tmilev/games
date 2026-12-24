@@ -19505,12 +19505,13 @@ const modules = {
      * @param {boolean} includeAllSolid
      * @param {boolean} ignoreLowering
      * @param {number} alpha
+     * @param {number=} numRays
      */
-    carvePlayerLightPass(lctx, scale, w, h, px, py, screenPx, screenPy, maxDist, includeAllSolid, ignoreLowering, alpha) {
+    carvePlayerLightPass(lctx, scale, w, h, px, py, screenPx, screenPy, maxDist, includeAllSolid, ignoreLowering, alpha, numRays = 150) {
       if (alpha <= 0.001) {
         return;
       }
-      const hits = this.computeVisibilityPolygon(px, py, maxDist, 150, includeAllSolid, ignoreLowering);
+      const hits = this.computeVisibilityPolygon(px, py, maxDist, numRays, includeAllSolid, ignoreLowering);
       lctx.save();
       lctx.globalCompositeOperation = 'destination-out';
       lctx.filter = 'blur(1.5px)';
@@ -19524,12 +19525,25 @@ const modules = {
       lctx.restore();
     }
   
-    carvePlayerLight(lctx, scale, w, h) {
-      const maxDist = 440;
-      const px = this.state.getPlayer().x;
-      const py = this.state.getPlayer().y;
+    /**
+     * Carves two-tier visibility-clipped light for a single player if within the viewport.
+     * @param {!CanvasRenderingContext2D} lctx
+     * @param {number} scale
+     * @param {number} w
+     * @param {number} h
+     * @param {!Player} player
+     * @param {number} maxDist
+     * @param {number} numRays
+     */
+    carveEntityLight(lctx, scale, w, h, player, maxDist, numRays) {
+      const px = player.x;
+      const py = player.y;
       const screenPx = (px - this.camera.x) * scale;
       const screenPy = (py - this.camera.y) * scale;
+      const scaledMax = maxDist * scale;
+      if (screenPx < -scaledMax || screenPx > w + scaledMax || screenPy < -scaledMax || screenPy > h + scaledMax) {
+        return;
+      }
       const loweringProgress = this.getActiveLoweringProgress(this.getMap(), px, py, maxDist);
   
       const passes = [
@@ -19541,18 +19555,30 @@ const modules = {
         if (loweringProgress === null) {
           this.carvePlayerLightPass(
             lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-            pass.includeAllSolid, false, pass.alpha
+            pass.includeAllSolid, false, pass.alpha, numRays
           );
         } else {
           this.carvePlayerLightPass(
             lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-            pass.includeAllSolid, false, pass.alpha * (1 - loweringProgress)
+            pass.includeAllSolid, false, pass.alpha * (1 - loweringProgress), numRays
           );
           this.carvePlayerLightPass(
             lctx, scale, w, h, px, py, screenPx, screenPy, maxDist,
-            pass.includeAllSolid, true, pass.alpha * loweringProgress
+            pass.includeAllSolid, true, pass.alpha * loweringProgress, numRays
           );
         }
+      }
+    }
+  
+    carvePlayerLight(lctx, scale, w, h) {
+      const maxDist = 440;
+      const localPlayer = this.state.getPlayer();
+      const localFloor = localPlayer.floor;
+      for (const p of this.state.players.values()) {
+        if ((p.floor ?? 0) !== localFloor || p.hp <= 0) {
+          continue;
+        }
+        this.carveEntityLight(lctx, scale, w, h, p, maxDist, p === localPlayer ? 150 : 64);
       }
     }
   
