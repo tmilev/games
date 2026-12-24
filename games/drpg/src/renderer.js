@@ -66,6 +66,8 @@ export class Renderer {
     this.floatingTexts = new Map();
     /** @type {number} */
     this.lastTime = 0;
+    /** @type {number} */
+    this.lastRaycastMs = 0;
     this.hoverScreenX = -9999;
     this.hoverScreenY = -9999;
     if (typeof window !== 'undefined') {
@@ -178,6 +180,7 @@ export class Renderer {
   }
 
   render() {
+    this.lastRaycastMs = 0;
     const ctx = this.context;
     ctx.fillStyle = '#07090e';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -1856,6 +1859,7 @@ export class Renderer {
    * @return {!Array<{x: number, y: number}>}
    */
   computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false, ignoreLowering = false) {
+    const rayStart = performance.now();
     const angles = [];
     for (let i = 0; i < numRays; i++) {
       angles.push((i / numRays) * Math.PI * 2 - Math.PI);
@@ -1866,6 +1870,7 @@ export class Renderer {
       const a = angles[i];
       poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid, ignoreLowering));
     }
+    this.lastRaycastMs += performance.now() - rayStart;
     return poly;
   }
 

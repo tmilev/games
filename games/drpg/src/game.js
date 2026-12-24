@@ -39,6 +39,7 @@ export class Profiler {
     this.afterUpdate = 0;
     this.lastUpdateMs = 0;
     this.lastRenderMs = 0;
+    this.lastRaycastMs = 0;
     this.lastTickMs = 0;
     this.fpsFrames = 0;
     this.fpsLastTime = 0;
@@ -59,13 +60,14 @@ export class Profiler {
     this.afterUpdate = performance.now();
   }
 
-  recordEnd(timestamp, fpsLabel) {
+  recordEnd(timestamp, fpsLabel, raycastMs = 0) {
     if (!USE_TEST_DUNGEON) {
       return;
     }
     const tickEnd = performance.now();
     this.lastUpdateMs = this.afterUpdate - this.tickStart;
     this.lastRenderMs = tickEnd - this.afterUpdate;
+    this.lastRaycastMs = raycastMs;
     this.lastTickMs = tickEnd - this.tickStart;
     this.fpsFrames += 1;
     if (!this.fpsLastTime) {
@@ -81,7 +83,7 @@ export class Profiler {
     this.fpsLastTime = timestamp;
     if (fpsLabel) {
       fpsLabel.textContent =
-        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
     }
   }
 }
@@ -1104,7 +1106,7 @@ export class DRPGGame {
       this.profiler.recordAfterUpdate();
       this.render();
     }
-    this.profiler.recordEnd(timestamp, this.fpsLabel);
+    this.profiler.recordEnd(timestamp, this.fpsLabel, this.renderer ? this.renderer.lastRaycastMs : 0);
 
     requestAnimationFrame((ts) => {
       this.loop(ts);

@@ -18106,6 +18106,8 @@ const modules = {
       this.floatingTexts = new Map();
       /** @type {number} */
       this.lastTime = 0;
+      /** @type {number} */
+      this.lastRaycastMs = 0;
       this.hoverScreenX = -9999;
       this.hoverScreenY = -9999;
       if (typeof window !== 'undefined') {
@@ -18218,6 +18220,7 @@ const modules = {
     }
   
     render() {
+      this.lastRaycastMs = 0;
       const ctx = this.context;
       ctx.fillStyle = '#07090e';
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -19896,6 +19899,7 @@ const modules = {
      * @return {!Array<{x: number, y: number}>}
      */
     computeVisibilityPolygon(x, y, maxDist, numRays = 150, includeAllSolid = false, ignoreLowering = false) {
+      const rayStart = performance.now();
       const angles = [];
       for (let i = 0; i < numRays; i++) {
         angles.push((i / numRays) * Math.PI * 2 - Math.PI);
@@ -19906,6 +19910,7 @@ const modules = {
         const a = angles[i];
         poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includeAllSolid, ignoreLowering));
       }
+      this.lastRaycastMs += performance.now() - rayStart;
       return poly;
     }
   
@@ -21484,6 +21489,7 @@ const modules = {
       this.afterUpdate = 0;
       this.lastUpdateMs = 0;
       this.lastRenderMs = 0;
+      this.lastRaycastMs = 0;
       this.lastTickMs = 0;
       this.fpsFrames = 0;
       this.fpsLastTime = 0;
@@ -21504,13 +21510,14 @@ const modules = {
       this.afterUpdate = performance.now();
     }
   
-    recordEnd(timestamp, fpsLabel) {
+    recordEnd(timestamp, fpsLabel, raycastMs = 0) {
       if (!USE_TEST_DUNGEON) {
         return;
       }
       const tickEnd = performance.now();
       this.lastUpdateMs = this.afterUpdate - this.tickStart;
       this.lastRenderMs = tickEnd - this.afterUpdate;
+      this.lastRaycastMs = raycastMs;
       this.lastTickMs = tickEnd - this.tickStart;
       this.fpsFrames += 1;
       if (!this.fpsLastTime) {
@@ -21526,7 +21533,7 @@ const modules = {
       this.fpsLastTime = timestamp;
       if (fpsLabel) {
         fpsLabel.textContent =
-          `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+          `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
       }
     }
   }
@@ -22549,7 +22556,7 @@ const modules = {
         this.profiler.recordAfterUpdate();
         this.render();
       }
-      this.profiler.recordEnd(timestamp, this.fpsLabel);
+      this.profiler.recordEnd(timestamp, this.fpsLabel, this.renderer ? this.renderer.lastRaycastMs : 0);
   
       requestAnimationFrame((ts) => {
         this.loop(ts);
