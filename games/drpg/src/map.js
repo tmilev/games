@@ -68,6 +68,7 @@ export class Tile {
     this.broken = false;
     this.lowering = false;
     this.lowered = false;
+    this.lowerable = false;
     this.indestructible = false;
     /** @type {!Array<!Object>} */
     this.attachedTorches = [];
@@ -88,6 +89,9 @@ export class Tile {
     }
     if (this.lowered) {
       entry.lowered = true;
+    }
+    if (this.lowerable) {
+      entry.lowerable = true;
     }
     if (this.impassable) {
       entry.impassable = true;
@@ -214,15 +218,18 @@ export class DungeonMap {
 
   /**
    * @param {!Room} room
-   * @param {?TileSetWithValues=} reachableSet Optional reachable tile set to restrict candidates.
+   * @param {?Set<!Room>=} allowedRooms Optional set of non-custom rooms to restrict candidates.
    * @return {!Room}
    */
-  findNearestRoom(room, reachableSet = null) {
+  findNearestRoom(room, allowedRooms = null) {
     let nearest = this.rooms[0];
     let bestDist = Infinity;
     for (let i = 0; i < this.rooms.length; i++) {
       const candidate = this.rooms[i];
-      if (reachableSet && !reachableSet.hasTile(candidate.cy, candidate.cx)) {
+      if (candidate.isCustom) {
+        continue;
+      }
+      if (allowedRooms && !allowedRooms.has(candidate)) {
         continue;
       }
       const dx = candidate.cx - room.cx;
@@ -259,6 +266,18 @@ export class DungeonMap {
     return Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY) < minimumCenterDistancePixels;
   }
 
+  /**
+   * @return {!Room}
+   */
+  findLastNonCustomRoom() {
+    for (let i = this.rooms.length - 1; i >= 0; i--) {
+      if (!this.customRooms.has(this.rooms[i])) {
+        return this.rooms[i];
+      }
+    }
+    return this.rooms[0];
+  }
+
   tryAddRandomRoom() {
     const maxRerolls = 10;
     let room = null;
@@ -287,7 +306,7 @@ export class DungeonMap {
       const nearestChance = 0.7;
       const target = this.generateRandom() < nearestChance
         ? this.findNearestRoom(room)
-        : this.rooms[this.rooms.length - 1];
+        : this.findLastNonCustomRoom();
       this.carveCorridor(target.cx, target.cy, room.cx, room.cy);
     }
     this.rooms.push(room);
@@ -308,6 +327,7 @@ export class DungeonMap {
    * @param {!Array<{ row: number, col: number }>} gateTiles
    * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
    * @param {!Array<{ row: number, col: number }>} torchTiles
+   * @param {!Array<{ col: number, row: number }>} connectivityPoints
    * @param {string} specId
    */
   stampRoomTile(
@@ -324,6 +344,7 @@ export class DungeonMap {
     gateTiles,
     entryPoints,
     torchTiles,
+    connectivityPoints,
     specId
   ) {
     const worldRow = originRow + localRow;
@@ -337,10 +358,11 @@ export class DungeonMap {
       tile.indestructible = isBorder || tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
       this.tiles[worldRow][worldCol] = tile;
       if (tileKind === 'G') {
+        tile.lowerable = true;
         gateTiles.push({ row: worldRow, col: worldCol });
         if (localRow === 0) {
           entryPoints.push({ row: worldRow - 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
-        } else if (localRow >= roomHeight - 2) {
+        } else if (localRow >= roomHeight - 3) {
           entryPoints.push({ row: worldRow + 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
         } else if (localColumn === 0) {
           entryPoints.push({ row: worldRow, col: worldCol - 1, doorRow: worldRow, doorCol: worldCol });
@@ -357,6 +379,9 @@ export class DungeonMap {
         tile.impassable = true;
       }
       this.tiles[worldRow][worldCol] = tile;
+      if (tileKind === 'C') {
+        connectivityPoints.push({ col: worldCol, row: worldRow });
+      }
     }
 
     const px = worldCol * TILE_SIZE + TILE_SIZE / 2;
@@ -453,7 +478,7 @@ export class DungeonMap {
     const layout = spec.layout || [];
     const h = layout.length;
     const w = h > 0 ? layout[0].length : 0;
-    const room = new Room(originColumn, originRow, w, h);
+    const room = new Room(originColumn, originRow, w, h, spec);
     this.customRooms.add(room);
 
     const legend = spec.legend || {};
@@ -467,6 +492,8 @@ export class DungeonMap {
     const entryPoints = [];
     /** @type {!Array<{ row: number, col: number }>} */
     const torchTiles = [];
+    /** @type {!Array<{ col: number, row: number }>} */
+    const connectivityPoints = [];
 
     for (let r = 0; r < h; r++) {
       const rowString = layout[r];
@@ -485,6 +512,7 @@ export class DungeonMap {
           /* gateTiles= */ gateTiles,
           /* entryPoints= */ entryPoints,
           /* torchTiles= */ torchTiles,
+          /* connectivityPoints= */ connectivityPoints,
           /* specId= */ spec.id
         );
       }
@@ -495,6 +523,10 @@ export class DungeonMap {
       this.placeWallTorch(row, col, this.getAdjacentWallSide(row, col));
     }
 
+    room.connectivityPoints = connectivityPoints;
+    if (entryPoints.length > 0) {
+      room.connectivityTarget = { col: entryPoints[0].col, row: entryPoints[0].row };
+    }
     this.rooms.push(room);
     const placement = { spec, room, markers, doors, gateTiles, entryPoints };
     this.customRoomPlacements.push(placement);
@@ -610,6 +642,13 @@ export class DungeonMap {
       this.tryAddRandomRoom();
     }
 
+    const desiredRoomCount = 36;
+    if (this.rooms.length <= desiredRoomCount) {
+      for (let i = 0; i < 20; i++) {
+        this.tryAddRandomRoom();
+      }
+    }
+
     this.placeRoomTorches();
 
     this.ensureAllRoomsConnected();
@@ -656,7 +695,7 @@ export class DungeonMap {
 
   /**
    * Returns true if tile (r, c) is walkable for connectivity checks.
-   * Doors are treated as passable since players/enemies can open them.
+   * Doors, lowered tiles, and lowerable gate tiles are treated as passable.
    * @param {number} r
    * @param {number} c
    * @param {boolean} ignoreNonDoorObjects
@@ -666,11 +705,12 @@ export class DungeonMap {
     if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
       return false;
     }
-    if (!this.tiles[r][c] || this.tiles[r][c].type !== 0) {
+    const tile = this.tiles[r][c];
+    if (tile.type !== 0 && !tile.lowered && !tile.lowerable) {
       return false;
     }
     if (!ignoreNonDoorObjects) {
-      const obj = this.tiles[r][c].object;
+      const obj = tile.object;
       if (obj && obj.solid && obj.kind !== 'door') {
         return false;
       }
@@ -679,15 +719,17 @@ export class DungeonMap {
   }
 
   /**
-   * Computes all tiles reachable via 4-neighbor BFS from (startRow, startCol).
+   * Computes (or expands `existingVisited` with) all tiles reachable via 4-neighbor BFS from (startRow, startCol).
    * @param {number} startRow
    * @param {number} startCol
    * @param {boolean} ignoreNonDoorObjects
+   * @param {?TileSetWithValues=} existingVisited
    * @return {!TileSetWithValues}
    */
-  computeReachableTiles(startRow, startCol, ignoreNonDoorObjects) {
-    const visited = new TileSetWithValues(this.cols);
-    if (!this.isTilePassableForConnectivity(startRow, startCol, ignoreNonDoorObjects)) {
+  computeReachableTiles(startRow, startCol, ignoreNonDoorObjects, existingVisited = null) {
+    const visited = existingVisited || new TileSetWithValues(this.cols);
+    if (visited.hasTile(startRow, startCol) ||
+      !this.isTilePassableForConnectivity(startRow, startCol, ignoreNonDoorObjects)) {
       return visited;
     }
     const queue = [startRow, startCol];
@@ -792,45 +834,70 @@ export class DungeonMap {
   }
 
   /**
-   * Returns the first room whose center is not in `reachable`, or null if all are reachable.
-   * @param {!TileSetWithValues} reachable
-   * @return {?Room}
+   * Returns true if `(r, c)` lies inside any custom room's bounding box.
+   * @param {number} r
+   * @param {number} c
+   * @return {boolean}
    */
-  findFirstUnreachableRoom(reachable) {
-    for (let i = 1; i < this.rooms.length; i++) {
-      const room = this.rooms[i];
-      if (!reachable.hasTile(room.cy, room.cx)) {
-        return room;
+  isInsideAnyCustomRoom(r, c) {
+    for (const room of this.customRooms) {
+      if (c >= room.x && c < room.x + room.w && r >= room.y && r < room.y + room.h) {
+        return true;
       }
     }
-    return null;
+    return false;
   }
 
   /**
-   * Connects one room not reachable from `this.rooms[0]` to its nearest reachable room.
-   * @return {boolean} True if a corridor was carved, false if all rooms are already reachable.
+   * Returns true if an L-shaped corridor `(x1, y1) -> (x2, y1) -> (x2, y2)` can be carved
+   * without hitting any indestructible tile.
+   * @param {number} x1
+   * @param {number} y1
+   * @param {number} x2
+   * @param {number} y2
+   * @return {boolean}
    */
-  connectOneUnreachableRoom() {
-    const reachable = this.computeReachableTiles(this.rooms[0].cy, this.rooms[0].cx, true);
-    const unreachableRoom = this.findFirstUnreachableRoom(reachable);
-    if (!unreachableRoom) {
-      return false;
-    }
-    const nearest = this.findNearestRoom(unreachableRoom, reachable);
-    let targetCol = unreachableRoom.cx;
-    let targetRow = unreachableRoom.cy;
-    if (this.customRooms.has(unreachableRoom)) {
-      for (let i = 0; i < this.customRoomPlacements.length; i++) {
-        const placement = this.customRoomPlacements[i];
-        if (placement.room === unreachableRoom && placement.entryPoints.length > 0) {
-          targetCol = placement.entryPoints[0].col;
-          targetRow = placement.entryPoints[0].row;
-          break;
-        }
+  canCarveCorridor(x1, y1, x2, y2) {
+    // Note: x1, y1, x2, y2 are not required to be valid in-bounds map coordinates.
+    let cx = x1;
+    let cy = y1;
+    while (cx !== x2) {
+      const tile = this.tiles[cy] && this.tiles[cy][cx];
+      if (!tile || tile.indestructible) {
+        return false;
       }
+      cx += cx < x2 ? 1 : -1;
     }
-    this.carveCorridor(nearest.cx, nearest.cy, targetCol, targetRow);
-    return true;
+    while (cy !== y2) {
+      const tile = this.tiles[cy] && this.tiles[cy][cx];
+      if (!tile || tile.indestructible) {
+        return false;
+      }
+      cy += cy < y2 ? 1 : -1;
+    }
+    const endTile = this.tiles[cy] && this.tiles[cy][cx];
+    return Boolean(endTile && !endTile.indestructible);
+  }
+
+  /**
+   * Carves an L-shaped corridor between `(x1, y1)` and `(x2, y2)`, trying both bends,
+   * and returns true if a clear path was found and carved.
+   * @param {number} x1
+   * @param {number} y1
+   * @param {number} x2
+   * @param {number} y2
+   * @return {boolean}
+   */
+  tryCarveClearCorridor(x1, y1, x2, y2) {
+    if (this.canCarveCorridor(x1, y1, x2, y2)) {
+      this.carveCorridor(x1, y1, x2, y2);
+      return true;
+    }
+    if (this.canCarveCorridor(x2, y2, x1, y1)) {
+      this.carveCorridor(x2, y2, x1, y1);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -848,6 +915,55 @@ export class DungeonMap {
   }
 
   /**
+   * Returns true if `(r, c)` is an isolated passable tile outside custom rooms that should be sealed into a wall.
+   * @param {number} r
+   * @param {number} c
+   * @param {!TileSetWithValues} reachable
+   * @return {boolean}
+   */
+  shouldSealIsolatedFloorTile(r, c, reachable) {
+    if (!this.isTilePassableForConnectivity(r, c, true)) {
+      return false;
+    }
+    if (reachable.hasTile(r, c)) {
+      return false;
+    }
+    return !this.isInsideAnyCustomRoom(r, c);
+  }
+
+  /**
+   * Seals any isolated passable tiles outside custom rooms into walls.
+   * @param {!TileSetWithValues} reachable
+   */
+  sealIsolatedFloorTiles(reachable) {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.shouldSealIsolatedFloorTile(r, c, reachable)) {
+          this.tiles[r][c] = new Tile(1, false);
+        }
+      }
+    }
+  }
+
+  /**
+   * Attempts to carve a clear corridor from `connectedRegularRoom`'s center to any
+   * connectivity point of `unconnectedRoom`. Returns the connected point, or null.
+   * @param {!Room} unconnectedRoom
+   * @param {!Room} connectedRegularRoom
+   * @return {?{row: number, col: number}}
+   */
+  connectRoomToRegularRoom(unconnectedRoom, connectedRegularRoom) {
+    const points = unconnectedRoom.getRoomConnectivityPoints();
+    for (let i = 0; i < points.length; i++) {
+      if (this.tryCarveClearCorridor(
+        connectedRegularRoom.cx, connectedRegularRoom.cy, points[i].col, points[i].row)) {
+        return points[i];
+      }
+    }
+    return null;
+  }
+
+  /**
    * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles,
    * and seals any isolated floor stubs (e.g. cut off by up-stairs framing).
    */
@@ -855,17 +971,39 @@ export class DungeonMap {
     if (this.rooms.length <= 1) {
       return;
     }
-    while (this.connectOneUnreachableRoom()) {
-    }
     const [startRow, startCol] = this.getSpawnTile();
-    const reachable = this.computeReachableTiles(startRow, startCol, true);
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        if (this.isTilePassableForConnectivity(r, c, true) && !reachable.hasTile(r, c)) {
-          this.tiles[r][c] = new Tile(1, false);
+    const reachableTiles = this.computeReachableTiles(startRow, startCol, true);
+    /** @type {!Set<!Room>} */
+    const connectedRegularRooms = new Set([this.rooms[0]]);
+    /** @type {!Set<!Room>} */
+    const remainingUnconnectedRooms = new Set();
+    for (let i = 1; i < this.rooms.length; i++) {
+      const room = this.rooms[i];
+      const target = room.getConnectivityTarget();
+      if (reachableTiles.hasTile(target.row, target.col)) {
+        if (!room.isCustom) {
+          connectedRegularRooms.add(room);
         }
+      } else {
+        remainingUnconnectedRooms.add(room);
       }
     }
+    for (const room of remainingUnconnectedRooms) {
+      remainingUnconnectedRooms.delete(room);
+      const nearest = this.findNearestRoom(room, connectedRegularRooms);
+      const connectedPoint = this.connectRoomToRegularRoom(room, nearest);
+      if (!connectedPoint) {
+        if (room.isCustom) {
+          throw new Error('Failed to connect custom room to dungeon');
+        }
+        continue;
+      }
+      this.computeReachableTiles(connectedPoint.row, connectedPoint.col, true, reachableTiles);
+      if (!room.isCustom) {
+        connectedRegularRooms.add(room);
+      }
+    }
+    this.sealIsolatedFloorTiles(reachableTiles);
   }
 
   /**

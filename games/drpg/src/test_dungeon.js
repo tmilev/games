@@ -81,7 +81,7 @@ export function buildTestDungeon() {
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
 
-  const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 43, 18);
+  const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 42, 17);
   if (sanctumPlacement.entryPoints.length > 0) {
     const entry = sanctumPlacement.entryPoints[0];
     map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);

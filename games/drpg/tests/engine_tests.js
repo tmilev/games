@@ -8,7 +8,8 @@ import { FloorEngine } from '../src/floor_engine.js';
 import { GameEngine } from '../src/game_engine.js';
 import { TILE_SIZE } from '../src/room.js';
 import { Player, createEnemy, AggravationState } from '../src/entities.js';
-import { DungeonMap, Tile, TileSetWithValues } from '../src/map.js';
+import { DungeonMap, Tile, TileSetWithValues, MAP_COLS, MAP_ROWS } from '../src/map.js';
+import { getLevelSpec } from '../src/data/levels.js';
 import { TileObject } from '../src/tile_object.js';
 import { LootItem } from '../src/loot_item.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } from '../src/data/spells.js';
@@ -1342,6 +1343,19 @@ function testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold() {
   assert(door.locked === false, 'quest door should unlock when alive count <= threshold');
 }
 
+function testAllFloorsGenerateWithoutThrowing() {
+  const numSeeds = 50;
+  for (let floor = 1; floor <= 13; floor++) {
+    const levelSpec = getLevelSpec(floor);
+    for (let seedIndex = 1; seedIndex <= numSeeds; seedIndex++) {
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS, seedIndex * 1337, 1);
+      map.generate(false, Boolean(levelSpec?.isFinalFloor), levelSpec, floor);
+      assert(map.rooms.length > 0, `floor ${floor} seed ${seedIndex} should generate rooms`);
+    }
+    console.log(`ALL_FLOORS_GEN_TEST: floor ${floor}/13 (${numSeeds} seeds) ok`);
+  }
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1384,4 +1398,5 @@ export function runEngineTests() {
   testLevelSpecMandatoryCustomRooms();
   testQuestDoorsAndNormalDoors();
   testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold();
+  testAllFloorsGenerateWithoutThrowing();
 }

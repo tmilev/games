@@ -6493,23 +6493,25 @@ const modules = {
   const FINAL_BOSS_ROOM_SPEC = {
     id: 'final_boss_sanctum',
     layout: [
-      '#####################',
-      '#T_________________T#',
-      '#___________________#',
-      '#_____F_______P_____#',
-      '#_________M_________#',
-      '#___I___________I___#',
-      '#T_________________T#',
-      '#___________________#',
-      '#___________________#',
-      '#___________________#',
-      '#___I___________I___#',
-      '#___________________#',
-      '#___________________#',
-      '#___________________#',
-      '#T_________________T#',
-      'IIIIIIIIIGGGIIIIIIIII',
-      '........L............'
+      'C..........C..........C',
+      '.IIIIIIIIIIIIIIIIIIIII.',
+      '.IT_________________TI.',
+      '.I___________________I.',
+      '.I_____F_______P_____I.',
+      '.I_________M_________I.',
+      '.I___I___________I___I.',
+      '.IT_________________TI.',
+      '.I___________________I.',
+      'CI___________________IC',
+      '.I___________________I.',
+      '.I___I___________I___I.',
+      '.I___________________I.',
+      '.I___________________I.',
+      '.I___________________I.',
+      '.IT_________________TI.',
+      '.IIIIIIIIIGGGIIIIIIIII.',
+      '.........L.............',
+      'C..........C..........C'
     ],
     legend: {
       'M': { tile: '_', marker: 'demonic_master_craftsman' },
@@ -7479,17 +7481,71 @@ const modules = {
    * Represents a rectangular dungeon room in tile coordinates.
    */
   
+  const { RoomSpec } = require('room_specs.js');
+  
   const TILE_SIZE = 48;
   const ENEMY_AGGRO_RADIUS = 320;
   
   class Room {
-    constructor(x, y, w, h = w) {
+    /**
+     * @param {number} x
+     * @param {number} y
+     * @param {number} w
+     * @param {number=} h
+     * @param {?RoomSpec=} customSpec
+     */
+    constructor(x, y, w, h = w, customSpec = null) {
       this.x = x;
       this.y = y;
       this.w = w;
       this.h = h;
       this.cx = Math.floor(x + w / 2);
       this.cy = Math.floor(y + h / 2);
+      /** @type {?RoomSpec} */
+      this.customSpec = customSpec;
+      /** @type {boolean} */
+      this.isCustom = Boolean(customSpec);
+      /** @type {?{ col: number, row: number }} */
+      this.connectivityTarget = null;
+      /** @type {!Array<{ col: number, row: number }>} */
+      this.connectivityPoints = [];
+    }
+  
+    /**
+     * Returns `{ col, row }` to connect this room to (entry point if set, otherwise room center).
+     * @return {{ col: number, row: number }}
+     */
+    getConnectivityTarget() {
+      return this.connectivityTarget || { col: this.cx, row: this.cy };
+    }
+  
+    /**
+     * Returns candidate corridor connection points for this room:
+     * - For custom rooms: `connectivityTarget` (if set) followed by `connectivityPoints` stamped from `'C'` tiles.
+     * - For regular rooms: the room center `{ col: this.cx, row: this.cy }`.
+     * @return {!Array<{ col: number, row: number }>}
+     */
+    getRoomConnectivityPoints() {
+      if (!this.isCustom) {
+        return [{ col: this.cx, row: this.cy }];
+      }
+      const points = [];
+      if (this.connectivityTarget) {
+        points.push(this.connectivityTarget);
+      }
+      for (let i = 0; i < this.connectivityPoints.length; i++) {
+        points.push(this.connectivityPoints[i]);
+      }
+      return points;
+    }
+  
+    /**
+     * Serializes core geometric fields without duplicating `customSpec` in save JSON.
+     * @override
+     * @return {{ x: number, y: number, w: number, h: number, cx: number, cy: number }}
+     */
+    toJSON() {
+      return { x: this.x, y: this.y, w: this.w, h: this.h, cx: this.cx, cy: this.cy };
     }
   
     overlaps(other, padding = 1) {
@@ -7588,6 +7644,7 @@ const modules = {
       this.broken = false;
       this.lowering = false;
       this.lowered = false;
+      this.lowerable = false;
       this.indestructible = false;
       /** @type {!Array<!Object>} */
       this.attachedTorches = [];
@@ -7608,6 +7665,9 @@ const modules = {
       }
       if (this.lowered) {
         entry.lowered = true;
+      }
+      if (this.lowerable) {
+        entry.lowerable = true;
       }
       if (this.impassable) {
         entry.impassable = true;
@@ -7734,15 +7794,18 @@ const modules = {
   
     /**
      * @param {!Room} room
-     * @param {?TileSetWithValues=} reachableSet Optional reachable tile set to restrict candidates.
+     * @param {?Set<!Room>=} allowedRooms Optional set of non-custom rooms to restrict candidates.
      * @return {!Room}
      */
-    findNearestRoom(room, reachableSet = null) {
+    findNearestRoom(room, allowedRooms = null) {
       let nearest = this.rooms[0];
       let bestDist = Infinity;
       for (let i = 0; i < this.rooms.length; i++) {
         const candidate = this.rooms[i];
-        if (reachableSet && !reachableSet.hasTile(candidate.cy, candidate.cx)) {
+        if (candidate.isCustom) {
+          continue;
+        }
+        if (allowedRooms && !allowedRooms.has(candidate)) {
           continue;
         }
         const dx = candidate.cx - room.cx;
@@ -7779,6 +7842,18 @@ const modules = {
       return Math.hypot(roomCenterX - startingStaircaseX, roomCenterY - startingStaircaseY) < minimumCenterDistancePixels;
     }
   
+    /**
+     * @return {!Room}
+     */
+    findLastNonCustomRoom() {
+      for (let i = this.rooms.length - 1; i >= 0; i--) {
+        if (!this.customRooms.has(this.rooms[i])) {
+          return this.rooms[i];
+        }
+      }
+      return this.rooms[0];
+    }
+  
     tryAddRandomRoom() {
       const maxRerolls = 10;
       let room = null;
@@ -7807,7 +7882,7 @@ const modules = {
         const nearestChance = 0.7;
         const target = this.generateRandom() < nearestChance
           ? this.findNearestRoom(room)
-          : this.rooms[this.rooms.length - 1];
+          : this.findLastNonCustomRoom();
         this.carveCorridor(target.cx, target.cy, room.cx, room.cy);
       }
       this.rooms.push(room);
@@ -7828,6 +7903,7 @@ const modules = {
      * @param {!Array<{ row: number, col: number }>} gateTiles
      * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
      * @param {!Array<{ row: number, col: number }>} torchTiles
+     * @param {!Array<{ col: number, row: number }>} connectivityPoints
      * @param {string} specId
      */
     stampRoomTile(
@@ -7844,6 +7920,7 @@ const modules = {
       gateTiles,
       entryPoints,
       torchTiles,
+      connectivityPoints,
       specId
     ) {
       const worldRow = originRow + localRow;
@@ -7857,10 +7934,11 @@ const modules = {
         tile.indestructible = isBorder || tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
         this.tiles[worldRow][worldCol] = tile;
         if (tileKind === 'G') {
+          tile.lowerable = true;
           gateTiles.push({ row: worldRow, col: worldCol });
           if (localRow === 0) {
             entryPoints.push({ row: worldRow - 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
-          } else if (localRow >= roomHeight - 2) {
+          } else if (localRow >= roomHeight - 3) {
             entryPoints.push({ row: worldRow + 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
           } else if (localColumn === 0) {
             entryPoints.push({ row: worldRow, col: worldCol - 1, doorRow: worldRow, doorCol: worldCol });
@@ -7877,6 +7955,9 @@ const modules = {
           tile.impassable = true;
         }
         this.tiles[worldRow][worldCol] = tile;
+        if (tileKind === 'C') {
+          connectivityPoints.push({ col: worldCol, row: worldRow });
+        }
       }
   
       const px = worldCol * TILE_SIZE + TILE_SIZE / 2;
@@ -7973,7 +8054,7 @@ const modules = {
       const layout = spec.layout || [];
       const h = layout.length;
       const w = h > 0 ? layout[0].length : 0;
-      const room = new Room(originColumn, originRow, w, h);
+      const room = new Room(originColumn, originRow, w, h, spec);
       this.customRooms.add(room);
   
       const legend = spec.legend || {};
@@ -7987,6 +8068,8 @@ const modules = {
       const entryPoints = [];
       /** @type {!Array<{ row: number, col: number }>} */
       const torchTiles = [];
+      /** @type {!Array<{ col: number, row: number }>} */
+      const connectivityPoints = [];
   
       for (let r = 0; r < h; r++) {
         const rowString = layout[r];
@@ -8005,6 +8088,7 @@ const modules = {
             /* gateTiles= */ gateTiles,
             /* entryPoints= */ entryPoints,
             /* torchTiles= */ torchTiles,
+            /* connectivityPoints= */ connectivityPoints,
             /* specId= */ spec.id
           );
         }
@@ -8015,6 +8099,10 @@ const modules = {
         this.placeWallTorch(row, col, this.getAdjacentWallSide(row, col));
       }
   
+      room.connectivityPoints = connectivityPoints;
+      if (entryPoints.length > 0) {
+        room.connectivityTarget = { col: entryPoints[0].col, row: entryPoints[0].row };
+      }
       this.rooms.push(room);
       const placement = { spec, room, markers, doors, gateTiles, entryPoints };
       this.customRoomPlacements.push(placement);
@@ -8130,6 +8218,13 @@ const modules = {
         this.tryAddRandomRoom();
       }
   
+      const desiredRoomCount = 36;
+      if (this.rooms.length <= desiredRoomCount) {
+        for (let i = 0; i < 20; i++) {
+          this.tryAddRandomRoom();
+        }
+      }
+  
       this.placeRoomTorches();
   
       this.ensureAllRoomsConnected();
@@ -8176,7 +8271,7 @@ const modules = {
   
     /**
      * Returns true if tile (r, c) is walkable for connectivity checks.
-     * Doors are treated as passable since players/enemies can open them.
+     * Doors, lowered tiles, and lowerable gate tiles are treated as passable.
      * @param {number} r
      * @param {number} c
      * @param {boolean} ignoreNonDoorObjects
@@ -8186,11 +8281,12 @@ const modules = {
       if (r < 0 || r >= this.rows || c < 0 || c >= this.cols) {
         return false;
       }
-      if (!this.tiles[r][c] || this.tiles[r][c].type !== 0) {
+      const tile = this.tiles[r][c];
+      if (tile.type !== 0 && !tile.lowered && !tile.lowerable) {
         return false;
       }
       if (!ignoreNonDoorObjects) {
-        const obj = this.tiles[r][c].object;
+        const obj = tile.object;
         if (obj && obj.solid && obj.kind !== 'door') {
           return false;
         }
@@ -8199,15 +8295,17 @@ const modules = {
     }
   
     /**
-     * Computes all tiles reachable via 4-neighbor BFS from (startRow, startCol).
+     * Computes (or expands `existingVisited` with) all tiles reachable via 4-neighbor BFS from (startRow, startCol).
      * @param {number} startRow
      * @param {number} startCol
      * @param {boolean} ignoreNonDoorObjects
+     * @param {?TileSetWithValues=} existingVisited
      * @return {!TileSetWithValues}
      */
-    computeReachableTiles(startRow, startCol, ignoreNonDoorObjects) {
-      const visited = new TileSetWithValues(this.cols);
-      if (!this.isTilePassableForConnectivity(startRow, startCol, ignoreNonDoorObjects)) {
+    computeReachableTiles(startRow, startCol, ignoreNonDoorObjects, existingVisited = null) {
+      const visited = existingVisited || new TileSetWithValues(this.cols);
+      if (visited.hasTile(startRow, startCol) ||
+        !this.isTilePassableForConnectivity(startRow, startCol, ignoreNonDoorObjects)) {
         return visited;
       }
       const queue = [startRow, startCol];
@@ -8312,45 +8410,70 @@ const modules = {
     }
   
     /**
-     * Returns the first room whose center is not in `reachable`, or null if all are reachable.
-     * @param {!TileSetWithValues} reachable
-     * @return {?Room}
+     * Returns true if `(r, c)` lies inside any custom room's bounding box.
+     * @param {number} r
+     * @param {number} c
+     * @return {boolean}
      */
-    findFirstUnreachableRoom(reachable) {
-      for (let i = 1; i < this.rooms.length; i++) {
-        const room = this.rooms[i];
-        if (!reachable.hasTile(room.cy, room.cx)) {
-          return room;
+    isInsideAnyCustomRoom(r, c) {
+      for (const room of this.customRooms) {
+        if (c >= room.x && c < room.x + room.w && r >= room.y && r < room.y + room.h) {
+          return true;
         }
       }
-      return null;
+      return false;
     }
   
     /**
-     * Connects one room not reachable from `this.rooms[0]` to its nearest reachable room.
-     * @return {boolean} True if a corridor was carved, false if all rooms are already reachable.
+     * Returns true if an L-shaped corridor `(x1, y1) -> (x2, y1) -> (x2, y2)` can be carved
+     * without hitting any indestructible tile.
+     * @param {number} x1
+     * @param {number} y1
+     * @param {number} x2
+     * @param {number} y2
+     * @return {boolean}
      */
-    connectOneUnreachableRoom() {
-      const reachable = this.computeReachableTiles(this.rooms[0].cy, this.rooms[0].cx, true);
-      const unreachableRoom = this.findFirstUnreachableRoom(reachable);
-      if (!unreachableRoom) {
-        return false;
-      }
-      const nearest = this.findNearestRoom(unreachableRoom, reachable);
-      let targetCol = unreachableRoom.cx;
-      let targetRow = unreachableRoom.cy;
-      if (this.customRooms.has(unreachableRoom)) {
-        for (let i = 0; i < this.customRoomPlacements.length; i++) {
-          const placement = this.customRoomPlacements[i];
-          if (placement.room === unreachableRoom && placement.entryPoints.length > 0) {
-            targetCol = placement.entryPoints[0].col;
-            targetRow = placement.entryPoints[0].row;
-            break;
-          }
+    canCarveCorridor(x1, y1, x2, y2) {
+      // Note: x1, y1, x2, y2 are not required to be valid in-bounds map coordinates.
+      let cx = x1;
+      let cy = y1;
+      while (cx !== x2) {
+        const tile = this.tiles[cy] && this.tiles[cy][cx];
+        if (!tile || tile.indestructible) {
+          return false;
         }
+        cx += cx < x2 ? 1 : -1;
       }
-      this.carveCorridor(nearest.cx, nearest.cy, targetCol, targetRow);
-      return true;
+      while (cy !== y2) {
+        const tile = this.tiles[cy] && this.tiles[cy][cx];
+        if (!tile || tile.indestructible) {
+          return false;
+        }
+        cy += cy < y2 ? 1 : -1;
+      }
+      const endTile = this.tiles[cy] && this.tiles[cy][cx];
+      return Boolean(endTile && !endTile.indestructible);
+    }
+  
+    /**
+     * Carves an L-shaped corridor between `(x1, y1)` and `(x2, y2)`, trying both bends,
+     * and returns true if a clear path was found and carved.
+     * @param {number} x1
+     * @param {number} y1
+     * @param {number} x2
+     * @param {number} y2
+     * @return {boolean}
+     */
+    tryCarveClearCorridor(x1, y1, x2, y2) {
+      if (this.canCarveCorridor(x1, y1, x2, y2)) {
+        this.carveCorridor(x1, y1, x2, y2);
+        return true;
+      }
+      if (this.canCarveCorridor(x2, y2, x1, y1)) {
+        this.carveCorridor(x2, y2, x1, y1);
+        return true;
+      }
+      return false;
     }
   
     /**
@@ -8368,6 +8491,55 @@ const modules = {
     }
   
     /**
+     * Returns true if `(r, c)` is an isolated passable tile outside custom rooms that should be sealed into a wall.
+     * @param {number} r
+     * @param {number} c
+     * @param {!TileSetWithValues} reachable
+     * @return {boolean}
+     */
+    shouldSealIsolatedFloorTile(r, c, reachable) {
+      if (!this.isTilePassableForConnectivity(r, c, true)) {
+        return false;
+      }
+      if (reachable.hasTile(r, c)) {
+        return false;
+      }
+      return !this.isInsideAnyCustomRoom(r, c);
+    }
+  
+    /**
+     * Seals any isolated passable tiles outside custom rooms into walls.
+     * @param {!TileSetWithValues} reachable
+     */
+    sealIsolatedFloorTiles(reachable) {
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          if (this.shouldSealIsolatedFloorTile(r, c, reachable)) {
+            this.tiles[r][c] = new Tile(1, false);
+          }
+        }
+      }
+    }
+  
+    /**
+     * Attempts to carve a clear corridor from `connectedRegularRoom`'s center to any
+     * connectivity point of `unconnectedRoom`. Returns the connected point, or null.
+     * @param {!Room} unconnectedRoom
+     * @param {!Room} connectedRegularRoom
+     * @return {?{row: number, col: number}}
+     */
+    connectRoomToRegularRoom(unconnectedRoom, connectedRegularRoom) {
+      const points = unconnectedRoom.getRoomConnectivityPoints();
+      for (let i = 0; i < points.length; i++) {
+        if (this.tryCarveClearCorridor(
+          connectedRegularRoom.cx, connectedRegularRoom.cy, points[i].col, points[i].row)) {
+          return points[i];
+        }
+      }
+      return null;
+    }
+  
+    /**
      * Ensures every room in `this.rooms` is reachable from `this.rooms[0]` via floor tiles,
      * and seals any isolated floor stubs (e.g. cut off by up-stairs framing).
      */
@@ -8375,17 +8547,39 @@ const modules = {
       if (this.rooms.length <= 1) {
         return;
       }
-      while (this.connectOneUnreachableRoom()) {
-      }
       const [startRow, startCol] = this.getSpawnTile();
-      const reachable = this.computeReachableTiles(startRow, startCol, true);
-      for (let r = 0; r < this.rows; r++) {
-        for (let c = 0; c < this.cols; c++) {
-          if (this.isTilePassableForConnectivity(r, c, true) && !reachable.hasTile(r, c)) {
-            this.tiles[r][c] = new Tile(1, false);
+      const reachableTiles = this.computeReachableTiles(startRow, startCol, true);
+      /** @type {!Set<!Room>} */
+      const connectedRegularRooms = new Set([this.rooms[0]]);
+      /** @type {!Set<!Room>} */
+      const remainingUnconnectedRooms = new Set();
+      for (let i = 1; i < this.rooms.length; i++) {
+        const room = this.rooms[i];
+        const target = room.getConnectivityTarget();
+        if (reachableTiles.hasTile(target.row, target.col)) {
+          if (!room.isCustom) {
+            connectedRegularRooms.add(room);
           }
+        } else {
+          remainingUnconnectedRooms.add(room);
         }
       }
+      for (const room of remainingUnconnectedRooms) {
+        remainingUnconnectedRooms.delete(room);
+        const nearest = this.findNearestRoom(room, connectedRegularRooms);
+        const connectedPoint = this.connectRoomToRegularRoom(room, nearest);
+        if (!connectedPoint) {
+          if (room.isCustom) {
+            throw new Error('Failed to connect custom room to dungeon');
+          }
+          continue;
+        }
+        this.computeReachableTiles(connectedPoint.row, connectedPoint.col, true, reachableTiles);
+        if (!room.isCustom) {
+          connectedRegularRooms.add(room);
+        }
+      }
+      this.sealIsolatedFloorTiles(reachableTiles);
     }
   
     /**
@@ -12808,7 +13002,7 @@ const modules = {
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y - 1) * TILE_SIZE + TILE_SIZE / 2, [[r4.y - 1, r4.cx]], 0));
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
-    const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 43, 18);
+    const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 42, 17);
     if (sanctumPlacement.entryPoints.length > 0) {
       const entry = sanctumPlacement.entryPoints[0];
       map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
@@ -14570,8 +14764,8 @@ const modules = {
   { FloorState };
   
   /**
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
    * @return {boolean}
    */
   function encodedTilesEqual(a, b) {
@@ -14579,6 +14773,7 @@ const modules = {
       a.explored === b.explored &&
       a.broken === b.broken &&
       a.lowered === b.lowered &&
+      a.lowerable === b.lowerable &&
       a.impassable === b.impassable &&
       a.isIndoor === b.isIndoor &&
       a.indestructible === b.indestructible;
@@ -14610,6 +14805,9 @@ const modules = {
         if (current.lowered) {
           runEntry.lowered = true;
         }
+        if (current.lowerable) {
+          runEntry.lowerable = true;
+        }
         if (current.impassable) {
           runEntry.impassable = true;
         }
@@ -14639,6 +14837,7 @@ const modules = {
       const count = 1 + (entry['repeat'] || 0);
       const broken = Boolean(entry['broken']);
       const lowered = Boolean(entry['lowered']);
+      const lowerable = Boolean(entry['lowerable']);
       const impassable = Boolean(entry['impassable']);
       const isIndoor = Boolean(entry['isIndoor']);
       const indestructible = Boolean(entry['indestructible']);
@@ -14646,6 +14845,7 @@ const modules = {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
         tile.broken = broken;
         tile.lowered = lowered;
+        tile.lowerable = lowerable;
         tile.impassable = impassable;
         tile.isIndoor = isIndoor;
         tile.indestructible = indestructible;
@@ -24157,7 +24357,7 @@ const modules = {
                   "indestructible": true
                 }
               ],
-              "repeat": 16
+              "repeat": 15
             },
             [
               {
@@ -24168,18 +24368,17 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false,
+                "repeat": 22
               },
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 20,
-                "indestructible": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24196,7 +24395,47 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 20,
+                "indestructible": true
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 53
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              }
+            ],
+            [
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
               },
               {
                 "type": 1,
@@ -24223,9 +24462,13 @@ const modules = {
                 "indestructible": true
               },
               {
+                "type": 0,
+                "explored": false
+              },
+              {
                 "type": 1,
                 "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24243,7 +24486,11 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 41
+                  "repeat": 40
+                },
+                {
+                  "type": 0,
+                  "explored": false
                 },
                 {
                   "type": 1,
@@ -24262,9 +24509,13 @@ const modules = {
                   "indestructible": true
                 },
                 {
+                  "type": 0,
+                  "explored": false
+                },
+                {
                   "type": 1,
                   "explored": false,
-                  "repeat": 54
+                  "repeat": 53
                 },
                 {
                   "type": 1,
@@ -24283,7 +24534,11 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
               },
               {
                 "type": 1,
@@ -24324,9 +24579,13 @@ const modules = {
                 "indestructible": true
               },
               {
+                "type": 0,
+                "explored": false
+              },
+              {
                 "type": 1,
                 "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24343,7 +24602,11 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
               },
               {
                 "type": 1,
@@ -24370,9 +24633,13 @@ const modules = {
                 "indestructible": true
               },
               {
+                "type": 0,
+                "explored": false
+              },
+              {
                 "type": 1,
                 "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24390,7 +24657,11 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 41
+                  "repeat": 40
+                },
+                {
+                  "type": 0,
+                  "explored": false
                 },
                 {
                   "type": 1,
@@ -24409,9 +24680,13 @@ const modules = {
                   "indestructible": true
                 },
                 {
+                  "type": 0,
+                  "explored": false
+                },
+                {
                   "type": 1,
                   "explored": false,
-                  "repeat": 54
+                  "repeat": 53
                 },
                 {
                   "type": 1,
@@ -24430,7 +24705,11 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
               },
               {
                 "type": 1,
@@ -24471,9 +24750,13 @@ const modules = {
                 "indestructible": true
               },
               {
+                "type": 0,
+                "explored": false
+              },
+              {
                 "type": 1,
                 "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24491,7 +24774,11 @@ const modules = {
                 {
                   "type": 1,
                   "explored": false,
-                  "repeat": 41
+                  "repeat": 40
+                },
+                {
+                  "type": 0,
+                  "explored": false
                 },
                 {
                   "type": 1,
@@ -24510,9 +24797,13 @@ const modules = {
                   "indestructible": true
                 },
                 {
+                  "type": 0,
+                  "explored": false
+                },
+                {
                   "type": 1,
                   "explored": false,
-                  "repeat": 54
+                  "repeat": 53
                 },
                 {
                   "type": 1,
@@ -24531,7 +24822,11 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
               },
               {
                 "type": 1,
@@ -24558,9 +24853,13 @@ const modules = {
                 "indestructible": true
               },
               {
+                "type": 0,
+                "explored": false
+              },
+              {
                 "type": 1,
                 "explored": false,
-                "repeat": 54
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24577,62 +24876,7 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 41
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 20,
-                "indestructible": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 54
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              }
-            ],
-            [
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 41
-              },
-              {
-                "type": 0,
-                "explored": false,
-                "repeat": 20
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 54
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              }
-            ],
-            [
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 44
+                "repeat": 40
               },
               {
                 "type": 0,
@@ -24641,7 +24885,21 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 1
+                "repeat": 8,
+                "indestructible": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 2,
+                "lowerable": true,
+                "indestructible": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 8,
+                "indestructible": true
               },
               {
                 "type": 0,
@@ -24650,16 +24908,7 @@ const modules = {
               {
                 "type": 1,
                 "explored": false,
-                "repeat": 1
-              },
-              {
-                "type": 0,
-                "explored": false
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 65
+                "repeat": 53
               },
               {
                 "type": 1,
@@ -24667,6 +24916,36 @@ const modules = {
                 "indestructible": true
               }
             ],
+            {
+              "row": [
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 40
+                },
+                {
+                  "type": 0,
+                  "explored": false,
+                  "repeat": 22
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "repeat": 53
+                },
+                {
+                  "type": 1,
+                  "explored": false,
+                  "indestructible": true
+                }
+              ],
+              "repeat": 1
+            },
             [
               {
                 "type": 1,
@@ -25174,10 +25453,10 @@ const modules = {
               "cy": 43
             },
             {
-              "x": 43,
-              "y": 18,
-              "w": 21,
-              "h": 17,
+              "x": 42,
+              "y": 17,
+              "w": 23,
+              "h": 19,
               "cx": 53,
               "cy": 26
             }
@@ -25622,10 +25901,10 @@ const modules = {
             {
               "specId": "final_boss_sanctum",
               "room": {
-                "x": 43,
-                "y": 18,
-                "w": 21,
-                "h": 17
+                "x": 42,
+                "y": 17,
+                "w": 23,
+                "h": 19
               },
               "gateTiles": [
                 {
@@ -28359,7 +28638,8 @@ const modules = {
   const { GameEngine } = require('game_engine.js');
   const { TILE_SIZE } = require('room.js');
   const { Player, createEnemy, AggravationState } = require('entities.js');
-  const { DungeonMap, Tile, TileSetWithValues } = require('map.js');
+  const { DungeonMap, Tile, TileSetWithValues, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { getLevelSpec } = require('levels.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem } = require('loot_item.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, MAX_SPELL_LEVEL } = require('spells.js');
@@ -29693,6 +29973,19 @@ const modules = {
     assert(door.locked === false, 'quest door should unlock when alive count <= threshold');
   }
   
+  function testAllFloorsGenerateWithoutThrowing() {
+    const numSeeds = 50;
+    for (let floor = 1; floor <= 13; floor++) {
+      const levelSpec = getLevelSpec(floor);
+      for (let seedIndex = 1; seedIndex <= numSeeds; seedIndex++) {
+        const map = new DungeonMap(MAP_COLS, MAP_ROWS, seedIndex * 1337, 1);
+        map.generate(false, Boolean(levelSpec?.isFinalFloor), levelSpec, floor);
+        assert(map.rooms.length > 0, `floor ${floor} seed ${seedIndex} should generate rooms`);
+      }
+      console.log(`ALL_FLOORS_GEN_TEST: floor ${floor}/13 (${numSeeds} seeds) ok`);
+    }
+  }
+  
   function runEngineTests() {
     testEngineProcessesQueuedPlayerActions();
     testEnginePersistsMoveActionAcrossTicks();
@@ -29735,6 +30028,7 @@ const modules = {
     testLevelSpecMandatoryCustomRooms();
     testQuestDoorsAndNormalDoors();
     testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold();
+    testAllFloorsGenerateWithoutThrowing();
   }
   exports.runEngineTests = runEngineTests;
   },

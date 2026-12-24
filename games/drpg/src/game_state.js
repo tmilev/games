@@ -11,8 +11,8 @@ import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 export { FloorState };
 
 /**
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
+ * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
  * @return {boolean}
  */
 function encodedTilesEqual(a, b) {
@@ -20,6 +20,7 @@ function encodedTilesEqual(a, b) {
     a.explored === b.explored &&
     a.broken === b.broken &&
     a.lowered === b.lowered &&
+    a.lowerable === b.lowerable &&
     a.impassable === b.impassable &&
     a.isIndoor === b.isIndoor &&
     a.indestructible === b.indestructible;
@@ -51,6 +52,9 @@ function encodeTileRow(row) {
       if (current.lowered) {
         runEntry.lowered = true;
       }
+      if (current.lowerable) {
+        runEntry.lowerable = true;
+      }
       if (current.impassable) {
         runEntry.impassable = true;
       }
@@ -80,6 +84,7 @@ function decodeTileRow(row) {
     const count = 1 + (entry['repeat'] || 0);
     const broken = Boolean(entry['broken']);
     const lowered = Boolean(entry['lowered']);
+    const lowerable = Boolean(entry['lowerable']);
     const impassable = Boolean(entry['impassable']);
     const isIndoor = Boolean(entry['isIndoor']);
     const indestructible = Boolean(entry['indestructible']);
@@ -87,6 +92,7 @@ function decodeTileRow(row) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
       tile.broken = broken;
       tile.lowered = lowered;
+      tile.lowerable = lowerable;
       tile.impassable = impassable;
       tile.isIndoor = isIndoor;
       tile.indestructible = indestructible;
