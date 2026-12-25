@@ -129,11 +129,11 @@ export const VAULT_FLOOR_3_SPEC = {
         'Wait—that counter-spiral mark... That is the Master Craftsman\'s ' +
         'own hand! I haven\'t seen a scrap of his writing since he went ' +
         'down the shaft. His strokes are half-frantic here, but I still ' +
-        'keep the Master Craftsman\'s old apprentice ledgers behind the ' +
+        'keep his old apprentice\'s ledgers behind the ' +
         'bar. Look—that reversed spiral is his earliest vault-seal; pull ' +
         'the counterweight lever by the gate and it will give. If you do ' +
         'find him down there, tread gently... the man I knew never had ' +
-        'hands that shook like this.',
+        'hands that shook like that.',
       blockedMessage: 'Ask Chronicler Bram about the Floor 3 notes.'
     },
     { type: 'lever', count: 1 }
@@ -427,8 +427,8 @@ export function isFeatureUnlockedByQuest(featureId, unlockedQuests) {
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i];
       if (step.questId && Array.isArray(step.unlocksFeatures) &&
-          step.unlocksFeatures.includes(featureId) &&
-          unlockedQuests.includes(step.questId)) {
+        step.unlocksFeatures.includes(featureId) &&
+        unlockedQuests.includes(step.questId)) {
         return true;
       }
     }

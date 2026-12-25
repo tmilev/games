@@ -150,11 +150,13 @@ export const NPC_DIALOGUES = {
         ]
       },
       'craftsman': {
-        text: 'Everyone in town knows the Master Craftsman—and the tragedy ' +
-          'lurking beneath our feet. He could forge walls, traps, and blades ' +
-          'faster than ten guilds combined. All he wanted was to pass his ' +
-          'trade down to his two daughters—but they rolled their eyes at ' +
-          'every blueprint.',
+        text: 'Everyone in town remembers the Master Craftsman. He could ' +
+          'forge walls, traps, and blades faster than ten guilds combined. ' +
+          'For months he went up and down the shaft beneath the square, ' +
+          'building something below, until one day he never came back up. ' +
+          'Worst of all, his two daughters went down after him and never ' +
+          'came out either. Folks fear the worst after all this time, ' +
+          'though no one truly knows what became of them.',
         choices: [
           { label: 'Back', next: 'root' }
         ]

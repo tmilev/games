@@ -3924,11 +3924,13 @@ const modules = {
           ]
         },
         'craftsman': {
-          text: 'Everyone in town knows the Master Craftsman—and the tragedy ' +
-            'lurking beneath our feet. He could forge walls, traps, and blades ' +
-            'faster than ten guilds combined. All he wanted was to pass his ' +
-            'trade down to his two daughters—but they rolled their eyes at ' +
-            'every blueprint.',
+          text: 'Everyone in town remembers the Master Craftsman. He could ' +
+            'forge walls, traps, and blades faster than ten guilds combined. ' +
+            'For months he went up and down the shaft beneath the square, ' +
+            'building something below, until one day he never came back up. ' +
+            'Worst of all, his two daughters went down after him and never ' +
+            'came out either. Folks fear the worst after all this time, ' +
+            'though no one truly knows what became of them.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -6810,11 +6812,11 @@ const modules = {
           'Wait—that counter-spiral mark... That is the Master Craftsman\'s ' +
           'own hand! I haven\'t seen a scrap of his writing since he went ' +
           'down the shaft. His strokes are half-frantic here, but I still ' +
-          'keep the Master Craftsman\'s old apprentice ledgers behind the ' +
+          'keep his old apprentice\'s ledgers behind the ' +
           'bar. Look—that reversed spiral is his earliest vault-seal; pull ' +
           'the counterweight lever by the gate and it will give. If you do ' +
           'find him down there, tread gently... the man I knew never had ' +
-          'hands that shook like this.',
+          'hands that shook like that.',
         blockedMessage: 'Ask Chronicler Bram about the Floor 3 notes.'
       },
       { type: 'lever', count: 1 }
@@ -7108,8 +7110,8 @@ const modules = {
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
         if (step.questId && Array.isArray(step.unlocksFeatures) &&
-            step.unlocksFeatures.includes(featureId) &&
-            unlockedQuests.includes(step.questId)) {
+          step.unlocksFeatures.includes(featureId) &&
+          unlockedQuests.includes(step.questId)) {
           return true;
         }
       }

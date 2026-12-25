@@ -304,6 +304,7 @@ html, body {
 
 #victoryMessage {
   line-height: 1.5;
+  text-align: justify;
 }
 
 .lore-card {
@@ -329,6 +330,7 @@ html, body {
   color: #e2e8f0;
   line-height: 1.6;
   margin: 4px 0 8px 0;
+  text-align: justify;
 }
 
 .town-flash {
@@ -1160,6 +1162,7 @@ html, body {
   background: rgba(15, 23, 42, 0.55);
   border-radius: 8px;
   padding: 8px 10px;
+  text-align: justify;
 }
 
 .npc-dialogue-choices {
