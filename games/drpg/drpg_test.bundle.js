@@ -7435,6 +7435,23 @@ const modules = {
         'one stocked with alembics and the other with firebrick. They stayed ' +
         'past midnight asking questions. I have never been happier.'
     },
+    floor_7_painted_monsters: {
+      floor: 7,
+      title: 'Craftsman’s Journal, Page XXI',
+      subtitle: 'Splattered with bright oil paint and soot',
+      text:
+        'I scolded both girls all morning—neither will touch a gear, hinge, ' +
+        'or counterweight. All they want is to laugh and paint. Yesterday ' +
+        'they spent hours on an oil portrait of some lone little hero, and ' +
+        'today their canvases are crowded with hollow stags, briar-wrapped ' +
+        'stalkers, and watching moths. Yet tonight I walked the seventh hall ' +
+        'and saw Emini had cast their own oil paintings into ash and iron! ' +
+        'I owe my daughters an apology. I mocked their brushes, yet their ' +
+        'realism is unmatched—every jointed limb and hollow rib fits the ' +
+        'pure mechanics of the forge, and Emini’s ember settles into ' +
+        'their shapes with quiet gratitude, as though the girls had painted ' +
+        'the very forms it always meant to wear.'
+    },
     floor_8_twin_sigils: {
       floor: 8,
       title: 'Apprentice’s Final Note',

@@ -392,10 +392,10 @@ html, body {
 
 .inventory-card {
   width: min(420px, 85vw);
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
   text-align: left;
-  padding: 14px 16px;
+  padding: 10px 12px;
 }
 
 .inventory-toggle-btn {
@@ -410,10 +410,9 @@ html, body {
 }
 
 .equipment-placeholder {
-  min-height: 260px;
-  padding: 8px 0 12px 0;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #334155;
+  min-height: 196px;
+  padding: 2px 0 4px 0;
+  margin-bottom: 4px;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -422,24 +421,24 @@ html, body {
 
 .equipment-slots {
   display: grid;
-  grid-template-columns: repeat(2, 84px);
+  grid-template-columns: repeat(2, 64px);
   justify-content: space-between;
-  row-gap: 12px;
+  row-gap: 6px;
 }
 
 .equipment-slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 84px;
-  height: 84px;
+  width: 64px;
+  height: 64px;
   box-sizing: border-box;
-  padding: 6px;
+  padding: 4px;
   border: 1px dashed #475569;
   border-radius: 6px;
   background: rgba(15, 23, 42, 0.55);
   color: #64748b;
-  font-size: 12px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -455,8 +454,8 @@ html, body {
 }
 
 .inventory-section h3 {
-  margin: 0 0 6px 0;
-  font-size: 15px;
+  margin: 0 0 4px 0;
+  font-size: 14px;
   color: #e2e8f0;
 }
 
@@ -464,9 +463,8 @@ html, body {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #334155;
+  margin-top: 6px;
+  padding-top: 4px;
 }
 
 .drop-gold-input {
@@ -483,7 +481,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .inventory-header h2 {
@@ -491,15 +489,15 @@ html, body {
 }
 
 .inventory-hint {
-  margin: 0 0 12px 0;
-  font-size: 13px;
+  margin: 0 0 6px 0;
+  font-size: 12px;
   color: #94a3b8;
 }
 
 .inventory-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  gap: 5px;
   overflow-y: auto;
 }
 
@@ -507,11 +505,11 @@ html, body {
   background: rgba(15, 23, 42, 0.9);
   border: 1px solid #334155;
   border-radius: 6px;
-  padding: 8px;
+  padding: 4px 6px;
   cursor: context-menu;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .inventory-item:hover {
@@ -519,13 +517,15 @@ html, body {
 }
 
 .inventory-item-name {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.15;
   font-weight: 600;
   color: #f8fafc;
 }
 
 .inventory-item-sub {
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.15;
   color: #94a3b8;
 }
 
@@ -891,14 +891,15 @@ html, body {
 .inventory-item-actions {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   margin-top: 0;
 }
 
 .inventory-action-btn {
   flex: 1;
-  padding: 3px 6px;
-  font-size: 11px;
+  padding: 2px 5px;
+  font-size: 10px;
+  line-height: 1.1;
   border-radius: 4px;
   border: 1px solid #475569;
   background: #1e293b;
