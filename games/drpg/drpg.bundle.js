@@ -14435,7 +14435,7 @@ const modules = {
    * DRPG — Tutorial Dungeon
    * 4-room tutorial level: start room -> loot room -> buffer room -> goblin + up staircase.
    */
-  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { DungeonMap, Tile, MAP_COLS, MAP_ROWS } = require('map.js');
   const { FloorState } = require('floor_state.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { TileObject } = require('tile_object.js');
@@ -14600,12 +14600,21 @@ const modules = {
       ));
     }
   
+    const upRow = goalRoom.y;
+    const upCol = goalRoom.x + goalRoom.w - 2;
+    map.tiles[upRow][upCol] = new Tile(0, false);
+    map.tiles[upRow - 1][upCol] = new Tile(1, false);
+    map.tiles[upRow][upCol - 1] = new Tile(1, false);
+    map.tiles[upRow][upCol + 1] = new Tile(1, false);
+    map.tiles[upRow + 1][upCol] = new Tile(0, false);
+    map.markTileIndestructible(upRow - 1, upCol);
+    map.markTileIndestructible(upRow, upCol - 1);
+    map.markTileIndestructible(upRow, upCol + 1);
     map.stairsPosition = null;
     map.upStairsPosition = {
-      x: (goalRoom.x + goalRoom.w - 2) * TILE_SIZE + TILE_SIZE / 2,
-      y: goalRoom.cy * TILE_SIZE + TILE_SIZE / 2
+      x: upCol * TILE_SIZE + TILE_SIZE / 2,
+      y: upRow * TILE_SIZE + TILE_SIZE / 2
     };
-    map.markTileIndestructible(goalRoom.y - 1, goalRoom.x + goalRoom.w - 2);
   
     const lootCenterX = lootRoom.cx * TILE_SIZE + TILE_SIZE / 2;
     const lootCenterY = lootRoom.cy * TILE_SIZE + TILE_SIZE / 2;
