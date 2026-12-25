@@ -10,7 +10,7 @@ export const INN_HEAL_COST_GOLD = 2;
 export const NPC_TYPES = {
   shopkeeper_buy: {
     kind: 'shopkeeper_buy',
-    name: 'Pip',
+    name: 'Pippa',
     title: 'Town Librarian',
     role: 'buy',
     availableViews: ['trade', 'chat'],

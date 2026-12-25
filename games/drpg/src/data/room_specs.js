@@ -177,6 +177,7 @@ export const VAULT_FLOOR_6_SPEC = {
       type: 'npc_dialogue',
       npcKind: 'storyteller',
       questId: 'bram_vault_floor_6',
+      requiresQuest: 'floor_6_warden_killed',
       requiredArtifact: 'emini_crystal',
       choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
       responseText:

@@ -3789,8 +3789,8 @@ const modules = {
           ]
         },
         'tips': {
-          text: 'Bind Q for Health and R for Mana! If a ranged monster ducks ' +
-            'around a corner, try Dig or Frost Nova.',
+          text: 'Bind Q for Health and R for Mana—1 and 2 also work! If a ' +
+            'ranged monster ducks around a corner, try Dig or Frost Nova.',
           choices: [
             { label: 'Good to know! What about potions?', next: 'alchemy' },
             { label: 'Back', next: 'root' }
@@ -3798,23 +3798,28 @@ const modules = {
         },
         'alchemy': {
           text: 'Moonpetal moss for mana, crimson berries for health—Barnaby ' +
-            'tries to sneak them into his stew!',
+            'keeps buying my potions just to pour them into his stew!',
           choices: [
-            { label: 'Wait, Barnaby eats potions?', next: 'stew' },
+            { label: 'Wait, Barnaby cooks with potions?', next: 'stew' },
             { label: 'Back', next: 'root' }
           ]
         },
         'stew': {
-          text: 'He swears it cures dungeon fatigue. Honestly, it glows a little, so I stick to bread.',
+          text: 'He swears it cures dungeon fatigue. Honestly, it glows a ' +
+            'little, and the smell... well, I stick to bread. The ale is ' +
+            'great, though!',
           choices: [
             { label: 'Haha, back', next: 'root' }
           ]
         },
         'rumors': {
-          text: 'Word is the deeper bosses hit like runaway carts. Upgrade your ' +
-            'shield and helm before Floor 7!',
+          text: 'Mostly bruised adventurers limping back up—all muttering that ' +
+            'the deeper halls hit like runaway carts! And I still keep ' +
+            'hoping those two painting sisters will bring back my botanical ' +
+            'books. Pack plenty of potions and a sturdy shield before you go ' +
+            'too deep.',
           choices: [
-            { label: 'Thanks, Pip.', next: 'root' }
+            { label: 'Thanks, Pippa.', next: 'root' }
           ]
         }
       }
@@ -3868,35 +3873,44 @@ const modules = {
           text: 'Pull up a chair! The hearth is warm, and there is always room for another hero.',
           choices: [
             { label: 'What is in the dungeon?', next: 'dungeon' },
-            { label: 'Pip mentioned your stew...', next: 'stew' },
+            { label: 'Pippa mentioned your stew...', next: 'stew' },
             { label: 'Why does resetting cost 10,000g?', next: 'reset_lore' }
           ]
         },
         'dungeon': {
-          text: 'Thirteen floors of trouble, each guarded by a tougher warlord. ' +
-            'Keep your torches lit and watch for ambushes!',
+          text: 'Old stone vaults that have sat beneath the square longer than ' +
+            'anyone in town can remember—used to be just quiet, forgotten ' +
+            'cellars. Things only started changing down there once the Master ' +
+            'Craftsman began hauling iron into the dark.',
           choices: [
-            { label: 'Who is at the bottom?', next: 'abyss' },
+            { label: 'How deep does it go?', next: 'abyss' },
             { label: 'Back', next: 'root' }
           ]
         },
         'abyss': {
-          text: 'The Abyssal Overlord. Only the bravest adventurers ever make it ' +
-            'to Floor 13 and live to brag at my bar.',
+          text: 'Nobody truly knows. My grandfather swore those tunnels ' +
+            'ended after two landings, yet travelers who make it back up ' +
+            'claim the stairwells just keep going.',
           choices: [
             { label: 'I will be back with a story.', next: 'root' }
           ]
         },
         'stew': {
-          text: 'A pinch of moonpetal, a splash of red potion, and potatoes! ' +
-            'Keeps your HP full for 2 gold a bowl.',
+          text: 'Potatoes, carrots, onions, turnips, a handful of barley, and ' +
+            'yesterday\'s soup bones—simmered all morning with a pinch of ' +
+            'moonpetal and a splash of red potion! Keeps your belly full and ' +
+            'your wounds closed for 2 gold a bowl, with a mug of the town\'s ' +
+            'best ale on the side—brewed it myself last Sunday!',
           choices: [
             { label: 'Sounds... magical.', next: 'root' }
           ]
         },
         'reset_lore': {
-          text: 'Sealing and re-carving thirteen dungeon floors takes a whole ' +
-            'guild of mages—and they do not work cheap!',
+          requiresQuest: 'bram_floor_6_reward',
+          text: 'Now that Emini\'s tether is broken, it still takes a small ' +
+            'fortune in wards, salt, and hired muscle to collapse and ' +
+            're-seal every passage down there—folks don\'t take that kind ' +
+            'of work cheap!',
           choices: [
             { label: 'Makes sense!', next: 'root' }
           ]
@@ -3918,7 +3932,7 @@ const modules = {
             { label: 'What became of them on Floor 12?', next: 'madness' },
             { label: 'How do I stop them?', next: 'ending' },
             { divider: true },
-            { label: 'Tell me about Pip.', next: 'about_pip' },
+            { label: 'Tell me about Pippa.', next: 'about_pip' },
             { label: 'Tell me about Garrick.', next: 'about_garrick' },
             { label: 'Tell me about Barnaby.', next: 'about_barnaby' }
           ]
@@ -3937,16 +3951,17 @@ const modules = {
           ]
         },
         'about_pip': {
-          text: 'Pip keeps the town library stocked and brews potions between ' +
-            'chapters. He still swears half the dust on his shelves came from ' +
-            'the Master Craftsman\'s old blueprints.',
+          text: 'Pippa keeps the town library stocked and brews potions between ' +
+            'chapters. Those two cheerful sisters used to borrow her ' +
+            'botanical books—not for the herbs, mind you, just to copy the ' +
+            'brightest colors.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'about_garrick': {
-          text: 'Garrick used to appraise ore for the Craftsman before the ' +
-            'dungeon opened. Now he buys whatever steel adventurers drag ' +
+          text: 'Garrick used to appraise ore for the mining guilds before ' +
+            'the dungeon opened. Now he buys whatever steel adventurers drag ' +
             'back up—no questions asked, as long as it isn\'t cursed.',
           choices: [
             { label: 'Back', next: 'root' }
@@ -3973,12 +3988,12 @@ const modules = {
           ]
         },
         'tamed_emini': {
-          minFloor: 6,
-          text: 'So you saw them! Around Floor 6 he finally learned how to ' +
-            'control Emini, bending it to forge his own wild, custom-crafted ' +
-            'creations. Look for his sealed vault there—you know the trick to ' +
-            'his wards now.',
-          unlockQuest: 'bram_vault_floor_6',
+          minFloor: 7,
+          text: 'Crafted, you say? Not just more obsidian-plated wardens, ' +
+            'then... After that resonance crystal you brought up, I feared ' +
+            'the Master Craftsman had bent Emini to his hammer at last. ' +
+            'Tell me—do these creatures look like his ironwork, or ' +
+            'something stranger?',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -4039,7 +4054,7 @@ const modules = {
   const NPC_TYPES = {
     shopkeeper_buy: {
       kind: 'shopkeeper_buy',
-      name: 'Pip',
+      name: 'Pippa',
       title: 'Town Librarian',
       role: 'buy',
       availableViews: ['trade', 'chat'],
@@ -6870,6 +6885,7 @@ const modules = {
         type: 'npc_dialogue',
         npcKind: 'storyteller',
         questId: 'bram_vault_floor_6',
+        requiresQuest: 'floor_6_warden_killed',
         requiredArtifact: 'emini_crystal',
         choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
         responseText:
@@ -13817,7 +13833,8 @@ const modules = {
         if (this.playerMaxFloor < minFloor) {
           return false;
         }
-        if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
+        const requiresQuest = choice['requiresQuest'] || (nextNode && nextNode['requiresQuest']) || '';
+        if (requiresQuest && !this.unlockedQuests.includes(requiresQuest)) {
           return false;
         }
         const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));

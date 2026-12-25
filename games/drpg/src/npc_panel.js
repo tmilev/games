@@ -409,7 +409,8 @@ export class NpcPanel {
       if (this.playerMaxFloor < minFloor) {
         return false;
       }
-      if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
+      const requiresQuest = choice['requiresQuest'] || (nextNode && nextNode['requiresQuest']) || '';
+      if (requiresQuest && !this.unlockedQuests.includes(requiresQuest)) {
         return false;
       }
       const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));
