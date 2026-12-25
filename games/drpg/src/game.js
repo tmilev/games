@@ -218,6 +218,20 @@ export class DRPGGame {
     messageLog.add(text, color);
   }
 
+  /**
+   * Shows world-space floating text at `(x, y)` on `floor` and appends it to the message log.
+   * @param {number} floor
+   * @param {number} x
+   * @param {number} y
+   * @param {string} text
+   * @param {string=} color
+   * @param {number=} life
+   */
+  addFloatingTextAndLog(floor, x, y, text, color = '#facc15', life = 1.2) {
+    this.renderer.addFloatingText(floor, x, y, text, color, life);
+    messageLog.add(text, color);
+  }
+
   addNovaEffect(x, y, radius, maxRadius, life) {
     this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
   }
@@ -1706,7 +1720,7 @@ export class DRPGGame {
         }
         this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: step.questId } });
         if (step.toastText) {
-          this.renderer.addFloatingText(
+          this.addFloatingTextAndLog(
             player.floor, player.x, player.y - 24, step.toastText, '#facc15', 1.2);
         }
       }

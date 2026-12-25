@@ -6547,10 +6547,10 @@ const modules = {
       '.IIIIIIIII.',
       '.IT_BBB_TI.',
       '.I__R_R__I.',
-      '.I_E___E_I.',
+      '.IBE___EBI.',
       'CI___E___IC',
       '.IB1___2BI.',
-      '.IB3___4BI.',
+      '.I_3___4_I.',
       '.IT_____TI.',
       '.IIIIGIIII.',
       'C...LC....C'
@@ -12913,7 +12913,7 @@ const modules = {
       for (let i = 0; i < choices.length; i++) {
         const choice = choices[i];
         const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
-        const notDone = !choice['hidesAfterQuest'] || !this.unlockedQuests.includes(choice['hidesAfterQuest']);
+        const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
         if (reqOk && notDone) {
           return choice;
         }
@@ -12966,7 +12966,6 @@ const modules = {
           result.push({
             'label': step.choiceLabel || '...',
             'requiresQuest': step.requiresQuest,
-            'hidesAfterQuest': step.questId,
             'unlockQuest': step.questId,
             'responseText': step.responseText || ''
           });
@@ -22763,6 +22762,20 @@ const modules = {
       messageLog.add(text, color);
     }
   
+    /**
+     * Shows world-space floating text at `(x, y)` on `floor` and appends it to the message log.
+     * @param {number} floor
+     * @param {number} x
+     * @param {number} y
+     * @param {string} text
+     * @param {string=} color
+     * @param {number=} life
+     */
+    addFloatingTextAndLog(floor, x, y, text, color = '#facc15', life = 1.2) {
+      this.renderer.addFloatingText(floor, x, y, text, color, life);
+      messageLog.add(text, color);
+    }
+  
     addNovaEffect(x, y, radius, maxRadius, life) {
       this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
     }
@@ -24251,7 +24264,7 @@ const modules = {
           }
           this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: step.questId } });
           if (step.toastText) {
-            this.renderer.addFloatingText(
+            this.addFloatingTextAndLog(
               player.floor, player.x, player.y - 24, step.toastText, '#facc15', 1.2);
           }
         }

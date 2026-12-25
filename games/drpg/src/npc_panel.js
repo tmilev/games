@@ -219,7 +219,7 @@ export class NpcPanel {
     for (let i = 0; i < choices.length; i++) {
       const choice = choices[i];
       const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
-      const notDone = !choice['hidesAfterQuest'] || !this.unlockedQuests.includes(choice['hidesAfterQuest']);
+      const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
       if (reqOk && notDone) {
         return choice;
       }
@@ -272,7 +272,6 @@ export class NpcPanel {
         result.push({
           'label': step.choiceLabel || '...',
           'requiresQuest': step.requiresQuest,
-          'hidesAfterQuest': step.questId,
           'unlockQuest': step.questId,
           'responseText': step.responseText || ''
         });

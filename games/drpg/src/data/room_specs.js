@@ -82,10 +82,10 @@ export const VAULT_FLOOR_3_SPEC = {
     '.IIIIIIIII.',
     '.IT_BBB_TI.',
     '.I__R_R__I.',
-    '.I_E___E_I.',
+    '.IBE___EBI.',
     'CI___E___IC',
     '.IB1___2BI.',
-    '.IB3___4BI.',
+    '.I_3___4_I.',
     '.IT_____TI.',
     '.IIIIGIIII.',
     'C...LC....C'
