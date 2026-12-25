@@ -1188,11 +1188,13 @@ function testLevelSpecMandatoryCustomRooms() {
   const customRoomSpec = {
     id: 'test_sanctum',
     layout: [
-      '#######',
-      '#T...T#',
-      '#.1.2.#',
-      '#.....#',
-      '###D###'
+      'C...C...C',
+      '.#######.',
+      '.#T...T#.',
+      '.#.1.2.#.',
+      'C#.....#C',
+      '.###D###.',
+      'C...C...C'
     ],
     legend: {
       '1': { tile: '.', marker: 'boss_a' },

@@ -8433,8 +8433,7 @@ const modules = {
    *   room: !Room,
    *   markers: !Object<string, !Array<!Object>>,
    *   doors: !Array<!TileObject>,
-   *   gateTiles: !Array<{ row: number, col: number }>,
-   *   entryPoints: !Array<{ row: number, col: number, doorRow: number, doorCol: number }>
+   *   gateTiles: !Array<{ row: number, col: number }>
    * }}
    */
   let CustomRoomPlacement;
@@ -8646,7 +8645,6 @@ const modules = {
      * @param {!Object<string, !Array<!Object>>} markers
      * @param {!Array<!TileObject>} doors
      * @param {!Array<{ row: number, col: number }>} gateTiles
-     * @param {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} entryPoints
      * @param {!Array<{ row: number, col: number }>} torchTiles
      * @param {!Array<{ col: number, row: number }>} connectivityPoints
      * @param {string} specId
@@ -8663,7 +8661,6 @@ const modules = {
       markers,
       doors,
       gateTiles,
-      entryPoints,
       torchTiles,
       connectivityPoints,
       specId
@@ -8681,15 +8678,6 @@ const modules = {
         if (tileKind === 'G') {
           tile.lowerable = true;
           gateTiles.push({ row: worldRow, col: worldCol });
-          if (localRow === 0) {
-            entryPoints.push({ row: worldRow - 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
-          } else if (localRow >= roomHeight - 3) {
-            entryPoints.push({ row: worldRow + 1, col: worldCol, doorRow: worldRow, doorCol: worldCol });
-          } else if (localColumn === 0) {
-            entryPoints.push({ row: worldRow, col: worldCol - 1, doorRow: worldRow, doorCol: worldCol });
-          } else if (localColumn === roomWidth - 1) {
-            entryPoints.push({ row: worldRow, col: worldCol + 1, doorRow: worldRow, doorCol: worldCol });
-          }
         }
       } else {
         const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
@@ -8732,21 +8720,6 @@ const modules = {
         }
         this.placeTileObject(doorObj);
         doors.push(doorObj);
-  
-        if (isBorder) {
-          let outsideRow = worldRow;
-          let outsideCol = worldCol;
-          if (localRow === 0) {
-            outsideRow = worldRow - 1;
-          } else if (localRow === roomHeight - 1) {
-            outsideRow = worldRow + 1;
-          } else if (localColumn === 0) {
-            outsideCol = worldCol - 1;
-          } else if (localColumn === roomWidth - 1) {
-            outsideCol = worldCol + 1;
-          }
-          entryPoints.push({ row: outsideRow, col: outsideCol, doorRow: worldRow, doorCol: worldCol });
-        }
       } else if (legendEntry && legendEntry['object']) {
         const angle = typeof legendEntry['angle'] === 'number' ? legendEntry['angle'] : 0;
         const obj = new TileObject(legendEntry['object'], px, py, [[worldRow, worldCol]], angle);
@@ -8809,8 +8782,6 @@ const modules = {
       const doors = [];
       /** @type {!Array<{ row: number, col: number }>} */
       const gateTiles = [];
-      /** @type {!Array<{ row: number, col: number, doorRow: number, doorCol: number }>} */
-      const entryPoints = [];
       /** @type {!Array<{ row: number, col: number }>} */
       const torchTiles = [];
       /** @type {!Array<{ col: number, row: number }>} */
@@ -8831,7 +8802,6 @@ const modules = {
             /* markers= */ markers,
             /* doors= */ doors,
             /* gateTiles= */ gateTiles,
-            /* entryPoints= */ entryPoints,
             /* torchTiles= */ torchTiles,
             /* connectivityPoints= */ connectivityPoints,
             /* specId= */ spec.id
@@ -8845,11 +8815,11 @@ const modules = {
       }
   
       room.connectivityPoints = connectivityPoints;
-      if (entryPoints.length > 0) {
-        room.connectivityTarget = { col: entryPoints[0].col, row: entryPoints[0].row };
+      if (connectivityPoints.length > 0) {
+        room.connectivityTarget = connectivityPoints[0];
       }
       this.rooms.push(room);
-      const placement = { spec, room, markers, doors, gateTiles, entryPoints };
+      const placement = { spec, room, markers, doors, gateTiles };
       this.customRoomPlacements.push(placement);
       return placement;
     }
@@ -8869,10 +8839,11 @@ const modules = {
         return null;
       }
       const placement = this.stampRoomSpec(spec, originColumn, originRow);
-      if (this.rooms.length > 1) {
+      const hasDownStairs = Boolean(placement.markers['down_stairs'] && placement.markers['down_stairs'].length > 0);
+      if (this.rooms.length > 1 && !hasDownStairs) {
         const nearest = this.findNearestRoom(placement.room);
-        const target = placement.entryPoints.length > 0
-          ? placement.entryPoints[0]
+        const target = placement.room.connectivityPoints.length > 0
+          ? placement.room.connectivityPoints[0]
           : { row: placement.room.cy, col: placement.room.cx };
         this.carveCorridor(nearest.cx, nearest.cy, target.col, target.row);
       }
@@ -10299,7 +10270,7 @@ const modules = {
      */
     carveFloorTile(row, col) {
       const tile = this.tiles[row] && this.tiles[row][col];
-      if (tile && !tile.indestructible) {
+      if (tile && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
         tile.type = 0;
       }
     }
@@ -14337,8 +14308,8 @@ const modules = {
     map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
   
     const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 42, 17);
-    if (sanctumPlacement.entryPoints.length > 0) {
-      const entry = sanctumPlacement.entryPoints[0];
+    if (sanctumPlacement.room.connectivityPoints.length > 0) {
+      const entry = sanctumPlacement.room.connectivityPoints[Math.max(0, sanctumPlacement.room.connectivityPoints.length - 2)];
       map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
     }
     const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
@@ -16070,8 +16041,7 @@ const modules = {
           room,
           markers: {},
           doors,
-          gateTiles,
-          entryPoints: []
+          gateTiles
         });
       }
     }

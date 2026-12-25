@@ -849,7 +849,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 1
+              "repeat": 2
             },
             {
               "type": 0,
@@ -858,7 +858,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 65
+              "repeat": 64
             },
             {
               "type": 1,
@@ -902,7 +902,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 1
+              "repeat": 2
             },
             {
               "type": 0,
@@ -911,7 +911,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 1,
               "explored": false,
-              "repeat": 4
+              "repeat": 3
             },
             {
               "type": 1,

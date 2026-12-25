@@ -441,8 +441,7 @@ export class FloorState {
         room,
         markers: {},
         doors,
-        gateTiles,
-        entryPoints: []
+        gateTiles
       });
     }
   }

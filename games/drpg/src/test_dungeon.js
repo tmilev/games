@@ -116,8 +116,8 @@ export function buildTestDungeon() {
   map.placeTileObject(new TileObject('door', r4.cx * TILE_SIZE + TILE_SIZE / 2, (r4.y + r4.h) * TILE_SIZE + TILE_SIZE / 2, [[r4.y + r4.h, r4.cx]], 0));
 
   const sanctumPlacement = map.stampRoomSpec(FINAL_BOSS_ROOM_SPEC, 42, 17);
-  if (sanctumPlacement.entryPoints.length > 0) {
-    const entry = sanctumPlacement.entryPoints[0];
+  if (sanctumPlacement.room.connectivityPoints.length > 0) {
+    const entry = sanctumPlacement.room.connectivityPoints[Math.max(0, sanctumPlacement.room.connectivityPoints.length - 2)];
     map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
   }
   const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
