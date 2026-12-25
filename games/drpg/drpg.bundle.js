@@ -7372,6 +7372,31 @@ const modules = {
         'counterweight—just a faint thrum inside the brass. When I asked ' +
         'how they open, he smiled and said the floor decides.'
     },
+    floor_5_lambda_sigils: {
+      floor: 5,
+      title: 'Smudged Forge Tally',
+      subtitle: 'Charred along one edge',
+      text:
+        'He lost his temper tonight. Every blade, clasp, and helm pulled from ' +
+        'the coals came out etched with the same crooked lambda sigil—lambdas ' +
+        'everywhere, as if Emini were signing his work behind his back. The ' +
+        'Master cursed and swung his hammer straight into the empty air where ' +
+        'the glow burned brightest. An hour later I found him hunched beside ' +
+        'the anvil, whispering apologies into the dark. It turns my stomach ' +
+        'hearing him speak to that ... spirit. '
+    },
+    floor_5_apprentice_lambdas: {
+      floor: 5,
+      title: 'Folded Apprentice’s Scrap',
+      subtitle: 'Tucked under a loose anvil wedge',
+      text:
+        'Today the Master lost it again over lambdas. Lambdas here, lambdas ' +
+        'there! He shouted at Emini that lambdas are for smiths who want to ' +
+        'look clever with tangled sigils instead of having the skill for a ' +
+        'clean, straight form. Emini polished every last lambda off, though it ' +
+        'hummed darkly whenever I walked past. Honestly, the Master has no eye ' +
+        'for elegance—I was the one carving them there in the first place.'
+    },
     floor_6_taming_emini: {
       floor: 6,
       title: 'Craftsman’s Journal, Page XII',
