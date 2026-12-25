@@ -76,9 +76,13 @@ export const LORE_ENTRIES = {
     title: 'Night Watchman’s Tally',
     subtitle: 'Pages ripped from a pocket ledger',
     text:
-      'Heard hammering below the square until third bell, then ' +
-      'silence—then scratching behind the north masonry. Barred the ' +
-      'cellar grate with oak beams, though the iron hinges felt oddly warm.'
+      'Saw the Master Craftsman go down the cellar shaft below the square ' +
+      'after third bell with two crates of iron, and he never came back ' +
+      'up. Just before dawn, his two cheerful daughters followed him into ' +
+      'the depths—laughing with their paintboxes under their arms, ' +
+      'utterly unphased by the cold darkness and the damp. Oddest thing ' +
+      'is, neither girl carried a lantern or a candle, yet they went ' +
+      'down ready to paint as though there were light enough to see by.'
   },
   quest_floor_3_vault_cipher: {
     // Negative floor excludes this note from random floor pools; placed explicitly by VAULT_FLOOR_3_SPEC.
