@@ -346,7 +346,7 @@ export const VAULT_FLOOR_12_SPEC = {
     '..#######..',
     '..#######..',
     '.B##Btc##..',
-    '.D##bAT##..',
+    '.D##bA+##..',
     '..#######..',
     '..#######..',
     'C....C....C'
@@ -360,6 +360,7 @@ export const VAULT_FLOOR_12_SPEC = {
     't': { tile: '_', object: 'table' },
     'c': { tile: '_', object: 'chair', angle: Math.PI },
     'b': { tile: '_', object: 'bed' },
+    '+': { tile: '_', torch: true, torchSide: 'east' },
     'Q': { tile: '_', object: 'quest_door' }
   },
   skipRandomObjects: true,

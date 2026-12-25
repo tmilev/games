@@ -80,6 +80,8 @@ export class FloorEngine {
     this.floorTime = 0;
     /** @type {!Map<string, number>} */
     this.lastInventoryFullQuoteTimeByPlayer = new Map();
+    /** @type {!Map<string, number>} */
+    this.lastQuestDoorReminderTimeByPlayer = new Map();
   }
 
   /**
@@ -1118,9 +1120,45 @@ export class FloorEngine {
     player.isMoving = true;
     player.moveAngle = Math.atan2(moveY, moveX);
     const len = Math.hypot(moveX, moveY);
-    player.moveWithCollision((moveX / len) * player.speed * dt, (moveY / len) * player.speed * dt, this.floorState.map);
+    const prevX = player.x;
+    const prevY = player.y;
+    const stepX = (moveX / len) * player.speed * dt;
+    const stepY = (moveY / len) * player.speed * dt;
+    player.moveWithCollision(stepX, stepY, this.floorState.map);
     if (moveX !== 0) {
       player.facing = moveX > 0 ? 1 : -1;
+    }
+    this.maybeRemindQuestDoorButton(player, prevX, prevY, Math.hypot(stepX, stepY));
+  }
+
+  /**
+   * Reminds `player` to use the Doors button (`C`) when they bump into a closed quest door.
+   * @param {!Player} player
+   * @param {number} prevX
+   * @param {number} prevY
+   * @param {number} expectedDist
+   */
+  maybeRemindQuestDoorButton(player, prevX, prevY, expectedDist) {
+    const moved = Math.hypot(player.x - prevX, player.y - prevY);
+    if (moved >= expectedDist * 0.6 || !this.floorState.map) {
+      return;
+    }
+    const lastTime = this.lastQuestDoorReminderTimeByPlayer.get(player.id) ?? -Infinity;
+    if (this.floorTime - lastTime < 4.0) {
+      return;
+    }
+    const pc = Math.floor(player.x / TILE_SIZE);
+    const pr = Math.floor(player.y / TILE_SIZE);
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+        if (info.holdsDoor && info.inReach && info.door && info.door.questDoor && !info.door.isOpen) {
+          this.lastQuestDoorReminderTimeByPlayer.set(player.id, this.floorTime);
+          const reminderQuote = HERO_QUOTES['QUEST_DOOR_USE_BUTTON'];
+          this.maybeAddFloatingTextAbovePlayer(player, reminderQuote.format(), reminderQuote.color, 2.2);
+          return;
+        }
+      }
     }
   }
 
@@ -1142,6 +1180,7 @@ export class FloorEngine {
     player.moveAngle = Math.atan2(dy, dx);
     player.moveWithCollision((dx / distance) * player.speed * dt, (dy / distance) * player.speed * dt, this.floorState.map);
     player.facing = dx >= 0 ? 1 : -1;
+    this.maybeRemindQuestDoorButton(player, prevX, prevY, player.speed * dt);
 
     const moved = Math.hypot(player.x - prevX, player.y - prevY);
     if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget) {

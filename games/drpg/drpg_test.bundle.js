@@ -3578,6 +3578,17 @@ const modules = {
         "A golden quest door! Clearly it only opens for overachievers."
       ]
     },
+    QUEST_DOOR_USE_BUTTON: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#fbbf24",
+      texts: [
+        "Wait... is THIS the one time I actually have to press the Doors button (C)?",
+        "Walking face-first into it didn't work. Perhaps I should try the Doors button (C)!",
+        "Twelve floors of ignoring that Doors button (C), and it finally wants revenge.",
+        "My forehead says no, but the Doors button (C) says maybe!"
+      ]
+    },
     RELIC_NOT_EQUIPPABLE: {
       offsetX: 0,
       offsetY: -36,
@@ -6974,7 +6985,7 @@ const modules = {
       '..#######..',
       '..#######..',
       '.B##Btc##..',
-      '.D##bAT##..',
+      '.D##bA+##..',
       '..#######..',
       '..#######..',
       'C....C....C'
@@ -6988,6 +6999,7 @@ const modules = {
       't': { tile: '_', object: 'table' },
       'c': { tile: '_', object: 'chair', angle: Math.PI },
       'b': { tile: '_', object: 'bed' },
+      '+': { tile: '_', torch: true, torchSide: 'east' },
       'Q': { tile: '_', object: 'quest_door' }
     },
     skipRandomObjects: true,
@@ -8697,7 +8709,10 @@ const modules = {
       const py = worldRow * TILE_SIZE + TILE_SIZE / 2;
   
       if (tileKind === 'T' || (legendEntry && legendEntry['torch'])) {
-        torchTiles.push({ row: worldRow, col: worldCol });
+        const torchSide = (legendEntry && typeof legendEntry['torchSide'] === 'string')
+          ? legendEntry['torchSide']
+          : '';
+        torchTiles.push({ row: worldRow, col: worldCol, torchSide });
       }
   
       const isDoor = tileKind === 'D' || tileKind === 'Q' ||
@@ -8782,7 +8797,7 @@ const modules = {
       const doors = [];
       /** @type {!Array<{ row: number, col: number }>} */
       const gateTiles = [];
-      /** @type {!Array<{ row: number, col: number }>} */
+      /** @type {!Array<{ row: number, col: number, torchSide: string }>} */
       const torchTiles = [];
       /** @type {!Array<{ col: number, row: number }>} */
       const connectivityPoints = [];
@@ -8810,8 +8825,8 @@ const modules = {
       }
   
       for (let i = 0; i < torchTiles.length; i++) {
-        const { row, col } = torchTiles[i];
-        this.placeWallTorch(row, col, this.getAdjacentWallSide(row, col));
+        const { row, col, torchSide } = torchTiles[i];
+        this.placeWallTorch(row, col, torchSide || this.getAdjacentWallSide(row, col));
       }
   
       room.connectivityPoints = connectivityPoints;
@@ -16568,6 +16583,8 @@ const modules = {
       this.floorTime = 0;
       /** @type {!Map<string, number>} */
       this.lastInventoryFullQuoteTimeByPlayer = new Map();
+      /** @type {!Map<string, number>} */
+      this.lastQuestDoorReminderTimeByPlayer = new Map();
     }
   
     /**
@@ -17606,9 +17623,45 @@ const modules = {
       player.isMoving = true;
       player.moveAngle = Math.atan2(moveY, moveX);
       const len = Math.hypot(moveX, moveY);
-      player.moveWithCollision((moveX / len) * player.speed * dt, (moveY / len) * player.speed * dt, this.floorState.map);
+      const prevX = player.x;
+      const prevY = player.y;
+      const stepX = (moveX / len) * player.speed * dt;
+      const stepY = (moveY / len) * player.speed * dt;
+      player.moveWithCollision(stepX, stepY, this.floorState.map);
       if (moveX !== 0) {
         player.facing = moveX > 0 ? 1 : -1;
+      }
+      this.maybeRemindQuestDoorButton(player, prevX, prevY, Math.hypot(stepX, stepY));
+    }
+  
+    /**
+     * Reminds `player` to use the Doors button (`C`) when they bump into a closed quest door.
+     * @param {!Player} player
+     * @param {number} prevX
+     * @param {number} prevY
+     * @param {number} expectedDist
+     */
+    maybeRemindQuestDoorButton(player, prevX, prevY, expectedDist) {
+      const moved = Math.hypot(player.x - prevX, player.y - prevY);
+      if (moved >= expectedDist * 0.6 || !this.floorState.map) {
+        return;
+      }
+      const lastTime = this.lastQuestDoorReminderTimeByPlayer.get(player.id) ?? -Infinity;
+      if (this.floorTime - lastTime < 4.0) {
+        return;
+      }
+      const pc = Math.floor(player.x / TILE_SIZE);
+      const pr = Math.floor(player.y / TILE_SIZE);
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const info = this.holdsReachableDoor(player, pr + dr, pc + dc);
+          if (info.holdsDoor && info.inReach && info.door && info.door.questDoor && !info.door.isOpen) {
+            this.lastQuestDoorReminderTimeByPlayer.set(player.id, this.floorTime);
+            const reminderQuote = HERO_QUOTES['QUEST_DOOR_USE_BUTTON'];
+            this.maybeAddFloatingTextAbovePlayer(player, reminderQuote.format(), reminderQuote.color, 2.2);
+            return;
+          }
+        }
       }
     }
   
@@ -17630,6 +17683,7 @@ const modules = {
       player.moveAngle = Math.atan2(dy, dx);
       player.moveWithCollision((dx / distance) * player.speed * dt, (dy / distance) * player.speed * dt, this.floorState.map);
       player.facing = dx >= 0 ? 1 : -1;
+      this.maybeRemindQuestDoorButton(player, prevX, prevY, player.speed * dt);
   
       const moved = Math.hypot(player.x - prevX, player.y - prevY);
       if (moved <= STUCK_EPSILON && !player.isMaintainingDesignatedMoveTarget) {

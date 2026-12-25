@@ -284,6 +284,17 @@ const HERO_QUOTES_JSON = {
       "A golden quest door! Clearly it only opens for overachievers."
     ]
   },
+  QUEST_DOOR_USE_BUTTON: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#fbbf24",
+    texts: [
+      "Wait... is THIS the one time I actually have to press the Doors button (C)?",
+      "Walking face-first into it didn't work. Perhaps I should try the Doors button (C)!",
+      "Twelve floors of ignoring that Doors button (C), and it finally wants revenge.",
+      "My forehead says no, but the Doors button (C) says maybe!"
+    ]
+  },
   RELIC_NOT_EQUIPPABLE: {
     offsetX: 0,
     offsetY: -36,

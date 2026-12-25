@@ -376,7 +376,10 @@ export class DungeonMap {
     const py = worldRow * TILE_SIZE + TILE_SIZE / 2;
 
     if (tileKind === 'T' || (legendEntry && legendEntry['torch'])) {
-      torchTiles.push({ row: worldRow, col: worldCol });
+      const torchSide = (legendEntry && typeof legendEntry['torchSide'] === 'string')
+        ? legendEntry['torchSide']
+        : '';
+      torchTiles.push({ row: worldRow, col: worldCol, torchSide });
     }
 
     const isDoor = tileKind === 'D' || tileKind === 'Q' ||
@@ -461,7 +464,7 @@ export class DungeonMap {
     const doors = [];
     /** @type {!Array<{ row: number, col: number }>} */
     const gateTiles = [];
-    /** @type {!Array<{ row: number, col: number }>} */
+    /** @type {!Array<{ row: number, col: number, torchSide: string }>} */
     const torchTiles = [];
     /** @type {!Array<{ col: number, row: number }>} */
     const connectivityPoints = [];
@@ -489,8 +492,8 @@ export class DungeonMap {
     }
 
     for (let i = 0; i < torchTiles.length; i++) {
-      const { row, col } = torchTiles[i];
-      this.placeWallTorch(row, col, this.getAdjacentWallSide(row, col));
+      const { row, col, torchSide } = torchTiles[i];
+      this.placeWallTorch(row, col, torchSide || this.getAdjacentWallSide(row, col));
     }
 
     room.connectivityPoints = connectivityPoints;
