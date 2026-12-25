@@ -32,11 +32,44 @@ const modules = {
   'hero_walk2.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEUlEQVR4nGNgGAWjYIABIyEFsn43/pNq6ONNGgTNhQEmUg2nNmDBIxdJgbnY9C7HphBrUMlZdWEEO7tmIkkuuD1XNIoYBwzqKMAKxOS58cq/eviVtg4gBG40z4cwmruWMTAwMDBLlaFHBXUcEOHMjsJfsfcnCl/IcAFR5gy9NEAseHc+gYGBgYGBWaoMr7oBD4FRB9AsDQz/XICe79EBsbmA6lGgUQuptLBURtRxALFlvasU8zIGBgaG3c/+0qYoxgX2trJCGK1vYULL0GgGOQkBeDMAX9MpkoGBgUHW78YyPGoYbgQYo/Dfej1lkBXnx6n+8cuPKA7AlwuWM+BoRFAT0KQcePzyIy2MHQWjgDYAAMdyObsywX1AAAAAAElFTkSuQmCC';
   },
+  'amulet_amber_tear.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABLUlEQVR4nO2WMQrCQBBFfwIWwRCCZ/ECASFFSkmXA3gCj2OVQrDVQhC8grVnsBBRLAKu1UhMNmZnsilEf7Vhd3b/+wmzAX5dzqfJ0A8Ujc/Xy8e10lq3bYPZZFTb0PRwSW1to9AP1HI+VjS2XdOYQFmH48nUc6carThEksSMEgB4RNboSSZkEnqAkQBgRmadntRESGMJPcBMAHgnDP1A5XGhnetFVdL11FPrqSem72SCDNwWw5cJyeHsV0B9PY8LRImrnevVgE5R4iKPC1HPZxugDy9KXHjpjlve3QDJS3e4ryavZ2kKLANlelsS71SmJ0lSMDbQBz3LAGm/eYjmOhs4Xy9Oth20rsu2A1Y/EOWpI5XQiw3YFLt1Vm/AsrjxA9+YAND8ny+5jP766wk7lLuO4h7g3wAAAABJRU5ErkJggg==';
+  },
+  'amulet_antler_fetish.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABJklEQVR4nO2WsW3DMBBFvwKXBME6hUBkgEC1BtAAqTQB4RECV6lUZIKAE2gGDcARXAsuXRmGCnV04ZCIDUc6XRA4CvQ66U7H/+9IgcDCXFBC+t/IfaAWXBdPpMJTciehhPSvL5kfKkzJuYbUgT/DkEOOe2BuHQBuO+W6B+bYAeDS8U/cA8CKKyLb9/jIHs8P+55b5v4j+D8CXGNZv1/2Hnh+fwMA5IWBayy3zAxHoIT0td1cvMsLg13bssZAFhDOfG03SLWOCx+6YwIAqdbYtW3MpdZNqIsH16Wp4sy/ClBCetfYKKI0VYwNMboJw+KlqShakWqNvDD4/MaPiRgdwaE7JsENxVGA2oFJKCH91tV+6+pv7wRD8Vvc/RhOJpwGbnxhYeGaE3aIkeKTH71mAAAAAElFTkSuQmCC';
+  },
   'amulet_arcane_talisman.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUZd0RKdzCMWrUKw2bRESyPm/UjiO+3mt9rGeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNd0UIb9l9d7YAAAAASUVORK5CYII=';
   },
+  'amulet_astral_sigil.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOUlEQVR4nO1WMQ6CQBAcjCUhND5Eeh9EaY+JJjzBhAf4C1oLO02sfYE2hFBZiNUmB9xxuwcYE51qye3ezsztAcCvw+tbDP2gprioyt5c19qZbYP19t7ZkNvcpbazUegH9en6qikeu8bogIo8f3I5D6rRQqLIxTGWA4BM0WjqCRxlLuoBgQMAT9no6gkmhRS7qAeEDgBNhaEf1Gl21q5NAp3S/eHmrB6wvIpNJChW1SdxBED+yhYfQVGVnqmJtDnAdEBnq6qeQC5ICFkT2oNGuBwXjefl6qElZCNhPYKiKr22MsJmFxjrOM0BwRDSMZAbfQ5wmwOCIaThM7nh0hwA5tzENnRn7gLRNTQN5McITIFBBJI46tz9NDuL/gHZM9C2Xx22JI4aN2QSqB8ek0I1ZzISY+T88cdX4Q0erd1jsOKovQAAAABJRU5ErkJggg==';
+  },
+  'amulet_azure_teardrop.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABQElEQVR4nO2WMa6CQBCGf8yLFRB6oqGwtsMDcADrdwsu4QWsvIKxtDWxNngBS/MSk1cSpLJZqzGrLrozrIXRv1qYnd35fjazAJ8u71Ew8kNF47KuHs6V5naeLTCZLe4WtN1cknu3UOSH6u+/VDR2ndPogK7lamNbc6scozhEEsesHAB4RM7oSTZkEnqA4QBgR+acntRESGMJPcB0ALgmjPxQBVlhjL1Et6S98U71xjsxPQD8cCaXdeVFfqiGg/7lXZwnOKAAveO2bPYnoA2CrECcJ8bYSwswKc4TBFkh6vnsAujgxXmCedrlprcvgDRPu/jdni7PUhdYBej0+uZt5OQMkCQuWBeg07sU24HDdC+KtS6grCvvuB49nXdcj1j9QHQGTKQSenEBLsVunbc3oC6u/cA7OgA0/+dLLqOvvjoDF6zCHJdCJ/QAAAAASUVORK5CYII=';
+  },
   'amulet_bone_charm.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfdfyyG8uIviVShWm7YICeT8Xykcx/283upYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJhyEbmPAIsbQAAAAAElFTkSuQmCC';
+  },
+  'amulet_briar_heart.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABfUlEQVR4nO2UsUoDQRCG/4ikOo4DQYT4AulSiEJMbZEmlbVpLNLlEXyLFGlOLK9KmzoWJ9ZeZyERrjkIIVWatZCB3eRud2ZzYGG+6tid3fnnn70B/jsN22YUhIq+V5u1Ndb37Inrgsu7i70Luck5ZysFkOrlPEd33GGLoJjuuIPlPDfuEgnQ+frIOWFeZ6wCpC5Iq3cK0JG4IIl1CuC64FM9S4AOpzLpe2EJcLngWz1bgI6tQp+/hS2gyoVDqhcTBaE6f+krPbEuhPYkd4pbAADNSc9IrK81Jz3R2GZbFQWhoiRXt9d4f30z9mltEGcAgCQtWK045QrYRRcxiDMgztACMBu2fwPSBeselgO71ROtx2cAwPf0wYgnYdvRwumCuAVkcVliaXKA2YIoCNX9zRkQZ5gN24YLZXCTA4JJmKQFkrQAgL0HSFSt2xAPjKr3ILWeEM+B1Wbd2I7KX7g0+UHQ5Ot/PnlNQMJrEur49L02fOd/7SL+LPmRI3XwA23t6t2pTSyIAAAAAElFTkSuQmCC';
+  },
+  'amulet_carved_medallion.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABV0lEQVR4nO1WvWrCUBT+lI4SRBxK6SSO0gcQcfYNsnRx69AH6OTgM7h36eLewQcIPoBklEyhZMggwT0dypWTG7055xihot90yP35frjnEODW0XAttlteburdPnPu1Z5tVl3wNu6ULuSSa86WLmq3vPz7Y5Sbuu4zJxOgCDYxV/NZZ45C4kiTGCsBQOaoNvcGHGca94AgAYDnrHb3Bi6HWvcA8CAVQh3aRBr3qun29f6CaPtTWOv1n/C62ACQTU2xgPmk69wzW6WXEWCT9569wnoUZyoRrC6oIre/zSdd9vwXtaFNFIQJgjBxCjtbAHVvkx+rzR5uCuIEKOHUH2LqD0siJFAJqBPiQQQAo8EjgjDB53Jd+KZBZQK7fdaYrVIAxVajhLQ2e7itKE4girPDQ7NdU4FcsN4ATeEUkXYQXc8opiKAvz63iQH577tYgC3EQEp8xx3/Br/S9s7NQ5NjmAAAAABJRU5ErkJggg==';
+  },
+  'amulet_dawn_pendant.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABIUlEQVR4nO1VMQ7CMAy8IlAlVFVd6Hv6Df7RtSys/IM/MCAewMA7uoAQQioMYUCGQJvWNmFA9CYrju07J3GAf0fQ5kyi2JB9OB1b92pjB10JVrNzLSG3uCa2liiJYnPZTgzZvmOcHbCxW++5nD+KaYREkaZjrA4AMkXe1BM4yjTqAUEHAJ4y7+oJbQq16gFgKCVyVzh+FHb5uFBNt3ITNvrTrAIgm5qiO9BWvMvnAptpEsXGLmCWr6HB9HkaaVaxuyDuQFNx15o3Au/qCaMix6jIa+vlJmR/QOIOkFK7MNmaLqiOwCd+jwDd9ut88Vgj234J7HzcjfZFdJ01Efj6M2xSqlEPKEZx17STqBcTIBJAfexq/gEVgXciBGnhHj16EG6KFaw7Hxj2aQAAAABJRU5ErkJggg==';
+  },
+  'amulet_eclipse_heart.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUUlEQVR4nO1WMW7CQBAcUAQUxLoGS5Fc8404P0hDrDwrr0BUiZQCUYUH8IJ8IBLVyaGxm0uBFp0PfL5dHUgoTHXy3t7uzJ7HBv47er6gGieG1npXevdKc/tdB7y9VEcHhhaX5B4dpMaJ2X6ODK1j57QqYGP5zicgyTkJDiOJYkEKADxG0dgTQphJ2AMMBYAwZtHZE3wMpewB4I7biM3QLSRhL3K373kN9XDfiOmfX0xfB/s1wzXZDWzXQ++eNK/O04BbPM2rRtyNcb8dncXrzcTUm4lZZVnra7jKssO+0IvIvoQAsFAJCsC4zyTolMmW/uvZP3/C08d+PCGjYBmRjcfZ7OSaC5YCaV51Sl3oEvb+6AoUuhTFxA3oXdmjV46Y+Qpx2Ac10Aa3CQl7IIIRLVTSmDvFQo3oeqzYbgJoWi8VBvi/72K/dq02qvffcMMl8QcJpt+FQV/McQAAAABJRU5ErkJggg==';
+  },
+  'amulet_eternity_eye.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABVElEQVR4nO2VPU7DQBCFnykghbVyE9o0gQqJK4QDcACuwQE4AtfwAegoEg6QIqK00tCmSWRFSGyzVGONf7LeGduKlORVa+/OzvdmPWvg3BX5JpPYOBrv9rl3rTb2qm2Dz7ff2oahyTWxtY2S2Di7HDsa9x1zsAJcq/k2lLlTTKMkjjQVC6oAIHPUm3tSiDONe0BQASDMWe/uST6HWveAsAKA36HGvep223zd4Hb2V5rj7yS3pgiAQ5Cy1OL+5bp4ll7ZYgCCyFJbekcQgwKQ+yy1mOY/pbm1mRQggxwBd11N3gQBhFWjdQF3zZN/P4/xePcAAHDvixoEgbRBeNuQXFfPG0CRHACi16fG+Cy1rb9iL8Bun0f8C5eqcwU4RBWEl52PJckBRRc0dQBpbSbidlRdRIfaUNqCKgCCAFD6ODXJOyuJjdt8jER/v0Egjpb8ootOQv8Ia9mWKHE3LQAAAABJRU5ErkJggg==';
+  },
+  'amulet_gilded_locket.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABPUlEQVR4nO1VPYrCQBT+sgwIMgxj4Z7AA3iExcIb2aaw1BulEGux8AB7gm0MIQRWFsZCRqITx/dekmrzQeCRyZvvJ8kb4L8jiS1abZyv87KIPivt/Xi3QZZWwYZUcklvsJHVxl2OU+frrnteJlDHaXemam7V0wiOI0lipAQAnqPO3HtQnEncA4wEAJqzzt17xBxK3QOA4gq5ORzfiV+tUSGabj/7URD1fDHB59cvAN7UZCWQl0VitXGn3RnzxeRhzbvnjmzWR2i1cVlaBeTALYEsrdhjlywgRt5GBEmAJ3+Gmq2gZqvgPkcE6xXU3deJ63UsodYC+sAgQHwW/H1vG2vuWUAeGpTf0AtYrukDiZxAXhbJcj2OOuSSi2C1cYeNcpfj9OE6bBTrFPQQKW0aTFLn4qie3fYa+4ABfeIKQlrPnw5dkMoAAAAASUVORK5CYII=';
+  },
+  'amulet_gleaming_scarab.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nO2VsakCQRCGP41ERAxeZBGvBEMDCzC8FixAMBAswBZeAwaCgqElWISBGIiI8KIzkJET9/Z2xlUU/aO5uZud+f7lduHTVfK9bNTqqcS7w977rbW2XLTAuPt/s2Boc0vtzUKNWj3dTCupxLFrch3Iaj7RA1hqnNIQWRwLcgB0RNHoRSFkFnpQOABhZNHpRT5CKz0oHQA/4cPoRS7Se+ih4CjOGwJgMThe5dvDKqA/stVb4GqelwuR+oKRRp3fPwDWPz2a2zGzVQKcndC4YHJAmhflog6QpfdpMTiqbj+1A0I6arUuOYktLpi2AKC/XDrjpw0QS+8zwO6wL7WH1cvv5tJslTznN4wp1QA+Fyz0YLgLwH0mWJqbB5Ahss+W5l999RI6ATjHty6FPwKNAAAAAElFTkSuQmCC';
   },
   'amulet_heart_of_the_deep.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUWdyOnd2CMWrUKw2bRESyPm/UjiO+3m9trGeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNPq7QIAcki9YAAAAASUVORK5CYII=';
@@ -44,8 +77,35 @@ const modules = {
   'amulet_jade_pendant.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaElEQVR4nO3OwQkAIAxDUWdyNfdzNcWrUKw2bRESyPm/UjiO+3m1t7GeGk9B7PFQhBQPQZzirght3AVxG4ciXuMQhDVuRqQDEAhT3IqAxF8R0PgtwiWuRbjGT4iQuIQIje+IlDjHcahNK2as+MsddYIAAAAASUVORK5CYII=';
   },
+  'amulet_lantern_brooch.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABA0lEQVR4nGNgGOmAEZ+kAA/ffxj7w5dPeNWSq5eJkAE1USIYBhJrOTl6MQwS4OH7f2qew38Ym9p6cIYAMjh04hGxbqZID1ZAio/ICTGiQoCBgTQfUc33MECMz8jxPQMDCSHAwECcz6juexjA50Nyfc/AwMDAQqpDkH2IbhE5vifaAR++fGIU4OH7ryHDxbCkTI6gWmLNJSkN0AIMuAOIDioBHr7/NSF8RKltWfOJ6GggOREyMDAw5MdzYBWfuPAHyWYNeBRQ5AAWm+MMLDbHB84B1ACjDiArF8DAnyOWFDtgaIYAOfkdFyC5qU2oIorpejS0KiOSQoCBgXAbn9QOzCgYBQAijoEaIJ+6LwAAAABJRU5ErkJggg==';
+  },
+  'amulet_lure_medallion.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABN0lEQVR4nO1WOwrCQBB9EUsJXsNCtPEggggeQNDOA5hKD2AhKFhaCCLYegcbxSLXCCF9rBY3m2SdGVdQ9FXD/t4HZljg1+HZNus1P1V1lMTWs9K7lWcP9EZB7kEqueRu7qF6zU+X21Oqatd3ShPQcbneqJpfulMIjiNJYqQEAJ4jZ+4VKM4k7gFGAgDNmXP3CjaHUvcAUOUK0R2aRBL3ouk2X+1zZO1WE9NxHwBvarIFqOlWhsN69h4BJnlnt8jsnwcTkQhSFzwjN9d6o4A8/1ltaBL1Gw0Mj0ersJcF6O5N8qJanaGmwE7AJLStUSAS4BIiAfswJK05ERAlsXdYzwBkW00n1Gt1htqK7ARMEZtut3CPCpIAPYUyIukg+p5RrIsAHj9enRjgf9/ZAkwhClziP/74GNwBtsHNlayZqUkAAAAASUVORK5CYII=';
+  },
+  'amulet_nebula_talisman.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABVklEQVR4nO1WsWoCQRB9BsFGjisEG/8kfsB1+QCxSpUqhRCwEitBSWFldaWktrsPyKXxI6yFFMdhE5uzkA1ze7rOzJ1giK8adnf2vTd7Mxzw31FzbfpNLzNxskudZ7W5D5cu6HfWhQu55JrcwkV+08s+ZvvMxFXnnK0AxVe44WoulXMSEkeairEqAMgcVebegONM4x4QVADgOavcvYHLodY9ANSlQqhDm0jjXjXdFqNvrObvub2n1wFexi0AsqkpFhD4Q+eZKJlcR4BN/th+zu3H21AlgtUFl8jttcAfsue/qA1touXUw3LqOYWVFkDd2+SnYnOGWwVxBShh1G0g6jYKIiQQzwGK4POnTDoAZQV6bylrrRIByS6tRckEQL7VKCGNzRluK4qfIN6Gvx+a7ZoK5IL1BLQK54i0g+jvjGIqAjj2uU0MyH/fxQJsIQZS4jvuuBkcALRj0PQC4uAtAAAAAElFTkSuQmCC';
+  },
+  'amulet_obsidian_talisman.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOElEQVR4nO1WoQ7CMBB9oJdlDgGeBAECw88gJggGg8UQPgPNzyAYCfuGIeYIwRd1YYMV7nUlE/BU09713rterwV+Ha13i1EQGhlfbte3tq6+7U8bjMaTlw21wV18XzaKgtAslysjY98+1gwUcTwetJxr+VSCUeSSMVUGAE6RN/UCjTIX9QCRAUCnzLt6gU2hjF3UA2QGgLLCKAhNp9urXPNOQLrZKdkjni0AABK80+0hni1wSvYlWw2o9go8ulpRuSA/Z3TLpo/AFlzm2bZLEXg+cwDYTtNaJNQEqoLbwJBwOgKfUBdMMQObYWK1W6djAPqCdCJQxHaaYr4bluaY20D1gfycac3VaLwGGidAfzQ/XUW2GzaeAYrANwqRfoyA6gdJiLGPUS1EQWj6/QH1AfkKicaC/+EDdyPfq7xkpxklAAAAAElFTkSuQmCC';
+  },
+  'amulet_onyx_pendant.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABZUlEQVR4nO2WsU4CQRCGf6wvl+tJ6C2gsPCegFfgBagobS4UNCYU5mJiQ0JlRccTkPAEaGJjjLVvQAiF3VgNjId3NzO3xkT9qoVld/7/32XugL9Oq2oyiWLi8Xa/q/ytd+1Z3QbT+fJkQ21xz9qTjZIopseXN+Jx6DWlCUg2T69azY3WfInFkScxVQKAzVEw94zGmcc9YEgA0DkL7p4pc8hjj3vAmADw2WESxcT/9eKcFld3W2+e0U+7kMXTi3P00y4AW9c0JcAby+L5OANwdG9t2WaSKKbZYkWzxYo67R5d375Tp907fGdtu+Y7wOTjDMOrB9zfXR4+ezAJkJdOFpdM50vTw0d9XrJ4ldvsJgcATEYD1X1QJaAtLue1SagEbPe71mQ0AHB0WMa3JFAUUYe2uEmApCyFunQaC6g6Cmv0LgFFEUWsxRvBHZG7oPfF090JGc+5B4NTcL92hxLxY8X/+RV8AEwW77C6Gyv3AAAAAElFTkSuQmCC';
+  },
+  'amulet_runed_astrolabe.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOElEQVR4nGNgGOmAEZ+kAA/ffxj7w5dPeNWSq5eJkAGljpgGEms5OXoxDBLg4ft/qovlP4xNbT04QwAZ7D7MRaybKdKDFZDiI3JCjKgQYGAgzUdU8z0MEOMzcnzPwEBCCDAwEOczqvseBvD5kFzfMzAwMLCQ6hBkH6JbRI7vySrddtV9Y1DQRHX7g+t/GNyaIA4gpdQk2QG3lv/Cq0Ytko02DkC3XC2SDUUeXY5YRxClCNlymMVLyqRQ1MR0PUNxCLGOIDkRwiyHWYhPjCpAgIfv/6vNHP9fbeb4L8DD939Lk8Z/AR6+/xZ7f6BgZDlk9YTMJ6kgogUYdQBRAFc6QMbkxD8DA5m5IKbrGc5sSCoYGgURLkdgAzQripEdwcCA6mOYxQwMpDffSXYAukNggFSLR8EoGDQAAK7+3MNYcWmhAAAAAElFTkSuQmCC';
+  },
   'amulet_silver_locket.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAaUlEQVR4nO3OwQkAIAxDUfefzLMbOIniVShWm7YICeT8Xykcx/282vpYT42nIPZ4KEKKhyBOcVeENu6CuI1DEa9xCMIaNyPSAQiEKW5FQOKvCGj8FuES1yJc4ydESFxChMZ3REqc4zjUJlUCceesq2WAAAAAAElFTkSuQmCC';
+  },
+  'amulet_starlight_choker.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABBUlEQVR4nO1WQQ6CMBCcGo+EEM4+yud44MjBH/gHT8arH/AdhoMn0jTc68FsglBKd1tNDMypAXZnZlsGgKVD+W4WWW5prTvjfVZau5lrUJ/Oo4ah5JLaUaMiy+3jqS2tU9dMTqCP6+0eqjmqxgmOI8nEgiYA8Bwlc08IcSZxDzAmAIQ5S+6e4HModQ8wJwD4HX7NPcHlNMY9MBPFUyIA4HJoP67vjyUAfmSz8z0VMVvAFLmUmMA+hC5yyd6zBAzdD8nbpkLbVKKvnngCqbCNbaA7o8pdbWn9cwFSYkLQFujOKHrdgHcGiP9yJAJcSCXif4KoLwJwR7FEhPjwDMcfm4grViwXLx6GxRIHQp5EAAAAAElFTkSuQmCC';
+  },
+  'amulet_verdant_relic.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA8klEQVR4nGNgGOmAEZ+kAA/ffxj7w5dPeNWSq5eJkAETw35iGEis5eToxTBIgIfv/6vNHP9hbGrrwRkCyGD7etI9QI4erIAUH5ETYkSFAAMDaT6imu9hgBifkeN7BgYSQoCBgTifUd33MIDPh+T6noGBxBBgYMDvQ3J8T3TphuyrW8t/MahFsqHIo4sRW3ISpUiAh+//rrpvxLkUCtyauIhyBMlRQG3AQqoGN/1avPK7LjaTZN6AhwDZDphu5c8w3cp/4BzAwMDAkHls48A5gBqWU+QAaoFRB5BcDpCazwmBAQ8BsiojYgCpzfhRMApGLgAA0iB+A3859QMAAAAASUVORK5CYII=';
+  },
+  'amulet_void_prism.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR4nO2WMY7CMBBFP9BGURpCzwFouADiDlR0iIIqR6DiBJRotfW2W22HItFCCo5BhRASDchUg4xJzMys0RbLa+I4sef/P4oB+O/UfA+TKDY03h8P3ne1a+vPNhg2Fw8bcotr1j5slESx+RqcDI1Dr6lMwGa1/uZq/tWaUiSONImxEgBkjoK5JzjONO4BQQIAz1lw90SVQxpr3APCBIB7h0kUmyzNS5+9BNfptF2YfHY203ahcg8IE6AjdfLTus11xw3Yc9IjW9wCKpClOfqjDgCgP+rAbsVLBbh9t8nSXHzuiwTYxck9QfdSEeIEQsMW4HNPaFJgCfD1vQquCJaA/fFQm+96t/vl57b0PXt+vuuxPkl2C1wRPrjFRQJc3BSqUgkqgJOCxL1YgCuCXNNVWlwlwBWx+bioi6sF2Gh7HwT6SVb/7w8l4s+KvwnBFWEK4K/oC2abAAAAAElFTkSuQmCC';
   },
   'armor_apprentice_robe.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
@@ -1965,8 +2025,7 @@ const modules = {
       id: 'antler_fetish',
       name: 'Antler Fetish',
       slot: 'amulet',
-      icon: 'amulet_bone_charm.png',
-      iconFilter: 'hue-rotate(90deg) saturate(1.3)',
+      icon: 'amulet_antler_fetish.png',
       grade: 'ordinary',
       floorRange: [5, 9],
       stats: { damageBonus: 3, defense: 1, maxHp: 35, maxMp: 0, critChance: 0.04 }
@@ -1975,8 +2034,7 @@ const modules = {
       id: 'amber_tear',
       name: 'Amber Tear',
       slot: 'amulet',
-      icon: 'amulet_jade_pendant.png',
-      iconFilter: 'hue-rotate(140deg) saturate(1.3)',
+      icon: 'amulet_amber_tear.png',
       grade: 'ordinary',
       floorRange: [6, 10],
       stats: { damageBonus: 2, defense: 2, maxHp: 52, maxMp: 20, critChance: 0.03 }
@@ -1985,8 +2043,7 @@ const modules = {
       id: 'lantern_brooch',
       name: 'Lantern Brooch',
       slot: 'amulet',
-      icon: 'amulet_silver_locket.png',
-      iconFilter: 'hue-rotate(200deg) saturate(1.4)',
+      icon: 'amulet_lantern_brooch.png',
       grade: 'ordinary',
       floorRange: [7, 11],
       stats: { damageBonus: 3, defense: 2, maxHp: 30, maxMp: 65, critChance: 0.06 }
@@ -1995,8 +2052,7 @@ const modules = {
       id: 'lure_medallion',
       name: 'Lure Medallion',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      icon: 'amulet_lure_medallion.png',
       grade: 'ordinary',
       floorRange: [8, 12],
       stats: { damageBonus: 5, defense: 2, maxHp: 45, maxMp: 35, critChance: 0.07 }
@@ -2005,8 +2061,7 @@ const modules = {
       id: 'nebula_core',
       name: 'Onyx Pendant',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(310deg) saturate(1.5)',
+      icon: 'amulet_onyx_pendant.png',
       grade: 'ordinary',
       floorRange: [9, 13],
       stats: { damageBonus: 5, defense: 3, maxHp: 55, maxMp: 60, critChance: 0.08, mpRegen: 2 }
@@ -2015,8 +2070,7 @@ const modules = {
       id: 'eclipse_crest',
       name: 'Gilded Locket',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
+      icon: 'amulet_gilded_locket.png',
       grade: 'ordinary',
       floorRange: [10, 13],
       stats: { damageBonus: 7, defense: 4, maxHp: 85, maxMp: 30, critChance: 0.09 }
@@ -2025,8 +2079,7 @@ const modules = {
       id: 'eye_of_the_void',
       name: 'Obsidian Talisman',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
+      icon: 'amulet_obsidian_talisman.png',
       grade: 'ordinary',
       floorRange: [11, 13],
       stats: { damageBonus: 8, defense: 5, maxHp: 105, maxMp: 50, critChance: 0.11, mpRegen: 2 }
@@ -2036,8 +2089,7 @@ const modules = {
       id: 'fine_carved_medallion',
       name: 'Carved Medallion',
       slot: 'amulet',
-      icon: 'amulet_jade_pendant.png',
-      iconFilter: 'brightness(1.15) saturate(1.1)',
+      icon: 'amulet_carved_medallion.png',
       grade: 'fine',
       floorRange: [1, 3],
       stats: { damageBonus: 1, defense: 1, maxHp: 20, maxMp: 18, critChance: 0.02 }
@@ -2046,8 +2098,7 @@ const modules = {
       id: 'fine_gleaming_scarab',
       name: 'Gleaming Scarab',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(30deg) saturate(1.3)',
+      icon: 'amulet_gleaming_scarab.png',
       grade: 'fine',
       floorRange: [3, 5],
       stats: { damageBonus: 3, defense: 2, maxHp: 35, maxMp: 25, critChance: 0.05 }
@@ -2056,8 +2107,7 @@ const modules = {
       id: 'fine_briar_heart',
       name: 'Briar Heart',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(110deg) saturate(1.3)',
+      icon: 'amulet_briar_heart.png',
       grade: 'fine',
       floorRange: [5, 7],
       stats: { damageBonus: 3, defense: 2, maxHp: 45, maxMp: 35, critChance: 0.04 }
@@ -2066,8 +2116,7 @@ const modules = {
       id: 'fine_runed_astrolabe',
       name: 'Runed Astrolabe',
       slot: 'amulet',
-      icon: 'amulet_silver_locket.png',
-      iconFilter: 'hue-rotate(210deg) saturate(1.3)',
+      icon: 'amulet_runed_astrolabe.png',
       grade: 'fine',
       floorRange: [7, 9],
       stats: { damageBonus: 5, defense: 2, maxHp: 58, maxMp: 45, critChance: 0.07 }
@@ -2076,8 +2125,7 @@ const modules = {
       id: 'fine_astral_sigil',
       name: 'Astral Sigil',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(260deg) saturate(1.4)',
+      icon: 'amulet_astral_sigil.png',
       grade: 'fine',
       floorRange: [9, 11],
       stats: { damageBonus: 7, defense: 4, maxHp: 75, maxMp: 45, critChance: 0.09, hpRegen: 1, mpRegen: 1 }
@@ -2086,8 +2134,7 @@ const modules = {
       id: 'fine_void_prism',
       name: 'Void Prism',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(290deg) saturate(1.5)',
+      icon: 'amulet_void_prism.png',
       grade: 'fine',
       floorRange: [11, 13],
       stats: { damageBonus: 9, defense: 6, maxHp: 100, maxMp: 55, critChance: 0.12, hpRegen: 2, mpRegen: 2 }
@@ -2097,8 +2144,7 @@ const modules = {
       id: 'exquisite_azure_teardrop',
       name: 'Azure Teardrop',
       slot: 'amulet',
-      icon: 'amulet_jade_pendant.png',
-      iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
+      icon: 'amulet_azure_teardrop.png',
       grade: 'exquisite',
       floorRange: [1, 4],
       stats: { damageBonus: 3, defense: 1, maxHp: 45, maxMp: 30, critChance: 0.05 }
@@ -2107,8 +2153,7 @@ const modules = {
       id: 'exquisite_verdant_relic',
       name: 'Verdant Relic',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(140deg) saturate(1.3) brightness(1.1)',
+      icon: 'amulet_verdant_relic.png',
       grade: 'exquisite',
       floorRange: [4, 7],
       stats: { damageBonus: 3, defense: 2, maxHp: 50, maxMp: 30, critChance: 0.05, mpRegen: 1 }
@@ -2117,8 +2162,7 @@ const modules = {
       id: 'exquisite_starlight_choker',
       name: 'Starlight Choker',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(235deg) saturate(1.5) brightness(1.1)',
+      icon: 'amulet_starlight_choker.png',
       grade: 'exquisite',
       floorRange: [7, 10],
       stats: { damageBonus: 6, defense: 3, maxHp: 60, maxMp: 60, critChance: 0.09, mpRegen: 2 }
@@ -2127,8 +2171,7 @@ const modules = {
       id: 'exquisite_eclipse_heart',
       name: 'Eclipse Heart',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(295deg) saturate(1.6) brightness(1.05)',
+      icon: 'amulet_eclipse_heart.png',
       grade: 'exquisite',
       floorRange: [10, 13],
       stats: { damageBonus: 9, defense: 6, maxHp: 105, maxMp: 60, critChance: 0.13, hpRegen: 3, mpRegen: 2 }
@@ -2138,8 +2181,7 @@ const modules = {
       id: 'masterwork_dawn_pendant',
       name: 'Dawn Pendant',
       slot: 'amulet',
-      icon: 'amulet_arcane_talisman.png',
-      iconFilter: 'hue-rotate(45deg) saturate(1.5) brightness(1.15)',
+      icon: 'amulet_dawn_pendant.png',
       grade: 'masterwork',
       floorRange: [1, 5],
       stats: { damageBonus: 3, defense: 2, maxHp: 40, maxMp: 25, critChance: 0.06, hpRegen: 1 }
@@ -2148,8 +2190,7 @@ const modules = {
       id: 'masterwork_nebula_talisman',
       name: 'Nebula Talisman',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
+      icon: 'amulet_nebula_talisman.png',
       grade: 'masterwork',
       floorRange: [5, 9],
       stats: { damageBonus: 6, defense: 3, maxHp: 65, maxMp: 60, critChance: 0.09, mpRegen: 2 }
@@ -2158,8 +2199,7 @@ const modules = {
       id: 'masterwork_eternity_eye',
       name: 'Eternity Eye',
       slot: 'amulet',
-      icon: 'amulet_heart_of_the_deep.png',
-      iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
+      icon: 'amulet_eternity_eye.png',
       grade: 'masterwork',
       floorRange: [9, 13],
       stats: { damageBonus: 10, defense: 7, maxHp: 120, maxMp: 70, critChance: 0.14, hpRegen: 3, mpRegen: 3 }
