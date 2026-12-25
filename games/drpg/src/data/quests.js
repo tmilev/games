@@ -90,10 +90,12 @@ export const LORE_ENTRIES = {
     title: 'Craftsman’s Warding Draft',
     subtitle: 'Pinned beside a counter-spiral sketch',
     text:
-      'The chisel marks around the third-floor vault gate counter-spiral ' +
-      'in an awkward, unfinished sequence. Emini fought every stroke. ' +
-      'Someone who knows the Master’s early work—like Chronicler Bram—' +
-      'could decipher how to unseal it.'
+      'Counter-spiral the seal, stroke by stroke—no, Emini hisses every ' +
+      'time the chisel bites, and my hands will not stop shaking long ' +
+      'enough to finish the turn. Why do I keep apologizing to the ' +
+      'stone when the blade slips? My early cipher ledgers are still ' +
+      'upstairs with Bram; I cannot remember how I used to close the ' +
+      'ward before the humming started.'
   },
   floor_4_torn_letter: {
     floor: 4,

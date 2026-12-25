@@ -6807,10 +6807,14 @@ const modules = {
         requiresQuest: 'floor_3_clue_found',
         choiceLabel: 'I found the Craftsman\'s notes on Floor 3...',
         responseText:
-          'Ah, his early warding cipher! Notice how the chisel marks ' +
-          'counter-spiral around the gate—he had not yet mastered Emini, so ' +
-          'the lock yields to a reversed counterweight. You can unseal his ' +
-          'Floor 3 vault now.',
+          'Wait—that counter-spiral mark... That is the Master Craftsman\'s ' +
+          'own hand! I haven\'t seen a scrap of his writing since he went ' +
+          'down the shaft. His strokes are half-frantic here, but I still ' +
+          'keep the Master Craftsman\'s old apprentice ledgers behind the ' +
+          'bar. Look—that reversed spiral is his earliest vault-seal; pull ' +
+          'the counterweight lever by the gate and it will give. If you do ' +
+          'find him down there, tread gently... the man I knew never had ' +
+          'hands that shook like this.',
         blockedMessage: 'Ask Chronicler Bram about the Floor 3 notes.'
       },
       { type: 'lever', count: 1 }
@@ -7333,10 +7337,12 @@ const modules = {
       title: 'Craftsman’s Warding Draft',
       subtitle: 'Pinned beside a counter-spiral sketch',
       text:
-        'The chisel marks around the third-floor vault gate counter-spiral ' +
-        'in an awkward, unfinished sequence. Emini fought every stroke. ' +
-        'Someone who knows the Master’s early work—like Chronicler Bram—' +
-        'could decipher how to unseal it.'
+        'Counter-spiral the seal, stroke by stroke—no, Emini hisses every ' +
+        'time the chisel bites, and my hands will not stop shaking long ' +
+        'enough to finish the turn. Why do I keep apologizing to the ' +
+        'stone when the blade slips? My early cipher ledgers are still ' +
+        'upstairs with Bram; I cannot remember how I used to close the ' +
+        'ward before the humming started.'
     },
     floor_4_torn_letter: {
       floor: 4,
