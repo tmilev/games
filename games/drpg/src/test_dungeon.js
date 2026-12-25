@@ -19,9 +19,43 @@ import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
 import { Armor, Shield, Amulet } from './equipment.js';
 
-export const USE_TEST_DUNGEON = new URLSearchParams(
-  window.location.search
-).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
+const urlParams = new URLSearchParams(window.location.search);
+
+export const USE_TEST_DUNGEON = urlParams.get('test') === 'auto' || urlParams.get('test') === 'manual';
+
+/**
+ * Parses the optional `?lvl=<N>` URL parameter for test mode, or returns null when omitted.
+ * @return {?number}
+ */
+function parseTestLevel() {
+  const raw = urlParams.get('lvl');
+  if (raw === null || raw === '') {
+    return null;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_FLOOR_NUMBER) {
+    return null;
+  }
+  return parsed;
+}
+
+/** @const {?number} */
+export const TEST_START_LVL = parseTestLevel();
+
+/**
+ * Creates the OP Test Sword weapon used in manual test runs.
+ * @return {!Weapon}
+ */
+export function createOpTestSword() {
+  return new Weapon({
+    id: 'rare_iron_sword',
+    name: 'OP Test Sword',
+    icon: WEAPONS[1].icon,
+    rarity: 'legendary',
+    floorRange: WEAPONS[1].floorRange,
+    stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
+  });
+}
 
 /** @return {!FloorState} */
 export function buildTestDungeon() {
@@ -122,14 +156,7 @@ export function buildTestDungeon() {
     new Armor(ARMOR[0]),
     new Shield(SHIELDS[0]),
     new Amulet(AMULETS[0]),
-    new Weapon({
-      id: 'rare_iron_sword',
-      name: 'OP Test Sword',
-      icon: WEAPONS[1].icon,
-      rarity: 'legendary',
-      floorRange: WEAPONS[1].floorRange,
-      stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
-    })
+    createOpTestSword()
   ];
   for (let i = 0; i < starterEquipment.length; i++) {
     const eq = starterEquipment[i];

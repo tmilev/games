@@ -6,7 +6,7 @@ import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
 import { messageLog } from './message_log.js';
 import { chatPanel } from './chat_panel.js';
-import { USE_TEST_DUNGEON } from './test_dungeon.js';
+import { USE_TEST_DUNGEON, TEST_START_LVL, createOpTestSword } from './test_dungeon.js';
 import { onTutorialInventoryToggled, onTutorialMoveInput } from './tutorial_dungeon.js';
 import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
@@ -986,7 +986,9 @@ export class DRPGGame {
       throw new Error('startNewRun: useTestDungeon (boolean) is required');
     }
     this.multiplayerSessionEnded = false;
-    const startingFloorNumber = useTestDungeon ? MAX_FLOOR_NUMBER : (isTutorial ? 1 : 0);
+    const startingFloorNumber = useTestDungeon
+      ? (TEST_START_LVL !== null ? TEST_START_LVL : MAX_FLOOR_NUMBER)
+      : (isTutorial ? 1 : 0);
     if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
       multiplayerClient.disconnect();
     }
@@ -1003,8 +1005,11 @@ export class DRPGGame {
     if (isTutorial) {
       localPlayer.inventoryData.equipped['weapon'] = null;
       localPlayer.gold = 0;
+    } else if (useTestDungeon) {
+      localPlayer.inventoryData.equipped['weapon'] = createOpTestSword();
     }
     localPlayer.floor = startingFloorNumber;
+    localPlayer.maxFloorReached = Math.max(localPlayer.maxFloorReached || 0, startingFloorNumber);
     this.state.players.set(this.state.localPlayerId, localPlayer);
     this.multiplayerSession.updateHostPlayersTable();
     this.engine.maybeBuildFloorEngine(startingFloorNumber);

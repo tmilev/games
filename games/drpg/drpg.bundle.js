@@ -13409,9 +13409,43 @@ const modules = {
   const { Weapon } = require('weapon.js');
   const { Armor, Shield, Amulet } = require('equipment.js');
   
-  const USE_TEST_DUNGEON = new URLSearchParams(
-    window.location.search
-  ).get('test') === 'auto' || new URLSearchParams(window.location.search).get('test') === 'manual';
+  const urlParams = new URLSearchParams(window.location.search);
+  
+  const USE_TEST_DUNGEON = urlParams.get('test') === 'auto' || urlParams.get('test') === 'manual';
+  
+  /**
+   * Parses the optional `?lvl=<N>` URL parameter for test mode, or returns null when omitted.
+   * @return {?number}
+   */
+  function parseTestLevel() {
+    const raw = urlParams.get('lvl');
+    if (raw === null || raw === '') {
+      return null;
+    }
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_FLOOR_NUMBER) {
+      return null;
+    }
+    return parsed;
+  }
+  
+  /** @const {?number} */
+  const TEST_START_LVL = parseTestLevel();
+  
+  /**
+   * Creates the OP Test Sword weapon used in manual test runs.
+   * @return {!Weapon}
+   */
+  function createOpTestSword() {
+    return new Weapon({
+      id: 'rare_iron_sword',
+      name: 'OP Test Sword',
+      icon: WEAPONS[1].icon,
+      rarity: 'legendary',
+      floorRange: WEAPONS[1].floorRange,
+      stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
+    });
+  }
   
   /** @return {!FloorState} */
   function buildTestDungeon() {
@@ -13512,14 +13546,7 @@ const modules = {
       new Armor(ARMOR[0]),
       new Shield(SHIELDS[0]),
       new Amulet(AMULETS[0]),
-      new Weapon({
-        id: 'rare_iron_sword',
-        name: 'OP Test Sword',
-        icon: WEAPONS[1].icon,
-        rarity: 'legendary',
-        floorRange: WEAPONS[1].floorRange,
-        stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
-      })
+      createOpTestSword()
     ];
     for (let i = 0; i < starterEquipment.length; i++) {
       const eq = starterEquipment[i];
@@ -13542,6 +13569,8 @@ const modules = {
     return new FloorState(map, enemies, [], loot);
   }
   exports.USE_TEST_DUNGEON = USE_TEST_DUNGEON;
+  exports.TEST_START_LVL = TEST_START_LVL;
+  exports.createOpTestSword = createOpTestSword;
   exports.buildTestDungeon = buildTestDungeon;
   },
   'tutorial_dungeon.js': (exports, require) => {
@@ -17891,7 +17920,7 @@ const modules = {
   const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
-  const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { buildTestDungeon, USE_TEST_DUNGEON, TEST_START_LVL } = require('test_dungeon.js');
   const { buildTutorialDungeon } = require('tutorial_dungeon.js');
   const { LootItem, rollVaultLoot } = require('loot_item.js');
   const { getEffectiveStats } = require('combat.js');
@@ -18163,7 +18192,7 @@ const modules = {
       if (floorNumber === 1 && this.state.tutorial.active) {
         return buildTutorialDungeon();
       }
-      if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON) {
+      if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON && TEST_START_LVL === null) {
         return buildTestDungeon();
       }
       const map = new DungeonMap(
@@ -22521,7 +22550,7 @@ const modules = {
   const { heroStatsPanel } = require('hero_stats_panel.js');
   const { messageLog } = require('message_log.js');
   const { chatPanel } = require('chat_panel.js');
-  const { USE_TEST_DUNGEON } = require('test_dungeon.js');
+  const { USE_TEST_DUNGEON, TEST_START_LVL, createOpTestSword } = require('test_dungeon.js');
   const { onTutorialInventoryToggled, onTutorialMoveInput } = require('tutorial_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -23501,7 +23530,9 @@ const modules = {
         throw new Error('startNewRun: useTestDungeon (boolean) is required');
       }
       this.multiplayerSessionEnded = false;
-      const startingFloorNumber = useTestDungeon ? MAX_FLOOR_NUMBER : (isTutorial ? 1 : 0);
+      const startingFloorNumber = useTestDungeon
+        ? (TEST_START_LVL !== null ? TEST_START_LVL : MAX_FLOOR_NUMBER)
+        : (isTutorial ? 1 : 0);
       if (multiplayerClient.role !== null || multiplayerClient.socket !== null) {
         multiplayerClient.disconnect();
       }
@@ -23518,8 +23549,11 @@ const modules = {
       if (isTutorial) {
         localPlayer.inventoryData.equipped['weapon'] = null;
         localPlayer.gold = 0;
+      } else if (useTestDungeon) {
+        localPlayer.inventoryData.equipped['weapon'] = createOpTestSword();
       }
       localPlayer.floor = startingFloorNumber;
+      localPlayer.maxFloorReached = Math.max(localPlayer.maxFloorReached || 0, startingFloorNumber);
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.multiplayerSession.updateHostPlayersTable();
       this.engine.maybeBuildFloorEngine(startingFloorNumber);

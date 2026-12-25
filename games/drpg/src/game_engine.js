@@ -15,7 +15,7 @@ import { getLevelSpec } from './data/levels.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
-import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
+import { buildTestDungeon, USE_TEST_DUNGEON, TEST_START_LVL } from './test_dungeon.js';
 import { buildTutorialDungeon } from './tutorial_dungeon.js';
 import { LootItem, rollVaultLoot } from './loot_item.js';
 import { getEffectiveStats } from './combat.js';
@@ -287,7 +287,7 @@ export class GameEngine {
     if (floorNumber === 1 && this.state.tutorial.active) {
       return buildTutorialDungeon();
     }
-    if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON) {
+    if (floorNumber === MAX_FLOOR_NUMBER && USE_TEST_DUNGEON && TEST_START_LVL === null) {
       return buildTestDungeon();
     }
     const map = new DungeonMap(
