@@ -6553,12 +6553,13 @@ const modules = {
       '.IB3___4BI.',
       '.IT_____TI.',
       '.IIIIGIIII.',
-      'C....C....C'
+      'C...LC....C'
     ],
     legend: {
       'B': { tile: '_', object: 'bookshelf' },
       'R': { tile: '_', marker: 'vault_loot' },
       'E': { tile: '_', marker: 'vault_guardian' },
+      'L': { tile: '.', object: 'lever' },
       '1': { tile: '_', marker: 'spellbook_fireball' },
       '2': { tile: '_', marker: 'spellbook_frostnova' },
       '3': { tile: '_', marker: 'spellbook_townportal' },
@@ -22553,7 +22554,7 @@ const modules = {
   const { USE_TEST_DUNGEON, TEST_START_LVL, createOpTestSword } = require('test_dungeon.js');
   const { onTutorialInventoryToggled, onTutorialMoveInput } = require('tutorial_dungeon.js');
   const { Player, FloatingText } = require('entities.js');
-  const { LootItem } = require('loot_item.js');
+  const { LootItem, collectLootItem } = require('loot_item.js');
   const { HERO_QUOTES, HeroQuote } = require('hero_quotes.js');
   const { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } = require('quests.js');
   const { ROOM_SPECS } = require('room_specs.js');
@@ -23551,6 +23552,9 @@ const modules = {
         localPlayer.gold = 0;
       } else if (useTestDungeon) {
         localPlayer.inventoryData.equipped['weapon'] = createOpTestSword();
+        if (TEST_START_LVL !== null) {
+          collectLootItem(localPlayer, new LootItem(0, 0, 'spellbook_townportal', 1));
+        }
       }
       localPlayer.floor = startingFloorNumber;
       localPlayer.maxFloorReached = Math.max(localPlayer.maxFloorReached || 0, startingFloorNumber);

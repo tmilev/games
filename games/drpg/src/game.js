@@ -9,7 +9,7 @@ import { chatPanel } from './chat_panel.js';
 import { USE_TEST_DUNGEON, TEST_START_LVL, createOpTestSword } from './test_dungeon.js';
 import { onTutorialInventoryToggled, onTutorialMoveInput } from './tutorial_dungeon.js';
 import { Player, FloatingText } from './entities.js';
-import { LootItem } from './loot_item.js';
+import { LootItem, collectLootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
 import { ROOM_SPECS } from './data/room_specs.js';
@@ -1007,6 +1007,9 @@ export class DRPGGame {
       localPlayer.gold = 0;
     } else if (useTestDungeon) {
       localPlayer.inventoryData.equipped['weapon'] = createOpTestSword();
+      if (TEST_START_LVL !== null) {
+        collectLootItem(localPlayer, new LootItem(0, 0, 'spellbook_townportal', 1));
+      }
     }
     localPlayer.floor = startingFloorNumber;
     localPlayer.maxFloorReached = Math.max(localPlayer.maxFloorReached || 0, startingFloorNumber);

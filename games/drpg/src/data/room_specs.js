@@ -88,12 +88,13 @@ export const VAULT_FLOOR_3_SPEC = {
     '.IB3___4BI.',
     '.IT_____TI.',
     '.IIIIGIIII.',
-    'C....C....C'
+    'C...LC....C'
   ],
   legend: {
     'B': { tile: '_', object: 'bookshelf' },
     'R': { tile: '_', marker: 'vault_loot' },
     'E': { tile: '_', marker: 'vault_guardian' },
+    'L': { tile: '.', object: 'lever' },
     '1': { tile: '_', marker: 'spellbook_fireball' },
     '2': { tile: '_', marker: 'spellbook_frostnova' },
     '3': { tile: '_', marker: 'spellbook_townportal' },
