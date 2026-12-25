@@ -5,6 +5,7 @@
  */
 
 import { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS, GRADE_WEIGHTS } from './data/loot_tables.js';
+import { getUpgradeCost } from './data/npcs.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
 import { SHIELDS } from './data/shields.js';
@@ -231,8 +232,33 @@ export function formatAffixSuperlative(prefix, hitCount) {
   return `${AFFIX_SUPERLATIVES[idx]}${prefix}`;
 }
 
+/** @const {!Array<string>} */
+const RARITY_LADDER = ['common', 'uncommon', 'rare', 'legendary'];
+
 /**
- * Sets `equipment.rarity` to `tier` and rolls bonus affixes scaled by `equipment.floorRange[0]`.
+ * Computes the stat deltas between `beforeStats` and `afterStats`.
+ * @param {!Object} beforeStats
+ * @param {!Object} afterStats
+ * @return {!Object<string, number>}
+ */
+function computeStatDeltas(beforeStats, afterStats) {
+  const deltas = {};
+  for (const key of Object.keys(afterStats)) {
+    const afterVal = Number(afterStats[key] || 0);
+    const beforeVal = Number(beforeStats[key] || 0);
+    const diff = key === 'critChance'
+      ? Math.round((afterVal - beforeVal) * 100) / 100
+      : (afterVal - beforeVal);
+    if (diff !== 0) {
+      deltas[key] = diff;
+    }
+  }
+  return deltas;
+}
+
+/**
+ * Sets `equipment.rarity` to `tier`, rolls bonus affixes scaled by `equipment.floorRange[0]`,
+ * and records each rolled affix in `equipment.upgradeHistory` so any affix can be undone.
  * @param {!Object} equipment
  * @param {string} tier
  * @param {!PseudoRandomGenerator} pseudoRandomGenerator
@@ -247,13 +273,20 @@ export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator, initi
   }
   const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
   const affixCounts = Object.assign({}, initialAffixCounts);
+  const baseName = equipment['name'] || '';
+  if (!Array.isArray(equipment['upgradeHistory'])) {
+    equipment['upgradeHistory'] = [];
+  }
   let bestPrefix = '';
   let bestCount = 0;
+  let currentName = baseName;
   for (let i = 0; i < count; i++) {
     const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
     if (!spec) {
       continue;
     }
+    const prevRarity = RARITY_LADDER[i] || 'common';
+    const beforeStats = Object.assign({}, equipment['stats']);
     const nextCount = (affixCounts[spec.prefix] || 0) + 1;
     affixCounts[spec.prefix] = nextCount;
     if (nextCount > bestCount) {
@@ -261,11 +294,104 @@ export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator, initi
       bestPrefix = spec.prefix;
     }
     spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, tier);
+    const deltas = computeStatDeltas(beforeStats, equipment['stats']);
+    const stepCost = getUpgradeCost({
+      'slot': equipment['slot'] || 'weapon',
+      'grade': equipment['grade'],
+      'floorRange': equipment['floorRange'],
+      'rarity': prevRarity
+    });
+    equipment['upgradeHistory'].push({
+      'previousRarity': prevRarity,
+      'previousName': currentName,
+      'cost': stepCost,
+      'deltas': deltas
+    });
+    if (bestPrefix && baseName) {
+      currentName = `${formatAffixSuperlative(bestPrefix, bestCount)} ${baseName}`;
+    }
   }
-  if (bestPrefix && equipment['name']) {
-    equipment['name'] = `${formatAffixSuperlative(bestPrefix, bestCount)} ${equipment['name']}`;
+  if (bestPrefix && baseName) {
+    equipment['name'] = currentName;
   }
   return equipment;
+}
+
+/** @const {!Object<string, string>} */
+export const NEXT_RARITY = {
+  'common': 'uncommon',
+  'uncommon': 'rare',
+  'rare': 'legendary'
+};
+
+/**
+ * Upgrades `equipment` by one rarity tier, rolls 1 additional affix from `ITEM_AFFIX_SPECS`,
+ * and appends the ordered upgrade entry (including stat deltas and `cost`) to `equipment.upgradeHistory`.
+ * @param {?Object} equipment
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {number=} cost
+ * @return {boolean}
+ */
+export function upgradeEquipmentRarity(equipment, pseudoRandomGenerator, cost = 0) {
+  if (!equipment || !equipment['slot']) {
+    return false;
+  }
+  const currentRarity = equipment['rarity'] || 'common';
+  const nextRarity = NEXT_RARITY[currentRarity];
+  if (!nextRarity) {
+    return false;
+  }
+  const previousName = equipment['name'] || '';
+  equipment['rarity'] = nextRarity;
+  if (!equipment['stats']) {
+    equipment['stats'] = {};
+  }
+  const beforeStats = Object.assign({}, equipment['stats']);
+  const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
+  const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
+  if (spec) {
+    spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, nextRarity);
+    if (currentRarity === 'common' && equipment['name']) {
+      equipment['name'] = `${spec.prefix} ${equipment['name']}`;
+    }
+  }
+  const deltas = computeStatDeltas(beforeStats, equipment['stats']);
+  if (!Array.isArray(equipment['upgradeHistory'])) {
+    equipment['upgradeHistory'] = [];
+  }
+  equipment['upgradeHistory'].push({
+    'previousRarity': currentRarity,
+    'previousName': previousName,
+    'cost': cost,
+    'deltas': deltas
+  });
+  return true;
+}
+
+/**
+ * Reverts the most recent upgrade recorded in `equipment.upgradeHistory`.
+ * @param {?Object} equipment
+ * @return {boolean}
+ */
+export function undoEquipmentUpgrade(equipment) {
+  if (!equipment || !Array.isArray(equipment['upgradeHistory']) || equipment['upgradeHistory'].length === 0) {
+    return false;
+  }
+  const last = equipment['upgradeHistory'].pop();
+  equipment['rarity'] = last['previousRarity'] || 'common';
+  if (last['previousName']) {
+    equipment['name'] = last['previousName'];
+  }
+  const stats = equipment['stats'] || {};
+  const deltas = last['deltas'] || {};
+  for (const key of Object.keys(deltas)) {
+    const updated = Number(stats[key] || 0) - Number(deltas[key] || 0);
+    stats[key] = key === 'critChance' ? Math.round(updated * 100) / 100 : updated;
+  }
+  if (equipment['upgradeHistory'].length === 0) {
+    delete equipment['upgradeHistory'];
+  }
+  return true;
 }
 
 /**

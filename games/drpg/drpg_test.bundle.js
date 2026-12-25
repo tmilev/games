@@ -4102,12 +4102,66 @@ const modules = {
     const gradeMultiplier = SELL_GRADE_MULTIPLIER[item['grade'] || 'ordinary'] || 1;
     return Math.max(8, Math.round(score * rarityMultiplier * gradeMultiplier));
   }
+  
+  /** @const {number} */
+  const UPGRADE_BASE_COST_PER_LEVEL = 50;
+  
+  /** @const {!Object<string, number>} */
+  const UPGRADE_QUALITY_INDEX = {
+    'ordinary': 0,
+    'fine': 1,
+    'exquisite': 2,
+    'masterwork': 3
+  };
+  
+  /** @const {!Object<string, number>} */
+  const UPGRADE_RARITY_INDEX = {
+    'common': 0,
+    'uncommon': 1,
+    'rare': 2
+  };
+  
+  /**
+   * Returns the gold cost to upgrade `item` to the next rarity tier, or 0 if already legendary/non-upgradable.
+   * @param {?Object} item
+   * @return {number}
+   */
+  function getUpgradeCost(item) {
+    if (!item || !item['slot']) {
+      return 0;
+    }
+    const rarity = item['rarity'] || 'common';
+    const rarityIdx = UPGRADE_RARITY_INDEX[rarity];
+    if (rarityIdx === undefined) {
+      return 0;
+    }
+    const qualityIdx = UPGRADE_QUALITY_INDEX[item['grade'] || 'ordinary'] || 0;
+    const itemLevel = (item['floorRange'] && item['floorRange'][0]) ? item['floorRange'][0] : 1;
+    return itemLevel * UPGRADE_BASE_COST_PER_LEVEL * Math.pow(2, qualityIdx + rarityIdx);
+  }
+  
+  /**
+   * Returns the gold cost to undo the last upgrade on `item` (half of what that upgrade cost), or 0 if none.
+   * @param {?Object} item
+   * @return {number}
+   */
+  function getUndoUpgradeCost(item) {
+    const history = item && Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'] : null;
+    if (!history || history.length === 0) {
+      return 0;
+    }
+    const last = history[history.length - 1];
+    return Math.floor((last['cost'] || 0) / 2);
+  }
   exports.RESET_DUNGEON_COST_GOLD = RESET_DUNGEON_COST_GOLD;
   exports.INN_HEAL_COST_GOLD = INN_HEAL_COST_GOLD;
   exports.NPC_TYPES = NPC_TYPES;
   exports.formatItemStats = formatItemStats;
   exports.SHOP_CATALOG = SHOP_CATALOG;
   exports.getSellPrice = getSellPrice;
+  exports.UPGRADE_BASE_COST_PER_LEVEL = UPGRADE_BASE_COST_PER_LEVEL;
+  exports.getUpgradeCost = getUpgradeCost;
+  exports.getUndoUpgradeCost = getUndoUpgradeCost;
   },
   'enemies.js': (exports, require) => {
   /**
@@ -11325,6 +11379,7 @@ const modules = {
    */
   
   const { LOOT_TABLES, LootTable, SPELLBOOK_NAMES, RARITY_TIER_WEIGHTS, GRADE_WEIGHTS } = require('loot_tables.js');
+  const { getUpgradeCost } = require('npcs.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
   const { SHIELDS } = require('shields.js');
@@ -11551,8 +11606,33 @@ const modules = {
     return `${AFFIX_SUPERLATIVES[idx]}${prefix}`;
   }
   
+  /** @const {!Array<string>} */
+  const RARITY_LADDER = ['common', 'uncommon', 'rare', 'legendary'];
+  
   /**
-   * Sets `equipment.rarity` to `tier` and rolls bonus affixes scaled by `equipment.floorRange[0]`.
+   * Computes the stat deltas between `beforeStats` and `afterStats`.
+   * @param {!Object} beforeStats
+   * @param {!Object} afterStats
+   * @return {!Object<string, number>}
+   */
+  function computeStatDeltas(beforeStats, afterStats) {
+    const deltas = {};
+    for (const key of Object.keys(afterStats)) {
+      const afterVal = Number(afterStats[key] || 0);
+      const beforeVal = Number(beforeStats[key] || 0);
+      const diff = key === 'critChance'
+        ? Math.round((afterVal - beforeVal) * 100) / 100
+        : (afterVal - beforeVal);
+      if (diff !== 0) {
+        deltas[key] = diff;
+      }
+    }
+    return deltas;
+  }
+  
+  /**
+   * Sets `equipment.rarity` to `tier`, rolls bonus affixes scaled by `equipment.floorRange[0]`,
+   * and records each rolled affix in `equipment.upgradeHistory` so any affix can be undone.
    * @param {!Object} equipment
    * @param {string} tier
    * @param {!PseudoRandomGenerator} pseudoRandomGenerator
@@ -11567,13 +11647,20 @@ const modules = {
     }
     const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
     const affixCounts = Object.assign({}, initialAffixCounts);
+    const baseName = equipment['name'] || '';
+    if (!Array.isArray(equipment['upgradeHistory'])) {
+      equipment['upgradeHistory'] = [];
+    }
     let bestPrefix = '';
     let bestCount = 0;
+    let currentName = baseName;
     for (let i = 0; i < count; i++) {
       const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
       if (!spec) {
         continue;
       }
+      const prevRarity = RARITY_LADDER[i] || 'common';
+      const beforeStats = Object.assign({}, equipment['stats']);
       const nextCount = (affixCounts[spec.prefix] || 0) + 1;
       affixCounts[spec.prefix] = nextCount;
       if (nextCount > bestCount) {
@@ -11581,11 +11668,104 @@ const modules = {
         bestPrefix = spec.prefix;
       }
       spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, tier);
+      const deltas = computeStatDeltas(beforeStats, equipment['stats']);
+      const stepCost = getUpgradeCost({
+        'slot': equipment['slot'] || 'weapon',
+        'grade': equipment['grade'],
+        'floorRange': equipment['floorRange'],
+        'rarity': prevRarity
+      });
+      equipment['upgradeHistory'].push({
+        'previousRarity': prevRarity,
+        'previousName': currentName,
+        'cost': stepCost,
+        'deltas': deltas
+      });
+      if (bestPrefix && baseName) {
+        currentName = `${formatAffixSuperlative(bestPrefix, bestCount)} ${baseName}`;
+      }
     }
-    if (bestPrefix && equipment['name']) {
-      equipment['name'] = `${formatAffixSuperlative(bestPrefix, bestCount)} ${equipment['name']}`;
+    if (bestPrefix && baseName) {
+      equipment['name'] = currentName;
     }
     return equipment;
+  }
+  
+  /** @const {!Object<string, string>} */
+  const NEXT_RARITY = {
+    'common': 'uncommon',
+    'uncommon': 'rare',
+    'rare': 'legendary'
+  };
+  
+  /**
+   * Upgrades `equipment` by one rarity tier, rolls 1 additional affix from `ITEM_AFFIX_SPECS`,
+   * and appends the ordered upgrade entry (including stat deltas and `cost`) to `equipment.upgradeHistory`.
+   * @param {?Object} equipment
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number=} cost
+   * @return {boolean}
+   */
+  function upgradeEquipmentRarity(equipment, pseudoRandomGenerator, cost = 0) {
+    if (!equipment || !equipment['slot']) {
+      return false;
+    }
+    const currentRarity = equipment['rarity'] || 'common';
+    const nextRarity = NEXT_RARITY[currentRarity];
+    if (!nextRarity) {
+      return false;
+    }
+    const previousName = equipment['name'] || '';
+    equipment['rarity'] = nextRarity;
+    if (!equipment['stats']) {
+      equipment['stats'] = {};
+    }
+    const beforeStats = Object.assign({}, equipment['stats']);
+    const itemFloor = (equipment['floorRange'] && equipment['floorRange'][0]) ? equipment['floorRange'][0] : 1;
+    const spec = pseudoRandomGenerator.pick(ITEM_AFFIX_SPECS);
+    if (spec) {
+      spec.apply(equipment['stats'], itemFloor, pseudoRandomGenerator, nextRarity);
+      if (currentRarity === 'common' && equipment['name']) {
+        equipment['name'] = `${spec.prefix} ${equipment['name']}`;
+      }
+    }
+    const deltas = computeStatDeltas(beforeStats, equipment['stats']);
+    if (!Array.isArray(equipment['upgradeHistory'])) {
+      equipment['upgradeHistory'] = [];
+    }
+    equipment['upgradeHistory'].push({
+      'previousRarity': currentRarity,
+      'previousName': previousName,
+      'cost': cost,
+      'deltas': deltas
+    });
+    return true;
+  }
+  
+  /**
+   * Reverts the most recent upgrade recorded in `equipment.upgradeHistory`.
+   * @param {?Object} equipment
+   * @return {boolean}
+   */
+  function undoEquipmentUpgrade(equipment) {
+    if (!equipment || !Array.isArray(equipment['upgradeHistory']) || equipment['upgradeHistory'].length === 0) {
+      return false;
+    }
+    const last = equipment['upgradeHistory'].pop();
+    equipment['rarity'] = last['previousRarity'] || 'common';
+    if (last['previousName']) {
+      equipment['name'] = last['previousName'];
+    }
+    const stats = equipment['stats'] || {};
+    const deltas = last['deltas'] || {};
+    for (const key of Object.keys(deltas)) {
+      const updated = Number(stats[key] || 0) - Number(deltas[key] || 0);
+      stats[key] = key === 'critChance' ? Math.round(updated * 100) / 100 : updated;
+    }
+    if (equipment['upgradeHistory'].length === 0) {
+      delete equipment['upgradeHistory'];
+    }
+    return true;
   }
   
   /**
@@ -11790,6 +11970,9 @@ const modules = {
   exports.rollBasicDrop = rollBasicDrop;
   exports.formatAffixSuperlative = formatAffixSuperlative;
   exports.applyRarityAffixes = applyRarityAffixes;
+  exports.NEXT_RARITY = NEXT_RARITY;
+  exports.upgradeEquipmentRarity = upgradeEquipmentRarity;
+  exports.undoEquipmentUpgrade = undoEquipmentUpgrade;
   exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
@@ -12988,7 +13171,7 @@ const modules = {
    * Manages the Town NPC interaction overlay and buy/sell trade list.
    */
   
-  const { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
+  const { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, getUpgradeCost, getUndoUpgradeCost, formatItemStats } = require('npcs.js');
   const { ROOM_SPECS, hasArtifactInItems, hasAllArtifactsInItems, isFeatureUnlockedByQuest } = require('room_specs.js');
   
   /** @const {number} */
@@ -13044,6 +13227,12 @@ const modules = {
       this.onQuestUnlock = null;
       /** @type {?function(boolean): void} */
       this.onUpgradeItems = null;
+      /** @type {?function(?string, ?number): void} */
+      this.onUpgradeItem = null;
+      /** @type {?function(?string, ?number): void} */
+      this.onUndoUpgradeItem = null;
+      /** @type {boolean} */
+      this.isUpgradeMode = false;
     }
   
     /**
@@ -13154,6 +13343,7 @@ const modules = {
       this.unlockedQuests = Array.isArray(unlockedQuests) ? unlockedQuests.slice() : [];
       this.partyItems = Array.isArray(partyItems) ? partyItems : [];
       this.activeInlineResponseText = null;
+      this.isUpgradeMode = false;
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
       const pendingQuest = this.findPendingRoomSpecQuestChoice(npc['kind'] || '');
@@ -13463,6 +13653,7 @@ const modules = {
         chatOverlay.classList.add('hidden');
       }
       this.closeLeaveTownConfirm();
+      this.isUpgradeMode = false;
     }
   
     /**
@@ -13583,8 +13774,9 @@ const modules = {
      * @param {number} playerGold
      * @param {!Array<!Object>} inventoryItems
      * @param {boolean=} allPlayersInTown
+     * @param {!Object=} equipped
      */
-    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true) {
+    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}) {
       const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
       const goldElement = document.getElementById('npcPlayerGold');
       if (!listElement || !this.activeNpc) {
@@ -13635,17 +13827,32 @@ const modules = {
       if (role === 'sell') {
         const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
         const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
-        const sellSignature = `${upgradeButtonUnlocked}:${upgradeActive}|` + inventoryItems
-          .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
+        if (!upgradeActive) {
+          this.isUpgradeMode = false;
+        }
+        const equippedSig = Object.keys(equipped).map((slot) => {
+          const eq = equipped[slot];
+          const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
+          return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
+        }).join(',');
+        const sellSignature = `${this.isUpgradeMode}:${upgradeButtonUnlocked}:${upgradeActive}:${playerGold}:${equippedSig}|` + inventoryItems
+          .map((item) => {
+            const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
+            return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
+          })
           .join('|');
         if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
           return;
         }
         this.sellContainer.textContent = '';
         this.lastSellSignature = sellSignature;
+        if (this.isUpgradeMode && upgradeActive) {
+          this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
+          return;
+        }
         let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
         if (upgradeActive) {
-          upgradeDesc = 'Enhance equipment with Emini tempering (coming soon).';
+          upgradeDesc = 'Increase equipment rarity by 1 tier and roll an extra affix.';
         } else if (upgradeButtonUnlocked) {
           upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
         }
@@ -13655,8 +13862,14 @@ const modules = {
           'Upgrade',
           'hud-btn primary',
           () => {
+            if (upgradeActive) {
+              this.isUpgradeMode = true;
+              this.lastSellSignature = '';
+              this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+              return;
+            }
             if (this.onUpgradeItems) {
-              this.onUpgradeItems(upgradeActive);
+              this.onUpgradeItems(false);
             }
           }
         );
@@ -13690,6 +13903,87 @@ const modules = {
           );
           this.sellContainer.appendChild(sellRow.row);
         }
+      }
+    }
+  
+    /**
+     * Renders Garrick's Upgrade view for equipped gear and bag equipment.
+     * @param {number} playerGold
+     * @param {!Array<!Object>} inventoryItems
+     * @param {!Object} equipped
+     * @param {boolean} allPlayersInTown
+     */
+    renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown) {
+      const backRow = this.createTradeRow(
+        'Upgrade Equipment',
+        'Boosts rarity by 1 tier (up to legendary) and rolls 1 extra affix.',
+        'Back to Sell',
+        'hud-btn',
+        () => {
+          this.isUpgradeMode = false;
+          this.lastSellSignature = '';
+          this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+        }
+      );
+      this.sellContainer.appendChild(backRow.row);
+  
+      const targets = [];
+      const equipSlots = ['weapon', 'shield', 'armor', 'helmet', 'pants', 'amulet'];
+      for (let s = 0; s < equipSlots.length; s++) {
+        const slot = equipSlots[s];
+        const eq = equipped[slot];
+        if (eq && eq['slot']) {
+          targets.push({ item: eq, slot, index: null, tag: 'Equipped' });
+        }
+      }
+      for (let i = 0; i < inventoryItems.length; i++) {
+        const item = inventoryItems[i];
+        if (item && item['slot']) {
+          targets.push({ item, slot: null, index: i, tag: 'Bag' });
+        }
+      }
+      if (targets.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'npc-empty';
+        empty.textContent = 'You have no equipment to upgrade.';
+        this.sellContainer.appendChild(empty);
+        return;
+      }
+      for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        const item = target.item;
+        const rarity = item['rarity'] || 'common';
+        const cost = getUpgradeCost(item);
+        const statText = formatItemStats(item['stats']);
+        const desc = statText ? `${target.tag} · ${rarity} · ${statText}` : `${target.tag} · ${rarity}`;
+        const btnText = cost > 0 ? `Upgrade (${cost}g)` : 'Max (Legendary)';
+        const row = this.createTradeRow(
+          item['name'] || 'Item',
+          desc,
+          btnText,
+          'hud-btn primary',
+          () => {
+            if (this.onUpgradeItem) {
+              this.onUpgradeItem(target.slot, target.index);
+            }
+          }
+        );
+        row.button.disabled = cost === 0 || playerGold < cost;
+        const undoCost = getUndoUpgradeCost(item);
+        if (undoCost > 0) {
+          const undoBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+          undoBtn.type = 'button';
+          undoBtn.className = 'hud-btn';
+          undoBtn.textContent = `Undo (${undoCost}g)`;
+          undoBtn.disabled = playerGold < undoCost;
+          undoBtn.addEventListener('click', () => {
+            if (this.onUndoUpgradeItem) {
+              this.onUndoUpgradeItem(target.slot, target.index);
+            }
+          });
+          row.actionsContainer.appendChild(undoBtn);
+        }
+        this.sellContainer.appendChild(row.row);
       }
     }
   }
@@ -16079,15 +16373,15 @@ const modules = {
   const { Projectile, Player, Enemy, Entity, AggravationState } = require('entities.js');
   const { FloorState, ExplodingWall } = require('floor_state.js');
   const { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } = require('map.js');
-  const { RoomSpec, UnlockStep } = require('room_specs.js');
+  const { RoomSpec, UnlockStep, isFeatureUnlockedByQuest } = require('room_specs.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
-  const { LootItem, collectLootItem, rollEnemyLoot } = require('loot_item.js');
+  const { LootItem, collectLootItem, rollEnemyLoot, upgradeEquipmentRarity, undoEquipmentUpgrade, NEXT_RARITY } = require('loot_item.js');
   const { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
   const { SWORD_REACH, POINT_BLANK_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } = require('hero.js');
   const { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, getSpellDisplayName, getSpellStats } = require('spells.js');
-  const { SHOP_CATALOG, getSellPrice } = require('npcs.js');
+  const { SHOP_CATALOG, getSellPrice, getUpgradeCost, getUndoUpgradeCost } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
@@ -17058,6 +17352,10 @@ const modules = {
         this.buyShopItem(player, action.index, true);
       } else if (type === 'sellInventoryItem' && action.index !== null) {
         this.sellInventoryItem(player, action.index);
+      } else if (type === 'upgradeItem') {
+        this.upgradeInventoryItem(player, action.slot, action.index);
+      } else if (type === 'undoUpgradeItem') {
+        this.undoUpgradeInventoryItem(player, action.slot, action.index);
       } else if (type === 'updatePlayerMetadata' && action.metadata) {
         if (typeof action.metadata['readDialogue'] === 'string' &&
             !player.readDialogues.includes(action.metadata['readDialogue'])) {
@@ -17525,6 +17823,91 @@ const modules = {
         return false;
       }
       this.maybeAddFloatingTextAbovePlayer(player, `Unequipped ${item.name}`, '#94a3b8', 1.0);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * Upgrades an equipped or bag equipment item by one rarity tier for `getUpgradeCost(item)` gold.
+     * @param {!Player} player
+     * @param {?string} slot
+     * @param {?number} index
+     * @return {boolean}
+     */
+    upgradeInventoryItem(player, slot, index) {
+      if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
+        return false;
+      }
+      const rawItem = slot
+        ? (player.inventoryData.equipped[slot] || null)
+        : (index !== null && index >= 0 && index < player.inventoryData.items.length
+          ? player.inventoryData.items[index]
+          : null);
+      if (!rawItem || !rawItem['slot']) {
+        return false;
+      }
+      const currentRarity = rawItem['rarity'] || 'common';
+      if (!NEXT_RARITY[currentRarity]) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Already at maximum rarity!', '#facc15', 1.2);
+        return false;
+      }
+      const cost = getUpgradeCost(rawItem);
+      if (player.gold < cost) {
+        this.maybeAddFloatingTextAbovePlayer(player, `Need ${cost} gold to upgrade!`, '#f87171', 1.2);
+        return false;
+      }
+      player.gold -= cost;
+      // Clone before mutating so multiplayer baseline shallow-snapshots detect the item change.
+      const item = /** @type {!Object} */ (JSON.parse(JSON.stringify(rawItem)));
+      upgradeEquipmentRarity(item, this.gameContext.state.randomGenerator, cost);
+      if (slot) {
+        player.inventoryData.equipped[slot] = item;
+      } else if (index !== null) {
+        player.inventoryData.items[index] = item;
+      }
+      this.maybeAddFloatingTextAbovePlayer(player, `Upgraded ${item['name']} (${item['rarity']})!`, '#c084fc', 1.8);
+      this.maybeRenderInventory();
+      this.maybeUpdateHeadsUpDisplay();
+      return true;
+    }
+  
+    /**
+     * Reverts the last upgrade on an equipped or bag item for half of that upgrade's gold cost.
+     * @param {!Player} player
+     * @param {?string} slot
+     * @param {?number} index
+     * @return {boolean}
+     */
+    undoUpgradeInventoryItem(player, slot, index) {
+      if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
+        return false;
+      }
+      const rawItem = slot
+        ? (player.inventoryData.equipped[slot] || null)
+        : (index !== null && index >= 0 && index < player.inventoryData.items.length
+          ? player.inventoryData.items[index]
+          : null);
+      const undoCost = getUndoUpgradeCost(rawItem);
+      if (!rawItem || undoCost <= 0) {
+        return false;
+      }
+      if (player.gold < undoCost) {
+        this.maybeAddFloatingTextAbovePlayer(player, `Need ${undoCost} gold to undo upgrade!`, '#f87171', 1.2);
+        return false;
+      }
+      player.gold -= undoCost;
+      // Clone before mutating so multiplayer baseline shallow-snapshots detect the item change.
+      const item = /** @type {!Object} */ (JSON.parse(JSON.stringify(rawItem)));
+      undoEquipmentUpgrade(item);
+      if (slot) {
+        player.inventoryData.equipped[slot] = item;
+      } else if (index !== null) {
+        player.inventoryData.items[index] = item;
+      }
+      this.maybeAddFloatingTextAbovePlayer(player, `Reverted ${item['name']} (${item['rarity']})!`, '#fbbf24', 1.8);
       this.maybeRenderInventory();
       this.maybeUpdateHeadsUpDisplay();
       return true;
@@ -23324,10 +23707,15 @@ const modules = {
         this.queueAction('updatePlayerMetadata', { metadata });
       };
       npcPanel.onUpgradeItems = (upgradeActive) => {
-        const msg = upgradeActive
-          ? 'Item upgrading is ready (UI coming soon)!'
-          : 'Garrick needs both Floor 9 daughter relics to power his anvil!';
-        this.addLogMessage(msg, '#c084fc');
+        if (!upgradeActive) {
+          this.addLogMessage('Garrick needs both Floor 9 daughter relics to power his anvil!', '#c084fc');
+        }
+      };
+      npcPanel.onUpgradeItem = (slot, index) => {
+        this.queueAction('upgradeItem', { slot, index });
+      };
+      npcPanel.onUndoUpgradeItem = (slot, index) => {
+        this.queueAction('undoUpgradeItem', { slot, index });
       };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
@@ -24797,7 +25185,7 @@ const modules = {
       if (!p || !this.activeNpc) {
         return;
       }
-      npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown());
+      npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown(), p.inventoryData.equipped);
     }
   
     /** @param {!Object} entry */

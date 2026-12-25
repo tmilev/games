@@ -147,3 +147,54 @@ export function getSellPrice(item) {
   const gradeMultiplier = SELL_GRADE_MULTIPLIER[item['grade'] || 'ordinary'] || 1;
   return Math.max(8, Math.round(score * rarityMultiplier * gradeMultiplier));
 }
+
+/** @const {number} */
+export const UPGRADE_BASE_COST_PER_LEVEL = 50;
+
+/** @const {!Object<string, number>} */
+const UPGRADE_QUALITY_INDEX = {
+  'ordinary': 0,
+  'fine': 1,
+  'exquisite': 2,
+  'masterwork': 3
+};
+
+/** @const {!Object<string, number>} */
+const UPGRADE_RARITY_INDEX = {
+  'common': 0,
+  'uncommon': 1,
+  'rare': 2
+};
+
+/**
+ * Returns the gold cost to upgrade `item` to the next rarity tier, or 0 if already legendary/non-upgradable.
+ * @param {?Object} item
+ * @return {number}
+ */
+export function getUpgradeCost(item) {
+  if (!item || !item['slot']) {
+    return 0;
+  }
+  const rarity = item['rarity'] || 'common';
+  const rarityIdx = UPGRADE_RARITY_INDEX[rarity];
+  if (rarityIdx === undefined) {
+    return 0;
+  }
+  const qualityIdx = UPGRADE_QUALITY_INDEX[item['grade'] || 'ordinary'] || 0;
+  const itemLevel = (item['floorRange'] && item['floorRange'][0]) ? item['floorRange'][0] : 1;
+  return itemLevel * UPGRADE_BASE_COST_PER_LEVEL * Math.pow(2, qualityIdx + rarityIdx);
+}
+
+/**
+ * Returns the gold cost to undo the last upgrade on `item` (half of what that upgrade cost), or 0 if none.
+ * @param {?Object} item
+ * @return {number}
+ */
+export function getUndoUpgradeCost(item) {
+  const history = item && Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'] : null;
+  if (!history || history.length === 0) {
+    return 0;
+  }
+  const last = history[history.length - 1];
+  return Math.floor((last['cost'] || 0) / 2);
+}

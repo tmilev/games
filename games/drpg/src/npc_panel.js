@@ -3,7 +3,7 @@
  * Manages the Town NPC interaction overlay and buy/sell trade list.
  */
 
-import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, getUpgradeCost, getUndoUpgradeCost, formatItemStats } from './data/npcs.js';
 import { ROOM_SPECS, hasArtifactInItems, hasAllArtifactsInItems, isFeatureUnlockedByQuest } from './data/room_specs.js';
 
 /** @const {number} */
@@ -59,6 +59,12 @@ export class NpcPanel {
     this.onQuestUnlock = null;
     /** @type {?function(boolean): void} */
     this.onUpgradeItems = null;
+    /** @type {?function(?string, ?number): void} */
+    this.onUpgradeItem = null;
+    /** @type {?function(?string, ?number): void} */
+    this.onUndoUpgradeItem = null;
+    /** @type {boolean} */
+    this.isUpgradeMode = false;
   }
 
   /**
@@ -169,6 +175,7 @@ export class NpcPanel {
     this.unlockedQuests = Array.isArray(unlockedQuests) ? unlockedQuests.slice() : [];
     this.partyItems = Array.isArray(partyItems) ? partyItems : [];
     this.activeInlineResponseText = null;
+    this.isUpgradeMode = false;
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const pendingQuest = this.findPendingRoomSpecQuestChoice(npc['kind'] || '');
@@ -478,6 +485,7 @@ export class NpcPanel {
       chatOverlay.classList.add('hidden');
     }
     this.closeLeaveTownConfirm();
+    this.isUpgradeMode = false;
   }
 
   /**
@@ -598,8 +606,9 @@ export class NpcPanel {
    * @param {number} playerGold
    * @param {!Array<!Object>} inventoryItems
    * @param {boolean=} allPlayersInTown
+   * @param {!Object=} equipped
    */
-  renderTradeList(playerGold, inventoryItems, allPlayersInTown = true) {
+  renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}) {
     const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
     const goldElement = document.getElementById('npcPlayerGold');
     if (!listElement || !this.activeNpc) {
@@ -650,17 +659,32 @@ export class NpcPanel {
     if (role === 'sell') {
       const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
       const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
-      const sellSignature = `${upgradeButtonUnlocked}:${upgradeActive}|` + inventoryItems
-        .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
+      if (!upgradeActive) {
+        this.isUpgradeMode = false;
+      }
+      const equippedSig = Object.keys(equipped).map((slot) => {
+        const eq = equipped[slot];
+        const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
+        return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
+      }).join(',');
+      const sellSignature = `${this.isUpgradeMode}:${upgradeButtonUnlocked}:${upgradeActive}:${playerGold}:${equippedSig}|` + inventoryItems
+        .map((item) => {
+          const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
+          return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
+        })
         .join('|');
       if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
         return;
       }
       this.sellContainer.textContent = '';
       this.lastSellSignature = sellSignature;
+      if (this.isUpgradeMode && upgradeActive) {
+        this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
+        return;
+      }
       let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
       if (upgradeActive) {
-        upgradeDesc = 'Enhance equipment with Emini tempering (coming soon).';
+        upgradeDesc = 'Increase equipment rarity by 1 tier and roll an extra affix.';
       } else if (upgradeButtonUnlocked) {
         upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
       }
@@ -670,8 +694,14 @@ export class NpcPanel {
         'Upgrade',
         'hud-btn primary',
         () => {
+          if (upgradeActive) {
+            this.isUpgradeMode = true;
+            this.lastSellSignature = '';
+            this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+            return;
+          }
           if (this.onUpgradeItems) {
-            this.onUpgradeItems(upgradeActive);
+            this.onUpgradeItems(false);
           }
         }
       );
@@ -705,6 +735,87 @@ export class NpcPanel {
         );
         this.sellContainer.appendChild(sellRow.row);
       }
+    }
+  }
+
+  /**
+   * Renders Garrick's Upgrade view for equipped gear and bag equipment.
+   * @param {number} playerGold
+   * @param {!Array<!Object>} inventoryItems
+   * @param {!Object} equipped
+   * @param {boolean} allPlayersInTown
+   */
+  renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown) {
+    const backRow = this.createTradeRow(
+      'Upgrade Equipment',
+      'Boosts rarity by 1 tier (up to legendary) and rolls 1 extra affix.',
+      'Back to Sell',
+      'hud-btn',
+      () => {
+        this.isUpgradeMode = false;
+        this.lastSellSignature = '';
+        this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+      }
+    );
+    this.sellContainer.appendChild(backRow.row);
+
+    const targets = [];
+    const equipSlots = ['weapon', 'shield', 'armor', 'helmet', 'pants', 'amulet'];
+    for (let s = 0; s < equipSlots.length; s++) {
+      const slot = equipSlots[s];
+      const eq = equipped[slot];
+      if (eq && eq['slot']) {
+        targets.push({ item: eq, slot, index: null, tag: 'Equipped' });
+      }
+    }
+    for (let i = 0; i < inventoryItems.length; i++) {
+      const item = inventoryItems[i];
+      if (item && item['slot']) {
+        targets.push({ item, slot: null, index: i, tag: 'Bag' });
+      }
+    }
+    if (targets.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'npc-empty';
+      empty.textContent = 'You have no equipment to upgrade.';
+      this.sellContainer.appendChild(empty);
+      return;
+    }
+    for (let i = 0; i < targets.length; i++) {
+      const target = targets[i];
+      const item = target.item;
+      const rarity = item['rarity'] || 'common';
+      const cost = getUpgradeCost(item);
+      const statText = formatItemStats(item['stats']);
+      const desc = statText ? `${target.tag} · ${rarity} · ${statText}` : `${target.tag} · ${rarity}`;
+      const btnText = cost > 0 ? `Upgrade (${cost}g)` : 'Max (Legendary)';
+      const row = this.createTradeRow(
+        item['name'] || 'Item',
+        desc,
+        btnText,
+        'hud-btn primary',
+        () => {
+          if (this.onUpgradeItem) {
+            this.onUpgradeItem(target.slot, target.index);
+          }
+        }
+      );
+      row.button.disabled = cost === 0 || playerGold < cost;
+      const undoCost = getUndoUpgradeCost(item);
+      if (undoCost > 0) {
+        const undoBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        undoBtn.type = 'button';
+        undoBtn.className = 'hud-btn';
+        undoBtn.textContent = `Undo (${undoCost}g)`;
+        undoBtn.disabled = playerGold < undoCost;
+        undoBtn.addEventListener('click', () => {
+          if (this.onUndoUpgradeItem) {
+            this.onUndoUpgradeItem(target.slot, target.index);
+          }
+        });
+        row.actionsContainer.appendChild(undoBtn);
+      }
+      this.sellContainer.appendChild(row.row);
     }
   }
 }

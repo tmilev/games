@@ -279,10 +279,15 @@ export class DRPGGame {
       this.queueAction('updatePlayerMetadata', { metadata });
     };
     npcPanel.onUpgradeItems = (upgradeActive) => {
-      const msg = upgradeActive
-        ? 'Item upgrading is ready (UI coming soon)!'
-        : 'Garrick needs both Floor 9 daughter relics to power his anvil!';
-      this.addLogMessage(msg, '#c084fc');
+      if (!upgradeActive) {
+        this.addLogMessage('Garrick needs both Floor 9 daughter relics to power his anvil!', '#c084fc');
+      }
+    };
+    npcPanel.onUpgradeItem = (slot, index) => {
+      this.queueAction('upgradeItem', { slot, index });
+    };
+    npcPanel.onUndoUpgradeItem = (slot, index) => {
+      this.queueAction('undoUpgradeItem', { slot, index });
     };
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
@@ -1752,7 +1757,7 @@ export class DRPGGame {
     if (!p || !this.activeNpc) {
       return;
     }
-    npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown());
+    npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown(), p.inventoryData.equipped);
   }
 
   /** @param {!Object} entry */

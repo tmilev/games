@@ -6,15 +6,15 @@ import { TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Projectile, Player, Enemy, Entity, AggravationState } from './entities.js';
 import { FloorState, ExplodingWall } from './floor_state.js';
 import { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } from './map.js';
-import { RoomSpec, UnlockStep } from './data/room_specs.js';
+import { RoomSpec, UnlockStep, isFeatureUnlockedByQuest } from './data/room_specs.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
-import { LootItem, collectLootItem, rollEnemyLoot } from './loot_item.js';
+import { LootItem, collectLootItem, rollEnemyLoot, upgradeEquipmentRarity, undoEquipmentUpgrade, NEXT_RARITY } from './loot_item.js';
 import { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
 import { SWORD_REACH, POINT_BLANK_REACH, HERO_MAX_POTIONS, HERO_MAX_MANA_POTIONS } from './data/hero.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS, getSpellDisplayName, getSpellStats } from './data/spells.js';
-import { SHOP_CATALOG, getSellPrice } from './data/npcs.js';
+import { SHOP_CATALOG, getSellPrice, getUpgradeCost, getUndoUpgradeCost } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
@@ -985,6 +985,10 @@ export class FloorEngine {
       this.buyShopItem(player, action.index, true);
     } else if (type === 'sellInventoryItem' && action.index !== null) {
       this.sellInventoryItem(player, action.index);
+    } else if (type === 'upgradeItem') {
+      this.upgradeInventoryItem(player, action.slot, action.index);
+    } else if (type === 'undoUpgradeItem') {
+      this.undoUpgradeInventoryItem(player, action.slot, action.index);
     } else if (type === 'updatePlayerMetadata' && action.metadata) {
       if (typeof action.metadata['readDialogue'] === 'string' &&
           !player.readDialogues.includes(action.metadata['readDialogue'])) {
@@ -1452,6 +1456,91 @@ export class FloorEngine {
       return false;
     }
     this.maybeAddFloatingTextAbovePlayer(player, `Unequipped ${item.name}`, '#94a3b8', 1.0);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * Upgrades an equipped or bag equipment item by one rarity tier for `getUpgradeCost(item)` gold.
+   * @param {!Player} player
+   * @param {?string} slot
+   * @param {?number} index
+   * @return {boolean}
+   */
+  upgradeInventoryItem(player, slot, index) {
+    if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
+      return false;
+    }
+    const rawItem = slot
+      ? (player.inventoryData.equipped[slot] || null)
+      : (index !== null && index >= 0 && index < player.inventoryData.items.length
+        ? player.inventoryData.items[index]
+        : null);
+    if (!rawItem || !rawItem['slot']) {
+      return false;
+    }
+    const currentRarity = rawItem['rarity'] || 'common';
+    if (!NEXT_RARITY[currentRarity]) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'Already at maximum rarity!', '#facc15', 1.2);
+      return false;
+    }
+    const cost = getUpgradeCost(rawItem);
+    if (player.gold < cost) {
+      this.maybeAddFloatingTextAbovePlayer(player, `Need ${cost} gold to upgrade!`, '#f87171', 1.2);
+      return false;
+    }
+    player.gold -= cost;
+    // Clone before mutating so multiplayer baseline shallow-snapshots detect the item change.
+    const item = /** @type {!Object} */ (JSON.parse(JSON.stringify(rawItem)));
+    upgradeEquipmentRarity(item, this.gameContext.state.randomGenerator, cost);
+    if (slot) {
+      player.inventoryData.equipped[slot] = item;
+    } else if (index !== null) {
+      player.inventoryData.items[index] = item;
+    }
+    this.maybeAddFloatingTextAbovePlayer(player, `Upgraded ${item['name']} (${item['rarity']})!`, '#c084fc', 1.8);
+    this.maybeRenderInventory();
+    this.maybeUpdateHeadsUpDisplay();
+    return true;
+  }
+
+  /**
+   * Reverts the last upgrade on an equipped or bag item for half of that upgrade's gold cost.
+   * @param {!Player} player
+   * @param {?string} slot
+   * @param {?number} index
+   * @return {boolean}
+   */
+  undoUpgradeInventoryItem(player, slot, index) {
+    if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
+      return false;
+    }
+    const rawItem = slot
+      ? (player.inventoryData.equipped[slot] || null)
+      : (index !== null && index >= 0 && index < player.inventoryData.items.length
+        ? player.inventoryData.items[index]
+        : null);
+    const undoCost = getUndoUpgradeCost(rawItem);
+    if (!rawItem || undoCost <= 0) {
+      return false;
+    }
+    if (player.gold < undoCost) {
+      this.maybeAddFloatingTextAbovePlayer(player, `Need ${undoCost} gold to undo upgrade!`, '#f87171', 1.2);
+      return false;
+    }
+    player.gold -= undoCost;
+    // Clone before mutating so multiplayer baseline shallow-snapshots detect the item change.
+    const item = /** @type {!Object} */ (JSON.parse(JSON.stringify(rawItem)));
+    undoEquipmentUpgrade(item);
+    if (slot) {
+      player.inventoryData.equipped[slot] = item;
+    } else if (index !== null) {
+      player.inventoryData.items[index] = item;
+    }
+    this.maybeAddFloatingTextAbovePlayer(player, `Reverted ${item['name']} (${item['rarity']})!`, '#fbbf24', 1.8);
     this.maybeRenderInventory();
     this.maybeUpdateHeadsUpDisplay();
     return true;
