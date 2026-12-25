@@ -7413,11 +7413,12 @@ const modules = {
       subtitle: 'Tucked under a loose anvil wedge',
       text:
         'Today the Master lost it again over lambdas. Lambdas here, lambdas ' +
-        'there! He shouted at Emini that lambdas are for smiths who want to ' +
-        'look clever with tangled sigils instead of having the skill for a ' +
+        'there—lambda etchings on every breastplate and shield! He shouted ' +
+        'at Emini that lambdas are for smiths who want to look ' +
+        'clever with tangled flourishes instead of having the skill for a ' +
         'clean, straight form. Emini polished every last lambda off, though it ' +
         'hummed darkly whenever I walked past. Honestly, the Master has no eye ' +
-        'for elegance—I was the one carving them there in the first place.'
+        'for elegance—I was the one etching them there in the first place.'
     },
     floor_6_taming_emini: {
       floor: 6,
@@ -13440,6 +13441,8 @@ const modules = {
       this.sellContainer = null;
       /** @type {?HTMLButtonElement} */
       this.healButton = null;
+      /** @type {?HTMLElement} */
+      this.leaveTownRow = null;
       /** @type {?HTMLButtonElement} */
       this.leaveTownButton = null;
       /** @type {?HTMLElement} */
@@ -13964,6 +13967,7 @@ const modules = {
         'hud-btn primary',
         () => this.openLeaveTownConfirm()
       );
+      this.leaveTownRow = leaveRow.row;
       this.leaveTownButton = leaveRow.button;
       this.leaveTownDesc = leaveRow.descriptionElement;
       this.chillContainer.appendChild(healRow.row);
@@ -14040,6 +14044,13 @@ const modules = {
           this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
         }
         const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
+        const floor6QuestStarted = leaveTownUnlocked ||
+          this.unlockedQuests.includes('floor_6_warden_killed') ||
+          this.unlockedQuests.includes('bram_vault_floor_6') ||
+          this.unlockedQuests.includes('grand_kiln_warden_killed');
+        if (this.leaveTownRow) {
+          this.leaveTownRow.style.display = floor6QuestStarted ? '' : 'none';
+        }
         if (this.leaveTownButton) {
           this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
         }

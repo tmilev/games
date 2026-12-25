@@ -33,6 +33,8 @@ export class NpcPanel {
     this.sellContainer = null;
     /** @type {?HTMLButtonElement} */
     this.healButton = null;
+    /** @type {?HTMLElement} */
+    this.leaveTownRow = null;
     /** @type {?HTMLButtonElement} */
     this.leaveTownButton = null;
     /** @type {?HTMLElement} */
@@ -557,6 +559,7 @@ export class NpcPanel {
       'hud-btn primary',
       () => this.openLeaveTownConfirm()
     );
+    this.leaveTownRow = leaveRow.row;
     this.leaveTownButton = leaveRow.button;
     this.leaveTownDesc = leaveRow.descriptionElement;
     this.chillContainer.appendChild(healRow.row);
@@ -633,6 +636,13 @@ export class NpcPanel {
         this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
       }
       const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
+      const floor6QuestStarted = leaveTownUnlocked ||
+        this.unlockedQuests.includes('floor_6_warden_killed') ||
+        this.unlockedQuests.includes('bram_vault_floor_6') ||
+        this.unlockedQuests.includes('grand_kiln_warden_killed');
+      if (this.leaveTownRow) {
+        this.leaveTownRow.style.display = floor6QuestStarted ? '' : 'none';
+      }
       if (this.leaveTownButton) {
         this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
       }

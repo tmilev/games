@@ -154,11 +154,12 @@ export const LORE_ENTRIES = {
     subtitle: 'Tucked under a loose anvil wedge',
     text:
       'Today the Master lost it again over lambdas. Lambdas here, lambdas ' +
-      'there! He shouted at Emini that lambdas are for smiths who want to ' +
-      'look clever with tangled sigils instead of having the skill for a ' +
+      'there—lambda etchings on every breastplate and shield! He shouted ' +
+      'at Emini that lambdas are for smiths who want to look ' +
+      'clever with tangled flourishes instead of having the skill for a ' +
       'clean, straight form. Emini polished every last lambda off, though it ' +
       'hummed darkly whenever I walked past. Honestly, the Master has no eye ' +
-      'for elegance—I was the one carving them there in the first place.'
+      'for elegance—I was the one etching them there in the first place.'
   },
   floor_6_taming_emini: {
     floor: 6,
