@@ -800,23 +800,24 @@ export class NpcPanel {
         const lastUpgrade = history[history.length - 1];
         const affixStats = formatItemStats(lastUpgrade['deltas']);
         const affixPrefix = lastUpgrade['prefix'] || '';
-        const undoLabel = affixStats ? `Undo ${affixStats} (${undoCost}g)` : `Undo (${undoCost}g)`;
-        const undoBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
-        undoBtn.type = 'button';
-        undoBtn.className = 'hud-btn';
-        undoBtn.textContent = undoLabel;
+        const disenchantBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+        disenchantBtn.type = 'button';
+        disenchantBtn.className = 'hud-btn';
+        disenchantBtn.textContent = `Disenchant (${undoCost}g)`;
         if (affixPrefix || affixStats) {
-          undoBtn.title = affixPrefix && affixStats
+          disenchantBtn.title = affixPrefix && affixStats
             ? `Removes ${affixPrefix} (${affixStats})`
             : `Removes ${affixPrefix || affixStats}`;
         }
-        undoBtn.disabled = playerGold < undoCost;
-        undoBtn.addEventListener('click', () => {
+        disenchantBtn.disabled = playerGold < undoCost;
+        disenchantBtn.addEventListener('click', () => {
           if (this.onUndoUpgradeItem) {
             this.onUndoUpgradeItem(target.slot, target.index);
           }
         });
-        row.actionsContainer.appendChild(undoBtn);
+        row.actionsContainer.style.flexDirection = 'column';
+        row.actionsContainer.style.alignItems = 'stretch';
+        row.actionsContainer.appendChild(disenchantBtn);
       }
       this.sellContainer.appendChild(row.row);
     }
