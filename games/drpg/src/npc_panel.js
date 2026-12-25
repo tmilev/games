@@ -4,6 +4,7 @@
  */
 
 import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
+import { ROOM_SPECS } from './data/room_specs.js';
 
 /** @const {number} */
 const BUY_MAX_GOLD_THRESHOLD = 300;
@@ -18,6 +19,10 @@ export class NpcPanel {
     this.playerMaxFloor = 0;
     /** @type {!Array<string>} */
     this.readDialogues = [];
+    /** @type {!Array<string>} */
+    this.unlockedQuests = [];
+    /** @type {?string} */
+    this.activeInlineResponseText = null;
     /** @type {?HTMLElement} */
     this.chillContainer = null;
     /** @type {?HTMLElement} */
@@ -109,13 +114,22 @@ export class NpcPanel {
    * @param {!Object} npc
    * @param {number=} maxFloorReached
    * @param {!Array<string>=} readDialogues
+   * @param {!Array<string>=} unlockedQuests
    */
-  open(npc, maxFloorReached = 0, readDialogues = []) {
+  open(npc, maxFloorReached = 0, readDialogues = [], unlockedQuests = []) {
     this.activeNpc = npc;
     this.playerMaxFloor = maxFloorReached;
     this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
+    this.unlockedQuests = Array.isArray(unlockedQuests) ? unlockedQuests.slice() : [];
+    this.activeInlineResponseText = null;
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
+    const pendingQuest = this.findPendingRoomSpecQuestChoice(npc['kind'] || '');
+    if (pendingQuest && dialogue) {
+      this.activateInlineQuestChoice(npc['kind'] || '', pendingQuest);
+      this.openChat();
+      return;
+    }
     if (!this.hasView(npc, 'trade') && this.hasView(npc, 'chat') && dialogue) {
       this.openChat();
       return;
@@ -196,6 +210,98 @@ export class NpcPanel {
   }
 
   /**
+   * Returns the first active RoomSpec `'npc_dialogue'` quest choice ready for `npcKind`, or null.
+   * @param {string} npcKind
+   * @return {?Object}
+   */
+  findPendingRoomSpecQuestChoice(npcKind) {
+    const choices = this.getRoomSpecDialogueChoices(npcKind);
+    for (let i = 0; i < choices.length; i++) {
+      const choice = choices[i];
+      const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
+      const notDone = !choice['hidesAfterQuest'] || !this.unlockedQuests.includes(choice['hidesAfterQuest']);
+      if (reqOk && notDone) {
+        return choice;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Marks an inline quest choice as read, unlocks its quest ID, and sets `activeInlineResponseText`.
+   * @param {string} npcKind
+   * @param {!Object} choice
+   */
+  activateInlineQuestChoice(npcKind, choice) {
+    const questId = choice['unlockQuest'];
+    if (typeof questId === 'string') {
+      const dialogKey = `${npcKind}:quest:${questId}`;
+      if (!this.readDialogues.includes(dialogKey)) {
+        this.readDialogues.push(dialogKey);
+      }
+      if (this.onDialogueRead) {
+        this.onDialogueRead(dialogKey);
+      }
+      if (!this.unlockedQuests.includes(questId)) {
+        this.unlockedQuests.push(questId);
+      }
+      if (this.onQuestUnlock) {
+        this.onQuestUnlock(questId);
+      }
+    }
+    this.activeInlineResponseText = choice['responseText'] || '';
+  }
+
+  /**
+   * Returns synthetic dialogue choices injected from RoomSpec `'npc_dialogue'` unlock steps.
+   * @param {string} npcKind
+   * @return {!Array<!Object>}
+   */
+  getRoomSpecDialogueChoices(npcKind) {
+    const result = [];
+    for (const spec of Object.values(ROOM_SPECS)) {
+      const steps = spec.unlockSteps;
+      if (!steps) {
+        continue;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i];
+        if (step.type !== 'npc_dialogue' || step.npcKind !== npcKind || !step.questId) {
+          continue;
+        }
+        result.push({
+          'label': step.choiceLabel || '...',
+          'requiresQuest': step.requiresQuest,
+          'hidesAfterQuest': step.questId,
+          'unlockQuest': step.questId,
+          'responseText': step.responseText || ''
+        });
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Renders an inline quest response message with a Back button returning to the NPC's root node.
+   * @param {?Element} textElement
+   * @param {!Element} choicesElement
+   */
+  renderInlineResponse(textElement, choicesElement) {
+    if (textElement) {
+      textElement.textContent = this.activeInlineResponseText || '';
+    }
+    const backBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+    backBtn.type = 'button';
+    backBtn.className = 'npc-choice-btn';
+    backBtn.textContent = 'Back';
+    backBtn.addEventListener('click', () => {
+      this.activeInlineResponseText = null;
+      this.renderDialogueNode();
+    });
+    choicesElement.appendChild(backBtn);
+  }
+
+  /**
    * Renders the active NPC's current dialogue node text and choice buttons in `#npcChatOverlay`.
    */
   renderDialogueNode() {
@@ -205,25 +311,41 @@ export class NpcPanel {
     }
     const textElement = document.getElementById('npcChatText');
     const choicesElement = document.getElementById('npcChatChoices');
+    if (!choicesElement) {
+      return;
+    }
+    choicesElement.textContent = '';
+    if (this.activeInlineResponseText !== null) {
+      this.renderInlineResponse(textElement, choicesElement);
+      return;
+    }
     const dialogue = this.getNpcDialogue(npc);
     const nodes = dialogue && dialogue['nodes'] ? dialogue['nodes'] : null;
     const node = nodes ? nodes[this.currentDialogueNodeId] : null;
     if (textElement) {
       textElement.textContent = (node && node['text']) ? node['text'] : (npc['greeting'] || '');
     }
-    if (!choicesElement) {
-      return;
-    }
-    choicesElement.textContent = '';
-    const choices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
+    const baseChoices = (node && Array.isArray(node['choices'])) ? node['choices'] : [];
     const startNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
     const npcKind = npc['kind'] || '';
+    const choices = this.currentDialogueNodeId === startNodeId
+      ? [...this.getRoomSpecDialogueChoices(npcKind), ...baseChoices]
+      : baseChoices;
     const visibleChoices = choices.filter((choice) => {
       if (choice['divider']) {
         return true;
       }
       const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
-      return this.playerMaxFloor >= minFloor;
+      if (this.playerMaxFloor < minFloor) {
+        return false;
+      }
+      if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
+        return false;
+      }
+      if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
+        return false;
+      }
+      return true;
     });
     let hasButtonBefore = false;
     for (let i = 0; i < visibleChoices.length; i++) {
@@ -238,17 +360,26 @@ export class NpcPanel {
         continue;
       }
       hasButtonBefore = true;
+      const isInlineQuest = Boolean(choice['responseText'] && choice['unlockQuest']);
       const nextNodeId = choice['next'] || startNodeId;
-      const dialogKey = `${npcKind}:${nextNodeId}`;
+      const dialogKey = isInlineQuest
+        ? `${npcKind}:quest:${choice['unlockQuest']}`
+        : `${npcKind}:${nextNodeId}`;
+      const isUnreadTarget = isInlineQuest || nextNodeId !== startNodeId;
       const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
       btn.type = 'button';
       btn.className = 'npc-choice-btn';
-      if (nextNodeId !== startNodeId && !this.readDialogues.includes(dialogKey)) {
+      if (isUnreadTarget && !this.readDialogues.includes(dialogKey)) {
         btn.classList.add('unread');
       }
       btn.textContent = choice['label'] || '...';
       btn.addEventListener('click', () => {
-        if (nextNodeId !== startNodeId) {
+        if (isInlineQuest) {
+          this.activateInlineQuestChoice(npcKind, choice);
+          this.renderDialogueNode();
+          return;
+        }
+        if (isUnreadTarget) {
           if (!this.readDialogues.includes(dialogKey)) {
             this.readDialogues.push(dialogKey);
           }
@@ -257,8 +388,13 @@ export class NpcPanel {
           }
         }
         const questId = choice['unlockQuest'] || (nodes[nextNodeId] && nodes[nextNodeId]['unlockQuest']);
-        if (typeof questId === 'string' && this.onQuestUnlock) {
-          this.onQuestUnlock(questId);
+        if (typeof questId === 'string') {
+          if (!this.unlockedQuests.includes(questId)) {
+            this.unlockedQuests.push(questId);
+          }
+          if (this.onQuestUnlock) {
+            this.onQuestUnlock(questId);
+          }
         }
         this.currentDialogueNodeId = nextNodeId;
         this.renderDialogueNode();

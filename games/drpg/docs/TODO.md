@@ -14,6 +14,7 @@
 
 ## Quests & Polish
 - [ ] Add quests
+- [ ] **Corrupt Apprentice (Optional Side Quest / Mini-Vault):** Follow the Apprentice Ledger entries to a hidden optional mini-vault guarded by a corrupted apprentice
 - [ ] **[Unaudited Proposal] Main Questline — Chronicler Bram's Archive:**
   - Milestone-driven progression tied to `player.maxFloor` and boss kills, unlocking deeper chapters with Bram every few floors up to Floor 13 (Craftsman's fall, Emini's vessels, and his two daughters)
   - Post-victory epilogue when choosing "Keep Exploring": town NPCs react to the Sanctum falling silent and notice the faint hum/temptation lingering on the hero

@@ -5,6 +5,7 @@ import { GameState } from './game_state.js';
 import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
+import { findPendingNpcDialogueStep } from './data/room_specs.js';
 import { SPELL_FIREBALL } from './data/spells.js';
 import { SpriteCache, loadBundledImage } from './sprites.js';
 
@@ -320,6 +321,12 @@ export class Renderer {
       ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
       ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
       ctx.fillText(label, npc.x, npc.y - 20);
+      if (findPendingNpcDialogueStep(npc.kind || '', localPlayer ? localPlayer.unlockedQuests : [])) {
+        ctx.font = '900 16px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#facc15';
+        ctx.fillText('!', npc.x, npc.y - 38);
+      }
     }
 
     if (this.getFloor() === 0) {

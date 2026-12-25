@@ -7,6 +7,13 @@
  * @typedef {{
  *   type: string,
  *   questId: (string|undefined),
+ *   loreId: (string|undefined),
+ *   lorePrefix: (string|undefined),
+ *   toastText: (string|undefined),
+ *   npcKind: (string|undefined),
+ *   requiresQuest: (string|undefined),
+ *   choiceLabel: (string|undefined),
+ *   responseText: (string|undefined),
  *   count: (number|undefined),
  *   enemyKind: (string|undefined),
  *   maxAlive: (number|undefined),
@@ -22,6 +29,7 @@ export let UnlockStep;
  *   legend: (!Object<string, !Object>|undefined),
  *   skipRandomObjects: (boolean|undefined),
  *   skipRandomEnemies: (boolean|undefined),
+ *   guardianFloor: (number|undefined),
  *   remaining_mob_count_to_unlock: (number|undefined),
  *   unlockSteps: (!Array<!UnlockStep>|undefined)
  * }}
@@ -72,24 +80,49 @@ export const VAULT_FLOOR_3_SPEC = {
   layout: [
     'C....C....C',
     '.IIIIIIIII.',
-    '.IT_____TI.',
-    '.I___R___I.',
+    '.IT_BBB_TI.',
+    '.I__R_R__I.',
     '.I_E___E_I.',
-    'CI_R___R_IC',
-    '.I_______I.',
-    '.I_______I.',
+    'CI___E___IC',
+    '.IB1___2BI.',
+    '.IB3___4BI.',
     '.IT_____TI.',
     '.IIIIGIIII.',
     'C....C....C'
   ],
   legend: {
+    'B': { tile: '_', object: 'bookshelf' },
     'R': { tile: '_', marker: 'vault_loot' },
-    'E': { tile: '_', marker: 'vault_guardian' }
+    'E': { tile: '_', marker: 'vault_guardian' },
+    '1': { tile: '_', marker: 'spellbook_fireball' },
+    '2': { tile: '_', marker: 'spellbook_frostnova' },
+    '3': { tile: '_', marker: 'spellbook_townportal' },
+    '4': { tile: '_', marker: 'spellbook_destroywalls' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
+  guardianFloor: 5,
   unlockSteps: [
-    { type: 'quest', questId: 'bram_vault_floor_3', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+    {
+      type: 'lore',
+      loreId: 'quest_floor_3_vault_cipher',
+      questId: 'floor_3_clue_found',
+      toastText: 'Clue found! Ask Chronicler Bram.',
+      blockedMessage: 'The ward is unreadable. Seek a clue on this floor.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_vault_floor_3',
+      requiresQuest: 'floor_3_clue_found',
+      choiceLabel: 'I found the Craftsman\'s notes on Floor 3...',
+      responseText:
+        'Ah, his early warding cipher! Notice how the chisel marks ' +
+        'counter-spiral around the gate—he had not yet mastered Emini, so ' +
+        'the lock yields to a reversed counterweight. You can unseal his ' +
+        'Floor 3 vault now.',
+      blockedMessage: 'Ask Chronicler Bram about the Floor 3 notes.'
+    },
     { type: 'lever', count: 1 }
   ]
 };
@@ -192,3 +225,30 @@ export const ROOM_SPECS = {
   'vault_floor_12': VAULT_FLOOR_12_SPEC,
   'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
 };
+
+/**
+ * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests`, or null.
+ * @param {string} npcKind
+ * @param {!Array<string>} unlockedQuests
+ * @return {?UnlockStep}
+ */
+export function findPendingNpcDialogueStep(npcKind, unlockedQuests) {
+  for (const spec of Object.values(ROOM_SPECS)) {
+    const steps = spec.unlockSteps;
+    if (!steps) {
+      continue;
+    }
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      if (step.type !== 'npc_dialogue' || step.npcKind !== npcKind || !step.questId) {
+        continue;
+      }
+      const reqOk = !step.requiresQuest || unlockedQuests.includes(step.requiresQuest);
+      const notDone = !unlockedQuests.includes(step.questId);
+      if (reqOk && notDone) {
+        return step;
+      }
+    }
+  }
+  return null;
+}

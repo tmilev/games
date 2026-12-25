@@ -186,10 +186,7 @@ export const NPC_DIALOGUES = {
       'early_emini': {
         text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
           'deeply skeptical at first—Emini kept disobeying him and churning ' +
-          'out wretched goblins and skeletons instead of what he wanted. ' +
-          'If you find his sealed vault on Floor 3, you now know what ' +
-          'warding tricks to watch for.',
-        unlockQuest: 'bram_vault_floor_3',
+          'out wretched goblins and skeletons instead of what he wanted.',
         choices: [
           { label: 'Back', next: 'root' }
         ]

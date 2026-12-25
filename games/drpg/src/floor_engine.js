@@ -1604,7 +1604,7 @@ export class FloorEngine {
    * @return {boolean}
    */
   isUnlockStepSatisfied(step, placement, player) {
-    if (step.type === 'quest') {
+    if (step.type === 'quest' || step.type === 'lore' || step.type === 'npc_dialogue') {
       return this.isQuestUnlockStepSatisfied(step, player);
     }
     if (step.type === 'lever') {

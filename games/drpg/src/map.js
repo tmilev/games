@@ -1107,33 +1107,57 @@ export class DungeonMap {
   }
 
   /**
+   * Places a single Diablo 1-style lore lectern for `loreId` in a non-start, non-custom room.
+   * @param {string} loreId
+   * @return {boolean}
+   */
+  placeLoreLectern(loreId) {
+    if (!loreId || this.rooms.length < 2) {
+      return false;
+    }
+    const candidates = this.getLeverCandidateRooms();
+    if (candidates.length === 0) {
+      return false;
+    }
+    const startIdx = Math.floor(this.generateRandom() * candidates.length);
+    for (let offset = 0; offset < candidates.length; offset++) {
+      const chosenRoom = candidates[(startIdx + offset) % candidates.length];
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const tr = chosenRoom.y + 1 + Math.floor(this.generateRandom() * (chosenRoom.h - 2));
+        const tc = chosenRoom.x + 1 + Math.floor(this.generateRandom() * (chosenRoom.w - 2));
+        const tile = this.tiles[tr] && this.tiles[tr][tc];
+        if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
+          const lectern = new TileObject('lectern', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
+          lectern.loreId = loreId;
+          this.placeTileObject(lectern);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
    * Places a single Diablo 1-style lore lectern in a non-start, non-custom dungeon room.
    */
   placeFloorLoreLectern() {
     const loreId = pickLoreIdForFloor(this.floorNumber, this.pseudoRandomGenerator);
-    if (!loreId || this.rooms.length < 2) {
-      return;
+    if (loreId) {
+      this.placeLoreLectern(loreId);
     }
-    const candidates = [];
-    for (let i = 1; i < this.rooms.length; i++) {
-      const room = this.rooms[i];
-      if (!this.customRooms.has(room) && room.w >= 4 && room.h >= 4) {
-        candidates.push(room);
-      }
-    }
-    if (candidates.length === 0) {
-      return;
-    }
-    const chosenRoom = candidates[Math.floor(this.generateRandom() * candidates.length)];
-    for (let attempt = 0; attempt < 20; attempt++) {
-      const tr = chosenRoom.y + 1 + Math.floor(this.generateRandom() * (chosenRoom.h - 2));
-      const tc = chosenRoom.x + 1 + Math.floor(this.generateRandom() * (chosenRoom.w - 2));
-      const tile = this.tiles[tr] && this.tiles[tr][tc];
-      if (tile && !this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc) && !tile.object) {
-        const lectern = new TileObject('lectern', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]);
-        lectern.loreId = loreId;
-        this.placeTileObject(lectern);
-        return;
+  }
+
+  /**
+   * Places mandatory lore lecterns required by custom rooms' `'lore'` unlock steps.
+   */
+  placeCustomRoomLoreLecterns() {
+    for (let p = 0; p < this.customRoomPlacements.length; p++) {
+      const steps = this.customRoomPlacements[p].spec.unlockSteps || [];
+      for (let s = 0; s < steps.length; s++) {
+        const step = steps[s];
+        if (step.type === 'lore' && step.loreId) {
+          this.placeLoreLectern(step.loreId);
+        }
       }
     }
   }
@@ -1597,6 +1621,7 @@ export class DungeonMap {
       }
     }
     this.placeFloorLoreLectern();
+    this.placeCustomRoomLoreLecterns();
     this.placeUnlockLeversForCustomRooms();
   }
 

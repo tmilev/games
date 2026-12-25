@@ -299,9 +299,7 @@ export class GameEngine {
     const levelSpec = getLevelSpec(floorNumber);
     map.generate(floorNumber === 0, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec, floorNumber);
     const enemies = [];
-    const pool = Object.values(ENEMY_TYPES)
-      .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
-      .map((c) => c.kind);
+    const pool = this.getEnemyPoolForFloor(floorNumber);
     const bossConfig = Object.values(ENEMY_TYPES)
       .find((c) => c.isBoss && isInFloorRange(c.floorRange, floorNumber));
     for (let i = 1; i < map.rooms.length; i++) {
@@ -353,6 +351,17 @@ export class GameEngine {
   }
 
   /**
+   * Returns all non-boss enemy kinds eligible to spawn on `floorNumber`.
+   * @param {number} floorNumber
+   * @return {!Array<string>}
+   */
+  getEnemyPoolForFloor(floorNumber) {
+    return Object.values(ENEMY_TYPES)
+      .filter((c) => !c.isBoss && isInFloorRange(c.floorRange, floorNumber))
+      .map((c) => c.kind);
+  }
+
+  /**
    * Spawns enemies and loot drops for a single custom room placement's markers.
    * @param {!Object} placement
    * @param {number} floorNumber
@@ -362,8 +371,14 @@ export class GameEngine {
    */
   populateCustomRoom(placement, floorNumber, pool, enemies, loot) {
     const markers = placement['markers'] || {};
+    const guardianFloor = placement['spec'] && placement['spec']['guardianFloor']
+      ? placement['spec']['guardianFloor']
+      : floorNumber;
+    const guardianPool = guardianFloor === floorNumber
+      ? pool
+      : this.getEnemyPoolForFloor(guardianFloor);
     for (const markerKey of Object.keys(markers)) {
-      this.spawnCustomRoomMarkerGroup(markerKey, markers[markerKey], floorNumber, pool, enemies, loot);
+      this.spawnCustomRoomMarkerGroup(markerKey, markers[markerKey], floorNumber, guardianPool, enemies, loot);
     }
   }
 
@@ -396,6 +411,8 @@ export class GameEngine {
     const my = marker['row'] * TILE_SIZE + TILE_SIZE / 2;
     if (markerKey === 'vault_loot') {
       loot.push(...rollVaultLoot(mx, my, this.state.randomGenerator, floorNumber));
+    } else if (markerKey.startsWith('spellbook_')) {
+      loot.push(new LootItem(mx, my, markerKey, 1));
     } else if (markerKey === 'vault_guardian' && pool.length > 0) {
       const kind = pool[Math.floor(Math.random() * pool.length)];
       enemies.push(createEnemy(mx, my, kind, floorNumber));

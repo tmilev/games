@@ -12,6 +12,7 @@ import { Player, FloatingText } from './entities.js';
 import { LootItem } from './loot_item.js';
 import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
+import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
 import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
@@ -1588,7 +1589,7 @@ export class DRPGGame {
     this.activeNpc = npc;
     const player = this.state.getPlayer();
     const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
-    npcPanel.open(npc, maxFloor, player.readDialogues);
+    npcPanel.open(npc, maxFloor, player.readDialogues, player.unlockedQuests);
     this.renderNpcTradeList();
   }
 
@@ -1665,6 +1666,41 @@ export class DRPGGame {
       this.keys = {};
       if (!this.isMultiplayerActive()) {
         this.setPaused(true);
+      }
+    }
+    this.applyLoreQuestTriggers(loreId);
+  }
+
+  /**
+   * Unlocks any RoomSpec `'lore'` unlock steps matching `loreId`.
+   * @param {string} loreId
+   */
+  applyLoreQuestTriggers(loreId) {
+    const player = this.state.getPlayer();
+    if (!player) {
+      return;
+    }
+    const unlocked = Array.isArray(player.unlockedQuests) ? player.unlockedQuests : [];
+    for (const spec of Object.values(ROOM_SPECS)) {
+      const steps = spec.unlockSteps;
+      if (!steps) {
+        continue;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i];
+        if (step.type !== 'lore' || !step.questId || unlocked.includes(step.questId)) {
+          continue;
+        }
+        const matchesLore = (step.loreId && loreId === step.loreId) ||
+          (step.lorePrefix && loreId.startsWith(step.lorePrefix));
+        if (!matchesLore) {
+          continue;
+        }
+        this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: step.questId } });
+        if (step.toastText) {
+          this.renderer.addFloatingText(
+            player.floor, player.x, player.y - 24, step.toastText, '#facc15', 1.2);
+        }
       }
     }
   }
