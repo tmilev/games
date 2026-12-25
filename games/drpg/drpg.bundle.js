@@ -3937,7 +3937,7 @@ const modules = {
   
   const { NPC_DIALOGUES } = require('npc_dialogues.js');
   
-  const RESET_DUNGEON_COST_GOLD = 10000;
+  const RESET_DUNGEON_COST_GOLD = 1000;
   const INN_HEAL_COST_GOLD = 2;
   
   const NPC_TYPES = {
