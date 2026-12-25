@@ -3858,8 +3858,9 @@ const modules = {
           ]
         },
         'weapons': {
-          text: 'Axes cleave up to 5 monsters at once when you get swarmed. ' +
-            'Swords are steadier for dueling.',
+          text: 'Heavy axes and polearms cleave multiple monsters at once when ' +
+            'you get swarmed. Lighter blades are steadier for dueling—and ' +
+            'every weapon lists how many targets it hits.',
           choices: [
             { label: 'I will keep that in mind.', next: 'root' }
           ]
