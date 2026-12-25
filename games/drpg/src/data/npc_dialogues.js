@@ -137,7 +137,7 @@ export const NPC_DIALOGUES = {
           'town and the dungeon beneath it came to be?',
         choices: [
           { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
-          { label: 'What happened with Emini early on?', next: 'early_emini' },
+          { label: 'The notes down there mention "Emini"...', next: 'early_emini' },
           { label: 'The monsters down there look... crafted.', next: 'tamed_emini' },
           { label: 'Did his daughters ever care?', next: 'daughters_notice' },
           { label: 'Is he really in control of Emini?', next: 'hubris' },
@@ -187,10 +187,13 @@ export const NPC_DIALOGUES = {
         ]
       },
       'early_emini': {
-        minFloor: 1,
-        text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
-          'deeply skeptical at first—Emini kept disobeying him and churning ' +
-          'out wretched goblins and skeletons instead of what he wanted.',
+        minFloor: 2,
+        text: 'Emini... where did you hear that name? The Master ' +
+          'Craftsman\'s apprentice let it slip once, right here over a ' +
+          'pint of ale—muttering about stone that wouldn\'t stay put. ' +
+          'I thought it was just drink talking, until I saw the same ' +
+          'word scratched out in an old mason\'s ledger. Keep your eyes ' +
+          'open and tell me what else you uncover.',
         choices: [
           { label: 'Back', next: 'root' }
         ]
