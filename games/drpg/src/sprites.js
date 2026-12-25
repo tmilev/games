@@ -390,6 +390,7 @@ export class SpriteCache {
     this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
     this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
 
+    this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
     this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
   }
 

@@ -9,9 +9,12 @@
  *   questId: (string|undefined),
  *   loreId: (string|undefined),
  *   lorePrefix: (string|undefined),
+ *   dropItem: (string|undefined),
  *   toastText: (string|undefined),
  *   npcKind: (string|undefined),
  *   requiresQuest: (string|undefined),
+ *   requiredArtifact: (string|undefined),
+ *   unlocksFeatures: (!Array<string>|undefined),
  *   choiceLabel: (string|undefined),
  *   responseText: (string|undefined),
  *   count: (number|undefined),
@@ -134,25 +137,46 @@ export const VAULT_FLOOR_6_SPEC = {
   layout: [
     'C.....C.....C',
     '.IIIIIIIIIII.',
-    '.IT_______TI.',
-    '.I__R___R__I.',
+    '.IT___W___TI.',
+    '.I_________I.',
     '.I__E___E__I.',
-    'CI____R____IC',
+    'CI_________IC',
     '.I_________I.',
     '.IT_______TI.',
     '.IIIIIGIIIII.',
-    '......L......',
+    '.....L.......',
     'C.....C.....C'
   ],
   legend: {
-    'R': { tile: '_', marker: 'vault_loot' },
+    'W': { tile: '_', marker: 'grand_kiln_warden' },
     'E': { tile: '_', marker: 'vault_guardian' },
     'L': { tile: '.', object: 'lever' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
+  guardianFloor: 8,
   unlockSteps: [
-    { type: 'quest', questId: 'bram_vault_floor_6', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+    {
+      type: 'enemy_kill',
+      enemyKind: 'obsidian_kiln_warden',
+      questId: 'floor_6_warden_killed',
+      dropItem: 'emini_crystal',
+      toastText: 'Obsidian Kiln Warden defeated! Speak with Chronicler Bram.',
+      blockedMessage: 'The Obsidian Kiln Warden still sustains the seal.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_vault_floor_6',
+      requiredArtifact: 'emini_crystal',
+      unlocksFeatures: ['leave_town', 'upgrade_items'],
+      choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
+      responseText:
+        'So he tamed Emini’s rhythm at last! With that crystal in hand, ' +
+        'both the Floor 6 vault and the old surface waystone answer to ' +
+        'you—you can now reset the dungeon from town whenever you wish.',
+      blockedMessage: 'Bring the Emini Resonance Crystal to Chronicler Bram.'
+    },
     { type: 'lever', count: 1 }
   ]
 };
@@ -201,7 +225,7 @@ export const VAULT_FLOOR_12_SPEC = {
     '.I___________I.',
     '.IT_________TI.',
     '.IIIIIIGIIIIII.',
-    '.......L.......',
+    '......L........',
     'C......C......C'
   ],
   legend: {
@@ -228,12 +252,53 @@ export const ROOM_SPECS = {
 };
 
 /**
- * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests`, or null.
+ * Returns true if any unlocked RoomSpec step grants `featureId`.
+ * @param {string} featureId
+ * @param {!Array<string>} unlockedQuests
+ * @return {boolean}
+ */
+export function isFeatureUnlockedByQuest(featureId, unlockedQuests) {
+  for (const spec of Object.values(ROOM_SPECS)) {
+    const steps = spec.unlockSteps;
+    if (!steps) {
+      continue;
+    }
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      if (step.questId && Array.isArray(step.unlocksFeatures) &&
+          step.unlocksFeatures.includes(featureId) &&
+          unlockedQuests.includes(step.questId)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns true if `items` contains an item matching `artifactId` by `id` or `kind`.
+ * @param {!Array<!Object>} items
+ * @param {string} artifactId
+ * @return {boolean}
+ */
+export function hasArtifactInItems(items, artifactId) {
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item && (item['id'] === artifactId || item['kind'] === artifactId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests` and `partyItems`, or null.
  * @param {string} npcKind
  * @param {!Array<string>} unlockedQuests
+ * @param {!Array<!Object>=} partyItems
  * @return {?UnlockStep}
  */
-export function findPendingNpcDialogueStep(npcKind, unlockedQuests) {
+export function findPendingNpcDialogueStep(npcKind, unlockedQuests, partyItems = []) {
   for (const spec of Object.values(ROOM_SPECS)) {
     const steps = spec.unlockSteps;
     if (!steps) {
@@ -245,8 +310,9 @@ export function findPendingNpcDialogueStep(npcKind, unlockedQuests) {
         continue;
       }
       const reqOk = !step.requiresQuest || unlockedQuests.includes(step.requiresQuest);
+      const artifactOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
       const notDone = !unlockedQuests.includes(step.questId);
-      if (reqOk && notDone) {
+      if (reqOk && artifactOk && notDone) {
         return step;
       }
     }

@@ -37,6 +37,7 @@ SRCS := \
 	src/data/armor.js \
 	src/data/shields.js \
 	src/data/amulets.js \
+	src/data/quest_artifacts.js \
 	src/data/helmets.js \
 	src/data/pants.js \
 	src/data/item_lookup.js \

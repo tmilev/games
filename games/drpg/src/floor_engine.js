@@ -1201,6 +1201,14 @@ export class FloorEngine {
    * @return {boolean}
    */
   destroyInventoryItem(player, index) {
+    const existing = player.inventoryData.items[index];
+    if (!existing) {
+      return false;
+    }
+    if (existing.indestructible) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'That relic cannot be destroyed.', '#facc15', 1.2);
+      return false;
+    }
     const item = player.inventoryData.removeAt(index);
     if (!item) {
       return false;
@@ -1232,7 +1240,14 @@ export class FloorEngine {
       return true;
     }
     const item = player.inventoryData.items[index];
-    if (!item || !item.spell) {
+    if (!item) {
+      return false;
+    }
+    if (item.indestructible && !item.spell) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'This relic cannot be equipped.', '#c084fc', 1.2);
+      return false;
+    }
+    if (!item.spell) {
       return false;
     }
     const result = player.spells.learnSpell(item.spell);
@@ -1336,6 +1351,14 @@ export class FloorEngine {
    */
   sellInventoryItem(player, index) {
     if (!player || index < 0 || index >= player.inventoryData.items.length) {
+      return false;
+    }
+    const existing = player.inventoryData.items[index];
+    if (!existing) {
+      return false;
+    }
+    if (existing.indestructible) {
+      this.maybeAddFloatingTextAbovePlayer(player, 'That relic cannot be sold.', '#facc15', 1.2);
       return false;
     }
     const item = player.inventoryData.removeAt(index);
@@ -1527,7 +1550,38 @@ export class FloorEngine {
       if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && !hasRemainingFinalBoss && this.gameContext.onVictory) {
         this.gameContext.onVictory(player);
       }
+      this.applyEnemyKillQuestTriggers(enemy, player);
       this.checkCustomRoomUnlocks(player);
+    }
+  }
+
+  /**
+   * Unlocks any `'enemy_kill'` quest triggers on this floor whose target enemy is now defeated,
+   * and spawns any `dropItem` configured on the step.
+   * @param {!Enemy} enemy
+   * @param {?Player} player
+   */
+  applyEnemyKillQuestTriggers(enemy, player) {
+    const state = this.gameContext.state;
+    const placements = this.floorState.map.customRoomPlacements;
+    for (let i = 0; i < placements.length; i++) {
+      const steps = this.getCustomRoomUnlockSteps(placements[i].spec);
+      for (let j = 0; j < steps.length; j++) {
+        const step = steps[j];
+        if (step.type !== 'enemy_kill' || step.enemyKind !== enemy.kind || !step.questId) {
+          continue;
+        }
+        if (state.unlockedQuests.includes(step.questId) || !this.isEnemyKillUnlockStepSatisfied(step)) {
+          continue;
+        }
+        state.unlockQuest(step.questId);
+        if (step.dropItem) {
+          this.floorState.loot.push(new LootItem(enemy.x + 12, enemy.y - 8, step.dropItem, 1));
+        }
+        if (step.toastText && player) {
+          this.maybeAddFloatingTextAbovePlayer(player, step.toastText, '#facc15', 1.5);
+        }
+      }
     }
   }
 

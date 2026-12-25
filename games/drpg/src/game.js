@@ -274,6 +274,9 @@ export class DRPGGame {
     npcPanel.onQuestUnlock = (questId) => {
       this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
     };
+    npcPanel.onUpgradeItems = () => {
+      this.addLogMessage('Item upgrading is coming soon!', '#c084fc');
+    };
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();
     if (!multiplayerClient.enteredThroughJoinLink) {
@@ -1611,7 +1614,7 @@ export class DRPGGame {
     this.activeNpc = npc;
     const player = this.state.getPlayer();
     const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
-    npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests);
+    npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests, this.state.getPartyItems());
     this.renderNpcTradeList();
   }
 

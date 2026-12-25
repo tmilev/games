@@ -2696,7 +2696,7 @@ const GOLDEN_DUNGEON_STATE = {
           "id": 51,
           "x": 3048,
           "y": 2664,
-          "kind": "crypt_overlord_3",
+          "kind": "obsidian_kiln_warden",
           "hp": 890,
           "maxHp": 890,
           "damage": 66,
@@ -4326,6 +4326,24 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
+            "spawnY": 3240,
+            "patrolRadius": 120
+          }
+        },
+        {
+          "id": 142,
+          "x": 2568,
+          "y": 3240,
+          "kind": "grand_kiln_warden",
+          "hp": 1150,
+          "maxHp": 1150,
+          "damage": 78,
+          "speed": 103,
+          "xpValue": 140,
+          "behavior": {
+            "type": "still",
+            "canOpenDoors": false,
+            "spawnX": 2568,
             "spawnY": 3240,
             "patrolRadius": 120
           }

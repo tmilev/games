@@ -12,6 +12,7 @@ import { PlayerAction } from './player_action.js';
 import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { getLevelSpec } from './data/levels.js';
+import { isFeatureUnlockedByQuest } from './data/room_specs.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -117,6 +118,12 @@ export class GameEngine {
    * @return {boolean}
    */
   resetDungeon(player) {
+    if (!isFeatureUnlockedByQuest('leave_town', this.state.unlockedQuests)) {
+      if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+        this.context.addLogMessage('Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.', '#f87171');
+      }
+      return false;
+    }
     if (!this.areAllPlayersInTown()) {
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
         this.context.addLogMessage('All players must be in town to leave town.', '#f87171');

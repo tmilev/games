@@ -896,8 +896,8 @@ const ENEMY_TYPES_JSON = {
     xpValue: 102,
     floorRange: [5, 5]
   },
-  crypt_overlord_3: {
-    kind: "crypt_overlord_3",
+  obsidian_kiln_warden: {
+    kind: "obsidian_kiln_warden",
     isBoss: true,
     spriteBase: "dungeon_warlord",
     spriteFilter: "hue-rotate(110deg) saturate(1.2)",
@@ -2409,6 +2409,20 @@ const ENEMY_TYPES_JSON = {
       atk2: "demonic_poisonous_daughter_atk2.png",
       corpse: "demonic_poisonous_daughter_corpse.png"
     }
+  },
+  grand_kiln_warden: {
+    kind: "grand_kiln_warden",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(155deg) saturate(1.4)",
+    attackType: "melee",
+    radius: 19,
+    baseHp: 1150,
+    baseDamage: 78,
+    attackCooldown: 1.0,
+    speed: 103,
+    xpValue: 140,
+    floorRange: [99, 99]
   }
 };
 

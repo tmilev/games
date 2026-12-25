@@ -9,6 +9,7 @@ import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
 import { SHIELDS } from './data/shields.js';
 import { AMULETS } from './data/amulets.js';
+import { QUEST_ARTIFACTS } from './data/quest_artifacts.js';
 import { HELMETS } from './data/helmets.js';
 import { PANTS } from './data/pants.js';
 import { Weapon } from './weapon.js';
@@ -408,6 +409,16 @@ export function collectLootItem(player, item) {
     const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
     player.manaPotions += added;
     return { text: `+${added} Mana Potion`, color: '#60a5fa', collected: true };
+  }
+
+  const artifactSpec = QUEST_ARTIFACTS[item.kind];
+  if (artifactSpec) {
+    if (player.inventoryData.isFull()) {
+      const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+      return { text: fullQuote.format({ item: artifactSpec.name }), color: fullQuote.color, collected: false };
+    }
+    player.inventoryData.add({ ...artifactSpec });
+    return { text: `+${artifactSpec.name}`, color: '#c084fc', collected: true };
   }
 
   if (item.kind.startsWith('spellbook_')) {

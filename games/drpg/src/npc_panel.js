@@ -4,7 +4,7 @@
  */
 
 import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
-import { ROOM_SPECS } from './data/room_specs.js';
+import { ROOM_SPECS, hasArtifactInItems, isFeatureUnlockedByQuest } from './data/room_specs.js';
 
 /** @const {number} */
 const BUY_MAX_GOLD_THRESHOLD = 300;
@@ -21,6 +21,8 @@ export class NpcPanel {
     this.readDialogues = [];
     /** @type {!Array<string>} */
     this.unlockedQuests = [];
+    /** @type {!Array<!Object>} */
+    this.partyItems = [];
     /** @type {?string} */
     this.activeInlineResponseText = null;
     /** @type {?HTMLElement} */
@@ -55,6 +57,8 @@ export class NpcPanel {
     this.onDialogueRead = null;
     /** @type {?function(string): void} */
     this.onQuestUnlock = null;
+    /** @type {?function(): void} */
+    this.onUpgradeItems = null;
   }
 
   /**
@@ -156,12 +160,14 @@ export class NpcPanel {
    * @param {number=} maxFloorReached
    * @param {!Array<string>=} readDialogues
    * @param {!Array<string>=} unlockedQuests
+   * @param {!Array<!Object>=} partyItems
    */
-  open(npc, maxFloorReached = 0, readDialogues = [], unlockedQuests = []) {
+  open(npc, maxFloorReached = 0, readDialogues = [], unlockedQuests = [], partyItems = []) {
     this.activeNpc = npc;
     this.playerMaxFloor = maxFloorReached;
     this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
     this.unlockedQuests = Array.isArray(unlockedQuests) ? unlockedQuests.slice() : [];
+    this.partyItems = Array.isArray(partyItems) ? partyItems : [];
     this.activeInlineResponseText = null;
     const dialogue = this.getNpcDialogue(npc);
     this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
@@ -260,8 +266,9 @@ export class NpcPanel {
     for (let i = 0; i < choices.length; i++) {
       const choice = choices[i];
       const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
+      const artifactOk = !choice['requiredArtifact'] || hasArtifactInItems(this.partyItems, choice['requiredArtifact']);
       const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
-      if (reqOk && notDone) {
+      if (reqOk && artifactOk && notDone) {
         return choice;
       }
     }
@@ -313,6 +320,7 @@ export class NpcPanel {
         result.push({
           'label': step.choiceLabel || '...',
           'requiresQuest': step.requiresQuest,
+          'requiredArtifact': step.requiredArtifact,
           'unlockQuest': step.questId,
           'responseText': step.responseText || ''
         });
@@ -380,6 +388,9 @@ export class NpcPanel {
         return false;
       }
       if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
+        return false;
+      }
+      if (choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
         return false;
       }
       if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
@@ -595,13 +606,18 @@ export class NpcPanel {
       if (this.healButton) {
         this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
       }
+      const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
       if (this.leaveTownButton) {
-        this.leaveTownButton.disabled = playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+        this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
       }
       if (this.leaveTownDesc) {
-        this.leaveTownDesc.textContent = allPlayersInTown
-          ? 'Resets all dungeon floors so you can clear them again.'
-          : 'All players must be in town to reset the dungeon.';
+        if (!leaveTownUnlocked) {
+          this.leaveTownDesc.textContent = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
+        } else {
+          this.leaveTownDesc.textContent = allPlayersInTown
+            ? 'Resets all dungeon floors so you can clear them again.'
+            : 'All players must be in town to reset the dungeon.';
+        }
       }
       return;
     }
@@ -619,7 +635,8 @@ export class NpcPanel {
     }
 
     if (role === 'sell') {
-      const sellSignature = inventoryItems
+      const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+      const sellSignature = `${upgradeUnlocked}|` + inventoryItems
         .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
         .join('|');
       if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
@@ -627,6 +644,21 @@ export class NpcPanel {
       }
       this.sellContainer.textContent = '';
       this.lastSellSignature = sellSignature;
+      const upgradeRow = this.createTradeRow(
+        'Upgrade items',
+        upgradeUnlocked
+          ? 'Enhance equipment with Emini tempering (coming soon).'
+          : 'Unlocks after completing the Floor 6 quest with Chronicler Bram.',
+        'Upgrade',
+        'hud-btn primary',
+        () => {
+          if (this.onUpgradeItems) {
+            this.onUpgradeItems();
+          }
+        }
+      );
+      upgradeRow.button.disabled = !upgradeUnlocked;
+      this.sellContainer.appendChild(upgradeRow.row);
       if (inventoryItems.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'npc-empty';
@@ -636,6 +668,9 @@ export class NpcPanel {
       }
       for (let i = 0; i < inventoryItems.length; i++) {
         const item = inventoryItems[i];
+        if (item['indestructible']) {
+          continue;
+        }
         const value = getSellPrice(item);
         const statText = formatItemStats(item['stats']);
         const desc = statText ? `${item['slot'] || 'gear'} · ${statText}` : (item['slot'] || 'gear');

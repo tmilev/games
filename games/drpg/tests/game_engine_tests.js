@@ -174,7 +174,15 @@ function testResetDungeonRequiresAllPlayersInTownAndGold() {
   engine.maybeBuildFloorEngine(0);
   engine.maybeBuildFloorEngine(1);
 
+  // Blocked before the Floor 6 Bram quest is unlocked.
+  guest.floor = 0;
+  engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
+  assert(host.gold === startingGold, 'should not deduct gold before bram_vault_floor_6 is unlocked');
+  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon before bram_vault_floor_6 is unlocked');
+
   // Blocked while guest is still in the dungeon (floor 1).
+  state.unlockQuest('bram_vault_floor_6');
+  guest.floor = 1;
   engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
   assert(host.gold === startingGold, 'should not deduct gold when a player is not in town');
   assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');

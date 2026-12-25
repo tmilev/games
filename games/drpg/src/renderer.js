@@ -307,6 +307,7 @@ export class Renderer {
 
     const npcs = map && map.npcs ? map.npcs : [];
     const localPlayer = this.state.getPlayer();
+    const partyItems = this.state.getPartyItems();
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
       this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, npc.angle || 0, false, true);
@@ -321,7 +322,7 @@ export class Renderer {
       ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
       ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
       ctx.fillText(label, npc.x, npc.y - 20);
-      if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests)) {
+      if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests, partyItems)) {
         ctx.font = '900 16px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#facc15';

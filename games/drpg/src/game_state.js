@@ -235,6 +235,20 @@ export class GameState {
   }
 
   /**
+   * Returns a flat list of all inventory items carried by active players in the party.
+   * @return {!Array<!Object>}
+   */
+  getPartyItems() {
+    const items = [];
+    for (const p of this.players.values()) {
+      if (p.inventoryData && Array.isArray(p.inventoryData.items)) {
+        items.push(...p.inventoryData.items);
+      }
+    }
+    return items;
+  }
+
+  /**
    * @return {!Object}
    */
   serializeSaveStateForNetwork() {

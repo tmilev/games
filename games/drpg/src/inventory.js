@@ -249,20 +249,26 @@ class Inventory {
       textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
       textWrap.appendChild(title);
       const statsText = formatItemStats(item.stats);
-      if (statsText) {
+      const subText = statsText || (item.indestructible && !item.slot ? 'Indestructible quest relic' : '');
+      if (subText) {
         const desc = document.createElement('div');
         desc.className = 'inventory-item-sub';
-        desc.textContent = statsText;
+        desc.textContent = subText;
         textWrap.appendChild(desc);
       }
       info.appendChild(textWrap);
-      card.title = formatItemTooltip(item, 'Left-click to equip');
+      card.title = (item.indestructible && !item.slot)
+        ? `${item.name}\n${item.description || 'Indestructible quest relic — cannot be equipped.'}`
+        : formatItemTooltip(item, 'Left-click to equip');
     } else {
       const badge = document.createElement('span');
       badge.className = 'inventory-item-sub';
       if (item.slot) {
         badge.textContent = '🛡️';
         card.title = formatItemTooltip(item, 'Left-click to equip');
+      } else if (!item.spell) {
+        badge.textContent = '💎';
+        card.title = `${item.name}\n${item.description || 'Indestructible quest relic — cannot be equipped.'}`;
       } else if (knownSpells.includes(item.spell)) {
         const lvl = (spellLevels && spellLevels[item.spell]) || 1;
         if (lvl >= MAX_SPELL_LEVEL) {
@@ -301,7 +307,7 @@ class Inventory {
         });
         actions.appendChild(dropBtn);
       }
-      if (onDestroy) {
+      if (onDestroy && !item.indestructible) {
         const destroyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         destroyBtn.type = 'button';
         destroyBtn.className = 'inventory-action-btn inventory-action-destroy';

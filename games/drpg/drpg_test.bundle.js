@@ -74,6 +74,9 @@ const modules = {
   'armor_vestments.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
   },
+  'emini_crystal.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTUlEQVR4nO2UoWoDQRRFT9qKmpgQEVcZVVixIj4QqKzLP9RUVbQ2lFIV0y+oKeQDAoFAZETE2v5BRAiFNRUJW1GmDMPM7LzZpa3YCyuWnXnn3p33Bho1qqBeNyl63aT4M/hqcihWk8Pvm1Dwj9n3U8XESQz87XZD0of21SkASR+G7UdiTIgM2OBV5TQwWH560+TzI/n8CMDN3YJBJ63XwHp43tLfzfTSP+AKdBay2YTryYGg9GYgpdIe0OFAFNwnrwETruSCP1wsxJMgHsO6kpcasCUpg6/3G+dekYGYC0XBpTXER1C3rAa2u+xnZMbTlOzdX0SlX+b31hpiA6aUiZfnkRMeK6eBkAQ6PCY9QOlCvZnUnfD6tK8FDsImtPVDFXiQAbPoeJpyed2pBQ4BR6Dkm+tYeJABF3i7y1q2b1Iz3sUmwFdcsrZRo3+lLwdosZzNCH+fAAAAAElFTkSuQmCC';
+  },
   'helmet_basic.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
   },
@@ -2154,6 +2157,40 @@ const modules = {
     }
   ];
   exports.AMULETS = AMULETS;
+  },
+  'quest_artifacts.js': (exports, require) => {
+  /**
+   * DRPG — Quest Artifact Definitions (pure data)
+   * Non-equippable, indestructible quest items.
+   */
+  
+  /**
+   * @typedef {{
+   *   id: string,
+   *   kind: string,
+   *   name: string,
+   *   icon: string,
+   *   indestructible: boolean,
+   *   description: string
+   * }}
+   */
+  let QuestArtifact;
+  
+  /**
+   * @const {!Object<string, !QuestArtifact>}
+   */
+  const QUEST_ARTIFACTS = {
+    emini_crystal: {
+      id: 'emini_crystal',
+      kind: 'emini_crystal',
+      name: 'Emini Resonance Crystal',
+      icon: 'emini_crystal.png',
+      indestructible: true,
+      description: 'A humming crystal infused with pure Emini—proof the Master Craftsman mastered its cadence.'
+    }
+  };
+  exports.QuestArtifact = QuestArtifact;
+  exports.QUEST_ARTIFACTS = QUEST_ARTIFACTS;
   },
   'helmets.js': (exports, require) => {
   /**
@@ -4938,8 +4975,8 @@ const modules = {
       xpValue: 102,
       floorRange: [5, 5]
     },
-    crypt_overlord_3: {
-      kind: "crypt_overlord_3",
+    obsidian_kiln_warden: {
+      kind: "obsidian_kiln_warden",
       isBoss: true,
       spriteBase: "dungeon_warlord",
       spriteFilter: "hue-rotate(110deg) saturate(1.2)",
@@ -6451,6 +6488,20 @@ const modules = {
         atk2: "demonic_poisonous_daughter_atk2.png",
         corpse: "demonic_poisonous_daughter_corpse.png"
       }
+    },
+    grand_kiln_warden: {
+      kind: "grand_kiln_warden",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(155deg) saturate(1.4)",
+      attackType: "melee",
+      radius: 19,
+      baseHp: 1150,
+      baseDamage: 78,
+      attackCooldown: 1.0,
+      speed: 103,
+      xpValue: 140,
+      floorRange: [99, 99]
     }
   };
   
@@ -6474,9 +6525,12 @@ const modules = {
    *   questId: (string|undefined),
    *   loreId: (string|undefined),
    *   lorePrefix: (string|undefined),
+   *   dropItem: (string|undefined),
    *   toastText: (string|undefined),
    *   npcKind: (string|undefined),
    *   requiresQuest: (string|undefined),
+   *   requiredArtifact: (string|undefined),
+   *   unlocksFeatures: (!Array<string>|undefined),
    *   choiceLabel: (string|undefined),
    *   responseText: (string|undefined),
    *   count: (number|undefined),
@@ -6599,25 +6653,46 @@ const modules = {
     layout: [
       'C.....C.....C',
       '.IIIIIIIIIII.',
-      '.IT_______TI.',
-      '.I__R___R__I.',
+      '.IT___W___TI.',
+      '.I_________I.',
       '.I__E___E__I.',
-      'CI____R____IC',
+      'CI_________IC',
       '.I_________I.',
       '.IT_______TI.',
       '.IIIIIGIIIII.',
-      '......L......',
+      '.....L.......',
       'C.....C.....C'
     ],
     legend: {
-      'R': { tile: '_', marker: 'vault_loot' },
+      'W': { tile: '_', marker: 'grand_kiln_warden' },
       'E': { tile: '_', marker: 'vault_guardian' },
       'L': { tile: '.', object: 'lever' }
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
+    guardianFloor: 8,
     unlockSteps: [
-      { type: 'quest', questId: 'bram_vault_floor_6', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+      {
+        type: 'enemy_kill',
+        enemyKind: 'obsidian_kiln_warden',
+        questId: 'floor_6_warden_killed',
+        dropItem: 'emini_crystal',
+        toastText: 'Obsidian Kiln Warden defeated! Speak with Chronicler Bram.',
+        blockedMessage: 'The Obsidian Kiln Warden still sustains the seal.'
+      },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_vault_floor_6',
+        requiredArtifact: 'emini_crystal',
+        unlocksFeatures: ['leave_town', 'upgrade_items'],
+        choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
+        responseText:
+          'So he tamed Emini’s rhythm at last! With that crystal in hand, ' +
+          'both the Floor 6 vault and the old surface waystone answer to ' +
+          'you—you can now reset the dungeon from town whenever you wish.',
+        blockedMessage: 'Bring the Emini Resonance Crystal to Chronicler Bram.'
+      },
       { type: 'lever', count: 1 }
     ]
   };
@@ -6666,7 +6741,7 @@ const modules = {
       '.I___________I.',
       '.IT_________TI.',
       '.IIIIIIGIIIIII.',
-      '.......L.......',
+      '......L........',
       'C......C......C'
     ],
     legend: {
@@ -6693,12 +6768,53 @@ const modules = {
   };
   
   /**
-   * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests`, or null.
+   * Returns true if any unlocked RoomSpec step grants `featureId`.
+   * @param {string} featureId
+   * @param {!Array<string>} unlockedQuests
+   * @return {boolean}
+   */
+  function isFeatureUnlockedByQuest(featureId, unlockedQuests) {
+    for (const spec of Object.values(ROOM_SPECS)) {
+      const steps = spec.unlockSteps;
+      if (!steps) {
+        continue;
+      }
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i];
+        if (step.questId && Array.isArray(step.unlocksFeatures) &&
+            step.unlocksFeatures.includes(featureId) &&
+            unlockedQuests.includes(step.questId)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  
+  /**
+   * Returns true if `items` contains an item matching `artifactId` by `id` or `kind`.
+   * @param {!Array<!Object>} items
+   * @param {string} artifactId
+   * @return {boolean}
+   */
+  function hasArtifactInItems(items, artifactId) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item && (item['id'] === artifactId || item['kind'] === artifactId)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  
+  /**
+   * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests` and `partyItems`, or null.
    * @param {string} npcKind
    * @param {!Array<string>} unlockedQuests
+   * @param {!Array<!Object>=} partyItems
    * @return {?UnlockStep}
    */
-  function findPendingNpcDialogueStep(npcKind, unlockedQuests) {
+  function findPendingNpcDialogueStep(npcKind, unlockedQuests, partyItems = []) {
     for (const spec of Object.values(ROOM_SPECS)) {
       const steps = spec.unlockSteps;
       if (!steps) {
@@ -6710,8 +6826,9 @@ const modules = {
           continue;
         }
         const reqOk = !step.requiresQuest || unlockedQuests.includes(step.requiresQuest);
+        const artifactOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
         const notDone = !unlockedQuests.includes(step.questId);
-        if (reqOk && notDone) {
+        if (reqOk && artifactOk && notDone) {
           return step;
         }
       }
@@ -6726,6 +6843,8 @@ const modules = {
   exports.VAULT_FLOOR_9_SPEC = VAULT_FLOOR_9_SPEC;
   exports.VAULT_FLOOR_12_SPEC = VAULT_FLOOR_12_SPEC;
   exports.ROOM_SPECS = ROOM_SPECS;
+  exports.isFeatureUnlockedByQuest = isFeatureUnlockedByQuest;
+  exports.hasArtifactInItems = hasArtifactInItems;
   exports.findPendingNpcDialogueStep = findPendingNpcDialogueStep;
   },
   'levels.js': (exports, require) => {
@@ -7650,6 +7769,7 @@ const modules = {
       this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
       this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
   
+      this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
       this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
     }
   
@@ -11055,6 +11175,7 @@ const modules = {
   const { ARMOR } = require('armor.js');
   const { SHIELDS } = require('shields.js');
   const { AMULETS } = require('amulets.js');
+  const { QUEST_ARTIFACTS } = require('quest_artifacts.js');
   const { HELMETS } = require('helmets.js');
   const { PANTS } = require('pants.js');
   const { Weapon } = require('weapon.js');
@@ -11454,6 +11575,16 @@ const modules = {
       const added = Math.min(item.amount, HERO_MAX_MANA_POTIONS - player.manaPotions);
       player.manaPotions += added;
       return { text: `+${added} Mana Potion`, color: '#60a5fa', collected: true };
+    }
+  
+    const artifactSpec = QUEST_ARTIFACTS[item.kind];
+    if (artifactSpec) {
+      if (player.inventoryData.isFull()) {
+        const fullQuote = HERO_QUOTES['INVENTORY_FULL'];
+        return { text: fullQuote.format({ item: artifactSpec.name }), color: fullQuote.color, collected: false };
+      }
+      player.inventoryData.add({ ...artifactSpec });
+      return { text: `+${artifactSpec.name}`, color: '#c084fc', collected: true };
     }
   
     if (item.kind.startsWith('spellbook_')) {
@@ -12011,20 +12142,26 @@ const modules = {
         textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
         textWrap.appendChild(title);
         const statsText = formatItemStats(item.stats);
-        if (statsText) {
+        const subText = statsText || (item.indestructible && !item.slot ? 'Indestructible quest relic' : '');
+        if (subText) {
           const desc = document.createElement('div');
           desc.className = 'inventory-item-sub';
-          desc.textContent = statsText;
+          desc.textContent = subText;
           textWrap.appendChild(desc);
         }
         info.appendChild(textWrap);
-        card.title = formatItemTooltip(item, 'Left-click to equip');
+        card.title = (item.indestructible && !item.slot)
+          ? `${item.name}\n${item.description || 'Indestructible quest relic — cannot be equipped.'}`
+          : formatItemTooltip(item, 'Left-click to equip');
       } else {
         const badge = document.createElement('span');
         badge.className = 'inventory-item-sub';
         if (item.slot) {
           badge.textContent = '🛡️';
           card.title = formatItemTooltip(item, 'Left-click to equip');
+        } else if (!item.spell) {
+          badge.textContent = '💎';
+          card.title = `${item.name}\n${item.description || 'Indestructible quest relic — cannot be equipped.'}`;
         } else if (knownSpells.includes(item.spell)) {
           const lvl = (spellLevels && spellLevels[item.spell]) || 1;
           if (lvl >= MAX_SPELL_LEVEL) {
@@ -12063,7 +12200,7 @@ const modules = {
           });
           actions.appendChild(dropBtn);
         }
-        if (onDestroy) {
+        if (onDestroy && !item.indestructible) {
           const destroyBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           destroyBtn.type = 'button';
           destroyBtn.className = 'inventory-action-btn inventory-action-destroy';
@@ -12698,7 +12835,7 @@ const modules = {
    */
   
   const { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
-  const { ROOM_SPECS } = require('room_specs.js');
+  const { ROOM_SPECS, hasArtifactInItems, isFeatureUnlockedByQuest } = require('room_specs.js');
   
   /** @const {number} */
   const BUY_MAX_GOLD_THRESHOLD = 300;
@@ -12715,6 +12852,8 @@ const modules = {
       this.readDialogues = [];
       /** @type {!Array<string>} */
       this.unlockedQuests = [];
+      /** @type {!Array<!Object>} */
+      this.partyItems = [];
       /** @type {?string} */
       this.activeInlineResponseText = null;
       /** @type {?HTMLElement} */
@@ -12749,6 +12888,8 @@ const modules = {
       this.onDialogueRead = null;
       /** @type {?function(string): void} */
       this.onQuestUnlock = null;
+      /** @type {?function(): void} */
+      this.onUpgradeItems = null;
     }
   
     /**
@@ -12850,12 +12991,14 @@ const modules = {
      * @param {number=} maxFloorReached
      * @param {!Array<string>=} readDialogues
      * @param {!Array<string>=} unlockedQuests
+     * @param {!Array<!Object>=} partyItems
      */
-    open(npc, maxFloorReached = 0, readDialogues = [], unlockedQuests = []) {
+    open(npc, maxFloorReached = 0, readDialogues = [], unlockedQuests = [], partyItems = []) {
       this.activeNpc = npc;
       this.playerMaxFloor = maxFloorReached;
       this.readDialogues = Array.isArray(readDialogues) ? readDialogues : [];
       this.unlockedQuests = Array.isArray(unlockedQuests) ? unlockedQuests.slice() : [];
+      this.partyItems = Array.isArray(partyItems) ? partyItems : [];
       this.activeInlineResponseText = null;
       const dialogue = this.getNpcDialogue(npc);
       this.currentDialogueNodeId = (dialogue && dialogue['start']) ? dialogue['start'] : 'root';
@@ -12954,8 +13097,9 @@ const modules = {
       for (let i = 0; i < choices.length; i++) {
         const choice = choices[i];
         const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
+        const artifactOk = !choice['requiredArtifact'] || hasArtifactInItems(this.partyItems, choice['requiredArtifact']);
         const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
-        if (reqOk && notDone) {
+        if (reqOk && artifactOk && notDone) {
           return choice;
         }
       }
@@ -13007,6 +13151,7 @@ const modules = {
           result.push({
             'label': step.choiceLabel || '...',
             'requiresQuest': step.requiresQuest,
+            'requiredArtifact': step.requiredArtifact,
             'unlockQuest': step.questId,
             'responseText': step.responseText || ''
           });
@@ -13074,6 +13219,9 @@ const modules = {
           return false;
         }
         if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
+          return false;
+        }
+        if (choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
           return false;
         }
         if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
@@ -13289,13 +13437,18 @@ const modules = {
         if (this.healButton) {
           this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
         }
+        const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
         if (this.leaveTownButton) {
-          this.leaveTownButton.disabled = playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+          this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
         }
         if (this.leaveTownDesc) {
-          this.leaveTownDesc.textContent = allPlayersInTown
-            ? 'Resets all dungeon floors so you can clear them again.'
-            : 'All players must be in town to reset the dungeon.';
+          if (!leaveTownUnlocked) {
+            this.leaveTownDesc.textContent = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
+          } else {
+            this.leaveTownDesc.textContent = allPlayersInTown
+              ? 'Resets all dungeon floors so you can clear them again.'
+              : 'All players must be in town to reset the dungeon.';
+          }
         }
         return;
       }
@@ -13313,7 +13466,8 @@ const modules = {
       }
   
       if (role === 'sell') {
-        const sellSignature = inventoryItems
+        const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+        const sellSignature = `${upgradeUnlocked}|` + inventoryItems
           .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
           .join('|');
         if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
@@ -13321,6 +13475,21 @@ const modules = {
         }
         this.sellContainer.textContent = '';
         this.lastSellSignature = sellSignature;
+        const upgradeRow = this.createTradeRow(
+          'Upgrade items',
+          upgradeUnlocked
+            ? 'Enhance equipment with Emini tempering (coming soon).'
+            : 'Unlocks after completing the Floor 6 quest with Chronicler Bram.',
+          'Upgrade',
+          'hud-btn primary',
+          () => {
+            if (this.onUpgradeItems) {
+              this.onUpgradeItems();
+            }
+          }
+        );
+        upgradeRow.button.disabled = !upgradeUnlocked;
+        this.sellContainer.appendChild(upgradeRow.row);
         if (inventoryItems.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'npc-empty';
@@ -13330,6 +13499,9 @@ const modules = {
         }
         for (let i = 0; i < inventoryItems.length; i++) {
           const item = inventoryItems[i];
+          if (item['indestructible']) {
+            continue;
+          }
           const value = getSellPrice(item);
           const statText = formatItemStats(item['stats']);
           const desc = statText ? `${item['slot'] || 'gear'} · ${statText}` : (item['slot'] || 'gear');
@@ -15528,6 +15700,20 @@ const modules = {
     }
   
     /**
+     * Returns a flat list of all inventory items carried by active players in the party.
+     * @return {!Array<!Object>}
+     */
+    getPartyItems() {
+      const items = [];
+      for (const p of this.players.values()) {
+        if (p.inventoryData && Array.isArray(p.inventoryData.items)) {
+          items.push(...p.inventoryData.items);
+        }
+      }
+      return items;
+    }
+  
+    /**
      * @return {!Object}
      */
     serializeSaveStateForNetwork() {
@@ -16916,6 +17102,14 @@ const modules = {
      * @return {boolean}
      */
     destroyInventoryItem(player, index) {
+      const existing = player.inventoryData.items[index];
+      if (!existing) {
+        return false;
+      }
+      if (existing.indestructible) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'That relic cannot be destroyed.', '#facc15', 1.2);
+        return false;
+      }
       const item = player.inventoryData.removeAt(index);
       if (!item) {
         return false;
@@ -16947,7 +17141,14 @@ const modules = {
         return true;
       }
       const item = player.inventoryData.items[index];
-      if (!item || !item.spell) {
+      if (!item) {
+        return false;
+      }
+      if (item.indestructible && !item.spell) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'This relic cannot be equipped.', '#c084fc', 1.2);
+        return false;
+      }
+      if (!item.spell) {
         return false;
       }
       const result = player.spells.learnSpell(item.spell);
@@ -17051,6 +17252,14 @@ const modules = {
      */
     sellInventoryItem(player, index) {
       if (!player || index < 0 || index >= player.inventoryData.items.length) {
+        return false;
+      }
+      const existing = player.inventoryData.items[index];
+      if (!existing) {
+        return false;
+      }
+      if (existing.indestructible) {
+        this.maybeAddFloatingTextAbovePlayer(player, 'That relic cannot be sold.', '#facc15', 1.2);
         return false;
       }
       const item = player.inventoryData.removeAt(index);
@@ -17242,7 +17451,38 @@ const modules = {
         if (player.floor === MAX_FLOOR_NUMBER && enemyConfig && enemyConfig.isBoss && !hasRemainingFinalBoss && this.gameContext.onVictory) {
           this.gameContext.onVictory(player);
         }
+        this.applyEnemyKillQuestTriggers(enemy, player);
         this.checkCustomRoomUnlocks(player);
+      }
+    }
+  
+    /**
+     * Unlocks any `'enemy_kill'` quest triggers on this floor whose target enemy is now defeated,
+     * and spawns any `dropItem` configured on the step.
+     * @param {!Enemy} enemy
+     * @param {?Player} player
+     */
+    applyEnemyKillQuestTriggers(enemy, player) {
+      const state = this.gameContext.state;
+      const placements = this.floorState.map.customRoomPlacements;
+      for (let i = 0; i < placements.length; i++) {
+        const steps = this.getCustomRoomUnlockSteps(placements[i].spec);
+        for (let j = 0; j < steps.length; j++) {
+          const step = steps[j];
+          if (step.type !== 'enemy_kill' || step.enemyKind !== enemy.kind || !step.questId) {
+            continue;
+          }
+          if (state.unlockedQuests.includes(step.questId) || !this.isEnemyKillUnlockStepSatisfied(step)) {
+            continue;
+          }
+          state.unlockQuest(step.questId);
+          if (step.dropItem) {
+            this.floorState.loot.push(new LootItem(enemy.x + 12, enemy.y - 8, step.dropItem, 1));
+          }
+          if (step.toastText && player) {
+            this.maybeAddFloatingTextAbovePlayer(player, step.toastText, '#facc15', 1.5);
+          }
+        }
       }
     }
   
@@ -17959,6 +18199,7 @@ const modules = {
   const { DRPGGame } = require('game.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { getLevelSpec } = require('levels.js');
+  const { isFeatureUnlockedByQuest } = require('room_specs.js');
   const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -18064,6 +18305,12 @@ const modules = {
      * @return {boolean}
      */
     resetDungeon(player) {
+      if (!isFeatureUnlockedByQuest('leave_town', this.state.unlockedQuests)) {
+        if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
+          this.context.addLogMessage('Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.', '#f87171');
+        }
+        return false;
+      }
       if (!this.areAllPlayersInTown()) {
         if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
           this.context.addLogMessage('All players must be in town to leave town.', '#f87171');
@@ -19208,6 +19455,7 @@ const modules = {
   
       const npcs = map && map.npcs ? map.npcs : [];
       const localPlayer = this.state.getPlayer();
+      const partyItems = this.state.getPartyItems();
       for (let i = 0; i < npcs.length; i++) {
         const npc = npcs[i];
         this.drawSprite(npc.sprite || 'npc_chill', npc.x, npc.y, 34, npc.angle || 0, false, true);
@@ -19222,7 +19470,7 @@ const modules = {
         ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
         ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
         ctx.fillText(label, npc.x, npc.y - 20);
-        if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests)) {
+        if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests, partyItems)) {
           ctx.font = '900 16px system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#facc15';
@@ -22860,6 +23108,9 @@ const modules = {
       npcPanel.onQuestUnlock = (questId) => {
         this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
       };
+      npcPanel.onUpgradeItems = () => {
+        this.addLogMessage('Item upgrading is coming soon!', '#c084fc');
+      };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();
       if (!multiplayerClient.enteredThroughJoinLink) {
@@ -24197,7 +24448,7 @@ const modules = {
       this.activeNpc = npc;
       const player = this.state.getPlayer();
       const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
-      npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests);
+      npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests, this.state.getPartyItems());
       this.renderNpcTradeList();
     }
   
@@ -27693,7 +27944,7 @@ const modules = {
             "id": 51,
             "x": 3048,
             "y": 2664,
-            "kind": "crypt_overlord_3",
+            "kind": "obsidian_kiln_warden",
             "hp": 890,
             "maxHp": 890,
             "damage": 66,
@@ -29323,6 +29574,24 @@ const modules = {
               "type": "still",
               "canOpenDoors": false,
               "spawnX": 2472,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
+          },
+          {
+            "id": 142,
+            "x": 2568,
+            "y": 3240,
+            "kind": "grand_kiln_warden",
+            "hp": 1150,
+            "maxHp": 1150,
+            "damage": 78,
+            "speed": 103,
+            "xpValue": 140,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2568,
               "spawnY": 3240,
               "patrolRadius": 120
             }
@@ -31073,7 +31342,15 @@ const modules = {
     engine.maybeBuildFloorEngine(0);
     engine.maybeBuildFloorEngine(1);
   
+    // Blocked before the Floor 6 Bram quest is unlocked.
+    guest.floor = 0;
+    engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
+    assert(host.gold === startingGold, 'should not deduct gold before bram_vault_floor_6 is unlocked');
+    assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon before bram_vault_floor_6 is unlocked');
+  
     // Blocked while guest is still in the dungeon (floor 1).
+    state.unlockQuest('bram_vault_floor_6');
+    guest.floor = 1;
     engine.handlePlayerAction(host, new PlayerAction({ type: 'resetDungeon' }));
     assert(host.gold === startingGold, 'should not deduct gold when a player is not in town');
     assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');
