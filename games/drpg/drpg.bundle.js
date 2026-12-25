@@ -1158,7 +1158,7 @@ const modules = {
       icon: 'weapon_rusty_dagger.png',
       grade: 'ordinary',
       floorRange: [1, 5],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 2, damageBonusMax: 4, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -1168,7 +1168,7 @@ const modules = {
       icon: 'weapon_iron_sword.png',
       grade: 'ordinary',
       floorRange: [1, 5],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 4, damageBonusMax: 8, defense: 0, maxHp: 0, maxMp: 0, critChance: 0.03 }
     },
     {
@@ -1178,7 +1178,7 @@ const modules = {
       icon: 'weapon_oak_staff.png',
       grade: 'ordinary',
       floorRange: [2, 6],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 3, damageBonusMax: 6, defense: 0, maxHp: 0, maxMp: 20, critChance: 0.04 }
     },
     {
@@ -1188,7 +1188,7 @@ const modules = {
       icon: 'weapon_battle_axe.png',
       grade: 'ordinary',
       floorRange: [3, 7],
-      cleaveTargets: 5,
+      cleaveTargets: 4,
       stats: { damageBonusMin: 6, damageBonusMax: 12, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -1198,7 +1198,7 @@ const modules = {
       icon: 'weapon_sunblade.png',
       grade: 'ordinary',
       floorRange: [4, 8],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 9, damageBonusMax: 15, defense: 1, maxHp: 15, maxMp: 15, critChance: 0.08 }
     },
     {
@@ -1209,7 +1209,7 @@ const modules = {
       iconFilter: 'hue-rotate(90deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [5, 9],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 10, damageBonusMax: 18, defense: 0, maxHp: 10, maxMp: 0, critChance: 0.1 }
     },
     {
@@ -1220,7 +1220,7 @@ const modules = {
       iconFilter: 'hue-rotate(140deg) saturate(1.3)',
       grade: 'ordinary',
       floorRange: [6, 10],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 11, damageBonusMax: 19, defense: 1, maxHp: 15, maxMp: 35, critChance: 0.07 }
     },
     {
@@ -1231,7 +1231,7 @@ const modules = {
       iconFilter: 'hue-rotate(200deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [7, 11],
-      cleaveTargets: 5,
+      cleaveTargets: 4,
       stats: { damageBonusMin: 14, damageBonusMax: 24, defense: 0, maxHp: 25, maxMp: 0, critChance: 0.08 }
     },
     {
@@ -1242,7 +1242,7 @@ const modules = {
       iconFilter: 'hue-rotate(260deg) saturate(1.4)',
       grade: 'ordinary',
       floorRange: [8, 12],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 16, damageBonusMax: 26, defense: 2, maxHp: 20, maxMp: 15, critChance: 0.12 }
     },
     {
@@ -1253,7 +1253,7 @@ const modules = {
       iconFilter: 'hue-rotate(310deg) saturate(1.5)',
       grade: 'ordinary',
       floorRange: [9, 13],
-      cleaveTargets: 5,
+      cleaveTargets: 4,
       stats: { damageBonusMin: 20, damageBonusMax: 32, defense: 1, maxHp: 30, maxMp: 15, critChance: 0.1 }
     },
     {
@@ -1264,7 +1264,7 @@ const modules = {
       iconFilter: 'hue-rotate(45deg) saturate(1.4) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [10, 13],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 25, maxMp: 50, critChance: 0.11 }
     },
     {
@@ -1275,7 +1275,7 @@ const modules = {
       iconFilter: 'hue-rotate(285deg) saturate(1.6) brightness(1.1)',
       grade: 'ordinary',
       floorRange: [11, 13],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 26, damageBonusMax: 40, defense: 3, maxHp: 40, maxMp: 30, critChance: 0.15 }
     },
     // Fine weapons (6): floorRanges [1-3]..[11-13], ~a+1.5 ordinary floor
@@ -1287,7 +1287,7 @@ const modules = {
       iconFilter: 'sepia(0.35) saturate(1.3)',
       grade: 'fine',
       floorRange: [1, 3],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 5, damageBonusMax: 10, defense: 0, maxHp: 5, maxMp: 0, critChance: 0.05 }
     },
     {
@@ -1298,7 +1298,7 @@ const modules = {
       iconFilter: 'hue-rotate(15deg) saturate(1.2)',
       grade: 'fine',
       floorRange: [3, 5],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 9, damageBonusMax: 16, defense: 1, maxHp: 12, maxMp: 10, critChance: 0.08 }
     },
     {
@@ -1309,7 +1309,7 @@ const modules = {
       iconFilter: 'hue-rotate(70deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [5, 7],
-      cleaveTargets: 2,
+      cleaveTargets: 3,
       stats: { damageBonusMin: 12, damageBonusMax: 21, defense: 1, maxHp: 20, maxMp: 20, critChance: 0.09 }
     },
     {
@@ -1320,7 +1320,7 @@ const modules = {
       iconFilter: 'hue-rotate(175deg) saturate(1.3)',
       grade: 'fine',
       floorRange: [7, 9],
-      cleaveTargets: 5,
+      cleaveTargets: 4,
       stats: { damageBonusMin: 17, damageBonusMax: 28, defense: 2, maxHp: 25, maxMp: 15, critChance: 0.11 }
     },
     {
@@ -1331,7 +1331,7 @@ const modules = {
       iconFilter: 'hue-rotate(210deg) saturate(1.4)',
       grade: 'fine',
       floorRange: [9, 11],
-      cleaveTargets: 2,
+      cleaveTargets: 3,
       stats: { damageBonusMin: 23, damageBonusMax: 36, defense: 2, maxHp: 35, maxMp: 35, critChance: 0.13 }
     },
     {
@@ -1342,7 +1342,7 @@ const modules = {
       iconFilter: 'hue-rotate(270deg) saturate(1.4) brightness(1.1)',
       grade: 'fine',
       floorRange: [11, 13],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 28, damageBonusMax: 44, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.16 }
     },
     // Exquisite weapons (4): floorRanges [1-4]..[10-13], ~a+2.5 ordinary floor + 1 fixed stat
@@ -1354,7 +1354,7 @@ const modules = {
       iconFilter: 'hue-rotate(190deg) saturate(1.4) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [1, 4],
-      cleaveTargets: 2,
+      cleaveTargets: 1,
       stats: { damageBonusMin: 7, damageBonusMax: 13, defense: 1, maxHp: 12, maxMp: 0, critChance: 0.11 }
     },
     {
@@ -1376,7 +1376,7 @@ const modules = {
       iconFilter: 'hue-rotate(230deg) saturate(1.5) brightness(1.1)',
       grade: 'exquisite',
       floorRange: [7, 10],
-      cleaveTargets: 2,
+      cleaveTargets: 3,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 40, critChance: 0.12, mpRegen: 1 }
     },
     {
@@ -1410,7 +1410,7 @@ const modules = {
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
       floorRange: [5, 9],
-      cleaveTargets: 5,
+      cleaveTargets: 6,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 35, critChance: 0.14, hpRegen: 2 }
     },
     {
@@ -1421,7 +1421,7 @@ const modules = {
       iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
       grade: 'masterwork',
       floorRange: [9, 13],
-      cleaveTargets: 2,
+      cleaveTargets: 3,
       stats: { damageBonusMin: 32, damageBonusMax: 50, defense: 4, maxHp: 55, maxMp: 45, critChance: 0.2, mpRegen: 2 }
     }
   ];
@@ -4072,14 +4072,12 @@ const modules = {
   };
   
   /**
-   * Formats an item's `stats` object into a readable summary string.
-   * @param {?Object} stats
+   * Formats an item's `stats` object (and optional weapon `cleaveTargets`) into a readable summary string.
+   * @param {!Object} stats
+   * @param {?Object=} item
    * @return {string}
    */
-  function formatItemStats(stats) {
-    if (!stats) {
-      return '';
-    }
+  function formatItemStats(stats, item = null) {
     const parts = [];
     if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
       parts.push(`+${stats['damageBonusMin']}-${stats['damageBonusMax']} DMG`);
@@ -4103,6 +4101,10 @@ const modules = {
     }
     if (stats['mpRegen']) {
       parts.push(`+${stats['mpRegen']} MP/s`);
+    }
+    if (item && item['slot'] === 'weapon') {
+      const targets = item['cleaveTargets'] || 1;
+      parts.push(targets === 1 ? '1 target' : `${targets} targets`);
     }
     return parts.join(', ');
   }
@@ -10452,7 +10454,7 @@ const modules = {
       /** @type {!Array<?number>} */
       this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
       /** @type {number} */
-      this.cleaveTargets = config.cleaveTargets || 2;
+      this.cleaveTargets = config.cleaveTargets || 1;
       const stats = /** @type {*} */ (config.stats || {});
       /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
       this.stats = {
@@ -12452,7 +12454,7 @@ const modules = {
       ? capitalizeWord(rarity)
       : `${capitalizeWord(grade)} ${capitalizeWord(rarity)}`;
     parts.push(tierLabel);
-    const statsText = formatItemStats(item.stats || null);
+    const statsText = item.stats ? formatItemStats(item.stats, item) : '';
     if (statsText) {
       parts.push(statsText);
     }
@@ -12651,7 +12653,7 @@ const modules = {
         const textWrap = document.createElement('div');
         textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
         textWrap.appendChild(title);
-        const statsText = formatItemStats(item.stats);
+        const statsText = item.stats ? formatItemStats(item.stats, item) : '';
         const subText = statsText || (item.indestructible && !item.slot ? 'Indestructible quest relic' : '');
         if (subText) {
           const desc = document.createElement('div');
@@ -14054,7 +14056,7 @@ const modules = {
             continue;
           }
           const value = getSellPrice(item);
-          const statText = formatItemStats(item['stats']);
+          const statText = item['stats'] ? formatItemStats(item['stats'], item) : '';
           const desc = statText ? `${item['slot'] || 'gear'} · ${statText}` : (item['slot'] || 'gear');
           const sellRow = this.createTradeRow(
             item['name'] || 'Item',
@@ -14120,7 +14122,7 @@ const modules = {
         const item = target.item;
         const rarity = item['rarity'] || 'common';
         const cost = getUpgradeCost(item);
-        const statText = formatItemStats(item['stats']);
+        const statText = item['stats'] ? formatItemStats(item['stats'], item) : '';
         const desc = statText ? `${target.tag} · ${rarity} · ${statText}` : `${target.tag} · ${rarity}`;
         const btnText = cost > 0 ? `Upgrade (${cost}g)` : 'Max (Legendary)';
         const row = this.createTradeRow(
@@ -14139,7 +14141,7 @@ const modules = {
         if (undoCost > 0) {
           const history = item['upgradeHistory'];
           const lastUpgrade = history[history.length - 1];
-          const affixStats = formatItemStats(lastUpgrade['deltas']);
+          const affixStats = lastUpgrade['deltas'] ? formatItemStats(lastUpgrade['deltas']) : '';
           const affixPrefix = lastUpgrade['prefix'] || '';
           const disenchantBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           disenchantBtn.type = 'button';
@@ -17620,7 +17622,7 @@ const modules = {
       const weapon = player.inventoryData && player.inventoryData.equipped
         ? player.inventoryData.equipped['weapon']
         : null;
-      const maxTargets = (weapon && weapon.cleaveTargets) || 2;
+      const maxTargets = (weapon && weapon.cleaveTargets) || 1;
       const candidates = [];
       for (let i = 0; i < this.floorState.enemies.length; i++) {
         const candidate = this.getCleaveCandidate(player, this.floorState.enemies[i], i, angle);

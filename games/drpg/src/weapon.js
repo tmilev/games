@@ -37,7 +37,7 @@ export class Weapon {
     /** @type {!Array<?number>} */
     this.floorRange = config.floorRange ? config.floorRange.slice() : [1, null];
     /** @type {number} */
-    this.cleaveTargets = config.cleaveTargets || 2;
+    this.cleaveTargets = config.cleaveTargets || 1;
     const stats = /** @type {*} */ (config.stats || {});
     /** @type {{ damageBonus: number, damageBonusMin: (number|undefined), damageBonusMax: (number|undefined), defense: number, maxHp: number, maxMp: number, critChance: number, hpRegen: (number|undefined), mpRegen: (number|undefined) }} */
     this.stats = {

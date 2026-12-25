@@ -1068,7 +1068,7 @@ export class FloorEngine {
     const weapon = player.inventoryData && player.inventoryData.equipped
       ? player.inventoryData.equipped['weapon']
       : null;
-    const maxTargets = (weapon && weapon.cleaveTargets) || 2;
+    const maxTargets = (weapon && weapon.cleaveTargets) || 1;
     const candidates = [];
     for (let i = 0; i < this.floorState.enemies.length; i++) {
       const candidate = this.getCleaveCandidate(player, this.floorState.enemies[i], i, angle);

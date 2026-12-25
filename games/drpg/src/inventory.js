@@ -49,7 +49,7 @@ function formatItemTooltip(item, actionHint) {
     ? capitalizeWord(rarity)
     : `${capitalizeWord(grade)} ${capitalizeWord(rarity)}`;
   parts.push(tierLabel);
-  const statsText = formatItemStats(item.stats || null);
+  const statsText = item.stats ? formatItemStats(item.stats, item) : '';
   if (statsText) {
     parts.push(statsText);
   }
@@ -248,7 +248,7 @@ class Inventory {
       const textWrap = document.createElement('div');
       textWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
       textWrap.appendChild(title);
-      const statsText = formatItemStats(item.stats);
+      const statsText = item.stats ? formatItemStats(item.stats, item) : '';
       const subText = statsText || (item.indestructible && !item.slot ? 'Indestructible quest relic' : '');
       if (subText) {
         const desc = document.createElement('div');

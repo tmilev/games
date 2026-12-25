@@ -55,14 +55,12 @@ export const NPC_TYPES = {
 };
 
 /**
- * Formats an item's `stats` object into a readable summary string.
- * @param {?Object} stats
+ * Formats an item's `stats` object (and optional weapon `cleaveTargets`) into a readable summary string.
+ * @param {!Object} stats
+ * @param {?Object=} item
  * @return {string}
  */
-export function formatItemStats(stats) {
-  if (!stats) {
-    return '';
-  }
+export function formatItemStats(stats, item = null) {
   const parts = [];
   if (stats['damageBonusMin'] !== undefined && stats['damageBonusMax'] !== undefined) {
     parts.push(`+${stats['damageBonusMin']}-${stats['damageBonusMax']} DMG`);
@@ -86,6 +84,10 @@ export function formatItemStats(stats) {
   }
   if (stats['mpRegen']) {
     parts.push(`+${stats['mpRegen']} MP/s`);
+  }
+  if (item && item['slot'] === 'weapon') {
+    const targets = item['cleaveTargets'] || 1;
+    parts.push(targets === 1 ? '1 target' : `${targets} targets`);
   }
   return parts.join(', ');
 }

@@ -713,7 +713,7 @@ export class NpcPanel {
           continue;
         }
         const value = getSellPrice(item);
-        const statText = formatItemStats(item['stats']);
+        const statText = item['stats'] ? formatItemStats(item['stats'], item) : '';
         const desc = statText ? `${item['slot'] || 'gear'} · ${statText}` : (item['slot'] || 'gear');
         const sellRow = this.createTradeRow(
           item['name'] || 'Item',
@@ -779,7 +779,7 @@ export class NpcPanel {
       const item = target.item;
       const rarity = item['rarity'] || 'common';
       const cost = getUpgradeCost(item);
-      const statText = formatItemStats(item['stats']);
+      const statText = item['stats'] ? formatItemStats(item['stats'], item) : '';
       const desc = statText ? `${target.tag} · ${rarity} · ${statText}` : `${target.tag} · ${rarity}`;
       const btnText = cost > 0 ? `Upgrade (${cost}g)` : 'Max (Legendary)';
       const row = this.createTradeRow(
@@ -798,7 +798,7 @@ export class NpcPanel {
       if (undoCost > 0) {
         const history = item['upgradeHistory'];
         const lastUpgrade = history[history.length - 1];
-        const affixStats = formatItemStats(lastUpgrade['deltas']);
+        const affixStats = lastUpgrade['deltas'] ? formatItemStats(lastUpgrade['deltas']) : '';
         const affixPrefix = lastUpgrade['prefix'] || '';
         const disenchantBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         disenchantBtn.type = 'button';

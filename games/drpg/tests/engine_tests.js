@@ -1122,10 +1122,10 @@ function testEngineSlashRespectsWeaponCleaveTargetsAndPrioritizesClosest() {
     return e;
   });
 
-  // Default weapon (rusty_dagger) has cleaveTargets = 2: only the 2 closest (d=16, d=28) should take damage.
+  // Default weapon (rusty_dagger) has cleaveTargets = 1: only the closest (d=16) should take damage.
   engine.performCleave(player, player.x + 20, player.y);
-  assert(state.enemies[2].hp < 100 && state.enemies[3].hp < 100, 'closest 2 enemies should be hit by default weapon');
-  assert(state.enemies[0].hp === 100 && state.enemies[1].hp === 100, 'farther enemies should not be hit when cleaveTargets is 2');
+  assert(state.enemies[2].hp < 100, 'closest enemy should be hit by default weapon');
+  assert(state.enemies[0].hp === 100 && state.enemies[1].hp === 100 && state.enemies[3].hp === 100, 'farther enemies should not be hit when cleaveTargets is 1');
 
   // Axe weapon has cleaveTargets = 5: all 4 enemies in reach should be hit.
   player.attackCooldown = 0;
