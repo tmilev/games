@@ -64,8 +64,10 @@ export class Renderer {
     this.minimapContext = null;
     /** @type {!Array} */
     this.novaEffects = [];
-    /** @type {!Map<number, !Array<{ x: number, y: number, text: string, color: string, life: number }>>} */
+    /** @type {!Map<number, !Array<{ x: number, y: number, text: string, color: string, life: number, frameId: (number|undefined) }>>} */
     this.floatingTexts = new Map();
+    /** @type {number} */
+    this.renderFrameId = 0;
     /** @type {number} */
     this.lastTime = 0;
     /** @type {number} */
@@ -93,12 +95,13 @@ export class Renderer {
     this.camera.y = 0;
     this.showEnemyPaths = showEnemyPaths;
     this.lastTime = 0;
+    this.renderFrameId = 0;
     this.floatingTexts.clear();
   }
 
   /**
    * @param {number} floor
-   * @return {!Array<{ x: number, y: number, text: string, color: string, life: number }>}
+   * @return {!Array<{ x: number, y: number, text: string, color: string, life: number, frameId: (number|undefined) }>}
    */
   getFloatingTexts(floor) {
     let list = this.floatingTexts.get(floor);
@@ -152,14 +155,18 @@ export class Renderer {
     const list = this.getFloatingTexts(floor);
     const minVerticalGap = 16;
     const horizontalOverlapThreshold = 80;
+    const currentFrameId = this.renderFrameId;
     let adjustedY = y;
-    if (list.length > 0) {
-      const last = list[list.length - 1];
-      if (Math.abs(last.x - x) < horizontalOverlapThreshold && adjustedY > last.y - minVerticalGap) {
-        adjustedY = last.y - minVerticalGap;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const entry = list[i];
+      if (entry.frameId !== currentFrameId) {
+        break;
+      }
+      if (Math.abs(entry.x - x) < horizontalOverlapThreshold && adjustedY > entry.y - minVerticalGap) {
+        adjustedY = entry.y - minVerticalGap;
       }
     }
-    list.push({ x, y: adjustedY, text, color, life });
+    list.push({ x, y: adjustedY, text, color, life, frameId: currentFrameId });
   }
 
   addFloatingTextAboveLocalPlayer(text, color, life = 1.0) {
@@ -206,6 +213,7 @@ export class Renderer {
   }
 
   render() {
+    this.renderFrameId++;
     this.lastRaycastMs = 0;
     const ctx = this.context;
     ctx.fillStyle = '#07090e';
