@@ -73,6 +73,47 @@ export class NpcPanel {
     this.onSell = onSell;
     this.onResetDungeon = onResetDungeon;
     this.onHeal = onHeal;
+    const cancelLeaveBtn = document.getElementById('cancelLeaveTownBtn');
+    const confirmLeaveBtn = document.getElementById('confirmLeaveTownBtn');
+    if (cancelLeaveBtn) {
+      cancelLeaveBtn.onclick = () => this.closeLeaveTownConfirm();
+    }
+    if (confirmLeaveBtn) {
+      confirmLeaveBtn.onclick = () => {
+        this.closeLeaveTownConfirm();
+        if (this.onResetDungeon) {
+          this.onResetDungeon();
+        }
+      };
+    }
+  }
+
+  /**
+   * Opens the Leave Town confirmation overlay, falling back to immediate reset if unavailable.
+   */
+  openLeaveTownConfirm() {
+    const overlay = document.getElementById('leaveTownOverlay');
+    if (!overlay) {
+      if (this.onResetDungeon) {
+        this.onResetDungeon();
+      }
+      return;
+    }
+    const textEl = document.getElementById('leaveTownConfirmText');
+    if (textEl) {
+      textEl.textContent = `Reset all dungeon floors for ${RESET_DUNGEON_COST_GOLD}g?`;
+    }
+    overlay.classList.remove('hidden');
+  }
+
+  /**
+   * Hides the Leave Town confirmation overlay.
+   */
+  closeLeaveTownConfirm() {
+    const overlay = document.getElementById('leaveTownOverlay');
+    if (overlay) {
+      overlay.classList.add('hidden');
+    }
   }
 
   /** @return {boolean} */
@@ -412,6 +453,7 @@ export class NpcPanel {
     if (chatOverlay) {
       chatOverlay.classList.add('hidden');
     }
+    this.closeLeaveTownConfirm();
   }
 
   /**
@@ -477,7 +519,7 @@ export class NpcPanel {
       'Resets all dungeon floors so you can clear them again.',
       `Leave town (${RESET_DUNGEON_COST_GOLD}g)`,
       'hud-btn primary',
-      () => this.onResetDungeon()
+      () => this.openLeaveTownConfirm()
     );
     this.leaveTownButton = leaveRow.button;
     this.leaveTownDesc = leaveRow.descriptionElement;
