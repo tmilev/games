@@ -211,8 +211,6 @@ export class Player extends Entity {
     this.maxFloorReached = 0;
     /** @type {!Array<string>} */
     this.readDialogues = [];
-    /** @type {!Array<string>} */
-    this.unlockedQuests = [];
     /** @type {!InventoryData} */
     this.inventoryData = new InventoryData();
     this.equipStarterWeapon();
@@ -382,9 +380,6 @@ export class Player extends Entity {
     if (this.readDialogues.length > 0) {
       serialized['readDialogues'] = this.readDialogues.slice();
     }
-    if (this.unlockedQuests.length > 0) {
-      serialized['unlockedQuests'] = this.unlockedQuests.slice();
-    }
     if (Object.keys(this.spells.spellLevels).length > 0) {
       serialized['spellLevels'] = this.spells.spellLevels;
     }
@@ -403,7 +398,6 @@ export class Player extends Entity {
       'floor': this.floor ?? 0,
       'maxFloorReached': this.maxFloorReached ?? 0,
       'readDialogues': this.readDialogues.slice(),
-      'unlockedQuests': this.unlockedQuests.slice(),
       'facing': this.facing,
       'moveAngle': this.moveAngle,
       'isMoving': this.isMoving,
@@ -456,9 +450,6 @@ export class Player extends Entity {
     }
     if (Array.isArray(entry['readDialogues'])) {
       this.readDialogues = entry['readDialogues'].slice();
-    }
-    if (Array.isArray(entry['unlockedQuests'])) {
-      this.unlockedQuests = entry['unlockedQuests'].slice();
     }
     if (entry['isMoving'] !== undefined) {
       this.isMoving = entry['isMoving'];

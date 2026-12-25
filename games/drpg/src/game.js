@@ -1589,7 +1589,7 @@ export class DRPGGame {
     this.activeNpc = npc;
     const player = this.state.getPlayer();
     const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
-    npcPanel.open(npc, maxFloor, player.readDialogues, player.unlockedQuests);
+    npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests);
     this.renderNpcTradeList();
   }
 
@@ -1680,7 +1680,7 @@ export class DRPGGame {
     if (!player) {
       return;
     }
-    const unlocked = Array.isArray(player.unlockedQuests) ? player.unlockedQuests : [];
+    const unlocked = Array.isArray(this.state.unlockedQuests) ? this.state.unlockedQuests : [];
     for (const spec of Object.values(ROOM_SPECS)) {
       const steps = spec.unlockSteps;
       if (!steps) {

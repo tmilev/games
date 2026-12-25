@@ -990,9 +990,10 @@ export class FloorEngine {
           !player.readDialogues.includes(action.metadata['readDialogue'])) {
         player.readDialogues.push(action.metadata['readDialogue']);
       }
-      if (typeof action.metadata['unlockQuest'] === 'string' &&
-          !player.unlockedQuests.includes(action.metadata['unlockQuest'])) {
-        player.unlockedQuests.push(action.metadata['unlockQuest']);
+      if (typeof action.metadata['unlockQuest'] === 'string') {
+        if (this.gameContext && this.gameContext.state) {
+          this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+        }
         this.checkCustomRoomUnlocks(player);
       }
     }
@@ -1552,8 +1553,12 @@ export class FloorEngine {
    * @return {boolean}
    */
   isQuestUnlockStepSatisfied(step, player) {
-    return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
-      player.unlockedQuests.includes(step.questId));
+    return Boolean(
+      step.questId &&
+      this.gameContext &&
+      this.gameContext.state &&
+      this.gameContext.state.unlockedQuests.includes(step.questId)
+    );
   }
 
   /**

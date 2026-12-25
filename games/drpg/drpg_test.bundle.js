@@ -10326,8 +10326,6 @@ const modules = {
       this.maxFloorReached = 0;
       /** @type {!Array<string>} */
       this.readDialogues = [];
-      /** @type {!Array<string>} */
-      this.unlockedQuests = [];
       /** @type {!InventoryData} */
       this.inventoryData = new InventoryData();
       this.equipStarterWeapon();
@@ -10497,9 +10495,6 @@ const modules = {
       if (this.readDialogues.length > 0) {
         serialized['readDialogues'] = this.readDialogues.slice();
       }
-      if (this.unlockedQuests.length > 0) {
-        serialized['unlockedQuests'] = this.unlockedQuests.slice();
-      }
       if (Object.keys(this.spells.spellLevels).length > 0) {
         serialized['spellLevels'] = this.spells.spellLevels;
       }
@@ -10518,7 +10513,6 @@ const modules = {
         'floor': this.floor ?? 0,
         'maxFloorReached': this.maxFloorReached ?? 0,
         'readDialogues': this.readDialogues.slice(),
-        'unlockedQuests': this.unlockedQuests.slice(),
         'facing': this.facing,
         'moveAngle': this.moveAngle,
         'isMoving': this.isMoving,
@@ -10571,9 +10565,6 @@ const modules = {
       }
       if (Array.isArray(entry['readDialogues'])) {
         this.readDialogues = entry['readDialogues'].slice();
-      }
-      if (Array.isArray(entry['unlockedQuests'])) {
-        this.unlockedQuests = entry['unlockedQuests'].slice();
       }
       if (entry['isMoving'] !== undefined) {
         this.isMoving = entry['isMoving'];
@@ -15396,6 +15387,8 @@ const modules = {
       this.tutorial = createTutorialState();
       /** @type {!Array<!Object>} */
       this.townPortals = [];
+      /** @type {!Array<string>} */
+      this.unlockedQuests = [];
     }
   
     /**
@@ -15416,6 +15409,7 @@ const modules = {
       this.floorStates.clear();
       this.tutorial = createTutorialState();
       this.townPortals = [];
+      this.unlockedQuests = [];
     }
   
     getPlayer() {
@@ -15453,6 +15447,16 @@ const modules = {
     }
   
     /**
+     * Unlocks `questId` on the shared world/party state if not already unlocked.
+     * @param {string} questId
+     */
+    unlockQuest(questId) {
+      if (questId && !this.unlockedQuests.includes(questId)) {
+        this.unlockedQuests.push(questId);
+      }
+    }
+  
+    /**
      * @return {!Object}
      */
     serializeSaveStateForNetwork() {
@@ -15473,6 +15477,9 @@ const modules = {
       };
       if (this.townPortals.length > 0) {
         result['townPortals'] = this.townPortals;
+      }
+      if (this.unlockedQuests.length > 0) {
+        result['unlockedQuests'] = this.unlockedQuests.slice();
       }
       return result;
     }
@@ -15515,6 +15522,9 @@ const modules = {
       if (netState['townPortals']) {
         result['townPortals'] = netState['townPortals'];
       }
+      if (netState['unlockedQuests']) {
+        result['unlockedQuests'] = netState['unlockedQuests'];
+      }
       return result;
     }
   
@@ -15541,6 +15551,7 @@ const modules = {
       this.tutorial = createTutorialState();
       this.projectiles = [];
       this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
+      this.unlockedQuests = Array.isArray(state['unlockedQuests']) ? state['unlockedQuests'].slice() : [];
       this.localPlayerId = state['localPlayerId'] || localPlayerId;
   
       this.loadPlayersIntoMap(state['players'] || [], this.players);
@@ -16623,9 +16634,10 @@ const modules = {
             !player.readDialogues.includes(action.metadata['readDialogue'])) {
           player.readDialogues.push(action.metadata['readDialogue']);
         }
-        if (typeof action.metadata['unlockQuest'] === 'string' &&
-            !player.unlockedQuests.includes(action.metadata['unlockQuest'])) {
-          player.unlockedQuests.push(action.metadata['unlockQuest']);
+        if (typeof action.metadata['unlockQuest'] === 'string') {
+          if (this.gameContext && this.gameContext.state) {
+            this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+          }
           this.checkCustomRoomUnlocks(player);
         }
       }
@@ -17185,8 +17197,12 @@ const modules = {
      * @return {boolean}
      */
     isQuestUnlockStepSatisfied(step, player) {
-      return Boolean(player && Array.isArray(player.unlockedQuests) && step.questId &&
-        player.unlockedQuests.includes(step.questId));
+      return Boolean(
+        step.questId &&
+        this.gameContext &&
+        this.gameContext.state &&
+        this.gameContext.state.unlockedQuests.includes(step.questId)
+      );
     }
   
     /**
@@ -19135,7 +19151,7 @@ const modules = {
         ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
         ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
         ctx.fillText(label, npc.x, npc.y - 20);
-        if (findPendingNpcDialogueStep(npc.kind || '', localPlayer ? localPlayer.unlockedQuests : [])) {
+        if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests)) {
           ctx.font = '900 16px system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#facc15';
@@ -21184,6 +21200,8 @@ const modules = {
       this.floors = new Map();
       /** @type {string} */
       this.townPortalsJson = '[]';
+      /** @type {string} */
+      this.unlockedQuestsJson = '[]';
     }
   
     /**
@@ -22217,7 +22235,9 @@ const modules = {
       const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
       const townPortalsJson = JSON.stringify(this.state.townPortals || []);
       const townPortalsChanged = townPortalsJson !== baseline.townPortalsJson;
-      if (!playersDifference && !floorDifference && !townPortalsChanged) {
+      const unlockedQuestsJson = JSON.stringify(this.state.unlockedQuests || []);
+      const unlockedQuestsChanged = unlockedQuestsJson !== baseline.unlockedQuestsJson;
+      if (!playersDifference && !floorDifference && !townPortalsChanged && !unlockedQuestsChanged) {
         return null;
       }
       const payload = { 'type': 'state_difference' };
@@ -22230,6 +22250,10 @@ const modules = {
       if (townPortalsChanged) {
         payload['townPortals'] = this.state.townPortals || [];
         baseline.townPortalsJson = townPortalsJson;
+      }
+      if (unlockedQuestsChanged) {
+        payload['unlockedQuests'] = this.state.unlockedQuests || [];
+        baseline.unlockedQuestsJson = unlockedQuestsJson;
       }
       return payload;
     }
@@ -22401,6 +22425,9 @@ const modules = {
       }
       if (Array.isArray(message['townPortals'])) {
         this.state.townPortals = message['townPortals'];
+      }
+      if (Array.isArray(message['unlockedQuests'])) {
+        this.state.unlockedQuests = message['unlockedQuests'];
       }
       if (hudNeedsUpdate) {
         this.callbacks.updateHeadsUpDisplay();
@@ -24077,7 +24104,7 @@ const modules = {
       this.activeNpc = npc;
       const player = this.state.getPlayer();
       const maxFloor = Math.max(player.maxFloorReached || 0, player.floor || 0);
-      npcPanel.open(npc, maxFloor, player.readDialogues, player.unlockedQuests);
+      npcPanel.open(npc, maxFloor, player.readDialogues, this.state.unlockedQuests);
       this.renderNpcTradeList();
     }
   
@@ -24168,7 +24195,7 @@ const modules = {
       if (!player) {
         return;
       }
-      const unlocked = Array.isArray(player.unlockedQuests) ? player.unlockedQuests : [];
+      const unlocked = Array.isArray(this.state.unlockedQuests) ? this.state.unlockedQuests : [];
       for (const spec of Object.values(ROOM_SPECS)) {
         const steps = spec.unlockSteps;
         if (!steps) {

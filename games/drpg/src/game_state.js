@@ -165,6 +165,8 @@ export class GameState {
     this.tutorial = createTutorialState();
     /** @type {!Array<!Object>} */
     this.townPortals = [];
+    /** @type {!Array<string>} */
+    this.unlockedQuests = [];
   }
 
   /**
@@ -185,6 +187,7 @@ export class GameState {
     this.floorStates.clear();
     this.tutorial = createTutorialState();
     this.townPortals = [];
+    this.unlockedQuests = [];
   }
 
   getPlayer() {
@@ -222,6 +225,16 @@ export class GameState {
   }
 
   /**
+   * Unlocks `questId` on the shared world/party state if not already unlocked.
+   * @param {string} questId
+   */
+  unlockQuest(questId) {
+    if (questId && !this.unlockedQuests.includes(questId)) {
+      this.unlockedQuests.push(questId);
+    }
+  }
+
+  /**
    * @return {!Object}
    */
   serializeSaveStateForNetwork() {
@@ -242,6 +255,9 @@ export class GameState {
     };
     if (this.townPortals.length > 0) {
       result['townPortals'] = this.townPortals;
+    }
+    if (this.unlockedQuests.length > 0) {
+      result['unlockedQuests'] = this.unlockedQuests.slice();
     }
     return result;
   }
@@ -284,6 +300,9 @@ export class GameState {
     if (netState['townPortals']) {
       result['townPortals'] = netState['townPortals'];
     }
+    if (netState['unlockedQuests']) {
+      result['unlockedQuests'] = netState['unlockedQuests'];
+    }
     return result;
   }
 
@@ -310,6 +329,7 @@ export class GameState {
     this.tutorial = createTutorialState();
     this.projectiles = [];
     this.townPortals = Array.isArray(state['townPortals']) ? state['townPortals'].slice() : [];
+    this.unlockedQuests = Array.isArray(state['unlockedQuests']) ? state['unlockedQuests'].slice() : [];
     this.localPlayerId = state['localPlayerId'] || localPlayerId;
 
     this.loadPlayersIntoMap(state['players'] || [], this.players);

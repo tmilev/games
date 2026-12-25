@@ -52,6 +52,8 @@ class LastSentGuestState {
     this.floors = new Map();
     /** @type {string} */
     this.townPortalsJson = '[]';
+    /** @type {string} */
+    this.unlockedQuestsJson = '[]';
   }
 
   /**
@@ -1085,7 +1087,9 @@ export class MultiplayerSession {
     const floorDifference = floorState ? this.computeFloorStateDifferenceForGuest(baseline, floorNumber, floorState) : null;
     const townPortalsJson = JSON.stringify(this.state.townPortals || []);
     const townPortalsChanged = townPortalsJson !== baseline.townPortalsJson;
-    if (!playersDifference && !floorDifference && !townPortalsChanged) {
+    const unlockedQuestsJson = JSON.stringify(this.state.unlockedQuests || []);
+    const unlockedQuestsChanged = unlockedQuestsJson !== baseline.unlockedQuestsJson;
+    if (!playersDifference && !floorDifference && !townPortalsChanged && !unlockedQuestsChanged) {
       return null;
     }
     const payload = { 'type': 'state_difference' };
@@ -1098,6 +1102,10 @@ export class MultiplayerSession {
     if (townPortalsChanged) {
       payload['townPortals'] = this.state.townPortals || [];
       baseline.townPortalsJson = townPortalsJson;
+    }
+    if (unlockedQuestsChanged) {
+      payload['unlockedQuests'] = this.state.unlockedQuests || [];
+      baseline.unlockedQuestsJson = unlockedQuestsJson;
     }
     return payload;
   }
@@ -1269,6 +1277,9 @@ export class MultiplayerSession {
     }
     if (Array.isArray(message['townPortals'])) {
       this.state.townPortals = message['townPortals'];
+    }
+    if (Array.isArray(message['unlockedQuests'])) {
+      this.state.unlockedQuests = message['unlockedQuests'];
     }
     if (hudNeedsUpdate) {
       this.callbacks.updateHeadsUpDisplay();

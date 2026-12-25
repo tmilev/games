@@ -321,7 +321,7 @@ export class Renderer {
       ctx.fillRect(npc.x - tw / 2 - 5, npc.y - 31, tw + 10, 15);
       ctx.fillStyle = dist <= 80 ? '#facc15' : (npc.color || '#f8fafc');
       ctx.fillText(label, npc.x, npc.y - 20);
-      if (findPendingNpcDialogueStep(npc.kind || '', localPlayer ? localPlayer.unlockedQuests : [])) {
+      if (findPendingNpcDialogueStep(npc.kind || '', this.state.unlockedQuests)) {
         ctx.font = '900 16px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#facc15';
