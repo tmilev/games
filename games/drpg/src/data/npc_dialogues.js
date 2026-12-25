@@ -136,13 +136,13 @@ export const NPC_DIALOGUES = {
         text: 'Sit by the lantern, traveler. Would you like to learn how this ' +
           'town and the dungeon beneath it came to be?',
         choices: [
-          { label: 'Tell me about the Master Craftsman.', next: 'craftsman', minFloor: 0 },
-          { label: 'What happened with Emini early on?', next: 'early_emini', minFloor: 1 },
-          { label: 'The monsters down there look... crafted.', next: 'tamed_emini', minFloor: 6 },
-          { label: 'Did his daughters ever care?', next: 'daughters_notice', minFloor: 7 },
-          { label: 'Is he really in control of Emini?', next: 'hubris', minFloor: 9 },
-          { label: 'What became of them on Floor 12?', next: 'madness', minFloor: 12 },
-          { label: 'How do I stop them?', next: 'ending', minFloor: 12 },
+          { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
+          { label: 'What happened with Emini early on?', next: 'early_emini' },
+          { label: 'The monsters down there look... crafted.', next: 'tamed_emini' },
+          { label: 'Did his daughters ever care?', next: 'daughters_notice' },
+          { label: 'Is he really in control of Emini?', next: 'hubris' },
+          { label: 'What became of them on Floor 12?', next: 'madness' },
+          { label: 'How do I stop them?', next: 'ending' },
           { divider: true },
           { label: 'Tell me about Pip.', next: 'about_pip' },
           { label: 'Tell me about Garrick.', next: 'about_garrick' },
@@ -150,6 +150,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'craftsman': {
+        minFloor: 0,
         text: 'Everyone in town remembers the Master Craftsman. He could ' +
           'forge walls, traps, and blades faster than ten guilds combined. ' +
           'For months he went up and down the shaft beneath the square, ' +
@@ -186,6 +187,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'early_emini': {
+        minFloor: 1,
         text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
           'deeply skeptical at first—Emini kept disobeying him and churning ' +
           'out wretched goblins and skeletons instead of what he wanted.',
@@ -194,6 +196,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'tamed_emini': {
+        minFloor: 6,
         text: 'So you saw them! Around Floor 6 he finally learned how to ' +
           'control Emini, bending it to forge his own wild, custom-crafted ' +
           'creations. Look for his sealed vault there—you know the trick to ' +
@@ -204,6 +207,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'daughters_notice': {
+        minFloor: 7,
         text: 'Once he mastered Emini, everything changed—his two daughters ' +
           'finally stopped rolling their eyes and began paying attention to ' +
           'his work!',
@@ -212,6 +216,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'hubris': {
+        minFloor: 9,
         text: 'He boasts he is in complete control of Emini now, yet his eyes ' +
           'burn and his hands shake. I fear he is losing his mind—and ' +
           'pulling his daughters into the dark with him.',
@@ -220,6 +225,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'madness': {
+        minFloor: 12,
         text: 'It is too late for words. Emini has twisted the Master ' +
           'Craftsman and both his daughters into madness—they wait behind ' +
           'an unbreakable seal on Floor 13. Still, his Floor 12 armory vault ' +
@@ -231,6 +237,7 @@ export const NPC_DIALOGUES = {
         ]
       },
       'ending': {
+        minFloor: 12,
         text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
           'Craftsman and his two daughters, and break Emini\'s hold!',
         choices: [

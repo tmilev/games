@@ -400,7 +400,10 @@ export class NpcPanel {
       if (choice['divider']) {
         return true;
       }
-      const minFloor = typeof choice['minFloor'] === 'number' ? choice['minFloor'] : 0;
+      const nextNode = (choice['next'] && nodes && nodes[choice['next']]) ? nodes[choice['next']] : null;
+      const minFloor = typeof choice['minFloor'] === 'number'
+        ? choice['minFloor']
+        : (nextNode && typeof nextNode['minFloor'] === 'number' ? nextNode['minFloor'] : 0);
       if (this.playerMaxFloor < minFloor) {
         return false;
       }
