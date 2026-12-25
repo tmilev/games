@@ -278,11 +278,6 @@ export class DRPGGame {
       }
       this.queueAction('updatePlayerMetadata', { metadata });
     };
-    npcPanel.onUpgradeItems = (upgradeActive) => {
-      if (!upgradeActive) {
-        this.addLogMessage('Garrick needs both Floor 9 daughter relics to power his anvil!', '#c084fc');
-      }
-    };
     npcPanel.onUpgradeItem = (slot, index) => {
       this.queueAction('upgradeItem', { slot, index });
     };

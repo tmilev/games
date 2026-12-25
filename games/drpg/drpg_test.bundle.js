@@ -6618,6 +6618,7 @@ const modules = {
    *   requiresQuest: (string|undefined),
    *   requiredArtifact: (string|undefined),
    *   requiredArtifacts: (!Array<string>|undefined),
+   *   keepArtifacts: (boolean|undefined),
    *   unlocksFeatures: (!Array<string>|undefined),
    *   postUnlock: (boolean|undefined),
    *   choiceLabel: (string|undefined),
@@ -6795,12 +6796,12 @@ const modules = {
         questId: 'bram_floor_6_reward',
         requiresQuest: 'grand_kiln_warden_killed',
         postUnlock: true,
-        unlocksFeatures: ['leave_town', 'upgrade_items'],
+        unlocksFeatures: ['leave_town'],
         choiceLabel: 'The Grand Kiln Warden inside the Floor 6 vault is dead.',
         responseText:
           'Splendid! With the Grand Kiln Warden fallen, Emini’s tether to ' +
-          'the depths is broken. Barnaby can now reset the dungeon via ' +
-          'Leave town, and Garrick can temper your gear with Upgrade items!'
+          'the depths is broken. Barnaby can now reset the dungeon whenever ' +
+          'you wish via Leave town!'
       }
     ]
   };
@@ -6835,8 +6836,21 @@ const modules = {
         type: 'lore',
         loreId: 'quest_floor_9_burning_daughter',
         questId: 'floor_9_burning_clue',
-        toastText: 'Ashen note read! The Burning Vault’s lever is unsealed.',
+        toastText: 'Ashen note read! Ask Chronicler Bram.',
         blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+      },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_vault_floor_9_burning',
+        requiresQuest: 'floor_9_burning_clue',
+        choiceLabel: 'I found the Burning Daughter’s ledger on Floor 9...',
+        responseText:
+          'The Burning Daughter poured her fury into a Cinderheart Core—heat ' +
+          'fierce enough to soften even Emini-forged alloy. Unseal her ' +
+          'vault, claim that core, and if you find her sister’s alembic too, ' +
+          'bring both back to me.',
+        blockedMessage: 'Ask Chronicler Bram about the Burning Daughter’s ledger.'
       },
       { type: 'lever', count: 1 }
     ]
@@ -6872,19 +6886,45 @@ const modules = {
         type: 'lore',
         loreId: 'quest_floor_9_poisonous_daughter',
         questId: 'floor_9_poisonous_clue',
-        toastText: 'Venomous note read! The Poisonous Vault’s lever is unsealed.',
+        toastText: 'Venomous note read! Ask Chronicler Bram.',
         blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+      },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_vault_floor_9_poisonous',
+        requiresQuest: 'floor_9_poisonous_clue',
+        choiceLabel: 'I found the Poisonous Daughter’s apothecary note on Floor 9...',
+        responseText:
+          'The Poisonous Daughter distilled a Blighted Alembic—acid sharp ' +
+          'enough to etch Emini runes into any blade or armor. Claim it ' +
+          'from her vault, and once you hold both daughters’ relics, bring ' +
+          'them to me.',
+        blockedMessage: 'Ask Chronicler Bram about the Poisonous Daughter’s note.'
       },
       { type: 'lever', count: 1 },
       {
         type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_floor_9_redirect_garrick',
+        requiredArtifacts: ['ember_core', 'venom_vial'],
+        keepArtifacts: true,
+        postUnlock: true,
+        choiceLabel: 'I have both the Cinderheart Core and Blighted Alembic.',
+        responseText:
+          'Remarkable! With both sisters’ catalysts in hand, take them to ' +
+          'Garrick the Salvager—he knows how to bind that fire and acid to ' +
+          'his anvil to upgrade your gear!'
+      },
+      {
+        type: 'npc_dialogue',
         npcKind: 'shopkeeper_sell',
         questId: 'garrick_upgrade_ready',
-        requiresQuest: 'bram_floor_6_reward',
+        requiresQuest: 'bram_floor_9_redirect_garrick',
         requiredArtifacts: ['ember_core', 'venom_vial'],
         postUnlock: true,
-        unlocksFeatures: ['upgrade_items_active'],
-        choiceLabel: 'I brought the daughters’ relics from Floor 9...',
+        unlocksFeatures: ['upgrade_items'],
+        choiceLabel: 'Bram sent me with the daughters’ relics for your anvil...',
         responseText:
           'By the forge! A Cinderheart Core and a Blighted Alembic—heat to ' +
           'soften any alloy and acid to etch Emini runes! My anvil is ' +
@@ -11676,6 +11716,7 @@ const modules = {
         'rarity': prevRarity
       });
       equipment['upgradeHistory'].push({
+        'prefix': spec.prefix,
         'previousRarity': prevRarity,
         'previousName': currentName,
         'cost': stepCost,
@@ -11734,6 +11775,7 @@ const modules = {
       equipment['upgradeHistory'] = [];
     }
     equipment['upgradeHistory'].push({
+      'prefix': spec ? spec.prefix : '',
       'previousRarity': currentRarity,
       'previousName': previousName,
       'cost': cost,
@@ -13225,8 +13267,6 @@ const modules = {
       this.onDialogueRead = null;
       /** @type {?function(string, !Array<string>=): void} */
       this.onQuestUnlock = null;
-      /** @type {?function(boolean): void} */
-      this.onUpgradeItems = null;
       /** @type {?function(?string, ?number): void} */
       this.onUpgradeItem = null;
       /** @type {?function(?string, ?number): void} */
@@ -13471,11 +13511,13 @@ const modules = {
         }
         if (this.onQuestUnlock) {
           const artifacts = [];
-          if (typeof choice['requiredArtifact'] === 'string') {
-            artifacts.push(choice['requiredArtifact']);
-          }
-          if (Array.isArray(choice['requiredArtifacts'])) {
-            artifacts.push(...choice['requiredArtifacts']);
+          if (!choice['keepArtifacts']) {
+            if (typeof choice['requiredArtifact'] === 'string') {
+              artifacts.push(choice['requiredArtifact']);
+            }
+            if (Array.isArray(choice['requiredArtifacts'])) {
+              artifacts.push(...choice['requiredArtifacts']);
+            }
           }
           this.onQuestUnlock(questId, artifacts);
         }
@@ -13505,6 +13547,7 @@ const modules = {
             'requiresQuest': step.requiresQuest,
             'requiredArtifact': step.requiredArtifact,
             'requiredArtifacts': step.requiredArtifacts,
+            'keepArtifacts': Boolean(step.keepArtifacts),
             'unlockQuest': step.questId,
             'responseText': step.responseText || ''
           });
@@ -13825,9 +13868,8 @@ const modules = {
       }
   
       if (role === 'sell') {
-        const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
-        const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
-        if (!upgradeActive) {
+        const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+        if (!upgradeUnlocked) {
           this.isUpgradeMode = false;
         }
         const equippedSig = Object.keys(equipped).map((slot) => {
@@ -13835,7 +13877,7 @@ const modules = {
           const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
           return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
         }).join(',');
-        const sellSignature = `${this.isUpgradeMode}:${upgradeButtonUnlocked}:${upgradeActive}:${playerGold}:${equippedSig}|` + inventoryItems
+        const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${playerGold}:${equippedSig}|` + inventoryItems
           .map((item) => {
             const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
             return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
@@ -13846,34 +13888,27 @@ const modules = {
         }
         this.sellContainer.textContent = '';
         this.lastSellSignature = sellSignature;
-        if (this.isUpgradeMode && upgradeActive) {
+        if (this.isUpgradeMode && upgradeUnlocked) {
           this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
           return;
         }
-        let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
-        if (upgradeActive) {
-          upgradeDesc = 'Increase equipment rarity by 1 tier and roll an extra affix.';
-        } else if (upgradeButtonUnlocked) {
-          upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
-        }
+        const upgradeDesc = upgradeUnlocked
+          ? 'Increase equipment rarity by 1 tier and roll an extra affix.'
+          : 'Unlocks after bringing the two Floor 9 daughter relics to Garrick.';
         const upgradeRow = this.createTradeRow(
           'Upgrade items',
           upgradeDesc,
           'Upgrade',
           'hud-btn primary',
           () => {
-            if (upgradeActive) {
+            if (upgradeUnlocked) {
               this.isUpgradeMode = true;
               this.lastSellSignature = '';
               this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
-              return;
-            }
-            if (this.onUpgradeItems) {
-              this.onUpgradeItems(false);
             }
           }
         );
-        upgradeRow.button.disabled = !upgradeButtonUnlocked;
+        upgradeRow.button.disabled = !upgradeUnlocked;
         this.sellContainer.appendChild(upgradeRow.row);
         if (inventoryItems.length === 0) {
           const empty = document.createElement('p');
@@ -13971,10 +14006,20 @@ const modules = {
         row.button.disabled = cost === 0 || playerGold < cost;
         const undoCost = getUndoUpgradeCost(item);
         if (undoCost > 0) {
+          const history = item['upgradeHistory'];
+          const lastUpgrade = history[history.length - 1];
+          const affixStats = formatItemStats(lastUpgrade['deltas']);
+          const affixPrefix = lastUpgrade['prefix'] || '';
+          const undoLabel = affixStats ? `Undo ${affixStats} (${undoCost}g)` : `Undo (${undoCost}g)`;
           const undoBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
           undoBtn.type = 'button';
           undoBtn.className = 'hud-btn';
-          undoBtn.textContent = `Undo (${undoCost}g)`;
+          undoBtn.textContent = undoLabel;
+          if (affixPrefix || affixStats) {
+            undoBtn.title = affixPrefix && affixStats
+              ? `Removes ${affixPrefix} (${affixStats})`
+              : `Removes ${affixPrefix || affixStats}`;
+          }
           undoBtn.disabled = playerGold < undoCost;
           undoBtn.addEventListener('click', () => {
             if (this.onUndoUpgradeItem) {
@@ -17836,7 +17881,7 @@ const modules = {
      * @return {boolean}
      */
     upgradeInventoryItem(player, slot, index) {
-      if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+      if (!isFeatureUnlockedByQuest('upgrade_items', this.gameContext.state.unlockedQuests)) {
         this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
         return false;
       }
@@ -17881,7 +17926,7 @@ const modules = {
      * @return {boolean}
      */
     undoUpgradeInventoryItem(player, slot, index) {
-      if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+      if (!isFeatureUnlockedByQuest('upgrade_items', this.gameContext.state.unlockedQuests)) {
         this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
         return false;
       }
@@ -20605,6 +20650,23 @@ const modules = {
         if (uc >= 0 && uc < cols && ur >= 0 && ur < rows && map.tiles[ur][uc]?.explored) {
           ctx.fillStyle = '#22c55e';
           ctx.fillRect(x + uc * scale - 1, y + ur * scale - 1, 3, 3);
+        }
+      }
+  
+      // Lectern and lever indicators (if explored)
+      const mapObjects = map.objects || [];
+      for (let i = 0; i < mapObjects.length; i++) {
+        const obj = mapObjects[i];
+        if (obj.kind !== 'lectern' && obj.kind !== 'lever') {
+          continue;
+        }
+        const oc = Math.floor(obj.x / TILE_SIZE);
+        const or = Math.floor(obj.y / TILE_SIZE);
+        if (oc >= 0 && oc < cols && or >= 0 && or < rows && map.tiles[or][oc]?.explored) {
+          ctx.fillStyle = obj.kind === 'lectern'
+            ? '#fde047'
+            : (obj.isOpen ? '#64748b' : '#2dd4bf');
+          ctx.fillRect(x + oc * scale - 1, y + or * scale - 1, 3, 3);
         }
       }
   
@@ -23705,11 +23767,6 @@ const modules = {
           metadata['consumeArtifacts'] = consumeArtifacts.slice();
         }
         this.queueAction('updatePlayerMetadata', { metadata });
-      };
-      npcPanel.onUpgradeItems = (upgradeActive) => {
-        if (!upgradeActive) {
-          this.addLogMessage('Garrick needs both Floor 9 daughter relics to power his anvil!', '#c084fc');
-        }
       };
       npcPanel.onUpgradeItem = (slot, index) => {
         this.queueAction('upgradeItem', { slot, index });

@@ -866,6 +866,23 @@ export class Renderer {
       }
     }
 
+    // Lectern and lever indicators (if explored)
+    const mapObjects = map.objects || [];
+    for (let i = 0; i < mapObjects.length; i++) {
+      const obj = mapObjects[i];
+      if (obj.kind !== 'lectern' && obj.kind !== 'lever') {
+        continue;
+      }
+      const oc = Math.floor(obj.x / TILE_SIZE);
+      const or = Math.floor(obj.y / TILE_SIZE);
+      if (oc >= 0 && oc < cols && or >= 0 && or < rows && map.tiles[or][oc]?.explored) {
+        ctx.fillStyle = obj.kind === 'lectern'
+          ? '#fde047'
+          : (obj.isOpen ? '#64748b' : '#2dd4bf');
+        ctx.fillRect(x + oc * scale - 1, y + or * scale - 1, 3, 3);
+      }
+    }
+
     // Enemy indicators (if explored)
     ctx.fillStyle = '#ef4444';
     const enemies = this.getEnemies();

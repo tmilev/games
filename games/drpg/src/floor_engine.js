@@ -1469,7 +1469,7 @@ export class FloorEngine {
    * @return {boolean}
    */
   upgradeInventoryItem(player, slot, index) {
-    if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+    if (!isFeatureUnlockedByQuest('upgrade_items', this.gameContext.state.unlockedQuests)) {
       this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
       return false;
     }
@@ -1514,7 +1514,7 @@ export class FloorEngine {
    * @return {boolean}
    */
   undoUpgradeInventoryItem(player, slot, index) {
-    if (!isFeatureUnlockedByQuest('upgrade_items_active', this.gameContext.state.unlockedQuests)) {
+    if (!isFeatureUnlockedByQuest('upgrade_items', this.gameContext.state.unlockedQuests)) {
       this.maybeAddFloatingTextAbovePlayer(player, 'Bring both Floor 9 daughter relics to Garrick first.', '#f87171', 1.5);
       return false;
     }

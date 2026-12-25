@@ -15,6 +15,7 @@
  *   requiresQuest: (string|undefined),
  *   requiredArtifact: (string|undefined),
  *   requiredArtifacts: (!Array<string>|undefined),
+ *   keepArtifacts: (boolean|undefined),
  *   unlocksFeatures: (!Array<string>|undefined),
  *   postUnlock: (boolean|undefined),
  *   choiceLabel: (string|undefined),
@@ -192,12 +193,12 @@ export const VAULT_FLOOR_6_SPEC = {
       questId: 'bram_floor_6_reward',
       requiresQuest: 'grand_kiln_warden_killed',
       postUnlock: true,
-      unlocksFeatures: ['leave_town', 'upgrade_items'],
+      unlocksFeatures: ['leave_town'],
       choiceLabel: 'The Grand Kiln Warden inside the Floor 6 vault is dead.',
       responseText:
         'Splendid! With the Grand Kiln Warden fallen, Emini’s tether to ' +
-        'the depths is broken. Barnaby can now reset the dungeon via ' +
-        'Leave town, and Garrick can temper your gear with Upgrade items!'
+        'the depths is broken. Barnaby can now reset the dungeon whenever ' +
+        'you wish via Leave town!'
     }
   ]
 };
@@ -232,8 +233,21 @@ export const VAULT_FLOOR_9_BURNING_SPEC = {
       type: 'lore',
       loreId: 'quest_floor_9_burning_daughter',
       questId: 'floor_9_burning_clue',
-      toastText: 'Ashen note read! The Burning Vault’s lever is unsealed.',
+      toastText: 'Ashen note read! Ask Chronicler Bram.',
       blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_vault_floor_9_burning',
+      requiresQuest: 'floor_9_burning_clue',
+      choiceLabel: 'I found the Burning Daughter’s ledger on Floor 9...',
+      responseText:
+        'The Burning Daughter poured her fury into a Cinderheart Core—heat ' +
+        'fierce enough to soften even Emini-forged alloy. Unseal her ' +
+        'vault, claim that core, and if you find her sister’s alembic too, ' +
+        'bring both back to me.',
+      blockedMessage: 'Ask Chronicler Bram about the Burning Daughter’s ledger.'
     },
     { type: 'lever', count: 1 }
   ]
@@ -269,19 +283,45 @@ export const VAULT_FLOOR_9_POISONOUS_SPEC = {
       type: 'lore',
       loreId: 'quest_floor_9_poisonous_daughter',
       questId: 'floor_9_poisonous_clue',
-      toastText: 'Venomous note read! The Poisonous Vault’s lever is unsealed.',
+      toastText: 'Venomous note read! Ask Chronicler Bram.',
       blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_vault_floor_9_poisonous',
+      requiresQuest: 'floor_9_poisonous_clue',
+      choiceLabel: 'I found the Poisonous Daughter’s apothecary note on Floor 9...',
+      responseText:
+        'The Poisonous Daughter distilled a Blighted Alembic—acid sharp ' +
+        'enough to etch Emini runes into any blade or armor. Claim it ' +
+        'from her vault, and once you hold both daughters’ relics, bring ' +
+        'them to me.',
+      blockedMessage: 'Ask Chronicler Bram about the Poisonous Daughter’s note.'
     },
     { type: 'lever', count: 1 },
     {
       type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_floor_9_redirect_garrick',
+      requiredArtifacts: ['ember_core', 'venom_vial'],
+      keepArtifacts: true,
+      postUnlock: true,
+      choiceLabel: 'I have both the Cinderheart Core and Blighted Alembic.',
+      responseText:
+        'Remarkable! With both sisters’ catalysts in hand, take them to ' +
+        'Garrick the Salvager—he knows how to bind that fire and acid to ' +
+        'his anvil to upgrade your gear!'
+    },
+    {
+      type: 'npc_dialogue',
       npcKind: 'shopkeeper_sell',
       questId: 'garrick_upgrade_ready',
-      requiresQuest: 'bram_floor_6_reward',
+      requiresQuest: 'bram_floor_9_redirect_garrick',
       requiredArtifacts: ['ember_core', 'venom_vial'],
       postUnlock: true,
-      unlocksFeatures: ['upgrade_items_active'],
-      choiceLabel: 'I brought the daughters’ relics from Floor 9...',
+      unlocksFeatures: ['upgrade_items'],
+      choiceLabel: 'Bram sent me with the daughters’ relics for your anvil...',
       responseText:
         'By the forge! A Cinderheart Core and a Blighted Alembic—heat to ' +
         'soften any alloy and acid to etch Emini runes! My anvil is ' +

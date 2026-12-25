@@ -57,8 +57,6 @@ export class NpcPanel {
     this.onDialogueRead = null;
     /** @type {?function(string, !Array<string>=): void} */
     this.onQuestUnlock = null;
-    /** @type {?function(boolean): void} */
-    this.onUpgradeItems = null;
     /** @type {?function(?string, ?number): void} */
     this.onUpgradeItem = null;
     /** @type {?function(?string, ?number): void} */
@@ -303,11 +301,13 @@ export class NpcPanel {
       }
       if (this.onQuestUnlock) {
         const artifacts = [];
-        if (typeof choice['requiredArtifact'] === 'string') {
-          artifacts.push(choice['requiredArtifact']);
-        }
-        if (Array.isArray(choice['requiredArtifacts'])) {
-          artifacts.push(...choice['requiredArtifacts']);
+        if (!choice['keepArtifacts']) {
+          if (typeof choice['requiredArtifact'] === 'string') {
+            artifacts.push(choice['requiredArtifact']);
+          }
+          if (Array.isArray(choice['requiredArtifacts'])) {
+            artifacts.push(...choice['requiredArtifacts']);
+          }
         }
         this.onQuestUnlock(questId, artifacts);
       }
@@ -337,6 +337,7 @@ export class NpcPanel {
           'requiresQuest': step.requiresQuest,
           'requiredArtifact': step.requiredArtifact,
           'requiredArtifacts': step.requiredArtifacts,
+          'keepArtifacts': Boolean(step.keepArtifacts),
           'unlockQuest': step.questId,
           'responseText': step.responseText || ''
         });
@@ -657,9 +658,8 @@ export class NpcPanel {
     }
 
     if (role === 'sell') {
-      const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
-      const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
-      if (!upgradeActive) {
+      const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+      if (!upgradeUnlocked) {
         this.isUpgradeMode = false;
       }
       const equippedSig = Object.keys(equipped).map((slot) => {
@@ -667,7 +667,7 @@ export class NpcPanel {
         const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
         return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
       }).join(',');
-      const sellSignature = `${this.isUpgradeMode}:${upgradeButtonUnlocked}:${upgradeActive}:${playerGold}:${equippedSig}|` + inventoryItems
+      const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${playerGold}:${equippedSig}|` + inventoryItems
         .map((item) => {
           const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
           return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
@@ -678,34 +678,27 @@ export class NpcPanel {
       }
       this.sellContainer.textContent = '';
       this.lastSellSignature = sellSignature;
-      if (this.isUpgradeMode && upgradeActive) {
+      if (this.isUpgradeMode && upgradeUnlocked) {
         this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
         return;
       }
-      let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
-      if (upgradeActive) {
-        upgradeDesc = 'Increase equipment rarity by 1 tier and roll an extra affix.';
-      } else if (upgradeButtonUnlocked) {
-        upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
-      }
+      const upgradeDesc = upgradeUnlocked
+        ? 'Increase equipment rarity by 1 tier and roll an extra affix.'
+        : 'Unlocks after bringing the two Floor 9 daughter relics to Garrick.';
       const upgradeRow = this.createTradeRow(
         'Upgrade items',
         upgradeDesc,
         'Upgrade',
         'hud-btn primary',
         () => {
-          if (upgradeActive) {
+          if (upgradeUnlocked) {
             this.isUpgradeMode = true;
             this.lastSellSignature = '';
             this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
-            return;
-          }
-          if (this.onUpgradeItems) {
-            this.onUpgradeItems(false);
           }
         }
       );
-      upgradeRow.button.disabled = !upgradeButtonUnlocked;
+      upgradeRow.button.disabled = !upgradeUnlocked;
       this.sellContainer.appendChild(upgradeRow.row);
       if (inventoryItems.length === 0) {
         const empty = document.createElement('p');
@@ -803,10 +796,20 @@ export class NpcPanel {
       row.button.disabled = cost === 0 || playerGold < cost;
       const undoCost = getUndoUpgradeCost(item);
       if (undoCost > 0) {
+        const history = item['upgradeHistory'];
+        const lastUpgrade = history[history.length - 1];
+        const affixStats = formatItemStats(lastUpgrade['deltas']);
+        const affixPrefix = lastUpgrade['prefix'] || '';
+        const undoLabel = affixStats ? `Undo ${affixStats} (${undoCost}g)` : `Undo (${undoCost}g)`;
         const undoBtn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
         undoBtn.type = 'button';
         undoBtn.className = 'hud-btn';
-        undoBtn.textContent = `Undo (${undoCost}g)`;
+        undoBtn.textContent = undoLabel;
+        if (affixPrefix || affixStats) {
+          undoBtn.title = affixPrefix && affixStats
+            ? `Removes ${affixPrefix} (${affixStats})`
+            : `Removes ${affixPrefix || affixStats}`;
+        }
         undoBtn.disabled = playerGold < undoCost;
         undoBtn.addEventListener('click', () => {
           if (this.onUndoUpgradeItem) {

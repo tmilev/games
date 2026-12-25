@@ -302,6 +302,7 @@ export function applyRarityAffixes(equipment, tier, pseudoRandomGenerator, initi
       'rarity': prevRarity
     });
     equipment['upgradeHistory'].push({
+      'prefix': spec.prefix,
       'previousRarity': prevRarity,
       'previousName': currentName,
       'cost': stepCost,
@@ -360,6 +361,7 @@ export function upgradeEquipmentRarity(equipment, pseudoRandomGenerator, cost = 
     equipment['upgradeHistory'] = [];
   }
   equipment['upgradeHistory'].push({
+    'prefix': spec ? spec.prefix : '',
     'previousRarity': currentRarity,
     'previousName': previousName,
     'cost': cost,
