@@ -24284,6 +24284,10 @@ const modules = {
       this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
       this.renderer.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
       window.addEventListener('mouseup', (e) => this.handleMouseUp(e));
+      this.renderer.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
+      this.renderer.canvas.addEventListener('touchmove', (e) => this.handleTouchMove(e), { passive: false });
+      window.addEventListener('touchend', (e) => this.handleTouchEnd(e));
+      window.addEventListener('touchcancel', (e) => this.handleTouchEnd(e));
       this.renderer.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   
       const equipSlots = document.querySelectorAll('.equipment-slot[data-slot]');
@@ -24492,16 +24496,24 @@ const modules = {
       }
     }
   
+    /**
+     * @param {number} clientX
+     * @param {number} clientY
+     */
+    updatePointerPosition(clientX, clientY) {
+      const rect = this.renderer.canvas.getBoundingClientRect();
+      this.mouse.x = clientX - rect.left;
+      this.mouse.y = clientY - rect.top;
+      if (this.mouse.leftDown) {
+        this.framesSinceMoveInput = 0;
+      }
+    }
+  
     /** @param {!Event} e */
     handleMouseMove(e) {
       const me = /** @type {!MouseEvent} */ (e);
       this.shiftDown = Boolean(me.shiftKey);
-      const rect = this.renderer.canvas.getBoundingClientRect();
-      this.mouse.x = me.clientX - rect.left;
-      this.mouse.y = me.clientY - rect.top;
-      if (this.mouse.leftDown) {
-        this.framesSinceMoveInput = 0;
-      }
+      this.updatePointerPosition(me.clientX, me.clientY);
     }
   
     /**
@@ -24612,6 +24624,40 @@ const modules = {
         this.lastHeldAttackAt = 0;
       } else if (me.button === 2) {
         this.mouse.rightDown = false;
+      }
+    }
+  
+    /** @param {!Event} e */
+    handleTouchStart(e) {
+      const te = /** @type {!TouchEvent} */ (e);
+      if (!te.touches || te.touches.length === 0) {
+        return;
+      }
+      te.preventDefault();
+      const touch = te.touches[0];
+      this.updatePointerPosition(touch.clientX, touch.clientY);
+      const worldX = this.mouse.x + this.renderer.camera.x;
+      const worldY = this.mouse.y + this.renderer.camera.y;
+      this.handleLeftMouseDown(worldX, worldY, this.isAttackModifierDown());
+    }
+  
+    /** @param {!Event} e */
+    handleTouchMove(e) {
+      const te = /** @type {!TouchEvent} */ (e);
+      if (!te.touches || te.touches.length === 0) {
+        return;
+      }
+      te.preventDefault();
+      const touch = te.touches[0];
+      this.updatePointerPosition(touch.clientX, touch.clientY);
+    }
+  
+    /** @param {!Event} e */
+    handleTouchEnd(e) {
+      const te = /** @type {!TouchEvent} */ (e);
+      if (!te.touches || te.touches.length === 0) {
+        this.mouse.leftDown = false;
+        this.lastHeldAttackAt = 0;
       }
     }
   
