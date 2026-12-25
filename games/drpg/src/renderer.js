@@ -224,16 +224,7 @@ export class Renderer {
     const enemiesInViewPort = this.getEnemiesInViewport();
     this.renderEnemiesInViewport(enemiesInViewPort);
 
-    // Players (pure top-down rotated along moveAngle with attack & walk animation)
-    const localFloor = this.state.getPlayer().floor;
-    for (const entry of this.state.players.entries()) {
-      const id = /** @type {string} */ (entry[0]);
-      const p = /** @type {!Player} */ (entry[1]);
-      if ((p.floor ?? 0) !== localFloor || p.hp <= 0) {
-        continue;
-      }
-      this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
-    }
+    this.drawHeroSpritesInViewport(ctx);
 
     // Frost nova rings
     for (let i = 0; i < this.novaEffects.length; i++) {
@@ -245,84 +236,7 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Projectiles
-    const projectiles = this.getFloorState().projectiles;
-    for (let i = 0; i < projectiles.length; i++) {
-      const projectile = projectiles[i];
-      if (projectile.fromEnemy) {
-        const angle = Math.atan2(projectile.vy, projectile.vx);
-        ctx.save();
-        ctx.translate(projectile.x, projectile.y);
-        ctx.rotate(angle);
-        if (projectile.projectileType === 'slime') {
-          // Green slime glob
-          ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
-          ctx.beginPath();
-          ctx.arc(0, 0, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#22c55e';
-          ctx.beginPath();
-          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#bbf7d0';
-          ctx.beginPath();
-          ctx.arc(-1, -1, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          continue;
-        }
-        if (projectile.projectileType === SPELL_FIREBALL) {
-          // Fireball
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
-          ctx.beginPath();
-          ctx.arc(0, 0, 8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#f97316';
-          ctx.beginPath();
-          ctx.moveTo(-10, 0);
-          ctx.quadraticCurveTo(-4, -5, 4, -4);
-          ctx.arc(2, 0, 4, -Math.PI / 2, Math.PI / 2);
-          ctx.quadraticCurveTo(-4, 5, -10, 0);
-          ctx.fill();
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          continue;
-        }
-        // Shaft
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-9, 0);
-        ctx.lineTo(6, 0);
-        ctx.stroke();
-        // Arrowhead
-        ctx.fillStyle = '#e2e8f0';
-        ctx.beginPath();
-        ctx.moveTo(10, 0);
-        ctx.lineTo(4, -3.5);
-        ctx.lineTo(4, 3.5);
-        ctx.closePath();
-        ctx.fill();
-        // Fletching
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-9, 0);
-        ctx.lineTo(-12, -3);
-        ctx.moveTo(-9, 0);
-        ctx.lineTo(-12, 3);
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.fillStyle = projectile.color;
-        ctx.beginPath();
-        ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    this.renderProjectilesInViewport(ctx);
 
     const centerX = this.camera.x + this.canvas.width / 2;
     const centerY = this.camera.y + this.canvas.height / 2;
@@ -495,6 +409,108 @@ export class Renderer {
       this.renderMinimapTiles();
     }
     this.renderMinimap();
+  }
+
+  /**
+   * Draws all projectiles currently within the camera viewport.
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  renderProjectilesInViewport(ctx) {
+    const allProjectiles = this.getFloorState().projectiles;
+    const projectilesInViewport = allProjectiles.filter((p) => this.isInViewport(p.x, p.y, 32));
+    for (let i = 0; i < projectilesInViewport.length; i++) {
+      const projectile = projectilesInViewport[i];
+      if (!projectile.fromEnemy) {
+        ctx.fillStyle = projectile.color;
+        ctx.beginPath();
+        ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      const angle = Math.atan2(projectile.vy, projectile.vx);
+      ctx.save();
+      ctx.translate(projectile.x, projectile.y);
+      ctx.rotate(angle);
+      if (projectile.projectileType === 'slime') {
+        // Green slime glob
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#bbf7d0';
+        ctx.beginPath();
+        ctx.arc(-1, -1, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      if (projectile.projectileType === SPELL_FIREBALL) {
+        // Fireball
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.quadraticCurveTo(-4, -5, 4, -4);
+        ctx.arc(2, 0, 4, -Math.PI / 2, Math.PI / 2);
+        ctx.quadraticCurveTo(-4, 5, -10, 0);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      // Shaft
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(6, 0);
+      ctx.stroke();
+      // Arrowhead
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(4, -3.5);
+      ctx.lineTo(4, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      // Fletching
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(-12, -3);
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(-12, 3);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Draws all living player sprites on the local floor within the camera viewport
+   * (excluding their light sources, which are rendered in the lighting pass).
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  drawHeroSpritesInViewport(ctx) {
+    const localFloor = this.state.getPlayer().floor;
+    for (const entry of this.state.players.entries()) {
+      const id = /** @type {string} */ (entry[0]);
+      const p = /** @type {!Player} */ (entry[1]);
+      if ((p.floor ?? 0) !== localFloor || p.hp <= 0 || !this.isInViewport(p.x, p.y, 48)) {
+        continue;
+      }
+      this.drawHero(ctx, p, id !== this.state.localPlayerId, id);
+    }
   }
 
   /**
@@ -751,6 +767,9 @@ export class Renderer {
         px = portal['dungeonX'];
         py = portal['dungeonY'];
       } else {
+        continue;
+      }
+      if (!this.isInViewport(px, py, 48)) {
         continue;
       }
       const openTimer = portal['openTimer'] || 0;
@@ -1766,6 +1785,9 @@ export class Renderer {
         px = portal['dungeonX'];
         py = portal['dungeonY'];
       } else {
+        continue;
+      }
+      if (!this.isInViewport(px, py, 160)) {
         continue;
       }
       const openTimer = portal['openTimer'] || 0;
