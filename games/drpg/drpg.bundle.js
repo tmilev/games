@@ -6890,9 +6890,12 @@ const modules = {
         requiredArtifact: 'emini_crystal',
         choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
         responseText:
-          'So he tamed Emini’s rhythm at last! This crystal unseals the ' +
-          'Floor 6 vault, though beware—a Grand Kiln Warden still guards ' +
-          'the inner chamber.',
+          'It\'s... humming in time with the anvil marks in his old ' +
+          'ledgers. He actually found a way to tune that stone, didn\'t ' +
+          'he? I\'ll keep this crystal here to break the resonance—the ' +
+          'sixth-floor vault gate should yield to you now. Just stay sharp ' +
+          'inside; a seal this heavy was built to lock something fierce ' +
+          'away.',
         blockedMessage: 'Bring the Emini Resonance Crystal to Chronicler Bram.'
       },
       { type: 'lever', count: 1 },
