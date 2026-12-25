@@ -55,7 +55,7 @@ export class NpcPanel {
     this.onHeal = null;
     /** @type {?function(string): void} */
     this.onDialogueRead = null;
-    /** @type {?function(string): void} */
+    /** @type {?function(string, ?string=): void} */
     this.onQuestUnlock = null;
     /** @type {?function(): void} */
     this.onUpgradeItems = null;
@@ -294,7 +294,8 @@ export class NpcPanel {
         this.unlockedQuests.push(questId);
       }
       if (this.onQuestUnlock) {
-        this.onQuestUnlock(questId);
+        const artifact = typeof choice['requiredArtifact'] === 'string' ? choice['requiredArtifact'] : null;
+        this.onQuestUnlock(questId, artifact);
       }
     }
     this.activeInlineResponseText = choice['responseText'] || '';
@@ -390,7 +391,8 @@ export class NpcPanel {
       if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
         return false;
       }
-      if (choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
+      const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));
+      if (!alreadyUnlocked && choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
         return false;
       }
       if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {

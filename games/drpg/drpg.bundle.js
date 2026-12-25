@@ -3544,6 +3544,17 @@ const modules = {
         "Won't budge! Maybe the dungeon bouncer wants fewer mobs breathing.",
         "A golden quest door! Clearly it only opens for overachievers."
       ]
+    },
+    RELIC_NOT_EQUIPPABLE: {
+      offsetX: 0,
+      offsetY: -36,
+      color: "#c084fc",
+      texts: [
+        "Where am I supposed to wear a humming rock—behind my ear?",
+        "Tried strapping it to my sword. The rock judged me silently.",
+        "It's a priceless artifact, not a fashion accessory!",
+        "Pretty sure chewing or wearing raw Emini violates basic hero safety."
+      ]
     }
   };
   
@@ -6531,6 +6542,7 @@ const modules = {
    *   requiresQuest: (string|undefined),
    *   requiredArtifact: (string|undefined),
    *   unlocksFeatures: (!Array<string>|undefined),
+   *   postUnlock: (boolean|undefined),
    *   choiceLabel: (string|undefined),
    *   responseText: (string|undefined),
    *   count: (number|undefined),
@@ -6685,15 +6697,34 @@ const modules = {
         npcKind: 'storyteller',
         questId: 'bram_vault_floor_6',
         requiredArtifact: 'emini_crystal',
-        unlocksFeatures: ['leave_town', 'upgrade_items'],
         choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
         responseText:
-          'So he tamed Emini’s rhythm at last! With that crystal in hand, ' +
-          'both the Floor 6 vault and the old surface waystone answer to ' +
-          'you—you can now reset the dungeon from town whenever you wish.',
+          'So he tamed Emini’s rhythm at last! This crystal unseals the ' +
+          'Floor 6 vault, though beware—a Grand Kiln Warden still guards ' +
+          'the inner chamber.',
         blockedMessage: 'Bring the Emini Resonance Crystal to Chronicler Bram.'
       },
-      { type: 'lever', count: 1 }
+      { type: 'lever', count: 1 },
+      {
+        type: 'enemy_kill',
+        enemyKind: 'grand_kiln_warden',
+        questId: 'grand_kiln_warden_killed',
+        postUnlock: true,
+        toastText: 'Grand Kiln Warden defeated! Speak with Chronicler Bram.'
+      },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_floor_6_reward',
+        requiresQuest: 'grand_kiln_warden_killed',
+        postUnlock: true,
+        unlocksFeatures: ['leave_town', 'upgrade_items'],
+        choiceLabel: 'The Grand Kiln Warden inside the Floor 6 vault is dead.',
+        responseText:
+          'Splendid! With the Grand Kiln Warden fallen, Emini’s tether to ' +
+          'the depths is broken. Barnaby can now reset the dungeon via ' +
+          'Leave town, and Garrick can temper your gear with Upgrade items!'
+      }
     ]
   };
   
@@ -12886,7 +12917,7 @@ const modules = {
       this.onHeal = null;
       /** @type {?function(string): void} */
       this.onDialogueRead = null;
-      /** @type {?function(string): void} */
+      /** @type {?function(string, ?string=): void} */
       this.onQuestUnlock = null;
       /** @type {?function(): void} */
       this.onUpgradeItems = null;
@@ -13125,7 +13156,8 @@ const modules = {
           this.unlockedQuests.push(questId);
         }
         if (this.onQuestUnlock) {
-          this.onQuestUnlock(questId);
+          const artifact = typeof choice['requiredArtifact'] === 'string' ? choice['requiredArtifact'] : null;
+          this.onQuestUnlock(questId, artifact);
         }
       }
       this.activeInlineResponseText = choice['responseText'] || '';
@@ -13221,7 +13253,8 @@ const modules = {
         if (choice['requiresQuest'] && !this.unlockedQuests.includes(choice['requiresQuest'])) {
           return false;
         }
-        if (choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
+        const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));
+        if (!alreadyUnlocked && choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
           return false;
         }
         if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
@@ -16892,12 +16925,44 @@ const modules = {
           player.readDialogues.push(action.metadata['readDialogue']);
         }
         if (typeof action.metadata['unlockQuest'] === 'string') {
-          if (this.gameContext && this.gameContext.state) {
-            this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+          this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+          if (typeof action.metadata['consumeArtifact'] === 'string') {
+            this.consumePartyArtifact(action.metadata['consumeArtifact'], player);
           }
           this.checkCustomRoomUnlocks(player);
         }
       }
+    }
+  
+    /**
+     * Removes one item matching `artifactId` from `preferredPlayer` or another party member.
+     * @param {string} artifactId
+     * @param {?Player} preferredPlayer
+     * @return {boolean}
+     */
+    consumePartyArtifact(artifactId, preferredPlayer) {
+      const candidates = [];
+      if (preferredPlayer) {
+        candidates.push(preferredPlayer);
+      }
+      for (const p of this.gameContext.state.players.values()) {
+        if (p !== preferredPlayer) {
+          candidates.push(p);
+        }
+      }
+      for (let c = 0; c < candidates.length; c++) {
+        const items = candidates[c].inventoryData.items;
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item && (item['id'] === artifactId || item['kind'] === artifactId)) {
+            candidates[c].inventoryData.removeAt(i);
+            this.maybeRenderInventory();
+            this.maybeUpdateHeadsUpDisplay();
+            return true;
+          }
+        }
+      }
+      return false;
     }
   
     /**
@@ -17145,7 +17210,8 @@ const modules = {
         return false;
       }
       if (item.indestructible && !item.spell) {
-        this.maybeAddFloatingTextAbovePlayer(player, 'This relic cannot be equipped.', '#c084fc', 1.2);
+        const quote = HERO_QUOTES['RELIC_NOT_EQUIPPABLE'];
+        this.maybeAddFloatingTextAbovePlayer(player, quote.format(), quote.color, 2.0);
         return false;
       }
       if (!item.spell) {
@@ -17588,6 +17654,9 @@ const modules = {
     getFirstUnsatisfiedStep(placement, player) {
       const steps = this.getCustomRoomUnlockSteps(placement.spec);
       for (let i = 0; i < steps.length; i++) {
+        if (steps[i].postUnlock) {
+          continue;
+        }
         if (!this.isUnlockStepSatisfied(steps[i], placement, player)) {
           return steps[i];
         }
@@ -23105,8 +23174,12 @@ const modules = {
       npcPanel.onDialogueRead = (dialogKey) => {
         this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
       };
-      npcPanel.onQuestUnlock = (questId) => {
-        this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
+      npcPanel.onQuestUnlock = (questId, consumeArtifact = null) => {
+        const metadata = { unlockQuest: questId };
+        if (consumeArtifact) {
+          metadata['consumeArtifact'] = consumeArtifact;
+        }
+        this.queueAction('updatePlayerMetadata', { metadata });
       };
       npcPanel.onUpgradeItems = () => {
         this.addLogMessage('Item upgrading is coming soon!', '#c084fc');

@@ -271,8 +271,12 @@ export class DRPGGame {
     npcPanel.onDialogueRead = (dialogKey) => {
       this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
     };
-    npcPanel.onQuestUnlock = (questId) => {
-      this.queueAction('updatePlayerMetadata', { metadata: { unlockQuest: questId } });
+    npcPanel.onQuestUnlock = (questId, consumeArtifact = null) => {
+      const metadata = { unlockQuest: questId };
+      if (consumeArtifact) {
+        metadata['consumeArtifact'] = consumeArtifact;
+      }
+      this.queueAction('updatePlayerMetadata', { metadata });
     };
     npcPanel.onUpgradeItems = () => {
       this.addLogMessage('Item upgrading is coming soon!', '#c084fc');

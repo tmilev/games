@@ -991,12 +991,44 @@ export class FloorEngine {
         player.readDialogues.push(action.metadata['readDialogue']);
       }
       if (typeof action.metadata['unlockQuest'] === 'string') {
-        if (this.gameContext && this.gameContext.state) {
-          this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+        this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
+        if (typeof action.metadata['consumeArtifact'] === 'string') {
+          this.consumePartyArtifact(action.metadata['consumeArtifact'], player);
         }
         this.checkCustomRoomUnlocks(player);
       }
     }
+  }
+
+  /**
+   * Removes one item matching `artifactId` from `preferredPlayer` or another party member.
+   * @param {string} artifactId
+   * @param {?Player} preferredPlayer
+   * @return {boolean}
+   */
+  consumePartyArtifact(artifactId, preferredPlayer) {
+    const candidates = [];
+    if (preferredPlayer) {
+      candidates.push(preferredPlayer);
+    }
+    for (const p of this.gameContext.state.players.values()) {
+      if (p !== preferredPlayer) {
+        candidates.push(p);
+      }
+    }
+    for (let c = 0; c < candidates.length; c++) {
+      const items = candidates[c].inventoryData.items;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item && (item['id'] === artifactId || item['kind'] === artifactId)) {
+          candidates[c].inventoryData.removeAt(i);
+          this.maybeRenderInventory();
+          this.maybeUpdateHeadsUpDisplay();
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -1244,7 +1276,8 @@ export class FloorEngine {
       return false;
     }
     if (item.indestructible && !item.spell) {
-      this.maybeAddFloatingTextAbovePlayer(player, 'This relic cannot be equipped.', '#c084fc', 1.2);
+      const quote = HERO_QUOTES['RELIC_NOT_EQUIPPABLE'];
+      this.maybeAddFloatingTextAbovePlayer(player, quote.format(), quote.color, 2.0);
       return false;
     }
     if (!item.spell) {
@@ -1687,6 +1720,9 @@ export class FloorEngine {
   getFirstUnsatisfiedStep(placement, player) {
     const steps = this.getCustomRoomUnlockSteps(placement.spec);
     for (let i = 0; i < steps.length; i++) {
+      if (steps[i].postUnlock) {
+        continue;
+      }
       if (!this.isUnlockStepSatisfied(steps[i], placement, player)) {
         return steps[i];
       }

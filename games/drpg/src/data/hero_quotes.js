@@ -283,6 +283,17 @@ const HERO_QUOTES_JSON = {
       "Won't budge! Maybe the dungeon bouncer wants fewer mobs breathing.",
       "A golden quest door! Clearly it only opens for overachievers."
     ]
+  },
+  RELIC_NOT_EQUIPPABLE: {
+    offsetX: 0,
+    offsetY: -36,
+    color: "#c084fc",
+    texts: [
+      "Where am I supposed to wear a humming rock—behind my ear?",
+      "Tried strapping it to my sword. The rock judged me silently.",
+      "It's a priceless artifact, not a fashion accessory!",
+      "Pretty sure chewing or wearing raw Emini violates basic hero safety."
+    ]
   }
 };
 

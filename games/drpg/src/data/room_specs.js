@@ -15,6 +15,7 @@
  *   requiresQuest: (string|undefined),
  *   requiredArtifact: (string|undefined),
  *   unlocksFeatures: (!Array<string>|undefined),
+ *   postUnlock: (boolean|undefined),
  *   choiceLabel: (string|undefined),
  *   responseText: (string|undefined),
  *   count: (number|undefined),
@@ -169,15 +170,34 @@ export const VAULT_FLOOR_6_SPEC = {
       npcKind: 'storyteller',
       questId: 'bram_vault_floor_6',
       requiredArtifact: 'emini_crystal',
-      unlocksFeatures: ['leave_town', 'upgrade_items'],
       choiceLabel: 'Look at this crystal I took from the Obsidian Kiln Warden...',
       responseText:
-        'So he tamed Emini’s rhythm at last! With that crystal in hand, ' +
-        'both the Floor 6 vault and the old surface waystone answer to ' +
-        'you—you can now reset the dungeon from town whenever you wish.',
+        'So he tamed Emini’s rhythm at last! This crystal unseals the ' +
+        'Floor 6 vault, though beware—a Grand Kiln Warden still guards ' +
+        'the inner chamber.',
       blockedMessage: 'Bring the Emini Resonance Crystal to Chronicler Bram.'
     },
-    { type: 'lever', count: 1 }
+    { type: 'lever', count: 1 },
+    {
+      type: 'enemy_kill',
+      enemyKind: 'grand_kiln_warden',
+      questId: 'grand_kiln_warden_killed',
+      postUnlock: true,
+      toastText: 'Grand Kiln Warden defeated! Speak with Chronicler Bram.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_floor_6_reward',
+      requiresQuest: 'grand_kiln_warden_killed',
+      postUnlock: true,
+      unlocksFeatures: ['leave_town', 'upgrade_items'],
+      choiceLabel: 'The Grand Kiln Warden inside the Floor 6 vault is dead.',
+      responseText:
+        'Splendid! With the Grand Kiln Warden fallen, Emini’s tether to ' +
+        'the depths is broken. Barnaby can now reset the dungeon via ' +
+        'Leave town, and Garrick can temper your gear with Upgrade items!'
+    }
   ]
 };
 
