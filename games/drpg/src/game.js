@@ -271,15 +271,18 @@ export class DRPGGame {
     npcPanel.onDialogueRead = (dialogKey) => {
       this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
     };
-    npcPanel.onQuestUnlock = (questId, consumeArtifact = null) => {
+    npcPanel.onQuestUnlock = (questId, consumeArtifacts = []) => {
       const metadata = { unlockQuest: questId };
-      if (consumeArtifact) {
-        metadata['consumeArtifact'] = consumeArtifact;
+      if (Array.isArray(consumeArtifacts) && consumeArtifacts.length > 0) {
+        metadata['consumeArtifacts'] = consumeArtifacts.slice();
       }
       this.queueAction('updatePlayerMetadata', { metadata });
     };
-    npcPanel.onUpgradeItems = () => {
-      this.addLogMessage('Item upgrading is coming soon!', '#c084fc');
+    npcPanel.onUpgradeItems = (upgradeActive) => {
+      const msg = upgradeActive
+        ? 'Item upgrading is ready (UI coming soon)!'
+        : 'Garrick needs both Floor 9 daughter relics to power his anvil!';
+      this.addLogMessage(msg, '#c084fc');
     };
     chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
     await this.initializeWithoutGameState();

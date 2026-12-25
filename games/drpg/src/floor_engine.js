@@ -992,8 +992,10 @@ export class FloorEngine {
       }
       if (typeof action.metadata['unlockQuest'] === 'string') {
         this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
-        if (typeof action.metadata['consumeArtifact'] === 'string') {
-          this.consumePartyArtifact(action.metadata['consumeArtifact'], player);
+        if (Array.isArray(action.metadata['consumeArtifacts'])) {
+          for (let i = 0; i < action.metadata['consumeArtifacts'].length; i++) {
+            this.consumePartyArtifact(action.metadata['consumeArtifacts'][i], player);
+          }
         }
         this.checkCustomRoomUnlocks(player);
       }

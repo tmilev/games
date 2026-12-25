@@ -13,6 +13,7 @@ import { DRPGGame } from './game.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { getLevelSpec } from './data/levels.js';
 import { isFeatureUnlockedByQuest } from './data/room_specs.js';
+import { QUEST_ARTIFACTS } from './data/quest_artifacts.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
 import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
@@ -418,7 +419,7 @@ export class GameEngine {
     const my = marker['row'] * TILE_SIZE + TILE_SIZE / 2;
     if (markerKey === 'vault_loot') {
       loot.push(...rollVaultLoot(mx, my, this.state.randomGenerator, floorNumber));
-    } else if (markerKey.startsWith('spellbook_')) {
+    } else if (markerKey.startsWith('spellbook_') || QUEST_ARTIFACTS[markerKey]) {
       loot.push(new LootItem(mx, my, markerKey, 1));
     } else if (markerKey === 'vault_guardian' && pool.length > 0) {
       const kind = pool[Math.floor(Math.random() * pool.length)];

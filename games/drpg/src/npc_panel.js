@@ -4,7 +4,7 @@
  */
 
 import { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } from './data/npcs.js';
-import { ROOM_SPECS, hasArtifactInItems, isFeatureUnlockedByQuest } from './data/room_specs.js';
+import { ROOM_SPECS, hasArtifactInItems, hasAllArtifactsInItems, isFeatureUnlockedByQuest } from './data/room_specs.js';
 
 /** @const {number} */
 const BUY_MAX_GOLD_THRESHOLD = 300;
@@ -55,9 +55,9 @@ export class NpcPanel {
     this.onHeal = null;
     /** @type {?function(string): void} */
     this.onDialogueRead = null;
-    /** @type {?function(string, ?string=): void} */
+    /** @type {?function(string, !Array<string>=): void} */
     this.onQuestUnlock = null;
-    /** @type {?function(): void} */
+    /** @type {?function(boolean): void} */
     this.onUpgradeItems = null;
   }
 
@@ -267,8 +267,9 @@ export class NpcPanel {
       const choice = choices[i];
       const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
       const artifactOk = !choice['requiredArtifact'] || hasArtifactInItems(this.partyItems, choice['requiredArtifact']);
+      const artifactsOk = !choice['requiredArtifacts'] || hasAllArtifactsInItems(this.partyItems, choice['requiredArtifacts']);
       const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
-      if (reqOk && artifactOk && notDone) {
+      if (reqOk && artifactOk && artifactsOk && notDone) {
         return choice;
       }
     }
@@ -294,8 +295,14 @@ export class NpcPanel {
         this.unlockedQuests.push(questId);
       }
       if (this.onQuestUnlock) {
-        const artifact = typeof choice['requiredArtifact'] === 'string' ? choice['requiredArtifact'] : null;
-        this.onQuestUnlock(questId, artifact);
+        const artifacts = [];
+        if (typeof choice['requiredArtifact'] === 'string') {
+          artifacts.push(choice['requiredArtifact']);
+        }
+        if (Array.isArray(choice['requiredArtifacts'])) {
+          artifacts.push(...choice['requiredArtifacts']);
+        }
+        this.onQuestUnlock(questId, artifacts);
       }
     }
     this.activeInlineResponseText = choice['responseText'] || '';
@@ -322,6 +329,7 @@ export class NpcPanel {
           'label': step.choiceLabel || '...',
           'requiresQuest': step.requiresQuest,
           'requiredArtifact': step.requiredArtifact,
+          'requiredArtifacts': step.requiredArtifacts,
           'unlockQuest': step.questId,
           'responseText': step.responseText || ''
         });
@@ -393,6 +401,9 @@ export class NpcPanel {
       }
       const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));
       if (!alreadyUnlocked && choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
+        return false;
+      }
+      if (!alreadyUnlocked && choice['requiredArtifacts'] && !hasAllArtifactsInItems(this.partyItems, choice['requiredArtifacts'])) {
         return false;
       }
       if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
@@ -637,8 +648,9 @@ export class NpcPanel {
     }
 
     if (role === 'sell') {
-      const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
-      const sellSignature = `${upgradeUnlocked}|` + inventoryItems
+      const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+      const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
+      const sellSignature = `${upgradeButtonUnlocked}:${upgradeActive}|` + inventoryItems
         .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
         .join('|');
       if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
@@ -646,20 +658,24 @@ export class NpcPanel {
       }
       this.sellContainer.textContent = '';
       this.lastSellSignature = sellSignature;
+      let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
+      if (upgradeActive) {
+        upgradeDesc = 'Enhance equipment with Emini tempering (coming soon).';
+      } else if (upgradeButtonUnlocked) {
+        upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
+      }
       const upgradeRow = this.createTradeRow(
         'Upgrade items',
-        upgradeUnlocked
-          ? 'Enhance equipment with Emini tempering (coming soon).'
-          : 'Unlocks after completing the Floor 6 quest with Chronicler Bram.',
+        upgradeDesc,
         'Upgrade',
         'hud-btn primary',
         () => {
           if (this.onUpgradeItems) {
-            this.onUpgradeItems();
+            this.onUpgradeItems(upgradeActive);
           }
         }
       );
-      upgradeRow.button.disabled = !upgradeUnlocked;
+      upgradeRow.button.disabled = !upgradeButtonUnlocked;
       this.sellContainer.appendChild(upgradeRow.row);
       if (inventoryItems.length === 0) {
         const empty = document.createElement('p');

@@ -26,5 +26,21 @@ export const QUEST_ARTIFACTS = {
     icon: 'emini_crystal.png',
     indestructible: true,
     description: 'A humming crystal infused with pure Emini—proof the Master Craftsman mastered its cadence.'
+  },
+  ember_core: {
+    id: 'ember_core',
+    kind: 'ember_core',
+    name: 'Cinderheart Core',
+    icon: 'ember_core.png',
+    indestructible: true,
+    description: 'A searing ember-glass crucible shaped by the Burning Daughter—its heat never fades.'
+  },
+  venom_vial: {
+    id: 'venom_vial',
+    kind: 'venom_vial',
+    name: 'Blighted Alembic',
+    icon: 'venom_vial.png',
+    indestructible: true,
+    description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
   }
 };

@@ -14,6 +14,7 @@
  *   npcKind: (string|undefined),
  *   requiresQuest: (string|undefined),
  *   requiredArtifact: (string|undefined),
+ *   requiredArtifacts: (!Array<string>|undefined),
  *   unlocksFeatures: (!Array<string>|undefined),
  *   postUnlock: (boolean|undefined),
  *   choiceLabel: (string|undefined),
@@ -202,31 +203,90 @@ export const VAULT_FLOOR_6_SPEC = {
 };
 
 /** @type {!RoomSpec} */
-export const VAULT_FLOOR_9_SPEC = {
-  id: 'vault_floor_9',
+export const VAULT_FLOOR_9_BURNING_SPEC = {
+  id: 'vault_floor_9_burning',
   layout: [
     'C.....C.....C',
     '.IIIIIIIIIII.',
-    '.IT___E___TI.',
-    '.I__R___R__I.',
+    '.IT_______TI.',
+    '.I__E___E__I.',
     '.I_________I.',
-    '.I___I_I___I.',
-    'CI__E_R_E__IC',
-    '.I___I_I___I.',
+    'CI__E_A_E__IC',
     '.I_________I.',
-    '.I__R___R__I.',
+    '.I__E___E__I.',
     '.IT_______TI.',
     '.IIIIIGIIIII.',
+    '.....L.......',
     'C.....C.....C'
   ],
   legend: {
-    'R': { tile: '_', marker: 'vault_loot' },
-    'E': { tile: '_', marker: 'vault_guardian' }
+    'A': { tile: '_', marker: 'ember_core' },
+    'E': { tile: '_', marker: 'vault_guardian' },
+    'L': { tile: '.', object: 'lever' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
+  guardianFloor: 11,
   unlockSteps: [
-    { type: 'lever', count: 2 }
+    {
+      type: 'lore',
+      loreId: 'quest_floor_9_burning_daughter',
+      questId: 'floor_9_burning_clue',
+      toastText: 'Ashen note read! The Burning Vault’s lever is unsealed.',
+      blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+    },
+    { type: 'lever', count: 1 }
+  ]
+};
+
+/** @type {!RoomSpec} */
+export const VAULT_FLOOR_9_POISONOUS_SPEC = {
+  id: 'vault_floor_9_poisonous',
+  layout: [
+    'C.....C.....C',
+    '.IIIIIIIIIII.',
+    '.IT_______TI.',
+    '.I__E___E__I.',
+    '.I_________I.',
+    'CI__E_A_E__IC',
+    '.I_________I.',
+    '.I__E___E__I.',
+    '.IT_______TI.',
+    '.IIIIIGIIIII.',
+    '.....L.......',
+    'C.....C.....C'
+  ],
+  legend: {
+    'A': { tile: '_', marker: 'venom_vial' },
+    'E': { tile: '_', marker: 'vault_guardian' },
+    'L': { tile: '.', object: 'lever' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: true,
+  guardianFloor: 11,
+  unlockSteps: [
+    {
+      type: 'lore',
+      loreId: 'quest_floor_9_poisonous_daughter',
+      questId: 'floor_9_poisonous_clue',
+      toastText: 'Venomous note read! The Poisonous Vault’s lever is unsealed.',
+      blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+    },
+    { type: 'lever', count: 1 },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'shopkeeper_sell',
+      questId: 'garrick_upgrade_ready',
+      requiresQuest: 'bram_floor_6_reward',
+      requiredArtifacts: ['ember_core', 'venom_vial'],
+      postUnlock: true,
+      unlocksFeatures: ['upgrade_items_active'],
+      choiceLabel: 'I brought the daughters’ relics from Floor 9...',
+      responseText:
+        'By the forge! A Cinderheart Core and a Blighted Alembic—heat to ' +
+        'soften any alloy and acid to etch Emini runes! My anvil is ' +
+        'finally ready to upgrade your gear.'
+    }
   ]
 };
 
@@ -266,7 +326,8 @@ export const VAULT_FLOOR_12_SPEC = {
 export const ROOM_SPECS = {
   'vault_floor_3': VAULT_FLOOR_3_SPEC,
   'vault_floor_6': VAULT_FLOOR_6_SPEC,
-  'vault_floor_9': VAULT_FLOOR_9_SPEC,
+  'vault_floor_9_burning': VAULT_FLOOR_9_BURNING_SPEC,
+  'vault_floor_9_poisonous': VAULT_FLOOR_9_POISONOUS_SPEC,
   'vault_floor_12': VAULT_FLOOR_12_SPEC,
   'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
 };
@@ -312,6 +373,21 @@ export function hasArtifactInItems(items, artifactId) {
 }
 
 /**
+ * Returns true if `items` contains every artifact in `artifactIds`.
+ * @param {!Array<!Object>} items
+ * @param {!Array<string>} artifactIds
+ * @return {boolean}
+ */
+export function hasAllArtifactsInItems(items, artifactIds) {
+  for (let i = 0; i < artifactIds.length; i++) {
+    if (!hasArtifactInItems(items, artifactIds[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests` and `partyItems`, or null.
  * @param {string} npcKind
  * @param {!Array<string>} unlockedQuests
@@ -330,9 +406,10 @@ export function findPendingNpcDialogueStep(npcKind, unlockedQuests, partyItems =
         continue;
       }
       const reqOk = !step.requiresQuest || unlockedQuests.includes(step.requiresQuest);
-      const artifactOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
+      const singleOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
+      const multiOk = !step.requiredArtifacts || hasAllArtifactsInItems(partyItems, step.requiredArtifacts);
       const notDone = !unlockedQuests.includes(step.questId);
-      if (reqOk && artifactOk && notDone) {
+      if (reqOk && singleOk && multiOk && notDone) {
         return step;
       }
     }

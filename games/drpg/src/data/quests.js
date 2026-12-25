@@ -278,6 +278,26 @@ export const LORE_ENTRIES = {
       'If you made it this far, do not listen when the relic hums. The ' +
       'Master still clutches it like a dying man holds a lantern—and it ' +
       'is waiting for a warmer hand.'
+  },
+  quest_floor_9_burning_daughter: {
+    floor: -9,
+    title: 'Ashen Ledger, Burning Wing',
+    subtitle: 'Scorched at the corners, ink still warm',
+    text:
+      'The Burning Daughter sealed her crucible behind indestructible ' +
+      'stone, yet left the counterweight latch outside. Now that you know ' +
+      'her mark, her Cinderheart Core awaits within—if you survive her ' +
+      'sentinels.'
+  },
+  quest_floor_9_poisonous_daughter: {
+    floor: -9,
+    title: 'Stained Apothecary Note',
+    subtitle: 'Etched in green acid on lead foil',
+    text:
+      'The Poisonous Daughter locked her alembic vat away from prying ' +
+      'masons, binding the gate to her sigil. With her cipher broken, ' +
+      'the lever outside will yield—and her Blighted Alembic lies at ' +
+      'the chamber’s heart.'
   }
 };
 

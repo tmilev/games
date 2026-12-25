@@ -74,6 +74,9 @@ const modules = {
   'armor_vestments.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
   },
+  'ember_core.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABJ0lEQVR4nO2VPQrCQBCFX2RNESyCxxByA4ucwSZ4CcGTBLyE2OQMFt5A8BhiIRaJsBayYRL3b0zEZr9yM5n3ZjI7AQIMmt1S/ttDh8V8Jhfz2SBTYoh4maQAgC0gL9d79E0e9kuq4jJJkRc1AOB4iLF93AAAXCOsYFW1Eo7W7+7LfdQxwjExGSIusgoiq1ojeVGjTFLo5sI0wF5OqbgSE1nViXmeVwDe3eB0wtmBfuU68f6ZrRNsA7/GasBUgWq368yWQ2H9RvSuA/iY/j70Nihcs8BaRMdDjLyoWyFTDAfnlNLFQ6FDqRP2XUzeBnQmTChxHwPOW0AT0MRjiAOWDjS7pZxuTu1z3TS3PyONMd91zP4X6ERM56MaoCImAZ+YQCAQCAT6vAAh7pmLbmFY5QAAAABJRU5ErkJggg==';
+  },
   'emini_crystal.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTUlEQVR4nO2UoWoDQRRFT9qKmpgQEVcZVVixIj4QqKzLP9RUVbQ2lFIV0y+oKeQDAoFAZETE2v5BRAiFNRUJW1GmDMPM7LzZpa3YCyuWnXnn3p33Bho1qqBeNyl63aT4M/hqcihWk8Pvm1Dwj9n3U8XESQz87XZD0of21SkASR+G7UdiTIgM2OBV5TQwWH560+TzI/n8CMDN3YJBJ63XwHp43tLfzfTSP+AKdBay2YTryYGg9GYgpdIe0OFAFNwnrwETruSCP1wsxJMgHsO6kpcasCUpg6/3G+dekYGYC0XBpTXER1C3rAa2u+xnZMbTlOzdX0SlX+b31hpiA6aUiZfnkRMeK6eBkAQ6PCY9QOlCvZnUnfD6tK8FDsImtPVDFXiQAbPoeJpyed2pBQ4BR6Dkm+tYeJABF3i7y1q2b1Iz3sUmwFdcsrZRo3+lLwdosZzNCH+fAAAAAElFTkSuQmCC';
   },
@@ -139,6 +142,9 @@ const modules = {
   },
   'shield_tower.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
+  },
+  'venom_vial.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABBElEQVR4nGNgGOmAkVyN/MqS/5H5H+8+J8ssJnIdwMDAwJCpK8KQqStCiRGUOYAagKxgQw9+GCAnGsgKAZhF7A2GDOwNhmRbTpQD2t6vwepbagGCDqgSDCE7pxDjeJINh8U/LOhh4GfDeQYGBtKjgiTF/MqS/9EtRgc/G86T5AiiEyGy5UtD2nCqY28wxJlLsAGiXIpuef/zDXjVnzl6iuiQIBgCyJabWJuhWF4oGYBVj4m1GdEhQVFJSCgkiAFUKYpxhQTdHEBJSBB0wMe7zxlhefzM0VNEGUrVRAgDyI7A5RB8crgA0QUGrhIQGyClVCS5JCRWLbm14ygYBaNgFIwCugMA0fxqzbcTL0gAAAAASUVORK5CYII=';
   },
   'weapon_battle_axe.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEwUlEQVR42uWXW2wUZRTHz858M12WoVm5dHdnu7RQENjQbUstpS2EUtyglUIETfShJkQxRvRBAWMCAYm84O0F0cQrD9gYUUIQMBEMW9vl0tKWtlDa0rJlL7P3++zu7Fx9MBougk237YOex8l85/fPOd855zsA/yVb27Ch+f0PD/d+9d2PUn1D495pA6+pt2458m3LiK3npvLLpV7lwCefJ8d7FuUK3/nuvi/2vrd/+/WBIbDZ2tO8IGrOnT7x5bQIaGzaumPb629st7VdTLTa2ihRljHaaAQCx0fH60OVi4CfztmVJJtMX7nUqZmVTwEokkySeeB1uYa//vSDZePxgU8Uvv3N3d+XmEuX239vVwRBwEmSAITjqkyWlzSaWQWI0FAKl9QuMtFrvMFw16RH4PDR40o0wXJOhwMj8vJIRZZ4tZpEPC9hjNMt62kDVmQsgGtnWqDrlrN55M7YsX/yg00EvtRctmq2Ti9GIzF1NBwmXaOjkElnyFQqgwV8AcjX5mNLzYtEbziWCJBGPhxPXn+YrwkJIEhS7XN7kO3syd2//fzD4tPHv1HZzpzYOjY8PEwgTC6vsMhuJ4Nu9l3XqBQFq6xb//bd5+vWWpt27Tko5ZSCBSVLzI7RoYG7vy0vX3Voa/O2d7wuJ+txezWxaAybq9OBzqAHHFOBKGRFNslitQ3rsWwyDrtea1ZNuAzvh5toY11RXnrXlV9PifKMuRSXSoGh0Ah5M2aCwPOiTBCAyBlIO1cta9Rqrqf9wtkJp+B+KzaZ6urNdPs8jSKmmFE0cqPnMxUOowRBAqYCGREIIRxDHJcBA03zBEJq+4XzhyZFQFFhYa211NiOyZm0JwnkkC+67Patvh0jN7pfwRECUk2KGI6DolLBY9p8vuHJderezktdQ4P9HTkLMNHG2qfK5ttB4Fh3FDTXxvzLAkH/IACAx3XbxmVSgBCBSZIEuAoTmzY3kW7HKPvxwT1P5FQFf8GfriiyK0I67QiLVJ8rWBoMBQbv6fOIAFEQxAK9jiuvqkL9vX2JFzZaZ+U8C+YbC2ueWVFsF7kU6whLVK8zaAmG/PfUurXxuX1mS5mona1Vz6QouNnX6/lo/87CnIeRyUBXN1YUX+TS6cRYSMgfYIKWYMjff/c/peXVW9Y1bjqAIxwGeq62Xr3YduTq5dbjObdiE01XbSgr7gCRSztCgmaACVd6/Ux3Lvdo3BEw6vQV65cXdQiZDOuJS9SgL7IyV/i4Bejn6cqtluJuhedYd0ygBn2Rao+P6ZyMHvKv47iQNlZWL6a7EfBpb1yaOeCNVDN+pmOynnOPvAOGAn15VYmxRxI5NszKlDMSW8n4vZ0wiYYeAV9RVUJ3ZfkMm8qqqLFwtMYX8E0q/KGNyFCgr61caOiiCJllOaBu+UM1voDv8lS8qB8QsNA0/9maxUY7ksUEExcpVzRe7w/6pwT+QAoeX7DwRYtR25LluFiCB+1IIGr1+JjWqdwp/o7AouKSV2tL5rRwHJeIZGStIxTf6PEx56d6qUEAAJuef6nNbClb3XXyKCvwSr4zmtzsYtxnpmOr+jMCKrSaCUTS/Jwl1J1Y5mUX4z41XWsdDgAgidIIzwmbJSHb2t/X+Rb8n+wPH5kvC/RMMYYAAAAASUVORK5CYII=';
@@ -2187,6 +2193,22 @@ const modules = {
       icon: 'emini_crystal.png',
       indestructible: true,
       description: 'A humming crystal infused with pure Emini—proof the Master Craftsman mastered its cadence.'
+    },
+    ember_core: {
+      id: 'ember_core',
+      kind: 'ember_core',
+      name: 'Cinderheart Core',
+      icon: 'ember_core.png',
+      indestructible: true,
+      description: 'A searing ember-glass crucible shaped by the Burning Daughter—its heat never fades.'
+    },
+    venom_vial: {
+      id: 'venom_vial',
+      kind: 'venom_vial',
+      name: 'Blighted Alembic',
+      icon: 'venom_vial.png',
+      indestructible: true,
+      description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
     }
   };
   exports.QuestArtifact = QuestArtifact;
@@ -6541,6 +6563,7 @@ const modules = {
    *   npcKind: (string|undefined),
    *   requiresQuest: (string|undefined),
    *   requiredArtifact: (string|undefined),
+   *   requiredArtifacts: (!Array<string>|undefined),
    *   unlocksFeatures: (!Array<string>|undefined),
    *   postUnlock: (boolean|undefined),
    *   choiceLabel: (string|undefined),
@@ -6729,31 +6752,90 @@ const modules = {
   };
   
   /** @type {!RoomSpec} */
-  const VAULT_FLOOR_9_SPEC = {
-    id: 'vault_floor_9',
+  const VAULT_FLOOR_9_BURNING_SPEC = {
+    id: 'vault_floor_9_burning',
     layout: [
       'C.....C.....C',
       '.IIIIIIIIIII.',
-      '.IT___E___TI.',
-      '.I__R___R__I.',
+      '.IT_______TI.',
+      '.I__E___E__I.',
       '.I_________I.',
-      '.I___I_I___I.',
-      'CI__E_R_E__IC',
-      '.I___I_I___I.',
+      'CI__E_A_E__IC',
       '.I_________I.',
-      '.I__R___R__I.',
+      '.I__E___E__I.',
       '.IT_______TI.',
       '.IIIIIGIIIII.',
+      '.....L.......',
       'C.....C.....C'
     ],
     legend: {
-      'R': { tile: '_', marker: 'vault_loot' },
-      'E': { tile: '_', marker: 'vault_guardian' }
+      'A': { tile: '_', marker: 'ember_core' },
+      'E': { tile: '_', marker: 'vault_guardian' },
+      'L': { tile: '.', object: 'lever' }
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
+    guardianFloor: 11,
     unlockSteps: [
-      { type: 'lever', count: 2 }
+      {
+        type: 'lore',
+        loreId: 'quest_floor_9_burning_daughter',
+        questId: 'floor_9_burning_clue',
+        toastText: 'Ashen note read! The Burning Vault’s lever is unsealed.',
+        blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+      },
+      { type: 'lever', count: 1 }
+    ]
+  };
+  
+  /** @type {!RoomSpec} */
+  const VAULT_FLOOR_9_POISONOUS_SPEC = {
+    id: 'vault_floor_9_poisonous',
+    layout: [
+      'C.....C.....C',
+      '.IIIIIIIIIII.',
+      '.IT_______TI.',
+      '.I__E___E__I.',
+      '.I_________I.',
+      'CI__E_A_E__IC',
+      '.I_________I.',
+      '.I__E___E__I.',
+      '.IT_______TI.',
+      '.IIIIIGIIIII.',
+      '.....L.......',
+      'C.....C.....C'
+    ],
+    legend: {
+      'A': { tile: '_', marker: 'venom_vial' },
+      'E': { tile: '_', marker: 'vault_guardian' },
+      'L': { tile: '.', object: 'lever' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true,
+    guardianFloor: 11,
+    unlockSteps: [
+      {
+        type: 'lore',
+        loreId: 'quest_floor_9_poisonous_daughter',
+        questId: 'floor_9_poisonous_clue',
+        toastText: 'Venomous note read! The Poisonous Vault’s lever is unsealed.',
+        blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+      },
+      { type: 'lever', count: 1 },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'shopkeeper_sell',
+        questId: 'garrick_upgrade_ready',
+        requiresQuest: 'bram_floor_6_reward',
+        requiredArtifacts: ['ember_core', 'venom_vial'],
+        postUnlock: true,
+        unlocksFeatures: ['upgrade_items_active'],
+        choiceLabel: 'I brought the daughters’ relics from Floor 9...',
+        responseText:
+          'By the forge! A Cinderheart Core and a Blighted Alembic—heat to ' +
+          'soften any alloy and acid to etch Emini runes! My anvil is ' +
+          'finally ready to upgrade your gear.'
+      }
     ]
   };
   
@@ -6793,7 +6875,8 @@ const modules = {
   const ROOM_SPECS = {
     'vault_floor_3': VAULT_FLOOR_3_SPEC,
     'vault_floor_6': VAULT_FLOOR_6_SPEC,
-    'vault_floor_9': VAULT_FLOOR_9_SPEC,
+    'vault_floor_9_burning': VAULT_FLOOR_9_BURNING_SPEC,
+    'vault_floor_9_poisonous': VAULT_FLOOR_9_POISONOUS_SPEC,
     'vault_floor_12': VAULT_FLOOR_12_SPEC,
     'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
   };
@@ -6839,6 +6922,21 @@ const modules = {
   }
   
   /**
+   * Returns true if `items` contains every artifact in `artifactIds`.
+   * @param {!Array<!Object>} items
+   * @param {!Array<string>} artifactIds
+   * @return {boolean}
+   */
+  function hasAllArtifactsInItems(items, artifactIds) {
+    for (let i = 0; i < artifactIds.length; i++) {
+      if (!hasArtifactInItems(items, artifactIds[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  
+  /**
    * Returns the first pending `'npc_dialogue'` unlock step for `npcKind` given `unlockedQuests` and `partyItems`, or null.
    * @param {string} npcKind
    * @param {!Array<string>} unlockedQuests
@@ -6857,9 +6955,10 @@ const modules = {
           continue;
         }
         const reqOk = !step.requiresQuest || unlockedQuests.includes(step.requiresQuest);
-        const artifactOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
+        const singleOk = !step.requiredArtifact || hasArtifactInItems(partyItems, step.requiredArtifact);
+        const multiOk = !step.requiredArtifacts || hasAllArtifactsInItems(partyItems, step.requiredArtifacts);
         const notDone = !unlockedQuests.includes(step.questId);
-        if (reqOk && artifactOk && notDone) {
+        if (reqOk && singleOk && multiOk && notDone) {
           return step;
         }
       }
@@ -6871,11 +6970,13 @@ const modules = {
   exports.FINAL_BOSS_ROOM_SPEC = FINAL_BOSS_ROOM_SPEC;
   exports.VAULT_FLOOR_3_SPEC = VAULT_FLOOR_3_SPEC;
   exports.VAULT_FLOOR_6_SPEC = VAULT_FLOOR_6_SPEC;
-  exports.VAULT_FLOOR_9_SPEC = VAULT_FLOOR_9_SPEC;
+  exports.VAULT_FLOOR_9_BURNING_SPEC = VAULT_FLOOR_9_BURNING_SPEC;
+  exports.VAULT_FLOOR_9_POISONOUS_SPEC = VAULT_FLOOR_9_POISONOUS_SPEC;
   exports.VAULT_FLOOR_12_SPEC = VAULT_FLOOR_12_SPEC;
   exports.ROOM_SPECS = ROOM_SPECS;
   exports.isFeatureUnlockedByQuest = isFeatureUnlockedByQuest;
   exports.hasArtifactInItems = hasArtifactInItems;
+  exports.hasAllArtifactsInItems = hasAllArtifactsInItems;
   exports.findPendingNpcDialogueStep = findPendingNpcDialogueStep;
   },
   'levels.js': (exports, require) => {
@@ -6907,7 +7008,7 @@ const modules = {
     },
     9: {
       floor: 9,
-      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9']]
+      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9_burning'], ROOM_SPECS['vault_floor_9_poisonous']]
     },
     12: {
       floor: 12,
@@ -7212,6 +7313,26 @@ const modules = {
         'If you made it this far, do not listen when the relic hums. The ' +
         'Master still clutches it like a dying man holds a lantern—and it ' +
         'is waiting for a warmer hand.'
+    },
+    quest_floor_9_burning_daughter: {
+      floor: -9,
+      title: 'Ashen Ledger, Burning Wing',
+      subtitle: 'Scorched at the corners, ink still warm',
+      text:
+        'The Burning Daughter sealed her crucible behind indestructible ' +
+        'stone, yet left the counterweight latch outside. Now that you know ' +
+        'her mark, her Cinderheart Core awaits within—if you survive her ' +
+        'sentinels.'
+    },
+    quest_floor_9_poisonous_daughter: {
+      floor: -9,
+      title: 'Stained Apothecary Note',
+      subtitle: 'Etched in green acid on lead foil',
+      text:
+        'The Poisonous Daughter locked her alembic vat away from prying ' +
+        'masons, binding the gate to her sigil. With her cipher broken, ' +
+        'the lever outside will yield—and her Blighted Alembic lies at ' +
+        'the chamber’s heart.'
     }
   };
   
@@ -7801,6 +7922,8 @@ const modules = {
       this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
   
       this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
+      this.sprites['ember_core'] = loadBundledImage('ember_core.png');
+      this.sprites['venom_vial'] = loadBundledImage('venom_vial.png');
       this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
     }
   
@@ -12866,7 +12989,7 @@ const modules = {
    */
   
   const { NPC_TYPES, SHOP_CATALOG, RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD, getSellPrice, formatItemStats } = require('npcs.js');
-  const { ROOM_SPECS, hasArtifactInItems, isFeatureUnlockedByQuest } = require('room_specs.js');
+  const { ROOM_SPECS, hasArtifactInItems, hasAllArtifactsInItems, isFeatureUnlockedByQuest } = require('room_specs.js');
   
   /** @const {number} */
   const BUY_MAX_GOLD_THRESHOLD = 300;
@@ -12917,9 +13040,9 @@ const modules = {
       this.onHeal = null;
       /** @type {?function(string): void} */
       this.onDialogueRead = null;
-      /** @type {?function(string, ?string=): void} */
+      /** @type {?function(string, !Array<string>=): void} */
       this.onQuestUnlock = null;
-      /** @type {?function(): void} */
+      /** @type {?function(boolean): void} */
       this.onUpgradeItems = null;
     }
   
@@ -13129,8 +13252,9 @@ const modules = {
         const choice = choices[i];
         const reqOk = !choice['requiresQuest'] || this.unlockedQuests.includes(choice['requiresQuest']);
         const artifactOk = !choice['requiredArtifact'] || hasArtifactInItems(this.partyItems, choice['requiredArtifact']);
+        const artifactsOk = !choice['requiredArtifacts'] || hasAllArtifactsInItems(this.partyItems, choice['requiredArtifacts']);
         const notDone = !choice['unlockQuest'] || !this.unlockedQuests.includes(choice['unlockQuest']);
-        if (reqOk && artifactOk && notDone) {
+        if (reqOk && artifactOk && artifactsOk && notDone) {
           return choice;
         }
       }
@@ -13156,8 +13280,14 @@ const modules = {
           this.unlockedQuests.push(questId);
         }
         if (this.onQuestUnlock) {
-          const artifact = typeof choice['requiredArtifact'] === 'string' ? choice['requiredArtifact'] : null;
-          this.onQuestUnlock(questId, artifact);
+          const artifacts = [];
+          if (typeof choice['requiredArtifact'] === 'string') {
+            artifacts.push(choice['requiredArtifact']);
+          }
+          if (Array.isArray(choice['requiredArtifacts'])) {
+            artifacts.push(...choice['requiredArtifacts']);
+          }
+          this.onQuestUnlock(questId, artifacts);
         }
       }
       this.activeInlineResponseText = choice['responseText'] || '';
@@ -13184,6 +13314,7 @@ const modules = {
             'label': step.choiceLabel || '...',
             'requiresQuest': step.requiresQuest,
             'requiredArtifact': step.requiredArtifact,
+            'requiredArtifacts': step.requiredArtifacts,
             'unlockQuest': step.questId,
             'responseText': step.responseText || ''
           });
@@ -13255,6 +13386,9 @@ const modules = {
         }
         const alreadyUnlocked = Boolean(choice['unlockQuest'] && this.unlockedQuests.includes(choice['unlockQuest']));
         if (!alreadyUnlocked && choice['requiredArtifact'] && !hasArtifactInItems(this.partyItems, choice['requiredArtifact'])) {
+          return false;
+        }
+        if (!alreadyUnlocked && choice['requiredArtifacts'] && !hasAllArtifactsInItems(this.partyItems, choice['requiredArtifacts'])) {
           return false;
         }
         if (choice['hidesAfterQuest'] && this.unlockedQuests.includes(choice['hidesAfterQuest'])) {
@@ -13499,8 +13633,9 @@ const modules = {
       }
   
       if (role === 'sell') {
-        const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
-        const sellSignature = `${upgradeUnlocked}|` + inventoryItems
+        const upgradeButtonUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+        const upgradeActive = isFeatureUnlockedByQuest('upgrade_items_active', this.unlockedQuests);
+        const sellSignature = `${upgradeButtonUnlocked}:${upgradeActive}|` + inventoryItems
           .map((item) => `${item['id'] || item['name'] || 'item'}:${getSellPrice(item)}`)
           .join('|');
         if (this.lastSellSignature === sellSignature && this.sellContainer.children.length > 0) {
@@ -13508,20 +13643,24 @@ const modules = {
         }
         this.sellContainer.textContent = '';
         this.lastSellSignature = sellSignature;
+        let upgradeDesc = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
+        if (upgradeActive) {
+          upgradeDesc = 'Enhance equipment with Emini tempering (coming soon).';
+        } else if (upgradeButtonUnlocked) {
+          upgradeDesc = 'Needs both Floor 9 daughter relics to power Garrick’s anvil.';
+        }
         const upgradeRow = this.createTradeRow(
           'Upgrade items',
-          upgradeUnlocked
-            ? 'Enhance equipment with Emini tempering (coming soon).'
-            : 'Unlocks after completing the Floor 6 quest with Chronicler Bram.',
+          upgradeDesc,
           'Upgrade',
           'hud-btn primary',
           () => {
             if (this.onUpgradeItems) {
-              this.onUpgradeItems();
+              this.onUpgradeItems(upgradeActive);
             }
           }
         );
-        upgradeRow.button.disabled = !upgradeUnlocked;
+        upgradeRow.button.disabled = !upgradeButtonUnlocked;
         this.sellContainer.appendChild(upgradeRow.row);
         if (inventoryItems.length === 0) {
           const empty = document.createElement('p');
@@ -16926,8 +17065,10 @@ const modules = {
         }
         if (typeof action.metadata['unlockQuest'] === 'string') {
           this.gameContext.state.unlockQuest(action.metadata['unlockQuest']);
-          if (typeof action.metadata['consumeArtifact'] === 'string') {
-            this.consumePartyArtifact(action.metadata['consumeArtifact'], player);
+          if (Array.isArray(action.metadata['consumeArtifacts'])) {
+            for (let i = 0; i < action.metadata['consumeArtifacts'].length; i++) {
+              this.consumePartyArtifact(action.metadata['consumeArtifacts'][i], player);
+            }
           }
           this.checkCustomRoomUnlocks(player);
         }
@@ -18269,6 +18410,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { getLevelSpec } = require('levels.js');
   const { isFeatureUnlockedByQuest } = require('room_specs.js');
+  const { QUEST_ARTIFACTS } = require('quest_artifacts.js');
   const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
   const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
@@ -18674,7 +18816,7 @@ const modules = {
       const my = marker['row'] * TILE_SIZE + TILE_SIZE / 2;
       if (markerKey === 'vault_loot') {
         loot.push(...rollVaultLoot(mx, my, this.state.randomGenerator, floorNumber));
-      } else if (markerKey.startsWith('spellbook_')) {
+      } else if (markerKey.startsWith('spellbook_') || QUEST_ARTIFACTS[markerKey]) {
         loot.push(new LootItem(mx, my, markerKey, 1));
       } else if (markerKey === 'vault_guardian' && pool.length > 0) {
         const kind = pool[Math.floor(Math.random() * pool.length)];
@@ -23174,15 +23316,18 @@ const modules = {
       npcPanel.onDialogueRead = (dialogKey) => {
         this.queueAction('updatePlayerMetadata', { metadata: { readDialogue: dialogKey } });
       };
-      npcPanel.onQuestUnlock = (questId, consumeArtifact = null) => {
+      npcPanel.onQuestUnlock = (questId, consumeArtifacts = []) => {
         const metadata = { unlockQuest: questId };
-        if (consumeArtifact) {
-          metadata['consumeArtifact'] = consumeArtifact;
+        if (Array.isArray(consumeArtifacts) && consumeArtifacts.length > 0) {
+          metadata['consumeArtifacts'] = consumeArtifacts.slice();
         }
         this.queueAction('updatePlayerMetadata', { metadata });
       };
-      npcPanel.onUpgradeItems = () => {
-        this.addLogMessage('Item upgrading is coming soon!', '#c084fc');
+      npcPanel.onUpgradeItems = (upgradeActive) => {
+        const msg = upgradeActive
+          ? 'Item upgrading is ready (UI coming soon)!'
+          : 'Garrick needs both Floor 9 daughter relics to power his anvil!';
+        this.addLogMessage(msg, '#c084fc');
       };
       chatPanel.setVisible(multiplayerClient.role === 'host' || multiplayerClient.role === 'guest');
       await this.initializeWithoutGameState();

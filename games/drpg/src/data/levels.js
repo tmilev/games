@@ -26,7 +26,7 @@ export const LEVEL_SPECS = {
   },
   9: {
     floor: 9,
-    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9']]
+    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9_burning'], ROOM_SPECS['vault_floor_9_poisonous']]
   },
   12: {
     floor: 12,
