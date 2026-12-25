@@ -3828,7 +3828,10 @@ const modules = {
         'early_emini': {
           text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
             'deeply skeptical at first—Emini kept disobeying him and churning ' +
-            'out wretched goblins and skeletons instead of what he wanted.',
+            'out wretched goblins and skeletons instead of what he wanted. ' +
+            'If you find his sealed vault on Floor 3, you now know what ' +
+            'warding tricks to watch for.',
+          unlockQuest: 'bram_vault_floor_3',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -3836,7 +3839,9 @@ const modules = {
         'tamed_emini': {
           text: 'So you saw them! Around Floor 6 he finally learned how to ' +
             'control Emini, bending it to forge his own wild, custom-crafted ' +
-            'creations.',
+            'creations. Look for his sealed vault there—you know the trick to ' +
+            'his wards now.',
+          unlockQuest: 'bram_vault_floor_6',
           choices: [
             { label: 'Back', next: 'root' }
           ]
@@ -3860,7 +3865,9 @@ const modules = {
         'madness': {
           text: 'It is too late for words. Emini has twisted the Master ' +
             'Craftsman and both his daughters into madness—they wait behind ' +
-            'an unbreakable seal on Floor 13.',
+            'an unbreakable seal on Floor 13. Still, his Floor 12 armory vault ' +
+            'can now be unsealed if you thin his guards first.',
+          unlockQuest: 'bram_vault_floor_12',
           choices: [
             { label: 'How do I reach them?', next: 'ending' },
             { label: 'Back', next: 'root' }
@@ -6527,13 +6534,139 @@ const modules = {
     ]
   };
   
+  /** @type {!RoomSpec} */
+  const VAULT_FLOOR_3_SPEC = {
+    id: 'vault_floor_3',
+    layout: [
+      'C....C....C',
+      '.IIIIIIIII.',
+      '.IT_____TI.',
+      '.I___R___I.',
+      '.I_E___E_I.',
+      'CI_R___R_IC',
+      '.I_______I.',
+      '.I_______I.',
+      '.IT_____TI.',
+      '.IIIIGIIII.',
+      'C....C....C'
+    ],
+    legend: {
+      'R': { tile: '_', marker: 'vault_loot' },
+      'E': { tile: '_', marker: 'vault_guardian' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true,
+    unlockSteps: [
+      { type: 'quest', questId: 'bram_vault_floor_3', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+      { type: 'lever', count: 1 }
+    ]
+  };
+  
+  /** @type {!RoomSpec} */
+  const VAULT_FLOOR_6_SPEC = {
+    id: 'vault_floor_6',
+    layout: [
+      'C.....C.....C',
+      '.IIIIIIIIIII.',
+      '.IT_______TI.',
+      '.I__R___R__I.',
+      '.I__E___E__I.',
+      'CI____R____IC',
+      '.I_________I.',
+      '.IT_______TI.',
+      '.IIIIIGIIIII.',
+      '......L......',
+      'C.....C.....C'
+    ],
+    legend: {
+      'R': { tile: '_', marker: 'vault_loot' },
+      'E': { tile: '_', marker: 'vault_guardian' },
+      'L': { tile: '.', object: 'lever' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true,
+    unlockSteps: [
+      { type: 'quest', questId: 'bram_vault_floor_6', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+      { type: 'lever', count: 1 }
+    ]
+  };
+  
+  /** @type {!RoomSpec} */
+  const VAULT_FLOOR_9_SPEC = {
+    id: 'vault_floor_9',
+    layout: [
+      'C.....C.....C',
+      '.IIIIIIIIIII.',
+      '.IT___E___TI.',
+      '.I__R___R__I.',
+      '.I_________I.',
+      '.I___I_I___I.',
+      'CI__E_R_E__IC',
+      '.I___I_I___I.',
+      '.I_________I.',
+      '.I__R___R__I.',
+      '.IT_______TI.',
+      '.IIIIIGIIIII.',
+      'C.....C.....C'
+    ],
+    legend: {
+      'R': { tile: '_', marker: 'vault_loot' },
+      'E': { tile: '_', marker: 'vault_guardian' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true,
+    unlockSteps: [
+      { type: 'lever', count: 2 }
+    ]
+  };
+  
+  /** @type {!RoomSpec} */
+  const VAULT_FLOOR_12_SPEC = {
+    id: 'vault_floor_12',
+    layout: [
+      'C......C......C',
+      '.IIIIIIIIIIIII.',
+      '.IT____E____TI.',
+      '.I__R__R__R__I.',
+      '.I___________I.',
+      '.I___I___I___I.',
+      'CI__E__R__E__IC',
+      '.I___I___I___I.',
+      '.I___________I.',
+      '.IT_________TI.',
+      '.IIIIIIGIIIIII.',
+      '.......L.......',
+      'C......C......C'
+    ],
+    legend: {
+      'R': { tile: '_', marker: 'vault_loot' },
+      'E': { tile: '_', marker: 'vault_guardian' },
+      'L': { tile: '.', object: 'lever' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: true,
+    unlockSteps: [
+      { type: 'quest', questId: 'bram_vault_floor_12', blockedMessage: 'Speak with Chronicler Bram about Floor 12.' },
+      { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
+      { type: 'lever', count: 1 }
+    ]
+  };
+  
   /** @type {!Object<string, !RoomSpec>} */
   const ROOM_SPECS = {
+    'vault_floor_3': VAULT_FLOOR_3_SPEC,
+    'vault_floor_6': VAULT_FLOOR_6_SPEC,
+    'vault_floor_9': VAULT_FLOOR_9_SPEC,
+    'vault_floor_12': VAULT_FLOOR_12_SPEC,
     'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
   };
   exports.UnlockStep = UnlockStep;
   exports.RoomSpec = RoomSpec;
   exports.FINAL_BOSS_ROOM_SPEC = FINAL_BOSS_ROOM_SPEC;
+  exports.VAULT_FLOOR_3_SPEC = VAULT_FLOOR_3_SPEC;
+  exports.VAULT_FLOOR_6_SPEC = VAULT_FLOOR_6_SPEC;
+  exports.VAULT_FLOOR_9_SPEC = VAULT_FLOOR_9_SPEC;
+  exports.VAULT_FLOOR_12_SPEC = VAULT_FLOOR_12_SPEC;
   exports.ROOM_SPECS = ROOM_SPECS;
   },
   'levels.js': (exports, require) => {
@@ -6555,6 +6688,22 @@ const modules = {
   
   /** @type {!Object<number, !LevelSpec>} */
   const LEVEL_SPECS = {
+    3: {
+      floor: 3,
+      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_3']]
+    },
+    6: {
+      floor: 6,
+      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_6']]
+    },
+    9: {
+      floor: 9,
+      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9']]
+    },
+    12: {
+      floor: 12,
+      mandatoryCustomRooms: [ROOM_SPECS['vault_floor_12']]
+    },
     13: {
       floor: 13,
       isFinalFloor: true,
@@ -11177,6 +11326,27 @@ const modules = {
     player.gold += item.amount;
     return { text: `+${item.amount} Gold`, color: '#fbbf24', collected: true };
   }
+  
+  /**
+   * Rolls guaranteed treasure (boss-grade equipment + gold) at a vault loot marker `(x, y)`.
+   * @param {number} x
+   * @param {number} y
+   * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+   * @param {number} floor
+   * @return {!Array<!LootItem>}
+   */
+  function rollVaultLoot(x, y, pseudoRandomGenerator, floor) {
+    const drops = [];
+    const equipmentDrop = rollEquipmentDrop({ x, y, kind: 'boss' }, pseudoRandomGenerator, floor);
+    if (equipmentDrop) {
+      equipmentDrop.x = x;
+      equipmentDrop.y = y;
+      drops.push(equipmentDrop);
+    }
+    const goldAmount = (15 + floor * 10) + pseudoRandomGenerator.int(0, 10 + floor * 5);
+    drops.push(new LootItem(x + 8, y + 6, 'gold', goldAmount));
+    return drops;
+  }
   exports.LootItem = LootItem;
   exports.rollRarityTier = rollRarityTier;
   exports.getFloorGoldBonus = getFloorGoldBonus;
@@ -11186,6 +11356,7 @@ const modules = {
   exports.rollEquipmentDrop = rollEquipmentDrop;
   exports.rollEnemyLoot = rollEnemyLoot;
   exports.collectLootItem = collectLootItem;
+  exports.rollVaultLoot = rollVaultLoot;
   },
   'player_spells.js': (exports, require) => {
   /**
@@ -17410,7 +17581,7 @@ const modules = {
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON } = require('test_dungeon.js');
   const { buildTutorialDungeon } = require('tutorial_dungeon.js');
-  const { LootItem } = require('loot_item.js');
+  const { LootItem, rollVaultLoot } = require('loot_item.js');
   const { getEffectiveStats } = require('combat.js');
   
   const MAX_FLOOR_NUMBER = 13;
@@ -17726,7 +17897,75 @@ const modules = {
         }
         enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
       }
-      return new FloorState(map, enemies);
+      const loot = [];
+      this.populateCustomRooms(map, floorNumber, pool, enemies, loot);
+      return new FloorState(map, enemies, [], loot);
+    }
+  
+    /**
+     * Populates all custom room placements on `map` with their guardians, named bosses, and loot.
+     * @param {!DungeonMap} map
+     * @param {number} floorNumber
+     * @param {!Array<string>} pool
+     * @param {!Array<!Enemy>} enemies
+     * @param {!Array<!LootItem>} loot
+     */
+    populateCustomRooms(map, floorNumber, pool, enemies, loot) {
+      for (let i = 0; i < map.customRoomPlacements.length; i++) {
+        this.populateCustomRoom(map.customRoomPlacements[i], floorNumber, pool, enemies, loot);
+      }
+    }
+  
+    /**
+     * Spawns enemies and loot drops for a single custom room placement's markers.
+     * @param {!Object} placement
+     * @param {number} floorNumber
+     * @param {!Array<string>} pool
+     * @param {!Array<!Enemy>} enemies
+     * @param {!Array<!LootItem>} loot
+     */
+    populateCustomRoom(placement, floorNumber, pool, enemies, loot) {
+      const markers = placement['markers'] || {};
+      for (const markerKey of Object.keys(markers)) {
+        this.spawnCustomRoomMarkerGroup(markerKey, markers[markerKey], floorNumber, pool, enemies, loot);
+      }
+    }
+  
+    /**
+     * Spawns all entities or drops for one marker key in a custom room.
+     * @param {string} markerKey
+     * @param {!Array<!Object>} entries
+     * @param {number} floorNumber
+     * @param {!Array<string>} pool
+     * @param {!Array<!Enemy>} enemies
+     * @param {!Array<!LootItem>} loot
+     */
+    spawnCustomRoomMarkerGroup(markerKey, entries, floorNumber, pool, enemies, loot) {
+      for (let m = 0; m < entries.length; m++) {
+        this.spawnCustomRoomMarker(markerKey, entries[m], floorNumber, pool, enemies, loot);
+      }
+    }
+  
+    /**
+     * Spawns the enemy or loot drops for a single custom room marker entry.
+     * @param {string} markerKey
+     * @param {!Object} marker
+     * @param {number} floorNumber
+     * @param {!Array<string>} pool
+     * @param {!Array<!Enemy>} enemies
+     * @param {!Array<!LootItem>} loot
+     */
+    spawnCustomRoomMarker(markerKey, marker, floorNumber, pool, enemies, loot) {
+      const mx = marker['col'] * TILE_SIZE + TILE_SIZE / 2;
+      const my = marker['row'] * TILE_SIZE + TILE_SIZE / 2;
+      if (markerKey === 'vault_loot') {
+        loot.push(...rollVaultLoot(mx, my, this.state.randomGenerator, floorNumber));
+      } else if (markerKey === 'vault_guardian' && pool.length > 0) {
+        const kind = pool[Math.floor(Math.random() * pool.length)];
+        enemies.push(createEnemy(mx, my, kind, floorNumber));
+      } else if (ENEMY_TYPES[markerKey]) {
+        enemies.push(createEnemy(mx, my, markerKey, floorNumber));
+      }
     }
   
     /**

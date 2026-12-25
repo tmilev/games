@@ -434,3 +434,24 @@ export function collectLootItem(player, item) {
   player.gold += item.amount;
   return { text: `+${item.amount} Gold`, color: '#fbbf24', collected: true };
 }
+
+/**
+ * Rolls guaranteed treasure (boss-grade equipment + gold) at a vault loot marker `(x, y)`.
+ * @param {number} x
+ * @param {number} y
+ * @param {!PseudoRandomGenerator} pseudoRandomGenerator
+ * @param {number} floor
+ * @return {!Array<!LootItem>}
+ */
+export function rollVaultLoot(x, y, pseudoRandomGenerator, floor) {
+  const drops = [];
+  const equipmentDrop = rollEquipmentDrop({ x, y, kind: 'boss' }, pseudoRandomGenerator, floor);
+  if (equipmentDrop) {
+    equipmentDrop.x = x;
+    equipmentDrop.y = y;
+    drops.push(equipmentDrop);
+  }
+  const goldAmount = (15 + floor * 10) + pseudoRandomGenerator.int(0, 10 + floor * 5);
+  drops.push(new LootItem(x + 8, y + 6, 'gold', goldAmount));
+  return drops;
+}

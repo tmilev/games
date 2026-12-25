@@ -186,7 +186,10 @@ export const NPC_DIALOGUES = {
       'early_emini': {
         text: 'Early on, he uncovered an eerie spirit called Emini. He was ' +
           'deeply skeptical at first—Emini kept disobeying him and churning ' +
-          'out wretched goblins and skeletons instead of what he wanted.',
+          'out wretched goblins and skeletons instead of what he wanted. ' +
+          'If you find his sealed vault on Floor 3, you now know what ' +
+          'warding tricks to watch for.',
+        unlockQuest: 'bram_vault_floor_3',
         choices: [
           { label: 'Back', next: 'root' }
         ]
@@ -194,7 +197,9 @@ export const NPC_DIALOGUES = {
       'tamed_emini': {
         text: 'So you saw them! Around Floor 6 he finally learned how to ' +
           'control Emini, bending it to forge his own wild, custom-crafted ' +
-          'creations.',
+          'creations. Look for his sealed vault there—you know the trick to ' +
+          'his wards now.',
+        unlockQuest: 'bram_vault_floor_6',
         choices: [
           { label: 'Back', next: 'root' }
         ]
@@ -218,7 +223,9 @@ export const NPC_DIALOGUES = {
       'madness': {
         text: 'It is too late for words. Emini has twisted the Master ' +
           'Craftsman and both his daughters into madness—they wait behind ' +
-          'an unbreakable seal on Floor 13.',
+          'an unbreakable seal on Floor 13. Still, his Floor 12 armory vault ' +
+          'can now be unsealed if you thin his guards first.',
+        unlockQuest: 'bram_vault_floor_12',
         choices: [
           { label: 'How do I reach them?', next: 'ending' },
           { label: 'Back', next: 'root' }

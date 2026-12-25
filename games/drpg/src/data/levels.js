@@ -16,6 +16,22 @@ export let LevelSpec;
 
 /** @type {!Object<number, !LevelSpec>} */
 export const LEVEL_SPECS = {
+  3: {
+    floor: 3,
+    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_3']]
+  },
+  6: {
+    floor: 6,
+    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_6']]
+  },
+  9: {
+    floor: 9,
+    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_9']]
+  },
+  12: {
+    floor: 12,
+    mandatoryCustomRooms: [ROOM_SPECS['vault_floor_12']]
+  },
   13: {
     floor: 13,
     isFinalFloor: true,

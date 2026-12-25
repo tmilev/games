@@ -17,7 +17,7 @@ import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON } from './test_dungeon.js';
 import { buildTutorialDungeon } from './tutorial_dungeon.js';
-import { LootItem } from './loot_item.js';
+import { LootItem, rollVaultLoot } from './loot_item.js';
 import { getEffectiveStats } from './combat.js';
 
 const MAX_FLOOR_NUMBER = 13;
@@ -333,7 +333,75 @@ export class GameEngine {
       }
       enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
     }
-    return new FloorState(map, enemies);
+    const loot = [];
+    this.populateCustomRooms(map, floorNumber, pool, enemies, loot);
+    return new FloorState(map, enemies, [], loot);
+  }
+
+  /**
+   * Populates all custom room placements on `map` with their guardians, named bosses, and loot.
+   * @param {!DungeonMap} map
+   * @param {number} floorNumber
+   * @param {!Array<string>} pool
+   * @param {!Array<!Enemy>} enemies
+   * @param {!Array<!LootItem>} loot
+   */
+  populateCustomRooms(map, floorNumber, pool, enemies, loot) {
+    for (let i = 0; i < map.customRoomPlacements.length; i++) {
+      this.populateCustomRoom(map.customRoomPlacements[i], floorNumber, pool, enemies, loot);
+    }
+  }
+
+  /**
+   * Spawns enemies and loot drops for a single custom room placement's markers.
+   * @param {!Object} placement
+   * @param {number} floorNumber
+   * @param {!Array<string>} pool
+   * @param {!Array<!Enemy>} enemies
+   * @param {!Array<!LootItem>} loot
+   */
+  populateCustomRoom(placement, floorNumber, pool, enemies, loot) {
+    const markers = placement['markers'] || {};
+    for (const markerKey of Object.keys(markers)) {
+      this.spawnCustomRoomMarkerGroup(markerKey, markers[markerKey], floorNumber, pool, enemies, loot);
+    }
+  }
+
+  /**
+   * Spawns all entities or drops for one marker key in a custom room.
+   * @param {string} markerKey
+   * @param {!Array<!Object>} entries
+   * @param {number} floorNumber
+   * @param {!Array<string>} pool
+   * @param {!Array<!Enemy>} enemies
+   * @param {!Array<!LootItem>} loot
+   */
+  spawnCustomRoomMarkerGroup(markerKey, entries, floorNumber, pool, enemies, loot) {
+    for (let m = 0; m < entries.length; m++) {
+      this.spawnCustomRoomMarker(markerKey, entries[m], floorNumber, pool, enemies, loot);
+    }
+  }
+
+  /**
+   * Spawns the enemy or loot drops for a single custom room marker entry.
+   * @param {string} markerKey
+   * @param {!Object} marker
+   * @param {number} floorNumber
+   * @param {!Array<string>} pool
+   * @param {!Array<!Enemy>} enemies
+   * @param {!Array<!LootItem>} loot
+   */
+  spawnCustomRoomMarker(markerKey, marker, floorNumber, pool, enemies, loot) {
+    const mx = marker['col'] * TILE_SIZE + TILE_SIZE / 2;
+    const my = marker['row'] * TILE_SIZE + TILE_SIZE / 2;
+    if (markerKey === 'vault_loot') {
+      loot.push(...rollVaultLoot(mx, my, this.state.randomGenerator, floorNumber));
+    } else if (markerKey === 'vault_guardian' && pool.length > 0) {
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      enemies.push(createEnemy(mx, my, kind, floorNumber));
+    } else if (ENEMY_TYPES[markerKey]) {
+      enemies.push(createEnemy(mx, my, markerKey, floorNumber));
+    }
   }
 
   /**

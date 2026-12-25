@@ -66,7 +66,129 @@ export const FINAL_BOSS_ROOM_SPEC = {
   ]
 };
 
+/** @type {!RoomSpec} */
+export const VAULT_FLOOR_3_SPEC = {
+  id: 'vault_floor_3',
+  layout: [
+    'C....C....C',
+    '.IIIIIIIII.',
+    '.IT_____TI.',
+    '.I___R___I.',
+    '.I_E___E_I.',
+    'CI_R___R_IC',
+    '.I_______I.',
+    '.I_______I.',
+    '.IT_____TI.',
+    '.IIIIGIIII.',
+    'C....C....C'
+  ],
+  legend: {
+    'R': { tile: '_', marker: 'vault_loot' },
+    'E': { tile: '_', marker: 'vault_guardian' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: true,
+  unlockSteps: [
+    { type: 'quest', questId: 'bram_vault_floor_3', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+    { type: 'lever', count: 1 }
+  ]
+};
+
+/** @type {!RoomSpec} */
+export const VAULT_FLOOR_6_SPEC = {
+  id: 'vault_floor_6',
+  layout: [
+    'C.....C.....C',
+    '.IIIIIIIIIII.',
+    '.IT_______TI.',
+    '.I__R___R__I.',
+    '.I__E___E__I.',
+    'CI____R____IC',
+    '.I_________I.',
+    '.IT_______TI.',
+    '.IIIIIGIIIII.',
+    '......L......',
+    'C.....C.....C'
+  ],
+  legend: {
+    'R': { tile: '_', marker: 'vault_loot' },
+    'E': { tile: '_', marker: 'vault_guardian' },
+    'L': { tile: '.', object: 'lever' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: true,
+  unlockSteps: [
+    { type: 'quest', questId: 'bram_vault_floor_6', blockedMessage: 'Speak with Chronicler Bram about Emini.' },
+    { type: 'lever', count: 1 }
+  ]
+};
+
+/** @type {!RoomSpec} */
+export const VAULT_FLOOR_9_SPEC = {
+  id: 'vault_floor_9',
+  layout: [
+    'C.....C.....C',
+    '.IIIIIIIIIII.',
+    '.IT___E___TI.',
+    '.I__R___R__I.',
+    '.I_________I.',
+    '.I___I_I___I.',
+    'CI__E_R_E__IC',
+    '.I___I_I___I.',
+    '.I_________I.',
+    '.I__R___R__I.',
+    '.IT_______TI.',
+    '.IIIIIGIIIII.',
+    'C.....C.....C'
+  ],
+  legend: {
+    'R': { tile: '_', marker: 'vault_loot' },
+    'E': { tile: '_', marker: 'vault_guardian' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: true,
+  unlockSteps: [
+    { type: 'lever', count: 2 }
+  ]
+};
+
+/** @type {!RoomSpec} */
+export const VAULT_FLOOR_12_SPEC = {
+  id: 'vault_floor_12',
+  layout: [
+    'C......C......C',
+    '.IIIIIIIIIIIII.',
+    '.IT____E____TI.',
+    '.I__R__R__R__I.',
+    '.I___________I.',
+    '.I___I___I___I.',
+    'CI__E__R__E__IC',
+    '.I___I___I___I.',
+    '.I___________I.',
+    '.IT_________TI.',
+    '.IIIIIIGIIIIII.',
+    '.......L.......',
+    'C......C......C'
+  ],
+  legend: {
+    'R': { tile: '_', marker: 'vault_loot' },
+    'E': { tile: '_', marker: 'vault_guardian' },
+    'L': { tile: '.', object: 'lever' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: true,
+  unlockSteps: [
+    { type: 'quest', questId: 'bram_vault_floor_12', blockedMessage: 'Speak with Chronicler Bram about Floor 12.' },
+    { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
+    { type: 'lever', count: 1 }
+  ]
+};
+
 /** @type {!Object<string, !RoomSpec>} */
 export const ROOM_SPECS = {
+  'vault_floor_3': VAULT_FLOOR_3_SPEC,
+  'vault_floor_6': VAULT_FLOOR_6_SPEC,
+  'vault_floor_9': VAULT_FLOOR_9_SPEC,
+  'vault_floor_12': VAULT_FLOOR_12_SPEC,
   'final_boss_sanctum': FINAL_BOSS_ROOM_SPEC
 };
