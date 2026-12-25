@@ -1781,6 +1781,37 @@ export class FloorEngine {
   }
 
   /**
+   * Returns true if `step.questId` is already unlocked, or `player` (or any party member)
+   * carries `step.artifactId` in their inventory.
+   * @param {!UnlockStep} step
+   * @param {?Player} player
+   * @return {boolean}
+   */
+  isArtifactUnlockStepSatisfied(step, player) {
+    if (step.questId && this.gameContext.state.unlockedQuests.includes(step.questId)) {
+      return true;
+    }
+    if (!step.artifactId) {
+      return false;
+    }
+    const artifactId = step.artifactId;
+    const hasArtifact = (p) => Boolean(
+      p &&
+      p.inventoryData &&
+      p.inventoryData.items.some((item) => item && (item['id'] === artifactId || item['kind'] === artifactId))
+    );
+    if (hasArtifact(player)) {
+      return true;
+    }
+    for (const p of this.gameContext.state.players.values()) {
+      if (hasArtifact(p)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * @param {!UnlockStep} step
    * @param {!CustomRoomPlacement} placement
    * @param {?Player} player
@@ -1798,6 +1829,9 @@ export class FloorEngine {
     }
     if (step.type === 'remaining_mobs') {
       return this.isRemainingMobsUnlockStepSatisfied(step);
+    }
+    if (step.type === 'artifact') {
+      return this.isArtifactUnlockStepSatisfied(step, player);
     }
     return false;
   }
@@ -1836,6 +1870,22 @@ export class FloorEngine {
       if (steps.length === 0 || this.getFirstUnsatisfiedStep(placement, player) !== null) {
         continue;
       }
+      let toastMessage = '';
+      for (let j = 0; j < steps.length; j++) {
+        const step = steps[j];
+        if (step.postUnlock || step.type !== 'artifact' || !step.questId) {
+          continue;
+        }
+        if (!this.gameContext.state.unlockedQuests.includes(step.questId)) {
+          if (step.consumeArtifact && step.artifactId) {
+            this.consumePartyArtifact(step.artifactId, player);
+          }
+          this.gameContext.state.unlockQuest(step.questId);
+          if (step.toastText) {
+            toastMessage = step.toastText;
+          }
+        }
+      }
       let unlockedAny = false;
       for (let j = 0; j < placement.doors.length; j++) {
         const door = placement.doors[j];
@@ -1854,7 +1904,7 @@ export class FloorEngine {
         }
       }
       if ((unlockedAny || loweredAny) && player) {
-        const message = loweredAny ? 'Gate lowered!' : 'Quest door unlocked!';
+        const message = toastMessage || (loweredAny ? 'Gate lowered!' : 'Quest door unlocked!');
         this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 1.5);
       }
     }
@@ -2017,8 +2067,18 @@ export class FloorEngine {
             this.checkCustomRoomUnlocks(player);
           }
           if (info.door.locked) {
-            const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
-            this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
+            const lockedDoor = info.door;
+            const placements = this.floorState.map.customRoomPlacements;
+            const ownerPlacement = lockedDoor ? (placements.find((p) => p.doors.includes(lockedDoor)) || null) : null;
+            const firstUnsatisfied = ownerPlacement
+              ? this.getFirstUnsatisfiedStep(ownerPlacement, player)
+              : null;
+            if (firstUnsatisfied && firstUnsatisfied.blockedMessage) {
+              this.maybeAddFloatingTextAbovePlayer(player, firstUnsatisfied.blockedMessage, '#facc15', 2.0);
+            } else {
+              const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
+              this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
+            }
             toggled = true;
             continue;
           }

@@ -241,6 +241,26 @@ export class SpriteCache {
       ctx.fillRect(5, 18, 22, 1);
     });
 
+    // Bed (top-down wooden frame, headboard, pillow, blanket, and shadow)
+    this.sprites.bed = this.createPixelSprite(32, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(5, 4, 22, 26);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(4, 2, 24, 27);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(5, 3, 22, 4);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(7, 7, 18, 6);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(7, 12, 18, 1);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(6, 13, 20, 15);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(7, 14, 18, 12);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(8, 14, 16, 3);
+    });
+
     // Chair (top-down wooden chair with backrest)
     this.sprites.chair = this.createPixelSprite(32, (ctx) => {
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -393,6 +413,7 @@ export class SpriteCache {
     this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
     this.sprites['ember_core'] = loadBundledImage('ember_core.png');
     this.sprites['venom_vial'] = loadBundledImage('venom_vial.png');
+    this.sprites['sanctum_key'] = loadBundledImage('sanctum_key.png');
     this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
   }
 

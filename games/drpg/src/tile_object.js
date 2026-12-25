@@ -13,6 +13,15 @@ export const TILE_OBJECT_DEFS = {
     hp: 20,
     extrudeFactor: 0.15
   },
+  bed: {
+    w: 32,
+    h: 40,
+    solid: true,
+    blocksLight: false,
+    destructible: true,
+    hp: 25,
+    extrudeFactor: 0.14
+  },
   chair: {
     w: 20,
     h: 20,

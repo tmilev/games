@@ -15,6 +15,8 @@
  *   requiresQuest: (string|undefined),
  *   requiredArtifact: (string|undefined),
  *   requiredArtifacts: (!Array<string>|undefined),
+ *   artifactId: (string|undefined),
+ *   consumeArtifact: (boolean|undefined),
  *   keepArtifacts: (boolean|undefined),
  *   unlocksFeatures: (!Array<string>|undefined),
  *   postUnlock: (boolean|undefined),
@@ -334,31 +336,64 @@ export const VAULT_FLOOR_9_POISONOUS_SPEC = {
 export const VAULT_FLOOR_12_SPEC = {
   id: 'vault_floor_12',
   layout: [
-    'C......C......C',
-    '.IIIIIIIIIIIII.',
-    '.IT____E____TI.',
-    '.I__R__R__R__I.',
-    '.I___________I.',
-    '.I___I___I___I.',
-    'CI__E__R__E__IC',
-    '.I___I___I___I.',
-    '.I___________I.',
-    '.IT_________TI.',
-    '.IIIIIIGIIIIII.',
-    '......L........',
-    'C......C......C'
+    'C....C....C',
+    '.IIIIIIIII.',
+    '.IT_E_E_TI.',
+    '.I___S___I.',
+    '.I_E___E_I.',
+    '.I_E___E_I.',
+    '.IIIIQIIII.',
+    '..#######..',
+    '..#######..',
+    '.B##Btc##..',
+    '.D##bAT##..',
+    '..#######..',
+    '..#######..',
+    'C....C....C'
   ],
   legend: {
-    'R': { tile: '_', marker: 'vault_loot' },
+    'S': { tile: '_', marker: 'down_stairs' },
     'E': { tile: '_', marker: 'vault_guardian' },
-    'L': { tile: '.', object: 'lever' }
+    'A': { tile: '_', marker: 'corrupt_apprentice' },
+    'B': { tile: '_', object: 'bookshelf' },
+    'D': { tile: '.', marker: 'spellbook_destroywalls' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI },
+    'b': { tile: '_', object: 'bed' },
+    'Q': { tile: '_', object: 'quest_door' }
   },
   skipRandomObjects: true,
   skipRandomEnemies: true,
+  guardianFloor: 13,
   unlockSteps: [
-    { type: 'quest', questId: 'bram_vault_floor_12', blockedMessage: 'Speak with Chronicler Bram about Floor 12.' },
-    { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
-    { type: 'lever', count: 1 }
+    {
+      type: 'enemy_kill',
+      enemyKind: 'corrupt_apprentice',
+      questId: 'floor_12_apprentice_killed',
+      dropItem: 'sanctum_key',
+      toastText: 'Corrupt Apprentice defeated! Claim the Sanctum Vault Key.',
+      blockedMessage: 'The Corrupt Apprentice still holds the Sanctum Vault Key.'
+    },
+    {
+      type: 'artifact',
+      artifactId: 'sanctum_key',
+      consumeArtifact: true,
+      questId: 'vault_floor_12_key_used',
+      toastText: 'Sanctum Vault Key turned in the lock!',
+      blockedMessage: 'The vault door is sealed. You need the Sanctum Vault Key.'
+    },
+    {
+      type: 'npc_dialogue',
+      npcKind: 'storyteller',
+      questId: 'bram_vault_floor_12',
+      requiresQuest: 'vault_floor_12_key_used',
+      postUnlock: true,
+      choiceLabel: 'I unlocked the Floor 12 vault with the Corrupt Apprentice’s key...',
+      responseText:
+        'Then the stair to the Final Sanctum lies open before you. Below ' +
+        'Floor 12, the Master Craftsman and both his daughters await. Purge ' +
+        'the Sanctum, and end Emini’s hold on our town.'
+    }
   ]
 };
 

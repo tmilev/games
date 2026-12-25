@@ -125,6 +125,9 @@ const modules = {
   'potion.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACmElEQVR4AexVS2gTURQ9E60JESKVpIpWLQQ/oVAjXbS6iC5EEiEbdSOKn0gRCcWIkEWxRRQEC6Kb4kaDVaS6U1RwpV25E2pVNFawFlGblhRB2wap4zs3M6W4cF7soCB5zLn3zrw395x730vGg388qgKqHXC9A3vWbTB7U15T92y7KiCXCJvJxgLeD3ugK8IVAUtqcyZxfvMgUPsNgx/WiAidLrgjIDKOul1J7OsP4lxDEc/3P0XXoynjrwkYeZI1oiE/6r0r0DG8FE2TwOot3VrnwJUOkKy00o87O9/ifl0RA2NKgU75as28Baw9Mma2xNIqVfki+dDVkMGulJ/83s5LACtn61k9aV4NjIPkjHVRkYBl286YNuzKbfIdqwCK0SW212kLIHEgfAxEy+5OxOJBBJr9CC0HSI4/HFoCmppzZqz1JCLRoICkUGNTDUCocPbitszeaASOAlg589itJjlJiUMXD3IK6esZwdZWP7yRw9o/Qb7sKICLpqJJOmm3BJa5dqLXipR7/UIZ4HgyWJEILQGS2TKs3ArFsXoJlBk9vVFZyGEsLZqW2Mk4CghM1Mu+/5oonl0vj3oOXBJP0+hZAFsE73XgKIBJ+k7FcfdxBlf6MrwVPOzOixdjtZ9xzffF7v8T3gsXAIvEbjm9oGM7eXHbVxRP4/l8GaP9Xe58jAojTIkyAUUopEmqvC1qLnl5tb513IIvEykj69uLNyUfzhqTIoSEc0E6zhM9oQTyD/Sq53uOAriIH5YLH9twY2EbOmfaRQzUePljRmISc+5mQ0I9rezSEsCU7MTQs5TxSZ09ijn6rh23zIyIYtWcy6vKdfeeOQltAVxMfJ1OGRRDkJSolJR5bFQswH7RLV8V8P93wOms/AQAAP//igrpZQAAAAZJREFUAwBDUuNBJHO3SgAAAABJRU5ErkJggg==';
   },
+  'sanctum_key.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTklEQVR4nGNgGAUDDBhpabgIH9d/GPvNp29Y7WKipeVXtkUwTCnSYvAwE0FxDM2BCB/X/xdHkv6vaDD5H+Mi95+BgYEhxkXuP10cgc1ymDg2R1A1CmDBfmDPJYYtR14xLNnziBFZ3MdGDCM6qOYAQpbDxGkCcAU7TA4W9DBMN8uR1VDVUlIspxkYtXzUcmqZS7A2hGUh5MJkx6k3DAwMuGs4qjkAVynmYyPGwMDAwJDTd41iR7AQYzmyRSJ8XP9hDvAwE2HYcerNf0ocgbUuwGZ5rsbN/7kaN/+/+fSNMafvGrn2EecAZACzvGatGoO1rhwDzBF0cwAM7G/4wXD08iNq2UvYASUNexgYGCDRMfmGOiPM8sk31Bnp1rKJcZH7v6LBBKUKFeHjgpcF1HAIwWzIwABJ7bCUz8DAAC8LaF4OIDsCHVAzIY6CUTCgAABu8wKdMmtqeAAAAABJRU5ErkJggg==';
+  },
   'shield_aegis.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
   },
@@ -2209,6 +2212,14 @@ const modules = {
       icon: 'venom_vial.png',
       indestructible: true,
       description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
+    },
+    sanctum_key: {
+      id: 'sanctum_key',
+      kind: 'sanctum_key',
+      name: 'Sanctum Vault Key',
+      icon: 'sanctum_key.png',
+      indestructible: true,
+      description: 'A blackened-brass key etched with Emini wards, wrested from the Corrupt Apprentice.'
     }
   };
   exports.QuestArtifact = QuestArtifact;
@@ -6589,6 +6600,20 @@ const modules = {
       speed: 103,
       xpValue: 140,
       floorRange: [99, 99]
+    },
+    corrupt_apprentice: {
+      kind: "corrupt_apprentice",
+      isBoss: true,
+      spriteBase: "dungeon_warlord",
+      spriteFilter: "hue-rotate(270deg) saturate(1.4)",
+      attackType: "melee",
+      radius: 19,
+      baseHp: 2815,
+      baseDamage: 148,
+      attackCooldown: 1.0,
+      speed: 109,
+      xpValue: 202,
+      floorRange: [99, 99]
     }
   };
   
@@ -6618,6 +6643,8 @@ const modules = {
    *   requiresQuest: (string|undefined),
    *   requiredArtifact: (string|undefined),
    *   requiredArtifacts: (!Array<string>|undefined),
+   *   artifactId: (string|undefined),
+   *   consumeArtifact: (boolean|undefined),
    *   keepArtifacts: (boolean|undefined),
    *   unlocksFeatures: (!Array<string>|undefined),
    *   postUnlock: (boolean|undefined),
@@ -6937,31 +6964,64 @@ const modules = {
   const VAULT_FLOOR_12_SPEC = {
     id: 'vault_floor_12',
     layout: [
-      'C......C......C',
-      '.IIIIIIIIIIIII.',
-      '.IT____E____TI.',
-      '.I__R__R__R__I.',
-      '.I___________I.',
-      '.I___I___I___I.',
-      'CI__E__R__E__IC',
-      '.I___I___I___I.',
-      '.I___________I.',
-      '.IT_________TI.',
-      '.IIIIIIGIIIIII.',
-      '......L........',
-      'C......C......C'
+      'C....C....C',
+      '.IIIIIIIII.',
+      '.IT_E_E_TI.',
+      '.I___S___I.',
+      '.I_E___E_I.',
+      '.I_E___E_I.',
+      '.IIIIQIIII.',
+      '..#######..',
+      '..#######..',
+      '.B##Btc##..',
+      '.D##bAT##..',
+      '..#######..',
+      '..#######..',
+      'C....C....C'
     ],
     legend: {
-      'R': { tile: '_', marker: 'vault_loot' },
+      'S': { tile: '_', marker: 'down_stairs' },
       'E': { tile: '_', marker: 'vault_guardian' },
-      'L': { tile: '.', object: 'lever' }
+      'A': { tile: '_', marker: 'corrupt_apprentice' },
+      'B': { tile: '_', object: 'bookshelf' },
+      'D': { tile: '.', marker: 'spellbook_destroywalls' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI },
+      'b': { tile: '_', object: 'bed' },
+      'Q': { tile: '_', object: 'quest_door' }
     },
     skipRandomObjects: true,
     skipRandomEnemies: true,
+    guardianFloor: 13,
     unlockSteps: [
-      { type: 'quest', questId: 'bram_vault_floor_12', blockedMessage: 'Speak with Chronicler Bram about Floor 12.' },
-      { type: 'remaining_mobs', maxAlive: 3, blockedMessage: 'This lever demands sacrifice.' },
-      { type: 'lever', count: 1 }
+      {
+        type: 'enemy_kill',
+        enemyKind: 'corrupt_apprentice',
+        questId: 'floor_12_apprentice_killed',
+        dropItem: 'sanctum_key',
+        toastText: 'Corrupt Apprentice defeated! Claim the Sanctum Vault Key.',
+        blockedMessage: 'The Corrupt Apprentice still holds the Sanctum Vault Key.'
+      },
+      {
+        type: 'artifact',
+        artifactId: 'sanctum_key',
+        consumeArtifact: true,
+        questId: 'vault_floor_12_key_used',
+        toastText: 'Sanctum Vault Key turned in the lock!',
+        blockedMessage: 'The vault door is sealed. You need the Sanctum Vault Key.'
+      },
+      {
+        type: 'npc_dialogue',
+        npcKind: 'storyteller',
+        questId: 'bram_vault_floor_12',
+        requiresQuest: 'vault_floor_12_key_used',
+        postUnlock: true,
+        choiceLabel: 'I unlocked the Floor 12 vault with the Corrupt Apprentice’s key...',
+        responseText:
+          'Then the stair to the Final Sanctum lies open before you. Below ' +
+          'Floor 12, the Master Craftsman and both his daughters await. Purge ' +
+          'the Sanctum, and end Emini’s hold on our town.'
+      }
     ]
   };
   
@@ -7866,6 +7926,26 @@ const modules = {
         ctx.fillRect(5, 18, 22, 1);
       });
   
+      // Bed (top-down wooden frame, headboard, pillow, blanket, and shadow)
+      this.sprites.bed = this.createPixelSprite(32, (ctx) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(5, 4, 22, 26);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(4, 2, 24, 27);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(5, 3, 22, 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(7, 7, 18, 6);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(7, 12, 18, 1);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(6, 13, 20, 15);
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(7, 14, 18, 12);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(8, 14, 16, 3);
+      });
+  
       // Chair (top-down wooden chair with backrest)
       this.sprites.chair = this.createPixelSprite(32, (ctx) => {
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -8018,6 +8098,7 @@ const modules = {
       this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
       this.sprites['ember_core'] = loadBundledImage('ember_core.png');
       this.sprites['venom_vial'] = loadBundledImage('venom_vial.png');
+      this.sprites['sanctum_key'] = loadBundledImage('sanctum_key.png');
       this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
     }
   
@@ -8044,6 +8125,15 @@ const modules = {
       destructible: true,
       hp: 20,
       extrudeFactor: 0.15
+    },
+    bed: {
+      w: 32,
+      h: 40,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 25,
+      extrudeFactor: 0.14
     },
     chair: {
       w: 20,
@@ -8885,11 +8975,26 @@ const modules = {
       this.ensureAllRoomsConnected();
   
       if (!isFinalFloor) {
-        const lastRoom = this.rooms[this.rooms.length - 1];
-        this.stairsPosition = {
-          x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-          y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-        };
+        let downStairsMarker = null;
+        for (let i = 0; i < this.customRoomPlacements.length; i++) {
+          const markers = this.customRoomPlacements[i].markers['down_stairs'];
+          if (markers && markers.length > 0) {
+            downStairsMarker = markers[0];
+            break;
+          }
+        }
+        if (downStairsMarker) {
+          this.stairsPosition = {
+            x: downStairsMarker['x'],
+            y: downStairsMarker['y']
+          };
+        } else {
+          const lastRoom = this.rooms[this.rooms.length - 1];
+          this.stairsPosition = {
+            x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+            y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+          };
+        }
       }
       const firstRoom = this.rooms[0];
       let upCol = firstRoom.cx;
@@ -18194,6 +18299,37 @@ const modules = {
     }
   
     /**
+     * Returns true if `step.questId` is already unlocked, or `player` (or any party member)
+     * carries `step.artifactId` in their inventory.
+     * @param {!UnlockStep} step
+     * @param {?Player} player
+     * @return {boolean}
+     */
+    isArtifactUnlockStepSatisfied(step, player) {
+      if (step.questId && this.gameContext.state.unlockedQuests.includes(step.questId)) {
+        return true;
+      }
+      if (!step.artifactId) {
+        return false;
+      }
+      const artifactId = step.artifactId;
+      const hasArtifact = (p) => Boolean(
+        p &&
+        p.inventoryData &&
+        p.inventoryData.items.some((item) => item && (item['id'] === artifactId || item['kind'] === artifactId))
+      );
+      if (hasArtifact(player)) {
+        return true;
+      }
+      for (const p of this.gameContext.state.players.values()) {
+        if (hasArtifact(p)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  
+    /**
      * @param {!UnlockStep} step
      * @param {!CustomRoomPlacement} placement
      * @param {?Player} player
@@ -18211,6 +18347,9 @@ const modules = {
       }
       if (step.type === 'remaining_mobs') {
         return this.isRemainingMobsUnlockStepSatisfied(step);
+      }
+      if (step.type === 'artifact') {
+        return this.isArtifactUnlockStepSatisfied(step, player);
       }
       return false;
     }
@@ -18249,6 +18388,22 @@ const modules = {
         if (steps.length === 0 || this.getFirstUnsatisfiedStep(placement, player) !== null) {
           continue;
         }
+        let toastMessage = '';
+        for (let j = 0; j < steps.length; j++) {
+          const step = steps[j];
+          if (step.postUnlock || step.type !== 'artifact' || !step.questId) {
+            continue;
+          }
+          if (!this.gameContext.state.unlockedQuests.includes(step.questId)) {
+            if (step.consumeArtifact && step.artifactId) {
+              this.consumePartyArtifact(step.artifactId, player);
+            }
+            this.gameContext.state.unlockQuest(step.questId);
+            if (step.toastText) {
+              toastMessage = step.toastText;
+            }
+          }
+        }
         let unlockedAny = false;
         for (let j = 0; j < placement.doors.length; j++) {
           const door = placement.doors[j];
@@ -18267,7 +18422,7 @@ const modules = {
           }
         }
         if ((unlockedAny || loweredAny) && player) {
-          const message = loweredAny ? 'Gate lowered!' : 'Quest door unlocked!';
+          const message = toastMessage || (loweredAny ? 'Gate lowered!' : 'Quest door unlocked!');
           this.maybeAddFloatingTextAbovePlayer(player, message, '#facc15', 1.5);
         }
       }
@@ -18430,8 +18585,18 @@ const modules = {
               this.checkCustomRoomUnlocks(player);
             }
             if (info.door.locked) {
-              const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
-              this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
+              const lockedDoor = info.door;
+              const placements = this.floorState.map.customRoomPlacements;
+              const ownerPlacement = lockedDoor ? (placements.find((p) => p.doors.includes(lockedDoor)) || null) : null;
+              const firstUnsatisfied = ownerPlacement
+                ? this.getFirstUnsatisfiedStep(ownerPlacement, player)
+                : null;
+              if (firstUnsatisfied && firstUnsatisfied.blockedMessage) {
+                this.maybeAddFloatingTextAbovePlayer(player, firstUnsatisfied.blockedMessage, '#facc15', 2.0);
+              } else {
+                const sealedQuote = HERO_QUOTES['QUEST_DOOR_SEALED'];
+                this.maybeAddFloatingTextAbovePlayer(player, sealedQuote.format(), sealedQuote.color, 2.0);
+              }
               toggled = true;
               continue;
             }
@@ -30256,6 +30421,24 @@ const modules = {
               "type": "still",
               "canOpenDoors": false,
               "spawnX": 2568,
+              "spawnY": 3240,
+              "patrolRadius": 120
+            }
+          },
+          {
+            "id": 143,
+            "x": 2664,
+            "y": 3240,
+            "kind": "corrupt_apprentice",
+            "hp": 2815,
+            "maxHp": 2815,
+            "damage": 148,
+            "speed": 109,
+            "xpValue": 202,
+            "behavior": {
+              "type": "still",
+              "canOpenDoors": false,
+              "spawnX": 2664,
               "spawnY": 3240,
               "patrolRadius": 120
             }

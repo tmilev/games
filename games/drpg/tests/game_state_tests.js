@@ -4347,6 +4347,24 @@ const GOLDEN_DUNGEON_STATE = {
             "spawnY": 3240,
             "patrolRadius": 120
           }
+        },
+        {
+          "id": 143,
+          "x": 2664,
+          "y": 3240,
+          "kind": "corrupt_apprentice",
+          "hp": 2815,
+          "maxHp": 2815,
+          "damage": 148,
+          "speed": 109,
+          "xpValue": 202,
+          "behavior": {
+            "type": "still",
+            "canOpenDoors": false,
+            "spawnX": 2664,
+            "spawnY": 3240,
+            "patrolRadius": 120
+          }
         }
       ],
       "corpses": [],

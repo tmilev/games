@@ -654,11 +654,26 @@ export class DungeonMap {
     this.ensureAllRoomsConnected();
 
     if (!isFinalFloor) {
-      const lastRoom = this.rooms[this.rooms.length - 1];
-      this.stairsPosition = {
-        x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-        y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-      };
+      let downStairsMarker = null;
+      for (let i = 0; i < this.customRoomPlacements.length; i++) {
+        const markers = this.customRoomPlacements[i].markers['down_stairs'];
+        if (markers && markers.length > 0) {
+          downStairsMarker = markers[0];
+          break;
+        }
+      }
+      if (downStairsMarker) {
+        this.stairsPosition = {
+          x: downStairsMarker['x'],
+          y: downStairsMarker['y']
+        };
+      } else {
+        const lastRoom = this.rooms[this.rooms.length - 1];
+        this.stairsPosition = {
+          x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+          y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+        };
+      }
     }
     const firstRoom = this.rooms[0];
     let upCol = firstRoom.cx;

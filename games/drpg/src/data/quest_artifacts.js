@@ -42,5 +42,13 @@ export const QUEST_ARTIFACTS = {
     icon: 'venom_vial.png',
     indestructible: true,
     description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
+  },
+  sanctum_key: {
+    id: 'sanctum_key',
+    kind: 'sanctum_key',
+    name: 'Sanctum Vault Key',
+    icon: 'sanctum_key.png',
+    indestructible: true,
+    description: 'A blackened-brass key etched with Emini wards, wrested from the Corrupt Apprentice.'
   }
 };

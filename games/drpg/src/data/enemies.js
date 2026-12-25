@@ -2423,6 +2423,20 @@ const ENEMY_TYPES_JSON = {
     speed: 103,
     xpValue: 140,
     floorRange: [99, 99]
+  },
+  corrupt_apprentice: {
+    kind: "corrupt_apprentice",
+    isBoss: true,
+    spriteBase: "dungeon_warlord",
+    spriteFilter: "hue-rotate(270deg) saturate(1.4)",
+    attackType: "melee",
+    radius: 19,
+    baseHp: 2815,
+    baseDamage: 148,
+    attackCooldown: 1.0,
+    speed: 109,
+    xpValue: 202,
+    floorRange: [99, 99]
   }
 };
 
