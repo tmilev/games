@@ -3,6 +3,7 @@
 ## Story & Dialogue
 - [ ] Tone down NPC dialogues so they are less revealing / less spoilery early on
 - [ ] Flesh out the full dialogue details along the story spine in [`STORY.md`](./STORY.md)
+- [ ] Have the Master Craftsman complain about Emini overcomplicating simple tasks with convoluted techniques—the sort used by inferior craftsmen who think difficult techniques make them look smart
 
 ## Final Level & Endgame
 - [ ] Add an indestructible boss room on Floor 13 that unlocks only after clearing the level

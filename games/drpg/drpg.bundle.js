@@ -18502,30 +18502,8 @@ const modules = {
   
       const centerX = this.camera.x + this.canvas.width / 2;
       const centerY = this.camera.y + this.canvas.height / 2;
-      const doorByTile = new Map();
-      const map = this.getMap();
-      for (let i = 0; i < map.objects.length; i++) {
-        const obj = map.objects[i];
-        if (obj.kind === 'door' && this.isInViewport(obj.x, obj.y, 48)) {
-          const dr = Math.floor(obj.y / TILE_SIZE);
-          const dc = Math.floor(obj.x / TILE_SIZE);
-          doorByTile.set(dr * map.cols + dc, obj);
-        }
-      }
-  
-      this.renderWallSidesViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (r, c) => {
-        const obj = doorByTile.get(r * map.cols + c);
-        if (!obj) {
-          return;
-        }
-        const factor = WALL_EXTRUDE * obj.extrudeFactor;
-        const ep = this.extrudePoint(obj.x, obj.y, factor);
-        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-        if (!obj.isOpen) {
-          const filter = (obj.questDoor || obj.locked) ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-          this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true, filter);
-        }
-      }, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
+      const map = /** @type {!DungeonMap} */ (this.getMap());
+      this.renderWallSidesViewport(map, ctx);
   
       // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
       for (let i = 0; i < map.objects.length; i++) {
@@ -19283,10 +19261,14 @@ const modules = {
       }
     }
   
-    renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
+    renderStairsUp(map, ctx) {
       if (!map.upStairsPosition) {
         return;
       }
+      const camX = this.camera.x;
+      const camY = this.camera.y;
+      const viewW = this.canvas.width;
+      const viewH = this.canvas.height;
       const ux = Math.floor(map.upStairsPosition.x / TILE_SIZE) * TILE_SIZE;
       const uy = Math.floor(map.upStairsPosition.y / TILE_SIZE) * TILE_SIZE;
       if (ux + TILE_SIZE < camX || ux > camX + viewW || uy + TILE_SIZE < camY || uy > camY + viewH) {
@@ -19296,7 +19278,7 @@ const modules = {
       for (let step = 5; step >= 0; step--) {
         const factor = (5 - step) * (WALL_EXTRUDE / 5);
         const syStep = uy + step * 8;
-        const p = extrudeFn ? extrudeFn(ux, syStep, factor) : { x: ux, y: syStep };
+        const p = this.extrudePoint(ux, syStep, factor);
         ctx.fillStyle = stepColors[step];
         ctx.fillRect(p.x, p.y, TILE_SIZE, 9);
       }
@@ -19371,7 +19353,72 @@ const modules = {
       }
     }
   
-    renderWallSidesViewport(map, ctx, camX, camY, viewW, viewH, onTile = null, extrudeFn = null) {
+    /**
+     * Draws a door's extruded sides and closed sprite if tile `(r, c)` holds a door.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {!DungeonMap} map
+     * @param {number} r
+     * @param {number} c
+     * @param {number} centerX
+     * @param {number} centerY
+     */
+    renderDoorOnTile(ctx, map, r, c, centerX, centerY) {
+      const obj = map.tiles[r][c].object;
+      if (!obj || obj.kind !== 'door') {
+        return;
+      }
+      const factor = WALL_EXTRUDE * obj.extrudeFactor;
+      const ep = this.extrudePoint(obj.x, obj.y, factor);
+      this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+      if (!obj.isOpen) {
+        const filter = (obj.questDoor || obj.locked)
+          ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)'
+          : null;
+        this.drawSprite('door_closed', ep.x, ep.y, TILE_SIZE * (1 + factor), obj.angle, false, true, filter);
+      }
+    }
+  
+    /**
+     * Draws one row of wall sides, up-stairs, and doors in back-to-front column order
+     * (outer columns inward toward `camCol` so extruded sides occlude properly).
+     * @param {!DungeonMap} map
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {number} row Tile row index to draw.
+     * @param {number} minCol Leftmost visible column index (inclusive).
+     * @param {number} maxCol Rightmost visible column index (inclusive).
+     * @param {number} camCol Column index under the viewport center (painter's split).
+     * @param {number} upRow Tile row of the up-stairs (-1 if none).
+     * @param {number} upCol Tile column of the up-stairs (-1 if none).
+     * @param {number} centerX Viewport center X in world pixels (extrusion origin).
+     * @param {number} centerY Viewport center Y in world pixels (extrusion origin).
+     */
+    renderWallSidesRow(map, ctx, row, minCol, maxCol, camCol, upRow, upCol, centerX, centerY) {
+      for (let col = minCol; col < camCol; col++) {
+        this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
+        if (row === upRow && col === upCol) {
+          this.renderStairsUp(map, ctx);
+        }
+        this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+      }
+      for (let col = maxCol; col >= camCol; col--) {
+        this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
+        if (row === upRow && col === upCol) {
+          this.renderStairsUp(map, ctx);
+        }
+        this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+      }
+    }
+  
+    /**
+     * Draws wall sides, up-stairs, and doors within the viewport in back-to-front painter's order.
+     * @param {!DungeonMap} map
+     * @param {!CanvasRenderingContext2D} ctx
+     */
+    renderWallSidesViewport(map, ctx) {
+      const camX = this.camera.x;
+      const camY = this.camera.y;
+      const viewW = this.canvas.width;
+      const viewH = this.canvas.height;
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -19380,39 +19427,17 @@ const modules = {
   
       const centerX = camX + viewW / 2;
       const centerY = camY + viewH / 2;
-      const extrude = WALL_EXTRUDE;
       ctx.lineWidth = 1;
       const camCol = Math.max(minCol, Math.min(maxCol, Math.floor(centerX / TILE_SIZE)));
       const camRow = Math.max(minRow, Math.min(maxRow, Math.floor(centerY / TILE_SIZE)));
       const upCol = map.upStairsPosition ? Math.floor(map.upStairsPosition.x / TILE_SIZE) : -1;
       const upRow = map.upStairsPosition ? Math.floor(map.upStairsPosition.y / TILE_SIZE) : -1;
   
-      const renderRow = (r) => {
-        for (let c = minCol; c < camCol; c++) {
-          this.renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude);
-          if (r === upRow && c === upCol) {
-            this.renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn);
-          }
-          if (onTile) {
-            onTile(r, c);
-          }
-        }
-        for (let c = maxCol; c >= camCol; c--) {
-          this.renderWallSidesTile(map, ctx, r, c, centerX, centerY, extrude);
-          if (r === upRow && c === upCol) {
-            this.renderStairsUp(map, ctx, camX, camY, viewW, viewH, extrudeFn);
-          }
-          if (onTile) {
-            onTile(r, c);
-          }
-        }
-      };
-  
       for (let r = minRow; r < camRow; r++) {
-        renderRow(r);
+        this.renderWallSidesRow(map, ctx, r, minCol, maxCol, camCol, upRow, upCol, centerX, centerY);
       }
       for (let r = maxRow; r >= camRow; r--) {
-        renderRow(r);
+        this.renderWallSidesRow(map, ctx, r, minCol, maxCol, camCol, upRow, upCol, centerX, centerY);
       }
     }
   
