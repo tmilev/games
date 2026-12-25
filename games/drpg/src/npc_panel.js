@@ -659,6 +659,9 @@ export class NpcPanel {
 
     if (role === 'sell') {
       const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
+      const floor9QuestStarted = upgradeUnlocked ||
+        this.unlockedQuests.includes('floor_9_burning_clue') ||
+        this.unlockedQuests.includes('floor_9_poisonous_clue');
       if (!upgradeUnlocked) {
         this.isUpgradeMode = false;
       }
@@ -667,7 +670,7 @@ export class NpcPanel {
         const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
         return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
       }).join(',');
-      const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${playerGold}:${equippedSig}|` + inventoryItems
+      const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${floor9QuestStarted}:${playerGold}:${equippedSig}|` + inventoryItems
         .map((item) => {
           const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
           return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
@@ -682,24 +685,26 @@ export class NpcPanel {
         this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
         return;
       }
-      const upgradeDesc = upgradeUnlocked
-        ? 'Increase equipment rarity by 1 tier and roll an extra affix.'
-        : 'Unlocks after bringing the two Floor 9 daughter relics to Garrick.';
-      const upgradeRow = this.createTradeRow(
-        'Upgrade items',
-        upgradeDesc,
-        'Upgrade',
-        'hud-btn primary',
-        () => {
-          if (upgradeUnlocked) {
-            this.isUpgradeMode = true;
-            this.lastSellSignature = '';
-            this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+      if (floor9QuestStarted) {
+        const upgradeDesc = upgradeUnlocked
+          ? 'Increase equipment rarity by 1 tier and roll an extra affix.'
+          : 'Unlocks after bringing the two Floor 9 daughter relics to Garrick.';
+        const upgradeRow = this.createTradeRow(
+          'Upgrade items',
+          upgradeDesc,
+          'Upgrade',
+          'hud-btn primary',
+          () => {
+            if (upgradeUnlocked) {
+              this.isUpgradeMode = true;
+              this.lastSellSignature = '';
+              this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
+            }
           }
-        }
-      );
-      upgradeRow.button.disabled = !upgradeUnlocked;
-      this.sellContainer.appendChild(upgradeRow.row);
+        );
+        upgradeRow.button.disabled = !upgradeUnlocked;
+        this.sellContainer.appendChild(upgradeRow.row);
+      }
       if (inventoryItems.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'npc-empty';
