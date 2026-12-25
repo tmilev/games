@@ -14062,24 +14062,16 @@ const modules = {
           this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
         }
         const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
-        const floor6QuestStarted = leaveTownUnlocked ||
-          this.unlockedQuests.includes('floor_6_warden_killed') ||
-          this.unlockedQuests.includes('bram_vault_floor_6') ||
-          this.unlockedQuests.includes('grand_kiln_warden_killed');
         if (this.leaveTownRow) {
-          this.leaveTownRow.style.display = floor6QuestStarted ? '' : 'none';
+          this.leaveTownRow.style.display = leaveTownUnlocked ? '' : 'none';
         }
         if (this.leaveTownButton) {
           this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
         }
         if (this.leaveTownDesc) {
-          if (!leaveTownUnlocked) {
-            this.leaveTownDesc.textContent = 'Unlocks after completing the Floor 6 quest with Chronicler Bram.';
-          } else {
-            this.leaveTownDesc.textContent = allPlayersInTown
-              ? 'Resets all dungeon floors so you can clear them again.'
-              : 'All players must be in town to reset the dungeon.';
-          }
+          this.leaveTownDesc.textContent = allPlayersInTown
+            ? 'Resets all dungeon floors so you can clear them again.'
+            : 'All players must be in town to reset the dungeon.';
         }
         return;
       }
