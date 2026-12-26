@@ -1359,6 +1359,141 @@ function testAllFloorsGenerateWithoutThrowing() {
   }
 }
 
+/**
+ * Records unique wall-edge tiles and free wall-edge tiles for a single non-custom room.
+ * @param {!DungeonMap} map
+ * @param {!Room} room
+ * @param {!TileSetWithValues} seenWallTiles
+ * @param {!TileSetWithValues} seenFreeWallTiles
+ */
+function recordRoomWallTiles(map, room, seenWallTiles, seenFreeWallTiles) {
+  const edges = map.collectRoomWallEdges(room);
+  for (let e = 0; e < edges.length; e++) {
+    const edge = edges[e];
+    if (map.isInsideAnyCustomRoom(edge.tileRow, edge.tileColumn) ||
+      seenWallTiles.hasTile(edge.tileRow, edge.tileColumn)) {
+      continue;
+    }
+    const floorTile = map.tiles[edge.tileRow] && map.tiles[edge.tileRow][edge.tileColumn];
+    const wallTile = map.tiles[edge.tileRow + edge.wallDeltaRow] &&
+      map.tiles[edge.tileRow + edge.wallDeltaRow][edge.tileColumn + edge.wallDeltaColumn];
+    if (floorTile && floorTile.type === 0 && wallTile && wallTile.type === 1) {
+      seenWallTiles.setTile(edge.tileRow, edge.tileColumn);
+      if (!floorTile.object) {
+        seenFreeWallTiles.setTile(edge.tileRow, edge.tileColumn);
+      }
+    }
+  }
+}
+
+/**
+ * Increments `countsByKind[obj.kind]` for every object in `objects`.
+ * @param {!Array<!TileObject>} objects
+ * @param {!Object<string, number>} countsByKind
+ */
+function countObjectsByKind(objects, countsByKind) {
+  for (let i = 0; i < objects.length; i++) {
+    const kind = objects[i].kind;
+    countsByKind[kind] = (countsByKind[kind] || 0) + 1;
+  }
+}
+
+/**
+ * Computes room and object generation counts for a single generated DungeonMap.
+ * @param {!DungeonMap} map
+ * @return {{ rooms: number, nonCustomRooms: number, objects: number, flatObjects: number, roomWallTiles: number, freeRoomWallTiles: number, countsByKind: !Object<string, number> }}
+ */
+function computeMapGenerationStats(map) {
+  let nonCustomRooms = 0;
+  const seenWallTiles = new TileSetWithValues(map.cols);
+  const seenFreeWallTiles = new TileSetWithValues(map.cols);
+  for (let i = 1; i < map.rooms.length; i++) {
+    const room = map.rooms[i];
+    if (!room.isCustom) {
+      nonCustomRooms++;
+      recordRoomWallTiles(map, room, seenWallTiles, seenFreeWallTiles);
+    }
+  }
+  const countsByKind = {};
+  countObjectsByKind(map.objects, countsByKind);
+  countObjectsByKind(map.flatObjects, countsByKind);
+  return {
+    rooms: map.rooms.length,
+    nonCustomRooms,
+    objects: map.objects.length,
+    flatObjects: map.flatObjects.length,
+    roomWallTiles: seenWallTiles.tiles.size,
+    freeRoomWallTiles: seenFreeWallTiles.tiles.size,
+    countsByKind
+  };
+}
+
+function testDungeonMapGenerationStatistics() {
+  const numFloors = 13;
+  const seedsPerFloor = 3;
+  const totalMaps = numFloors * seedsPerFloor;
+  let totalRooms = 0;
+  let totalNonCustomRooms = 0;
+  let totalObjects = 0;
+  let totalFlatObjects = 0;
+  let totalRoomWallTiles = 0;
+  let totalFreeRoomWallTiles = 0;
+  const aggregateCounts = {};
+
+  for (let floor = 1; floor <= numFloors; floor++) {
+    const levelSpec = getLevelSpec(floor);
+    for (let s = 1; s <= seedsPerFloor; s++) {
+      const seed = (floor - 1) * seedsPerFloor + s;
+      const map = new DungeonMap(MAP_COLS, MAP_ROWS, seed, 0x6D2B79F5);
+      map.generate(false, Boolean(levelSpec && levelSpec.isFinalFloor), levelSpec, floor);
+      const stats = computeMapGenerationStats(map);
+      totalRooms += stats.rooms;
+      totalNonCustomRooms += stats.nonCustomRooms;
+      totalObjects += stats.objects;
+      totalFlatObjects += stats.flatObjects;
+      totalRoomWallTiles += stats.roomWallTiles;
+      totalFreeRoomWallTiles += stats.freeRoomWallTiles;
+      const kinds = Object.keys(stats.countsByKind);
+      for (let k = 0; k < kinds.length; k++) {
+        const kind = kinds[k];
+        aggregateCounts[kind] = (aggregateCounts[kind] || 0) + stats.countsByKind[kind];
+      }
+    }
+  }
+
+  const wallBlockKinds = [
+    'bookshelf', 'bookshelf_empty',
+    'wardrobe', 'wardrobe_empty',
+    'cupboard', 'cupboard_empty',
+    'apothecary_cabinet', 'apothecary_cabinet_empty',
+    'tool_cabinet', 'tool_cabinet_empty',
+    'pillar', 'pillar_dark',
+    'furnace', 'furnace_empty'
+  ];
+  let totalWallBlocks = 0;
+  for (let i = 0; i < wallBlockKinds.length; i++) {
+    totalWallBlocks += aggregateCounts[wallBlockKinds[i]] || 0;
+  }
+  const totalWallCrafting = (aggregateCounts['weapon_rack'] || 0) +
+    (aggregateCounts['coal_bin'] || 0) +
+    (aggregateCounts['alchemy_table'] || 0);
+
+  assert(totalRooms > 0, 'Expected rooms to be generated across 39 maps');
+  assert(totalWallBlocks > 0, 'Expected full-height wall blocks across 39 maps');
+  console.log(
+    `MAP_GEN_STATS (${totalMaps} maps): avgRooms=${(totalRooms / totalMaps).toFixed(2)}, ` +
+    `avgNonCustomRooms=${(totalNonCustomRooms / totalMaps).toFixed(2)}, ` +
+    `avgObjects=${(totalObjects / totalMaps).toFixed(2)}, ` +
+    `avgFlatObjects=${(totalFlatObjects / totalMaps).toFixed(2)}, ` +
+    `wallBlocksPerNonCustomRoom=${(totalWallBlocks / totalNonCustomRooms).toFixed(2)}, ` +
+    `wallCraftingPerNonCustomRoom=${(totalWallCrafting / totalNonCustomRooms).toFixed(2)}, ` +
+    `roomWallTiles=${totalRoomWallTiles}, ` +
+    `freeRoomWallTiles=${totalFreeRoomWallTiles}, ` +
+    `occupiedWallPct=${(((totalRoomWallTiles - totalFreeRoomWallTiles) / totalRoomWallTiles) * 100).toFixed(2)}%`
+  );
+  console.log('MAP_GEN_OBJECT_COUNTS (39 maps): ' + JSON.stringify(aggregateCounts));
+}
+
 export function runEngineTests() {
   testEngineProcessesQueuedPlayerActions();
   testEnginePersistsMoveActionAcrossTicks();
@@ -1402,4 +1537,5 @@ export function runEngineTests() {
   testQuestDoorsAndNormalDoors();
   testCustomRoomUnlocksQuestDoorWhenMobCountDropsBelowThreshold();
   testAllFloorsGenerateWithoutThrowing();
+  testDungeonMapGenerationStatistics();
 }
