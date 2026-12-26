@@ -19,11 +19,13 @@ export const MAX_FLOOR_NUMBER = 13;
 /** @const {number} */
 const WALL_OBJECT_SPAWN_CHANCE = 0.06;
 /** @const {number} */
-const WEAPON_RACK_MAX_ROLL = 0.22;
+const CRAFTING_WALL_OBJECT_CHANCE = 0.50;
 /** @const {number} */
-const COAL_BIN_MAX_ROLL = 0.38;
+const WEAPON_RACK_WEIGHT = 0.22;
 /** @const {number} */
-const ALCHEMY_TABLE_MAX_ROLL = 0.50;
+const COAL_BIN_WEIGHT = 0.16;
+/** @const {number} */
+const ALCHEMY_TABLE_WEIGHT = 0.12;
 /** @const {number} */
 const ALCHEMY_TABLE_MIN_FLOOR = 4;
 /** @const {!Array<string>} */
@@ -1709,17 +1711,7 @@ export class DungeonMap {
     if (this.generateRandom() >= WALL_OBJECT_SPAWN_CHANCE) {
       return;
     }
-    const wallRoll = this.generateRandom();
-    let wallKind;
-    if (allowCrafting && wallRoll < WEAPON_RACK_MAX_ROLL) {
-      wallKind = 'weapon_rack';
-    } else if (allowCrafting && wallRoll < COAL_BIN_MAX_ROLL) {
-      wallKind = 'coal_bin';
-    } else if (allowCrafting && wallRoll < ALCHEMY_TABLE_MAX_ROLL && this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
-      wallKind = 'alchemy_table';
-    } else {
-      wallKind = this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
-    }
+    const wallKind = this.pickRoomWallObjectKind(allowCrafting);
     this.placeTileObject(new TileObject(
       wallKind,
       tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -1727,6 +1719,26 @@ export class DungeonMap {
       [[tileRow, tileColumn]],
       angle
     ));
+  }
+
+  /**
+   * Selects a wall-hugging object kind for a room edge.
+   * @param {boolean} allowCrafting
+   * @return {string}
+   */
+  pickRoomWallObjectKind(allowCrafting) {
+    if (allowCrafting && this.pseudoRandomGenerator.chance(CRAFTING_WALL_OBJECT_CHANCE)) {
+      let alchemyTableWeight = 0;
+      if (this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
+        alchemyTableWeight = ALCHEMY_TABLE_WEIGHT;
+      }
+      return this.pseudoRandomGenerator.weightedPick([
+        ['weapon_rack', WEAPON_RACK_WEIGHT],
+        ['coal_bin', COAL_BIN_WEIGHT],
+        ['alchemy_table', alchemyTableWeight]
+      ]);
+    }
+    return this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
   }
 
   /**

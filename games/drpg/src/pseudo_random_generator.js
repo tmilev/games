@@ -57,11 +57,11 @@ export class PseudoRandomGenerator {
    * Picks a random element from a non-empty array.
    * @template T
    * @param {!Array<T>} array
-   * @return {T|undefined}
+   * @return {T}
    */
   pick(array) {
-    if (!array || array.length === 0) {
-      return undefined;
+    if (array.length === 0) {
+      throw new Error('pick requires a non-empty array');
     }
     return array[Math.floor(this.next() * array.length)];
   }
