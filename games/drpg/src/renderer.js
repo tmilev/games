@@ -302,14 +302,14 @@ export class Renderer {
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         const rw = TILE_SIZE * (1 + factor);
         const rh = TILE_SIZE * (1 + factor);
-        const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+        const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_dark';
         const isStone = isStoneBlockKind(obj.kind);
         ctx.fillStyle = isPillar
-          ? (obj.kind === 'pillar_empty' ? '#27272a' : '#44403c')
+          ? (obj.kind === 'pillar_dark' ? '#27272a' : '#44403c')
           : (isStone ? '#1e293b' : '#1a0d05');
         ctx.fillRect(ep.x - rw / 2, ep.y - rh / 2, rw, rh);
         ctx.strokeStyle = isPillar
-          ? (obj.kind === 'pillar_empty' ? '#52525b' : '#78716c')
+          ? (obj.kind === 'pillar_dark' ? '#52525b' : '#78716c')
           : (isStone ? '#334155' : '#2e1708');
         ctx.lineWidth = 1;
         ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
@@ -1471,14 +1471,14 @@ export class Renderer {
     const rawH = isFullBlock ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
     const isLectern = obj.kind === 'lectern';
-    const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+    const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_dark';
     const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin' || isStoneBlockKind(obj.kind);
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
     const doorQuadY = isPillar
-      ? (obj.kind === 'pillar_empty' ? '#3f3f46' : '#78716c')
+      ? (obj.kind === 'pillar_dark' ? '#3f3f46' : '#78716c')
       : (isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a'));
     const doorQuadX = isPillar
-      ? (obj.kind === 'pillar_empty' ? '#27272a' : '#57534e')
+      ? (obj.kind === 'pillar_dark' ? '#27272a' : '#57534e')
       : (isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03'));
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;

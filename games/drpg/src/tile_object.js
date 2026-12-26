@@ -61,7 +61,7 @@ export const TILE_OBJECT_DEFS = {
   tool_cabinet: makeFullHeightBlockDef(false),
   tool_cabinet_empty: makeFullHeightBlockDef(false),
   pillar: makeFullHeightBlockDef(true),
-  pillar_empty: makeFullHeightBlockDef(true),
+  pillar_dark: makeFullHeightBlockDef(true),
   furnace: makeFullHeightBlockDef(true),
   furnace_empty: makeFullHeightBlockDef(true),
   door: {

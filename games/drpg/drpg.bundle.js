@@ -8798,7 +8798,7 @@ const modules = {
     tool_cabinet: makeFullHeightBlockDef(false),
     tool_cabinet_empty: makeFullHeightBlockDef(false),
     pillar: makeFullHeightBlockDef(true),
-    pillar_empty: makeFullHeightBlockDef(true),
+    pillar_dark: makeFullHeightBlockDef(true),
     furnace: makeFullHeightBlockDef(true),
     furnace_empty: makeFullHeightBlockDef(true),
     door: {
@@ -9096,6 +9096,55 @@ const modules = {
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
   const MAX_FLOOR_NUMBER = 13;
+  
+  /** @const {number} */
+  const WALL_OBJECT_SPAWN_CHANCE = 0.06;
+  /** @const {number} */
+  const WEAPON_RACK_MAX_ROLL = 0.22;
+  /** @const {number} */
+  const COAL_BIN_MAX_ROLL = 0.38;
+  /** @const {number} */
+  const ALCHEMY_TABLE_MAX_ROLL = 0.50;
+  /** @const {number} */
+  const ALCHEMY_TABLE_MIN_FLOOR = 4;
+  /** @const {!Array<string>} */
+  const FULL_HEIGHT_WALL_BLOCKS = [
+    'bookshelf', 'bookshelf_empty',
+    'wardrobe', 'wardrobe_empty',
+    'cupboard', 'cupboard_empty',
+    'apothecary_cabinet', 'apothecary_cabinet_empty',
+    'tool_cabinet', 'tool_cabinet_empty',
+    'pillar', 'pillar_dark',
+    'furnace', 'furnace_empty'
+  ];
+  
+  /**
+   * Candidate wall-edge tile inside a room for placing wall-hugging furniture or racks.
+   */
+  class RoomWallEdge {
+    /**
+     * @param {number} tileRow
+     * @param {number} tileColumn
+     * @param {number} wallDeltaRow
+     * @param {number} wallDeltaColumn
+     * @param {number} angle
+     * @param {boolean} allowCrafting
+     */
+    constructor(tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting) {
+      /** @type {number} */
+      this.tileRow = tileRow;
+      /** @type {number} */
+      this.tileColumn = tileColumn;
+      /** @type {number} */
+      this.wallDeltaRow = wallDeltaRow;
+      /** @type {number} */
+      this.wallDeltaColumn = wallDeltaColumn;
+      /** @type {number} */
+      this.angle = angle;
+      /** @type {boolean} */
+      this.allowCrafting = allowCrafting;
+    }
+  }
   
   
   class TileSetWithValues {
@@ -10674,102 +10723,189 @@ const modules = {
   
     generateRoomObjects() {
       for (let i = 1; i < this.rooms.length; i++) {
-        const room = this.rooms[i];
-        const placement = this.customRooms.has(room)
-          ? this.customRoomPlacements.find((p) => p.room === room)
-          : null;
-        if (placement && placement.spec.skipRandomObjects !== false) {
-          continue;
-        }
-        // Full-height wall blocks & crafting racks along room walls (facing into the room)
-        const fullHeightPool = [
-          'bookshelf', 'wardrobe', 'cupboard', 'apothecary_cabinet',
-          'tool_cabinet', 'pillar', 'furnace'
-        ];
-        const wallEdgeCandidates = [];
-        for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
-          wallEdgeCandidates.push({ tr: room.y, tc, wallDr: -1, wallDc: 0, angle: 0, allowCrafting: true });
-          wallEdgeCandidates.push({ tr: room.y + room.h - 1, tc, wallDr: 1, wallDc: 0, angle: Math.PI, allowCrafting: false });
-        }
-        for (let tr = room.y + 1; tr <= room.y + room.h - 2; tr++) {
-          wallEdgeCandidates.push({ tr, tc: room.x, wallDr: 0, wallDc: -1, angle: -Math.PI / 2, allowCrafting: false });
-          wallEdgeCandidates.push({ tr, tc: room.x + room.w - 1, wallDr: 0, wallDc: 1, angle: Math.PI / 2, allowCrafting: false });
-        }
-        for (let c = 0; c < wallEdgeCandidates.length; c++) {
-          const edge = wallEdgeCandidates[c];
-          const { tr, tc, wallDr, wallDc, angle, allowCrafting } = edge;
-          if (!this.isSolidTile(tr, tc) && !this.tiles[tr][tc].object && this.isSolidTile(tr + wallDr, tc + wallDc) &&
-            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.22) {
-            const wallRoll = this.generateRandom();
-            let wallKind;
-            if (allowCrafting && wallRoll < 0.22) {
-              wallKind = 'weapon_rack';
-            } else if (allowCrafting && wallRoll < 0.38) {
-              wallKind = 'coal_bin';
-            } else if (allowCrafting && wallRoll < 0.5 && this.floorNumber >= 4) {
-              wallKind = 'alchemy_table';
-            } else {
-              const baseKind = fullHeightPool[Math.floor(this.generateRandom() * fullHeightPool.length)];
-              wallKind = this.generateRandom() < 0.35 ? baseKind + '_empty' : baseKind;
-            }
-            this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]], angle));
-          }
-        }
-  
-        // Table & chairs or crafting station in room interior
-        if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.55) {
-          const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
-          const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
-          if (!this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc)) {
-            const centerRoll = this.generateRandom();
-            if (centerRoll < 0.45) {
-              this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
-              const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
-              for (let k = 0; k < chairOffsets.length; k++) {
-                const [dr, dc, angle] = chairOffsets[k];
-                const cr = tr + dr;
-                const cc = tc + dc;
-                if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
-                  this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
-                }
-              }
-            } else {
-              const craftKinds = this.floorNumber >= 4
-                ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
-                : ['anvil', 'brazier', 'barrel'];
-              const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
-              this.placeTileObject(new TileObject(craftKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
-            }
-          }
-        }
-  
-        // Flat crafting/painter floor decals
-        if (room.w >= 4 && room.h >= 4 && this.generateRandom() < 0.65) {
-          const dr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
-          const dc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
-          const tile = this.tiles[dr] && this.tiles[dr][dc];
-          if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(dr, dc)) {
-            const flatKinds = this.floorNumber >= 4
-              ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
-              : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
-            const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
-            this.placeTileObject(new TileObject(flatKind, dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]]));
-          }
-        }
-  
-        // Doors at room corridor entrances
-        for (let tc = room.x; tc < room.x + room.w; tc++) {
-          this.tryPlaceDoor(room.y - 1, tc, 0);
-          this.tryPlaceDoor(room.y + room.h, tc, 0);
-        }
-        for (let tr = room.y; tr < room.y + room.h; tr++) {
-          this.tryPlaceDoor(tr, room.x - 1, Math.PI / 2);
-          this.tryPlaceDoor(tr, room.x + room.w, Math.PI / 2);
-        }
+        this.generateObjectsForRoom(this.rooms[i]);
       }
       this.placeFloorLoreLectern();
       this.placeCustomRoomLoreLecterns();
       this.placeUnlockLeversForCustomRooms();
+    }
+  
+    /**
+     * Populates a single non-starting room with wall objects, centerpiece, floor decal, and doors.
+     * @param {!Room} room
+     */
+    generateObjectsForRoom(room) {
+      const placement = this.customRooms.has(room)
+        ? this.customRoomPlacements.find((p) => p.room === room)
+        : null;
+      if (placement && placement.spec.skipRandomObjects !== false) {
+        return;
+      }
+      this.placeRoomWallObjects(room);
+      this.placeRoomCenterObject(room);
+      this.placeRoomFloorDecal(room);
+      this.placeRoomDoors(room);
+    }
+  
+    /**
+     * Collects wall-edge candidate tiles along all four sides of `room`, facing inward.
+     * @param {!Room} room
+     * @return {!Array<!RoomWallEdge>}
+     */
+    collectRoomWallEdges(room) {
+      const candidates = [];
+      for (let tileColumn = room.x + 1; tileColumn <= room.x + room.w - 2; tileColumn++) {
+        candidates.push(new RoomWallEdge(room.y, tileColumn, -1, 0, 0, true));
+        candidates.push(new RoomWallEdge(room.y + room.h - 1, tileColumn, 1, 0, Math.PI, false));
+      }
+      for (let tileRow = room.y + 1; tileRow <= room.y + room.h - 2; tileRow++) {
+        candidates.push(new RoomWallEdge(tileRow, room.x, 0, -1, -Math.PI / 2, false));
+        candidates.push(new RoomWallEdge(tileRow, room.x + room.w - 1, 0, 1, Math.PI / 2, false));
+      }
+      return candidates;
+    }
+  
+    /**
+     * Places full-height wall blocks and crafting racks along `room`'s walls.
+     * @param {!Room} room
+     */
+    placeRoomWallObjects(room) {
+      const candidates = this.collectRoomWallEdges(room);
+      for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+        this.tryPlaceRoomWallObject(candidates[candidateIndex]);
+      }
+    }
+  
+    /**
+     * Attempts to place a single wall-hugging object at `edge`.
+     * @param {!RoomWallEdge} edge
+     */
+    tryPlaceRoomWallObject(edge) {
+      const { tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting } = edge;
+      if (this.isSolidTile(tileRow, tileColumn) || this.tiles[tileRow][tileColumn].object ||
+        !this.isSolidTile(tileRow + wallDeltaRow, tileColumn + wallDeltaColumn) ||
+        this.hasTorchAt(tileRow, tileColumn) || this.isStairsOrBelow(tileRow, tileColumn)) {
+        return;
+      }
+      if (this.generateRandom() >= WALL_OBJECT_SPAWN_CHANCE) {
+        return;
+      }
+      const wallRoll = this.generateRandom();
+      let wallKind;
+      if (allowCrafting && wallRoll < WEAPON_RACK_MAX_ROLL) {
+        wallKind = 'weapon_rack';
+      } else if (allowCrafting && wallRoll < COAL_BIN_MAX_ROLL) {
+        wallKind = 'coal_bin';
+      } else if (allowCrafting && wallRoll < ALCHEMY_TABLE_MAX_ROLL && this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
+        wallKind = 'alchemy_table';
+      } else {
+        wallKind = FULL_HEIGHT_WALL_BLOCKS[Math.floor(this.generateRandom() * FULL_HEIGHT_WALL_BLOCKS.length)];
+      }
+      this.placeTileObject(new TileObject(
+        wallKind,
+        tileColumn * TILE_SIZE + TILE_SIZE / 2,
+        tileRow * TILE_SIZE + TILE_SIZE / 2,
+        [[tileRow, tileColumn]],
+        angle
+      ));
+    }
+  
+    /**
+     * Places a table with chairs or a crafting station near the center of `room`.
+     * @param {!Room} room
+     */
+    placeRoomCenterObject(room) {
+      if (room.w < 5 || room.h < 5 || this.generateRandom() >= 0.55) {
+        return;
+      }
+      const tileRow = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+      const tileColumn = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+      if (this.isSolidTile(tileRow, tileColumn) || this.isStairsOrBelow(tileRow, tileColumn)) {
+        return;
+      }
+      if (this.generateRandom() < 0.45) {
+        this.placeTileObject(new TileObject(
+          'table',
+          tileColumn * TILE_SIZE + TILE_SIZE / 2,
+          tileRow * TILE_SIZE + TILE_SIZE / 2,
+          [[tileRow, tileColumn]]
+        ));
+        this.placeTableChairs(tileRow, tileColumn);
+      } else {
+        const craftKinds = this.floorNumber >= 4
+          ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
+          : ['anvil', 'brazier', 'barrel'];
+        const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
+        this.placeTileObject(new TileObject(
+          craftKind,
+          tileColumn * TILE_SIZE + TILE_SIZE / 2,
+          tileRow * TILE_SIZE + TILE_SIZE / 2,
+          [[tileRow, tileColumn]]
+        ));
+      }
+    }
+  
+    /**
+     * Places chairs around a table at `(tableRow, tableColumn)`.
+     * @param {number} tableRow
+     * @param {number} tableColumn
+     */
+    placeTableChairs(tableRow, tableColumn) {
+      const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+      for (let offsetIndex = 0; offsetIndex < chairOffsets.length; offsetIndex++) {
+        const [deltaRow, deltaColumn, angle] = chairOffsets[offsetIndex];
+        const chairRow = tableRow + deltaRow;
+        const chairColumn = tableColumn + deltaColumn;
+        if (!this.isSolidTile(chairRow, chairColumn) && !this.isStairsOrBelow(chairRow, chairColumn) && this.generateRandom() < 0.4) {
+          this.placeTileObject(new TileObject(
+            'chair',
+            chairColumn * TILE_SIZE + TILE_SIZE / 2,
+            chairRow * TILE_SIZE + TILE_SIZE / 2,
+            [[chairRow, chairColumn]],
+            angle
+          ));
+        }
+      }
+    }
+  
+    /**
+     * Places a flat crafting or painter floor decal inside `room`.
+     * @param {!Room} room
+     */
+    placeRoomFloorDecal(room) {
+      if (room.w < 4 || room.h < 4 || this.generateRandom() >= 0.65) {
+        return;
+      }
+      const decalRow = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+      const decalColumn = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+      const tile = this.tiles[decalRow] && this.tiles[decalRow][decalColumn];
+      if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(decalRow, decalColumn)) {
+        const flatKinds = this.floorNumber >= 4
+          ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
+          : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+        const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
+        this.placeTileObject(new TileObject(
+          flatKind,
+          decalColumn * TILE_SIZE + TILE_SIZE / 2,
+          decalRow * TILE_SIZE + TILE_SIZE / 2,
+          [[decalRow, decalColumn]]
+        ));
+      }
+    }
+  
+    /**
+     * Places doors at corridor entrances along all four outer edges of `room`.
+     * @param {!Room} room
+     */
+    placeRoomDoors(room) {
+      for (let tileColumn = room.x; tileColumn < room.x + room.w; tileColumn++) {
+        this.tryPlaceDoor(room.y - 1, tileColumn, 0);
+        this.tryPlaceDoor(room.y + room.h, tileColumn, 0);
+      }
+      for (let tileRow = room.y; tileRow < room.y + room.h; tileRow++) {
+        this.tryPlaceDoor(tileRow, room.x - 1, Math.PI / 2);
+        this.tryPlaceDoor(tileRow, room.x + room.w, Math.PI / 2);
+      }
     }
   
     /**
@@ -21232,14 +21368,14 @@ const modules = {
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           const rw = TILE_SIZE * (1 + factor);
           const rh = TILE_SIZE * (1 + factor);
-          const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+          const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_dark';
           const isStone = isStoneBlockKind(obj.kind);
           ctx.fillStyle = isPillar
-            ? (obj.kind === 'pillar_empty' ? '#27272a' : '#44403c')
+            ? (obj.kind === 'pillar_dark' ? '#27272a' : '#44403c')
             : (isStone ? '#1e293b' : '#1a0d05');
           ctx.fillRect(ep.x - rw / 2, ep.y - rh / 2, rw, rh);
           ctx.strokeStyle = isPillar
-            ? (obj.kind === 'pillar_empty' ? '#52525b' : '#78716c')
+            ? (obj.kind === 'pillar_dark' ? '#52525b' : '#78716c')
             : (isStone ? '#334155' : '#2e1708');
           ctx.lineWidth = 1;
           ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
@@ -22401,14 +22537,14 @@ const modules = {
       const rawH = isFullBlock ? TILE_SIZE : obj.h;
       const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
       const isLectern = obj.kind === 'lectern';
-      const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+      const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_dark';
       const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin' || isStoneBlockKind(obj.kind);
       const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
       const doorQuadY = isPillar
-        ? (obj.kind === 'pillar_empty' ? '#3f3f46' : '#78716c')
+        ? (obj.kind === 'pillar_dark' ? '#3f3f46' : '#78716c')
         : (isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a'));
       const doorQuadX = isPillar
-        ? (obj.kind === 'pillar_empty' ? '#27272a' : '#57534e')
+        ? (obj.kind === 'pillar_dark' ? '#27272a' : '#57534e')
         : (isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03'));
       if (obj.kind === 'door' && obj.isOpen) {
         const leafW = rotated ? TILE_SIZE : 12;
