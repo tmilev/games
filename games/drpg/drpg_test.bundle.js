@@ -7638,10 +7638,12 @@ const modules = {
       title: 'Fragment of a Shattered Slate',
       subtitle: 'Scratched with a steel point',
       text:
-        'The stair to the Sanctum is locked behind the Master’s last ward. ' +
-        'His ruined apprentice paces the hall with the Sanctum Vault Key—' +
-        'put him out of his misery if you mean to descend. Below this ' +
-        'landing, there is no one left inside to save.'
+        'With the last of my own mind, I sealed myself inside these stone ' +
+        'walls—bed, table, and the Sanctum Vault Key—and tossed my ' +
+        'wall-breaking tome outside into the dust. If Emini’s rot has ' +
+        'finished hollowing me out by the time you read this, blast ' +
+        'through the rock and put me down before the Master uses me to bar ' +
+        'the Sanctum forever.'
     },
     floor_12_empty_town_promise: {
       floor: 12,
