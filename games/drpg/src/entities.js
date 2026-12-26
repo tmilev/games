@@ -751,6 +751,7 @@ export class Projectile {
     this.damage = damage;
     this.color = color;
     this.radius = 7;
+    this.aoeRadius = 0;
     this.fromEnemy = false;
     this.projectileType = 'arrow';
     /** @type {number} */

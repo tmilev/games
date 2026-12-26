@@ -19,7 +19,7 @@ function buildSpellLevelStats() {
     fireball.push({
       damage: Math.round(7 + (73 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       manaCost: Math.round(25 - (20 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
-      radius: 0,
+      radius: 24 + 2 * (lvl - 1),
       chillDuration: 0,
       openDuration: 0
     });

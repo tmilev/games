@@ -584,7 +584,7 @@ function testLevelUpPreservesEquippedHpAndMpBonuses() {
 
 function testFormatSpellTooltipForAllSpells() {
   const fb = formatSpellTooltip(SPELL_FIREBALL, 3);
-  assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:') && fb.includes('Cooldown:'), `unexpected fireball tooltip: ${fb}`);
+  assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:') && fb.includes('Radius:') && fb.includes('Cooldown:'), `unexpected fireball tooltip: ${fb}`);
   const nova = formatSpellTooltip(SPELL_FROST_NOVA, 2);
   assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:') && nova.includes('Cooldown:'), `unexpected nova tooltip: ${nova}`);
   const tp = formatSpellTooltip(SPELL_TOWN_PORTAL, 5);
@@ -634,6 +634,46 @@ function testFinalBossKillTriggersVictory() {
   assert(victoryPlayer === hero, 'killing final boss on floor 13 should trigger onVictory with hero');
 }
 
+function testFireballAoeDamageScalesWithLevel() {
+  const lv1Stats = getSpellStats(SPELL_FIREBALL, 1);
+  const lv10Stats = getSpellStats(SPELL_FIREBALL, 10);
+  assert(lv1Stats.radius > 0 && lv10Stats.radius > lv1Stats.radius,
+    `expected fireball AOE radius to start small and grow with level (${lv1Stats.radius} -> ${lv10Stats.radius})`);
+
+  const state = new GameState();
+  const map = createWalkableMap(10, 10);
+  const hero = new Player(48, 48, 'local');
+  hero.floor = 1;
+  hero.mp = 200;
+  hero.spells.knownSpells = [SPELL_FIREBALL];
+  hero.spells.spellLevels[SPELL_FIREBALL] = 1;
+  hero.spells.activeSpell = SPELL_FIREBALL;
+  state.players.set('local', hero);
+
+  const target = { kind: 'goblin', x: 100, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+  const nearby = { kind: 'goblin', x: 100, y: 68, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+  const far = { kind: 'goblin', x: 190, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+  const floorState = new FloorState(map, [target, nearby, far]);
+  state.floorStates.set(1, floorState);
+
+  const engine = new GameEngine(state, {
+    state,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  const floorEngine = engine.buildFloorEngine(1);
+  floorEngine.castFireball(hero, 100, 48);
+  assert(floorState.projectiles.length === 1, 'expected fireball projectile to be spawned');
+  assert(floorState.projectiles[0].aoeRadius === lv1Stats.radius, 'expected fireball projectile to carry level AOE radius');
+
+  for (let i = 0; i < 20 && floorState.projectiles.length > 0; i++) {
+    floorEngine.updateProjectiles(0.02, [hero]);
+  }
+  assert(floorState.projectiles.length === 0, 'expected fireball to detonate on impact');
+  assert(target.hp === 50 - lv1Stats.damage, `expected primary target to take ${lv1Stats.damage}, got ${50 - target.hp}`);
+  assert(nearby.hp === 50 - lv1Stats.damage, `expected nearby enemy in AOE to take ${lv1Stats.damage}, got ${50 - nearby.hp}`);
+  assert(far.hp === 50, `expected far enemy outside AOE to take 0 damage, got ${50 - far.hp}`);
+}
+
 export function runGameEngineTests() {
   testGameEngineGuestStairTransitionWithoutPingPong();
   testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -651,4 +691,5 @@ export function runGameEngineTests() {
   testLevelUpPreservesEquippedHpAndMpBonuses();
   testFormatSpellTooltipForAllSpells();
   testFinalBossKillTriggersVictory();
+  testFireballAoeDamageScalesWithLevel();
 }

@@ -59,56 +59,56 @@ export const MAX_SPELL_LEVEL = 50;
  */
 export const SPELL_LEVEL_STATS = {
   [SPELL_FIREBALL]: [
-    { damage: 7, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.7 }, // Lv.1
-    { damage: 8, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.69 }, // Lv.2
-    { damage: 10, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.68 }, // Lv.3
-    { damage: 11, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.67 }, // Lv.4
-    { damage: 13, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.66 }, // Lv.5
-    { damage: 14, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.65 }, // Lv.6
-    { damage: 16, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.64 }, // Lv.7
-    { damage: 17, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.63 }, // Lv.8
-    { damage: 19, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.62 }, // Lv.9
-    { damage: 20, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.61 }, // Lv.10
-    { damage: 22, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.6 }, // Lv.11
-    { damage: 23, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.59 }, // Lv.12
-    { damage: 25, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.58 }, // Lv.13
-    { damage: 26, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.57 }, // Lv.14
-    { damage: 28, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.56 }, // Lv.15
-    { damage: 29, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.55 }, // Lv.16
-    { damage: 31, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.54 }, // Lv.17
-    { damage: 32, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.53 }, // Lv.18
-    { damage: 34, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.52 }, // Lv.19
-    { damage: 35, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.51 }, // Lv.20
-    { damage: 37, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.5 }, // Lv.21
-    { damage: 38, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.49 }, // Lv.22
-    { damage: 40, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.48 }, // Lv.23
-    { damage: 41, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.47 }, // Lv.24
-    { damage: 43, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.46 }, // Lv.25
-    { damage: 44, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.44 }, // Lv.26
-    { damage: 46, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.43 }, // Lv.27
-    { damage: 47, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.42 }, // Lv.28
-    { damage: 49, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.41 }, // Lv.29
-    { damage: 50, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.4 }, // Lv.30
-    { damage: 52, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.39 }, // Lv.31
-    { damage: 53, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.38 }, // Lv.32
-    { damage: 55, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.37 }, // Lv.33
-    { damage: 56, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.36 }, // Lv.34
-    { damage: 58, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.35 }, // Lv.35
-    { damage: 59, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.34 }, // Lv.36
-    { damage: 61, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.33 }, // Lv.37
-    { damage: 62, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.32 }, // Lv.38
-    { damage: 64, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.31 }, // Lv.39
-    { damage: 65, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.3 }, // Lv.40
-    { damage: 67, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.29 }, // Lv.41
-    { damage: 68, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.28 }, // Lv.42
-    { damage: 70, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.27 }, // Lv.43
-    { damage: 71, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.26 }, // Lv.44
-    { damage: 73, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.25 }, // Lv.45
-    { damage: 74, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.24 }, // Lv.46
-    { damage: 76, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.23 }, // Lv.47
-    { damage: 77, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.22 }, // Lv.48
-    { damage: 79, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.21 }, // Lv.49
-    { damage: 80, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.2 } // Lv.50
+    { damage: 7, manaCost: 25, radius: 24, chillDuration: 0, openDuration: 0, cooldown: 0.7 }, // Lv.1
+    { damage: 8, manaCost: 25, radius: 26, chillDuration: 0, openDuration: 0, cooldown: 0.69 }, // Lv.2
+    { damage: 10, manaCost: 24, radius: 28, chillDuration: 0, openDuration: 0, cooldown: 0.68 }, // Lv.3
+    { damage: 11, manaCost: 24, radius: 30, chillDuration: 0, openDuration: 0, cooldown: 0.67 }, // Lv.4
+    { damage: 13, manaCost: 23, radius: 32, chillDuration: 0, openDuration: 0, cooldown: 0.66 }, // Lv.5
+    { damage: 14, manaCost: 23, radius: 34, chillDuration: 0, openDuration: 0, cooldown: 0.65 }, // Lv.6
+    { damage: 16, manaCost: 23, radius: 36, chillDuration: 0, openDuration: 0, cooldown: 0.64 }, // Lv.7
+    { damage: 17, manaCost: 22, radius: 38, chillDuration: 0, openDuration: 0, cooldown: 0.63 }, // Lv.8
+    { damage: 19, manaCost: 22, radius: 40, chillDuration: 0, openDuration: 0, cooldown: 0.62 }, // Lv.9
+    { damage: 20, manaCost: 21, radius: 42, chillDuration: 0, openDuration: 0, cooldown: 0.61 }, // Lv.10
+    { damage: 22, manaCost: 21, radius: 44, chillDuration: 0, openDuration: 0, cooldown: 0.6 }, // Lv.11
+    { damage: 23, manaCost: 21, radius: 46, chillDuration: 0, openDuration: 0, cooldown: 0.59 }, // Lv.12
+    { damage: 25, manaCost: 20, radius: 48, chillDuration: 0, openDuration: 0, cooldown: 0.58 }, // Lv.13
+    { damage: 26, manaCost: 20, radius: 50, chillDuration: 0, openDuration: 0, cooldown: 0.57 }, // Lv.14
+    { damage: 28, manaCost: 19, radius: 52, chillDuration: 0, openDuration: 0, cooldown: 0.56 }, // Lv.15
+    { damage: 29, manaCost: 19, radius: 54, chillDuration: 0, openDuration: 0, cooldown: 0.55 }, // Lv.16
+    { damage: 31, manaCost: 18, radius: 56, chillDuration: 0, openDuration: 0, cooldown: 0.54 }, // Lv.17
+    { damage: 32, manaCost: 18, radius: 58, chillDuration: 0, openDuration: 0, cooldown: 0.53 }, // Lv.18
+    { damage: 34, manaCost: 18, radius: 60, chillDuration: 0, openDuration: 0, cooldown: 0.52 }, // Lv.19
+    { damage: 35, manaCost: 17, radius: 62, chillDuration: 0, openDuration: 0, cooldown: 0.51 }, // Lv.20
+    { damage: 37, manaCost: 17, radius: 64, chillDuration: 0, openDuration: 0, cooldown: 0.5 }, // Lv.21
+    { damage: 38, manaCost: 16, radius: 66, chillDuration: 0, openDuration: 0, cooldown: 0.49 }, // Lv.22
+    { damage: 40, manaCost: 16, radius: 68, chillDuration: 0, openDuration: 0, cooldown: 0.48 }, // Lv.23
+    { damage: 41, manaCost: 16, radius: 70, chillDuration: 0, openDuration: 0, cooldown: 0.47 }, // Lv.24
+    { damage: 43, manaCost: 15, radius: 72, chillDuration: 0, openDuration: 0, cooldown: 0.46 }, // Lv.25
+    { damage: 44, manaCost: 15, radius: 74, chillDuration: 0, openDuration: 0, cooldown: 0.44 }, // Lv.26
+    { damage: 46, manaCost: 14, radius: 76, chillDuration: 0, openDuration: 0, cooldown: 0.43 }, // Lv.27
+    { damage: 47, manaCost: 14, radius: 78, chillDuration: 0, openDuration: 0, cooldown: 0.42 }, // Lv.28
+    { damage: 49, manaCost: 14, radius: 80, chillDuration: 0, openDuration: 0, cooldown: 0.41 }, // Lv.29
+    { damage: 50, manaCost: 13, radius: 82, chillDuration: 0, openDuration: 0, cooldown: 0.4 }, // Lv.30
+    { damage: 52, manaCost: 13, radius: 84, chillDuration: 0, openDuration: 0, cooldown: 0.39 }, // Lv.31
+    { damage: 53, manaCost: 12, radius: 86, chillDuration: 0, openDuration: 0, cooldown: 0.38 }, // Lv.32
+    { damage: 55, manaCost: 12, radius: 88, chillDuration: 0, openDuration: 0, cooldown: 0.37 }, // Lv.33
+    { damage: 56, manaCost: 12, radius: 90, chillDuration: 0, openDuration: 0, cooldown: 0.36 }, // Lv.34
+    { damage: 58, manaCost: 11, radius: 92, chillDuration: 0, openDuration: 0, cooldown: 0.35 }, // Lv.35
+    { damage: 59, manaCost: 11, radius: 94, chillDuration: 0, openDuration: 0, cooldown: 0.34 }, // Lv.36
+    { damage: 61, manaCost: 10, radius: 96, chillDuration: 0, openDuration: 0, cooldown: 0.33 }, // Lv.37
+    { damage: 62, manaCost: 10, radius: 98, chillDuration: 0, openDuration: 0, cooldown: 0.32 }, // Lv.38
+    { damage: 64, manaCost: 9, radius: 100, chillDuration: 0, openDuration: 0, cooldown: 0.31 }, // Lv.39
+    { damage: 65, manaCost: 9, radius: 102, chillDuration: 0, openDuration: 0, cooldown: 0.3 }, // Lv.40
+    { damage: 67, manaCost: 9, radius: 104, chillDuration: 0, openDuration: 0, cooldown: 0.29 }, // Lv.41
+    { damage: 68, manaCost: 8, radius: 106, chillDuration: 0, openDuration: 0, cooldown: 0.28 }, // Lv.42
+    { damage: 70, manaCost: 8, radius: 108, chillDuration: 0, openDuration: 0, cooldown: 0.27 }, // Lv.43
+    { damage: 71, manaCost: 7, radius: 110, chillDuration: 0, openDuration: 0, cooldown: 0.26 }, // Lv.44
+    { damage: 73, manaCost: 7, radius: 112, chillDuration: 0, openDuration: 0, cooldown: 0.25 }, // Lv.45
+    { damage: 74, manaCost: 7, radius: 114, chillDuration: 0, openDuration: 0, cooldown: 0.24 }, // Lv.46
+    { damage: 76, manaCost: 6, radius: 116, chillDuration: 0, openDuration: 0, cooldown: 0.23 }, // Lv.47
+    { damage: 77, manaCost: 6, radius: 118, chillDuration: 0, openDuration: 0, cooldown: 0.22 }, // Lv.48
+    { damage: 79, manaCost: 5, radius: 120, chillDuration: 0, openDuration: 0, cooldown: 0.21 }, // Lv.49
+    { damage: 80, manaCost: 5, radius: 122, chillDuration: 0, openDuration: 0, cooldown: 0.2 } // Lv.50
   ],
   [SPELL_FROST_NOVA]: [
     { damage: 7, manaCost: 35, radius: 120, chillDuration: 2.5, openDuration: 0, cooldown: 1.5 }, // Lv.1
@@ -323,7 +323,8 @@ export function formatSpellTooltip(spell, level = 1) {
   ];
   if (spell === SPELL_FIREBALL) {
     lines.push(`Damage: ${stats.damage}`);
-    lines.push('Fires a bolt in your aim direction.');
+    lines.push(`Radius: ${stats.radius}px`);
+    lines.push('Explodes on impact for area damage.');
   } else if (spell === SPELL_FROST_NOVA) {
     lines.push(`Damage: ${stats.damage}`);
     lines.push(`Radius: ${stats.radius}px`);

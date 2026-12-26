@@ -2909,56 +2909,56 @@ const modules = {
    */
   const SPELL_LEVEL_STATS = {
     [SPELL_FIREBALL]: [
-      { damage: 7, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.7 }, // Lv.1
-      { damage: 8, manaCost: 25, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.69 }, // Lv.2
-      { damage: 10, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.68 }, // Lv.3
-      { damage: 11, manaCost: 24, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.67 }, // Lv.4
-      { damage: 13, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.66 }, // Lv.5
-      { damage: 14, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.65 }, // Lv.6
-      { damage: 16, manaCost: 23, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.64 }, // Lv.7
-      { damage: 17, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.63 }, // Lv.8
-      { damage: 19, manaCost: 22, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.62 }, // Lv.9
-      { damage: 20, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.61 }, // Lv.10
-      { damage: 22, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.6 }, // Lv.11
-      { damage: 23, manaCost: 21, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.59 }, // Lv.12
-      { damage: 25, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.58 }, // Lv.13
-      { damage: 26, manaCost: 20, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.57 }, // Lv.14
-      { damage: 28, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.56 }, // Lv.15
-      { damage: 29, manaCost: 19, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.55 }, // Lv.16
-      { damage: 31, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.54 }, // Lv.17
-      { damage: 32, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.53 }, // Lv.18
-      { damage: 34, manaCost: 18, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.52 }, // Lv.19
-      { damage: 35, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.51 }, // Lv.20
-      { damage: 37, manaCost: 17, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.5 }, // Lv.21
-      { damage: 38, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.49 }, // Lv.22
-      { damage: 40, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.48 }, // Lv.23
-      { damage: 41, manaCost: 16, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.47 }, // Lv.24
-      { damage: 43, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.46 }, // Lv.25
-      { damage: 44, manaCost: 15, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.44 }, // Lv.26
-      { damage: 46, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.43 }, // Lv.27
-      { damage: 47, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.42 }, // Lv.28
-      { damage: 49, manaCost: 14, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.41 }, // Lv.29
-      { damage: 50, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.4 }, // Lv.30
-      { damage: 52, manaCost: 13, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.39 }, // Lv.31
-      { damage: 53, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.38 }, // Lv.32
-      { damage: 55, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.37 }, // Lv.33
-      { damage: 56, manaCost: 12, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.36 }, // Lv.34
-      { damage: 58, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.35 }, // Lv.35
-      { damage: 59, manaCost: 11, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.34 }, // Lv.36
-      { damage: 61, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.33 }, // Lv.37
-      { damage: 62, manaCost: 10, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.32 }, // Lv.38
-      { damage: 64, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.31 }, // Lv.39
-      { damage: 65, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.3 }, // Lv.40
-      { damage: 67, manaCost: 9, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.29 }, // Lv.41
-      { damage: 68, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.28 }, // Lv.42
-      { damage: 70, manaCost: 8, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.27 }, // Lv.43
-      { damage: 71, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.26 }, // Lv.44
-      { damage: 73, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.25 }, // Lv.45
-      { damage: 74, manaCost: 7, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.24 }, // Lv.46
-      { damage: 76, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.23 }, // Lv.47
-      { damage: 77, manaCost: 6, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.22 }, // Lv.48
-      { damage: 79, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.21 }, // Lv.49
-      { damage: 80, manaCost: 5, radius: 0, chillDuration: 0, openDuration: 0, cooldown: 0.2 } // Lv.50
+      { damage: 7, manaCost: 25, radius: 24, chillDuration: 0, openDuration: 0, cooldown: 0.7 }, // Lv.1
+      { damage: 8, manaCost: 25, radius: 26, chillDuration: 0, openDuration: 0, cooldown: 0.69 }, // Lv.2
+      { damage: 10, manaCost: 24, radius: 28, chillDuration: 0, openDuration: 0, cooldown: 0.68 }, // Lv.3
+      { damage: 11, manaCost: 24, radius: 30, chillDuration: 0, openDuration: 0, cooldown: 0.67 }, // Lv.4
+      { damage: 13, manaCost: 23, radius: 32, chillDuration: 0, openDuration: 0, cooldown: 0.66 }, // Lv.5
+      { damage: 14, manaCost: 23, radius: 34, chillDuration: 0, openDuration: 0, cooldown: 0.65 }, // Lv.6
+      { damage: 16, manaCost: 23, radius: 36, chillDuration: 0, openDuration: 0, cooldown: 0.64 }, // Lv.7
+      { damage: 17, manaCost: 22, radius: 38, chillDuration: 0, openDuration: 0, cooldown: 0.63 }, // Lv.8
+      { damage: 19, manaCost: 22, radius: 40, chillDuration: 0, openDuration: 0, cooldown: 0.62 }, // Lv.9
+      { damage: 20, manaCost: 21, radius: 42, chillDuration: 0, openDuration: 0, cooldown: 0.61 }, // Lv.10
+      { damage: 22, manaCost: 21, radius: 44, chillDuration: 0, openDuration: 0, cooldown: 0.6 }, // Lv.11
+      { damage: 23, manaCost: 21, radius: 46, chillDuration: 0, openDuration: 0, cooldown: 0.59 }, // Lv.12
+      { damage: 25, manaCost: 20, radius: 48, chillDuration: 0, openDuration: 0, cooldown: 0.58 }, // Lv.13
+      { damage: 26, manaCost: 20, radius: 50, chillDuration: 0, openDuration: 0, cooldown: 0.57 }, // Lv.14
+      { damage: 28, manaCost: 19, radius: 52, chillDuration: 0, openDuration: 0, cooldown: 0.56 }, // Lv.15
+      { damage: 29, manaCost: 19, radius: 54, chillDuration: 0, openDuration: 0, cooldown: 0.55 }, // Lv.16
+      { damage: 31, manaCost: 18, radius: 56, chillDuration: 0, openDuration: 0, cooldown: 0.54 }, // Lv.17
+      { damage: 32, manaCost: 18, radius: 58, chillDuration: 0, openDuration: 0, cooldown: 0.53 }, // Lv.18
+      { damage: 34, manaCost: 18, radius: 60, chillDuration: 0, openDuration: 0, cooldown: 0.52 }, // Lv.19
+      { damage: 35, manaCost: 17, radius: 62, chillDuration: 0, openDuration: 0, cooldown: 0.51 }, // Lv.20
+      { damage: 37, manaCost: 17, radius: 64, chillDuration: 0, openDuration: 0, cooldown: 0.5 }, // Lv.21
+      { damage: 38, manaCost: 16, radius: 66, chillDuration: 0, openDuration: 0, cooldown: 0.49 }, // Lv.22
+      { damage: 40, manaCost: 16, radius: 68, chillDuration: 0, openDuration: 0, cooldown: 0.48 }, // Lv.23
+      { damage: 41, manaCost: 16, radius: 70, chillDuration: 0, openDuration: 0, cooldown: 0.47 }, // Lv.24
+      { damage: 43, manaCost: 15, radius: 72, chillDuration: 0, openDuration: 0, cooldown: 0.46 }, // Lv.25
+      { damage: 44, manaCost: 15, radius: 74, chillDuration: 0, openDuration: 0, cooldown: 0.44 }, // Lv.26
+      { damage: 46, manaCost: 14, radius: 76, chillDuration: 0, openDuration: 0, cooldown: 0.43 }, // Lv.27
+      { damage: 47, manaCost: 14, radius: 78, chillDuration: 0, openDuration: 0, cooldown: 0.42 }, // Lv.28
+      { damage: 49, manaCost: 14, radius: 80, chillDuration: 0, openDuration: 0, cooldown: 0.41 }, // Lv.29
+      { damage: 50, manaCost: 13, radius: 82, chillDuration: 0, openDuration: 0, cooldown: 0.4 }, // Lv.30
+      { damage: 52, manaCost: 13, radius: 84, chillDuration: 0, openDuration: 0, cooldown: 0.39 }, // Lv.31
+      { damage: 53, manaCost: 12, radius: 86, chillDuration: 0, openDuration: 0, cooldown: 0.38 }, // Lv.32
+      { damage: 55, manaCost: 12, radius: 88, chillDuration: 0, openDuration: 0, cooldown: 0.37 }, // Lv.33
+      { damage: 56, manaCost: 12, radius: 90, chillDuration: 0, openDuration: 0, cooldown: 0.36 }, // Lv.34
+      { damage: 58, manaCost: 11, radius: 92, chillDuration: 0, openDuration: 0, cooldown: 0.35 }, // Lv.35
+      { damage: 59, manaCost: 11, radius: 94, chillDuration: 0, openDuration: 0, cooldown: 0.34 }, // Lv.36
+      { damage: 61, manaCost: 10, radius: 96, chillDuration: 0, openDuration: 0, cooldown: 0.33 }, // Lv.37
+      { damage: 62, manaCost: 10, radius: 98, chillDuration: 0, openDuration: 0, cooldown: 0.32 }, // Lv.38
+      { damage: 64, manaCost: 9, radius: 100, chillDuration: 0, openDuration: 0, cooldown: 0.31 }, // Lv.39
+      { damage: 65, manaCost: 9, radius: 102, chillDuration: 0, openDuration: 0, cooldown: 0.3 }, // Lv.40
+      { damage: 67, manaCost: 9, radius: 104, chillDuration: 0, openDuration: 0, cooldown: 0.29 }, // Lv.41
+      { damage: 68, manaCost: 8, radius: 106, chillDuration: 0, openDuration: 0, cooldown: 0.28 }, // Lv.42
+      { damage: 70, manaCost: 8, radius: 108, chillDuration: 0, openDuration: 0, cooldown: 0.27 }, // Lv.43
+      { damage: 71, manaCost: 7, radius: 110, chillDuration: 0, openDuration: 0, cooldown: 0.26 }, // Lv.44
+      { damage: 73, manaCost: 7, radius: 112, chillDuration: 0, openDuration: 0, cooldown: 0.25 }, // Lv.45
+      { damage: 74, manaCost: 7, radius: 114, chillDuration: 0, openDuration: 0, cooldown: 0.24 }, // Lv.46
+      { damage: 76, manaCost: 6, radius: 116, chillDuration: 0, openDuration: 0, cooldown: 0.23 }, // Lv.47
+      { damage: 77, manaCost: 6, radius: 118, chillDuration: 0, openDuration: 0, cooldown: 0.22 }, // Lv.48
+      { damage: 79, manaCost: 5, radius: 120, chillDuration: 0, openDuration: 0, cooldown: 0.21 }, // Lv.49
+      { damage: 80, manaCost: 5, radius: 122, chillDuration: 0, openDuration: 0, cooldown: 0.2 } // Lv.50
     ],
     [SPELL_FROST_NOVA]: [
       { damage: 7, manaCost: 35, radius: 120, chillDuration: 2.5, openDuration: 0, cooldown: 1.5 }, // Lv.1
@@ -3173,7 +3173,8 @@ const modules = {
     ];
     if (spell === SPELL_FIREBALL) {
       lines.push(`Damage: ${stats.damage}`);
-      lines.push('Fires a bolt in your aim direction.');
+      lines.push(`Radius: ${stats.radius}px`);
+      lines.push('Explodes on impact for area damage.');
     } else if (spell === SPELL_FROST_NOVA) {
       lines.push(`Damage: ${stats.damage}`);
       lines.push(`Radius: ${stats.radius}px`);
@@ -11475,6 +11476,7 @@ const modules = {
       this.damage = damage;
       this.color = color;
       this.radius = 7;
+      this.aoeRadius = 0;
       this.fromEnemy = false;
       this.projectileType = 'arrow';
       /** @type {number} */
@@ -15774,7 +15776,7 @@ const modules = {
    *   startMainLoop: function(): void,
    *   endSessionToBlankScreen: function(): void,
    *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
-   *   addNovaEffect: (function(number, number, number, number, number): void|undefined),
+   *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
    *   addChatMessage: (function(string, string): void|undefined),
    *   markMinimapDirty: (function(): void|undefined)
    * }}
@@ -16713,7 +16715,7 @@ const modules = {
    * @property {!Player|null} [player]
    * @property {function(number, number): void} [setCamera]
    * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
-   * @property {function(number, number, number, number, number): void} [addNovaEffect]
+   * @property {function(number, number, number, number, number, string=): void} [addNovaEffect]
    * @property {function(): void} [updateHeadsUpDisplay]
    * @property {function(): void} [renderInventory]
    * @property {function(number, number, string, string): void} [addFloatingText]
@@ -16786,14 +16788,14 @@ const modules = {
       }
     }
   
-    maybeAddNovaEffect(x, y, radius, maxRadius, life) {
+    maybeAddNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
       if (this.gameContext.addNovaEffect) {
         if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
-          this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+          this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
         }
       }
       if (this.floorState.pendingNovaEffects) {
-        this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life });
+        this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life, 'rgb': rgb });
       }
     }
   
@@ -17435,14 +17437,41 @@ const modules = {
       return false;
     }
   
+    /**
+     * Resolves an AOE explosion for a player projectile at its current position.
+     * @param {!Projectile} projectile
+     * @param {?Player} attacker
+     */
+    explodePlayerProjectile(projectile, attacker) {
+      for (let k = this.floorState.enemies.length - 1; k >= 0; k--) {
+        const other = this.floorState.enemies[k];
+        if (Math.hypot(projectile.x - other.x, projectile.y - other.y) <= projectile.aoeRadius + other.radius) {
+          this.damageEnemyAndKillIfDead(other, k, projectile.damage, attacker);
+        }
+      }
+      this.maybeAddNovaEffect(projectile.x, projectile.y, 6, projectile.aoeRadius, 0.25, '249, 115, 22');
+    }
+  
+    /**
+     * @param {!Projectile} projectile
+     * @return {?Player}
+     */
+    getProjectileAttacker(projectile) {
+      return (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
+        ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
+        : null;
+    }
+  
     handlePlayerProjectileHit(projectile, projectileIndex) {
       for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
         const enemy = this.floorState.enemies[j];
         if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-          const attacker = (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
-            ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
-            : null;
-          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
+          const attacker = this.getProjectileAttacker(projectile);
+          if (projectile.aoeRadius > 0) {
+            this.explodePlayerProjectile(projectile, attacker);
+          } else {
+            this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
+          }
           this.floorState.projectiles.splice(projectileIndex, 1);
           return true;
         }
@@ -17456,7 +17485,11 @@ const modules = {
         projectile.x += projectile.vx * dt;
         projectile.y += projectile.vy * dt;
         projectile.life -= dt;
-        if (projectile.life <= 0 || this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y)) {
+        const hitWall = this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y);
+        if (projectile.life <= 0 || hitWall) {
+          if (hitWall && !projectile.fromEnemy && projectile.aoeRadius > 0) {
+            this.explodePlayerProjectile(projectile, this.getProjectileAttacker(projectile));
+          }
           this.floorState.projectiles.splice(i, 1);
           continue;
         }
@@ -18915,6 +18948,8 @@ const modules = {
         stats.damage,
         '#f97316'
       );
+      projectile.projectileType = SPELL_FIREBALL;
+      projectile.aoeRadius = stats.radius;
       projectile.ownerPlayerId = player.id;
       this.floorState.projectiles.push(projectile);
       this.maybeUpdateHeadsUpDisplay();
@@ -20355,8 +20390,8 @@ const modules = {
       this.addFloatingText(player.floor, player.x, player.y - 24, text, color, life);
     }
   
-    addNovaEffect(x, y, radius, maxRadius, life) {
-      this.novaEffects.push({ x, y, radius, maxRadius, life });
+    addNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
+      this.novaEffects.push({ x, y, radius, maxRadius, life, maxLife: life, rgb });
     }
   
     /**
@@ -20413,10 +20448,12 @@ const modules = {
   
       this.drawHeroSpritesInViewport(ctx);
   
-      // Frost nova rings
+      // Frost nova & fireball explosion rings
       for (let i = 0; i < this.novaEffects.length; i++) {
         const n = this.novaEffects[i];
-        ctx.strokeStyle = `rgba(56, 189, 248, ${n.life / 0.35})`;
+        const rgb = n.rgb || '56, 189, 248';
+        const maxLife = n.maxLife || 0.35;
+        ctx.strokeStyle = `rgba(${rgb}, ${Math.max(0, n.life / maxLife)})`;
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
@@ -23698,7 +23735,7 @@ const modules = {
       }
       if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {
         for (const ne of floorDifference['novaEffects']) {
-          this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life']);
+          this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life'], ne['rgb']);
         }
       }
       if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
@@ -24005,8 +24042,8 @@ const modules = {
           this.renderer.addFloatingText(floor, x, y, text, color, life);
           messageLog.add(text, color);
         },
-        addNovaEffect: (x, y, radius, maxRadius, life) => {
-          this.addNovaEffect(x, y, radius, maxRadius, life);
+        addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+          this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
         },
         addChatMessage: (senderId, text) => {
           chatPanel.addMessage(senderId, text, senderId === this.state.localPlayerId);
@@ -24121,8 +24158,8 @@ const modules = {
       messageLog.add(text, color);
     }
   
-    addNovaEffect(x, y, radius, maxRadius, life) {
-      this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
+    addNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
+      this.renderer.addNovaEffect(x, y, radius, maxRadius, life, rgb);
     }
   
     /**
@@ -32914,7 +32951,7 @@ const modules = {
   
   function testFormatSpellTooltipForAllSpells() {
     const fb = formatSpellTooltip(SPELL_FIREBALL, 3);
-    assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:') && fb.includes('Cooldown:'), `unexpected fireball tooltip: ${fb}`);
+    assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:') && fb.includes('Radius:') && fb.includes('Cooldown:'), `unexpected fireball tooltip: ${fb}`);
     const nova = formatSpellTooltip(SPELL_FROST_NOVA, 2);
     assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:') && nova.includes('Cooldown:'), `unexpected nova tooltip: ${nova}`);
     const tp = formatSpellTooltip(SPELL_TOWN_PORTAL, 5);
@@ -32964,6 +33001,46 @@ const modules = {
     assert(victoryPlayer === hero, 'killing final boss on floor 13 should trigger onVictory with hero');
   }
   
+  function testFireballAoeDamageScalesWithLevel() {
+    const lv1Stats = getSpellStats(SPELL_FIREBALL, 1);
+    const lv10Stats = getSpellStats(SPELL_FIREBALL, 10);
+    assert(lv1Stats.radius > 0 && lv10Stats.radius > lv1Stats.radius,
+      `expected fireball AOE radius to start small and grow with level (${lv1Stats.radius} -> ${lv10Stats.radius})`);
+  
+    const state = new GameState();
+    const map = createWalkableMap(10, 10);
+    const hero = new Player(48, 48, 'local');
+    hero.floor = 1;
+    hero.mp = 200;
+    hero.spells.knownSpells = [SPELL_FIREBALL];
+    hero.spells.spellLevels[SPELL_FIREBALL] = 1;
+    hero.spells.activeSpell = SPELL_FIREBALL;
+    state.players.set('local', hero);
+  
+    const target = { kind: 'goblin', x: 100, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+    const nearby = { kind: 'goblin', x: 100, y: 68, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+    const far = { kind: 'goblin', x: 190, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
+    const floorState = new FloorState(map, [target, nearby, far]);
+    state.floorStates.set(1, floorState);
+  
+    const engine = new GameEngine(state, {
+      state,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    const floorEngine = engine.buildFloorEngine(1);
+    floorEngine.castFireball(hero, 100, 48);
+    assert(floorState.projectiles.length === 1, 'expected fireball projectile to be spawned');
+    assert(floorState.projectiles[0].aoeRadius === lv1Stats.radius, 'expected fireball projectile to carry level AOE radius');
+  
+    for (let i = 0; i < 20 && floorState.projectiles.length > 0; i++) {
+      floorEngine.updateProjectiles(0.02, [hero]);
+    }
+    assert(floorState.projectiles.length === 0, 'expected fireball to detonate on impact');
+    assert(target.hp === 50 - lv1Stats.damage, `expected primary target to take ${lv1Stats.damage}, got ${50 - target.hp}`);
+    assert(nearby.hp === 50 - lv1Stats.damage, `expected nearby enemy in AOE to take ${lv1Stats.damage}, got ${50 - nearby.hp}`);
+    assert(far.hp === 50, `expected far enemy outside AOE to take 0 damage, got ${50 - far.hp}`);
+  }
+  
   function runGameEngineTests() {
     testGameEngineGuestStairTransitionWithoutPingPong();
     testGameEngineRespawnsDeadHeroInTownWithoutWipingMap();
@@ -32981,6 +33058,7 @@ const modules = {
     testLevelUpPreservesEquippedHpAndMpBonuses();
     testFormatSpellTooltipForAllSpells();
     testFinalBossKillTriggersVictory();
+    testFireballAoeDamageScalesWithLevel();
   }
   exports.runGameEngineTests = runGameEngineTests;
   },

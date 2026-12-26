@@ -116,8 +116,8 @@ export class DRPGGame {
         this.renderer.addFloatingText(floor, x, y, text, color, life);
         messageLog.add(text, color);
       },
-      addNovaEffect: (x, y, radius, maxRadius, life) => {
-        this.addNovaEffect(x, y, radius, maxRadius, life);
+      addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+        this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
       },
       addChatMessage: (senderId, text) => {
         chatPanel.addMessage(senderId, text, senderId === this.state.localPlayerId);
@@ -232,8 +232,8 @@ export class DRPGGame {
     messageLog.add(text, color);
   }
 
-  addNovaEffect(x, y, radius, maxRadius, life) {
-    this.renderer.addNovaEffect(x, y, radius, maxRadius, life);
+  addNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
+    this.renderer.addNovaEffect(x, y, radius, maxRadius, life, rgb);
   }
 
   /**

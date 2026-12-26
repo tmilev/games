@@ -38,7 +38,7 @@ const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
  * @property {!Player|null} [player]
  * @property {function(number, number): void} [setCamera]
  * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
- * @property {function(number, number, number, number, number): void} [addNovaEffect]
+ * @property {function(number, number, number, number, number, string=): void} [addNovaEffect]
  * @property {function(): void} [updateHeadsUpDisplay]
  * @property {function(): void} [renderInventory]
  * @property {function(number, number, string, string): void} [addFloatingText]
@@ -111,14 +111,14 @@ export class FloorEngine {
     }
   }
 
-  maybeAddNovaEffect(x, y, radius, maxRadius, life) {
+  maybeAddNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
     if (this.gameContext.addNovaEffect) {
       if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
-        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life);
+        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
       }
     }
     if (this.floorState.pendingNovaEffects) {
-      this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life });
+      this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life, 'rgb': rgb });
     }
   }
 
@@ -760,14 +760,41 @@ export class FloorEngine {
     return false;
   }
 
+  /**
+   * Resolves an AOE explosion for a player projectile at its current position.
+   * @param {!Projectile} projectile
+   * @param {?Player} attacker
+   */
+  explodePlayerProjectile(projectile, attacker) {
+    for (let k = this.floorState.enemies.length - 1; k >= 0; k--) {
+      const other = this.floorState.enemies[k];
+      if (Math.hypot(projectile.x - other.x, projectile.y - other.y) <= projectile.aoeRadius + other.radius) {
+        this.damageEnemyAndKillIfDead(other, k, projectile.damage, attacker);
+      }
+    }
+    this.maybeAddNovaEffect(projectile.x, projectile.y, 6, projectile.aoeRadius, 0.25, '249, 115, 22');
+  }
+
+  /**
+   * @param {!Projectile} projectile
+   * @return {?Player}
+   */
+  getProjectileAttacker(projectile) {
+    return (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
+      ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
+      : null;
+  }
+
   handlePlayerProjectileHit(projectile, projectileIndex) {
     for (let j = this.floorState.enemies.length - 1; j >= 0; j--) {
       const enemy = this.floorState.enemies[j];
       if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < enemy.radius + projectile.radius) {
-        const attacker = (projectile.ownerPlayerId && this.gameContext.state && this.gameContext.state.players)
-          ? (this.gameContext.state.players.get(projectile.ownerPlayerId) || null)
-          : null;
-        this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
+        const attacker = this.getProjectileAttacker(projectile);
+        if (projectile.aoeRadius > 0) {
+          this.explodePlayerProjectile(projectile, attacker);
+        } else {
+          this.damageEnemyAndKillIfDead(enemy, j, projectile.damage, attacker);
+        }
         this.floorState.projectiles.splice(projectileIndex, 1);
         return true;
       }
@@ -781,7 +808,11 @@ export class FloorEngine {
       projectile.x += projectile.vx * dt;
       projectile.y += projectile.vy * dt;
       projectile.life -= dt;
-      if (projectile.life <= 0 || this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y)) {
+      const hitWall = this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y);
+      if (projectile.life <= 0 || hitWall) {
+        if (hitWall && !projectile.fromEnemy && projectile.aoeRadius > 0) {
+          this.explodePlayerProjectile(projectile, this.getProjectileAttacker(projectile));
+        }
         this.floorState.projectiles.splice(i, 1);
         continue;
       }
@@ -2240,6 +2271,8 @@ export class FloorEngine {
       stats.damage,
       '#f97316'
     );
+    projectile.projectileType = SPELL_FIREBALL;
+    projectile.aoeRadius = stats.radius;
     projectile.ownerPlayerId = player.id;
     this.floorState.projectiles.push(projectile);
     this.maybeUpdateHeadsUpDisplay();

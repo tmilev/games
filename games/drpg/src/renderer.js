@@ -177,8 +177,8 @@ export class Renderer {
     this.addFloatingText(player.floor, player.x, player.y - 24, text, color, life);
   }
 
-  addNovaEffect(x, y, radius, maxRadius, life) {
-    this.novaEffects.push({ x, y, radius, maxRadius, life });
+  addNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
+    this.novaEffects.push({ x, y, radius, maxRadius, life, maxLife: life, rgb });
   }
 
   /**
@@ -235,10 +235,12 @@ export class Renderer {
 
     this.drawHeroSpritesInViewport(ctx);
 
-    // Frost nova rings
+    // Frost nova & fireball explosion rings
     for (let i = 0; i < this.novaEffects.length; i++) {
       const n = this.novaEffects[i];
-      ctx.strokeStyle = `rgba(56, 189, 248, ${n.life / 0.35})`;
+      const rgb = n.rgb || '56, 189, 248';
+      const maxLife = n.maxLife || 0.35;
+      ctx.strokeStyle = `rgba(${rgb}, ${Math.max(0, n.life / maxLife)})`;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);

@@ -1176,7 +1176,7 @@ export class MultiplayerSession {
     }
     if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {
       for (const ne of floorDifference['novaEffects']) {
-        this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life']);
+        this.callbacks.addNovaEffect(ne['x'], ne['y'], ne['radius'], ne['maxRadius'], ne['life'], ne['rgb']);
       }
     }
     if (Array.isArray(floorDifference['exploredTiles']) && floorState.map && floorState.map.tiles) {
