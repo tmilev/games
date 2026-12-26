@@ -1390,7 +1390,7 @@ const modules = {
       cleaveTargets: 5,
       stats: { damageBonusMin: 29, damageBonusMax: 45, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.18, hpRegen: 1 }
     },
-    // Masterwork weapons (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork weapons (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_sovereign_blade',
       name: 'Sovereign Blade',
@@ -1409,7 +1409,7 @@ const modules = {
       icon: 'weapon_greatsword.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       cleaveTargets: 6,
       stats: { damageBonusMin: 21, damageBonusMax: 33, defense: 2, maxHp: 30, maxMp: 35, critChance: 0.14, hpRegen: 2 }
     },
@@ -1650,7 +1650,7 @@ const modules = {
       floorRange: [10, 13],
       stats: { damageBonus: 6, defense: 19, maxHp: 135, maxMp: 35, critChance: 0.06, hpRegen: 3 }
     },
-    // Masterwork armor (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork armor (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_imperial_cuirass',
       name: 'Imperial Cuirass',
@@ -1668,7 +1668,7 @@ const modules = {
       icon: 'armor_scale_mail.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       stats: { damageBonus: 4, defense: 12, maxHp: 85, maxMp: 40, critChance: 0.05, hpRegen: 2 }
     },
     {
@@ -1933,7 +1933,7 @@ const modules = {
       isLarge: true,
       stats: { damageBonus: 10, defense: 5, maxHp: 65, maxMp: 40, critChance: 0.14, hpRegen: 2, mpRegen: 1 }
     },
-    // Masterwork shields (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork shields (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_sunburst_targe',
       name: 'Sunburst Targe',
@@ -1952,7 +1952,7 @@ const modules = {
       icon: 'shield_tower.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       isLarge: true,
       stats: { damageBonus: 6, defense: 3, maxHp: 45, maxMp: 45, critChance: 0.09, mpRegen: 2 }
     },
@@ -2176,7 +2176,7 @@ const modules = {
       floorRange: [10, 13],
       stats: { damageBonus: 9, defense: 6, maxHp: 105, maxMp: 60, critChance: 0.13, hpRegen: 3, mpRegen: 2 }
     },
-    // Masterwork amulets (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork amulets (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_dawn_pendant',
       name: 'Dawn Pendant',
@@ -2192,7 +2192,7 @@ const modules = {
       slot: 'amulet',
       icon: 'amulet_nebula_talisman.png',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       stats: { damageBonus: 6, defense: 3, maxHp: 65, maxMp: 60, critChance: 0.09, mpRegen: 2 }
     },
     {
@@ -2492,7 +2492,7 @@ const modules = {
       floorRange: [10, 13],
       stats: { damageBonus: 1, defense: 12, maxHp: 85, maxMp: 30, critChance: 0.05, hpRegen: 2 }
     },
-    // Masterwork helmets (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork helmets (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_sun_visor',
       name: 'Sun Visor',
@@ -2510,7 +2510,7 @@ const modules = {
       icon: 'helmet_royal_helm.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       stats: { damageBonus: 1, defense: 8, maxHp: 55, maxMp: 35, critChance: 0.05, mpRegen: 2 }
     },
     {
@@ -2753,7 +2753,7 @@ const modules = {
       floorRange: [10, 13],
       stats: { damageBonus: 1, defense: 12, maxHp: 85, maxMp: 30, critChance: 0.04, hpRegen: 2 }
     },
-    // Masterwork pants (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+    // Masterwork pants (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
     {
       id: 'masterwork_sun_greaves',
       name: 'Sun Greaves',
@@ -2771,7 +2771,7 @@ const modules = {
       icon: 'pants_ornate.png',
       iconFilter: 'hue-rotate(260deg) saturate(1.6) brightness(1.15)',
       grade: 'masterwork',
-      floorRange: [5, 9],
+      floorRange: [6, 9],
       stats: { damageBonus: 1, defense: 8, maxHp: 55, maxMp: 35, critChance: 0.04, mpRegen: 2 }
     },
     {

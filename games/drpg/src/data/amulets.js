@@ -203,7 +203,7 @@ export const AMULETS = [
     floorRange: [10, 13],
     stats: { damageBonus: 9, defense: 6, maxHp: 105, maxMp: 60, critChance: 0.13, hpRegen: 3, mpRegen: 2 }
   },
-  // Masterwork amulets (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+  // Masterwork amulets (3): floorRanges [1-5], [6-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
   {
     id: 'masterwork_dawn_pendant',
     name: 'Dawn Pendant',
@@ -219,7 +219,7 @@ export const AMULETS = [
     slot: 'amulet',
     icon: 'amulet_nebula_talisman.png',
     grade: 'masterwork',
-    floorRange: [5, 9],
+    floorRange: [6, 9],
     stats: { damageBonus: 6, defense: 3, maxHp: 65, maxMp: 60, critChance: 0.09, mpRegen: 2 }
   },
   {
