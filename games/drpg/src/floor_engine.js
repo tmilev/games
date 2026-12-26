@@ -781,7 +781,7 @@ export class FloorEngine {
       projectile.x += projectile.vx * dt;
       projectile.y += projectile.vy * dt;
       projectile.life -= dt;
-      if (projectile.life <= 0 || this.floorState.map.isSolidAtPixel(projectile.x, projectile.y)) {
+      if (projectile.life <= 0 || this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y)) {
         this.floorState.projectiles.splice(i, 1);
         continue;
       }

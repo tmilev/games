@@ -48,6 +48,7 @@ function createMockMap() {
     isSolidTile() { return false; },
     isSolidAt() { return false; },
     isSolidAtPixel() { return false; },
+    blocksProjectileAtPixel() { return false; },
     findPath() { return []; },
     hasClearLine() { return true; },
     clearEntityTileAdjacencies() { },

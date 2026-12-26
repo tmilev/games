@@ -10493,6 +10493,19 @@ const modules = {
       const r = Math.floor(py / TILE_SIZE);
       return this.isSolidTile(r, c);
     }
+  
+    /**
+     * Returns true if a projectile at pixel `(px, py)` is blocked by a wall or full-height object.
+     * Non-full-height furniture (tables, chairs, beds, lecterns, levers) does not block projectiles.
+     * @param {number} px
+     * @param {number} py
+     * @return {boolean}
+     */
+    blocksProjectileAtPixel(px, py) {
+      const c = Math.floor(px / TILE_SIZE);
+      const r = Math.floor(py / TILE_SIZE);
+      return this.blocksLight(r, c);
+    }
   }
   exports.MAP_COLS = MAP_COLS;
   exports.MAP_ROWS = MAP_ROWS;
@@ -17434,7 +17447,7 @@ const modules = {
         projectile.x += projectile.vx * dt;
         projectile.y += projectile.vy * dt;
         projectile.life -= dt;
-        if (projectile.life <= 0 || this.floorState.map.isSolidAtPixel(projectile.x, projectile.y)) {
+        if (projectile.life <= 0 || this.floorState.map.blocksProjectileAtPixel(projectile.x, projectile.y)) {
           this.floorState.projectiles.splice(i, 1);
           continue;
         }
