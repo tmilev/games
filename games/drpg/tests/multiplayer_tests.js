@@ -597,7 +597,7 @@ function testFrostNovaEffectSyncsToGuestViaStateDifference() {
   guestSession.handleStateDifference(novaDiff);
   assert(guestNovaEffects.length === 1, 'guest should receive and trigger addNovaEffect');
   assert(guestNovaEffects[0].x === hostPlayer.x && guestNovaEffects[0].y === hostPlayer.y, 'guest nova effect should match caster position');
-  assert(guestNovaEffects[0].maxRadius === 120 && guestNovaEffects[0].life === 0.35, 'guest nova effect should match radius and life');
+  assert(guestNovaEffects[0].maxRadius === 60 && guestNovaEffects[0].life === 0.35, 'guest nova effect should match radius and life');
 }
 
 function testMultiplayerChatRelaysAcrossHostAndGuests() {

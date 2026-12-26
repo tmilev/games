@@ -26,7 +26,7 @@ function buildSpellLevelStats() {
     frostnova.push({
       damage: Math.round(14 + (126 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       manaCost: Math.round(35 - (25 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
-      radius: 120 + 4 * (lvl - 1),
+      radius: Math.round(60 + (150 * (lvl - 1)) / (MAX_SPELL_LEVEL - 1)),
       chillDuration: Math.round((2.5 + 0.1 * (lvl - 1)) * 10) / 10,
       openDuration: 0
     });
