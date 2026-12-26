@@ -229,6 +229,8 @@ export class Player extends Entity {
     this.manaPotions = HERO_STARTING_MANA_POTIONS;
     this.speed = HERO_SPEED;
     this.attackCooldown = 0;
+    /** @type {!Object<string, number>} */
+    this.spellCooldowns = {};
     this.moveTarget = null;
     this.moveX = 0;
     this.moveY = 0;
@@ -321,6 +323,7 @@ export class Player extends Entity {
     this.isMaintainingDesignatedMoveTarget = false;
     this.framesSinceMoveInput = 0;
     this.attackCooldown = 0;
+    this.spellCooldowns = {};
     this.slashTimer = 0;
     this.hitFlash = 0;
     this.stairCooldown = 0;

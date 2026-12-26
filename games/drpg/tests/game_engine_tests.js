@@ -584,9 +584,9 @@ function testLevelUpPreservesEquippedHpAndMpBonuses() {
 
 function testFormatSpellTooltipForAllSpells() {
   const fb = formatSpellTooltip(SPELL_FIREBALL, 3);
-  assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:'), `unexpected fireball tooltip: ${fb}`);
+  assert(fb.includes('Fireball (Lv.3)') && fb.includes('Mana Cost:') && fb.includes('Damage:') && fb.includes('Cooldown:'), `unexpected fireball tooltip: ${fb}`);
   const nova = formatSpellTooltip(SPELL_FROST_NOVA, 2);
-  assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:'), `unexpected nova tooltip: ${nova}`);
+  assert(nova.includes('Frost Nova (Lv.2)') && nova.includes('Radius:') && nova.includes('Chill Duration:') && nova.includes('Cooldown:'), `unexpected nova tooltip: ${nova}`);
   const tp = formatSpellTooltip(SPELL_TOWN_PORTAL, 5);
   assert(tp.includes('Town Portal (Lv.5)') && tp.includes('Open Duration:'), `unexpected town portal tooltip: ${tp}`);
   const dig = formatSpellTooltip(SPELL_DESTROY_WALLS, 8);

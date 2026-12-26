@@ -818,6 +818,13 @@ export class FloorEngine {
     if (p.attackCooldown > 0) {
       p.attackCooldown -= dt;
     }
+    if (p.spellCooldowns) {
+      for (const spellId in p.spellCooldowns) {
+        if (p.spellCooldowns[spellId] > 0) {
+          p.spellCooldowns[spellId] = Math.max(0, p.spellCooldowns[spellId] - dt);
+        }
+      }
+    }
     if (p.slashTimer > 0) {
       p.slashTimer -= dt;
     }
@@ -2183,17 +2190,38 @@ export class FloorEngine {
 
   /**
    * @param {!Player} player
+   * @param {string} spellId
+   * @return {boolean}
+   */
+  isSpellOnCooldown(player, spellId) {
+    return Boolean(player.spellCooldowns && player.spellCooldowns[spellId] > 0);
+  }
+
+  /**
+   * @param {!Player} player
+   * @param {string} spellId
+   * @param {number} cooldown
+   */
+  startSpellCooldown(player, spellId, cooldown) {
+    if (cooldown > 0) {
+      player.spellCooldowns[spellId] = cooldown;
+    }
+  }
+
+  /**
+   * @param {!Player} player
    * @param {?number=} targetX
    * @param {?number=} targetY
    */
   castFireball(player, targetX, targetY) {
-    if (!player) {
+    if (!player || this.isSpellOnCooldown(player, SPELL_FIREBALL)) {
       return;
     }
     const stats = getSpellStats(SPELL_FIREBALL, player.spells.getSpellLevel(SPELL_FIREBALL));
     if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
       return;
     }
+    this.startSpellCooldown(player, SPELL_FIREBALL, stats.cooldown || 0);
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
@@ -2221,13 +2249,14 @@ export class FloorEngine {
    * @param {!Player} player
    */
   castFrostNova(player) {
-    if (!player) {
+    if (!player || this.isSpellOnCooldown(player, SPELL_FROST_NOVA)) {
       return;
     }
     const stats = getSpellStats(SPELL_FROST_NOVA, player.spells.getSpellLevel(SPELL_FROST_NOVA));
     if (!this.hasEnoughManaForSpell(player, stats.manaCost)) {
       return;
     }
+    this.startSpellCooldown(player, SPELL_FROST_NOVA, stats.cooldown || 0);
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;

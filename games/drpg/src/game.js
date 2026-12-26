@@ -747,6 +747,9 @@ export class DRPGGame {
     const player = this.state.getPlayer();
     if (player && player.spells && player.spells.activeSpell) {
       const activeSpell = player.spells.activeSpell;
+      if (player.spellCooldowns && player.spellCooldowns[activeSpell] > 0) {
+        return;
+      }
       const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
       if (manaCost > getEffectiveStats(player).maxMp) {
         this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
