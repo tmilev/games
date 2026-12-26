@@ -1928,22 +1928,31 @@ export class DungeonMap {
     addTownObj(plaza.x + 9, plaza.y + 6, 'bookshelf');
     addTownObj(plaza.x + 10, plaza.y + 6, 'bookshelf');
     addTownObj(plaza.x + 11, plaza.y + 6, 'bookshelf');
-    addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf');
-    addTownObj(plaza.x + 6, plaza.y + 8, 'bookshelf');
-    addTownObj(plaza.x + 10, plaza.y + 8, 'bookshelf');
-    addTownObj(plaza.x + 11, plaza.y + 8, 'bookshelf');
+    addTownObj(plaza.x + 5, plaza.y + 8, 'bookshelf', -Math.PI / 2);
+    addTownObj(plaza.x + 5, plaza.y + 9, 'bookshelf', -Math.PI / 2);
+    addTownObj(plaza.x + 11, plaza.y + 8, 'bookshelf', Math.PI / 2);
+    addTownObj(plaza.x + 11, plaza.y + 9, 'bookshelf', Math.PI / 2);
     addTownObj(plaza.x + 9, plaza.y + 11, 'chair', 0);
     addTownObj(plaza.x + 10, plaza.y + 11, 'table');
     addTownObj(plaza.x + 11, plaza.y + 11, 'chair', Math.PI);
 
     // 2. Right House (Salvage Trader)
     buildHouse(plaza.x + plaza.w - 13, plaza.y + 5, 9, 8);
-    addTownObj(plaza.x + plaza.w - 11, plaza.y + 6, 'bookshelf');
+    addTownObj(plaza.x + plaza.w - 12, plaza.y + 6, 'tool_cabinet');
+    addTownObj(plaza.x + plaza.w - 11, plaza.y + 6, 'weapon_rack');
+    addTownObj(plaza.x + plaza.w - 9, plaza.y + 6, 'wardrobe');
+    addTownObj(plaza.x + plaza.w - 7, plaza.y + 6, 'anvil');
+    addTownObj(plaza.x + plaza.w - 6, plaza.y + 6, 'barrel');
+    addTownObj(plaza.x + plaza.w - 6, plaza.y + 8, 'weapon_rack');
+    addTownObj(plaza.x + plaza.w - 6, plaza.y + 10, 'coal_bin');
+    addTownObj(plaza.x + plaza.w - 12, plaza.y + 11, 'barrel');
     addTownObj(plaza.x + plaza.w - 9, plaza.y + 9, 'table');
     addTownObj(plaza.x + plaza.w - 8, plaza.y + 9, 'chair', Math.PI);
 
     // 3. Top-Center House (Town Hall / Inn)
     buildHouse(plaza.cx - 5, plaza.y + 3, 10, 7);
+    addTownObj(plaza.cx - 1, plaza.y + 4, 'cupboard');
+    addTownObj(plaza.cx, plaza.y + 4, 'furnace');
     const innRows = [plaza.y + 4, plaza.y + 6, plaza.y + 8];
     for (let i = 0; i < innRows.length; i++) {
       const row = innRows[i];
