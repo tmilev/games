@@ -3,6 +3,25 @@
  * Static/destructible objects placed on dungeon tiles (tables, chairs, bookshelves).
  */
 
+/**
+ * Creates a full-height (1.0x extruded) solid, light-blocking TileObject definition.
+ * @param {boolean=} stone
+ * @return {!Object}
+ */
+function makeFullHeightBlockDef(stone = false) {
+  return {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: stone
+  };
+}
+
 export const TILE_OBJECT_DEFS = {
   table: {
     w: 36,
@@ -31,15 +50,20 @@ export const TILE_OBJECT_DEFS = {
     hp: 10,
     extrudeFactor: 0.1
   },
-  bookshelf: {
-    w: 42,
-    h: 22,
-    solid: true,
-    blocksLight: true,
-    destructible: false,
-    hp: 0,
-    extrudeFactor: 1.0
-  },
+  bookshelf: makeFullHeightBlockDef(false),
+  bookshelf_empty: makeFullHeightBlockDef(false),
+  wardrobe: makeFullHeightBlockDef(false),
+  wardrobe_empty: makeFullHeightBlockDef(false),
+  cupboard: makeFullHeightBlockDef(false),
+  cupboard_empty: makeFullHeightBlockDef(false),
+  apothecary_cabinet: makeFullHeightBlockDef(false),
+  apothecary_cabinet_empty: makeFullHeightBlockDef(false),
+  tool_cabinet: makeFullHeightBlockDef(false),
+  tool_cabinet_empty: makeFullHeightBlockDef(false),
+  pillar: makeFullHeightBlockDef(true),
+  pillar_empty: makeFullHeightBlockDef(true),
+  furnace: makeFullHeightBlockDef(true),
+  furnace_empty: makeFullHeightBlockDef(true),
   door: {
     w: 48,
     h: 12,
@@ -158,6 +182,26 @@ export const TILE_OBJECT_DEFS = {
     extrudeFactor: 0
   }
 };
+
+/**
+ * Returns true if `kind` is a full-height (1.0x extruded) tile-sized block.
+ * @param {string} kind
+ * @return {boolean}
+ */
+export function isFullHeightBlockKind(kind) {
+  const def = TILE_OBJECT_DEFS[kind];
+  return Boolean(def && def.fullHeightBlock);
+}
+
+/**
+ * Returns true if `kind` is rendered with stone side/roof colors.
+ * @param {string} kind
+ * @return {boolean}
+ */
+export function isStoneBlockKind(kind) {
+  const def = TILE_OBJECT_DEFS[kind];
+  return Boolean(def && def.stone);
+}
 
 export class TileObject {
   constructor(kind, x, y, tileIndices = [], angle = 0) {

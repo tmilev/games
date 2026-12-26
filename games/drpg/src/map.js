@@ -648,30 +648,6 @@ export class DungeonMap {
 
     this.placeRoomTorches();
 
-    this.ensureAllRoomsConnected();
-
-    if (!isFinalFloor) {
-      let downStairsMarker = null;
-      for (let i = 0; i < this.customRoomPlacements.length; i++) {
-        const markers = this.customRoomPlacements[i].markers['down_stairs'];
-        if (markers && markers.length > 0) {
-          downStairsMarker = markers[0];
-          break;
-        }
-      }
-      if (downStairsMarker) {
-        this.stairsPosition = {
-          x: downStairsMarker['x'],
-          y: downStairsMarker['y']
-        };
-      } else {
-        const lastRoom = this.rooms[this.rooms.length - 1];
-        this.stairsPosition = {
-          x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-          y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-        };
-      }
-    }
     const firstRoom = this.rooms[0];
     let upCol = firstRoom.cx;
     const upRow = firstRoom.y;
@@ -699,6 +675,31 @@ export class DungeonMap {
       x: upCol * TILE_SIZE + TILE_SIZE / 2,
       y: upRow * TILE_SIZE + TILE_SIZE / 2
     };
+
+    this.ensureAllRoomsConnected();
+
+    if (!isFinalFloor) {
+      let downStairsMarker = null;
+      for (let i = 0; i < this.customRoomPlacements.length; i++) {
+        const markers = this.customRoomPlacements[i].markers['down_stairs'];
+        if (markers && markers.length > 0) {
+          downStairsMarker = markers[0];
+          break;
+        }
+      }
+      if (downStairsMarker) {
+        this.stairsPosition = {
+          x: downStairsMarker['x'],
+          y: downStairsMarker['y']
+        };
+      } else {
+        const lastRoom = this.rooms[this.rooms.length - 1];
+        this.stairsPosition = {
+          x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+          y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+        };
+      }
+    }
     this.markIndestructibleTiles();
     this.attachTorchesToWalls();
     this.generateRoomObjects();
@@ -1599,21 +1600,38 @@ export class DungeonMap {
       if (placement && placement.spec.skipRandomObjects !== false) {
         continue;
       }
-      // Bookshelves & crafting racks along north wall
+      // Full-height wall blocks & crafting racks along room walls (facing into the room)
+      const fullHeightPool = [
+        'bookshelf', 'wardrobe', 'cupboard', 'apothecary_cabinet',
+        'tool_cabinet', 'pillar', 'furnace'
+      ];
+      const wallEdgeCandidates = [];
       for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
-        const tr = room.y;
-        if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-          !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.32) {
+        wallEdgeCandidates.push({ tr: room.y, tc, wallDr: -1, wallDc: 0, angle: 0, allowCrafting: true });
+        wallEdgeCandidates.push({ tr: room.y + room.h - 1, tc, wallDr: 1, wallDc: 0, angle: Math.PI, allowCrafting: false });
+      }
+      for (let tr = room.y + 1; tr <= room.y + room.h - 2; tr++) {
+        wallEdgeCandidates.push({ tr, tc: room.x, wallDr: 0, wallDc: -1, angle: -Math.PI / 2, allowCrafting: false });
+        wallEdgeCandidates.push({ tr, tc: room.x + room.w - 1, wallDr: 0, wallDc: 1, angle: Math.PI / 2, allowCrafting: false });
+      }
+      for (let c = 0; c < wallEdgeCandidates.length; c++) {
+        const edge = wallEdgeCandidates[c];
+        const { tr, tc, wallDr, wallDc, angle, allowCrafting } = edge;
+        if (!this.isSolidTile(tr, tc) && !this.tiles[tr][tc].object && this.isSolidTile(tr + wallDr, tc + wallDc) &&
+          !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.22) {
           const wallRoll = this.generateRandom();
-          let wallKind = 'bookshelf';
-          if (wallRoll < 0.22) {
+          let wallKind;
+          if (allowCrafting && wallRoll < 0.22) {
             wallKind = 'weapon_rack';
-          } else if (wallRoll < 0.38) {
+          } else if (allowCrafting && wallRoll < 0.38) {
             wallKind = 'coal_bin';
-          } else if (wallRoll < 0.5 && this.floorNumber >= 4) {
+          } else if (allowCrafting && wallRoll < 0.5 && this.floorNumber >= 4) {
             wallKind = 'alchemy_table';
+          } else {
+            const baseKind = fullHeightPool[Math.floor(this.generateRandom() * fullHeightPool.length)];
+            wallKind = this.generateRandom() < 0.35 ? baseKind + '_empty' : baseKind;
           }
-          this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+          this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]], angle));
         }
       }
 

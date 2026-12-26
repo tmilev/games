@@ -285,6 +285,20 @@ export class SpriteCache {
     this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
     this.sprites.acid_stain = loadBundledImage('acid_stain.png');
 
+    // Full-height block front wall sprites (32x32 bundled PNGs)
+    const fullHeightSideKinds = [
+      'bookshelf', 'bookshelf_empty',
+      'wardrobe', 'wardrobe_empty',
+      'cupboard', 'cupboard_empty',
+      'apothecary_cabinet', 'apothecary_cabinet_empty',
+      'tool_cabinet', 'tool_cabinet_empty',
+      'furnace', 'furnace_empty'
+    ];
+    for (let i = 0; i < fullHeightSideKinds.length; i++) {
+      const kind = fullHeightSideKinds[i];
+      this.sprites[kind + '_side'] = loadBundledImage(kind + '_side.png');
+    }
+
     // Stone lore lectern with an open glowing tome (Diablo 1 style)
     this.sprites.lectern = loadBundledImage('lectern.png');
 
@@ -330,24 +344,6 @@ export class SpriteCache {
       ctx.fillRect(3, 7, 26, 12);
       ctx.fillStyle = '#92400e';
       ctx.fillRect(4, 8, 24, 10);
-    });
-
-    // Bookshelf front wall sprite (wooden shelves + colorful book spines)
-    this.sprites.bookshelf_side = this.createPixelSprite(32, (ctx) => {
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(0, 0, 32, 32);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(1, 1, 30, 30);
-      const bookColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0284c7', '#b91c1c'];
-      for (let shelf = 0; shelf < 2; shelf++) {
-        const sy = 3 + shelf * 15;
-        ctx.fillStyle = '#291002';
-        ctx.fillRect(2, sy, 28, 12);
-        for (let b = 0; b < 7; b++) {
-          ctx.fillStyle = bookColors[(b + shelf * 3) % bookColors.length];
-          ctx.fillRect(3 + b * 4, sy + 1, 3, 10);
-        }
-      }
     });
 
     // Closed wooden door flush with top edge (swings CCW 90deg to left edge when open)

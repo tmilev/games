@@ -257,8 +257,20 @@ const modules = {
   'anvil.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAyklEQVR4nGNgGAWjYBSMggEGjLgk5DSt/1PDgkfXj+K0g4GBgYEFh3gaAwMDg6aOHkWWX79yCW4WFMwi1gFwICuvRLLFjx/eI1otQQcwMDAwGOjrEmXYhYuXMcTkNK1nInFnokcJUQ4gF6BHITRKUABRDsDmM2KAr58/nL1500YGBgZE4oaFBBNZJlMR0DQKYL7GB4Z3CGADdM0F2FI9OiDoAFIKFWzg0fWj6UhcjJJwcKcBYoKQUoCrpkrDIU4pwIiCUTAKRsEoAACISy/ucasN7gAAAABJRU5ErkJggg==';
   },
+  'apothecary_cabinet_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAm0lEQVR4nGPUFGD6zzCAgIWBgYHBWIJjQCw/++IHxAEMDAwMOx7+pKvlHvLsDAwMDAxMdLUVCxh1wKgDRh0ALwdg+ZLeYPCEwGhJOOqAgQIshJUQBwKyOzDENkytIKhvwENgwB3AqCnA9H8gm2QDHgKjJeGoA0YdgNcBZldrGcyu1sL5DbO2Ut0B8IJoILIhSt9woNqEjAPdPQcAvUoi7qBx37gAAAAASUVORK5CYII=';
+  },
+  'apothecary_cabinet_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABjUlEQVR4nO2Wv0sCYRjHP4rctRSCDcINERjh0CQkNN3oHxAN0tYmVBD1VxSB/4OIRmOIg4OTUKAITiINiYGIUy3mYoPcca/v+eNUPEGf6f3xfO/5wvvch8cT9nsHuBg+gEhwx5Xi5XZvaACg+N1faXFdUwDwrrSqTdgaKDW6lBpdRx+aRwPgCfu9g0hwx3wCJR8XEvqxtFAE4OxoX8ipRXVhf/JelMyN6nRNodzuzf4EiWaGlFogpRZINDOzyqgnVQI5jUBOo55Upfv17IGNMmBywPgvuXoVM4zzkdAt59et0ti7STqw/AVuxJaEEw3MSzanWomEAE+xXyHpPr8rFQCZiAAHDz/C/utxz1ZjkNCHw1DycfTPG3NtRfW4qEV1uDw311ZUr28PbIwBmYTAWy0gJFnvRObZUC8tNuahDRWtmi0JXe8BxzPhsudFiYSjY9Px7Z+5njQvGoVAJOQ4qjqeCadFJ1slVGkRqrToZKsz69azBzbKwNJA9PL8Iewv7k6nasrt3tDAwtUXiH+YqKPnWKjaQwAAAABJRU5ErkJggg==';
+  },
   'barrel.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nO2VsQ3CMBBFPwj2yApM4QncpAtdakRFTUWLlA66CCkLkIIZskIkpkAUoUpkOz77bEJFfuf4fP/d5WQDs2b9uxYxh4TMO2qvroqgnEHBvfGmLa37TZIGg7ABhMw7ypgC4UCwAGzm5fqgrdP3MQrCC2Cam8amVBAOxHJKczOmP+saWicAlXjK2BW14Rq6/WkHALg9XsO35/1sjd20JZokhZB5Z/sVrA6EVBR6huyAS2rl34o9A79SVAeo/x0jVgfMS2bKM04A9W6PlS8HCVBXxVZdh3TBFmvm8wIAuAJ6BRwI21Ws5jPlewsyIfMLMH6CuY8RMFQfBeCEoMQ15wJoEC4Qc+B85iEAIwifOOahAACQAYALRJl2r3kMgAZCiGU8a1avDyIBhgLoL8e5AAAAAElFTkSuQmCC';
+  },
+  'bookshelf_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABAklEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEWGCM4AWX8vEpDDFXnEhNiyM1eVEdgMuCNSfv51PbcmTAgk2wil+SgYGBgcFo1zGaWs7AwIA7DRjtOpZ/zs2KppbjdAC9LMfqgDUn79PNcgwH0DrB4XXAQFiO4oCBsBzFAQMFRh3A6CrF/H9E14YD7gB4ZbT8+meqG77m5H2cVfzaBL2JKA6gBQgxV5yIq4CDtQdoHgUwR+CSp0sawOcIuiVCXI6gay7A5gi6Z0N0RwxIOYCcK6iaDf+brMUrz3gmGENswEvCAXcAVaMAWxAT7QBY0UhvwMLAAKmXBwoAADKxVY+XX+XLAAAAAElFTkSuQmCC';
+  },
+  'bookshelf_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABJklEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEWGCMjbc/09Vif1VeVAcwMDAwbBZTgbN9X91h+BP8Es5nWSvO8HayB5wvnLuDYUM6QnvAzD8MWcov4PxpdyUYbpYchfPVe6wZJvBIwfn7GSAeHvAoYHSVYv5vLM3DsPH2Z4arj4/2wiS0Za2LacmvcvIoPvv0C2oU3DOOL0bmqxeowPksDAwMEhua4XxhBgaG2y32KOqnOiij8FkmMsD56gwMDLs1QxHykhBqwKNg1AGjDhhwB6CUA/QE/qq8DCjlAKxspjcY8CgYcAcMruqYkuq14MszkqpzhkkQswY8CgZXdUxR9cpAWnWeBKUHPApGHTDqgAF3wGh1zMLAAOmlDhQAAJXOpEZU2GKwAAAAAElFTkSuQmCC';
   },
   'brazier.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
@@ -272,14 +284,38 @@ const modules = {
   'coal_bin.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAx0lEQVR4nGNgGAWjYIABI7qAsWPof1paeHb/ahQ7WbApEhERoYnlb968wRBjoolNJACsIQADJw4dpIolFnb25DmAgYGBgV9IEEPs47v3lLmIFAfgA9gcx8BAmgMHPA2MOoBgGqBmgiPLATBAjQRHkQPwgduOj1D4qvvliNZLtTQg3GHNINxhTbI+qoQAAwMDw9uKo2Tpo4oDSAlysh1Aq9wwuMsBfLUYtcDgDAFsLRdaAYw2IQMDQyKN7ZyPzBnwKBgFo2DAAQBhECUwt+KBvwAAAABJRU5ErkJggg==';
   },
+  'cupboard_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAArklEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEWGCM5dc/09XiSE1eBgYGhoEPgVEHjDpg1AED7gAWfJKl07dhFe/O9KKaAwZ3CFDTpwQdACub6Q0GPAoG3AEoaWDJja9kGVJmzEWS+mdfGeHsAQ+BUQdQzQHu5j8G1gHkAqo5YOdJjoF1ALlg1AED7gCUojhGg5ssQ56RV4IzMDAMlhA4+/TLgDkAALu4GY7RirkGAAAAAElFTkSuQmCC';
+  },
+  'cupboard_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/0lEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEWGCMjbc/09Vif1VeBgYGhoEPgQF3AAthJbjB1cdH4WxtWWv6OmBDOgvD7RZ7FH7AzD8oarK2/oazp3mzUtcBhIBQ0ReGFXt/ovDf9WFmd6wOWHT0PoZYnLUiFZ2HAIMvEe688Q6rwp033jG4awhR3QEDHgID7gCMKCA2mNGzHDrAluLxOgBWNtMbDHgUDLgDUNKAFDdpjaNnXxkp0sfAMAhCYNQBZDkgs16MKDGaOYCagNFVivk/rFlO71wwKJrlow4YcAegFMXIRSQpgFx9DAyDJQTOPv0yYA4AAE3xP/DR2mWnAAAAAElFTkSuQmCC';
+  },
   'dropcloth.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAG9ElEQVR4nO2TS48cZxWGn/rqXt3V1fee8XgmnskExxcRO8FRQAKChCKyQEJsYMGGH8CCX8CGX4BA7FkhFggJJBaIKAsskhAQdhInY8eZa89M93RPd1d3VXXdvo8NZtM/AT+rd3cevecceM5z/t/RnoVf/Pwn71qG8LKsiM8H44detaI0ocvB4OLzwWjS39xY256Fi6GUpVRKyf2D/hcSrbBtSzXqtW6t6raKvGQwHObTWXTyrW+8/h3PdRpoSmZZrpSSfqdRv7223to56V989NOf/erbAMYzgXrVveVXrHYtaHDzS5vf1A0Tx3FB0zg/OwcN1td7yFIhVUn/uI9lO3TXeoCG0DRQOU/3nmA4FXav7yI0wSycs5iHFHlOo9Xi9KRPsoyXz+b+TyBJs+PArzQPDg7l9u4uhmUQxQlCaLJa81nGiRiNJtKrVhG6jlepoglBmmWYQkdS0h8XLLQGt7dazKZzYZg6T07mNOwl3bU1nnz2VJqGZhmms3g2VzwL8yi9aLUbwrV08dnDfxvxZWgIqQzDtS1dYTm6aVSDuiWXl1YxO7L8etOyHccSCOsoDK2L+cw6HSfWUq9ZeRhb0fnIAAyvUjXuH7eMd9/fNzzXMhqtJuF05qwIHPfP75uWRTswilanzqcffcLR3x/w+Ld/YXk5RzN0ZFqglkNAgSbQdYFCEsYL8gLuvVzjzgs2mVvFqrrMTwZ4ZcI7HxxwOC65tn210FCcnA3+sbKCoBYYKHDb13BQOHaND379e8zLCOG7bL15F83UsVs3KEoosgzDNFiEM7Zcj2qthlQ62WKBaVscv/+I83/tIbs+P7hzk52Xd3jST9lo+QR+zV4RGE+mmaYLRF4w3T+ldW2dW2+9wfSLPkavyfj4Eb7vYDV2MXQLdI00zRDCwPE8pAZSliSGjjuLmZyNmI+n2Bq8cXsTZQpEYOAYGkLT5IrAx4/2Hnz8cIu1Xg+n10AzDTa+coPm9S2yNAXRRBUHyOSCsnIFUJiGjtSgRPHp5Zj7gz7fvfYSmsqQm3V6lZv4nQbRcIK30cZzPeL5nELmrAgEtZqrobF/cEyz3aBj6ugStFLhd+vkaYkm7iB0gyLPEEJH1wVoGrM04SAKeTC4oBPl3Gu2+PKbX4UsR0NjcnwGZYksJZPRiOEoPFwRuPPKjduv3nuV8XjCab/P6ckJ9VqAV6mA0jEtE4UCFJbtoOsCKSWBbfPh8ZBdw+XH7St0W016nTa5plCTBbku0To16u0Oh/v7jEaXXIymn64IzMJQlkVJu9vFr/lcDIckyZJlnuIZglIpHNdDKrANWEQJabpkLiUvWQ5RHFPf3OD6+jrjOCKKIhQFWV6wtXmV+Tzk9PQMv+qBpryVN7wcjnj08SOODg5I4iVepUq72SArbfZOMxxTEYYx4/GUs+GEZZqCVGhSUatW2N7axK/6FFKil5IiSihNaHY6SCH4w4MHNNsddl7c5trVtbsrAt21NWE7NtE8Ji9y8iSlKCR+xWBno8Lf9gre+zxDEwbCtJnuHZGHEV4jwDEtkBCIknA6YrGYo4uCiudScQweD844WIR0e21hOx7r690XVgR006Dd7ZJlKbPLCVXPIRvP2PvNH5mejvnzh3N+917G2UxBWVDf3sBuBuRpRl4USFmwiJeEswnF5UdY0R6mkJiOi5hH/PDWbRzLFkWR02sHN1duoMwL6Vcr1LtdHj99yuVyScsPEJrO2Z/e4e17X2eQFvhmiuf5gInQNLIsZzq5xPd9FAamqSPTC7I8onblFZIkw7ctgmqNoizIk4RpOC9XBHRBZTyd0Ws1xXujU355/z7fu3mD7//obaKLCYWp85LpYJCwjGfYTgUlBKZl0ur0kHlMsRwjhEDvvILrWLhBh8efPCY5n1N/rU6SxPSP+lyORubKCvyq+3q+TJjHkVhIxe3rO9TReHx4hLFeRwUNotyk2QgwhUJDoRQgS9RyRD4/QRY5utPEa2zRuHKL2TQikxq1Vp3waIBSCClLGkF9Z6WBPM+NNE7kMF4Wd+st3r76gpBSitP+OQ8efsbO1St0fU8kqY4wqyilEEKjzFOZpIJMNvGqvtR1nSBoylJKjg5PQSlauxsUi0wUlDJoBGISZdFKA71O/Wv942Ohz2fWuqFbuhCGZZnixa0rou7aYjweiySKSOIF6TKhKArixZwkyUWSpELXNeG5hlHmhSFlaU1GYysKp5ZpCitLUsus2oZEWY5tG9vXNlYbuJwu/ppEy/JJf/Ikf7g/qteqva2ra3ezLGc4GKZlWVQ2kvy1WuCjpCLLMuI4DkeT8J+mbmJ7jogfHXwxmc6PNF0fHx/1DxdRXLiObbmu42xs9G7FUUSnGbzcaDZbPOc5z/kv/wH5UHDe3tFA5gAAAABJRU5ErkJggg==';
+  },
+  'furnace_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzUlEQVR4nO2WsQrCMBCG/0p2URIIGdwL4uJSEFp8CB+4nTqXQt9ABEtLn0CnSAaJSaykwv1TfkLuPo7jLsnxfHkgolYxkwMA0wfOeVCArm2Q7g/e7/q+B7CAChAAARBAsktPUSchE1IBCB9EoVrMIGK2y65tZkliG9XRK+AEMA0jpmGEkApCKmc/G8AvRQAEQAAEYN0FprK8eG2wLC8AwOrrqnSKG70C/wNglrSuyo/eVU49sN5uAAD329XLewHoBjKlv2vf6l1sreg98ASD4lHkvNAr3AAAAABJRU5ErkJggg==';
+  },
+  'furnace_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA2ElEQVR4nGM0dgz9zzCAgGkgLWdgYGBggTFERETIMuD6lUsMmjp6JOt78+YNAwPDIAiBUQeMOmDUAYxymtYDWhKyiEpIMTAwkF8QkQsGTUHEgk/y+pVLVLEEX1E9uEMABmq4rzMwMDAwlD6WYGBgYGDoln1BFL/lqyZBswc8BIaOAwJUfqGwCfGp7gBagQF3AFG5AB0IlHBCGPux80kBAx4Cow4YdQBZueBDz3e8fJo4YMMdNqxsYvj4ACOsc4qtRUTL9gCsRcSCLoAMYM01SgE2s2FgwBMhAJ01P8+luHaRAAAAAElFTkSuQmCC';
   },
   'lectern.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAdklEQVR42mNgGAWjYBTgAHKa1v+piclygHtoJlUwRQ5IKemmCFPFAcaOoWRhqjigRleIIkwVB/z7fBwrvlnOBsa45IeXAyY58KFgdAcwtaDikR0Cwz8NYHPA8E8DI9sBA1oUD3hlNODV8YA2SAa0STYKRsGIAQBkrqWFeUzbSgAAAABJRU5ErkJggg==';
   },
   'scorch_mark.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
+  },
+  'tool_cabinet_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAnUlEQVR4nGM0dgz9zzCAgIWBgYHB9cuuAbF8N48bxAEMDAwMG29/pqvl/qq8DAwMDAxMdLUVCxjcDrBO6WSwTukkW54YNQMeAozGjqH/Xb/sGpBEuJvHbeBDYNQBow4YdcCoA0YdMOoAeJMM1kSiNxg8ITDaKB0owEJIwdrD5zHEgm0NqeaAwR8C1PQtNjB4QmCgCiIWBgZIL3WgAABGpR+fUONfDgAAAABJRU5ErkJggg==';
+  },
+  'tool_cabinet_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEklEQVR4nGM0dgz9zzCAgIWBgYHB9cuuAbF8N48bxAEMDAwMZ59+oavlxtI8DAwMDAxMdLUVC2AhrIR8APMlDGALZawO8O/citXAjeXecHbb7nsMDAwMDFWuSihsUgFNQ0AmbyUK/yySB2BgcKYBWFDnW7IxMDAwMEw8/otmDqAoBGbOX8UgH9XBMHP+qoFxADUARYkwPTEMJReQAwY8BEYdMOqAAXcA3mxIyxIQBhiNHUP/u37ZNSANkt08boMoCnzVuOlq8bOvEHrwhMDmW1/pajGsuYY1F+y8eYSgAe7qNnD2jjPtRFnqYVKJITbgUTDqAKxpADl+iQHY4pZYMHhCAL0XQ1cH7OZxGxDLGRgYGABFNjyQyWqeBQAAAABJRU5ErkJggg==';
+  },
+  'wardrobe_empty_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAsElEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEBtwBLMicJTe+0sXSGA1u7A5wkGbDq/HA019UdwwLuoCZBIYQAwMDA8OpF3+objkDw2BLA4SAR3o7xRbumFmJwh9aIYDuemqAAQ+BUQcMDQe4m/8YWAfQEgwNB+w8yTGwDqAlGHXAqANGHYDRHqBV248oB9Ci1UuSA5Db6/QCA54GBtwBLAwMkF7qQAEAJnweASyA8gQAAAAASUVORK5CYII=';
+  },
+  'wardrobe_side.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA30lEQVR4nO2XTQ6CMBBGv/qzUrfEVG9h4g08iMuegngKltyHhFsIIW6FlSS6MDRSILaVdDDp20Hy0ZfJlE7Zic+fIGQBAIfdmmTxNCvfAgDAV24LkVcMADBzumoPsgKNEZkAAFzvD6PwfrP8KdcRAIDjtvOql6SoR8lNpwdUhnri224xzZFXwAt4gf8UEGGAOOLyOY44RBi4ExgTcgG9H7hCdLkhKWp5qJxFrn0WqJBXwAt4AXKBwb1jO6ab5qZXAXVo1MU21xL4HJdNsM21BNKstP6IDc19lLwHGPX1/AWY/jNv87CvbQAAAABJRU5ErkJggg==';
   },
   'weapon_rack.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1ElEQVR4nGNgGAWjYKQDRnI1nr768D+MbaotT7Y5TIQsQbaIFgCvAygBxDqeZg4gFgy4A1iQORWm/FiDDJc4MfLY5DpOf4QnWhZ0SSluTLOwiRErjy737CtqhhnwKBh1wIA7ACMRwsCzr4wMaxP0oDxGggmRXL0YDkBPpbjEERZALCHkIFwAXSYImXP66sO1DAwMDKba8sHI4hWm/GvRDeo4/RFFDS69ULAOxsAZBfhAx+mPwTAL8FhCFEB3wDqsqnCLEyOPV++AtwdGwSgYBaNgwAEAnBRLYIzIsPcAAAAASUVORK5CYII=';
@@ -7226,7 +7262,7 @@ const modules = {
       'C...C...C'
     ],
     legend: {
-      'B': { tile: '_', object: 'bookshelf' },
+      'B': { tile: '_', object: 'apothecary_cabinet' },
       'l': { tile: '_', object: 'alchemy_table' },
       'g': { tile: '_', object: 'acid_stain' },
       'k': { tile: '_', object: 'barrel' },
@@ -7270,9 +7306,9 @@ const modules = {
     layout: [
       'C....C....C',
       '.####.####.',
-      '.#Z_+_+_Z#.',
+      '.#B_+_+_B#.',
       '.#__t_t__#.',
-      '.#B_c_c_B#.',
+      '.#Z_c_c_Z#.',
       '.#__p_p__#.',
       '.#_s___g_#.',
       '.####.####.',
@@ -7282,7 +7318,7 @@ const modules = {
       'Z': { tile: '_', object: 'bed' },
       't': { tile: '_', object: 'table' },
       'c': { tile: '_', object: 'chair', angle: Math.PI },
-      'B': { tile: '_', object: 'bookshelf' },
+      'B': { tile: '_', object: 'wardrobe' },
       'p': { tile: '_', object: 'dropcloth' },
       's': { tile: '_', object: 'scorch_mark' },
       'g': { tile: '_', object: 'acid_stain' },
@@ -7377,6 +7413,66 @@ const modules = {
     skipRandomEnemies: false
   };
   
+  /** @type {!RoomSpec} */
+  const STORAGE_ROOM_SPEC = {
+    id: 'storage_room',
+    floorRange: [1, 12],
+    layout: [
+      'C...C...C',
+      '.###.###.',
+      '.#AU_WT#.',
+      '.#_____#.',
+      '..__P___.',
+      '.#_____#.',
+      '.#ua_tw#.',
+      '.###.###.',
+      'C...C...C'
+    ],
+    legend: {
+      'A': { tile: '_', object: 'apothecary_cabinet' },
+      'T': { tile: '_', object: 'tool_cabinet' },
+      'U': { tile: '_', object: 'cupboard' },
+      'W': { tile: '_', object: 'wardrobe' },
+      'u': { tile: '_', object: 'cupboard_empty', angle: Math.PI },
+      'w': { tile: '_', object: 'wardrobe_empty', angle: Math.PI },
+      'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: Math.PI },
+      't': { tile: '_', object: 'tool_cabinet_empty', angle: Math.PI },
+      'P': { tile: '_', object: 'pillar' },
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const STORAGE_ROOM_2_SPEC = {
+    id: 'storage_room_2',
+    floorRange: [1, 12],
+    layout: [
+      'C...C...C',
+      '.###.###.',
+      '.#A___T#.',
+      '.#U___W#.',
+      '..__P___.',
+      '.#a___t#.',
+      '.#u___w#.',
+      '.###.###.',
+      'C...C...C'
+    ],
+    legend: {
+      'A': { tile: '_', object: 'apothecary_cabinet', angle: Math.PI / 2 },
+      'U': { tile: '_', object: 'cupboard', angle: Math.PI / 2 },
+      'T': { tile: '_', object: 'tool_cabinet', angle: - Math.PI / 2 },
+      'W': { tile: '_', object: 'wardrobe', angle: - Math.PI / 2 },
+      'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: Math.PI / 2 },
+      'u': { tile: '_', object: 'cupboard_empty', angle: Math.PI / 2 },
+      'w': { tile: '_', object: 'wardrobe_empty', angle: - Math.PI / 2 },
+      't': { tile: '_', object: 'tool_cabinet_empty', angle: -Math.PI / 2 },
+      'P': { tile: '_', object: 'pillar' },
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
   /** @type {!Array<!RoomSpec>} */
   const OPTIONAL_CUSTOM_ROOMS = [
     WORKSHOP_SMITHY_SPEC,
@@ -7386,7 +7482,9 @@ const modules = {
     DAUGHTERS_BEDROOM_SPEC,
     CRAFTSMAN_QUARTERS_SPEC,
     APPRENTICE_QUARTERS_SPEC,
-    MESS_HALL_SPEC
+    MESS_HALL_SPEC,
+    STORAGE_ROOM_SPEC,
+    STORAGE_ROOM_2_SPEC
   ];
   
   /**
@@ -7516,6 +7614,8 @@ const modules = {
   exports.CRAFTSMAN_QUARTERS_SPEC = CRAFTSMAN_QUARTERS_SPEC;
   exports.APPRENTICE_QUARTERS_SPEC = APPRENTICE_QUARTERS_SPEC;
   exports.MESS_HALL_SPEC = MESS_HALL_SPEC;
+  exports.STORAGE_ROOM_SPEC = STORAGE_ROOM_SPEC;
+  exports.STORAGE_ROOM_2_SPEC = STORAGE_ROOM_2_SPEC;
   exports.OPTIONAL_CUSTOM_ROOMS = OPTIONAL_CUSTOM_ROOMS;
   exports.getOptionalCustomRoomsForFloor = getOptionalCustomRoomsForFloor;
   exports.ROOM_SPECS = ROOM_SPECS;
@@ -8486,6 +8586,20 @@ const modules = {
       this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
       this.sprites.acid_stain = loadBundledImage('acid_stain.png');
   
+      // Full-height block front wall sprites (32x32 bundled PNGs)
+      const fullHeightSideKinds = [
+        'bookshelf', 'bookshelf_empty',
+        'wardrobe', 'wardrobe_empty',
+        'cupboard', 'cupboard_empty',
+        'apothecary_cabinet', 'apothecary_cabinet_empty',
+        'tool_cabinet', 'tool_cabinet_empty',
+        'furnace', 'furnace_empty'
+      ];
+      for (let i = 0; i < fullHeightSideKinds.length; i++) {
+        const kind = fullHeightSideKinds[i];
+        this.sprites[kind + '_side'] = loadBundledImage(kind + '_side.png');
+      }
+  
       // Stone lore lectern with an open glowing tome (Diablo 1 style)
       this.sprites.lectern = loadBundledImage('lectern.png');
   
@@ -8531,24 +8645,6 @@ const modules = {
         ctx.fillRect(3, 7, 26, 12);
         ctx.fillStyle = '#92400e';
         ctx.fillRect(4, 8, 24, 10);
-      });
-  
-      // Bookshelf front wall sprite (wooden shelves + colorful book spines)
-      this.sprites.bookshelf_side = this.createPixelSprite(32, (ctx) => {
-        ctx.fillStyle = '#451a03';
-        ctx.fillRect(0, 0, 32, 32);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(1, 1, 30, 30);
-        const bookColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0284c7', '#b91c1c'];
-        for (let shelf = 0; shelf < 2; shelf++) {
-          const sy = 3 + shelf * 15;
-          ctx.fillStyle = '#291002';
-          ctx.fillRect(2, sy, 28, 12);
-          for (let b = 0; b < 7; b++) {
-            ctx.fillStyle = bookColors[(b + shelf * 3) % bookColors.length];
-            ctx.fillRect(3 + b * 4, sy + 1, 3, 10);
-          }
-        }
       });
   
       // Closed wooden door flush with top edge (swings CCW 90deg to left edge when open)
@@ -8644,6 +8740,25 @@ const modules = {
    * Static/destructible objects placed on dungeon tiles (tables, chairs, bookshelves).
    */
   
+  /**
+   * Creates a full-height (1.0x extruded) solid, light-blocking TileObject definition.
+   * @param {boolean=} stone
+   * @return {!Object}
+   */
+  function makeFullHeightBlockDef(stone = false) {
+    return {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: stone
+    };
+  }
+  
   const TILE_OBJECT_DEFS = {
     table: {
       w: 36,
@@ -8672,15 +8787,20 @@ const modules = {
       hp: 10,
       extrudeFactor: 0.1
     },
-    bookshelf: {
-      w: 42,
-      h: 22,
-      solid: true,
-      blocksLight: true,
-      destructible: false,
-      hp: 0,
-      extrudeFactor: 1.0
-    },
+    bookshelf: makeFullHeightBlockDef(false),
+    bookshelf_empty: makeFullHeightBlockDef(false),
+    wardrobe: makeFullHeightBlockDef(false),
+    wardrobe_empty: makeFullHeightBlockDef(false),
+    cupboard: makeFullHeightBlockDef(false),
+    cupboard_empty: makeFullHeightBlockDef(false),
+    apothecary_cabinet: makeFullHeightBlockDef(false),
+    apothecary_cabinet_empty: makeFullHeightBlockDef(false),
+    tool_cabinet: makeFullHeightBlockDef(false),
+    tool_cabinet_empty: makeFullHeightBlockDef(false),
+    pillar: makeFullHeightBlockDef(true),
+    pillar_empty: makeFullHeightBlockDef(true),
+    furnace: makeFullHeightBlockDef(true),
+    furnace_empty: makeFullHeightBlockDef(true),
     door: {
       w: 48,
       h: 12,
@@ -8800,6 +8920,26 @@ const modules = {
     }
   };
   
+  /**
+   * Returns true if `kind` is a full-height (1.0x extruded) tile-sized block.
+   * @param {string} kind
+   * @return {boolean}
+   */
+  function isFullHeightBlockKind(kind) {
+    const def = TILE_OBJECT_DEFS[kind];
+    return Boolean(def && def.fullHeightBlock);
+  }
+  
+  /**
+   * Returns true if `kind` is rendered with stone side/roof colors.
+   * @param {string} kind
+   * @return {boolean}
+   */
+  function isStoneBlockKind(kind) {
+    const def = TILE_OBJECT_DEFS[kind];
+    return Boolean(def && def.stone);
+  }
+  
   class TileObject {
     constructor(kind, x, y, tileIndices = [], angle = 0) {
       const def = TILE_OBJECT_DEFS[kind] || TILE_OBJECT_DEFS.table;
@@ -8836,6 +8976,8 @@ const modules = {
     }
   }
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
+  exports.isFullHeightBlockKind = isFullHeightBlockKind;
+  exports.isStoneBlockKind = isStoneBlockKind;
   exports.TileObject = TileObject;
   },
   'room.js': (exports, require) => {
@@ -9587,30 +9729,6 @@ const modules = {
   
       this.placeRoomTorches();
   
-      this.ensureAllRoomsConnected();
-  
-      if (!isFinalFloor) {
-        let downStairsMarker = null;
-        for (let i = 0; i < this.customRoomPlacements.length; i++) {
-          const markers = this.customRoomPlacements[i].markers['down_stairs'];
-          if (markers && markers.length > 0) {
-            downStairsMarker = markers[0];
-            break;
-          }
-        }
-        if (downStairsMarker) {
-          this.stairsPosition = {
-            x: downStairsMarker['x'],
-            y: downStairsMarker['y']
-          };
-        } else {
-          const lastRoom = this.rooms[this.rooms.length - 1];
-          this.stairsPosition = {
-            x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
-            y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
-          };
-        }
-      }
       const firstRoom = this.rooms[0];
       let upCol = firstRoom.cx;
       const upRow = firstRoom.y;
@@ -9638,6 +9756,31 @@ const modules = {
         x: upCol * TILE_SIZE + TILE_SIZE / 2,
         y: upRow * TILE_SIZE + TILE_SIZE / 2
       };
+  
+      this.ensureAllRoomsConnected();
+  
+      if (!isFinalFloor) {
+        let downStairsMarker = null;
+        for (let i = 0; i < this.customRoomPlacements.length; i++) {
+          const markers = this.customRoomPlacements[i].markers['down_stairs'];
+          if (markers && markers.length > 0) {
+            downStairsMarker = markers[0];
+            break;
+          }
+        }
+        if (downStairsMarker) {
+          this.stairsPosition = {
+            x: downStairsMarker['x'],
+            y: downStairsMarker['y']
+          };
+        } else {
+          const lastRoom = this.rooms[this.rooms.length - 1];
+          this.stairsPosition = {
+            x: lastRoom.cx * TILE_SIZE + TILE_SIZE / 2,
+            y: lastRoom.cy * TILE_SIZE + TILE_SIZE / 2
+          };
+        }
+      }
       this.markIndestructibleTiles();
       this.attachTorchesToWalls();
       this.generateRoomObjects();
@@ -10538,21 +10681,38 @@ const modules = {
         if (placement && placement.spec.skipRandomObjects !== false) {
           continue;
         }
-        // Bookshelves & crafting racks along north wall
+        // Full-height wall blocks & crafting racks along room walls (facing into the room)
+        const fullHeightPool = [
+          'bookshelf', 'wardrobe', 'cupboard', 'apothecary_cabinet',
+          'tool_cabinet', 'pillar', 'furnace'
+        ];
+        const wallEdgeCandidates = [];
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
-          const tr = room.y;
-          if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.32) {
+          wallEdgeCandidates.push({ tr: room.y, tc, wallDr: -1, wallDc: 0, angle: 0, allowCrafting: true });
+          wallEdgeCandidates.push({ tr: room.y + room.h - 1, tc, wallDr: 1, wallDc: 0, angle: Math.PI, allowCrafting: false });
+        }
+        for (let tr = room.y + 1; tr <= room.y + room.h - 2; tr++) {
+          wallEdgeCandidates.push({ tr, tc: room.x, wallDr: 0, wallDc: -1, angle: -Math.PI / 2, allowCrafting: false });
+          wallEdgeCandidates.push({ tr, tc: room.x + room.w - 1, wallDr: 0, wallDc: 1, angle: Math.PI / 2, allowCrafting: false });
+        }
+        for (let c = 0; c < wallEdgeCandidates.length; c++) {
+          const edge = wallEdgeCandidates[c];
+          const { tr, tc, wallDr, wallDc, angle, allowCrafting } = edge;
+          if (!this.isSolidTile(tr, tc) && !this.tiles[tr][tc].object && this.isSolidTile(tr + wallDr, tc + wallDc) &&
+            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.22) {
             const wallRoll = this.generateRandom();
-            let wallKind = 'bookshelf';
-            if (wallRoll < 0.22) {
+            let wallKind;
+            if (allowCrafting && wallRoll < 0.22) {
               wallKind = 'weapon_rack';
-            } else if (wallRoll < 0.38) {
+            } else if (allowCrafting && wallRoll < 0.38) {
               wallKind = 'coal_bin';
-            } else if (wallRoll < 0.5 && this.floorNumber >= 4) {
+            } else if (allowCrafting && wallRoll < 0.5 && this.floorNumber >= 4) {
               wallKind = 'alchemy_table';
+            } else {
+              const baseKind = fullHeightPool[Math.floor(this.generateRandom() * fullHeightPool.length)];
+              wallKind = this.generateRandom() < 0.35 ? baseKind + '_empty' : baseKind;
             }
-            this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+            this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]], angle));
           }
         }
   
@@ -15024,7 +15184,9 @@ const modules = {
         { col: 72, row: 50, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 4 },
         { col: 72, row: 61, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 15 },
         { col: 23, row: 50, linkCol: r3.x, linkRow: r3.y + 4 },
-        { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 }
+        { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 },
+        { col: 45, row: 75, linkCol: r3.cx, linkRow: r3.y + r3.h - 1 },
+        { col: 58, row: 75, linkCol: r3.x + r3.w - 4, linkRow: r3.y + r3.h - 1 }
       ];
       for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
         const pos = optionalTestPlacements[i];
@@ -20759,7 +20921,7 @@ const modules = {
   'renderer.js': (exports, require) => {
   const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
-  const { TileObject } = require('tile_object.js');
+  const { TileObject, isFullHeightBlockKind, isStoneBlockKind } = require('tile_object.js');
   const { GameState } = require('game_state.js');
   const { Player, AggravationState } = require('entities.js');
   const { TILE_SIZE } = require('room.js');
@@ -21051,17 +21213,23 @@ const modules = {
       this.renderLoweringWalls(map, ctx, centerX, centerY);
       this.renderExplodingWalls(map, ctx);
   
-      // Draw bookshelf tops in the roof phase as clean wooden roofs
+      // Draw full-height block tops in the roof phase as clean wooden or stone roofs
       for (let i = 0; i < map.objects.length; i++) {
         const obj = map.objects[i];
-        if (obj.kind === 'bookshelf' && this.isInViewport(obj.x, obj.y, 48)) {
+        if (isFullHeightBlockKind(obj.kind) && this.isInViewport(obj.x, obj.y, 48)) {
           const factor = WALL_EXTRUDE * obj.extrudeFactor;
           const ep = this.extrudePoint(obj.x, obj.y, factor);
           const rw = TILE_SIZE * (1 + factor);
           const rh = TILE_SIZE * (1 + factor);
-          ctx.fillStyle = '#1a0d05';
+          const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+          const isStone = isStoneBlockKind(obj.kind);
+          ctx.fillStyle = isPillar
+            ? (obj.kind === 'pillar_empty' ? '#27272a' : '#44403c')
+            : (isStone ? '#1e293b' : '#1a0d05');
           ctx.fillRect(ep.x - rw / 2, ep.y - rh / 2, rw, rh);
-          ctx.strokeStyle = '#2e1708';
+          ctx.strokeStyle = isPillar
+            ? (obj.kind === 'pillar_empty' ? '#52525b' : '#78716c')
+            : (isStone ? '#334155' : '#2e1708');
           ctx.lineWidth = 1;
           ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
         }
@@ -21943,7 +22111,7 @@ const modules = {
       if (factor > 0.001) {
         this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
       }
-      if (obj.kind !== 'bookshelf') {
+      if (!isFullHeightBlockKind(obj.kind)) {
         const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
         const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
         this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
@@ -22217,14 +22385,20 @@ const modules = {
   
     renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
       const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-      const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
-      const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+      const isFullBlock = isFullHeightBlockKind(obj.kind);
+      const rawW = isFullBlock ? TILE_SIZE : obj.w;
+      const rawH = isFullBlock ? TILE_SIZE : obj.h;
       const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
       const isLectern = obj.kind === 'lectern';
-      const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin';
+      const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+      const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin' || isStoneBlockKind(obj.kind);
       const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-      const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-      const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+      const doorQuadY = isPillar
+        ? (obj.kind === 'pillar_empty' ? '#3f3f46' : '#78716c')
+        : (isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a'));
+      const doorQuadX = isPillar
+        ? (obj.kind === 'pillar_empty' ? '#27272a' : '#57534e')
+        : (isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03'));
       if (obj.kind === 'door' && obj.isOpen) {
         const leafW = rotated ? TILE_SIZE : 12;
         const leafH = rotated ? 12 : TILE_SIZE;
@@ -22245,18 +22419,17 @@ const modules = {
         const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
         const tr = Math.floor(obj.y / TILE_SIZE);
         const tc = Math.floor(obj.x / TILE_SIZE);
-        const isBookshelf = obj.kind === 'bookshelf';
   
-        if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+        if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
           this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
         }
-        if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+        if (!skipClosedDoorY && y1 > centerY && !(isFullBlock && this.isFullHeightOccluder(tr - 1, tc, obj))) {
           this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
         }
-        if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+        if (!skipClosedDoorX && x1 > centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc - 1, obj))) {
           this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
         }
-        if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+        if (!skipClosedDoorX && x2 < centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc + 1, obj))) {
           this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
         }
         const sprite = this.sprites.get('door_open');
@@ -22295,15 +22468,18 @@ const modules = {
       const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
       const tr = Math.floor(obj.y / TILE_SIZE);
       const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
   
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+      const facingX = -Math.sin(obj.angle || 0);
+      const facingY = Math.cos(obj.angle || 0);
+      const sideSprite = isFullBlock ? this.sprites.get(obj.kind + '_side') : null;
+  
+      if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
         this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
         if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
+          const doorSprite = this.sprites.get('door_side');
           const h = Math.max(2, y2 - ry2);
           const w = rx2 - rx1;
-          if (sideSprite && w > 0) {
+          if (doorSprite && w > 0) {
             const skewX = (x1 - rx1) / h;
             ctx.save();
             if (goldDoorFilter) {
@@ -22311,34 +22487,20 @@ const modules = {
             }
             ctx.translate(rx1, ry2);
             ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.drawImage(doorSprite, 0, 0, w, h);
             ctx.restore();
           }
-        } else if (obj.kind === 'bookshelf') {
-          const sideSprite = this.sprites.get('bookshelf_side');
-          const h = Math.max(2, y2 - ry2);
-          if (sideSprite && rx2 > rx1) {
-            const steps = Math.max(4, Math.ceil(h));
-            for (let i = 0; i < steps; i++) {
-              const t = i / steps;
-              const sy = t * sideSprite.height;
-              const sh = sideSprite.height / steps;
-              const dx1 = rx1 + (x1 - rx1) * t;
-              const dx2 = rx2 + (x2 - rx2) * t;
-              const dy = ry2 + h * t;
-              const dh = h / steps + 0.5;
-              ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, dx1, dy, dx2 - dx1, dh);
-            }
-          }
+        } else if (sideSprite && facingY > 0.5) {
+          this.drawSideSprite(ctx, sideSprite, x1, x2, y2, rx1, rx2, ry2, 0);
         }
       }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+      if (!skipClosedDoorY && y1 > centerY && !(isFullBlock && this.isFullHeightOccluder(tr - 1, tc, obj))) {
         this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
         if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
+          const doorSprite = this.sprites.get('door_side');
           const h = Math.max(2, ry1 - y1);
           const w = x2 - x1;
-          if (sideSprite && w > 0) {
+          if (doorSprite && w > 0) {
             const skewX = (rx1 - x1) / h;
             ctx.save();
             if (goldDoorFilter) {
@@ -22346,18 +22508,20 @@ const modules = {
             }
             ctx.translate(x1, y1);
             ctx.transform(1, 0, skewX, 1, 0, 0);
-            ctx.drawImage(sideSprite, 0, 0, w, h);
+            ctx.drawImage(doorSprite, 0, 0, w, h);
             ctx.restore();
           }
+        } else if (sideSprite && facingY < -0.5) {
+          this.drawSideSprite(ctx, sideSprite, x1, x2, y1, rx1, rx2, ry1, 0);
         }
       }
-      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+      if (!skipClosedDoorX && x1 > centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc - 1, obj))) {
         this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
         if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
+          const doorSprite = this.sprites.get('door_side');
           const w = Math.max(2, rx1 - x1);
           const h = y2 - y1;
-          if (sideSprite && h > 0) {
+          if (doorSprite && h > 0) {
             const skewY = (ry1 - y1) / w;
             ctx.save();
             if (goldDoorFilter) {
@@ -22367,18 +22531,20 @@ const modules = {
             ctx.transform(1, skewY, 0, 1, 0, 0);
             ctx.translate(w, 0);
             ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.drawImage(doorSprite, 0, 0, h, w);
             ctx.restore();
           }
+        } else if (sideSprite && facingX < -0.5) {
+          this.drawSideSprite(ctx, sideSprite, y1, y2, x1, ry1, ry2, rx1, Math.PI / 2);
         }
       }
-      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+      if (!skipClosedDoorX && x2 < centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc + 1, obj))) {
         this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
         if (obj.kind === 'door') {
-          const sideSprite = this.sprites.get('door_side');
+          const doorSprite = this.sprites.get('door_side');
           const w = Math.max(2, x2 - rx2);
           const h = ry2 - ry1;
-          if (sideSprite && h > 0) {
+          if (doorSprite && h > 0) {
             const skewY = (y1 - ry1) / w;
             ctx.save();
             if (goldDoorFilter) {
@@ -22388,10 +22554,63 @@ const modules = {
             ctx.transform(1, skewY, 0, 1, 0, 0);
             ctx.translate(w, 0);
             ctx.rotate(Math.PI / 2);
-            ctx.drawImage(sideSprite, 0, 0, h, w);
+            ctx.drawImage(doorSprite, 0, 0, h, w);
             ctx.restore();
           }
+        } else if (sideSprite && facingX > 0.5) {
+          this.drawSideSprite(ctx, sideSprite, y1, y2, x2, ry1, ry2, rx2, -Math.PI / 2);
         }
+      }
+    }
+  
+    /**
+     * Draws a perspective-sliced side sprite onto any horizontal or vertical block face.
+     * For vertical faces (`rotAngle = ±Math.PI / 2`), rotates the canvas once before slicing.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {!HTMLImageElement|!HTMLCanvasElement} sideSprite
+     * @param {number} a1
+     * @param {number} a2
+     * @param {number} bFloor
+     * @param {number} ra1
+     * @param {number} ra2
+     * @param {number} bRoof
+     * @param {number} rotAngle
+     */
+    drawSideSprite(ctx, sideSprite, a1, a2, bFloor, ra1, ra2, bRoof, rotAngle) {
+      const span = Math.max(2, Math.abs(bFloor - bRoof));
+      if (ra2 <= ra1 && a2 <= a1) {
+        return;
+      }
+      const steps = Math.max(4, Math.ceil(span / 2));
+      const rotated = rotAngle !== 0;
+      if (rotated) {
+        ctx.save();
+        ctx.rotate(rotAngle);
+      }
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const tNext = (i + 1) / steps;
+        const sy = t * sideSprite.height;
+        const sh = sideSprite.height / steps;
+        const da1 = ra1 + (a1 - ra1) * t;
+        const da2 = ra2 + (a2 - ra2) * t;
+        const db1 = bRoof + (bFloor - bRoof) * t;
+        const db2 = bRoof + (bFloor - bRoof) * tNext;
+        const stripLen = da2 - da1;
+        const stripThick = Math.abs(db2 - db1) + 0.5;
+        if (stripLen <= 0) {
+          continue;
+        }
+        if (!rotated) {
+          ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, da1, Math.min(db1, db2), stripLen, stripThick);
+        } else if (rotAngle > 0) {
+          ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, da1, -Math.max(db1, db2), stripLen, stripThick);
+        } else {
+          ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, -da2, Math.min(db1, db2), stripLen, stripThick);
+        }
+      }
+      if (rotated) {
+        ctx.restore();
       }
     }
   
@@ -22678,7 +22897,7 @@ const modules = {
         return true;
       }
       return this.getMap().objects.some(
-        (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+        (other) => other !== excludeObj && isFullHeightBlockKind(other.kind) &&
           Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
       );
     }

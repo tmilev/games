@@ -133,7 +133,9 @@ export function buildTestDungeon() {
       { col: 72, row: 50, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 4 },
       { col: 72, row: 61, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 15 },
       { col: 23, row: 50, linkCol: r3.x, linkRow: r3.y + 4 },
-      { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 }
+      { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 },
+      { col: 45, row: 75, linkCol: r3.cx, linkRow: r3.y + r3.h - 1 },
+      { col: 58, row: 75, linkCol: r3.x + r3.w - 4, linkRow: r3.y + r3.h - 1 }
     ];
     for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
       const pos = optionalTestPlacements[i];

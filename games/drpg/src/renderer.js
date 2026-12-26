@@ -1,6 +1,6 @@
 import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
-import { TileObject } from './tile_object.js';
+import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
 import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
@@ -292,17 +292,23 @@ export class Renderer {
     this.renderLoweringWalls(map, ctx, centerX, centerY);
     this.renderExplodingWalls(map, ctx);
 
-    // Draw bookshelf tops in the roof phase as clean wooden roofs
+    // Draw full-height block tops in the roof phase as clean wooden or stone roofs
     for (let i = 0; i < map.objects.length; i++) {
       const obj = map.objects[i];
-      if (obj.kind === 'bookshelf' && this.isInViewport(obj.x, obj.y, 48)) {
+      if (isFullHeightBlockKind(obj.kind) && this.isInViewport(obj.x, obj.y, 48)) {
         const factor = WALL_EXTRUDE * obj.extrudeFactor;
         const ep = this.extrudePoint(obj.x, obj.y, factor);
         const rw = TILE_SIZE * (1 + factor);
         const rh = TILE_SIZE * (1 + factor);
-        ctx.fillStyle = '#1a0d05';
+        const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+        const isStone = isStoneBlockKind(obj.kind);
+        ctx.fillStyle = isPillar
+          ? (obj.kind === 'pillar_empty' ? '#27272a' : '#44403c')
+          : (isStone ? '#1e293b' : '#1a0d05');
         ctx.fillRect(ep.x - rw / 2, ep.y - rh / 2, rw, rh);
-        ctx.strokeStyle = '#2e1708';
+        ctx.strokeStyle = isPillar
+          ? (obj.kind === 'pillar_empty' ? '#52525b' : '#78716c')
+          : (isStone ? '#334155' : '#2e1708');
         ctx.lineWidth = 1;
         ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
       }
@@ -1184,7 +1190,7 @@ export class Renderer {
     if (factor > 0.001) {
       this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
     }
-    if (obj.kind !== 'bookshelf') {
+    if (!isFullHeightBlockKind(obj.kind)) {
       const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
       const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
       this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
@@ -1458,14 +1464,20 @@ export class Renderer {
 
   renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor) {
     const rotated = Math.abs(Math.sin(obj.angle || 0)) > 0.5;
-    const rawW = obj.kind === 'bookshelf' ? TILE_SIZE : obj.w;
-    const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
+    const isFullBlock = isFullHeightBlockKind(obj.kind);
+    const rawW = isFullBlock ? TILE_SIZE : obj.w;
+    const rawH = isFullBlock ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
     const isLectern = obj.kind === 'lectern';
-    const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin';
+    const isPillar = obj.kind === 'pillar' || obj.kind === 'pillar_empty';
+    const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin' || isStoneBlockKind(obj.kind);
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
-    const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
-    const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
+    const doorQuadY = isPillar
+      ? (obj.kind === 'pillar_empty' ? '#3f3f46' : '#78716c')
+      : (isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a'));
+    const doorQuadX = isPillar
+      ? (obj.kind === 'pillar_empty' ? '#27272a' : '#57534e')
+      : (isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03'));
     if (obj.kind === 'door' && obj.isOpen) {
       const leafW = rotated ? TILE_SIZE : 12;
       const leafH = rotated ? 12 : TILE_SIZE;
@@ -1486,18 +1498,17 @@ export class Renderer {
       const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
       const tr = Math.floor(obj.y / TILE_SIZE);
       const tc = Math.floor(obj.x / TILE_SIZE);
-      const isBookshelf = obj.kind === 'bookshelf';
 
-      if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+      if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
         this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
       }
-      if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+      if (!skipClosedDoorY && y1 > centerY && !(isFullBlock && this.isFullHeightOccluder(tr - 1, tc, obj))) {
         this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
       }
-      if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+      if (!skipClosedDoorX && x1 > centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc - 1, obj))) {
         this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
       }
-      if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+      if (!skipClosedDoorX && x2 < centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc + 1, obj))) {
         this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
       }
       const sprite = this.sprites.get('door_open');
@@ -1536,15 +1547,18 @@ export class Renderer {
     const skipClosedDoorX = obj.kind === 'door' && !obj.isOpen && !rotated;
     const tr = Math.floor(obj.y / TILE_SIZE);
     const tc = Math.floor(obj.x / TILE_SIZE);
-    const isBookshelf = obj.kind === 'bookshelf';
 
-    if (!skipClosedDoorY && y2 < centerY && !(isBookshelf && this.isFullHeightOccluder(tr + 1, tc, obj))) {
+    const facingX = -Math.sin(obj.angle || 0);
+    const facingY = Math.cos(obj.angle || 0);
+    const sideSprite = isFullBlock ? this.sprites.get(obj.kind + '_side') : null;
+
+    if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
       this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
       if (obj.kind === 'door') {
-        const sideSprite = this.sprites.get('door_side');
+        const doorSprite = this.sprites.get('door_side');
         const h = Math.max(2, y2 - ry2);
         const w = rx2 - rx1;
-        if (sideSprite && w > 0) {
+        if (doorSprite && w > 0) {
           const skewX = (x1 - rx1) / h;
           ctx.save();
           if (goldDoorFilter) {
@@ -1552,34 +1566,20 @@ export class Renderer {
           }
           ctx.translate(rx1, ry2);
           ctx.transform(1, 0, skewX, 1, 0, 0);
-          ctx.drawImage(sideSprite, 0, 0, w, h);
+          ctx.drawImage(doorSprite, 0, 0, w, h);
           ctx.restore();
         }
-      } else if (obj.kind === 'bookshelf') {
-        const sideSprite = this.sprites.get('bookshelf_side');
-        const h = Math.max(2, y2 - ry2);
-        if (sideSprite && rx2 > rx1) {
-          const steps = Math.max(4, Math.ceil(h));
-          for (let i = 0; i < steps; i++) {
-            const t = i / steps;
-            const sy = t * sideSprite.height;
-            const sh = sideSprite.height / steps;
-            const dx1 = rx1 + (x1 - rx1) * t;
-            const dx2 = rx2 + (x2 - rx2) * t;
-            const dy = ry2 + h * t;
-            const dh = h / steps + 0.5;
-            ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, dx1, dy, dx2 - dx1, dh);
-          }
-        }
+      } else if (sideSprite && facingY > 0.5) {
+        this.drawSideSprite(ctx, sideSprite, x1, x2, y2, rx1, rx2, ry2, 0);
       }
     }
-    if (!skipClosedDoorY && y1 > centerY && !(isBookshelf && this.isFullHeightOccluder(tr - 1, tc, obj))) {
+    if (!skipClosedDoorY && y1 > centerY && !(isFullBlock && this.isFullHeightOccluder(tr - 1, tc, obj))) {
       this.drawQuad(ctx, x1, y1, x2, y1, rx2, ry1, rx1, ry1, doorQuadY);
       if (obj.kind === 'door') {
-        const sideSprite = this.sprites.get('door_side');
+        const doorSprite = this.sprites.get('door_side');
         const h = Math.max(2, ry1 - y1);
         const w = x2 - x1;
-        if (sideSprite && w > 0) {
+        if (doorSprite && w > 0) {
           const skewX = (rx1 - x1) / h;
           ctx.save();
           if (goldDoorFilter) {
@@ -1587,18 +1587,20 @@ export class Renderer {
           }
           ctx.translate(x1, y1);
           ctx.transform(1, 0, skewX, 1, 0, 0);
-          ctx.drawImage(sideSprite, 0, 0, w, h);
+          ctx.drawImage(doorSprite, 0, 0, w, h);
           ctx.restore();
         }
+      } else if (sideSprite && facingY < -0.5) {
+        this.drawSideSprite(ctx, sideSprite, x1, x2, y1, rx1, rx2, ry1, 0);
       }
     }
-    if (!skipClosedDoorX && x1 > centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc - 1, obj))) {
+    if (!skipClosedDoorX && x1 > centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc - 1, obj))) {
       this.drawQuad(ctx, x1, y1, x1, y2, rx1, ry2, rx1, ry1, doorQuadX);
       if (obj.kind === 'door') {
-        const sideSprite = this.sprites.get('door_side');
+        const doorSprite = this.sprites.get('door_side');
         const w = Math.max(2, rx1 - x1);
         const h = y2 - y1;
-        if (sideSprite && h > 0) {
+        if (doorSprite && h > 0) {
           const skewY = (ry1 - y1) / w;
           ctx.save();
           if (goldDoorFilter) {
@@ -1608,18 +1610,20 @@ export class Renderer {
           ctx.transform(1, skewY, 0, 1, 0, 0);
           ctx.translate(w, 0);
           ctx.rotate(Math.PI / 2);
-          ctx.drawImage(sideSprite, 0, 0, h, w);
+          ctx.drawImage(doorSprite, 0, 0, h, w);
           ctx.restore();
         }
+      } else if (sideSprite && facingX < -0.5) {
+        this.drawSideSprite(ctx, sideSprite, y1, y2, x1, ry1, ry2, rx1, Math.PI / 2);
       }
     }
-    if (!skipClosedDoorX && x2 < centerX && !(isBookshelf && this.isFullHeightOccluder(tr, tc + 1, obj))) {
+    if (!skipClosedDoorX && x2 < centerX && !(isFullBlock && this.isFullHeightOccluder(tr, tc + 1, obj))) {
       this.drawQuad(ctx, x2, y1, x2, y2, rx2, ry2, rx2, ry1, doorQuadX);
       if (obj.kind === 'door') {
-        const sideSprite = this.sprites.get('door_side');
+        const doorSprite = this.sprites.get('door_side');
         const w = Math.max(2, x2 - rx2);
         const h = ry2 - ry1;
-        if (sideSprite && h > 0) {
+        if (doorSprite && h > 0) {
           const skewY = (y1 - ry1) / w;
           ctx.save();
           if (goldDoorFilter) {
@@ -1629,10 +1633,63 @@ export class Renderer {
           ctx.transform(1, skewY, 0, 1, 0, 0);
           ctx.translate(w, 0);
           ctx.rotate(Math.PI / 2);
-          ctx.drawImage(sideSprite, 0, 0, h, w);
+          ctx.drawImage(doorSprite, 0, 0, h, w);
           ctx.restore();
         }
+      } else if (sideSprite && facingX > 0.5) {
+        this.drawSideSprite(ctx, sideSprite, y1, y2, x2, ry1, ry2, rx2, -Math.PI / 2);
       }
+    }
+  }
+
+  /**
+   * Draws a perspective-sliced side sprite onto any horizontal or vertical block face.
+   * For vertical faces (`rotAngle = ±Math.PI / 2`), rotates the canvas once before slicing.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {!HTMLImageElement|!HTMLCanvasElement} sideSprite
+   * @param {number} a1
+   * @param {number} a2
+   * @param {number} bFloor
+   * @param {number} ra1
+   * @param {number} ra2
+   * @param {number} bRoof
+   * @param {number} rotAngle
+   */
+  drawSideSprite(ctx, sideSprite, a1, a2, bFloor, ra1, ra2, bRoof, rotAngle) {
+    const span = Math.max(2, Math.abs(bFloor - bRoof));
+    if (ra2 <= ra1 && a2 <= a1) {
+      return;
+    }
+    const steps = Math.max(4, Math.ceil(span / 2));
+    const rotated = rotAngle !== 0;
+    if (rotated) {
+      ctx.save();
+      ctx.rotate(rotAngle);
+    }
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const tNext = (i + 1) / steps;
+      const sy = t * sideSprite.height;
+      const sh = sideSprite.height / steps;
+      const da1 = ra1 + (a1 - ra1) * t;
+      const da2 = ra2 + (a2 - ra2) * t;
+      const db1 = bRoof + (bFloor - bRoof) * t;
+      const db2 = bRoof + (bFloor - bRoof) * tNext;
+      const stripLen = da2 - da1;
+      const stripThick = Math.abs(db2 - db1) + 0.5;
+      if (stripLen <= 0) {
+        continue;
+      }
+      if (!rotated) {
+        ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, da1, Math.min(db1, db2), stripLen, stripThick);
+      } else if (rotAngle > 0) {
+        ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, da1, -Math.max(db1, db2), stripLen, stripThick);
+      } else {
+        ctx.drawImage(sideSprite, 0, sy, sideSprite.width, sh, -da2, Math.min(db1, db2), stripLen, stripThick);
+      }
+    }
+    if (rotated) {
+      ctx.restore();
     }
   }
 
@@ -1919,7 +1976,7 @@ export class Renderer {
       return true;
     }
     return this.getMap().objects.some(
-      (other) => other !== excludeObj && other.kind === 'bookshelf' &&
+      (other) => other !== excludeObj && isFullHeightBlockKind(other.kind) &&
         Math.floor(other.y / TILE_SIZE) === row && Math.floor(other.x / TILE_SIZE) === col
     );
   }

@@ -477,7 +477,7 @@ export const ALCHEMY_PARLOR_SPEC = {
     'C...C...C'
   ],
   legend: {
-    'B': { tile: '_', object: 'bookshelf' },
+    'B': { tile: '_', object: 'apothecary_cabinet' },
     'l': { tile: '_', object: 'alchemy_table' },
     'g': { tile: '_', object: 'acid_stain' },
     'k': { tile: '_', object: 'barrel' },
@@ -533,7 +533,7 @@ export const DAUGHTERS_BEDROOM_SPEC = {
     'Z': { tile: '_', object: 'bed' },
     't': { tile: '_', object: 'table' },
     'c': { tile: '_', object: 'chair', angle: Math.PI },
-    'B': { tile: '_', object: 'bookshelf' },
+    'B': { tile: '_', object: 'wardrobe' },
     'p': { tile: '_', object: 'dropcloth' },
     's': { tile: '_', object: 'scorch_mark' },
     'g': { tile: '_', object: 'acid_stain' },
@@ -628,6 +628,66 @@ export const MESS_HALL_SPEC = {
   skipRandomEnemies: false
 };
 
+/** @type {!RoomSpec} */
+export const STORAGE_ROOM_SPEC = {
+  id: 'storage_room',
+  floorRange: [1, 12],
+  layout: [
+    'C...C...C',
+    '.###.###.',
+    '.#AU_WT#.',
+    '.#_____#.',
+    '..__P___.',
+    '.#_____#.',
+    '.#ua_tw#.',
+    '.###.###.',
+    'C...C...C'
+  ],
+  legend: {
+    'A': { tile: '_', object: 'apothecary_cabinet' },
+    'T': { tile: '_', object: 'tool_cabinet' },
+    'U': { tile: '_', object: 'cupboard' },
+    'W': { tile: '_', object: 'wardrobe' },
+    'u': { tile: '_', object: 'cupboard_empty', angle: Math.PI },
+    'w': { tile: '_', object: 'wardrobe_empty', angle: Math.PI },
+    'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: Math.PI },
+    't': { tile: '_', object: 'tool_cabinet_empty', angle: Math.PI },
+    'P': { tile: '_', object: 'pillar' },
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const STORAGE_ROOM_2_SPEC = {
+  id: 'storage_room_2',
+  floorRange: [1, 12],
+  layout: [
+    'C...C...C',
+    '.###.###.',
+    '.#A___T#.',
+    '.#U___W#.',
+    '..__P___.',
+    '.#a___t#.',
+    '.#u___w#.',
+    '.###.###.',
+    'C...C...C'
+  ],
+  legend: {
+    'A': { tile: '_', object: 'apothecary_cabinet', angle: Math.PI / 2 },
+    'U': { tile: '_', object: 'cupboard', angle: Math.PI / 2 },
+    'T': { tile: '_', object: 'tool_cabinet', angle: - Math.PI / 2 },
+    'W': { tile: '_', object: 'wardrobe', angle: - Math.PI / 2 },
+    'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: Math.PI / 2 },
+    'u': { tile: '_', object: 'cupboard_empty', angle: Math.PI / 2 },
+    'w': { tile: '_', object: 'wardrobe_empty', angle: - Math.PI / 2 },
+    't': { tile: '_', object: 'tool_cabinet_empty', angle: -Math.PI / 2 },
+    'P': { tile: '_', object: 'pillar' },
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
 /** @type {!Array<!RoomSpec>} */
 export const OPTIONAL_CUSTOM_ROOMS = [
   WORKSHOP_SMITHY_SPEC,
@@ -637,7 +697,9 @@ export const OPTIONAL_CUSTOM_ROOMS = [
   DAUGHTERS_BEDROOM_SPEC,
   CRAFTSMAN_QUARTERS_SPEC,
   APPRENTICE_QUARTERS_SPEC,
-  MESS_HALL_SPEC
+  MESS_HALL_SPEC,
+  STORAGE_ROOM_SPEC,
+  STORAGE_ROOM_2_SPEC
 ];
 
 /**
