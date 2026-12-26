@@ -137,6 +137,7 @@ export function buildTutorialDungeon() {
   map.rooms = [];
   map.torches = [];
   map.objects = [];
+  map.flatObjects = [];
 
   const startRoom = new Room(42, 42, 7, 7);
   const lootRoom = new Room(51, 42, 7, 7);

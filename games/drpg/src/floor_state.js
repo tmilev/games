@@ -161,7 +161,7 @@ export class FloorState {
       upStairsPosition: this.map.upStairsPosition || null,
       houses: this.map.houses || [],
       torches: this.map.torches.map(FloorState.serializeTorch),
-      objects: this.map.objects.map(FloorState.serializeMapObject)
+      objects: this.map.objects.concat(this.map.flatObjects).map(FloorState.serializeMapObject)
     };
     if (this.map.npcs && this.map.npcs.length > 0) {
       serializedMap.npcs = this.map.npcs;
@@ -348,6 +348,7 @@ export class FloorState {
    */
   static loadMapObjects(map, serializedObjects) {
     map.objects = [];
+    map.flatObjects = [];
     if (!serializedObjects) {
       return;
     }

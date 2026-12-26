@@ -66,6 +66,96 @@ export const TILE_OBJECT_DEFS = {
     destructible: false,
     hp: 0,
     extrudeFactor: 0.75
+  },
+  anvil: {
+    w: 28,
+    h: 22,
+    solid: true,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0.18
+  },
+  brazier: {
+    w: 24,
+    h: 24,
+    solid: true,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0.32
+  },
+  alchemy_table: {
+    w: 38,
+    h: 28,
+    solid: true,
+    blocksLight: false,
+    destructible: true,
+    hp: 20,
+    extrudeFactor: 0.16
+  },
+  barrel: {
+    w: 24,
+    h: 24,
+    solid: true,
+    blocksLight: false,
+    destructible: true,
+    hp: 15,
+    extrudeFactor: 0.24
+  },
+  coal_bin: {
+    w: 30,
+    h: 26,
+    solid: true,
+    blocksLight: false,
+    destructible: true,
+    hp: 20,
+    extrudeFactor: 0.22
+  },
+  weapon_rack: {
+    w: 34,
+    h: 28,
+    solid: true,
+    blocksLight: false,
+    destructible: true,
+    hp: 18,
+    extrudeFactor: 0.22
+  },
+  dropcloth: {
+    w: 36,
+    h: 36,
+    solid: false,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0
+  },
+  chalk_diagram: {
+    w: 36,
+    h: 36,
+    solid: false,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0
+  },
+  scorch_mark: {
+    w: 34,
+    h: 34,
+    solid: false,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0
+  },
+  acid_stain: {
+    w: 34,
+    h: 34,
+    solid: false,
+    blocksLight: false,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 0
   }
 };
 

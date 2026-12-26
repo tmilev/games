@@ -407,6 +407,138 @@ export const VAULT_FLOOR_12_SPEC = {
   ]
 };
 
+/** @type {!RoomSpec} */
+export const WORKSHOP_SMITHY_SPEC = {
+  id: 'workshop_smithy',
+  floorRange: [1, 12],
+  layout: [
+    'C...C...C',
+    '.###.###.',
+    '.#w+_+c#.',
+    '.#_s_a_#.',
+    '.#_a_b_#.',
+    '.#_d_k_#.',
+    '.###.###.',
+    'C...C...C'
+  ],
+  legend: {
+    'w': { tile: '_', object: 'weapon_rack' },
+    'c': { tile: '_', object: 'coal_bin' },
+    's': { tile: '_', object: 'scorch_mark' },
+    'a': { tile: '_', object: 'anvil' },
+    'b': { tile: '_', object: 'brazier' },
+    'd': { tile: '_', object: 'chalk_diagram' },
+    'k': { tile: '_', object: 'barrel' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const PAINTER_ALCOVE_SPEC = {
+  id: 'painter_alcove',
+  floorRange: [1, 10],
+  layout: [
+    'C...C...C',
+    '.#######.',
+    '.#B_+_B#.',
+    '.#_p_p_#.',
+    '.._t_c_..',
+    '.#_d_k_#.',
+    '.#######.',
+    'C...C...C'
+  ],
+  legend: {
+    'B': { tile: '_', object: 'bookshelf' },
+    'p': { tile: '_', object: 'dropcloth' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI },
+    'd': { tile: '_', object: 'chalk_diagram' },
+    'k': { tile: '_', object: 'barrel' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const ALCHEMY_PARLOR_SPEC = {
+  id: 'alchemy_parlor',
+  floorRange: [4, 12],
+  layout: [
+    'C...C...C',
+    '.###.###.',
+    '.#B+_+B#.',
+    '.#_l_g_#.',
+    '.#_g_l_#.',
+    '.#_k_d_#.',
+    '.###.###.',
+    'C...C...C'
+  ],
+  legend: {
+    'B': { tile: '_', object: 'bookshelf' },
+    'l': { tile: '_', object: 'alchemy_table' },
+    'g': { tile: '_', object: 'acid_stain' },
+    'k': { tile: '_', object: 'barrel' },
+    'd': { tile: '_', object: 'chalk_diagram' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const EMBER_FOUNDRY_SPEC = {
+  id: 'ember_foundry',
+  floorRange: [5, 13],
+  layout: [
+    'C...C...C',
+    '.#######.',
+    '.#c_+_c#.',
+    '.#_b_s_#.',
+    '.._s_a_..',
+    '.#_w_b_#.',
+    '.#######.',
+    'C...C...C'
+  ],
+  legend: {
+    'c': { tile: '_', object: 'coal_bin' },
+    'b': { tile: '_', object: 'brazier' },
+    's': { tile: '_', object: 'scorch_mark' },
+    'a': { tile: '_', object: 'anvil' },
+    'w': { tile: '_', object: 'weapon_rack' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!Array<!RoomSpec>} */
+export const OPTIONAL_CUSTOM_ROOMS = [
+  WORKSHOP_SMITHY_SPEC,
+  PAINTER_ALCOVE_SPEC,
+  ALCHEMY_PARLOR_SPEC,
+  EMBER_FOUNDRY_SPEC
+];
+
+/**
+ * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+ * @param {number} floorNumber
+ * @return {!Array<!RoomSpec>}
+ */
+export function getOptionalCustomRoomsForFloor(floorNumber) {
+  const candidates = [];
+  for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length; i++) {
+    const spec = OPTIONAL_CUSTOM_ROOMS[i];
+    const range = spec['floorRange'];
+    if (!range || (floorNumber >= range[0] && floorNumber <= range[1])) {
+      candidates.push(spec);
+    }
+  }
+  return candidates;
+}
+
 /** @type {!Object<string, !RoomSpec>} */
 export const ROOM_SPECS = {
   'vault_floor_3': VAULT_FLOOR_3_SPEC,

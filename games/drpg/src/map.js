@@ -8,7 +8,7 @@ import { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
-import { RoomSpec } from './data/room_specs.js';
+import { RoomSpec, getOptionalCustomRoomsForFloor } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
 import { pickLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
@@ -144,6 +144,7 @@ export class DungeonMap {
     this.customRooms = new Set();
     this.torches = [];
     this.objects = [];
+    this.flatObjects = [];
     /** @type {?Array<!TileObject>} */
     this.cachedLevers = null;
     /** @type {!Array<!Array<number>>} */
@@ -569,6 +570,26 @@ export class DungeonMap {
   }
 
   /**
+   * Places up to 2 optional non-quest custom workshop/alchemy rooms matching `floorNumber`.
+   * @param {number} floorNumber
+   */
+  placeOptionalCustomRooms(floorNumber) {
+    if (floorNumber <= 0) {
+      return;
+    }
+    const candidates = this.pseudoRandomGenerator.shuffle(
+      getOptionalCustomRoomsForFloor(floorNumber)
+    );
+    const targetCount = Math.min(2, candidates.length);
+    let placed = 0;
+    for (let i = 0; i < candidates.length && placed < targetCount; i++) {
+      if (this.tryPlaceCustomRoomSpec(candidates[i])) {
+        placed++;
+      }
+    }
+  }
+
+  /**
    * @param {boolean=} isTown
    * @param {boolean=} isFinalFloor
    * @param {?LevelSpec=} levelSpec
@@ -584,6 +605,7 @@ export class DungeonMap {
     this.customRooms.clear();
     this.torches = [];
     this.objects = [];
+    this.flatObjects = [];
     /** @type {?Array<!TileObject>} */
     this.cachedLevers = null;
     /** @type {!Array<!Array<number>>} */
@@ -610,6 +632,7 @@ export class DungeonMap {
     }
 
     this.placeMandatoryCustomRooms(levelSpec);
+    this.placeOptionalCustomRooms(floorNumber);
 
     const maxRooms = 60;
     for (let i = 1; i < maxRooms; i++) {
@@ -1066,7 +1089,11 @@ export class DungeonMap {
   }
 
   placeTileObject(obj) {
-    this.objects.push(obj);
+    if (obj.extrudeFactor === 0) {
+      this.flatObjects.push(obj);
+    } else {
+      this.objects.push(obj);
+    }
     if (obj.kind === 'lever') {
       this.cachedLevers = null;
     }
@@ -1572,30 +1599,62 @@ export class DungeonMap {
       if (placement && placement.spec.skipRandomObjects !== false) {
         continue;
       }
-      // Bookshelves along north wall
+      // Bookshelves & crafting racks along north wall
       for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
         const tr = room.y;
         if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-          !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.3) {
-          this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+          !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.32) {
+          const wallRoll = this.generateRandom();
+          let wallKind = 'bookshelf';
+          if (wallRoll < 0.22) {
+            wallKind = 'weapon_rack';
+          } else if (wallRoll < 0.38) {
+            wallKind = 'coal_bin';
+          } else if (wallRoll < 0.5 && this.floorNumber >= 4) {
+            wallKind = 'alchemy_table';
+          }
+          this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
         }
       }
 
-      // Table & chairs in room interior
-      if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.45) {
+      // Table & chairs or crafting station in room interior
+      if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.55) {
         const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
         const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
         if (!this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc)) {
-          this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
-          const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
-          for (let k = 0; k < chairOffsets.length; k++) {
-            const [dr, dc, angle] = chairOffsets[k];
-            const cr = tr + dr;
-            const cc = tc + dc;
-            if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
-              this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+          const centerRoll = this.generateRandom();
+          if (centerRoll < 0.45) {
+            this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+            const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+            for (let k = 0; k < chairOffsets.length; k++) {
+              const [dr, dc, angle] = chairOffsets[k];
+              const cr = tr + dr;
+              const cc = tc + dc;
+              if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
+                this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+              }
             }
+          } else {
+            const craftKinds = this.floorNumber >= 4
+              ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
+              : ['anvil', 'brazier', 'barrel'];
+            const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
+            this.placeTileObject(new TileObject(craftKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           }
+        }
+      }
+
+      // Flat crafting/painter floor decals
+      if (room.w >= 4 && room.h >= 4 && this.generateRandom() < 0.65) {
+        const dr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+        const dc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+        const tile = this.tiles[dr] && this.tiles[dr][dc];
+        if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(dr, dc)) {
+          const flatKinds = this.floorNumber >= 4
+            ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
+            : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+          const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
+          this.placeTileObject(new TileObject(flatKind, dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]]));
         }
       }
 

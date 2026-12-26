@@ -23,6 +23,11 @@ function testPseudoRandomGenerator() {
   const saved = a.serialize();
   const restored = PseudoRandomGenerator.deserialize(saved);
   assert(a.next() === restored.next(), 'Expected deserialized PRNG to continue exact sequence');
+
+  const s1 = new PseudoRandomGenerator(99, 0x6D2B79F5).shuffle(['a', 'b', 'c', 'd', 'e']);
+  const s2 = new PseudoRandomGenerator(99, 0x6D2B79F5).shuffle(['a', 'b', 'c', 'd', 'e']);
+  assert(s1.join(',') === s2.join(','), 'Expected deterministic shuffle for identical seed');
+  assert(s1.slice().sort().join(',') === 'a,b,c,d,e', 'Expected shuffle to preserve all elements');
 }
 
 export function runPseudoRandomGeneratorTests() {

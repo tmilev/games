@@ -273,6 +273,18 @@ export class SpriteCache {
       ctx.fillRect(9, 7, 14, 4);
     });
 
+    // Crafting & workshop objects (32x32 bundled PNGs)
+    this.sprites.anvil = loadBundledImage('anvil.png');
+    this.sprites.brazier = loadBundledImage('brazier.png');
+    this.sprites.alchemy_table = loadBundledImage('alchemy_table.png');
+    this.sprites.barrel = loadBundledImage('barrel.png');
+    this.sprites.coal_bin = loadBundledImage('coal_bin.png');
+    this.sprites.weapon_rack = loadBundledImage('weapon_rack.png');
+    this.sprites.dropcloth = loadBundledImage('dropcloth.png');
+    this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
+    this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
+    this.sprites.acid_stain = loadBundledImage('acid_stain.png');
+
     // Stone lore lectern with an open glowing tome (Diablo 1 style)
     this.sprites.lectern = loadBundledImage('lectern.png');
 

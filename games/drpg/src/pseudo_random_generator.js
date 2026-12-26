@@ -67,6 +67,22 @@ export class PseudoRandomGenerator {
   }
 
   /**
+   * Shuffles `array` in place using Fisher-Yates and returns it.
+   * @template T
+   * @param {!Array<T>} array
+   * @return {!Array<T>}
+   */
+  shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(this.next() * (i + 1));
+      const tmp = array[i];
+      array[i] = array[j];
+      array[j] = tmp;
+    }
+    return array;
+  }
+
+  /**
    * Serializes the generator state and increment for savegames.
    * @returns {{ state: number, increment: number }}
    */

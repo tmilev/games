@@ -248,11 +248,41 @@ const modules = {
   'house_roof.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAM0lEQVR4nGPc4GLzn4ECwPLkwydK9DMwUaSbgYGB5ca7D5QZ4KIkR5kBo2EwGgYMwyIMAOMSGeG4187nAAAAAElFTkSuQmCC';
   },
+  'acid_stain.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
+  'alchemy_table.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
+  'anvil.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAyklEQVR4nGNgGAWjYBSMggEGjLgk5DSt/1PDgkfXj+K0g4GBgYEFh3gaAwMDg6aOHkWWX79yCW4WFMwi1gFwICuvRLLFjx/eI1otQQcwMDAwGOjrEmXYhYuXMcTkNK1nInFnokcJUQ4gF6BHITRKUABRDsDmM2KAr58/nL1500YGBgZE4oaFBBNZJlMR0DQKYL7GB4Z3CGADdM0F2FI9OiDoAFIKFWzg0fWj6UhcjJJwcKcBYoKQUoCrpkrDIU4pwIiCUTAKRsEoAACISy/ucasN7gAAAABJRU5ErkJggg==';
+  },
+  'barrel.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKUlEQVR4nO2VsQ3CMBBFPwj2yApM4QncpAtdakRFTUWLlA66CCkLkIIZskIkpkAUoUpkOz77bEJFfuf4fP/d5WQDs2b9uxYxh4TMO2qvroqgnEHBvfGmLa37TZIGg7ABhMw7ypgC4UCwAGzm5fqgrdP3MQrCC2Cam8amVBAOxHJKczOmP+saWicAlXjK2BW14Rq6/WkHALg9XsO35/1sjd20JZokhZB5Z/sVrA6EVBR6huyAS2rl34o9A79SVAeo/x0jVgfMS2bKM04A9W6PlS8HCVBXxVZdh3TBFmvm8wIAuAJ6BRwI21Ws5jPlewsyIfMLMH6CuY8RMFQfBeCEoMQ15wJoEC4Qc+B85iEAIwifOOahAACQAYALRJl2r3kMgAZCiGU8a1avDyIBhgLoL8e5AAAAAElFTkSuQmCC';
+  },
+  'brazier.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
   'broken_floor.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEq0lEQVR42pWavaoUURCEzxOIyI0UBEENxNCbCCYGxkZGPoPvn105CzXU1H7Vc28wzO7Oz+mf6u7qPrs+fvj69P7dp+P48vnb0/5tn/d3v56f9d3v1/P+vvZ+/6z30W/+fB5LN+Wi/psr49dcEHq5X0sB0yh5Le+je/Z5pUVIAT/nvb5gCpsWJ2+nAV767kUwSCXIEvRdC71+9XB3X8LE10qPEoTp/huEmpXcOmSVCf9bgX0QjlOR9OwkbML5BqHUniBDDxP2XVl5gQKU3kUebTD2tRdZh+LABXwOprcC3x9/Hdf+/vn39PDm7e3888fv0ct+btfk4QNCbrGXZBNaVAtsBfTdhd+f90HGagnE5dS793HygC7qRW41HVo4Azxd6wtp8S28DkqPBBt9TsH3cYuBhI4HXwqvxV0JKkxuEC3UCtJUHD0huPC+3iIL6oEUPC3Ygow82oSmOuTPuuB078oXuye2pUn4/fsEgbRgeodiyj2+z3rOBaeCi2nUb0olJHwWvcaDMg6IoihLpcc9CTQIrszDiWe5T1mKMhQJ5UXN0ykVK4+1NBZVZjf4ovSYCu2zlCCa0LIRKdCKIEG1sVL/vKhAERQoK5Bb01peD6jwecAKroJp40YuzyLsJiSIArgijUF6KiX4eAFNJanmIJlLzFLE58O5cHKbDGIJklQj0yTBLPl/yrdocb8hgymzi8dGLpjBKWi48B5TrbOb2Osi7t/au6zYnuakgGOcMot7Tlb3Z4nguQczE62pNcwAIutTXEw1hCDjnvB1yIMZD4usn9ZL6Dj2KSh1j4TNytoykXu0eTDhtAg2Tn1dc19IglCAJe0lq09U2QtcozAHhBJvukDU1+GTmSILDtFfgmcqk4VSHKlNKVZGOrV8erGskNanI/sBInI0jfBiOc2sDghRZDdhMu9T4E91gsY2rT2lik98C4M4reGkjgKQskXifxpQpXDUm9CQ4IiBRsIm4V0JyhbKKI2NTsMtapCSTErORSQuhSeGmhU3s4UXKfICeZKIZeLf28pTR3YFmfZCihc9n3C6ykJTk9SMiFQie9BmMarQVJCItTZhiTa3gdcpjdKc52oWlFbLtOnPaUiQxaiNDMkzNHhb/uPUsLdRSzJMx2c2QunVKbV6gvA+PI22pilzWsUFJ5aZU4TErA/NKNNMY8s2wllNWKq005yIsJ9xQ6yTmKe4V/YiJNu6wphfa8Ir77ctqRw5urGm6R91Y5lm19T1UOFpOZ/yfPa32eER800FJvZ6pFEaq7Txip8951/N9DMWpLAbRIqmAq2dPM2FMn1OCnm1bqO/q3kojd+z95jY7skDLQdPu4uZMtveWtsFlRLTZuK0xXu3SzlN14gnebVu209t/5c4F819KKPdjRbbTsw09hY7bHu6mQjaeMW5U2OoLrBD7G6PbKIKtLXTZp20w9ia8+T7ZMCp0GFLOTUVyjhtMt12869G9FrjuRuLbuCVuMqD6PUVzKa9L6o31Hm1hJIwWq1AUMC2PYD2x4xpJ7PBNUeUOSdy4U+TucbBfYQybdBR+rs60wCXWO30l4fVZvbUIdEfM6a95GaYaQ7rTVWmXdrF/A8jGBTsqI3UQAAAAABJRU5ErkJggg==';
   },
+  'chalk_diagram.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
+  'coal_bin.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAx0lEQVR4nGNgGAWjYIABI7qAsWPof1paeHb/ahQ7WbApEhERoYnlb968wRBjoolNJACsIQADJw4dpIolFnb25DmAgYGBgV9IEEPs47v3lLmIFAfgA9gcx8BAmgMHPA2MOoBgGqBmgiPLATBAjQRHkQPwgduOj1D4qvvliNZLtTQg3GHNINxhTbI+qoQAAwMDw9uKo2Tpo4oDSAlysh1Aq9wwuMsBfLUYtcDgDAFsLRdaAYw2IQMDQyKN7ZyPzBnwKBgFo2DAAQBhECUwt+KBvwAAAABJRU5ErkJggg==';
+  },
+  'dropcloth.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
   'lectern.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAdklEQVR42mNgGAWjYBTgAHKa1v+piclygHtoJlUwRQ5IKemmCFPFAcaOoWRhqjigRleIIkwVB/z7fBwrvlnOBsa45IeXAyY58KFgdAcwtaDikR0Cwz8NYHPA8E8DI9sBA1oUD3hlNODV8YA2SAa0STYKRsGIAQBkrqWFeUzbSgAAAABJRU5ErkJggg==';
+  },
+  'scorch_mark.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
+  'weapon_rack.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA1ElEQVR4nGNgGAWjYKQDRnI1nr768D+MbaotT7Y5TIQsQbaIFgCvAygBxDqeZg4gFgy4A1iQORWm/FiDDJc4MfLY5DpOf4QnWhZ0SSluTLOwiRErjy737CtqhhnwKBh1wIA7ACMRwsCzr4wMaxP0oDxGggmRXL0YDkBPpbjEERZALCHkIFwAXSYImXP66sO1DAwMDKba8sHI4hWm/GvRDeo4/RFFDS69ULAOxsAZBfhAx+mPwTAL8FhCFEB3wDqsqnCLEyOPV++AtwdGwSgYBaNgwAEAnBRLYIzIsPcAAAAASUVORK5CYII=';
   },
   'npc_buy.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR4nO2WMW7CQBBFPwGExBHoKKNUNJEiOnwATMkdopRpqLkASpk+ZcwBoEOW3LhCKdNxh4giaTxmWXZnZ8Cu4lfBeDz/exjGCzQ0/Hda2ht68+WvHfv5WKjrqA24hKswIrrBFD8+TC6ud/db08QMQCI1cHeruB3vzZefAGKpgY400RR5fBpdXM9w3onCRBKqy3aAnj4kTnHKK7pAJljYGbAN+MRNdvers+/twSs7E94OXCMOAOOvFwyjNYbRWpQfHEKNOEN8kwEtg7cNvjdTUW4tBjTUYuDwHFU7A3UiWkRZmqsGUfr7A0wHip1ebrcszUUF7T0QgutAYgdCncjSHP33I4DTA/hqEewM2F0gEZ845VniLKEZSOhDd78tt6LLhPUictZwEfwXmIcMn4jjPCASB6o/EanEVQYKYuNV6xMWi19joDTiiYuFGxqIP7GNebKhLxU4AAAAAElFTkSuQmCC';
@@ -7126,6 +7156,138 @@ const modules = {
     ]
   };
   
+  /** @type {!RoomSpec} */
+  const WORKSHOP_SMITHY_SPEC = {
+    id: 'workshop_smithy',
+    floorRange: [1, 12],
+    layout: [
+      'C...C...C',
+      '.###.###.',
+      '.#w+_+c#.',
+      '.#_s_a_#.',
+      '.#_a_b_#.',
+      '.#_d_k_#.',
+      '.###.###.',
+      'C...C...C'
+    ],
+    legend: {
+      'w': { tile: '_', object: 'weapon_rack' },
+      'c': { tile: '_', object: 'coal_bin' },
+      's': { tile: '_', object: 'scorch_mark' },
+      'a': { tile: '_', object: 'anvil' },
+      'b': { tile: '_', object: 'brazier' },
+      'd': { tile: '_', object: 'chalk_diagram' },
+      'k': { tile: '_', object: 'barrel' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const PAINTER_ALCOVE_SPEC = {
+    id: 'painter_alcove',
+    floorRange: [1, 10],
+    layout: [
+      'C...C...C',
+      '.#######.',
+      '.#B_+_B#.',
+      '.#_p_p_#.',
+      '.._t_c_..',
+      '.#_d_k_#.',
+      '.#######.',
+      'C...C...C'
+    ],
+    legend: {
+      'B': { tile: '_', object: 'bookshelf' },
+      'p': { tile: '_', object: 'dropcloth' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI },
+      'd': { tile: '_', object: 'chalk_diagram' },
+      'k': { tile: '_', object: 'barrel' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const ALCHEMY_PARLOR_SPEC = {
+    id: 'alchemy_parlor',
+    floorRange: [4, 12],
+    layout: [
+      'C...C...C',
+      '.###.###.',
+      '.#B+_+B#.',
+      '.#_l_g_#.',
+      '.#_g_l_#.',
+      '.#_k_d_#.',
+      '.###.###.',
+      'C...C...C'
+    ],
+    legend: {
+      'B': { tile: '_', object: 'bookshelf' },
+      'l': { tile: '_', object: 'alchemy_table' },
+      'g': { tile: '_', object: 'acid_stain' },
+      'k': { tile: '_', object: 'barrel' },
+      'd': { tile: '_', object: 'chalk_diagram' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const EMBER_FOUNDRY_SPEC = {
+    id: 'ember_foundry',
+    floorRange: [5, 13],
+    layout: [
+      'C...C...C',
+      '.#######.',
+      '.#c_+_c#.',
+      '.#_b_s_#.',
+      '.._s_a_..',
+      '.#_w_b_#.',
+      '.#######.',
+      'C...C...C'
+    ],
+    legend: {
+      'c': { tile: '_', object: 'coal_bin' },
+      'b': { tile: '_', object: 'brazier' },
+      's': { tile: '_', object: 'scorch_mark' },
+      'a': { tile: '_', object: 'anvil' },
+      'w': { tile: '_', object: 'weapon_rack' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!Array<!RoomSpec>} */
+  const OPTIONAL_CUSTOM_ROOMS = [
+    WORKSHOP_SMITHY_SPEC,
+    PAINTER_ALCOVE_SPEC,
+    ALCHEMY_PARLOR_SPEC,
+    EMBER_FOUNDRY_SPEC
+  ];
+  
+  /**
+   * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+   * @param {number} floorNumber
+   * @return {!Array<!RoomSpec>}
+   */
+  function getOptionalCustomRoomsForFloor(floorNumber) {
+    const candidates = [];
+    for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length; i++) {
+      const spec = OPTIONAL_CUSTOM_ROOMS[i];
+      const range = spec['floorRange'];
+      if (!range || (floorNumber >= range[0] && floorNumber <= range[1])) {
+        candidates.push(spec);
+      }
+    }
+    return candidates;
+  }
+  
   /** @type {!Object<string, !RoomSpec>} */
   const ROOM_SPECS = {
     'vault_floor_3': VAULT_FLOOR_3_SPEC,
@@ -7228,6 +7390,12 @@ const modules = {
   exports.VAULT_FLOOR_9_BURNING_SPEC = VAULT_FLOOR_9_BURNING_SPEC;
   exports.VAULT_FLOOR_9_POISONOUS_SPEC = VAULT_FLOOR_9_POISONOUS_SPEC;
   exports.VAULT_FLOOR_12_SPEC = VAULT_FLOOR_12_SPEC;
+  exports.WORKSHOP_SMITHY_SPEC = WORKSHOP_SMITHY_SPEC;
+  exports.PAINTER_ALCOVE_SPEC = PAINTER_ALCOVE_SPEC;
+  exports.ALCHEMY_PARLOR_SPEC = ALCHEMY_PARLOR_SPEC;
+  exports.EMBER_FOUNDRY_SPEC = EMBER_FOUNDRY_SPEC;
+  exports.OPTIONAL_CUSTOM_ROOMS = OPTIONAL_CUSTOM_ROOMS;
+  exports.getOptionalCustomRoomsForFloor = getOptionalCustomRoomsForFloor;
   exports.ROOM_SPECS = ROOM_SPECS;
   exports.isFeatureUnlockedByQuest = isFeatureUnlockedByQuest;
   exports.hasArtifactInItems = hasArtifactInItems;
@@ -7868,6 +8036,22 @@ const modules = {
     }
   
     /**
+     * Shuffles `array` in place using Fisher-Yates and returns it.
+     * @template T
+     * @param {!Array<T>} array
+     * @return {!Array<T>}
+     */
+    shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(this.next() * (i + 1));
+        const tmp = array[i];
+        array[i] = array[j];
+        array[j] = tmp;
+      }
+      return array;
+    }
+  
+    /**
      * Serializes the generator state and increment for savegames.
      * @returns {{ state: number, increment: number }}
      */
@@ -8168,6 +8352,18 @@ const modules = {
         ctx.fillRect(9, 7, 14, 4);
       });
   
+      // Crafting & workshop objects (32x32 bundled PNGs)
+      this.sprites.anvil = loadBundledImage('anvil.png');
+      this.sprites.brazier = loadBundledImage('brazier.png');
+      this.sprites.alchemy_table = loadBundledImage('alchemy_table.png');
+      this.sprites.barrel = loadBundledImage('barrel.png');
+      this.sprites.coal_bin = loadBundledImage('coal_bin.png');
+      this.sprites.weapon_rack = loadBundledImage('weapon_rack.png');
+      this.sprites.dropcloth = loadBundledImage('dropcloth.png');
+      this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
+      this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
+      this.sprites.acid_stain = loadBundledImage('acid_stain.png');
+  
       // Stone lore lectern with an open glowing tome (Diablo 1 style)
       this.sprites.lectern = loadBundledImage('lectern.png');
   
@@ -8389,6 +8585,96 @@ const modules = {
       destructible: false,
       hp: 0,
       extrudeFactor: 0.75
+    },
+    anvil: {
+      w: 28,
+      h: 22,
+      solid: true,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0.18
+    },
+    brazier: {
+      w: 24,
+      h: 24,
+      solid: true,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0.32
+    },
+    alchemy_table: {
+      w: 38,
+      h: 28,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 20,
+      extrudeFactor: 0.16
+    },
+    barrel: {
+      w: 24,
+      h: 24,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 15,
+      extrudeFactor: 0.24
+    },
+    coal_bin: {
+      w: 30,
+      h: 26,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 20,
+      extrudeFactor: 0.22
+    },
+    weapon_rack: {
+      w: 34,
+      h: 28,
+      solid: true,
+      blocksLight: false,
+      destructible: true,
+      hp: 18,
+      extrudeFactor: 0.22
+    },
+    dropcloth: {
+      w: 36,
+      h: 36,
+      solid: false,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0
+    },
+    chalk_diagram: {
+      w: 36,
+      h: 36,
+      solid: false,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0
+    },
+    scorch_mark: {
+      w: 34,
+      h: 34,
+      solid: false,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0
+    },
+    acid_stain: {
+      w: 34,
+      h: 34,
+      solid: false,
+      blocksLight: false,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 0
     }
   };
   
@@ -8539,7 +8825,7 @@ const modules = {
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NPC_TYPES } = require('npcs.js');
-  const { RoomSpec } = require('room_specs.js');
+  const { RoomSpec, getOptionalCustomRoomsForFloor } = require('room_specs.js');
   const { LevelSpec } = require('levels.js');
   const { pickLoreIdForFloor } = require('quests.js');
   const { loadBundledImage } = require('sprites.js');
@@ -8675,6 +8961,7 @@ const modules = {
       this.customRooms = new Set();
       this.torches = [];
       this.objects = [];
+      this.flatObjects = [];
       /** @type {?Array<!TileObject>} */
       this.cachedLevers = null;
       /** @type {!Array<!Array<number>>} */
@@ -9100,6 +9387,26 @@ const modules = {
     }
   
     /**
+     * Places up to 2 optional non-quest custom workshop/alchemy rooms matching `floorNumber`.
+     * @param {number} floorNumber
+     */
+    placeOptionalCustomRooms(floorNumber) {
+      if (floorNumber <= 0) {
+        return;
+      }
+      const candidates = this.pseudoRandomGenerator.shuffle(
+        getOptionalCustomRoomsForFloor(floorNumber)
+      );
+      const targetCount = Math.min(2, candidates.length);
+      let placed = 0;
+      for (let i = 0; i < candidates.length && placed < targetCount; i++) {
+        if (this.tryPlaceCustomRoomSpec(candidates[i])) {
+          placed++;
+        }
+      }
+    }
+  
+    /**
      * @param {boolean=} isTown
      * @param {boolean=} isFinalFloor
      * @param {?LevelSpec=} levelSpec
@@ -9115,6 +9422,7 @@ const modules = {
       this.customRooms.clear();
       this.torches = [];
       this.objects = [];
+      this.flatObjects = [];
       /** @type {?Array<!TileObject>} */
       this.cachedLevers = null;
       /** @type {!Array<!Array<number>>} */
@@ -9141,6 +9449,7 @@ const modules = {
       }
   
       this.placeMandatoryCustomRooms(levelSpec);
+      this.placeOptionalCustomRooms(floorNumber);
   
       const maxRooms = 60;
       for (let i = 1; i < maxRooms; i++) {
@@ -9597,7 +9906,11 @@ const modules = {
     }
   
     placeTileObject(obj) {
-      this.objects.push(obj);
+      if (obj.extrudeFactor === 0) {
+        this.flatObjects.push(obj);
+      } else {
+        this.objects.push(obj);
+      }
       if (obj.kind === 'lever') {
         this.cachedLevers = null;
       }
@@ -10103,30 +10416,62 @@ const modules = {
         if (placement && placement.spec.skipRandomObjects !== false) {
           continue;
         }
-        // Bookshelves along north wall
+        // Bookshelves & crafting racks along north wall
         for (let tc = room.x + 1; tc <= room.x + room.w - 2; tc++) {
           const tr = room.y;
           if (!this.isSolidTile(tr, tc) && this.isSolidTile(tr - 1, tc) &&
-            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.3) {
-            this.placeTileObject(new TileObject('bookshelf', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+            !this.hasTorchAt(tr, tc) && !this.isStairsOrBelow(tr, tc) && this.generateRandom() < 0.32) {
+            const wallRoll = this.generateRandom();
+            let wallKind = 'bookshelf';
+            if (wallRoll < 0.22) {
+              wallKind = 'weapon_rack';
+            } else if (wallRoll < 0.38) {
+              wallKind = 'coal_bin';
+            } else if (wallRoll < 0.5 && this.floorNumber >= 4) {
+              wallKind = 'alchemy_table';
+            }
+            this.placeTileObject(new TileObject(wallKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
           }
         }
   
-        // Table & chairs in room interior
-        if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.45) {
+        // Table & chairs or crafting station in room interior
+        if (room.w >= 5 && room.h >= 5 && this.generateRandom() < 0.55) {
           const tr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
           const tc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
           if (!this.isSolidTile(tr, tc) && !this.isStairsOrBelow(tr, tc)) {
-            this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
-            const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
-            for (let k = 0; k < chairOffsets.length; k++) {
-              const [dr, dc, angle] = chairOffsets[k];
-              const cr = tr + dr;
-              const cc = tc + dc;
-              if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
-                this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+            const centerRoll = this.generateRandom();
+            if (centerRoll < 0.45) {
+              this.placeTileObject(new TileObject('table', tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
+              const chairOffsets = [[-1, 0, 0], [1, 0, Math.PI], [0, -1, -Math.PI / 2], [0, 1, Math.PI / 2]];
+              for (let k = 0; k < chairOffsets.length; k++) {
+                const [dr, dc, angle] = chairOffsets[k];
+                const cr = tr + dr;
+                const cc = tc + dc;
+                if (!this.isSolidTile(cr, cc) && !this.isStairsOrBelow(cr, cc) && this.generateRandom() < 0.4) {
+                  this.placeTileObject(new TileObject('chair', cc * TILE_SIZE + TILE_SIZE / 2, cr * TILE_SIZE + TILE_SIZE / 2, [[cr, cc]], angle));
+                }
               }
+            } else {
+              const craftKinds = this.floorNumber >= 4
+                ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
+                : ['anvil', 'brazier', 'barrel'];
+              const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
+              this.placeTileObject(new TileObject(craftKind, tc * TILE_SIZE + TILE_SIZE / 2, tr * TILE_SIZE + TILE_SIZE / 2, [[tr, tc]]));
             }
+          }
+        }
+  
+        // Flat crafting/painter floor decals
+        if (room.w >= 4 && room.h >= 4 && this.generateRandom() < 0.65) {
+          const dr = room.y + 1 + Math.floor(this.generateRandom() * (room.h - 2));
+          const dc = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
+          const tile = this.tiles[dr] && this.tiles[dr][dc];
+          if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(dr, dc)) {
+            const flatKinds = this.floorNumber >= 4
+              ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
+              : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+            const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
+            this.placeTileObject(new TileObject(flatKind, dc * TILE_SIZE + TILE_SIZE / 2, dr * TILE_SIZE + TILE_SIZE / 2, [[dr, dc]]));
           }
         }
   
@@ -14434,7 +14779,7 @@ const modules = {
   const { TileObject } = require('tile_object.js');
   const { createEnemy } = require('entities.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { FINAL_BOSS_ROOM_SPEC } = require('room_specs.js');
+  const { FINAL_BOSS_ROOM_SPEC, OPTIONAL_CUSTOM_ROOMS } = require('room_specs.js');
   const { LootItem } = require('loot_item.js');
   const { WEAPONS } = require('weapons.js');
   const { ARMOR } = require('armor.js');
@@ -14490,6 +14835,7 @@ const modules = {
     map.rooms = [];
     map.torches = [];
     map.objects = [];
+    map.flatObjects = [];
   
     const r1 = new Room(46, 38, 14, 10);
     const r2 = new Room(62, 40, 8, 8);
@@ -14543,6 +14889,24 @@ const modules = {
     if (sanctumPlacement.room.connectivityPoints.length > 0) {
       const entry = sanctumPlacement.room.connectivityPoints[Math.max(0, sanctumPlacement.room.connectivityPoints.length - 2)];
       map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
+    }
+  
+    // Stamp all 4 non-quest custom workshop/alchemy/foundry rooms in manual test mode
+    if (urlParams.get('test') === 'manual') {
+      const optionalTestPlacements = [
+        { col: 72, row: 39, linkCol: r2.x + r2.w - 1, linkRow: r2.cy },
+        { col: 24, row: 39, linkCol: r4.x, linkRow: r4.cy },
+        { col: 28, row: 28, linkCol: r4.cx, linkRow: r4.y },
+        { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y }
+      ];
+      for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
+        const pos = optionalTestPlacements[i];
+        const placement = map.stampRoomSpec(OPTIONAL_CUSTOM_ROOMS[i], pos.col, pos.row);
+        if (placement.room.connectivityPoints.length > 0) {
+          const entry = placement.room.connectivityPoints[0];
+          map.carveCorridor(pos.linkCol, pos.linkRow, entry.col, entry.row);
+        }
+      }
     }
     const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
     for (let k = 0; k < sanctumBossKinds.length; k++) {
@@ -14747,6 +15111,7 @@ const modules = {
     map.rooms = [];
     map.torches = [];
     map.objects = [];
+    map.flatObjects = [];
   
     const startRoom = new Room(42, 42, 7, 7);
     const lootRoom = new Room(51, 42, 7, 7);
@@ -16002,7 +16367,7 @@ const modules = {
         upStairsPosition: this.map.upStairsPosition || null,
         houses: this.map.houses || [],
         torches: this.map.torches.map(FloorState.serializeTorch),
-        objects: this.map.objects.map(FloorState.serializeMapObject)
+        objects: this.map.objects.concat(this.map.flatObjects).map(FloorState.serializeMapObject)
       };
       if (this.map.npcs && this.map.npcs.length > 0) {
         serializedMap.npcs = this.map.npcs;
@@ -16189,6 +16554,7 @@ const modules = {
      */
     static loadMapObjects(map, serializedObjects) {
       map.objects = [];
+      map.flatObjects = [];
       if (!serializedObjects) {
         return;
       }
@@ -20478,6 +20844,20 @@ const modules = {
       return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
     }
   
+    /**
+     * Renders flat floor decals (`extrudeFactor === 0`) beneath loot and actors.
+     * @param {!CanvasRenderingContext2D} ctx
+     */
+    renderFlatObjectsInViewport(ctx) {
+      const map = this.getMap();
+      for (let i = 0; i < map.flatObjects.length; i++) {
+        const obj = map.flatObjects[i];
+        if (this.isInViewport(obj.x, obj.y, 48)) {
+          this.drawSprite(obj.kind, obj.x, obj.y, 44, obj.angle, false, true);
+        }
+      }
+    }
+  
     render() {
       this.renderFrameId++;
       this.lastRaycastMs = 0;
@@ -20489,6 +20869,8 @@ const modules = {
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
       this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+  
+      this.renderFlatObjectsInViewport(ctx);
   
       this.renderTownPortals(ctx);
   
@@ -20519,29 +20901,6 @@ const modules = {
       const centerY = this.camera.y + this.canvas.height / 2;
       const map = /** @type {!DungeonMap} */ (this.getMap());
       this.renderWallSidesViewport(map, ctx);
-  
-      // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-      for (let i = 0; i < map.objects.length; i++) {
-        const obj = map.objects[i];
-        if (obj.kind !== 'door' && this.isInViewport(obj.x, obj.y, 48)) {
-          const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
-          const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
-          const ep = this.extrudePoint(obj.x, obj.y, factor);
-          if (obj.kind === 'lectern') {
-            this.renderLecternShadow(ctx, obj);
-          } else if (obj.kind === 'lever') {
-            this.renderLeverSocket(ctx, obj);
-          }
-          if (factor > 0.001) {
-            this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-          }
-          if (obj.kind !== 'bookshelf') {
-            const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
-            const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
-            this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
-          }
-        }
-      }
   
       // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
       const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
@@ -21431,6 +21790,39 @@ const modules = {
      * @param {number} centerX Viewport center X in world pixels (extrusion origin).
      * @param {number} centerY Viewport center Y in world pixels (extrusion origin).
      */
+    /**
+     * Renders a non-door extruded TileObject on `(row, col)` if present.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {!DungeonMap} map
+     * @param {number} row
+     * @param {number} col
+     * @param {number} centerX
+     * @param {number} centerY
+     */
+    renderTileObjectOnTile(ctx, map, row, col, centerX, centerY) {
+      const tile = map.tiles[row] && map.tiles[row][col];
+      const obj = tile ? tile.object : null;
+      if (!obj || obj.kind === 'door' || obj.extrudeFactor <= 0) {
+        return;
+      }
+      const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
+      const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
+      const ep = this.extrudePoint(obj.x, obj.y, factor);
+      if (obj.kind === 'lectern') {
+        this.renderLecternShadow(ctx, obj);
+      } else if (obj.kind === 'lever') {
+        this.renderLeverSocket(ctx, obj);
+      }
+      if (factor > 0.001) {
+        this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+      }
+      if (obj.kind !== 'bookshelf') {
+        const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
+        const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
+        this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
+      }
+    }
+  
     renderWallSidesRow(map, ctx, row, minCol, maxCol, camCol, upRow, upCol, centerX, centerY) {
       for (let col = minCol; col < camCol; col++) {
         this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
@@ -21438,6 +21830,7 @@ const modules = {
           this.renderStairsUp(map, ctx);
         }
         this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+        this.renderTileObjectOnTile(ctx, map, row, col, centerX, centerY);
       }
       for (let col = maxCol; col >= camCol; col--) {
         this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
@@ -21445,6 +21838,7 @@ const modules = {
           this.renderStairsUp(map, ctx);
         }
         this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+        this.renderTileObjectOnTile(ctx, map, row, col, centerX, centerY);
       }
     }
   
@@ -21700,7 +22094,7 @@ const modules = {
       const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
       const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
       const isLectern = obj.kind === 'lectern';
-      const isStoneObj = isLectern || obj.kind === 'lever';
+      const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin';
       const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
       const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
       const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');
@@ -34620,6 +35014,11 @@ const modules = {
     const saved = a.serialize();
     const restored = PseudoRandomGenerator.deserialize(saved);
     assert(a.next() === restored.next(), 'Expected deserialized PRNG to continue exact sequence');
+  
+    const s1 = new PseudoRandomGenerator(99, 0x6D2B79F5).shuffle(['a', 'b', 'c', 'd', 'e']);
+    const s2 = new PseudoRandomGenerator(99, 0x6D2B79F5).shuffle(['a', 'b', 'c', 'd', 'e']);
+    assert(s1.join(',') === s2.join(','), 'Expected deterministic shuffle for identical seed');
+    assert(s1.slice().sort().join(',') === 'a,b,c,d,e', 'Expected shuffle to preserve all elements');
   }
   
   function runPseudoRandomGeneratorTests() {

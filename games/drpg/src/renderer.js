@@ -212,6 +212,20 @@ export class Renderer {
     return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
   }
 
+  /**
+   * Renders flat floor decals (`extrudeFactor === 0`) beneath loot and actors.
+   * @param {!CanvasRenderingContext2D} ctx
+   */
+  renderFlatObjectsInViewport(ctx) {
+    const map = this.getMap();
+    for (let i = 0; i < map.flatObjects.length; i++) {
+      const obj = map.flatObjects[i];
+      if (this.isInViewport(obj.x, obj.y, 48)) {
+        this.drawSprite(obj.kind, obj.x, obj.y, 44, obj.angle, false, true);
+      }
+    }
+  }
+
   render() {
     this.renderFrameId++;
     this.lastRaycastMs = 0;
@@ -223,6 +237,8 @@ export class Renderer {
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
     this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+
+    this.renderFlatObjectsInViewport(ctx);
 
     this.renderTownPortals(ctx);
 
@@ -253,29 +269,6 @@ export class Renderer {
     const centerY = this.camera.y + this.canvas.height / 2;
     const map = /** @type {!DungeonMap} */ (this.getMap());
     this.renderWallSidesViewport(map, ctx);
-
-    // TileObjects (tables, chairs, bookshelves) drawn after wall sides so walls don't cut across them
-    for (let i = 0; i < map.objects.length; i++) {
-      const obj = map.objects[i];
-      if (obj.kind !== 'door' && this.isInViewport(obj.x, obj.y, 48)) {
-        const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
-        const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
-        const ep = this.extrudePoint(obj.x, obj.y, factor);
-        if (obj.kind === 'lectern') {
-          this.renderLecternShadow(ctx, obj);
-        } else if (obj.kind === 'lever') {
-          this.renderLeverSocket(ctx, obj);
-        }
-        if (factor > 0.001) {
-          this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
-        }
-        if (obj.kind !== 'bookshelf') {
-          const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
-          const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
-          this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
-        }
-      }
-    }
 
     // Draw wall-mounted torches on top of wall sides (before roofs and lighting)
     const torchSprite = (Math.floor(this.lastTime / 180) % 2 === 0) ? 'torch1' : 'torch2';
@@ -1165,6 +1158,39 @@ export class Renderer {
    * @param {number} centerX Viewport center X in world pixels (extrusion origin).
    * @param {number} centerY Viewport center Y in world pixels (extrusion origin).
    */
+  /**
+   * Renders a non-door extruded TileObject on `(row, col)` if present.
+   * @param {!CanvasRenderingContext2D} ctx
+   * @param {!DungeonMap} map
+   * @param {number} row
+   * @param {number} col
+   * @param {number} centerX
+   * @param {number} centerY
+   */
+  renderTileObjectOnTile(ctx, map, row, col, centerX, centerY) {
+    const tile = map.tiles[row] && map.tiles[row][col];
+    const obj = tile ? tile.object : null;
+    if (!obj || obj.kind === 'door' || obj.extrudeFactor <= 0) {
+      return;
+    }
+    const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
+    const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
+    const ep = this.extrudePoint(obj.x, obj.y, factor);
+    if (obj.kind === 'lectern') {
+      this.renderLecternShadow(ctx, obj);
+    } else if (obj.kind === 'lever') {
+      this.renderLeverSocket(ctx, obj);
+    }
+    if (factor > 0.001) {
+      this.renderTileObjectSides(ctx, obj, ep, centerX, centerY, factor);
+    }
+    if (obj.kind !== 'bookshelf') {
+      const spriteKey = obj.kind === 'lever' ? (obj.isOpen ? 'lever_on' : 'lever_off') : obj.kind;
+      const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
+      this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
+    }
+  }
+
   renderWallSidesRow(map, ctx, row, minCol, maxCol, camCol, upRow, upCol, centerX, centerY) {
     for (let col = minCol; col < camCol; col++) {
       this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
@@ -1172,6 +1198,7 @@ export class Renderer {
         this.renderStairsUp(map, ctx);
       }
       this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+      this.renderTileObjectOnTile(ctx, map, row, col, centerX, centerY);
     }
     for (let col = maxCol; col >= camCol; col--) {
       this.renderWallSidesTile(map, ctx, row, col, centerX, centerY, WALL_EXTRUDE);
@@ -1179,6 +1206,7 @@ export class Renderer {
         this.renderStairsUp(map, ctx);
       }
       this.renderDoorOnTile(ctx, map, row, col, centerX, centerY);
+      this.renderTileObjectOnTile(ctx, map, row, col, centerX, centerY);
     }
   }
 
@@ -1434,7 +1462,7 @@ export class Renderer {
     const rawH = obj.kind === 'bookshelf' ? TILE_SIZE : obj.h;
     const isGoldDoor = obj.kind === 'door' && (obj.questDoor || obj.locked);
     const isLectern = obj.kind === 'lectern';
-    const isStoneObj = isLectern || obj.kind === 'lever';
+    const isStoneObj = isLectern || obj.kind === 'lever' || obj.kind === 'anvil' || obj.kind === 'brazier' || obj.kind === 'coal_bin';
     const goldDoorFilter = isGoldDoor ? 'sepia(1) saturate(3) hue-rotate(10deg) brightness(1.15)' : null;
     const doorQuadY = isStoneObj ? '#475569' : (isGoldDoor ? '#854d0e' : '#5c280a');
     const doorQuadX = isStoneObj ? '#334155' : (isGoldDoor ? '#713f12' : '#451a03');

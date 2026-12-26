@@ -10,7 +10,7 @@ import { Room, TILE_SIZE } from './room.js';
 import { TileObject } from './tile_object.js';
 import { createEnemy } from './entities.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { FINAL_BOSS_ROOM_SPEC } from './data/room_specs.js';
+import { FINAL_BOSS_ROOM_SPEC, OPTIONAL_CUSTOM_ROOMS } from './data/room_specs.js';
 import { LootItem } from './loot_item.js';
 import { WEAPONS } from './data/weapons.js';
 import { ARMOR } from './data/armor.js';
@@ -66,6 +66,7 @@ export function buildTestDungeon() {
   map.rooms = [];
   map.torches = [];
   map.objects = [];
+  map.flatObjects = [];
 
   const r1 = new Room(46, 38, 14, 10);
   const r2 = new Room(62, 40, 8, 8);
@@ -119,6 +120,24 @@ export function buildTestDungeon() {
   if (sanctumPlacement.room.connectivityPoints.length > 0) {
     const entry = sanctumPlacement.room.connectivityPoints[Math.max(0, sanctumPlacement.room.connectivityPoints.length - 2)];
     map.carveCorridor(r1.cx, r1.y, entry.col, entry.row);
+  }
+
+  // Stamp all 4 non-quest custom workshop/alchemy/foundry rooms in manual test mode
+  if (urlParams.get('test') === 'manual') {
+    const optionalTestPlacements = [
+      { col: 72, row: 39, linkCol: r2.x + r2.w - 1, linkRow: r2.cy },
+      { col: 24, row: 39, linkCol: r4.x, linkRow: r4.cy },
+      { col: 28, row: 28, linkCol: r4.cx, linkRow: r4.y },
+      { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y }
+    ];
+    for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
+      const pos = optionalTestPlacements[i];
+      const placement = map.stampRoomSpec(OPTIONAL_CUSTOM_ROOMS[i], pos.col, pos.row);
+      if (placement.room.connectivityPoints.length > 0) {
+        const entry = placement.room.connectivityPoints[0];
+        map.carveCorridor(pos.linkCol, pos.linkRow, entry.col, entry.row);
+      }
+    }
   }
   const sanctumBossKinds = ['demonic_master_craftsman', 'demonic_burning_daughter', 'demonic_poisonous_daughter'];
   for (let k = 0; k < sanctumBossKinds.length; k++) {
