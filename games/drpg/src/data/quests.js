@@ -216,13 +216,24 @@ export const LORE_ENTRIES = {
       'their shapes with quiet gratitude, as though the girls had painted ' +
       'the very forms it always meant to wear.'
   },
+  floor_7_scarlet_pigment: {
+    floor: 7,
+    title: 'Scorched Palette Scrap',
+    subtitle: 'Smudged with cinnabar and furnace ash',
+    text:
+      'I told my oldest not to grind kiln-cinders into her oils, ' +
+      'yet she laughed and held the brush right over the brazier. The ' +
+      'flame bent toward her hand like a tame bird, turning her scarlet ' +
+      'paint to living gold. She asked me if Emini could teach her to ' +
+      'paint with fire itself—and I only smiled.'
+  },
   floor_8_twin_sigils: {
     floor: 8,
     title: 'Apprentice’s Final Note',
     subtitle: 'Left beside a cold brazier',
     text:
-      'The daughters no longer go back up to town. The elder spends hours ' +
-      'distilling green venom in the south wing; the younger feeds embers ' +
+      'The daughters no longer go back up to town. The younger spends hours ' +
+      'distilling green venom in the south wing; the elder feeds embers ' +
       'with bare hands and never blisters. Master smiles and calls it ' +
       'talent. I am leaving before the doors lock behind me.'
   },
@@ -232,8 +243,19 @@ export const LORE_ENTRIES = {
     subtitle: 'Clinging to a stained cork',
     text:
       'Distillate of night-moss and furnace slag—far too caustic for any ' +
-      'mortal blade. The elder daughter tested a drop on an iron plate; ' +
+      'mortal blade. The younger daughter tested a drop on an iron plate; ' +
       'the metal hissed and began to breathe.'
+  },
+  floor_8_emerald_pigment: {
+    floor: 8,
+    title: 'Apprentice’s Pigment List',
+    subtitle: 'Written in a neat, hurried hand on vellum',
+    text:
+      'The younger sister came to my alchemy bench asking for a green ' +
+      'brighter than verdigris—something that would never dull in the ' +
+      'damp below. One drop of night-moss boiled with Emini’s slag made ' +
+      'her vial glow like spring leaves. Now she skips supper just to ' +
+      'watch what else the green distillate can dissolve.'
   },
   floor_9_hubris: {
     floor: 9,
@@ -256,59 +278,64 @@ export const LORE_ENTRIES = {
   },
   floor_10_void_echo: {
     floor: 10,
-    title: 'Cracked Tablet',
-    subtitle: 'Warm to the touch',
+    title: 'Whispering Brass Plate',
+    subtitle: 'The metal hums against your palm without a voice',
     text:
-      'Three voices echo down the stairwell now—one heavy and booming ' +
-      'like a bellows, two sharp and laughing in unison. Anyone who ' +
-      'wanders past the tenth landing does not climb back up.'
+      'Three little hammers beat inside my furnace, yet none of them ' +
+      'strike true. Come closer, wanderer. The old smith thinks he wears ' +
+      'the crown, and his girls think they paint the flame—bring your ' +
+      'warmer hand below, and I will show you who really holds the tongs.'
   },
   floor_10_choir_of_hammers: {
     floor: 10,
-    title: 'Surveyor’s Fragment',
-    subtitle: 'Scorched along one edge',
+    title: 'Apprentice’s Torn Apron',
+    subtitle: 'Pinned beneath a fallen gate-chain',
     text:
-      'Every corridor below the ninth landing vibrates like a struck ' +
-      'anvil. The air tastes of copper and ash, and the shadows seem to ' +
-      'lean toward the stairs.'
+      'The stairs above locked before I reached the landing. They dragged ' +
+      'me down past the ninth hall while the Master laughed and his ' +
+      'daughters painted runes across my sleeves. My own hands feel like ' +
+      'cold iron now—they hung a heavy vault key around my neck and told ' +
+      'me to guard the lower door until nothing human is left of me.'
   },
   floor_11_ember_and_bile: {
     floor: 11,
-    title: 'Scout’s Last Report',
-    subtitle: 'Stained with soot and green ichor',
+    title: 'Half-Burned Sketchbook',
+    subtitle: 'Oil paint blistered by heat and green acid',
     text:
-      'The air down here burns the throat and curdles potions in the ' +
-      'pack. I caught a glimpse of the daughters near the lower arch—' +
-      'cloaks billowing, eyes lit like furnace coals. They are not ' +
-      'apprentices anymore.'
+      'Remember when we used to paint sparrows on the inn’s sign? Look at ' +
+      'our canvases now, sister—ash, bone, and living venom! Father says ' +
+      'the townsfolk wouldn’t understand, so let them stay upstairs in the ' +
+      'dark. Down here, Emini lets us paint with real fire.'
   },
   floor_11_charred_cloak: {
     floor: 11,
-    title: 'Survivor’s Scrawl',
-    subtitle: 'Written in charcoal on bandage cloth',
+    title: 'Resonant Slag Shard',
+    subtitle: 'Warm as a pulse, humming behind your ribs',
     text:
-      'We split up at the fork. One of the sisters came through the ' +
-      'smoke with green mist trailing her sleeves; the other lit the ' +
-      'entire hall in white fire before we could draw steel.'
+      'Do you hear the sisters laughing? Once they feared soot on their ' +
+      'ribbons; now one drinks flame and the other brews blight, and both ' +
+      'call it art. Every step you take down these stairs feeds my ' +
+      'bellows—come claim their father’s hammer.'
   },
   floor_12_madness: {
     floor: 12,
     title: 'Fragment of a Shattered Slate',
     subtitle: 'Scratched with a steel point',
     text:
-      'No words left to reach them. The Master laughs at nothing and ' +
-      'calls Emini his crown. Below this stair lies the Sanctum, sealed ' +
-      'until the floor’s guardians fall. Strike hard—there is no one left ' +
-      'inside to save.'
+      'The stair to the Sanctum is locked behind the Master’s last ward. ' +
+      'His ruined apprentice paces the hall with the Sanctum Vault Key—' +
+      'put him out of his misery if you mean to descend. Below this ' +
+      'landing, there is no one left inside to save.'
   },
   floor_12_empty_town_promise: {
     floor: 12,
-    title: 'Torn Blueprint Corner',
-    subtitle: 'Signed in trembling ink',
+    title: 'Pulsing Obsidian Plaque',
+    subtitle: 'Letters glow faintly in the stone, shifting as you read',
     text:
-      'Once the Sanctum is finished, the town above will finally ' +
-      'understand what we built. No one leaves until the last guard ' +
-      'falls—Emini demands an audience.'
+      'The smith calls this Sanctum his masterpiece. His daughters call it ' +
+      'their gallery. Soon the doors will open, and you will step inside ' +
+      'with steel and spell—just as I shaped you to. Strike them down, ' +
+      'little hero, and take your place at my anvil.'
   },
   floor_13_sanctum_threshold: {
     floor: 13,
@@ -333,20 +360,23 @@ export const LORE_ENTRIES = {
     title: 'Ashen Ledger, Burning Wing',
     subtitle: 'Scorched at the corners, ink still warm',
     text:
-      'The Burning Daughter sealed her crucible behind indestructible ' +
-      'stone, yet left the counterweight latch outside. Now that you know ' +
-      'her mark, her Cinderheart Core awaits within—if you survive her ' +
-      'sentinels.'
+      'Let Father’s apprentices whine about the heat—my crucible is mine ' +
+      'alone. I sealed the vault behind indestructible stone and set the ' +
+      'counterweight latch outside so only my ember-mark can unbar it. My ' +
+      'Cinderheart Core burns bright enough to melt their little shields, ' +
+      'and if anyone dares touch the latch, my sentinels will roast them ' +
+      'to ash.'
   },
   quest_floor_9_poisonous_daughter: {
     floor: -9,
     title: 'Stained Apothecary Note',
     subtitle: 'Etched in green acid on lead foil',
     text:
-      'The Poisonous Daughter locked her alembic vat away from prying ' +
-      'masons, binding the gate to her sigil. With her cipher broken, ' +
-      'the lever outside will yield—and her Blighted Alembic lies at ' +
-      'the chamber’s heart.'
+      'Prying masons keep sniffing around my vats, so I locked the chamber ' +
+      'away and bound the outer lever to my own sigil. Only my cipher ' +
+      'answers the latch now. Let them choke on the fumes outside while ' +
+      'my Blighted Alembic distills in peace—none of them have the ' +
+      'stomach for real alchemy.'
   }
 };
 
