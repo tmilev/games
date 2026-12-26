@@ -6823,6 +6823,7 @@ const modules = {
    *   id: string,
    *   layout: !Array<string>,
    *   legend: (!Object<string, !Object>|undefined),
+   *   floorSprite: (number|undefined),
    *   skipRandomObjects: (boolean|undefined),
    *   skipRandomEnemies: (boolean|undefined),
    *   guardianFloor: (number|undefined),
@@ -8186,10 +8187,28 @@ const modules = {
     { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 10-12): Obsidian Chasm
     { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floor 13): Hell Basalt
   ];
+  
+  /** @enum {number} */
+  const FloorSprite = {
+    NONE: 0,
+    GRASS: 1,
+    DIRT: 2,
+    CORRIDOR: 3
+  };
+  
+  /** @const {!Array<?string>} */
+  const FLOOR_SPRITE_KEYS = [
+    null,
+    'grass_tile',
+    'dirt_floor',
+    'corridor_floor'
+  ];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
   exports.PHASE_FLOOR_COLORS = PHASE_FLOOR_COLORS;
+  exports.FloorSprite = FloorSprite;
+  exports.FLOOR_SPRITE_KEYS = FLOOR_SPRITE_KEYS;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -8615,6 +8634,8 @@ const modules = {
       this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
       this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
       this.sprites.acid_stain = loadBundledImage('acid_stain.png');
+      this.sprites.grass_tile = loadBundledImage('grass_tile.png');
+      this.sprites.dirt_floor = loadBundledImage('dirt_floor.png');
       this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
   
       // Full-height block front wall sprites (32x32 bundled PNGs)
@@ -9124,6 +9145,7 @@ const modules = {
   const { LevelSpec } = require('levels.js');
   const { pickLoreIdForFloor } = require('quests.js');
   const { loadBundledImage } = require('sprites.js');
+  const { FloorSprite } = require('render_constants.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
   const MAX_FLOOR_NUMBER = 13;
@@ -9227,8 +9249,7 @@ const modules = {
       this.adjacentEntities = [];
       this.occupied = false;
       this.impassable = false;
-      this.isIndoor = false;
-      this.isCorridor = false;
+      this.floorSprite = FloorSprite.NONE;
       this.broken = false;
       this.lowering = false;
       this.lowered = false;
@@ -9260,11 +9281,8 @@ const modules = {
       if (this.impassable) {
         entry.impassable = true;
       }
-      if (this.isIndoor) {
-        entry.isIndoor = true;
-      }
-      if (this.isCorridor) {
-        entry.isCorridor = true;
+      if (this.floorSprite !== FloorSprite.NONE) {
+        entry.fs = this.floorSprite;
       }
       if (this.indestructible) {
         entry.indestructible = true;
@@ -9329,8 +9347,6 @@ const modules = {
       this.houses = [];
       /** @type {!Array<!Object>} */
       this.npcs = [];
-      this.grassTileImage = loadBundledImage('grass_tile.png');
-      this.dirtFloorImage = loadBundledImage('dirt_floor.png');
       this.houseRoofImage = loadBundledImage('house_roof.png');
       /** @type {?{ x: number, y: number }} */
       this.stairsPosition = null;
@@ -9495,6 +9511,7 @@ const modules = {
      * @param {!Array<{ row: number, col: number }>} torchTiles
      * @param {!Array<{ col: number, row: number }>} connectivityPoints
      * @param {string} specId
+     * @param {(number|undefined)} specFloorSprite
      */
     stampRoomTile(
       tileChar,
@@ -9510,7 +9527,8 @@ const modules = {
       gateTiles,
       torchTiles,
       connectivityPoints,
-      specId
+      specId,
+      specFloorSprite
     ) {
       const worldRow = originRow + localRow;
       const worldCol = originColumn + localColumn;
@@ -9527,10 +9545,13 @@ const modules = {
           gateTiles.push({ row: worldRow, col: worldCol });
         }
       } else {
-        const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
         const tile = new Tile(0, false);
         tile.indestructible = Boolean(legendEntry && legendEntry['indestructible']);
-        tile.isIndoor = isIndoor;
+        if (legendEntry && typeof legendEntry['floorSprite'] === 'number') {
+          tile.floorSprite = legendEntry['floorSprite'];
+        } else if (typeof specFloorSprite === 'number') {
+          tile.floorSprite = specFloorSprite;
+        }
         if (legendEntry && legendEntry['impassable']) {
           tile.impassable = true;
         }
@@ -9654,7 +9675,8 @@ const modules = {
             /* gateTiles= */ gateTiles,
             /* torchTiles= */ torchTiles,
             /* connectivityPoints= */ connectivityPoints,
-            /* specId= */ spec.id
+            /* specId= */ spec.id,
+            /* specFloorSprite= */ spec.floorSprite
           );
         }
       }
@@ -11152,7 +11174,7 @@ const modules = {
     generateTown() {
       // Large open grassy town area (40x30 tiles)
       const plaza = new Room(40, 30, 40, 30);
-      this.carveRoom(plaza);
+      this.carveRoom(plaza, FloorSprite.GRASS);
       this.rooms.push(plaza);
   
       const addTownObj = (c, r, kind, angle = 0) => {
@@ -11169,7 +11191,7 @@ const modules = {
             if (isEdge && !isDoor) {
               this.tiles[r][c].type = 1;
             } else {
-              this.tiles[r][c].isIndoor = true;
+              this.tiles[r][c].floorSprite = FloorSprite.DIRT;
             }
           }
         }
@@ -11299,24 +11321,30 @@ const modules = {
      * Carves `(row, col)` into a floor tile unless it is marked indestructible.
      * @param {number} row
      * @param {number} col
-     * @param {boolean=} isCorridor
+     * @param {number=} floorSprite
      */
-    carveFloorTile(row, col, isCorridor = false) {
+    carveFloorTile(row, col, floorSprite = FloorSprite.NONE) {
       const tile = this.tiles[row] && this.tiles[row][col];
       if (tile && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
-        if (isCorridor && tile.type === 1) {
-          tile.isCorridor = true;
-        } else if (!isCorridor) {
-          tile.isCorridor = false;
+        if (floorSprite === FloorSprite.CORRIDOR) {
+          if (tile.type === 1) {
+            tile.floorSprite = FloorSprite.CORRIDOR;
+          }
+        } else {
+          tile.floorSprite = floorSprite;
         }
         tile.type = 0;
       }
     }
   
-    carveRoom(room) {
+    /**
+     * @param {!Room} room
+     * @param {number=} floorSprite
+     */
+    carveRoom(room, floorSprite = FloorSprite.NONE) {
       for (let r = room.y; r < room.y + room.h; r++) {
         for (let c = room.x; c < room.x + room.w; c++) {
-          this.carveFloorTile(r, c);
+          this.carveFloorTile(r, c, floorSprite);
         }
       }
     }
@@ -11325,14 +11353,14 @@ const modules = {
       let cx = x1;
       let cy = y1;
       while (cx !== x2) {
-        this.carveFloorTile(cy, cx, true);
+        this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
         cx += cx < x2 ? 1 : -1;
       }
       while (cy !== y2) {
-        this.carveFloorTile(cy, cx, true);
+        this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
         cy += cy < y2 ? 1 : -1;
       }
-      this.carveFloorTile(cy, cx, true);
+      this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
     }
   
     /**
@@ -17152,13 +17180,14 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { Player } = require('entities.js');
   const { FloorState } = require('floor_state.js');
+  const { FloorSprite } = require('render_constants.js');
   const { createTutorialState, TutorialState } = require('tutorial_dungeon.js');
   
   { FloorState };
   
   /**
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} a
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), isIndoor: (boolean|undefined), indestructible: (boolean|undefined) }} b
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
+   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
    * @return {boolean}
    */
   function encodedTilesEqual(a, b) {
@@ -17168,7 +17197,7 @@ const modules = {
       a.lowered === b.lowered &&
       a.lowerable === b.lowerable &&
       a.impassable === b.impassable &&
-      a.isIndoor === b.isIndoor &&
+      a.fs === b.fs &&
       a.indestructible === b.indestructible;
   }
   
@@ -17204,8 +17233,8 @@ const modules = {
         if (current.impassable) {
           runEntry.impassable = true;
         }
-        if (current.isIndoor) {
-          runEntry.isIndoor = true;
+        if (typeof current.fs === 'number' && current.fs !== FloorSprite.NONE) {
+          runEntry.fs = current.fs;
         }
         if (current.indestructible) {
           runEntry.indestructible = true;
@@ -17232,8 +17261,7 @@ const modules = {
       const lowered = Boolean(entry['lowered']);
       const lowerable = Boolean(entry['lowerable']);
       const impassable = Boolean(entry['impassable']);
-      const isIndoor = Boolean(entry['isIndoor']);
-      const isCorridor = Boolean(entry['isCorridor']);
+      const floorSprite = typeof entry['fs'] === 'number' ? entry['fs'] : FloorSprite.NONE;
       const indestructible = Boolean(entry['indestructible']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
@@ -17241,8 +17269,7 @@ const modules = {
         tile.lowered = lowered;
         tile.lowerable = lowerable;
         tile.impassable = impassable;
-        tile.isIndoor = isIndoor;
-        tile.isCorridor = isCorridor;
+        tile.floorSprite = floorSprite;
         tile.indestructible = indestructible;
         decoded.push(tile);
       }
@@ -21119,7 +21146,7 @@ const modules = {
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } = require('render_constants.js');
+  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TileObject, isFullHeightBlockKind, isStoneBlockKind } = require('tile_object.js');
   const { GameState } = require('game_state.js');
@@ -21173,8 +21200,8 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.showEnemyPaths = false;
-      /** @type {!SpriteCache|null} */
-      this.sprites = null;
+      /** @type {!SpriteCache} */
+      this.sprites = new SpriteCache();
       /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
       this.portalLightPolys = new Map();
       /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
@@ -21240,7 +21267,6 @@ const modules = {
       this.context = canvas.getContext('2d');
       this.lightCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
       this.lightContext = /** @type {?CanvasRenderingContext2D} */ (this.lightCanvas.getContext('2d'));
-      this.sprites = new SpriteCache();
     }
   
     resize() {
@@ -21359,7 +21385,7 @@ const modules = {
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
   
-      this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+      this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
   
       this.renderFlatObjectsInViewport(ctx);
   
@@ -21411,7 +21437,7 @@ const modules = {
   
       ctx.save();
       ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-      this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+      this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
       this.renderLoweringWalls(map, ctx, centerX, centerY);
       this.renderExplodingWalls(map, ctx);
   
@@ -22109,7 +22135,7 @@ const modules = {
       return PHASE_FLOOR_COLORS[index];
     }
   
-    renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
       if (!map) {
         return;
       }
@@ -22131,29 +22157,28 @@ const modules = {
           if (map.tiles[r][c] && map.tiles[r][c].type === 0) {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
-            if (map.isTown) {
-              const tileImg = map.tiles[r][c].isIndoor ? map.dirtFloorImage : map.grassTileImage;
-              if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
-                ctx.drawImage(tileImg, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                continue;
-              }
-              ctx.fillStyle = map.tiles[r][c].isIndoor
-                ? '#65472f'
-                : (((r + c) % 2 === 0) ? '#2d5a27' : '#34682d');
-            } else if (map.tiles[r][c].broken) {
-              const brokenImg = sprites ? sprites.get('broken_floor') : null;
+            const tile = map.tiles[r][c];
+            if (tile.broken) {
+              const brokenImg = this.sprites.get('broken_floor');
               if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
                 ctx.drawImage(brokenImg, x, y, TILE_SIZE, TILE_SIZE);
                 continue;
               }
               ctx.fillStyle = '#1f1d28';
-            } else if (map.tiles[r][c].isCorridor) {
-              const corridorImg = sprites ? sprites.get('corridor_floor') : null;
-              if (corridorImg && corridorImg.complete && corridorImg.naturalWidth > 0) {
-                ctx.drawImage(corridorImg, x, y, TILE_SIZE, TILE_SIZE);
+            } else if (tile.floorSprite !== FloorSprite.NONE) {
+              const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
+              const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
+              if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
+                ctx.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
                 continue;
               }
-              ctx.fillStyle = '#22202b';
+              if (tile.floorSprite === FloorSprite.DIRT) {
+                ctx.fillStyle = '#65472f';
+              } else if (tile.floorSprite === FloorSprite.GRASS) {
+                ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+              } else {
+                ctx.fillStyle = '#22202b';
+              }
             } else {
               ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
             }
@@ -22378,7 +22403,7 @@ const modules = {
       }
     }
   
-    renderRoofsViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+    renderRoofsViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
       const pad = 2;
       const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
       const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);

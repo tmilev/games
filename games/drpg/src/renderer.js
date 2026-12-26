@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
 import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
@@ -52,8 +52,8 @@ export class Renderer {
     this.camera = { x: 0, y: 0 };
     /** @type {boolean} */
     this.showEnemyPaths = false;
-    /** @type {!SpriteCache|null} */
-    this.sprites = null;
+    /** @type {!SpriteCache} */
+    this.sprites = new SpriteCache();
     /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
     this.portalLightPolys = new Map();
     /** @type {!WeakMap<!Object, { startTime: number, isOpen: boolean }>} */
@@ -119,7 +119,6 @@ export class Renderer {
     this.context = canvas.getContext('2d');
     this.lightCanvas = /** @type {!HTMLCanvasElement} */ (document.createElement('canvas'));
     this.lightContext = /** @type {?CanvasRenderingContext2D} */ (this.lightCanvas.getContext('2d'));
-    this.sprites = new SpriteCache();
   }
 
   resize() {
@@ -238,7 +237,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
     this.renderFlatObjectsInViewport(ctx);
 
@@ -290,7 +289,7 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor), this.sprites);
+    this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
     this.renderLoweringWalls(map, ctx, centerX, centerY);
     this.renderExplodingWalls(map, ctx);
 
@@ -988,7 +987,7 @@ export class Renderer {
     return PHASE_FLOOR_COLORS[index];
   }
 
-  renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+  renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
     if (!map) {
       return;
     }
@@ -1010,29 +1009,28 @@ export class Renderer {
         if (map.tiles[r][c] && map.tiles[r][c].type === 0) {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
-          if (map.isTown) {
-            const tileImg = map.tiles[r][c].isIndoor ? map.dirtFloorImage : map.grassTileImage;
-            if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
-              ctx.drawImage(tileImg, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-              continue;
-            }
-            ctx.fillStyle = map.tiles[r][c].isIndoor
-              ? '#65472f'
-              : (((r + c) % 2 === 0) ? '#2d5a27' : '#34682d');
-          } else if (map.tiles[r][c].broken) {
-            const brokenImg = sprites ? sprites.get('broken_floor') : null;
+          const tile = map.tiles[r][c];
+          if (tile.broken) {
+            const brokenImg = this.sprites.get('broken_floor');
             if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
               ctx.drawImage(brokenImg, x, y, TILE_SIZE, TILE_SIZE);
               continue;
             }
             ctx.fillStyle = '#1f1d28';
-          } else if (map.tiles[r][c].isCorridor) {
-            const corridorImg = sprites ? sprites.get('corridor_floor') : null;
-            if (corridorImg && corridorImg.complete && corridorImg.naturalWidth > 0) {
-              ctx.drawImage(corridorImg, x, y, TILE_SIZE, TILE_SIZE);
+          } else if (tile.floorSprite !== FloorSprite.NONE) {
+            const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
+            const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
+            if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
+              ctx.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
               continue;
             }
-            ctx.fillStyle = '#22202b';
+            if (tile.floorSprite === FloorSprite.DIRT) {
+              ctx.fillStyle = '#65472f';
+            } else if (tile.floorSprite === FloorSprite.GRASS) {
+              ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+            } else {
+              ctx.fillStyle = '#22202b';
+            }
           } else {
             ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
           }
@@ -1257,7 +1255,7 @@ export class Renderer {
     }
   }
 
-  renderRoofsViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null, sprites = null) {
+  renderRoofsViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);

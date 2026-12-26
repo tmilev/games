@@ -35,6 +35,7 @@ export let UnlockStep;
  *   id: string,
  *   layout: !Array<string>,
  *   legend: (!Object<string, !Object>|undefined),
+ *   floorSprite: (number|undefined),
  *   skipRandomObjects: (boolean|undefined),
  *   skipRandomEnemies: (boolean|undefined),
  *   guardianFloor: (number|undefined),

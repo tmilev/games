@@ -289,6 +289,54 @@ const GOLDEN_DUNGEON_STATE = {
               "indestructible": true
             }
           ],
+          {
+            "row": [
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 40
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              },
+              {
+                "type": 0,
+                "explored": false,
+                "repeat": 18
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              },
+              {
+                "type": 0,
+                "explored": false
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "repeat": 53
+              },
+              {
+                "type": 1,
+                "explored": false,
+                "indestructible": true
+              }
+            ],
+            "repeat": 3
+          },
           [
             {
               "type": 1,
@@ -311,17 +359,28 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "repeat": 2
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
               "explored": false,
-              "repeat": 16,
-              "isIndoor": true
+              "repeat": 10
+            },
+            {
+              "type": 1,
+              "explored": false,
+              "indestructible": true
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "repeat": 2
             },
             {
               "type": 1,
@@ -367,8 +426,7 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 0,
                 "explored": false,
-                "repeat": 18,
-                "isIndoor": true
+                "repeat": 18
               },
               {
                 "type": 1,
@@ -390,7 +448,7 @@ const GOLDEN_DUNGEON_STATE = {
                 "indestructible": true
               }
             ],
-            "repeat": 2
+            "repeat": 3
           },
           [
             {
@@ -415,8 +473,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "repeat": 2,
-              "isIndoor": true
+              "repeat": 2
             },
             {
               "type": 1,
@@ -426,8 +483,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "repeat": 10,
-              "isIndoor": true
+              "repeat": 10
             },
             {
               "type": 1,
@@ -437,62 +493,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "repeat": 2,
-              "isIndoor": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 53
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            }
-          ],
-          [
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 40
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 0,
-              "explored": false,
-              "repeat": 16,
-              "isIndoor": true
-            },
-            {
-              "type": 0,
-              "explored": false
+              "repeat": 2
             },
             {
               "type": 1,
@@ -538,8 +539,7 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 0,
                 "explored": false,
-                "repeat": 18,
-                "isIndoor": true
+                "repeat": 18
               },
               {
                 "type": 1,
@@ -561,179 +561,8 @@ const GOLDEN_DUNGEON_STATE = {
                 "indestructible": true
               }
             ],
-            "repeat": 2
+            "repeat": 3
           },
-          [
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 40
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false,
-              "repeat": 2,
-              "isIndoor": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false,
-              "repeat": 10,
-              "isIndoor": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false,
-              "repeat": 2,
-              "isIndoor": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 53
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            }
-          ],
-          {
-            "row": [
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 40
-              },
-              {
-                "type": 0,
-                "explored": false
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              },
-              {
-                "type": 0,
-                "explored": false,
-                "repeat": 18,
-                "isIndoor": true
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              },
-              {
-                "type": 0,
-                "explored": false
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "repeat": 53
-              },
-              {
-                "type": 1,
-                "explored": false,
-                "indestructible": true
-              }
-            ],
-            "repeat": 2
-          },
-          [
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 40
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 0,
-              "explored": false,
-              "repeat": 16,
-              "isIndoor": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            },
-            {
-              "type": 0,
-              "explored": false
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "repeat": 53
-            },
-            {
-              "type": 1,
-              "explored": false,
-              "indestructible": true
-            }
-          ],
           [
             {
               "type": 1,
@@ -827,7 +656,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -855,7 +684,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -882,7 +711,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -910,7 +739,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -947,7 +776,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -1085,7 +914,35 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "repeat": 36
+              "repeat": 2,
+              "fs": 3
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "fs": 3
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 13
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 1,
+              "fs": 3
+            },
+            {
+              "type": 0,
+              "explored": false,
+              "repeat": 7
             },
             {
               "type": 1,
@@ -1162,7 +1019,7 @@ const GOLDEN_DUNGEON_STATE = {
             {
               "type": 0,
               "explored": false,
-              "isCorridor": true
+              "fs": 3
             },
             {
               "type": 1,
@@ -1210,7 +1067,7 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 0,
                 "explored": false,
-                "isCorridor": true
+                "fs": 3
               },
               {
                 "type": 1,
@@ -1220,7 +1077,7 @@ const GOLDEN_DUNGEON_STATE = {
               {
                 "type": 0,
                 "explored": false,
-                "isCorridor": true
+                "fs": 3
               },
               {
                 "type": 1,

@@ -12,6 +12,7 @@ import { RoomSpec, getOptionalCustomRoomsForFloor } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
 import { pickLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
+import { FloorSprite } from './data/render_constants.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 export const MAX_FLOOR_NUMBER = 13;
@@ -115,8 +116,7 @@ export class Tile {
     this.adjacentEntities = [];
     this.occupied = false;
     this.impassable = false;
-    this.isIndoor = false;
-    this.isCorridor = false;
+    this.floorSprite = FloorSprite.NONE;
     this.broken = false;
     this.lowering = false;
     this.lowered = false;
@@ -148,11 +148,8 @@ export class Tile {
     if (this.impassable) {
       entry.impassable = true;
     }
-    if (this.isIndoor) {
-      entry.isIndoor = true;
-    }
-    if (this.isCorridor) {
-      entry.isCorridor = true;
+    if (this.floorSprite !== FloorSprite.NONE) {
+      entry.fs = this.floorSprite;
     }
     if (this.indestructible) {
       entry.indestructible = true;
@@ -217,8 +214,6 @@ export class DungeonMap {
     this.houses = [];
     /** @type {!Array<!Object>} */
     this.npcs = [];
-    this.grassTileImage = loadBundledImage('grass_tile.png');
-    this.dirtFloorImage = loadBundledImage('dirt_floor.png');
     this.houseRoofImage = loadBundledImage('house_roof.png');
     /** @type {?{ x: number, y: number }} */
     this.stairsPosition = null;
@@ -383,6 +378,7 @@ export class DungeonMap {
    * @param {!Array<{ row: number, col: number }>} torchTiles
    * @param {!Array<{ col: number, row: number }>} connectivityPoints
    * @param {string} specId
+   * @param {(number|undefined)} specFloorSprite
    */
   stampRoomTile(
     tileChar,
@@ -398,7 +394,8 @@ export class DungeonMap {
     gateTiles,
     torchTiles,
     connectivityPoints,
-    specId
+    specId,
+    specFloorSprite
   ) {
     const worldRow = originRow + localRow;
     const worldCol = originColumn + localColumn;
@@ -415,10 +412,13 @@ export class DungeonMap {
         gateTiles.push({ row: worldRow, col: worldCol });
       }
     } else {
-      const isIndoor = tileKind === '_' || Boolean(legendEntry && legendEntry['isIndoor']);
       const tile = new Tile(0, false);
       tile.indestructible = Boolean(legendEntry && legendEntry['indestructible']);
-      tile.isIndoor = isIndoor;
+      if (legendEntry && typeof legendEntry['floorSprite'] === 'number') {
+        tile.floorSprite = legendEntry['floorSprite'];
+      } else if (typeof specFloorSprite === 'number') {
+        tile.floorSprite = specFloorSprite;
+      }
       if (legendEntry && legendEntry['impassable']) {
         tile.impassable = true;
       }
@@ -542,7 +542,8 @@ export class DungeonMap {
           /* gateTiles= */ gateTiles,
           /* torchTiles= */ torchTiles,
           /* connectivityPoints= */ connectivityPoints,
-          /* specId= */ spec.id
+          /* specId= */ spec.id,
+          /* specFloorSprite= */ spec.floorSprite
         );
       }
     }
@@ -2040,7 +2041,7 @@ export class DungeonMap {
   generateTown() {
     // Large open grassy town area (40x30 tiles)
     const plaza = new Room(40, 30, 40, 30);
-    this.carveRoom(plaza);
+    this.carveRoom(plaza, FloorSprite.GRASS);
     this.rooms.push(plaza);
 
     const addTownObj = (c, r, kind, angle = 0) => {
@@ -2057,7 +2058,7 @@ export class DungeonMap {
           if (isEdge && !isDoor) {
             this.tiles[r][c].type = 1;
           } else {
-            this.tiles[r][c].isIndoor = true;
+            this.tiles[r][c].floorSprite = FloorSprite.DIRT;
           }
         }
       }
@@ -2187,24 +2188,30 @@ export class DungeonMap {
    * Carves `(row, col)` into a floor tile unless it is marked indestructible.
    * @param {number} row
    * @param {number} col
-   * @param {boolean=} isCorridor
+   * @param {number=} floorSprite
    */
-  carveFloorTile(row, col, isCorridor = false) {
+  carveFloorTile(row, col, floorSprite = FloorSprite.NONE) {
     const tile = this.tiles[row] && this.tiles[row][col];
     if (tile && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
-      if (isCorridor && tile.type === 1) {
-        tile.isCorridor = true;
-      } else if (!isCorridor) {
-        tile.isCorridor = false;
+      if (floorSprite === FloorSprite.CORRIDOR) {
+        if (tile.type === 1) {
+          tile.floorSprite = FloorSprite.CORRIDOR;
+        }
+      } else {
+        tile.floorSprite = floorSprite;
       }
       tile.type = 0;
     }
   }
 
-  carveRoom(room) {
+  /**
+   * @param {!Room} room
+   * @param {number=} floorSprite
+   */
+  carveRoom(room, floorSprite = FloorSprite.NONE) {
     for (let r = room.y; r < room.y + room.h; r++) {
       for (let c = room.x; c < room.x + room.w; c++) {
-        this.carveFloorTile(r, c);
+        this.carveFloorTile(r, c, floorSprite);
       }
     }
   }
@@ -2213,14 +2220,14 @@ export class DungeonMap {
     let cx = x1;
     let cy = y1;
     while (cx !== x2) {
-      this.carveFloorTile(cy, cx, true);
+      this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
       cx += cx < x2 ? 1 : -1;
     }
     while (cy !== y2) {
-      this.carveFloorTile(cy, cx, true);
+      this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
       cy += cy < y2 ? 1 : -1;
     }
-    this.carveFloorTile(cy, cx, true);
+    this.carveFloorTile(cy, cx, FloorSprite.CORRIDOR);
   }
 
   /**

@@ -30,3 +30,19 @@ export const PHASE_FLOOR_COLORS = [
   { floorEven: '#241b2e', floorOdd: '#1d1526' }, // Phase 4 (Floors 10-12): Obsidian Chasm
   { floorEven: '#2e1818', floorOdd: '#251313' }  // Phase 5 (Floor 13): Hell Basalt
 ];
+
+/** @enum {number} */
+export const FloorSprite = {
+  NONE: 0,
+  GRASS: 1,
+  DIRT: 2,
+  CORRIDOR: 3
+};
+
+/** @const {!Array<?string>} */
+export const FLOOR_SPRITE_KEYS = [
+  null,
+  'grass_tile',
+  'dirt_floor',
+  'corridor_floor'
+];
