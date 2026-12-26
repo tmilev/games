@@ -239,9 +239,12 @@ export const NPC_DIALOGUES = {
       'hubris': {
         minFloor: 9,
         text: 'That frightens me more than anything you\'ve told me yet. ' +
-          'Remember that third-floor draft—how his hand shook when he ' +
-          'wrote it? A man who truly holds the reins doesn\'t scrawl like ' +
-          'that, nor lock his own daughters behind fire and venom.',
+          'Remember that warding draft you found—where he admitted his hands ' +
+          'wouldn\'t stop shaking, and the ink barely held together? A ' +
+          'man who truly holds the reins doesn\'t scrawl like that. And ' +
+          'worse, his daughters aren\'t trapped down there—they\'ve ' +
+          'turned to fire and venom of their own free will, letting Emini ' +
+          'twist them right alongside him.',
         choices: [
           { label: 'Back', next: 'root' }
         ]

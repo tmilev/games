@@ -241,7 +241,7 @@ export class FloorState {
   static deserializeList(items, deserializer) {
     const result = [];
     for (let i = 0; i < items.length; i++) {
-      result.push(deserializer(/** @type {!Object} */ (items[i])));
+      result.push(deserializer(/** @type {!Object} */(items[i])));
     }
     return result;
   }
