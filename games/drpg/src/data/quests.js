@@ -193,7 +193,7 @@ export const LORE_ENTRIES = {
   floor_7_two_chairs: {
     floor: 7,
     title: 'Workshop Inventory',
-    subtitle: 'Added in a neat, proud hand',
+    subtitle: 'Added in a neat, steady hand',
     text:
       'Two smaller workbenches carried down to the seventh landing today, ' +
       'one stocked with alembics and the other with firebrick. They stayed ' +

@@ -3928,9 +3928,9 @@ const modules = {
             { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
             { label: 'The notes down there mention "Emini"...', next: 'early_emini' },
             { label: 'The monsters down there look... crafted.', next: 'tamed_emini' },
-            { label: 'Did his daughters ever care?', next: 'daughters_notice' },
-            { label: 'Is he really in control of Emini?', next: 'hubris' },
-            { label: 'What became of them on Floor 12?', next: 'madness' },
+            { label: 'His daughters really stayed down there with him...', next: 'daughters_notice' },
+            { label: 'The Craftsman thinks he controls Emini completely.', next: 'hubris' },
+            { label: 'The twelfth floor is sealed tight...', next: 'madness' },
             { label: 'How do I stop them?', next: 'ending' },
             { divider: true },
             { label: 'Tell me about Pippa.', next: 'about_pip' },
@@ -4001,38 +4001,41 @@ const modules = {
         },
         'daughters_notice': {
           minFloor: 7,
-          text: 'Once he mastered Emini, everything changed—his two daughters ' +
-            'finally stopped rolling their eyes and began paying attention to ' +
-            'his work!',
+          text: 'So the girls really did stay down there with him... All those ' +
+            'years in town they never cared a whit for blueprints or ' +
+            'bellows—just their paintboxes. What could he possibly have ' +
+            'shown them in the dark to keep two cheerful painters down ' +
+            'there this long?',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'hubris': {
           minFloor: 9,
-          text: 'He boasts he is in complete control of Emini now, yet his eyes ' +
-            'burn and his hands shake. I fear he is losing his mind—and ' +
-            'pulling his daughters into the dark with him.',
+          text: 'That frightens me more than anything you\'ve told me yet. ' +
+            'Remember that third-floor draft—how his hand shook when he ' +
+            'wrote it? A man who truly holds the reins doesn\'t scrawl like ' +
+            'that, nor lock his own daughters behind fire and venom.',
           choices: [
             { label: 'Back', next: 'root' }
           ]
         },
         'madness': {
           minFloor: 12,
-          text: 'It is too late for words. Emini has twisted the Master ' +
-            'Craftsman and both his daughters into madness—they wait behind ' +
-            'an unbreakable seal on Floor 13. Still, his Floor 12 armory vault ' +
-            'can now be unsealed if you thin his guards first.',
-          unlockQuest: 'bram_vault_floor_12',
+          text: 'If the Master Craftsman sealed the stair down from Floor 12 ' +
+            'that tightly, then whatever is left of him and his daughters ' +
+            'is waiting just beyond it. Look for who holds the key on that ' +
+            'floor—I fear there is no reasoning with them anymore.',
           choices: [
-            { label: 'How do I reach them?', next: 'ending' },
+            { label: 'How do I stop them?', next: 'ending' },
             { label: 'Back', next: 'root' }
           ]
         },
         'ending': {
           minFloor: 12,
-          text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
-            'Craftsman and his two daughters, and break Emini\'s hold!',
+          text: 'Unseal the Floor 12 gate, descend into the Sanctum below, ' +
+            'and break Emini\'s hold on the Master Craftsman and his two ' +
+            'daughters!',
           choices: [
             { label: 'I will free them.', next: 'root' }
           ]
@@ -7472,7 +7475,7 @@ const modules = {
     floor_7_two_chairs: {
       floor: 7,
       title: 'Workshop Inventory',
-      subtitle: 'Added in a neat, proud hand',
+      subtitle: 'Added in a neat, steady hand',
       text:
         'Two smaller workbenches carried down to the seventh landing today, ' +
         'one stocked with alembics and the other with firebrick. They stayed ' +
@@ -15766,6 +15769,7 @@ const modules = {
   const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, CustomRoomPlacement } = require('map.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { ROOM_SPECS } = require('room_specs.js');
+  const { NPC_TYPES } = require('npcs.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -16022,6 +16026,12 @@ const modules = {
       }
       for (let i = 0; i < map.npcs.length; i++) {
         const npc = map.npcs[i];
+        const def = npc['kind'] ? NPC_TYPES[npc['kind']] : null;
+        if (def) {
+          npc['name'] = def.name;
+          npc['title'] = def.title;
+          npc['greeting'] = def.greeting;
+        }
         const nr = Math.floor(npc['y'] / TILE_SIZE);
         const nc = Math.floor(npc['x'] / TILE_SIZE);
         if (map.tiles[nr] && map.tiles[nr][nc]) {

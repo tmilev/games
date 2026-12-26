@@ -154,9 +154,9 @@ export const NPC_DIALOGUES = {
           { label: 'Tell me about the Master Craftsman.', next: 'craftsman' },
           { label: 'The notes down there mention "Emini"...', next: 'early_emini' },
           { label: 'The monsters down there look... crafted.', next: 'tamed_emini' },
-          { label: 'Did his daughters ever care?', next: 'daughters_notice' },
-          { label: 'Is he really in control of Emini?', next: 'hubris' },
-          { label: 'What became of them on Floor 12?', next: 'madness' },
+          { label: 'His daughters really stayed down there with him...', next: 'daughters_notice' },
+          { label: 'The Craftsman thinks he controls Emini completely.', next: 'hubris' },
+          { label: 'The twelfth floor is sealed tight...', next: 'madness' },
           { label: 'How do I stop them?', next: 'ending' },
           { divider: true },
           { label: 'Tell me about Pippa.', next: 'about_pip' },
@@ -227,38 +227,41 @@ export const NPC_DIALOGUES = {
       },
       'daughters_notice': {
         minFloor: 7,
-        text: 'Once he mastered Emini, everything changed—his two daughters ' +
-          'finally stopped rolling their eyes and began paying attention to ' +
-          'his work!',
+        text: 'So the girls really did stay down there with him... All those ' +
+          'years in town they never cared a whit for blueprints or ' +
+          'bellows—just their paintboxes. What could he possibly have ' +
+          'shown them in the dark to keep two cheerful painters down ' +
+          'there this long?',
         choices: [
           { label: 'Back', next: 'root' }
         ]
       },
       'hubris': {
         minFloor: 9,
-        text: 'He boasts he is in complete control of Emini now, yet his eyes ' +
-          'burn and his hands shake. I fear he is losing his mind—and ' +
-          'pulling his daughters into the dark with him.',
+        text: 'That frightens me more than anything you\'ve told me yet. ' +
+          'Remember that third-floor draft—how his hand shook when he ' +
+          'wrote it? A man who truly holds the reins doesn\'t scrawl like ' +
+          'that, nor lock his own daughters behind fire and venom.',
         choices: [
           { label: 'Back', next: 'root' }
         ]
       },
       'madness': {
         minFloor: 12,
-        text: 'It is too late for words. Emini has twisted the Master ' +
-          'Craftsman and both his daughters into madness—they wait behind ' +
-          'an unbreakable seal on Floor 13. Still, his Floor 12 armory vault ' +
-          'can now be unsealed if you thin his guards first.',
-        unlockQuest: 'bram_vault_floor_12',
+        text: 'If the Master Craftsman sealed the stair down from Floor 12 ' +
+          'that tightly, then whatever is left of him and his daughters ' +
+          'is waiting just beyond it. Look for who holds the key on that ' +
+          'floor—I fear there is no reasoning with them anymore.',
         choices: [
-          { label: 'How do I reach them?', next: 'ending' },
+          { label: 'How do I stop them?', next: 'ending' },
           { label: 'Back', next: 'root' }
         ]
       },
       'ending': {
         minFloor: 12,
-        text: 'Clear Floor 13 to unseal their Sanctum, face the Master ' +
-          'Craftsman and his two daughters, and break Emini\'s hold!',
+        text: 'Unseal the Floor 12 gate, descend into the Sanctum below, ' +
+          'and break Emini\'s hold on the Master Craftsman and his two ' +
+          'daughters!',
         choices: [
           { label: 'I will free them.', next: 'root' }
         ]
