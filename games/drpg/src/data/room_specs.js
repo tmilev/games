@@ -514,12 +514,130 @@ export const EMBER_FOUNDRY_SPEC = {
   skipRandomEnemies: false
 };
 
+/** @type {!RoomSpec} */
+export const DAUGHTERS_BEDROOM_SPEC = {
+  id: 'daughters_bedroom',
+  floorRange: [1, 10],
+  layout: [
+    'C....C....C',
+    '.####.####.',
+    '.#B_+_+_B#.',
+    '.#__t_t__#.',
+    '.#Z_c_c_Z#.',
+    '.#__p_p__#.',
+    '.#_s___g_#.',
+    '.####.####.',
+    'C....C....C'
+  ],
+  legend: {
+    'Z': { tile: '_', object: 'bed' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI },
+    'B': { tile: '_', object: 'bookshelf' },
+    'p': { tile: '_', object: 'dropcloth' },
+    's': { tile: '_', object: 'scorch_mark' },
+    'g': { tile: '_', object: 'acid_stain' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const CRAFTSMAN_QUARTERS_SPEC = {
+  id: 'craftsman_quarters',
+  floorRange: [2, 12],
+  layout: [
+    'C....C....C',
+    '.####.####.',
+    '.#Z_+_+_B#.',
+    '.#__t_c__#.',
+    '.#B_d_d_b#.',
+    '.#__a_k__#.',
+    '.####.####.',
+    'C....C....C'
+  ],
+  legend: {
+    'Z': { tile: '_', object: 'bed' },
+    'B': { tile: '_', object: 'bookshelf' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI },
+    'd': { tile: '_', object: 'chalk_diagram' },
+    'b': { tile: '_', object: 'brazier' },
+    'a': { tile: '_', object: 'anvil' },
+    'k': { tile: '_', object: 'barrel' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const APPRENTICE_QUARTERS_SPEC = {
+  id: 'apprentice_quarters',
+  floorRange: [3, 12],
+  layout: [
+    'C...C...C',
+    '.###.###.',
+    '.#Z+_+B#.',
+    '.#_t_c_#.',
+    '.#_w_b_#.',
+    '.#_k_d_#.',
+    '.###.###.',
+    'C...C...C'
+  ],
+  legend: {
+    'Z': { tile: '_', object: 'bed' },
+    'B': { tile: '_', object: 'bookshelf' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI },
+    'w': { tile: '_', object: 'weapon_rack' },
+    'b': { tile: '_', object: 'brazier' },
+    'k': { tile: '_', object: 'barrel' },
+    'd': { tile: '_', object: 'chalk_diagram' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
+/** @type {!RoomSpec} */
+export const MESS_HALL_SPEC = {
+  id: 'mess_hall',
+  floorRange: [1, 12],
+  layout: [
+    'C.....C.....C',
+    '.#####.#####.',
+    '.#k_+_b_+_k#.',
+    '.#__c___c__#.',
+    '.._ctc_ctc_..',
+    '.#__c___c__#.',
+    '.#b_T_k_T_b#.',
+    '.#####.#####.',
+    'C.....C.....C'
+  ],
+  legend: {
+    'k': { tile: '_', object: 'barrel' },
+    'b': { tile: '_', object: 'brazier' },
+    't': { tile: '_', object: 'table' },
+    'c': { tile: '_', object: 'chair', angle: Math.PI / 2 },
+    '+': { tile: '_', torch: true, torchSide: 'north' },
+    'T': { tile: '_', torch: true, torchSide: 'south' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false
+};
+
 /** @type {!Array<!RoomSpec>} */
 export const OPTIONAL_CUSTOM_ROOMS = [
   WORKSHOP_SMITHY_SPEC,
   PAINTER_ALCOVE_SPEC,
   ALCHEMY_PARLOR_SPEC,
-  EMBER_FOUNDRY_SPEC
+  EMBER_FOUNDRY_SPEC,
+  DAUGHTERS_BEDROOM_SPEC,
+  CRAFTSMAN_QUARTERS_SPEC,
+  APPRENTICE_QUARTERS_SPEC,
+  MESS_HALL_SPEC
 ];
 
 /**

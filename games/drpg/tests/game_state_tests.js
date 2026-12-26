@@ -4510,7 +4510,7 @@ const GOLDEN_DUNGEON_STATE = {
               1,
               5
             ],
-            "cleaveTargets": 1,
+            "cleaveTargets": 7,
             "stats": {
               "damageBonus": 0,
               "damageBonusMin": 9999,

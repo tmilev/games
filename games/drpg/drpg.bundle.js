@@ -7263,12 +7263,130 @@ const modules = {
     skipRandomEnemies: false
   };
   
+  /** @type {!RoomSpec} */
+  const DAUGHTERS_BEDROOM_SPEC = {
+    id: 'daughters_bedroom',
+    floorRange: [1, 10],
+    layout: [
+      'C....C....C',
+      '.####.####.',
+      '.#B_+_+_B#.',
+      '.#__t_t__#.',
+      '.#Z_c_c_Z#.',
+      '.#__p_p__#.',
+      '.#_s___g_#.',
+      '.####.####.',
+      'C....C....C'
+    ],
+    legend: {
+      'Z': { tile: '_', object: 'bed' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI },
+      'B': { tile: '_', object: 'bookshelf' },
+      'p': { tile: '_', object: 'dropcloth' },
+      's': { tile: '_', object: 'scorch_mark' },
+      'g': { tile: '_', object: 'acid_stain' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const CRAFTSMAN_QUARTERS_SPEC = {
+    id: 'craftsman_quarters',
+    floorRange: [2, 12],
+    layout: [
+      'C....C....C',
+      '.####.####.',
+      '.#Z_+_+_B#.',
+      '.#__t_c__#.',
+      '.#B_d_d_b#.',
+      '.#__a_k__#.',
+      '.####.####.',
+      'C....C....C'
+    ],
+    legend: {
+      'Z': { tile: '_', object: 'bed' },
+      'B': { tile: '_', object: 'bookshelf' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI },
+      'd': { tile: '_', object: 'chalk_diagram' },
+      'b': { tile: '_', object: 'brazier' },
+      'a': { tile: '_', object: 'anvil' },
+      'k': { tile: '_', object: 'barrel' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const APPRENTICE_QUARTERS_SPEC = {
+    id: 'apprentice_quarters',
+    floorRange: [3, 12],
+    layout: [
+      'C...C...C',
+      '.###.###.',
+      '.#Z+_+B#.',
+      '.#_t_c_#.',
+      '.#_w_b_#.',
+      '.#_k_d_#.',
+      '.###.###.',
+      'C...C...C'
+    ],
+    legend: {
+      'Z': { tile: '_', object: 'bed' },
+      'B': { tile: '_', object: 'bookshelf' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI },
+      'w': { tile: '_', object: 'weapon_rack' },
+      'b': { tile: '_', object: 'brazier' },
+      'k': { tile: '_', object: 'barrel' },
+      'd': { tile: '_', object: 'chalk_diagram' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
+  /** @type {!RoomSpec} */
+  const MESS_HALL_SPEC = {
+    id: 'mess_hall',
+    floorRange: [1, 12],
+    layout: [
+      'C.....C.....C',
+      '.#####.#####.',
+      '.#k_+_b_+_k#.',
+      '.#__c___c__#.',
+      '.._ctc_ctc_..',
+      '.#__c___c__#.',
+      '.#b_T_k_T_b#.',
+      '.#####.#####.',
+      'C.....C.....C'
+    ],
+    legend: {
+      'k': { tile: '_', object: 'barrel' },
+      'b': { tile: '_', object: 'brazier' },
+      't': { tile: '_', object: 'table' },
+      'c': { tile: '_', object: 'chair', angle: Math.PI / 2 },
+      '+': { tile: '_', torch: true, torchSide: 'north' },
+      'T': { tile: '_', torch: true, torchSide: 'south' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false
+  };
+  
   /** @type {!Array<!RoomSpec>} */
   const OPTIONAL_CUSTOM_ROOMS = [
     WORKSHOP_SMITHY_SPEC,
     PAINTER_ALCOVE_SPEC,
     ALCHEMY_PARLOR_SPEC,
-    EMBER_FOUNDRY_SPEC
+    EMBER_FOUNDRY_SPEC,
+    DAUGHTERS_BEDROOM_SPEC,
+    CRAFTSMAN_QUARTERS_SPEC,
+    APPRENTICE_QUARTERS_SPEC,
+    MESS_HALL_SPEC
   ];
   
   /**
@@ -7394,6 +7512,10 @@ const modules = {
   exports.PAINTER_ALCOVE_SPEC = PAINTER_ALCOVE_SPEC;
   exports.ALCHEMY_PARLOR_SPEC = ALCHEMY_PARLOR_SPEC;
   exports.EMBER_FOUNDRY_SPEC = EMBER_FOUNDRY_SPEC;
+  exports.DAUGHTERS_BEDROOM_SPEC = DAUGHTERS_BEDROOM_SPEC;
+  exports.CRAFTSMAN_QUARTERS_SPEC = CRAFTSMAN_QUARTERS_SPEC;
+  exports.APPRENTICE_QUARTERS_SPEC = APPRENTICE_QUARTERS_SPEC;
+  exports.MESS_HALL_SPEC = MESS_HALL_SPEC;
   exports.OPTIONAL_CUSTOM_ROOMS = OPTIONAL_CUSTOM_ROOMS;
   exports.getOptionalCustomRoomsForFloor = getOptionalCustomRoomsForFloor;
   exports.ROOM_SPECS = ROOM_SPECS;
@@ -14822,6 +14944,7 @@ const modules = {
       icon: WEAPONS[1].icon,
       rarity: 'legendary',
       floorRange: WEAPONS[1].floorRange,
+      cleaveTargets: 7,
       stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
     });
   }
@@ -14897,7 +15020,11 @@ const modules = {
         { col: 72, row: 39, linkCol: r2.x + r2.w - 1, linkRow: r2.cy },
         { col: 24, row: 39, linkCol: r4.x, linkRow: r4.cy },
         { col: 28, row: 28, linkCol: r4.cx, linkRow: r4.y },
-        { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y }
+        { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y },
+        { col: 72, row: 50, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 4 },
+        { col: 72, row: 61, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 15 },
+        { col: 23, row: 50, linkCol: r3.x, linkRow: r3.y + 4 },
+        { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 }
       ];
       for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
         const pos = optionalTestPlacements[i];

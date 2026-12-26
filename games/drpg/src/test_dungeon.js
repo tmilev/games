@@ -53,6 +53,7 @@ export function createOpTestSword() {
     icon: WEAPONS[1].icon,
     rarity: 'legendary',
     floorRange: WEAPONS[1].floorRange,
+    cleaveTargets: 7,
     stats: { ...WEAPONS[1].stats, damageBonusMin: 9999, damageBonusMax: 9999, defense: 9999, hpRegen: 999, mpRegen: 999 }
   });
 }
@@ -128,7 +129,11 @@ export function buildTestDungeon() {
       { col: 72, row: 39, linkCol: r2.x + r2.w - 1, linkRow: r2.cy },
       { col: 24, row: 39, linkCol: r4.x, linkRow: r4.cy },
       { col: 28, row: 28, linkCol: r4.cx, linkRow: r4.y },
-      { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y }
+      { col: 62, row: 28, linkCol: r2.cx, linkRow: r2.y },
+      { col: 72, row: 50, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 4 },
+      { col: 72, row: 61, linkCol: r3.x + r3.w - 1, linkRow: r3.y + 15 },
+      { col: 23, row: 50, linkCol: r3.x, linkRow: r3.y + 4 },
+      { col: 21, row: 61, linkCol: r3.x, linkRow: r3.y + 15 }
     ];
     for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length && i < optionalTestPlacements.length; i++) {
       const pos = optionalTestPlacements[i];
