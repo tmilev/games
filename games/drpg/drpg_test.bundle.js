@@ -6963,20 +6963,21 @@ const modules = {
         loreId: 'quest_floor_9_burning_daughter',
         questId: 'floor_9_burning_clue',
         toastText: 'Ashen note read! Ask Chronicler Bram.',
-        blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+        blockedMessage: 'The lock blisters to the touch. Seek the eldest daughter’s ledger nearby.'
       },
       {
         type: 'npc_dialogue',
         npcKind: 'storyteller',
         questId: 'bram_vault_floor_9_burning',
         requiresQuest: 'floor_9_burning_clue',
-        choiceLabel: 'I found the Burning Daughter’s ledger on Floor 9...',
+        choiceLabel: 'I found a scorched ledger from the Craftsman’s eldest daughter...',
         responseText:
-          'The Burning Daughter poured her fury into a Cinderheart Core—heat ' +
-          'fierce enough to soften even Emini-forged alloy. Unseal her ' +
-          'vault, claim that core, and if you find her sister’s alembic too, ' +
-          'bring both back to me.',
-        blockedMessage: 'Ask Chronicler Bram about the Burning Daughter’s ledger.'
+          'So the eldest girl really has given herself over to the kiln... ' +
+          'If she forged a Cinderheart Core down there—heat fierce enough ' +
+          'to soften even Emini-forged alloy—unseal her vault and claim it. ' +
+          'And if her younger sister keeps anything similar, bring both ' +
+          'back to me.',
+        blockedMessage: 'Ask Chronicler Bram about the eldest daughter’s ledger.'
       },
       { type: 'lever', count: 1 }
     ]
@@ -7013,20 +7014,20 @@ const modules = {
         loreId: 'quest_floor_9_poisonous_daughter',
         questId: 'floor_9_poisonous_clue',
         toastText: 'Venomous note read! Ask Chronicler Bram.',
-        blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+        blockedMessage: 'Foul fumes bind the lever. Seek the younger daughter’s apothecary note nearby.'
       },
       {
         type: 'npc_dialogue',
         npcKind: 'storyteller',
         questId: 'bram_vault_floor_9_poisonous',
         requiresQuest: 'floor_9_poisonous_clue',
-        choiceLabel: 'I found the Poisonous Daughter’s apothecary note on Floor 9...',
+        choiceLabel: 'I found an acid-etched note from the Craftsman’s younger daughter...',
         responseText:
-          'The Poisonous Daughter distilled a Blighted Alembic—acid sharp ' +
-          'enough to etch Emini runes into any blade or armor. Claim it ' +
-          'from her vault, and once you hold both daughters’ relics, bring ' +
-          'them to me.',
-        blockedMessage: 'Ask Chronicler Bram about the Poisonous Daughter’s note.'
+          'The younger one always loved bright pigments, and now she brews ' +
+          'a Blighted Alembic... If that acid is sharp enough to etch Emini ' +
+          'runes into steel, claim it from her vault. Once you hold both ' +
+          'sisters’ relics, bring them to me.',
+        blockedMessage: 'Ask Chronicler Bram about the younger daughter’s note.'
       },
       { type: 'lever', count: 1 },
       {
@@ -7349,6 +7350,19 @@ const modules = {
         'Second attempt at a stone warden. Halfway through the pour, the ' +
         'bronze cooled into bone and ran off into the dark laughing. Emini ' +
         'insists the mold was flawed, not the incantation.'
+    },
+    floor_2_sisters_squabble: {
+      floor: 2,
+      title: 'Craftsman’s Journal, Page III',
+      subtitle: 'Margin sketch of two crossed paintbrushes',
+      text:
+        'Caught my two girls wrestling over the last pot of scarlet paint ' +
+        'in the courtyard this morning. My younger one hid the jar behind ' +
+        'her back and flicked green water from her rinse-cup right onto ' +
+        'her sister’s apron, and my oldest chased her twice around the well ' +
+        'threatening to singe her braids with a hearth-ember. They ended up ' +
+        'laughing in the grass, both speckled head to toe—yet neither ' +
+        'would come inside when I called them to the forge.'
     },
     floor_3_broken_chisel: {
       floor: 3,
@@ -14150,9 +14164,6 @@ const modules = {
   
       if (role === 'sell') {
         const upgradeUnlocked = isFeatureUnlockedByQuest('upgrade_items', this.unlockedQuests);
-        const floor9QuestStarted = upgradeUnlocked ||
-          this.unlockedQuests.includes('floor_9_burning_clue') ||
-          this.unlockedQuests.includes('floor_9_poisonous_clue');
         if (!upgradeUnlocked) {
           this.isUpgradeMode = false;
         }
@@ -14161,7 +14172,7 @@ const modules = {
           const histLen = eq && Array.isArray(eq['upgradeHistory']) ? eq['upgradeHistory'].length : 0;
           return eq ? `${slot}:${eq['name']}:${eq['rarity']}:${histLen}` : `${slot}:none`;
         }).join(',');
-        const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${floor9QuestStarted}:${playerGold}:${equippedSig}|` + inventoryItems
+        const sellSignature = `${this.isUpgradeMode}:${upgradeUnlocked}:${playerGold}:${equippedSig}|` + inventoryItems
           .map((item) => {
             const histLen = Array.isArray(item['upgradeHistory']) ? item['upgradeHistory'].length : 0;
             return `${item['id'] || item['name'] || 'item'}:${item['rarity'] || ''}:${histLen}:${getSellPrice(item)}`;
@@ -14176,24 +14187,18 @@ const modules = {
           this.renderUpgradeList(playerGold, inventoryItems, equipped, allPlayersInTown);
           return;
         }
-        if (floor9QuestStarted) {
-          const upgradeDesc = upgradeUnlocked
-            ? 'Increase equipment rarity by 1 tier and roll an extra affix.'
-            : 'Unlocks after bringing the two Floor 9 daughter relics to Garrick.';
+        if (upgradeUnlocked) {
           const upgradeRow = this.createTradeRow(
             'Upgrade items',
-            upgradeDesc,
+            'Increase equipment rarity by 1 tier and roll an extra affix.',
             'Upgrade',
             'hud-btn primary',
             () => {
-              if (upgradeUnlocked) {
-                this.isUpgradeMode = true;
-                this.lastSellSignature = '';
-                this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
-              }
+              this.isUpgradeMode = true;
+              this.lastSellSignature = '';
+              this.renderTradeList(playerGold, inventoryItems, allPlayersInTown, equipped);
             }
           );
-          upgradeRow.button.disabled = !upgradeUnlocked;
           this.sellContainer.appendChild(upgradeRow.row);
         }
         if (inventoryItems.length === 0) {

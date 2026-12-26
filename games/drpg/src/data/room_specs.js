@@ -244,20 +244,21 @@ export const VAULT_FLOOR_9_BURNING_SPEC = {
       loreId: 'quest_floor_9_burning_daughter',
       questId: 'floor_9_burning_clue',
       toastText: 'Ashen note read! Ask Chronicler Bram.',
-      blockedMessage: 'The lock blisters to the touch. Seek the Burning Daughter’s note on this floor.'
+      blockedMessage: 'The lock blisters to the touch. Seek the eldest daughter’s ledger nearby.'
     },
     {
       type: 'npc_dialogue',
       npcKind: 'storyteller',
       questId: 'bram_vault_floor_9_burning',
       requiresQuest: 'floor_9_burning_clue',
-      choiceLabel: 'I found the Burning Daughter’s ledger on Floor 9...',
+      choiceLabel: 'I found a scorched ledger from the Craftsman’s eldest daughter...',
       responseText:
-        'The Burning Daughter poured her fury into a Cinderheart Core—heat ' +
-        'fierce enough to soften even Emini-forged alloy. Unseal her ' +
-        'vault, claim that core, and if you find her sister’s alembic too, ' +
-        'bring both back to me.',
-      blockedMessage: 'Ask Chronicler Bram about the Burning Daughter’s ledger.'
+        'So the eldest girl really has given herself over to the kiln... ' +
+        'If she forged a Cinderheart Core down there—heat fierce enough ' +
+        'to soften even Emini-forged alloy—unseal her vault and claim it. ' +
+        'And if her younger sister keeps anything similar, bring both ' +
+        'back to me.',
+      blockedMessage: 'Ask Chronicler Bram about the eldest daughter’s ledger.'
     },
     { type: 'lever', count: 1 }
   ]
@@ -294,20 +295,20 @@ export const VAULT_FLOOR_9_POISONOUS_SPEC = {
       loreId: 'quest_floor_9_poisonous_daughter',
       questId: 'floor_9_poisonous_clue',
       toastText: 'Venomous note read! Ask Chronicler Bram.',
-      blockedMessage: 'Foul fumes bind the lever. Seek the Poisonous Daughter’s note on this floor.'
+      blockedMessage: 'Foul fumes bind the lever. Seek the younger daughter’s apothecary note nearby.'
     },
     {
       type: 'npc_dialogue',
       npcKind: 'storyteller',
       questId: 'bram_vault_floor_9_poisonous',
       requiresQuest: 'floor_9_poisonous_clue',
-      choiceLabel: 'I found the Poisonous Daughter’s apothecary note on Floor 9...',
+      choiceLabel: 'I found an acid-etched note from the Craftsman’s younger daughter...',
       responseText:
-        'The Poisonous Daughter distilled a Blighted Alembic—acid sharp ' +
-        'enough to etch Emini runes into any blade or armor. Claim it ' +
-        'from her vault, and once you hold both daughters’ relics, bring ' +
-        'them to me.',
-      blockedMessage: 'Ask Chronicler Bram about the Poisonous Daughter’s note.'
+        'The younger one always loved bright pigments, and now she brews ' +
+        'a Blighted Alembic... If that acid is sharp enough to etch Emini ' +
+        'runes into steel, claim it from her vault. Once you hold both ' +
+        'sisters’ relics, bring them to me.',
+      blockedMessage: 'Ask Chronicler Bram about the younger daughter’s note.'
     },
     { type: 'lever', count: 1 },
     {

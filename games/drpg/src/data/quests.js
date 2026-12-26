@@ -61,6 +61,19 @@ export const LORE_ENTRIES = {
       'bronze cooled into bone and ran off into the dark laughing. Emini ' +
       'insists the mold was flawed, not the incantation.'
   },
+  floor_2_sisters_squabble: {
+    floor: 2,
+    title: 'Craftsman’s Journal, Page III',
+    subtitle: 'Margin sketch of two crossed paintbrushes',
+    text:
+      'Caught my two girls wrestling over the last pot of scarlet paint ' +
+      'in the courtyard this morning. My younger one hid the jar behind ' +
+      'her back and flicked green water from her rinse-cup right onto ' +
+      'her sister’s apron, and my oldest chased her twice around the well ' +
+      'threatening to singe her braids with a hearth-ember. They ended up ' +
+      'laughing in the grass, both speckled head to toe—yet neither ' +
+      'would come inside when I called them to the forge.'
+  },
   floor_3_broken_chisel: {
     floor: 3,
     title: 'Apprentice Ledger, Entry IV',
