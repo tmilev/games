@@ -238,11 +238,12 @@ export class DungeonMap {
 
   /**
    * @param {!Room} room
-   * @returns {boolean}
+   * @param {number=} padding
+   * @return {boolean}
    */
-  roomOverlapsAny(room) {
+  roomOverlapsAny(room, padding = 1) {
     for (let j = 0; j < this.rooms.length; j++) {
-      if (room.overlaps(this.rooms[j], 1)) {
+      if (this.rooms[j] !== room && room.overlaps(this.rooms[j], padding)) {
         return true;
       }
     }
@@ -1665,8 +1666,49 @@ export class DungeonMap {
     }
     this.placeRoomWallObjects(room);
     this.placeRoomCenterObject(room);
+    this.applyUnfinishedRoomFloor(room);
     this.placeRoomFloorDecal(room);
     this.placeRoomDoors(room);
+  }
+
+  /**
+   * Returns true if `room` contains any non-flat tile object (`extrudeFactor > 0`).
+   * @param {!Room} room
+   * @return {boolean}
+   */
+  roomHasNonFlatObject(room) {
+    for (let row = room.y; row < room.y + room.h; row++) {
+      for (let col = room.x; col < room.x + room.w; col++) {
+        const tile = this.tiles[row] && this.tiles[row][col];
+        if (tile && tile.object && tile.object.extrudeFactor > 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Marks rooms with no wall or non-flat objects as unfinished (`BROKEN` or `DUNGEON_DIRT`).
+   * @param {!Room} room
+   */
+  applyUnfinishedRoomFloor(room) {
+    if (this.roomHasNonFlatObject(room)) {
+      return;
+    }
+    const overlapsOtherRoom = this.roomOverlapsAny(room, 0);
+    let floorSprite = FloorSprite.BROKEN;
+    if (!overlapsOtherRoom && !this.pseudoRandomGenerator.chance(0.5)) {
+      floorSprite = FloorSprite.DUNGEON_DIRT;
+    }
+    for (let row = room.y; row < room.y + room.h; row++) {
+      for (let col = room.x; col < room.x + room.w; col++) {
+        const tile = this.tiles[row] && this.tiles[row][col];
+        if (tile && tile.type === 0 && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
+          tile.floorSprite = floorSprite;
+        }
+      }
+    }
   }
 
   /**
@@ -1812,9 +1854,11 @@ export class DungeonMap {
     const decalColumn = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
     const tile = this.tiles[decalRow] && this.tiles[decalRow][decalColumn];
     if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(decalRow, decalColumn)) {
-      const flatKinds = this.floorNumber >= 4
-        ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
-        : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+      const isBrokenOrDirt = tile.floorSprite === FloorSprite.BROKEN || tile.floorSprite === FloorSprite.DUNGEON_DIRT;
+      const flatKinds = isBrokenOrDirt ? ['scorch_mark'] : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+      if (this.floorNumber >= 4) {
+        flatKinds.push('acid_stain');
+      }
       const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
       this.placeTileObject(new TileObject(
         flatKind,

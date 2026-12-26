@@ -296,6 +296,9 @@ const modules = {
   'dropcloth.png': (exports, require) => {
     exports.default = 'data:image/png;base64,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';
   },
+  'dungeon_dirt_floor.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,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';
+  },
   'furnace_empty_side.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzUlEQVR4nO2WsQrCMBCG/0p2URIIGdwL4uJSEFp8CB+4nTqXQt9ABEtLn0CnSAaJSaykwv1TfkLuPo7jLsnxfHkgolYxkwMA0wfOeVCArm2Q7g/e7/q+B7CAChAAARBAsktPUSchE1IBCB9EoVrMIGK2y65tZkliG9XRK+AEMA0jpmGEkApCKmc/G8AvRQAEQAAEYN0FprK8eG2wLC8AwOrrqnSKG70C/wNglrSuyo/eVU49sN5uAAD329XLewHoBjKlv2vf6l1sreg98ASD4lHkvNAr3AAAAABJRU5ErkJggg==';
   },
@@ -8194,7 +8197,8 @@ const modules = {
     GRASS: 1,
     DIRT: 2,
     CORRIDOR: 3,
-    BROKEN: 4
+    BROKEN: 4,
+    DUNGEON_DIRT: 5
   };
   
   /** @const {!Array<?string>} */
@@ -8203,7 +8207,8 @@ const modules = {
     'grass_tile',
     'dirt_floor',
     'corridor_floor',
-    'broken_floor'
+    'broken_floor',
+    'dungeon_dirt_floor'
   ];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
@@ -8639,6 +8644,7 @@ const modules = {
       this.sprites.grass_tile = loadBundledImage('grass_tile.png');
       this.sprites.dirt_floor = loadBundledImage('dirt_floor.png');
       this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
+      this.sprites.dungeon_dirt_floor = loadBundledImage('dungeon_dirt_floor.png');
   
       // Full-height block front wall sprites (32x32 bundled PNGs)
       const fullHeightSideKinds = [
@@ -9373,11 +9379,12 @@ const modules = {
   
     /**
      * @param {!Room} room
-     * @returns {boolean}
+     * @param {number=} padding
+     * @return {boolean}
      */
-    roomOverlapsAny(room) {
+    roomOverlapsAny(room, padding = 1) {
       for (let j = 0; j < this.rooms.length; j++) {
-        if (room.overlaps(this.rooms[j], 1)) {
+        if (this.rooms[j] !== room && room.overlaps(this.rooms[j], padding)) {
           return true;
         }
       }
@@ -10800,8 +10807,49 @@ const modules = {
       }
       this.placeRoomWallObjects(room);
       this.placeRoomCenterObject(room);
+      this.applyUnfinishedRoomFloor(room);
       this.placeRoomFloorDecal(room);
       this.placeRoomDoors(room);
+    }
+  
+    /**
+     * Returns true if `room` contains any non-flat tile object (`extrudeFactor > 0`).
+     * @param {!Room} room
+     * @return {boolean}
+     */
+    roomHasNonFlatObject(room) {
+      for (let row = room.y; row < room.y + room.h; row++) {
+        for (let col = room.x; col < room.x + room.w; col++) {
+          const tile = this.tiles[row] && this.tiles[row][col];
+          if (tile && tile.object && tile.object.extrudeFactor > 0) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+  
+    /**
+     * Marks rooms with no wall or non-flat objects as unfinished (`BROKEN` or `DUNGEON_DIRT`).
+     * @param {!Room} room
+     */
+    applyUnfinishedRoomFloor(room) {
+      if (this.roomHasNonFlatObject(room)) {
+        return;
+      }
+      const overlapsOtherRoom = this.roomOverlapsAny(room, 0);
+      let floorSprite = FloorSprite.BROKEN;
+      if (!overlapsOtherRoom && !this.pseudoRandomGenerator.chance(0.5)) {
+        floorSprite = FloorSprite.DUNGEON_DIRT;
+      }
+      for (let row = room.y; row < room.y + room.h; row++) {
+        for (let col = room.x; col < room.x + room.w; col++) {
+          const tile = this.tiles[row] && this.tiles[row][col];
+          if (tile && tile.type === 0 && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
+            tile.floorSprite = floorSprite;
+          }
+        }
+      }
     }
   
     /**
@@ -10947,9 +10995,11 @@ const modules = {
       const decalColumn = room.x + 1 + Math.floor(this.generateRandom() * (room.w - 2));
       const tile = this.tiles[decalRow] && this.tiles[decalRow][decalColumn];
       if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(decalRow, decalColumn)) {
-        const flatKinds = this.floorNumber >= 4
-          ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
-          : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+        const isBrokenOrDirt = tile.floorSprite === FloorSprite.BROKEN || tile.floorSprite === FloorSprite.DUNGEON_DIRT;
+        const flatKinds = isBrokenOrDirt ? ['scorch_mark'] : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
+        if (this.floorNumber >= 4) {
+          flatKinds.push('acid_stain');
+        }
         const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
         this.placeTileObject(new TileObject(
           flatKind,
@@ -22163,6 +22213,8 @@ const modules = {
                 ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
               } else if (tile.floorSprite === FloorSprite.BROKEN) {
                 ctx.fillStyle = '#1f1d28';
+              } else if (tile.floorSprite === FloorSprite.DUNGEON_DIRT) {
+                ctx.fillStyle = '#261f1b';
               } else {
                 ctx.fillStyle = '#22202b';
               }

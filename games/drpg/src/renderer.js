@@ -1023,6 +1023,8 @@ export class Renderer {
               ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
             } else if (tile.floorSprite === FloorSprite.BROKEN) {
               ctx.fillStyle = '#1f1d28';
+            } else if (tile.floorSprite === FloorSprite.DUNGEON_DIRT) {
+              ctx.fillStyle = '#261f1b';
             } else {
               ctx.fillStyle = '#22202b';
             }

@@ -287,6 +287,7 @@ export class SpriteCache {
     this.sprites.grass_tile = loadBundledImage('grass_tile.png');
     this.sprites.dirt_floor = loadBundledImage('dirt_floor.png');
     this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
+    this.sprites.dungeon_dirt_floor = loadBundledImage('dungeon_dirt_floor.png');
 
     // Full-height block front wall sprites (32x32 bundled PNGs)
     const fullHeightSideKinds = [
