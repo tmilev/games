@@ -284,6 +284,9 @@ const modules = {
   'coal_bin.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAx0lEQVR4nGNgGAWjYIABI7qAsWPof1paeHb/ahQ7WbApEhERoYnlb968wRBjoolNJACsIQADJw4dpIolFnb25DmAgYGBgV9IEEPs47v3lLmIFAfgA9gcx8BAmgMHPA2MOoBgGqBmgiPLATBAjQRHkQPwgduOj1D4qvvliNZLtTQg3GHNINxhTbI+qoQAAwMDw9uKo2Tpo4oDSAlysh1Aq9wwuMsBfLUYtcDgDAFsLRdaAYw2IQMDQyKN7ZyPzBnwKBgFo2DAAQBhECUwt+KBvwAAAABJRU5ErkJggg==';
   },
+  'corridor_floor.png': (exports, require) => {
+    exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABKElEQVR4nO2XS0/CQBSFP0wTki4MkD54SNEYN/7/3+LGGBFEbGkUGjppYaELE91MKPMwg4ln2Zlz75e5k9O21Y8mHziUBzAe3WiZ54t7APrRRMv/mj19AQCUotAqYuo/M+pqQb8GUNeCuhb6AEFvSNAbWoWSyWveoqd22zcDyN9erMEckvNL+H0C2+3aqNAxF06mluskPI0RxOH44KZ0NQfgMrlVKj6d3QEwiK+k68v0UT2Ky3KjBPFTX+5zPoK/D9DtRHQ7kTsAUxm/C97XmZH/dE5gt6uOMmyKXKtRVZXS5/9R7AGMBtfKxsXyAYAouNBunuXPdr6KTbzOR9AIIESBMPxnMAKwoThMiMNEutaYhL5/bh1ICcCG0tWsGcBkzvt9re11noSfWNJYRd+GV/gAAAAASUVORK5CYII=';
+  },
   'cupboard_empty_side.png': (exports, require) => {
     exports.default = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAArklEQVR4nGN0lWL+zzCAgIWBgYHBWJpnQCw/+/QLA9OA2IwEWGCM5dc/09XiSE1eBgYGhoEPgVEHjDpg1AED7gAWfJKl07dhFe/O9KKaAwZ3CFDTpwQdACub6Q0GPAoG3AEoaWDJja9kGVJmzEWS+mdfGeHsAQ+BUQdQzQHu5j8G1gHkAqo5YOdJjoF1ALlg1AED7gCUojhGg5ssQ56RV4IzMDAMlhA4+/TLgDkAALu4GY7RirkGAAAAAElFTkSuQmCC';
   },
@@ -8612,6 +8615,7 @@ const modules = {
       this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
       this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
       this.sprites.acid_stain = loadBundledImage('acid_stain.png');
+      this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
   
       // Full-height block front wall sprites (32x32 bundled PNGs)
       const fullHeightSideKinds = [
@@ -9224,6 +9228,7 @@ const modules = {
       this.occupied = false;
       this.impassable = false;
       this.isIndoor = false;
+      this.isCorridor = false;
       this.broken = false;
       this.lowering = false;
       this.lowered = false;
@@ -9257,6 +9262,9 @@ const modules = {
       }
       if (this.isIndoor) {
         entry.isIndoor = true;
+      }
+      if (this.isCorridor) {
+        entry.isCorridor = true;
       }
       if (this.indestructible) {
         entry.indestructible = true;
@@ -11291,10 +11299,16 @@ const modules = {
      * Carves `(row, col)` into a floor tile unless it is marked indestructible.
      * @param {number} row
      * @param {number} col
+     * @param {boolean=} isCorridor
      */
-    carveFloorTile(row, col) {
+    carveFloorTile(row, col, isCorridor = false) {
       const tile = this.tiles[row] && this.tiles[row][col];
       if (tile && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
+        if (isCorridor && tile.type === 1) {
+          tile.isCorridor = true;
+        } else if (!isCorridor) {
+          tile.isCorridor = false;
+        }
         tile.type = 0;
       }
     }
@@ -11311,14 +11325,14 @@ const modules = {
       let cx = x1;
       let cy = y1;
       while (cx !== x2) {
-        this.carveFloorTile(cy, cx);
+        this.carveFloorTile(cy, cx, true);
         cx += cx < x2 ? 1 : -1;
       }
       while (cy !== y2) {
-        this.carveFloorTile(cy, cx);
+        this.carveFloorTile(cy, cx, true);
         cy += cy < y2 ? 1 : -1;
       }
-      this.carveFloorTile(cy, cx);
+      this.carveFloorTile(cy, cx, true);
     }
   
     /**
@@ -17219,6 +17233,7 @@ const modules = {
       const lowerable = Boolean(entry['lowerable']);
       const impassable = Boolean(entry['impassable']);
       const isIndoor = Boolean(entry['isIndoor']);
+      const isCorridor = Boolean(entry['isCorridor']);
       const indestructible = Boolean(entry['indestructible']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
@@ -17227,6 +17242,7 @@ const modules = {
         tile.lowerable = lowerable;
         tile.impassable = impassable;
         tile.isIndoor = isIndoor;
+        tile.isCorridor = isCorridor;
         tile.indestructible = indestructible;
         decoded.push(tile);
       }
@@ -22131,6 +22147,13 @@ const modules = {
                 continue;
               }
               ctx.fillStyle = '#1f1d28';
+            } else if (map.tiles[r][c].isCorridor) {
+              const corridorImg = sprites ? sprites.get('corridor_floor') : null;
+              if (corridorImg && corridorImg.complete && corridorImg.naturalWidth > 0) {
+                ctx.drawImage(corridorImg, x, y, TILE_SIZE, TILE_SIZE);
+                continue;
+              }
+              ctx.fillStyle = '#22202b';
             } else {
               ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
             }

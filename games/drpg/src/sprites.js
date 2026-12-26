@@ -284,6 +284,7 @@ export class SpriteCache {
     this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
     this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
     this.sprites.acid_stain = loadBundledImage('acid_stain.png');
+    this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
 
     // Full-height block front wall sprites (32x32 bundled PNGs)
     const fullHeightSideKinds = [

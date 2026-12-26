@@ -116,6 +116,7 @@ export class Tile {
     this.occupied = false;
     this.impassable = false;
     this.isIndoor = false;
+    this.isCorridor = false;
     this.broken = false;
     this.lowering = false;
     this.lowered = false;
@@ -149,6 +150,9 @@ export class Tile {
     }
     if (this.isIndoor) {
       entry.isIndoor = true;
+    }
+    if (this.isCorridor) {
+      entry.isCorridor = true;
     }
     if (this.indestructible) {
       entry.indestructible = true;
@@ -2183,10 +2187,16 @@ export class DungeonMap {
    * Carves `(row, col)` into a floor tile unless it is marked indestructible.
    * @param {number} row
    * @param {number} col
+   * @param {boolean=} isCorridor
    */
-  carveFloorTile(row, col) {
+  carveFloorTile(row, col, isCorridor = false) {
     const tile = this.tiles[row] && this.tiles[row][col];
     if (tile && !tile.indestructible && !this.isInsideAnyCustomRoom(row, col)) {
+      if (isCorridor && tile.type === 1) {
+        tile.isCorridor = true;
+      } else if (!isCorridor) {
+        tile.isCorridor = false;
+      }
       tile.type = 0;
     }
   }
@@ -2203,14 +2213,14 @@ export class DungeonMap {
     let cx = x1;
     let cy = y1;
     while (cx !== x2) {
-      this.carveFloorTile(cy, cx);
+      this.carveFloorTile(cy, cx, true);
       cx += cx < x2 ? 1 : -1;
     }
     while (cy !== y2) {
-      this.carveFloorTile(cy, cx);
+      this.carveFloorTile(cy, cx, true);
       cy += cy < y2 ? 1 : -1;
     }
-    this.carveFloorTile(cy, cx);
+    this.carveFloorTile(cy, cx, true);
   }
 
   /**

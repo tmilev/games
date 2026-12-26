@@ -1026,6 +1026,13 @@ export class Renderer {
               continue;
             }
             ctx.fillStyle = '#1f1d28';
+          } else if (map.tiles[r][c].isCorridor) {
+            const corridorImg = sprites ? sprites.get('corridor_floor') : null;
+            if (corridorImg && corridorImg.complete && corridorImg.naturalWidth > 0) {
+              ctx.drawImage(corridorImg, x, y, TILE_SIZE, TILE_SIZE);
+              continue;
+            }
+            ctx.fillStyle = '#22202b';
           } else {
             ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
           }

@@ -87,6 +87,7 @@ function decodeTileRow(row) {
     const lowerable = Boolean(entry['lowerable']);
     const impassable = Boolean(entry['impassable']);
     const isIndoor = Boolean(entry['isIndoor']);
+    const isCorridor = Boolean(entry['isCorridor']);
     const indestructible = Boolean(entry['indestructible']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
@@ -95,6 +96,7 @@ function decodeTileRow(row) {
       tile.lowerable = lowerable;
       tile.impassable = impassable;
       tile.isIndoor = isIndoor;
+      tile.isCorridor = isCorridor;
       tile.indestructible = indestructible;
       decoded.push(tile);
     }

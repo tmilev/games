@@ -826,7 +826,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -853,7 +854,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -879,7 +881,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -906,7 +909,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -942,7 +946,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -1156,7 +1161,8 @@ const GOLDEN_DUNGEON_STATE = {
             },
             {
               "type": 0,
-              "explored": false
+              "explored": false,
+              "isCorridor": true
             },
             {
               "type": 1,
@@ -1203,7 +1209,8 @@ const GOLDEN_DUNGEON_STATE = {
               },
               {
                 "type": 0,
-                "explored": false
+                "explored": false,
+                "isCorridor": true
               },
               {
                 "type": 1,
@@ -1212,7 +1219,8 @@ const GOLDEN_DUNGEON_STATE = {
               },
               {
                 "type": 0,
-                "explored": false
+                "explored": false,
+                "isCorridor": true
               },
               {
                 "type": 1,
