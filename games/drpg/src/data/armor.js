@@ -220,7 +220,7 @@ export const ARMOR = [
     floorRange: [10, 13],
     stats: { damageBonus: 6, defense: 19, maxHp: 135, maxMp: 35, critChance: 0.06, hpRegen: 3 }
   },
-  // Masterwork armor (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+  // Masterwork armor (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
   {
     id: 'masterwork_imperial_cuirass',
     name: 'Imperial Cuirass',
@@ -248,7 +248,7 @@ export const ARMOR = [
     icon: 'armor_royal_plate.png',
     iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
     grade: 'masterwork',
-    floorRange: [9, 13],
+    floorRange: [10, 13],
     stats: { damageBonus: 7, defense: 21, maxHp: 150, maxMp: 45, critChance: 0.07, hpRegen: 3 }
   }
 ];

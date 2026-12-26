@@ -224,7 +224,7 @@ export const PANTS = [
     floorRange: [10, 13],
     stats: { damageBonus: 1, defense: 12, maxHp: 85, maxMp: 30, critChance: 0.04, hpRegen: 2 }
   },
-  // Masterwork pants (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+  // Masterwork pants (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
   {
     id: 'masterwork_sun_greaves',
     name: 'Sun Greaves',
@@ -252,7 +252,7 @@ export const PANTS = [
     icon: 'pants_ornate.png',
     iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
     grade: 'masterwork',
-    floorRange: [9, 13],
+    floorRange: [10, 13],
     stats: { damageBonus: 2, defense: 13, maxHp: 95, maxMp: 40, critChance: 0.05, hpRegen: 3 }
   }
 ];

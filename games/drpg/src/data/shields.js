@@ -246,7 +246,7 @@ export const SHIELDS = [
     isLarge: true,
     stats: { damageBonus: 10, defense: 5, maxHp: 65, maxMp: 40, critChance: 0.14, hpRegen: 2, mpRegen: 1 }
   },
-  // Masterwork shields (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+  // Masterwork shields (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
   {
     id: 'masterwork_sunburst_targe',
     name: 'Sunburst Targe',
@@ -276,7 +276,7 @@ export const SHIELDS = [
     icon: 'shield_aegis.png',
     iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
     grade: 'masterwork',
-    floorRange: [9, 13],
+    floorRange: [10, 13],
     isLarge: true,
     stats: { damageBonus: 11, defense: 6, maxHp: 75, maxMp: 50, critChance: 0.15, hpRegen: 2, mpRegen: 2 }
   }

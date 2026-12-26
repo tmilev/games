@@ -242,7 +242,7 @@ export const WEAPONS = [
     cleaveTargets: 5,
     stats: { damageBonusMin: 29, damageBonusMax: 45, defense: 3, maxHp: 45, maxMp: 35, critChance: 0.18, hpRegen: 1 }
   },
-  // Masterwork weapons (3): floorRanges [1-5], [5-9], [9-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
+  // Masterwork weapons (3): floorRanges [1-5], [5-9], [10-13], ~a+4.5 ordinary floor + 1 fixed stat (+1 random on drop)
   {
     id: 'masterwork_sovereign_blade',
     name: 'Sovereign Blade',
@@ -272,7 +272,7 @@ export const WEAPONS = [
     icon: 'weapon_sunblade.png',
     iconFilter: 'hue-rotate(300deg) saturate(1.8) brightness(1.2)',
     grade: 'masterwork',
-    floorRange: [9, 13],
+    floorRange: [10, 13],
     cleaveTargets: 3,
     stats: { damageBonusMin: 32, damageBonusMax: 50, defense: 4, maxHp: 55, maxMp: 45, critChance: 0.2, mpRegen: 2 }
   }
