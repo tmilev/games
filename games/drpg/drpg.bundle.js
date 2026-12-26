@@ -6793,6 +6793,7 @@ const modules = {
    * DRPG — Room Specs Library
    * Reusable ASCII-art RoomSpec definitions for special dungeon rooms.
    */
+  const { FloorSprite } = require('render_constants.js');
   
   /**
    * @typedef {{
@@ -6829,6 +6830,7 @@ const modules = {
    *   floorSprite: (number|undefined),
    *   skipRandomObjects: (boolean|undefined),
    *   skipRandomEnemies: (boolean|undefined),
+   *   enemyCount: (number|undefined),
    *   guardianFloor: (number|undefined),
    *   remaining_mob_count_to_unlock: (number|undefined),
    *   unlockSteps: (!Array<!UnlockStep>|undefined)
@@ -7480,6 +7482,131 @@ const modules = {
     skipRandomEnemies: false
   };
   
+  /** @type {!RoomSpec} */
+  const MOB_DEN_RANSACKED_SPEC = {
+    id: 'mob_den_ransacked',
+    floorRange: [1, 12],
+    floorSprite: FloorSprite.BROKEN,
+    layout: [
+      '##C###C##',
+      '#w_+_u_a#',
+      '#_s_____#',
+      'C___b___C',
+      '#_k___s_#',
+      '#e_____a#',
+      '##C###C##'
+    ],
+    legend: {
+      'w': { tile: '_', object: 'weapon_rack' },
+      'u': { tile: '_', object: 'cupboard_empty' },
+      'a': { tile: '_', object: 'wardrobe_empty' },
+      'e': { tile: '_', object: 'bookshelf_empty' },
+      'b': { tile: '_', object: 'brazier' },
+      'k': { tile: '_', object: 'barrel' },
+      's': { tile: '_', object: 'scorch_mark' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false,
+    enemyCount: 6
+  };
+  
+  /** @type {!RoomSpec} */
+  const MOB_WAR_CAMP_SPEC = {
+    id: 'mob_war_camp',
+    floorRange: [1, 12],
+    floorSprite: FloorSprite.DUNGEON_DIRT,
+    layout: [
+      '###C#C###',
+      '#w_+___w#',
+      '#___k___#',
+      'C_s_b_s_C',
+      '#___c___#',
+      '#k_____k#',
+      '###C#C###'
+    ],
+    legend: {
+      'w': { tile: '_', object: 'weapon_rack' },
+      'b': { tile: '_', object: 'brazier' },
+      'k': { tile: '_', object: 'barrel' },
+      'c': { tile: '_', object: 'coal_bin' },
+      's': { tile: '_', object: 'scorch_mark' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false,
+    enemyCount: 6
+  };
+  
+  /** @type {!RoomSpec} */
+  const MOB_BLIGHTED_LAB_SPEC = {
+    id: 'mob_blighted_lab',
+    floorRange: [4, 12],
+    floorSprite: FloorSprite.BROKEN,
+    layout: [
+      '##C###C##',
+      '#a_+_t_k#',
+      '#_x_____#',
+      'C___P___C',
+      '#_____x_#',
+      '#f_s___k#',
+      '##C###C##'
+    ],
+    legend: {
+      'a': { tile: '_', object: 'apothecary_cabinet_empty' },
+      't': { tile: '_', object: 'tool_cabinet_empty' },
+      'f': { tile: '_', object: 'furnace_empty' },
+      'x': { tile: '_', object: 'acid_stain' },
+      's': { tile: '_', object: 'scorch_mark' },
+      'k': { tile: '_', object: 'barrel' },
+      'P': { tile: '_', object: 'pillar_dark' },
+      '+': { tile: '_', torch: true, torchSide: 'north' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false,
+    enemyCount: 6
+  };
+  
+  /** @type {!RoomSpec} */
+  const MOB_COMFORT_ROOM_SPEC = {
+    id: 'mob_comfort_room',
+    floorRange: [1, 6],
+    floorSprite: FloorSprite.DUNGEON_DIRT,
+    layout: [
+      '###C#C###',
+      '#k+_+_+k#',
+      '#_b_s_b_#',
+      'C__ltn__C',
+      '#[_ltn_]#',
+      '#k-_u_-k#',
+      '###C#C###'
+    ],
+    legend: {
+      'b': { tile: '_', object: 'brazier' },
+      't': { tile: '_', object: 'table' },
+      'l': { tile: '_', object: 'chair', angle: -Math.PI / 2 },
+      'n': { tile: '_', object: 'chair', angle: Math.PI / 2 },
+      'u': { tile: '_', object: 'chair', angle: Math.PI },
+      'k': { tile: '_', object: 'barrel' },
+      's': { tile: '_', object: 'scorch_mark' },
+      '+': { tile: '_', torch: true, torchSide: 'north' },
+      '-': { tile: '_', torch: true, torchSide: 'south' },
+      '[': { tile: '_', torch: true, torchSide: 'west' },
+      ']': { tile: '_', torch: true, torchSide: 'east' }
+    },
+    skipRandomObjects: true,
+    skipRandomEnemies: false,
+    enemyCount: 6
+  };
+  
+  /** @type {!Array<!RoomSpec>} */
+  const MOB_OVERTAKEN_ROOMS = [
+    MOB_DEN_RANSACKED_SPEC,
+    MOB_WAR_CAMP_SPEC,
+    MOB_BLIGHTED_LAB_SPEC,
+    MOB_COMFORT_ROOM_SPEC
+  ];
+  
   /** @type {!Array<!RoomSpec>} */
   const OPTIONAL_CUSTOM_ROOMS = [
     WORKSHOP_SMITHY_SPEC,
@@ -7495,20 +7622,39 @@ const modules = {
   ];
   
   /**
-   * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+   * Filters `specs` to those whose `floorRange` includes `floorNumber`.
+   * @param {!Array<!RoomSpec>} specs
    * @param {number} floorNumber
    * @return {!Array<!RoomSpec>}
    */
-  function getOptionalCustomRoomsForFloor(floorNumber) {
+  function filterRoomSpecsByFloor(specs, floorNumber) {
     const candidates = [];
-    for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length; i++) {
-      const spec = OPTIONAL_CUSTOM_ROOMS[i];
+    for (let i = 0; i < specs.length; i++) {
+      const spec = specs[i];
       const range = spec['floorRange'];
       if (!range || (floorNumber >= range[0] && floorNumber <= range[1])) {
         candidates.push(spec);
       }
     }
     return candidates;
+  }
+  
+  /**
+   * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+   * @param {number} floorNumber
+   * @return {!Array<!RoomSpec>}
+   */
+  function getOptionalCustomRoomsForFloor(floorNumber) {
+    return filterRoomSpecsByFloor(OPTIONAL_CUSTOM_ROOMS, floorNumber);
+  }
+  
+  /**
+   * Returns all mob-overtaken RoomSpecs eligible for `floorNumber`.
+   * @param {number} floorNumber
+   * @return {!Array<!RoomSpec>}
+   */
+  function getMobOvertakenRoomsForFloor(floorNumber) {
+    return filterRoomSpecsByFloor(MOB_OVERTAKEN_ROOMS, floorNumber);
   }
   
   /** @type {!Object<string, !RoomSpec>} */
@@ -7623,8 +7769,14 @@ const modules = {
   exports.MESS_HALL_SPEC = MESS_HALL_SPEC;
   exports.STORAGE_ROOM_SPEC = STORAGE_ROOM_SPEC;
   exports.STORAGE_ROOM_2_SPEC = STORAGE_ROOM_2_SPEC;
+  exports.MOB_DEN_RANSACKED_SPEC = MOB_DEN_RANSACKED_SPEC;
+  exports.MOB_WAR_CAMP_SPEC = MOB_WAR_CAMP_SPEC;
+  exports.MOB_BLIGHTED_LAB_SPEC = MOB_BLIGHTED_LAB_SPEC;
+  exports.MOB_COMFORT_ROOM_SPEC = MOB_COMFORT_ROOM_SPEC;
+  exports.MOB_OVERTAKEN_ROOMS = MOB_OVERTAKEN_ROOMS;
   exports.OPTIONAL_CUSTOM_ROOMS = OPTIONAL_CUSTOM_ROOMS;
   exports.getOptionalCustomRoomsForFloor = getOptionalCustomRoomsForFloor;
+  exports.getMobOvertakenRoomsForFloor = getMobOvertakenRoomsForFloor;
   exports.ROOM_SPECS = ROOM_SPECS;
   exports.isFeatureUnlockedByQuest = isFeatureUnlockedByQuest;
   exports.hasArtifactInItems = hasArtifactInItems;
@@ -9149,7 +9301,7 @@ const modules = {
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { NPC_TYPES } = require('npcs.js');
-  const { RoomSpec, getOptionalCustomRoomsForFloor } = require('room_specs.js');
+  const { RoomSpec, getOptionalCustomRoomsForFloor, getMobOvertakenRoomsForFloor } = require('room_specs.js');
   const { LevelSpec } = require('levels.js');
   const { pickLoreIdForFloor } = require('quests.js');
   const { loadBundledImage } = require('sprites.js');
@@ -9764,23 +9916,32 @@ const modules = {
     }
   
     /**
-     * Places up to 2 optional non-quest custom workshop/alchemy rooms matching `floorNumber`.
+     * Places up to `targetCount` rooms from `specs` at random non-overlapping positions.
+     * @param {!Array<!RoomSpec>} specs
+     * @param {number} targetCount
+     */
+    placeCustomRoomsFromPool(specs, targetCount) {
+      const candidates = this.pseudoRandomGenerator.shuffle(specs);
+      const limit = Math.min(targetCount, candidates.length);
+      let placed = 0;
+      for (let i = 0; i < candidates.length && placed < limit; i++) {
+        if (this.tryPlaceCustomRoomSpec(candidates[i])) {
+          placed++;
+        }
+      }
+    }
+  
+    /**
+     * Places optional non-quest custom rooms and 0–2 mob-overtaken rooms matching `floorNumber`.
      * @param {number} floorNumber
      */
     placeOptionalCustomRooms(floorNumber) {
       if (floorNumber <= 0) {
         return;
       }
-      const candidates = this.pseudoRandomGenerator.shuffle(
-        getOptionalCustomRoomsForFloor(floorNumber)
-      );
-      const targetCount = Math.min(2, candidates.length);
-      let placed = 0;
-      for (let i = 0; i < candidates.length && placed < targetCount; i++) {
-        if (this.tryPlaceCustomRoomSpec(candidates[i])) {
-          placed++;
-        }
-      }
+      this.placeCustomRoomsFromPool(getOptionalCustomRoomsForFloor(floorNumber), 2);
+      const overtakenCount = this.pseudoRandomGenerator.int(0, 2);
+      this.placeCustomRoomsFromPool(getMobOvertakenRoomsForFloor(floorNumber), overtakenCount);
     }
   
     /**
@@ -20231,7 +20392,7 @@ const modules = {
    */
   const { FloorEngine, STAIRCASE_TRIGGER_RADIUS } = require('floor_engine.js');
   const { FloorState } = require('floor_state.js');
-  const { DungeonMap, MAP_COLS, MAP_ROWS } = require('map.js');
+  const { DungeonMap, CustomRoomPlacement, MAP_COLS, MAP_ROWS } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { createEnemy, Player, Enemy } = require('entities.js');
   const { GameState } = require('game_state.js');
@@ -20516,6 +20677,18 @@ const modules = {
     }
   
     /**
+     * Returns how many enemies to spawn in a dungeon room.
+     * @param {(!CustomRoomPlacement|null|undefined)} placement
+     * @return {number}
+     */
+    getRoomEnemyCount(placement) {
+      if (placement && typeof placement.spec.enemyCount === 'number') {
+        return placement.spec.enemyCount;
+      }
+      return this.state.randomGenerator.int(2, 6);
+    }
+  
+    /**
      * @param {number} floorNumber
      * @return {!FloorState}
      */
@@ -20546,7 +20719,7 @@ const modules = {
         if (placement && placement.spec.skipRandomEnemies !== false) {
           continue;
         }
-        const count = 2 + Math.floor(Math.random() * 5);
+        const count = this.getRoomEnemyCount(placement);
         for (let j = 0; j < count; j++) {
           const pos = randomPointInRoom(room);
           if (isNearStairs(map, pos.x, pos.y)) {

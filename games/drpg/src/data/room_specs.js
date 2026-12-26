@@ -2,6 +2,7 @@
  * DRPG — Room Specs Library
  * Reusable ASCII-art RoomSpec definitions for special dungeon rooms.
  */
+import { FloorSprite } from './render_constants.js';
 
 /**
  * @typedef {{
@@ -38,6 +39,7 @@ export let UnlockStep;
  *   floorSprite: (number|undefined),
  *   skipRandomObjects: (boolean|undefined),
  *   skipRandomEnemies: (boolean|undefined),
+ *   enemyCount: (number|undefined),
  *   guardianFloor: (number|undefined),
  *   remaining_mob_count_to_unlock: (number|undefined),
  *   unlockSteps: (!Array<!UnlockStep>|undefined)
@@ -689,6 +691,131 @@ export const STORAGE_ROOM_2_SPEC = {
   skipRandomEnemies: false
 };
 
+/** @type {!RoomSpec} */
+export const MOB_DEN_RANSACKED_SPEC = {
+  id: 'mob_den_ransacked',
+  floorRange: [1, 12],
+  floorSprite: FloorSprite.BROKEN,
+  layout: [
+    '##C###C##',
+    '#w_+_u_a#',
+    '#_s_____#',
+    'C___b___C',
+    '#_k___s_#',
+    '#e_____a#',
+    '##C###C##'
+  ],
+  legend: {
+    'w': { tile: '_', object: 'weapon_rack' },
+    'u': { tile: '_', object: 'cupboard_empty' },
+    'a': { tile: '_', object: 'wardrobe_empty' },
+    'e': { tile: '_', object: 'bookshelf_empty' },
+    'b': { tile: '_', object: 'brazier' },
+    'k': { tile: '_', object: 'barrel' },
+    's': { tile: '_', object: 'scorch_mark' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false,
+  enemyCount: 6
+};
+
+/** @type {!RoomSpec} */
+export const MOB_WAR_CAMP_SPEC = {
+  id: 'mob_war_camp',
+  floorRange: [1, 12],
+  floorSprite: FloorSprite.DUNGEON_DIRT,
+  layout: [
+    '###C#C###',
+    '#w_+___w#',
+    '#___k___#',
+    'C_s_b_s_C',
+    '#___c___#',
+    '#k_____k#',
+    '###C#C###'
+  ],
+  legend: {
+    'w': { tile: '_', object: 'weapon_rack' },
+    'b': { tile: '_', object: 'brazier' },
+    'k': { tile: '_', object: 'barrel' },
+    'c': { tile: '_', object: 'coal_bin' },
+    's': { tile: '_', object: 'scorch_mark' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false,
+  enemyCount: 6
+};
+
+/** @type {!RoomSpec} */
+export const MOB_BLIGHTED_LAB_SPEC = {
+  id: 'mob_blighted_lab',
+  floorRange: [4, 12],
+  floorSprite: FloorSprite.BROKEN,
+  layout: [
+    '##C###C##',
+    '#a_+_t_k#',
+    '#_x_____#',
+    'C___P___C',
+    '#_____x_#',
+    '#f_s___k#',
+    '##C###C##'
+  ],
+  legend: {
+    'a': { tile: '_', object: 'apothecary_cabinet_empty' },
+    't': { tile: '_', object: 'tool_cabinet_empty' },
+    'f': { tile: '_', object: 'furnace_empty' },
+    'x': { tile: '_', object: 'acid_stain' },
+    's': { tile: '_', object: 'scorch_mark' },
+    'k': { tile: '_', object: 'barrel' },
+    'P': { tile: '_', object: 'pillar_dark' },
+    '+': { tile: '_', torch: true, torchSide: 'north' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false,
+  enemyCount: 6
+};
+
+/** @type {!RoomSpec} */
+export const MOB_COMFORT_ROOM_SPEC = {
+  id: 'mob_comfort_room',
+  floorRange: [1, 6],
+  floorSprite: FloorSprite.DUNGEON_DIRT,
+  layout: [
+    '###C#C###',
+    '#k+_+_+k#',
+    '#_b_s_b_#',
+    'C__ltn__C',
+    '#[_ltn_]#',
+    '#k-_u_-k#',
+    '###C#C###'
+  ],
+  legend: {
+    'b': { tile: '_', object: 'brazier' },
+    't': { tile: '_', object: 'table' },
+    'l': { tile: '_', object: 'chair', angle: -Math.PI / 2 },
+    'n': { tile: '_', object: 'chair', angle: Math.PI / 2 },
+    'u': { tile: '_', object: 'chair', angle: Math.PI },
+    'k': { tile: '_', object: 'barrel' },
+    's': { tile: '_', object: 'scorch_mark' },
+    '+': { tile: '_', torch: true, torchSide: 'north' },
+    '-': { tile: '_', torch: true, torchSide: 'south' },
+    '[': { tile: '_', torch: true, torchSide: 'west' },
+    ']': { tile: '_', torch: true, torchSide: 'east' }
+  },
+  skipRandomObjects: true,
+  skipRandomEnemies: false,
+  enemyCount: 6
+};
+
+/** @type {!Array<!RoomSpec>} */
+export const MOB_OVERTAKEN_ROOMS = [
+  MOB_DEN_RANSACKED_SPEC,
+  MOB_WAR_CAMP_SPEC,
+  MOB_BLIGHTED_LAB_SPEC,
+  MOB_COMFORT_ROOM_SPEC
+];
+
 /** @type {!Array<!RoomSpec>} */
 export const OPTIONAL_CUSTOM_ROOMS = [
   WORKSHOP_SMITHY_SPEC,
@@ -704,20 +831,39 @@ export const OPTIONAL_CUSTOM_ROOMS = [
 ];
 
 /**
- * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+ * Filters `specs` to those whose `floorRange` includes `floorNumber`.
+ * @param {!Array<!RoomSpec>} specs
  * @param {number} floorNumber
  * @return {!Array<!RoomSpec>}
  */
-export function getOptionalCustomRoomsForFloor(floorNumber) {
+function filterRoomSpecsByFloor(specs, floorNumber) {
   const candidates = [];
-  for (let i = 0; i < OPTIONAL_CUSTOM_ROOMS.length; i++) {
-    const spec = OPTIONAL_CUSTOM_ROOMS[i];
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i];
     const range = spec['floorRange'];
     if (!range || (floorNumber >= range[0] && floorNumber <= range[1])) {
       candidates.push(spec);
     }
   }
   return candidates;
+}
+
+/**
+ * Returns all optional non-quest RoomSpecs eligible for `floorNumber`.
+ * @param {number} floorNumber
+ * @return {!Array<!RoomSpec>}
+ */
+export function getOptionalCustomRoomsForFloor(floorNumber) {
+  return filterRoomSpecsByFloor(OPTIONAL_CUSTOM_ROOMS, floorNumber);
+}
+
+/**
+ * Returns all mob-overtaken RoomSpecs eligible for `floorNumber`.
+ * @param {number} floorNumber
+ * @return {!Array<!RoomSpec>}
+ */
+export function getMobOvertakenRoomsForFloor(floorNumber) {
+  return filterRoomSpecsByFloor(MOB_OVERTAKEN_ROOMS, floorNumber);
 }
 
 /** @type {!Object<string, !RoomSpec>} */

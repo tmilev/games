@@ -8,7 +8,7 @@ import { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { NPC_TYPES } from './data/npcs.js';
-import { RoomSpec, getOptionalCustomRoomsForFloor } from './data/room_specs.js';
+import { RoomSpec, getOptionalCustomRoomsForFloor, getMobOvertakenRoomsForFloor } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
 import { pickLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
@@ -623,23 +623,32 @@ export class DungeonMap {
   }
 
   /**
-   * Places up to 2 optional non-quest custom workshop/alchemy rooms matching `floorNumber`.
+   * Places up to `targetCount` rooms from `specs` at random non-overlapping positions.
+   * @param {!Array<!RoomSpec>} specs
+   * @param {number} targetCount
+   */
+  placeCustomRoomsFromPool(specs, targetCount) {
+    const candidates = this.pseudoRandomGenerator.shuffle(specs);
+    const limit = Math.min(targetCount, candidates.length);
+    let placed = 0;
+    for (let i = 0; i < candidates.length && placed < limit; i++) {
+      if (this.tryPlaceCustomRoomSpec(candidates[i])) {
+        placed++;
+      }
+    }
+  }
+
+  /**
+   * Places optional non-quest custom rooms and 0–2 mob-overtaken rooms matching `floorNumber`.
    * @param {number} floorNumber
    */
   placeOptionalCustomRooms(floorNumber) {
     if (floorNumber <= 0) {
       return;
     }
-    const candidates = this.pseudoRandomGenerator.shuffle(
-      getOptionalCustomRoomsForFloor(floorNumber)
-    );
-    const targetCount = Math.min(2, candidates.length);
-    let placed = 0;
-    for (let i = 0; i < candidates.length && placed < targetCount; i++) {
-      if (this.tryPlaceCustomRoomSpec(candidates[i])) {
-        placed++;
-      }
-    }
+    this.placeCustomRoomsFromPool(getOptionalCustomRoomsForFloor(floorNumber), 2);
+    const overtakenCount = this.pseudoRandomGenerator.int(0, 2);
+    this.placeCustomRoomsFromPool(getMobOvertakenRoomsForFloor(floorNumber), overtakenCount);
   }
 
   /**

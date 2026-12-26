@@ -3,7 +3,7 @@
  */
 import { FloorEngine, STAIRCASE_TRIGGER_RADIUS } from './floor_engine.js';
 import { FloorState } from './floor_state.js';
-import { DungeonMap, MAP_COLS, MAP_ROWS } from './map.js';
+import { DungeonMap, CustomRoomPlacement, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { createEnemy, Player, Enemy } from './entities.js';
 import { GameState } from './game_state.js';
@@ -288,6 +288,18 @@ export class GameEngine {
   }
 
   /**
+   * Returns how many enemies to spawn in a dungeon room.
+   * @param {(!CustomRoomPlacement|null|undefined)} placement
+   * @return {number}
+   */
+  getRoomEnemyCount(placement) {
+    if (placement && typeof placement.spec.enemyCount === 'number') {
+      return placement.spec.enemyCount;
+    }
+    return this.state.randomGenerator.int(2, 6);
+  }
+
+  /**
    * @param {number} floorNumber
    * @return {!FloorState}
    */
@@ -318,7 +330,7 @@ export class GameEngine {
       if (placement && placement.spec.skipRandomEnemies !== false) {
         continue;
       }
-      const count = 2 + Math.floor(Math.random() * 5);
+      const count = this.getRoomEnemyCount(placement);
       for (let j = 0; j < count; j++) {
         const pos = randomPointInRoom(room);
         if (isNearStairs(map, pos.x, pos.y)) {
