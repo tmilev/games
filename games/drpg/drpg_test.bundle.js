@@ -2243,7 +2243,7 @@ const modules = {
       name: 'Cinderheart Core',
       icon: 'ember_core.png',
       indestructible: true,
-      description: 'A searing ember-glass crucible shaped by the Burning Daughter—its heat never fades.'
+      description: 'A searing ember-glass crucible shaped by the Daughter of Ember—its heat never fades.'
     },
     venom_vial: {
       id: 'venom_vial',
@@ -2251,7 +2251,7 @@ const modules = {
       name: 'Blighted Alembic',
       icon: 'venom_vial.png',
       indestructible: true,
-      description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
+      description: 'A sealed emerald alembic brewed by the Daughter of Blight—its vapors still coil inside.'
     },
     sanctum_key: {
       id: 'sanctum_key',
@@ -17471,7 +17471,8 @@ const modules = {
     handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
       const effectByProjectileType = {
         [SPELL_FIREBALL]: { kind: 'burning', defaults: PROJECTILE_EFFECTS.burning },
-        'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
+        'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison },
+        'poison': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
       };
       for (const player of playersInFloor) {
         if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {
@@ -20692,7 +20693,7 @@ const modules = {
         ctx.save();
         ctx.translate(projectile.x, projectile.y);
         ctx.rotate(angle);
-        if (projectile.projectileType === 'slime') {
+        if (projectile.projectileType === 'slime' || projectile.projectileType === 'poison') {
           // Green slime glob
           ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
           ctx.beginPath();

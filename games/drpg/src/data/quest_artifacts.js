@@ -33,7 +33,7 @@ export const QUEST_ARTIFACTS = {
     name: 'Cinderheart Core',
     icon: 'ember_core.png',
     indestructible: true,
-    description: 'A searing ember-glass crucible shaped by the Burning Daughter—its heat never fades.'
+    description: 'A searing ember-glass crucible shaped by the Daughter of Ember—its heat never fades.'
   },
   venom_vial: {
     id: 'venom_vial',
@@ -41,7 +41,7 @@ export const QUEST_ARTIFACTS = {
     name: 'Blighted Alembic',
     icon: 'venom_vial.png',
     indestructible: true,
-    description: 'A sealed emerald alembic brewed by the Poisonous Daughter—its vapors still coil inside.'
+    description: 'A sealed emerald alembic brewed by the Daughter of Blight—its vapors still coil inside.'
   },
   sanctum_key: {
     id: 'sanctum_key',

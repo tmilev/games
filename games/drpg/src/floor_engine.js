@@ -742,7 +742,8 @@ export class FloorEngine {
   handleEnemyProjectileHit(projectile, projectileIndex, playersInFloor) {
     const effectByProjectileType = {
       [SPELL_FIREBALL]: { kind: 'burning', defaults: PROJECTILE_EFFECTS.burning },
-      'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
+      'slime': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison },
+      'poison': { kind: 'poison', defaults: PROJECTILE_EFFECTS.poison }
     };
     for (const player of playersInFloor) {
       if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < player.radius + projectile.radius) {

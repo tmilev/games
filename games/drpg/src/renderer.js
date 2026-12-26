@@ -427,7 +427,7 @@ export class Renderer {
       ctx.save();
       ctx.translate(projectile.x, projectile.y);
       ctx.rotate(angle);
-      if (projectile.projectileType === 'slime') {
+      if (projectile.projectileType === 'slime' || projectile.projectileType === 'poison') {
         // Green slime glob
         ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
         ctx.beginPath();
