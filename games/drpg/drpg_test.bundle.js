@@ -15769,7 +15769,6 @@ const modules = {
   const { DungeonMap, MAP_COLS, MAP_ROWS, MAX_FLOOR_NUMBER, CustomRoomPlacement } = require('map.js');
   const { Room, TILE_SIZE } = require('room.js');
   const { ROOM_SPECS } = require('room_specs.js');
-  const { NPC_TYPES } = require('npcs.js');
   const { TileObject } = require('tile_object.js');
   const { Enemy, createEnemy } = require('entities.js');
   const { LootItem } = require('loot_item.js');
@@ -16007,7 +16006,7 @@ const modules = {
     static deserializeList(items, deserializer) {
       const result = [];
       for (let i = 0; i < items.length; i++) {
-        result.push(deserializer(/** @type {!Object} */ (items[i])));
+        result.push(deserializer(/** @type {!Object} */(items[i])));
       }
       return result;
     }
@@ -16026,12 +16025,6 @@ const modules = {
       }
       for (let i = 0; i < map.npcs.length; i++) {
         const npc = map.npcs[i];
-        const def = npc['kind'] ? NPC_TYPES[npc['kind']] : null;
-        if (def) {
-          npc['name'] = def.name;
-          npc['title'] = def.title;
-          npc['greeting'] = def.greeting;
-        }
         const nr = Math.floor(npc['y'] / TILE_SIZE);
         const nc = Math.floor(npc['x'] / TILE_SIZE);
         if (map.tiles[nr] && map.tiles[nr][nc]) {
@@ -24644,17 +24637,45 @@ const modules = {
         this.queueAction('toggleObject', { targetX: clickedLever.x, targetY: clickedLever.y });
         return;
       }
-      const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
-      const desiredDistance = SWORD_REACH - 10;
-      const inRange = clickedEnemy &&
-        Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
-      if (inRange) {
+      const inRangeEnemy = this.findEnemyInMeleeRangeAt(worldX, worldY);
+      if (inRangeEnemy) {
+        this.mouse.leftDown = true;
+        this.lastHeldAttackAt = Date.now();
         this.queueAction('attackMelee', { targetX: worldX, targetY: worldY });
         return;
       }
       this.mouse.leftDown = true;
       this.framesSinceMoveInput = 0;
       this.queueAction('moveTarget', { targetX: worldX, targetY: worldY });
+    }
+  
+    /**
+     * Returns an enemy near `(worldX, worldY)` if it is also within melee strike range of the player.
+     * @param {number} worldX
+     * @param {number} worldY
+     * @return {?Object}
+     */
+    findEnemyInMeleeRangeAt(worldX, worldY) {
+      const player = this.state.getPlayer();
+      const enemy = this.findEnemyNear(worldX, worldY, 36);
+      if (!player || !enemy) {
+        return null;
+      }
+      const desiredDistance = SWORD_REACH - 10;
+      return Math.hypot(enemy.x - player.x, enemy.y - player.y) <= desiredDistance ? enemy : null;
+    }
+  
+    /**
+     * Returns true while holding the primary mouse/touch button over an in-range enemy.
+     * @return {boolean}
+     */
+    isHoldingMouseAttackOnEnemy() {
+      if (!this.mouse.leftDown) {
+        return false;
+      }
+      const worldX = this.mouse.x + this.renderer.camera.x;
+      const worldY = this.mouse.y + this.renderer.camera.y;
+      return Boolean(this.findEnemyInMeleeRangeAt(worldX, worldY));
     }
   
     /** @return {boolean} */
@@ -24666,6 +24687,7 @@ const modules = {
     handleMouseDown(e) {
       const me = /** @type {!MouseEvent} */ (e);
       this.shiftDown = Boolean(me.shiftKey);
+      this.updatePointerPosition(me.clientX, me.clientY);
       const worldX = this.mouse.x + this.renderer.camera.x;
       const worldY = this.mouse.y + this.renderer.camera.y;
       if (me.button === 2) {
@@ -25187,7 +25209,8 @@ const modules = {
           (q) => this.heroQuoteToFloatingText(q)
         );
       }
-      const isStandSlashing = Boolean(this.keys['Space']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
+      const isStandSlashing = Boolean(this.keys['Space']) ||
+        Boolean(this.mouse.leftDown && (this.isAttackModifierDown() || this.isHoldingMouseAttackOnEnemy()));
       const aimX = moveX;
       const aimY = moveY;
       if (isStandSlashing) {

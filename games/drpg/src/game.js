@@ -799,17 +799,45 @@ export class DRPGGame {
       this.queueAction('toggleObject', { targetX: clickedLever.x, targetY: clickedLever.y });
       return;
     }
-    const clickedEnemy = this.findEnemyNear(worldX, worldY, 36);
-    const desiredDistance = SWORD_REACH - 10;
-    const inRange = clickedEnemy &&
-      Math.hypot(clickedEnemy.x - this.state.getPlayer().x, clickedEnemy.y - this.state.getPlayer().y) <= desiredDistance;
-    if (inRange) {
+    const inRangeEnemy = this.findEnemyInMeleeRangeAt(worldX, worldY);
+    if (inRangeEnemy) {
+      this.mouse.leftDown = true;
+      this.lastHeldAttackAt = Date.now();
       this.queueAction('attackMelee', { targetX: worldX, targetY: worldY });
       return;
     }
     this.mouse.leftDown = true;
     this.framesSinceMoveInput = 0;
     this.queueAction('moveTarget', { targetX: worldX, targetY: worldY });
+  }
+
+  /**
+   * Returns an enemy near `(worldX, worldY)` if it is also within melee strike range of the player.
+   * @param {number} worldX
+   * @param {number} worldY
+   * @return {?Object}
+   */
+  findEnemyInMeleeRangeAt(worldX, worldY) {
+    const player = this.state.getPlayer();
+    const enemy = this.findEnemyNear(worldX, worldY, 36);
+    if (!player || !enemy) {
+      return null;
+    }
+    const desiredDistance = SWORD_REACH - 10;
+    return Math.hypot(enemy.x - player.x, enemy.y - player.y) <= desiredDistance ? enemy : null;
+  }
+
+  /**
+   * Returns true while holding the primary mouse/touch button over an in-range enemy.
+   * @return {boolean}
+   */
+  isHoldingMouseAttackOnEnemy() {
+    if (!this.mouse.leftDown) {
+      return false;
+    }
+    const worldX = this.mouse.x + this.renderer.camera.x;
+    const worldY = this.mouse.y + this.renderer.camera.y;
+    return Boolean(this.findEnemyInMeleeRangeAt(worldX, worldY));
   }
 
   /** @return {boolean} */
@@ -821,6 +849,7 @@ export class DRPGGame {
   handleMouseDown(e) {
     const me = /** @type {!MouseEvent} */ (e);
     this.shiftDown = Boolean(me.shiftKey);
+    this.updatePointerPosition(me.clientX, me.clientY);
     const worldX = this.mouse.x + this.renderer.camera.x;
     const worldY = this.mouse.y + this.renderer.camera.y;
     if (me.button === 2) {
@@ -1342,7 +1371,8 @@ export class DRPGGame {
         (q) => this.heroQuoteToFloatingText(q)
       );
     }
-    const isStandSlashing = Boolean(this.keys['Space']) || Boolean(this.mouse.leftDown && this.isAttackModifierDown());
+    const isStandSlashing = Boolean(this.keys['Space']) ||
+      Boolean(this.mouse.leftDown && (this.isAttackModifierDown() || this.isHoldingMouseAttackOnEnemy()));
     const aimX = moveX;
     const aimY = moveY;
     if (isStandSlashing) {
