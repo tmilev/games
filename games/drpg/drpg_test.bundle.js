@@ -7459,14 +7459,14 @@ const modules = {
       'C...C...C'
     ],
     legend: {
-      'A': { tile: '_', object: 'apothecary_cabinet', angle: Math.PI / 2 },
-      'U': { tile: '_', object: 'cupboard', angle: Math.PI / 2 },
-      'T': { tile: '_', object: 'tool_cabinet', angle: - Math.PI / 2 },
-      'W': { tile: '_', object: 'wardrobe', angle: - Math.PI / 2 },
-      'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: Math.PI / 2 },
-      'u': { tile: '_', object: 'cupboard_empty', angle: Math.PI / 2 },
-      'w': { tile: '_', object: 'wardrobe_empty', angle: - Math.PI / 2 },
-      't': { tile: '_', object: 'tool_cabinet_empty', angle: -Math.PI / 2 },
+      'A': { tile: '_', object: 'apothecary_cabinet', angle: - Math.PI / 2 },
+      'U': { tile: '_', object: 'cupboard', angle: - Math.PI / 2 },
+      'T': { tile: '_', object: 'tool_cabinet', angle: Math.PI / 2 },
+      'W': { tile: '_', object: 'wardrobe', angle: Math.PI / 2 },
+      'a': { tile: '_', object: 'apothecary_cabinet_empty', angle: -Math.PI / 2 },
+      'u': { tile: '_', object: 'cupboard_empty', angle: -Math.PI / 2 },
+      'w': { tile: '_', object: 'wardrobe_empty', angle: Math.PI / 2 },
+      't': { tile: '_', object: 'tool_cabinet_empty', angle: Math.PI / 2 },
       'P': { tile: '_', object: 'pillar' },
     },
     skipRandomObjects: true,
@@ -20936,6 +20936,8 @@ const modules = {
   const LEVER_SINK_DURATION_MS = 5000;
   /** @const {number} */
   const WALL_LOWER_DURATION_MS = 5000;
+  /** @const {number} */
+  const SIDE_SPRITE_STRIPE_PX = 4;
   
   /**
    * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -22581,7 +22583,7 @@ const modules = {
       if (ra2 <= ra1 && a2 <= a1) {
         return;
       }
-      const steps = Math.max(4, Math.ceil(span / 2));
+      const steps = Math.max(4, Math.ceil(span / SIDE_SPRITE_STRIPE_PX));
       const rotated = rotAngle !== 0;
       if (rotated) {
         ctx.save();

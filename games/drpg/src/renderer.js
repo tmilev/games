@@ -15,6 +15,8 @@ const PORTAL_FLICKER_PERIOD_MS = 3000;
 const LEVER_SINK_DURATION_MS = 5000;
 /** @const {number} */
 const WALL_LOWER_DURATION_MS = 5000;
+/** @const {number} */
+const SIDE_SPRITE_STRIPE_PX = 4;
 
 /**
  * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
@@ -1660,7 +1662,7 @@ export class Renderer {
     if (ra2 <= ra1 && a2 <= a1) {
       return;
     }
-    const steps = Math.max(4, Math.ceil(span / 2));
+    const steps = Math.max(4, Math.ceil(span / SIDE_SPRITE_STRIPE_PX));
     const rotated = rotAngle !== 0;
     if (rotated) {
       ctx.save();
