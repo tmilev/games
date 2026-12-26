@@ -7658,11 +7658,13 @@ const modules = {
     floor_13_sanctum_threshold: {
       floor: 13,
       title: 'Inscription Before the Sanctum',
-      subtitle: 'Etched into indestructible stone',
+      subtitle: 'The runes pulse warmly as your shadow crosses the stone',
       text:
-        'Here ends the Craft. A father’s pride, two daughters’ curiosity, ' +
-        'and a relic that never learned to sleep. Clear the halls to break ' +
-        'the seal—and beware what still pulses in his hand when he falls.'
+        'Step closer to my hearth. The old smith swings his hammer only ' +
+        'when my bellows breathe, and his two painted girls burn and spill ' +
+        'venom at my command—three hollow vessels cast in my mold, keeping ' +
+        'the Sanctum warm for you. Unmake my handiwork, little hero, and ' +
+        'come see what waits in his palm.'
     },
     floor_13_last_anvil: {
       floor: 13,
