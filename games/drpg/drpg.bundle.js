@@ -8258,6 +8258,33 @@ const modules = {
     }
   
     /**
+     * Selects a random item from `[value, weight]` pairs proportional to their weights.
+     * @template T
+     * @param {!Array<!Array<T|number>>} pairs Non-empty array of pairs.
+     * @return {T}
+     */
+    weightedPick(pairs) {
+      let totalWeight = 0;
+      for (const pair of pairs) {
+        if (pair[1] < 0) {
+          throw new Error(`weightedPick received negative weight: ${pair[1]}`);
+        }
+        totalWeight += pair[1];
+      }
+      if (totalWeight <= 0) {
+        throw new Error('weightedPick requires positive total weight');
+      }
+      let roll = this.next() * totalWeight;
+      for (const [value, weight] of pairs) {
+        if (roll < weight) {
+          return /** @type {T} */ (value);
+        }
+        roll -= weight;
+      }
+      return pairs[pairs.length - 1][0]; // Fallback in case of rounding errors
+    }
+  
+    /**
      * Shuffles `array` in place using Fisher-Yates and returns it.
      * @template T
      * @param {!Array<T>} array
@@ -10799,7 +10826,7 @@ const modules = {
       } else if (allowCrafting && wallRoll < ALCHEMY_TABLE_MAX_ROLL && this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
         wallKind = 'alchemy_table';
       } else {
-        wallKind = FULL_HEIGHT_WALL_BLOCKS[Math.floor(this.generateRandom() * FULL_HEIGHT_WALL_BLOCKS.length)];
+        wallKind = this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
       }
       this.placeTileObject(new TileObject(
         wallKind,
@@ -10835,7 +10862,7 @@ const modules = {
         const craftKinds = this.floorNumber >= 4
           ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
           : ['anvil', 'brazier', 'barrel'];
-        const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
+        const craftKind = this.pseudoRandomGenerator.pick(craftKinds);
         this.placeTileObject(new TileObject(
           craftKind,
           tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -10883,7 +10910,7 @@ const modules = {
         const flatKinds = this.floorNumber >= 4
           ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
           : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
-        const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
+        const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
         this.placeTileObject(new TileObject(
           flatKind,
           decalColumn * TILE_SIZE + TILE_SIZE / 2,

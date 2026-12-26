@@ -67,6 +67,33 @@ export class PseudoRandomGenerator {
   }
 
   /**
+   * Selects a random item from `[value, weight]` pairs proportional to their weights.
+   * @template T
+   * @param {!Array<!Array<T|number>>} pairs Non-empty array of pairs.
+   * @return {T}
+   */
+  weightedPick(pairs) {
+    let totalWeight = 0;
+    for (const pair of pairs) {
+      if (pair[1] < 0) {
+        throw new Error(`weightedPick received negative weight: ${pair[1]}`);
+      }
+      totalWeight += pair[1];
+    }
+    if (totalWeight <= 0) {
+      throw new Error('weightedPick requires positive total weight');
+    }
+    let roll = this.next() * totalWeight;
+    for (const [value, weight] of pairs) {
+      if (roll < weight) {
+        return /** @type {T} */ (value);
+      }
+      roll -= weight;
+    }
+    return pairs[pairs.length - 1][0]; // Fallback in case of rounding errors
+  }
+
+  /**
    * Shuffles `array` in place using Fisher-Yates and returns it.
    * @template T
    * @param {!Array<T>} array

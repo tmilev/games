@@ -1718,7 +1718,7 @@ export class DungeonMap {
     } else if (allowCrafting && wallRoll < ALCHEMY_TABLE_MAX_ROLL && this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
       wallKind = 'alchemy_table';
     } else {
-      wallKind = FULL_HEIGHT_WALL_BLOCKS[Math.floor(this.generateRandom() * FULL_HEIGHT_WALL_BLOCKS.length)];
+      wallKind = this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
     }
     this.placeTileObject(new TileObject(
       wallKind,
@@ -1754,7 +1754,7 @@ export class DungeonMap {
       const craftKinds = this.floorNumber >= 4
         ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
         : ['anvil', 'brazier', 'barrel'];
-      const craftKind = craftKinds[Math.floor(this.generateRandom() * craftKinds.length)];
+      const craftKind = this.pseudoRandomGenerator.pick(craftKinds);
       this.placeTileObject(new TileObject(
         craftKind,
         tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -1802,7 +1802,7 @@ export class DungeonMap {
       const flatKinds = this.floorNumber >= 4
         ? ['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain']
         : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
-      const flatKind = flatKinds[Math.floor(this.generateRandom() * flatKinds.length)];
+      const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
       this.placeTileObject(new TileObject(
         flatKind,
         decalColumn * TILE_SIZE + TILE_SIZE / 2,
