@@ -8193,7 +8193,8 @@ const modules = {
     NONE: 0,
     GRASS: 1,
     DIRT: 2,
-    CORRIDOR: 3
+    CORRIDOR: 3,
+    BROKEN: 4
   };
   
   /** @const {!Array<?string>} */
@@ -8201,7 +8202,8 @@ const modules = {
     null,
     'grass_tile',
     'dirt_floor',
-    'corridor_floor'
+    'corridor_floor',
+    'broken_floor'
   ];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
@@ -9250,7 +9252,6 @@ const modules = {
       this.occupied = false;
       this.impassable = false;
       this.floorSprite = FloorSprite.NONE;
-      this.broken = false;
       this.lowering = false;
       this.lowered = false;
       this.lowerable = false;
@@ -9269,9 +9270,6 @@ const modules = {
      */
     encode() {
       const entry = { type: this.type, explored: this.explored };
-      if (this.broken) {
-        entry.broken = true;
-      }
       if (this.lowered) {
         entry.lowered = true;
       }
@@ -10750,7 +10748,7 @@ const modules = {
         return false;
       }
       tile.type = 0;
-      tile.broken = true;
+      tile.floorSprite = FloorSprite.BROKEN;
       tile.explored = true;
       if (tile.attachedTorches.length > 0) {
         const attachedSet = new Set(tile.attachedTorches);
@@ -17186,14 +17184,13 @@ const modules = {
   { FloorState };
   
   /**
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
-   * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
+   * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
+   * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
    * @return {boolean}
    */
   function encodedTilesEqual(a, b) {
     return a.type === b.type &&
       a.explored === b.explored &&
-      a.broken === b.broken &&
       a.lowered === b.lowered &&
       a.lowerable === b.lowerable &&
       a.impassable === b.impassable &&
@@ -17221,9 +17218,6 @@ const modules = {
       }
       if (run > 1) {
         const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
-        if (current.broken) {
-          runEntry.broken = true;
-        }
         if (current.lowered) {
           runEntry.lowered = true;
         }
@@ -17257,7 +17251,6 @@ const modules = {
     for (let i = 0; i < row.length; i++) {
       const entry = row[i];
       const count = 1 + (entry['repeat'] || 0);
-      const broken = Boolean(entry['broken']);
       const lowered = Boolean(entry['lowered']);
       const lowerable = Boolean(entry['lowerable']);
       const impassable = Boolean(entry['impassable']);
@@ -17265,7 +17258,6 @@ const modules = {
       const indestructible = Boolean(entry['indestructible']);
       for (let k = 0; k < count; k++) {
         const tile = new Tile(entry['type'], Boolean(entry['explored']));
-        tile.broken = broken;
         tile.lowered = lowered;
         tile.lowerable = lowerable;
         tile.impassable = impassable;
@@ -22158,14 +22150,7 @@ const modules = {
             const x = c * TILE_SIZE;
             const y = r * TILE_SIZE;
             const tile = map.tiles[r][c];
-            if (tile.broken) {
-              const brokenImg = this.sprites.get('broken_floor');
-              if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
-                ctx.drawImage(brokenImg, x, y, TILE_SIZE, TILE_SIZE);
-                continue;
-              }
-              ctx.fillStyle = '#1f1d28';
-            } else if (tile.floorSprite !== FloorSprite.NONE) {
+            if (tile.floorSprite !== FloorSprite.NONE) {
               const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
               const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
               if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
@@ -22176,6 +22161,8 @@ const modules = {
                 ctx.fillStyle = '#65472f';
               } else if (tile.floorSprite === FloorSprite.GRASS) {
                 ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+              } else if (tile.floorSprite === FloorSprite.BROKEN) {
+                ctx.fillStyle = '#1f1d28';
               } else {
                 ctx.fillStyle = '#22202b';
               }
@@ -33397,6 +33384,7 @@ const modules = {
    * DRPG — GameEngine Unit Tests
    */
   const { assert, createTestMap } = require('test_utilities.js');
+  const { FloorSprite } = require('render_constants.js');
   const { GameEngine } = require('game_engine.js');
   const { GameState, FloorState } = require('game_state.js');
   const { PlayerAction } = require('player_action.js');
@@ -33946,8 +33934,8 @@ const modules = {
     const delay = getSpellStats(SPELL_DESTROY_WALLS, 20).digDelay || 3.0;
     engine.update(delay + 0.1, {});
     assert(floor1State.explodingWalls.length === 0, 'explodingWalls should clear after fuse expires');
-    assert(map1.tiles[5][6].type === 0 && map1.tiles[5][6].broken === true, 'destroyed wall should become broken floor');
-    assert(map1.tiles[5][8].type === 0 && map1.tiles[5][8].broken === true, 'third wall should become broken floor');
+    assert(map1.tiles[5][6].type === 0 && map1.tiles[5][6].floorSprite === FloorSprite.BROKEN, 'destroyed wall should become broken floor');
+    assert(map1.tiles[5][8].type === 0 && map1.tiles[5][8].floorSprite === FloorSprite.BROKEN, 'third wall should become broken floor');
     assert(map1.tiles[5][9].type === 1, 'fourth wall beyond digTiles=3 should remain intact');
     assert(map1.torches.length === 0 && map1.tiles[5][6].attachedTorches.length === 0,
       'torch attached to destroyed wall should be removed');
@@ -34541,6 +34529,7 @@ const modules = {
    * DRPG — Multiplayer Unit Tests
    */
   const { assert, createTestMap } = require('test_utilities.js');
+  const { FloorSprite } = require('render_constants.js');
   const { createMockMultiplayerPair } = require('mock_multiplayer_client.js');
   const { GameEngine } = require('game_engine.js');
   const { GameState, FloorState } = require('game_state.js');
@@ -35370,7 +35359,7 @@ const modules = {
     guestSession.handleStateDifference(boomDiff);
   
     assert(guestFloor1.explodingWalls.length === 0, 'guest explodingWalls should clear after explosion');
-    assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+    assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
       'guest destroyed wall should become broken floor');
     assert(guestRebakes === 1, `guest torchlight recompute should fire, got ${guestRebakes}`);
   
@@ -35383,7 +35372,7 @@ const modules = {
     const earlierDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
     assert(earlierDiff !== null, 'host should emit state_difference for earlier-row broken wall');
     guestSession.handleStateDifference(earlierDiff);
-    assert(guestFloor1Map.tiles[4][6].type === 0 && guestFloor1Map.tiles[4][6].broken === true,
+    assert(guestFloor1Map.tiles[4][6].type === 0 && guestFloor1Map.tiles[4][6].floorSprite === FloorSprite.BROKEN,
       'guest should receive broken tile even when earlier in row-major order');
   }
   
@@ -35462,14 +35451,14 @@ const modules = {
     hostFloor1.explodingWalls.push(new ExplodingWall(5, 6, 0.5, 0.5));
     hostEngine.update(0.6, {});
   
-    assert(hostFloor1Map.tiles[5][6].type === 0 && hostFloor1Map.tiles[5][6].broken === true,
+    assert(hostFloor1Map.tiles[5][6].type === 0 && hostFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
       'host FloorEngine should destroy marked wall when timer expires');
   
     const boomDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
     assert(boomDiff !== null, 'host should emit state_difference after FloorEngine explodes wall');
     guestSession.handleStateDifference(boomDiff);
   
-    assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+    assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
       'guest should receive broken wall tile from FloorEngine -> MultiplayerSession pipeline');
   }
   

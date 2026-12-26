@@ -1010,14 +1010,7 @@ export class Renderer {
           const x = c * TILE_SIZE;
           const y = r * TILE_SIZE;
           const tile = map.tiles[r][c];
-          if (tile.broken) {
-            const brokenImg = this.sprites.get('broken_floor');
-            if (brokenImg && brokenImg.complete && brokenImg.naturalWidth > 0) {
-              ctx.drawImage(brokenImg, x, y, TILE_SIZE, TILE_SIZE);
-              continue;
-            }
-            ctx.fillStyle = '#1f1d28';
-          } else if (tile.floorSprite !== FloorSprite.NONE) {
+          if (tile.floorSprite !== FloorSprite.NONE) {
             const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
             const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
             if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
@@ -1028,6 +1021,8 @@ export class Renderer {
               ctx.fillStyle = '#65472f';
             } else if (tile.floorSprite === FloorSprite.GRASS) {
               ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+            } else if (tile.floorSprite === FloorSprite.BROKEN) {
+              ctx.fillStyle = '#1f1d28';
             } else {
               ctx.fillStyle = '#22202b';
             }

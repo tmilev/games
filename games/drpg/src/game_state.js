@@ -12,14 +12,13 @@ import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 export { FloorState };
 
 /**
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
- * @param {{ type: number, explored: boolean, broken: (boolean|undefined), lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
+ * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
+ * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
  * @return {boolean}
  */
 function encodedTilesEqual(a, b) {
   return a.type === b.type &&
     a.explored === b.explored &&
-    a.broken === b.broken &&
     a.lowered === b.lowered &&
     a.lowerable === b.lowerable &&
     a.impassable === b.impassable &&
@@ -47,9 +46,6 @@ function encodeTileRow(row) {
     }
     if (run > 1) {
       const runEntry = { type: current.type, explored: current.explored, repeat: run - 1 };
-      if (current.broken) {
-        runEntry.broken = true;
-      }
       if (current.lowered) {
         runEntry.lowered = true;
       }
@@ -83,7 +79,6 @@ function decodeTileRow(row) {
   for (let i = 0; i < row.length; i++) {
     const entry = row[i];
     const count = 1 + (entry['repeat'] || 0);
-    const broken = Boolean(entry['broken']);
     const lowered = Boolean(entry['lowered']);
     const lowerable = Boolean(entry['lowerable']);
     const impassable = Boolean(entry['impassable']);
@@ -91,7 +86,6 @@ function decodeTileRow(row) {
     const indestructible = Boolean(entry['indestructible']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
-      tile.broken = broken;
       tile.lowered = lowered;
       tile.lowerable = lowerable;
       tile.impassable = impassable;

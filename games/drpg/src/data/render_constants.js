@@ -36,7 +36,8 @@ export const FloorSprite = {
   NONE: 0,
   GRASS: 1,
   DIRT: 2,
-  CORRIDOR: 3
+  CORRIDOR: 3,
+  BROKEN: 4
 };
 
 /** @const {!Array<?string>} */
@@ -44,5 +45,6 @@ export const FLOOR_SPRITE_KEYS = [
   null,
   'grass_tile',
   'dirt_floor',
-  'corridor_floor'
+  'corridor_floor',
+  'broken_floor'
 ];

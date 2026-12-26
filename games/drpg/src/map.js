@@ -117,7 +117,6 @@ export class Tile {
     this.occupied = false;
     this.impassable = false;
     this.floorSprite = FloorSprite.NONE;
-    this.broken = false;
     this.lowering = false;
     this.lowered = false;
     this.lowerable = false;
@@ -136,9 +135,6 @@ export class Tile {
    */
   encode() {
     const entry = { type: this.type, explored: this.explored };
-    if (this.broken) {
-      entry.broken = true;
-    }
     if (this.lowered) {
       entry.lowered = true;
     }
@@ -1617,7 +1613,7 @@ export class DungeonMap {
       return false;
     }
     tile.type = 0;
-    tile.broken = true;
+    tile.floorSprite = FloorSprite.BROKEN;
     tile.explored = true;
     if (tile.attachedTorches.length > 0) {
       const attachedSet = new Set(tile.attachedTorches);

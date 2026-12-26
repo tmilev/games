@@ -2,6 +2,7 @@
  * DRPG — Multiplayer Unit Tests
  */
 import { assert, createTestMap } from './test_utilities.js';
+import { FloorSprite } from '../src/data/render_constants.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
@@ -831,7 +832,7 @@ function testDestroyWallsSyncsExplodingAndBrokenTilesToGuest() {
   guestSession.handleStateDifference(boomDiff);
 
   assert(guestFloor1.explodingWalls.length === 0, 'guest explodingWalls should clear after explosion');
-  assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+  assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
     'guest destroyed wall should become broken floor');
   assert(guestRebakes === 1, `guest torchlight recompute should fire, got ${guestRebakes}`);
 
@@ -844,7 +845,7 @@ function testDestroyWallsSyncsExplodingAndBrokenTilesToGuest() {
   const earlierDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
   assert(earlierDiff !== null, 'host should emit state_difference for earlier-row broken wall');
   guestSession.handleStateDifference(earlierDiff);
-  assert(guestFloor1Map.tiles[4][6].type === 0 && guestFloor1Map.tiles[4][6].broken === true,
+  assert(guestFloor1Map.tiles[4][6].type === 0 && guestFloor1Map.tiles[4][6].floorSprite === FloorSprite.BROKEN,
     'guest should receive broken tile even when earlier in row-major order');
 }
 
@@ -923,14 +924,14 @@ function testFloorEngineDestroyWallsSyncsBrokenTilesToGuest() {
   hostFloor1.explodingWalls.push(new ExplodingWall(5, 6, 0.5, 0.5));
   hostEngine.update(0.6, {});
 
-  assert(hostFloor1Map.tiles[5][6].type === 0 && hostFloor1Map.tiles[5][6].broken === true,
+  assert(hostFloor1Map.tiles[5][6].type === 0 && hostFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
     'host FloorEngine should destroy marked wall when timer expires');
 
   const boomDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
   assert(boomDiff !== null, 'host should emit state_difference after FloorEngine explodes wall');
   guestSession.handleStateDifference(boomDiff);
 
-  assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].broken === true,
+  assert(guestFloor1Map.tiles[5][6].type === 0 && guestFloor1Map.tiles[5][6].floorSprite === FloorSprite.BROKEN,
     'guest should receive broken wall tile from FloorEngine -> MultiplayerSession pipeline');
 }
 

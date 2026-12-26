@@ -2,6 +2,7 @@
  * DRPG — GameEngine Unit Tests
  */
 import { assert, createTestMap } from './test_utilities.js';
+import { FloorSprite } from '../src/data/render_constants.js';
 import { GameEngine } from '../src/game_engine.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { PlayerAction } from '../src/player_action.js';
@@ -551,8 +552,8 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
   const delay = getSpellStats(SPELL_DESTROY_WALLS, 20).digDelay || 3.0;
   engine.update(delay + 0.1, {});
   assert(floor1State.explodingWalls.length === 0, 'explodingWalls should clear after fuse expires');
-  assert(map1.tiles[5][6].type === 0 && map1.tiles[5][6].broken === true, 'destroyed wall should become broken floor');
-  assert(map1.tiles[5][8].type === 0 && map1.tiles[5][8].broken === true, 'third wall should become broken floor');
+  assert(map1.tiles[5][6].type === 0 && map1.tiles[5][6].floorSprite === FloorSprite.BROKEN, 'destroyed wall should become broken floor');
+  assert(map1.tiles[5][8].type === 0 && map1.tiles[5][8].floorSprite === FloorSprite.BROKEN, 'third wall should become broken floor');
   assert(map1.tiles[5][9].type === 1, 'fourth wall beyond digTiles=3 should remain intact');
   assert(map1.torches.length === 0 && map1.tiles[5][6].attachedTorches.length === 0,
     'torch attached to destroyed wall should be removed');
