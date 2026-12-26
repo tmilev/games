@@ -97,6 +97,19 @@ export const LORE_ENTRIES = {
       'is, neither girl carried a lantern or a candle, yet they went ' +
       'down ready to paint as though there were light enough to see by.'
   },
+  floor_3_daughter_diary: {
+    floor: 3,
+    title: 'Paint-Stained Diary Page',
+    subtitle: 'Smudged with blue oil paint and coal dust',
+    text:
+      'Father was begging us again to use his little machine-making thing—' +
+      'that humming stone contraption he keeps by the bellows. I swear ' +
+      'he asks every day. The thing is so creepy... It just takes ' +
+      'whatever you hand it and copies it—and it’s always off. Like, ' +
+      'perfect, but not. Yesterday it copied a brass lantern and the ' +
+      'flame inside blinked at me. I told my sister we’re sticking to ' +
+      'paintbrushes.'
+  },
   quest_floor_3_vault_cipher: {
     // Negative floor excludes this note from random floor pools; placed explicitly by VAULT_FLOOR_3_SPEC.
     floor: -1,
