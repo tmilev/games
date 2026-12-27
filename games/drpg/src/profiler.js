@@ -14,6 +14,8 @@ export class Profiler {
     /** @type {number} */
     this.lastRenderMs = 0;
     /** @type {number} */
+    this.lastFloorMs = 0;
+    /** @type {number} */
     this.lastRaycastMs = 0;
     /** @type {number} */
     this.lastCorpsesMs = 0;
@@ -47,6 +49,7 @@ export class Profiler {
    * Resets per-frame render sub-timings at the start of a render pass.
    */
   resetRenderTimings() {
+    this.lastFloorMs = 0;
     this.lastRaycastMs = 0;
     this.lastCorpsesMs = 0;
     this.lastObjectsMs = 0;
@@ -79,7 +82,7 @@ export class Profiler {
     this.fpsLastTime = timestamp;
     if (fpsLabel) {
       fpsLabel.textContent =
-        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | crp: ${this.lastCorpsesMs.toFixed(1)}ms | obj: ${this.lastObjectsMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | flr: ${this.lastFloorMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | crp: ${this.lastCorpsesMs.toFixed(1)}ms | obj: ${this.lastObjectsMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
     }
   }
 }

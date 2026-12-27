@@ -9,6 +9,7 @@ import { findPendingNpcDialogueStep } from './data/room_specs.js';
 import { SPELL_FIREBALL } from './data/spells.js';
 import { SpriteCache, loadBundledImage } from './sprites.js';
 import { Profiler } from './profiler.js';
+import { FloorChunkCache, FloorChunk, FLOOR_CHUNK_TILES } from './floor_chunk_cache.js';
 
 /** @const {number} */
 const PORTAL_FLICKER_PERIOD_MS = 3000;
@@ -109,6 +110,8 @@ export class Renderer {
     this.cachedLightSourcesFloor = -1;
     /** @type {!Array<{ x: number, y: number, radius: number, owner: ?Player }>} */
     this.cachedLightSources = [];
+    /** @type {!FloorChunkCache} */
+    this.floorChunkCache = new FloorChunkCache();
     /** @type {number} */
     this.lastTime = 0;
     this.hoverScreenX = -9999;
@@ -264,20 +267,6 @@ export class Renderer {
     return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
   }
 
-  /**
-   * Renders flat floor decals (`extrudeFactor === 0`) beneath loot and actors.
-   * @param {!CanvasRenderingContext2D} ctx
-   */
-  renderFlatObjectsInViewport(ctx) {
-    const map = this.getMap();
-    for (let i = 0; i < map.flatObjects.length; i++) {
-      const obj = map.flatObjects[i];
-      if (this.isInViewport(obj.x, obj.y, 48)) {
-        this.drawSprite(obj.kind, obj.x, obj.y, 44, obj.angle, false, true);
-      }
-    }
-  }
-
   render() {
     this.renderFrameId++;
     this.profiler.resetRenderTimings();
@@ -291,17 +280,12 @@ export class Renderer {
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.viewWidth, this.viewHeight, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
-
-    const flatObjStart = performance.now();
-    this.renderFlatObjectsInViewport(ctx);
-    this.profiler.lastObjectsMs += performance.now() - flatObjStart;
+    const floorStart = performance.now();
+    this.renderStairsDown(this.getMap(), ctx, this.camera.x, this.camera.y, this.viewWidth, this.viewHeight, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
+    this.renderStaticObjectsAndFloor();
+    this.profiler.lastFloorMs = performance.now() - floorStart;
 
     this.renderTownPortals(ctx);
-
-    const corpsesStart = performance.now();
-    this.renderCorpsesInViewport();
-    this.profiler.lastCorpsesMs = performance.now() - corpsesStart;
 
     this.renderLootInViewport(ctx);
 
@@ -704,7 +688,7 @@ export class Renderer {
    */
   renderEnemiesInViewport(enemiesInViewPort) {
     if (this.graphicsQuality >= GraphicsQuality.MEDIUM) {
-      this.renderEnemyShadows(/** @type {!CanvasRenderingContext2D} */ (this.context), enemiesInViewPort);
+      this.renderEnemyShadows(/** @type {!CanvasRenderingContext2D} */(this.context), enemiesInViewPort);
     }
     for (let i = 0; i < enemiesInViewPort.length; i++) {
       const e = enemiesInViewPort[i];
@@ -1172,52 +1156,219 @@ export class Renderer {
     return PHASE_FLOOR_COLORS[index];
   }
 
-  renderFloorViewport(map, ctx, camX, camY, viewW, viewH, extrudeFn = null) {
-    if (!map) {
-      return;
+
+  /**
+   * Draws floor tiles for a chunk onto `chunkContext`. Returns `false` if any floor sprite is still loading.
+   * @param {!CanvasRenderingContext2D} chunkContext Offscreen chunk canvas context (not `this.context`).
+   * @param {{ floorEven: string, floorOdd: string }} floorColors
+   * @param {number} startRow
+   * @param {number} endRow
+   * @param {number} startCol
+   * @param {number} endCol
+   * @param {number} stairsRow
+   * @param {number} stairsCol
+   * @return {boolean}
+   */
+  renderFloorTilesToChunk(chunkContext, floorColors, startRow, endRow, startCol, endCol, stairsRow, stairsCol) {
+    const map = /** @type {!DungeonMap} */ (this.getMap());
+    let ready = true;
+    for (let r = startRow; r < endRow; r++) {
+      for (let c = startCol; c < endCol; c++) {
+        if (r === stairsRow && c === stairsCol) {
+          continue;
+        }
+        const tile = map.tiles[r] && map.tiles[r][c];
+        if (!tile || tile.type !== 0) {
+          continue;
+        }
+        const x = (c - startCol) * TILE_SIZE;
+        const y = (r - startRow) * TILE_SIZE;
+        if (tile.floorSprite !== FloorSprite.NONE) {
+          const spriteKey = this.graphicsQuality >= GraphicsQuality.MEDIUM ? FLOOR_SPRITE_KEYS[tile.floorSprite] : null;
+          const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
+          if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
+            chunkContext.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
+            continue;
+          }
+          if (spriteKey) {
+            ready = false;
+          }
+          if (tile.floorSprite === FloorSprite.DIRT) {
+            chunkContext.fillStyle = '#65472f';
+          } else if (tile.floorSprite === FloorSprite.GRASS) {
+            chunkContext.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
+          } else if (tile.floorSprite === FloorSprite.BROKEN) {
+            chunkContext.fillStyle = '#1f1d28';
+          } else if (tile.floorSprite === FloorSprite.DUNGEON_DIRT) {
+            chunkContext.fillStyle = '#261f1b';
+          } else {
+            chunkContext.fillStyle = '#22202b';
+          }
+        } else {
+          chunkContext.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
+        }
+        chunkContext.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+      }
     }
+    return ready;
+  }
+
+  /**
+   * Draws flat floor decals (`map.flatObjects`) overlapping `[minX, maxX] × [minY, maxY]` onto `chunkContext`.
+   * Returns `false` if any decal sprite is still loading.
+   * @param {!CanvasRenderingContext2D} chunkContext Offscreen chunk canvas context (not `this.context`).
+   * @param {number} minX
+   * @param {number} minY
+   * @param {number} maxX
+   * @param {number} maxY
+   * @return {boolean}
+   */
+  renderFlatObjectsToChunk(chunkContext, minX, minY, maxX, maxY) {
+    const map = /** @type {!DungeonMap} */ (this.getMap());
+    let ready = true;
+    const flatObjects = map.flatObjects || [];
+    for (let i = 0; i < flatObjects.length; i++) {
+      const obj = flatObjects[i];
+      const half = 22;
+      if (obj.x + half < minX || obj.x - half > maxX || obj.y + half < minY || obj.y - half > maxY) {
+        continue;
+      }
+      const img = this.sprites.get(obj.kind);
+      if (!img || (img instanceof HTMLImageElement && (!img.complete || img.naturalWidth === 0))) {
+        ready = false;
+        continue;
+      }
+      this.drawSprite(obj.kind, obj.x - minX, obj.y - minY, 44, obj.angle, false, true, null, chunkContext);
+    }
+    return ready;
+  }
+
+  /**
+   * Draws hero and enemy corpses overlapping `[minX, maxX] × [minY, maxY]` onto `chunkContext`.
+   * Returns `false` if any corpse sprite is still loading.
+   * @param {!CanvasRenderingContext2D} chunkContext Offscreen chunk canvas context (not `this.context`).
+   * @param {number} minX
+   * @param {number} minY
+   * @param {number} maxX
+   * @param {number} maxY
+   * @return {boolean}
+   */
+  renderCorpsesToChunk(chunkContext, minX, minY, maxX, maxY) {
+    let ready = true;
+    const corpses = this.getCorpses();
+    for (let i = 0; i < corpses.length; i++) {
+      const corpse = corpses[i];
+      const cfg = corpse.kind === 'hero' ? null : ENEMY_TYPES[corpse.kind];
+      const size = corpse.kind === 'hero' ? 34 : (cfg?.isBoss ? 48 : 34);
+      const half = size / 2;
+      if (corpse.x + half < minX || corpse.x - half > maxX || corpse.y + half < minY || corpse.y - half > maxY) {
+        continue;
+      }
+      const spriteName = corpse.kind === 'hero'
+        ? 'hero_corpse'
+        : `${cfg?.spriteBase || corpse.kind}_corpse`;
+      const img = this.sprites.get(spriteName);
+      if (!img || (img instanceof HTMLImageElement && (!img.complete || img.naturalWidth === 0))) {
+        ready = false;
+        continue;
+      }
+      const filter = cfg?.spriteFilter || null;
+      this.drawSprite(spriteName, corpse.x - minX, corpse.y - minY, size, corpse.facingAngle, false, true, filter, chunkContext);
+    }
+    return ready;
+  }
+
+  /**
+   * Renders all non-extruded floor-level elements (tiles, flat decals, corpses) for a chunk onto `chunkContext`.
+   * Returns `false` if any sprite image is still loading.
+   * @param {!CanvasRenderingContext2D} chunkContext Offscreen chunk canvas context (not `this.context`).
+   * @param {{ floorEven: string, floorOdd: string }} floorColors
+   * @param {number} startRow
+   * @param {number} endRow
+   * @param {number} startCol
+   * @param {number} endCol
+   * @param {number} stairsRow
+   * @param {number} stairsCol
+   * @return {boolean}
+   */
+  renderStaticFloorLayerToChunk(chunkContext, floorColors, startRow, endRow, startCol, endCol, stairsRow, stairsCol) {
+    const minX = startCol * TILE_SIZE;
+    const minY = startRow * TILE_SIZE;
+    const maxX = endCol * TILE_SIZE;
+    const maxY = endRow * TILE_SIZE;
+    const tilesReady = this.renderFloorTilesToChunk(
+      chunkContext, floorColors, startRow, endRow, startCol, endCol, stairsRow, stairsCol
+    );
+    const decalsReady = this.renderFlatObjectsToChunk(chunkContext, minX, minY, maxX, maxY);
+    const corpsesReady = this.renderCorpsesToChunk(chunkContext, minX, minY, maxX, maxY);
+    return tilesReady && decalsReady && corpsesReady;
+  }
+
+  /**
+   * Renders a single `FLOOR_CHUNK_TILES × FLOOR_CHUNK_TILES` floor chunk onto `chunk.canvas`,
+   * clearing `chunk.dirty` once all sprite images are loaded.
+   * @param {{ floorEven: string, floorOdd: string }} floorColors
+   * @param {number} chunkRow
+   * @param {number} chunkCol
+   * @param {number} stairsRow
+   * @param {number} stairsCol
+   * @param {!FloorChunk} chunk
+   */
+  bakeFloorChunk(floorColors, chunkRow, chunkCol, stairsRow, stairsCol, chunk) {
+    const map = /** @type {!DungeonMap} */ (this.getMap());
+    const startRow = chunkRow * FLOOR_CHUNK_TILES;
+    const startCol = chunkCol * FLOOR_CHUNK_TILES;
+    const endRow = Math.min(map.rows, startRow + FLOOR_CHUNK_TILES);
+    const endCol = Math.min(map.cols, startCol + FLOOR_CHUNK_TILES);
+    const width = (endCol - startCol) * TILE_SIZE;
+    const height = (endRow - startRow) * TILE_SIZE;
+    const chunkCanvas = chunk.canvas;
+    const chunkContext = /** @type {!CanvasRenderingContext2D} */ (chunkCanvas.getContext('2d'));
+    if (chunkCanvas.width !== width || chunkCanvas.height !== height) {
+      chunkCanvas.width = width;
+      chunkCanvas.height = height;
+    } else {
+      chunkContext.clearRect(0, 0, width, height);
+    }
+    const ready = this.renderStaticFloorLayerToChunk(
+      chunkContext, floorColors, startRow, endRow, startCol, endCol, stairsRow, stairsCol
+    );
+    chunk.dirty = !ready;
+  }
+
+  /**
+   * Renders the cached 16×16 static floor chunks (tiles, flat decals, corpses)
+   * covering the viewport, invalidating/re-baking chunks on floor, quality, wall, or corpse changes.
+   */
+  renderStaticObjectsAndFloor() {
+    const map = /** @type {!DungeonMap} */ (this.getMap());
+    const ctx = /** @type {!CanvasRenderingContext2D} */ (this.context);
+    const camX = this.camera.x;
+    const camY = this.camera.y;
+    const viewW = this.viewWidth;
+    const viewH = this.viewHeight;
+    this.floorChunkCache.sync(map, this.getFloor(), this.graphicsQuality, this.getCorpses());
+
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE));
     const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE));
     const minRow = Math.max(0, Math.floor(camY / TILE_SIZE));
     const maxRow = Math.min(map.rows - 1, Math.floor((camY + viewH) / TILE_SIZE));
 
-    this.renderStairsDown(map, ctx, camX, camY, viewW, viewH, extrudeFn);
-
     const floorColors = this.getPhaseFloorColors(this.getFloor());
     const stairsCol = map.stairsPosition ? Math.floor(map.stairsPosition.x / TILE_SIZE) : -1;
     const stairsRow = map.stairsPosition ? Math.floor(map.stairsPosition.y / TILE_SIZE) : -1;
-    for (let r = minRow; r <= maxRow; r++) {
-      for (let c = minCol; c <= maxCol; c++) {
-        if (r === stairsRow && c === stairsCol) {
-          continue;
+    const minChunkRow = Math.floor(minRow / FLOOR_CHUNK_TILES);
+    const maxChunkRow = Math.floor(maxRow / FLOOR_CHUNK_TILES);
+    const minChunkCol = Math.floor(minCol / FLOOR_CHUNK_TILES);
+    const maxChunkCol = Math.floor(maxCol / FLOOR_CHUNK_TILES);
+
+    for (let cr = minChunkRow; cr <= maxChunkRow; cr++) {
+      for (let cc = minChunkCol; cc <= maxChunkCol; cc++) {
+        const entry = this.floorChunkCache.getOrCreate(cr, cc);
+        if (entry.dirty) {
+          this.bakeFloorChunk(floorColors, cr, cc, stairsRow, stairsCol, entry);
         }
-        if (map.tiles[r][c] && map.tiles[r][c].type === 0) {
-          const x = c * TILE_SIZE;
-          const y = r * TILE_SIZE;
-          const tile = map.tiles[r][c];
-          if (tile.floorSprite !== FloorSprite.NONE) {
-            const spriteKey = this.graphicsQuality >= GraphicsQuality.MEDIUM ? FLOOR_SPRITE_KEYS[tile.floorSprite] : null;
-            const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
-            if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
-              ctx.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
-              continue;
-            }
-            if (tile.floorSprite === FloorSprite.DIRT) {
-              ctx.fillStyle = '#65472f';
-            } else if (tile.floorSprite === FloorSprite.GRASS) {
-              ctx.fillStyle = ((r + c) % 2 === 0) ? '#2d5a27' : '#34682d';
-            } else if (tile.floorSprite === FloorSprite.BROKEN) {
-              ctx.fillStyle = '#1f1d28';
-            } else if (tile.floorSprite === FloorSprite.DUNGEON_DIRT) {
-              ctx.fillStyle = '#261f1b';
-            } else {
-              ctx.fillStyle = '#22202b';
-            }
-          } else {
-            ctx.fillStyle = ((r + c) % 2 === 0) ? floorColors.floorEven : floorColors.floorOdd;
-          }
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-        }
+        ctx.drawImage(entry.canvas, cc * FLOOR_CHUNK_TILES * TILE_SIZE, cr * FLOOR_CHUNK_TILES * TILE_SIZE);
       }
     }
   }
@@ -1584,12 +1735,12 @@ export class Renderer {
     }
   }
 
-  drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null) {
+  drawSprite(spriteName, x, y, size, angleOrFacing, flash, isRotated = false, filter = null, targetCtx = null) {
     const img = this.sprites.get(spriteName);
     if (!img || (img instanceof HTMLImageElement && (!img.complete || img.naturalWidth === 0))) {
       return;
     }
-    const ctx = this.context;
+    const ctx = targetCtx || this.context;
     ctx.save();
     if (filter) {
       ctx.filter = filter;
@@ -2636,7 +2787,10 @@ export class Renderer {
   bakeTorchLights() {
     this.portalLightPolys.clear();
     this.getMap().onDoorToggle = (door) => this.rebakeTorchesNear(door.x, door.y);
-    this.getMap().onWallDestroyed = (wx, wy) => this.rebakeTorchesNear(wx, wy, 6);
+    this.getMap().onWallDestroyed = (wx, wy) => {
+      this.rebakeTorchesNear(wx, wy, 6);
+      this.floorChunkCache.invalidateAtPixelCoordinates(wx, wy, 0);
+    };
     const torches = this.getMap().torches;
     for (const t of torches) {
       const origin = this.getTorchLightOrigin(t);

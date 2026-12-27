@@ -94,6 +94,7 @@ async function testWalkCharacter() {
   g.resizeTo(1024, 768);
   g.setCamera(player.x, player.y);
   g.lastTime = 0;
+  g.renderer.showEnemyPaths = false;
   g.render();
   const actualDataUrl = g.renderer.canvas.toDataURL('image/png');
   let refUrl = null;

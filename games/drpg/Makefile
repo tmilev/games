@@ -84,6 +84,7 @@ SRCS := \
 	src/floor_engine.js \
 	src/game_engine.js \
 	src/profiler.js \
+	src/floor_chunk_cache.js \
 	src/renderer.js \
 	src/multiplayer_session.js \
 	src/game.js
