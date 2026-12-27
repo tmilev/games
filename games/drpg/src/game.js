@@ -28,71 +28,13 @@ import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { GameEngine } from './game_engine.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
+import { Profiler } from './profiler.js';
 import { GraphicsQuality, GRAPHICS_QUALITY_LABELS } from './data/render_constants.js';
 import { User } from '../../authentication/authentication.js';
 import { npcPanel } from './npc_panel.js';
 
 const ACTION_BATCH_INTERVAL_MS = 50;
 const ENABLE_ACTION_COALESCING = true;
-
-export class Profiler {
-  constructor() {
-    this.tickStart = 0;
-    this.afterUpdate = 0;
-    this.lastUpdateMs = 0;
-    this.lastRenderMs = 0;
-    this.lastRaycastMs = 0;
-    this.lastCorpsesMs = 0;
-    this.lastObjectsMs = 0;
-    this.lastTickMs = 0;
-    this.fpsFrames = 0;
-    this.fpsLastTime = 0;
-    this.fps = 0;
-  }
-
-  recordStart() {
-    if (!USE_TEST_DUNGEON) {
-      return;
-    }
-    this.tickStart = performance.now();
-  }
-
-  recordAfterUpdate() {
-    if (!USE_TEST_DUNGEON) {
-      return;
-    }
-    this.afterUpdate = performance.now();
-  }
-
-  recordEnd(timestamp, fpsLabel, raycastMs = 0, corpsesMs = 0, objectsMs = 0) {
-    if (!USE_TEST_DUNGEON) {
-      return;
-    }
-    const tickEnd = performance.now();
-    this.lastUpdateMs = this.afterUpdate - this.tickStart;
-    this.lastRenderMs = tickEnd - this.afterUpdate;
-    this.lastRaycastMs = raycastMs;
-    this.lastCorpsesMs = corpsesMs;
-    this.lastObjectsMs = objectsMs;
-    this.lastTickMs = tickEnd - this.tickStart;
-    this.fpsFrames += 1;
-    if (!this.fpsLastTime) {
-      this.fpsLastTime = timestamp;
-      this.fps = 0;
-      return;
-    }
-    if (timestamp - this.fpsLastTime < 500) {
-      return;
-    }
-    this.fps = Math.round((this.fpsFrames * 1000) / (timestamp - this.fpsLastTime));
-    this.fpsFrames = 0;
-    this.fpsLastTime = timestamp;
-    if (fpsLabel) {
-      fpsLabel.textContent =
-        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | crp: ${this.lastCorpsesMs.toFixed(1)}ms | obj: ${this.lastObjectsMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
-    }
-  }
-}
 
 export class DRPGGame {
   constructor() {
@@ -110,7 +52,7 @@ export class DRPGGame {
     /** @type {!GameEngine} */
     this.engine = new GameEngine(this.state, this);
     /** @type {!Renderer} */
-    this.renderer = new Renderer(this.state);
+    this.renderer = new Renderer(this.state, this.profiler);
     /** @type {!MultiplayerSession} */
     this.multiplayerSession = new MultiplayerSession(this.state, this.engine, {
       applyLoadedState: (state) => this.applyLoadedState(state),
@@ -1289,13 +1231,7 @@ export class DRPGGame {
       this.profiler.recordAfterUpdate();
       this.render();
     }
-    this.profiler.recordEnd(
-      timestamp,
-      this.fpsLabel,
-      this.renderer ? this.renderer.lastRaycastMs : 0,
-      this.renderer ? this.renderer.lastCorpsesMs : 0,
-      this.renderer ? this.renderer.lastObjectsMs : 0
-    );
+    this.profiler.recordEnd(timestamp, this.fpsLabel);
 
     requestAnimationFrame((ts) => {
       this.loop(ts);

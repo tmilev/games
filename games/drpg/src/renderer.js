@@ -8,6 +8,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { findPendingNpcDialogueStep } from './data/room_specs.js';
 import { SPELL_FIREBALL } from './data/spells.js';
 import { SpriteCache, loadBundledImage } from './sprites.js';
+import { Profiler } from './profiler.js';
 
 /** @const {number} */
 const PORTAL_FLICKER_PERIOD_MS = 3000;
@@ -45,10 +46,13 @@ function tileHash01(row, col, salt = 0) {
 export class Renderer {
   /**
    * @param {!GameState} state
+   * @param {!Profiler=} profiler
    */
-  constructor(state) {
+  constructor(state, profiler = new Profiler()) {
     /** @type {!GameState} */
     this.state = state;
+    /** @type {!Profiler} */
+    this.profiler = profiler;
     /** @type {!HTMLCanvasElement|null} */
     this.canvas = null;
     /** @type {!CanvasRenderingContext2D|null} */
@@ -107,12 +111,6 @@ export class Renderer {
     this.cachedLightSources = [];
     /** @type {number} */
     this.lastTime = 0;
-    /** @type {number} */
-    this.lastRaycastMs = 0;
-    /** @type {number} */
-    this.lastCorpsesMs = 0;
-    /** @type {number} */
-    this.lastObjectsMs = 0;
     this.hoverScreenX = -9999;
     this.hoverScreenY = -9999;
     if (typeof window !== 'undefined') {
@@ -282,9 +280,7 @@ export class Renderer {
 
   render() {
     this.renderFrameId++;
-    this.lastRaycastMs = 0;
-    this.lastCorpsesMs = 0;
-    this.lastObjectsMs = 0;
+    this.profiler.resetRenderTimings();
     const ctx = this.context;
     const scale = this.renderScale || 1;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -299,13 +295,13 @@ export class Renderer {
 
     const flatObjStart = performance.now();
     this.renderFlatObjectsInViewport(ctx);
-    this.lastObjectsMs += performance.now() - flatObjStart;
+    this.profiler.lastObjectsMs += performance.now() - flatObjStart;
 
     this.renderTownPortals(ctx);
 
     const corpsesStart = performance.now();
     this.renderCorpsesInViewport();
-    this.lastCorpsesMs = performance.now() - corpsesStart;
+    this.profiler.lastCorpsesMs = performance.now() - corpsesStart;
 
     this.renderLootInViewport(ctx);
 
@@ -377,7 +373,7 @@ export class Renderer {
         ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
       }
     }
-    this.lastObjectsMs += performance.now() - blockTopsStart;
+    this.profiler.lastObjectsMs += performance.now() - blockTopsStart;
 
     const npcs = map && map.npcs ? map.npcs : [];
     const localPlayer = this.state.getPlayer();
@@ -1501,7 +1497,7 @@ export class Renderer {
       const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
       this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
     }
-    this.lastObjectsMs += performance.now() - objStart;
+    this.profiler.lastObjectsMs += performance.now() - objStart;
   }
 
   renderWallSidesRow(map, ctx, row, minCol, maxCol, camCol, upRow, upCol, centerX, centerY) {
@@ -2554,7 +2550,7 @@ export class Renderer {
       const a = angles[i];
       poly.push(this.castLightRay(x, y, Math.cos(a), Math.sin(a), maxDist, includePartialHeightObjects, ignoreLowering));
     }
-    this.lastRaycastMs += performance.now() - rayStart;
+    this.profiler.lastRaycastMs += performance.now() - rayStart;
     return poly;
   }
 
