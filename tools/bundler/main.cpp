@@ -162,6 +162,25 @@ int buildHtml(const std::string& inHtmlPath, const std::string& outHtmlPath,
   return 0;
 }
 
+int buildBase64JavascriptExport(const std::string& exportName, const std::string& inPath, const std::string& outPath) {
+  std::ifstream inFile(inPath, std::ios::binary);
+  if (!inFile.is_open()) {
+    std::cerr << "[-] Failed to open input file: " << inPath << "\n";
+    return 1;
+  }
+  std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(inFile)), std::istreambuf_iterator<char>());
+  std::ofstream outFile(outPath);
+  if (!outFile.is_open()) {
+    std::cerr << "[-] Failed to open output file: " << outPath << "\n";
+    return 1;
+  }
+  outFile << "/**\n * Generated from " << inPath << " - do not edit by hand.\n */\n"
+          << "/** @const {string} */\n"
+          << "export const " << exportName << " = '" << base64::encode(bytes) << "';\n";
+  std::cout << "[+] Encoded base64 export " << exportName << " -> " << outPath << "\n";
+  return 0;
+}
+
 bool appendExtraScripts(const std::string& configPath,
                         std::vector<std::string>& inputs,
                         std::vector<std::string>& extraEntryKeys) {
@@ -198,7 +217,11 @@ int main(int argc, char* argv[]) {
   std::string inHtmlPath;
   std::string outHtmlPath;
   std::string bundleName;
+  std::string base64ExportName;
+  std::string base64InPath;
+  std::string base64OutPath;
   bool htmlMode = false;
+  bool base64Mode = false;
   std::vector<std::string> positional;
 
   for (int i = 1; i < argc; ++i) {
@@ -211,6 +234,11 @@ int main(int argc, char* argv[]) {
       htmlMode = true;
       inHtmlPath = argv[++i];
       outHtmlPath = argv[++i];
+    } else if (arg == "--base64-export-javascript" && i + 3 < argc) {
+      base64Mode = true;
+      base64ExportName = argv[++i];
+      base64InPath = argv[++i];
+      base64OutPath = argv[++i];
     } else {
       positional.push_back(arg);
     }
@@ -218,6 +246,9 @@ int main(int argc, char* argv[]) {
 
   if (htmlMode) {
     return buildHtml(inHtmlPath, outHtmlPath, bundleName, configPath);
+  }
+  if (base64Mode) {
+    return buildBase64JavascriptExport(base64ExportName, base64InPath, base64OutPath);
   }
 
   if (positional.size() < 2) {

@@ -16409,6 +16409,8 @@ const modules = {
   },
   'multiplayer.js': (exports, require) => {
   
+  const { UrlUtilities } = require('url_utilities.js');
+  
   /**
    * Manages the DRPG WebSocket multiplayer connection and modal UI.
    * Connects to `/ws/multiplayer?session=<code>&role=<host|guest>`.
@@ -16418,7 +16420,7 @@ const modules = {
      * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
      */
     constructor(options = {}) {
-      this.enteredThroughJoinLink = new URLSearchParams(window.location.search).has('join');
+      this.enteredThroughJoinLink = UrlUtilities.getQueryParameter('join') !== null;
       this.onMessage = options['onMessage'] || null;
       this.onOpen = options['onOpen'] || null;
       this.onTraffic = options['onTraffic'] || null;
@@ -26730,6 +26732,9 @@ const modules = {
   
   const ACTION_BATCH_INTERVAL_MS = 50;
   const ENABLE_ACTION_COALESCING = true;
+  const BUNDLE_SCRIPT_URL = (typeof document !== 'undefined' && document.currentScript)
+    ? (/** @type {!HTMLScriptElement} */ (document.currentScript)).src
+    : 'drpg.bundle.js';
   
   class DRPGGame {
     constructor() {
@@ -28373,11 +28378,15 @@ const modules = {
      */
     createWorkerBridge() {
       if (this.useEngineWorker && !this.isAutomatedTestMode() && typeof Worker !== 'undefined') {
-        const worker = new Worker('drpg_worker.bundle.js');
-        worker.onmessage = (event) => {
-          this.handleWorkerMessage(/** @type {!Object} */ (event.data));
-        };
-        return worker;
+        try {
+          const worker = new Worker(BUNDLE_SCRIPT_URL);
+          worker.onmessage = (event) => {
+            this.handleWorkerMessage(/** @type {!Object} */ (event.data));
+          };
+          return worker;
+        } catch (err) {
+          // Fall back to in-process execution if Worker construction fails.
+        }
       }
       this.inProcessWorker = true;
       const host = new EngineWorkerHost((msg) => {
@@ -28963,12 +28972,24 @@ const modules = {
     }
   }
   
-  const game = new DRPGGame();
-  // Exposed for debugging live games only.
-  window['game'] = game;
+  const game = (typeof window !== 'undefined')
+    ? new DRPGGame()
+    : /** @type {!DRPGGame} */ (/** @type {*} */ (null));
+  if (typeof window !== 'undefined') {
+    // Exposed for debugging live games only.
+    window['game'] = game;
+  }
   
   /** @param {boolean=} externallyHosted */
   function startGame(externallyHosted = false) {
+    if (typeof window === 'undefined') {
+      const host = new EngineWorkerHost((msg) => self.postMessage(msg));
+      self.addEventListener('message', /** @param {!Event} event */ (event) => {
+        const messageEvent = /** @type {!MessageEvent} */ (event);
+        host.handleMessage(/** @type {!Object} */ (messageEvent.data));
+      });
+      return;
+    }
     game.externallyHosted = externallyHosted;
     if (document.readyState === 'loading') {
       window.addEventListener('DOMContentLoaded', () => {

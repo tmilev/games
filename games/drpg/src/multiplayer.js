@@ -1,4 +1,6 @@
 
+import { UrlUtilities } from './url_utilities.js';
+
 /**
  * Manages the DRPG WebSocket multiplayer connection and modal UI.
  * Connects to `/ws/multiplayer?session=<code>&role=<host|guest>`.
@@ -8,7 +10,7 @@ export class MultiplayerClient {
    * @param {{ onMessage: (function(!Object): void|undefined), onOpen: (function(string): void|undefined) }=} options Optional callbacks for game integration.
    */
   constructor(options = {}) {
-    this.enteredThroughJoinLink = new URLSearchParams(window.location.search).has('join');
+    this.enteredThroughJoinLink = UrlUtilities.getQueryParameter('join') !== null;
     this.onMessage = options['onMessage'] || null;
     this.onOpen = options['onOpen'] || null;
     this.onTraffic = options['onTraffic'] || null;

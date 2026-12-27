@@ -136,9 +136,9 @@ WORKER_SRCS := \
 
 .PHONY: all clean externally_hosted test utils
 
-all: drpg.bundle.js drpg_worker.bundle.js externally_hosted
+all: drpg.bundle.js externally_hosted
 
-externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/drpg_worker.bundle.js externally_hosted/index.html externally_hosted/style.css
+externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/index.html externally_hosted/style.css
 
 test.html: index.html
 	sed 's/drpg\.bundle\.js/drpg_test.bundle.js/' index.html > test.html
@@ -162,9 +162,8 @@ drpg.bundle.js: $(BUNDLER) $(SRCS) src/game_main.js
 drpg_worker.bundle.js: $(BUNDLER) $(WORKER_SRCS) src/engine_worker_main.js
 	$(BUNDLER) drpg_worker.bundle.js $(WORKER_SRCS) src/engine_worker_main.js
 
-externally_hosted/drpg_worker.bundle.js: drpg_worker.bundle.js
-	@mkdir -p externally_hosted
-	cp drpg_worker.bundle.js externally_hosted/drpg_worker.bundle.js
+src/worker_bundle_source.js: $(BUNDLER) drpg_worker.bundle.js
+	$(BUNDLER) --base64-export-javascript WORKER_BUNDLE_SOURCE_BASE64 drpg_worker.bundle.js src/worker_bundle_source.js
 
 externally_hosted/drpg_externally_hosted.bundle.js: $(BUNDLER) $(SRCS) src/game_externally_hosted.js $(wildcard $(PERSONAL_CONFIG))
 	@mkdir -p externally_hosted
@@ -201,4 +200,4 @@ utils:
 	node utils/run_utils.js
 
 clean:
-	rm -rf drpg.bundle.js drpg_worker.bundle.js drpg_test.bundle.js test.html externally_hosted
+	rm -rf drpg.bundle.js drpg_worker.bundle.js src/worker_bundle_source.js drpg_test.bundle.js test.html externally_hosted

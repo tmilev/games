@@ -38,6 +38,9 @@ import { npcPanel } from './npc_panel.js';
 
 const ACTION_BATCH_INTERVAL_MS = 50;
 const ENABLE_ACTION_COALESCING = true;
+const BUNDLE_SCRIPT_URL = (typeof document !== 'undefined' && document.currentScript)
+  ? (/** @type {!HTMLScriptElement} */ (document.currentScript)).src
+  : 'drpg.bundle.js';
 
 export class DRPGGame {
   constructor() {
@@ -1681,11 +1684,15 @@ export class DRPGGame {
    */
   createWorkerBridge() {
     if (this.useEngineWorker && !this.isAutomatedTestMode() && typeof Worker !== 'undefined') {
-      const worker = new Worker('drpg_worker.bundle.js');
-      worker.onmessage = (event) => {
-        this.handleWorkerMessage(/** @type {!Object} */ (event.data));
-      };
-      return worker;
+      try {
+        const worker = new Worker(BUNDLE_SCRIPT_URL);
+        worker.onmessage = (event) => {
+          this.handleWorkerMessage(/** @type {!Object} */ (event.data));
+        };
+        return worker;
+      } catch (err) {
+        // Fall back to in-process execution if Worker construction fails.
+      }
     }
     this.inProcessWorker = true;
     const host = new EngineWorkerHost((msg) => {
@@ -2271,12 +2278,24 @@ export class DRPGGame {
   }
 }
 
-export const game = new DRPGGame();
-// Exposed for debugging live games only.
-window['game'] = game;
+export const game = (typeof window !== 'undefined')
+  ? new DRPGGame()
+  : /** @type {!DRPGGame} */ (/** @type {*} */ (null));
+if (typeof window !== 'undefined') {
+  // Exposed for debugging live games only.
+  window['game'] = game;
+}
 
 /** @param {boolean=} externallyHosted */
 export function startGame(externallyHosted = false) {
+  if (typeof window === 'undefined') {
+    const host = new EngineWorkerHost((msg) => self.postMessage(msg));
+    self.addEventListener('message', /** @param {!Event} event */ (event) => {
+      const messageEvent = /** @type {!MessageEvent} */ (event);
+      host.handleMessage(/** @type {!Object} */ (messageEvent.data));
+    });
+    return;
+  }
   game.externallyHosted = externallyHosted;
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', () => {
