@@ -567,12 +567,14 @@ export class Renderer {
         lights.push({ x: p.x, y: p.y, radius: 440, owner: p });
       }
     }
-    const map = this.getMap();
-    const torches = map && map.torches ? map.torches : [];
-    for (let i = 0; i < torches.length; i++) {
-      const t = torches[i];
-      if (this.isInViewport(t.x, t.y, 200)) {
-        lights.push({ x: t.x, y: t.y, radius: 160, owner: null });
+    if (this.graphicsQuality >= GraphicsQuality.BEST) {
+      const map = this.getMap();
+      const torches = map && map.torches ? map.torches : [];
+      for (let i = 0; i < torches.length; i++) {
+        const t = torches[i];
+        if (this.isInViewport(t.x, t.y, 200)) {
+          lights.push({ x: t.x, y: t.y, radius: 160, owner: null });
+        }
       }
     }
     const portals = this.state.townPortals || [];
