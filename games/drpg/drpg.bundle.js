@@ -8474,6 +8474,16 @@ const modules = {
     }
     return pool;
   }
+  
+  /** @enum {number} */
+  const GraphicsQuality = {
+    LOWEST: 0,
+    MEDIUM: 1,
+    BEST: 2
+  };
+  
+  /** @const {!Array<string>} */
+  const GRAPHICS_QUALITY_LABELS = ['Lowest', 'Medium', 'Best'];
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
@@ -8484,6 +8494,8 @@ const modules = {
   exports.WALL_DECOR_KEYS = WALL_DECOR_KEYS;
   exports.WALL_DECOR_RULES = WALL_DECOR_RULES;
   exports.getWallDecorPoolForFloor = getWallDecorPoolForFloor;
+  exports.GraphicsQuality = GraphicsQuality;
+  exports.GRAPHICS_QUALITY_LABELS = GRAPHICS_QUALITY_LABELS;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -21764,7 +21776,7 @@ const modules = {
   exports.GameEngine = GameEngine;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS } = require('render_constants.js');
+  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TileObject, isFullHeightBlockKind, isStoneBlockKind } = require('tile_object.js');
   const { GameState } = require('game_state.js');
@@ -21839,6 +21851,8 @@ const modules = {
       this.camera = { x: 0, y: 0 };
       /** @type {boolean} */
       this.showEnemyPaths = false;
+      /** @type {number} */
+      this.graphicsQuality = GraphicsQuality.BEST;
       /** @type {!SpriteCache} */
       this.sprites = new SpriteCache();
       /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
@@ -22520,10 +22534,12 @@ const modules = {
       const litPortals = this.carvePortalLights(lctx, scale, w, h);
   
       this.context.save();
-      this.context.imageSmoothingEnabled = true;
+      this.context.imageSmoothingEnabled = this.graphicsQuality >= GraphicsQuality.MEDIUM;
       this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
-      this.renderWarmTorchTints(warmTorches);
-      this.renderPortalTints(litPortals);
+      if (this.graphicsQuality >= GraphicsQuality.BEST) {
+        this.renderWarmTorchTints(warmTorches);
+        this.renderPortalTints(litPortals);
+      }
       this.context.restore();
     }
   
@@ -22798,7 +22814,7 @@ const modules = {
             const y = r * TILE_SIZE;
             const tile = map.tiles[r][c];
             if (tile.floorSprite !== FloorSprite.NONE) {
-              const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
+              const spriteKey = this.graphicsQuality >= GraphicsQuality.MEDIUM ? FLOOR_SPRITE_KEYS[tile.floorSprite] : null;
               const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
               if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
                 ctx.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
@@ -22902,7 +22918,7 @@ const modules = {
       const rw = TILE_SIZE * (1 + extrude);
       const rh = TILE_SIZE * (1 + extrude);
   
-      const decorKey = (!tile.indestructible && tile.wallDecor !== WallDecor.NONE) ? WALL_DECOR_KEYS[tile.wallDecor] : null;
+      const decorKey = (this.graphicsQuality >= GraphicsQuality.BEST && !tile.indestructible && tile.wallDecor !== WallDecor.NONE) ? WALL_DECOR_KEYS[tile.wallDecor] : null;
       const rawDecor = decorKey ? this.sprites.get(decorKey) : null;
       const decorSprite = (rawDecor && (!(rawDecor instanceof HTMLImageElement) || (rawDecor.complete && rawDecor.naturalWidth > 0)))
         ? rawDecor
@@ -23004,7 +23020,7 @@ const modules = {
      */
     drawTexturedWallFace(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor, row, col, faceSalt, tile) {
       this.drawQuad(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor);
-      if (tile.indestructible) {
+      if (this.graphicsQuality < GraphicsQuality.BEST || tile.indestructible) {
         return;
       }
       const patches = this.getOrCreateWallPatches(tile, row, col, faceSalt);
@@ -23453,7 +23469,9 @@ const modules = {
   
       const facingX = -Math.sin(obj.angle || 0);
       const facingY = Math.cos(obj.angle || 0);
-      const sideSprite = isFullBlock ? this.sprites.get(obj.kind + '_side') : null;
+      const sideSprite = (isFullBlock && this.graphicsQuality >= GraphicsQuality.MEDIUM)
+        ? this.sprites.get(obj.kind + '_side')
+        : null;
   
       if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
         this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);
@@ -25729,6 +25747,7 @@ const modules = {
   const { GameEngine } = require('game_engine.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
+  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS } = require('render_constants.js');
   const { User } = require('authentication.js');
   const { npcPanel } = require('npc_panel.js');
   
@@ -25844,6 +25863,9 @@ const modules = {
       this.renderer.camera.y = 0;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      /** @type {number} */
+      this.graphicsQuality = this.loadGraphicsQuality();
+      this.renderer.graphicsQuality = this.graphicsQuality;
       this.initDebugPanel();
       /** @type {number} */
       this.renderer.lastTime = 0;
@@ -26072,14 +26094,32 @@ const modules = {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
-      const settingShowEnemyPaths = /** @type {?HTMLInputElement} */ (document.getElementById('settingShowEnemyPaths'));
-      if (settingShowEnemyPaths) {
-        settingShowEnemyPaths.checked = this.wantEnemyPaths;
-        settingShowEnemyPaths.onchange = () => {
-          this.wantEnemyPaths = settingShowEnemyPaths.checked;
-          this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
-          localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+      this.graphicsQuality = this.loadGraphicsQuality();
+      this.renderer.graphicsQuality = this.graphicsQuality;
+      const settingGraphicsQuality = /** @type {?HTMLInputElement} */ (document.getElementById('settingGraphicsQuality'));
+      const settingGraphicsQualityLabel = document.getElementById('settingGraphicsQualityLabel');
+      const syncGraphicsUi = (quality) => {
+        if (settingGraphicsQuality) {
+          settingGraphicsQuality.value = String(quality);
+        }
+        if (settingGraphicsQualityLabel) {
+          settingGraphicsQualityLabel.textContent = GRAPHICS_QUALITY_LABELS[quality] || GRAPHICS_QUALITY_LABELS[GraphicsQuality.BEST];
+        }
+      };
+      syncGraphicsUi(this.graphicsQuality);
+      if (settingGraphicsQuality) {
+        const onGraphicsChange = () => {
+          const parsed = parseInt(settingGraphicsQuality.value, 10);
+          const clamped = Number.isNaN(parsed)
+            ? GraphicsQuality.BEST
+            : Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
+          this.graphicsQuality = clamped;
+          this.renderer.graphicsQuality = clamped;
+          localStorage.setItem('drpg_graphics_quality', String(clamped));
+          syncGraphicsUi(clamped);
         };
+        settingGraphicsQuality.oninput = onGraphicsChange;
+        settingGraphicsQuality.onchange = onGraphicsChange;
       }
   
       inventory.onToggle = (isOpen) => {
@@ -26738,6 +26778,9 @@ const modules = {
       this.multiplayerSessionEnded = false;
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      /** @type {number} */
+      this.graphicsQuality = this.loadGraphicsQuality();
+      this.renderer.graphicsQuality = this.graphicsQuality;
       this.initDebugPanel();
       messageLog.clear();
       this.renderer.floatingTexts.clear();
@@ -26779,6 +26822,9 @@ const modules = {
     resetUiForNewRun() {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+      /** @type {number} */
+      this.graphicsQuality = this.loadGraphicsQuality();
+      this.renderer.graphicsQuality = this.graphicsQuality;
       this.initDebugPanel();
       messageLog.clear();
       this.renderer.floatingTexts.clear();
@@ -26932,6 +26978,22 @@ const modules = {
       requestAnimationFrame((ts) => {
         this.loop(ts);
       });
+    }
+  
+    /**
+     * Loads the GraphicsQuality tier from localStorage (defaults to GraphicsQuality.BEST).
+     * @return {number}
+     */
+    loadGraphicsQuality() {
+      const raw = localStorage.getItem('drpg_graphics_quality');
+      if (raw === null) {
+        return GraphicsQuality.BEST;
+      }
+      const parsed = parseInt(raw, 10);
+      if (Number.isNaN(parsed)) {
+        return GraphicsQuality.BEST;
+      }
+      return Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
     }
   
     initDebugPanel() {

@@ -114,3 +114,13 @@ export function getWallDecorPoolForFloor(floorNumber, isCorridor) {
   }
   return pool;
 }
+
+/** @enum {number} */
+export const GraphicsQuality = {
+  LOWEST: 0,
+  MEDIUM: 1,
+  BEST: 2
+};
+
+/** @const {!Array<string>} */
+export const GRAPHICS_QUALITY_LABELS = ['Lowest', 'Medium', 'Best'];

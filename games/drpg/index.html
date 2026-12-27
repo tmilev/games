@@ -141,7 +141,7 @@
       </div>
     </div>
 
-    <!-- Help Overlay -->
+    <!-- Settings Overlay -->
     <div id="settingsOverlay" class="overlay hidden">
       <div class="overlay-card help-card">
         <div class="inventory-header">
@@ -149,11 +149,17 @@
           <button id="closeSettingsBtn" class="hud-btn" type="button" title="Close">✕</button>
         </div>
         <ul class="help-list">
-          <li>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input id="settingShowEnemyPaths" type="checkbox">
-              <span>Show Enemy Paths (Test Dungeon)</span>
-            </label>
+          <li class="settings-slider-row">
+            <div class="settings-slider-header">
+              <label for="settingGraphicsQuality">Game Graphics</label>
+              <span id="settingGraphicsQualityLabel" class="settings-slider-value">Best</span>
+            </div>
+            <input id="settingGraphicsQuality" class="settings-slider" type="range" min="0" max="2" step="1" value="2">
+            <div class="settings-slider-ticks">
+              <span>Lowest</span>
+              <span>Medium</span>
+              <span>Best</span>
+            </div>
           </li>
         </ul>
       </div>

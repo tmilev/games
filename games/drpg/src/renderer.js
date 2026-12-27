@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
 import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
@@ -73,6 +73,8 @@ export class Renderer {
     this.camera = { x: 0, y: 0 };
     /** @type {boolean} */
     this.showEnemyPaths = false;
+    /** @type {number} */
+    this.graphicsQuality = GraphicsQuality.BEST;
     /** @type {!SpriteCache} */
     this.sprites = new SpriteCache();
     /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
@@ -754,10 +756,12 @@ export class Renderer {
     const litPortals = this.carvePortalLights(lctx, scale, w, h);
 
     this.context.save();
-    this.context.imageSmoothingEnabled = true;
+    this.context.imageSmoothingEnabled = this.graphicsQuality >= GraphicsQuality.MEDIUM;
     this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
-    this.renderWarmTorchTints(warmTorches);
-    this.renderPortalTints(litPortals);
+    if (this.graphicsQuality >= GraphicsQuality.BEST) {
+      this.renderWarmTorchTints(warmTorches);
+      this.renderPortalTints(litPortals);
+    }
     this.context.restore();
   }
 
@@ -1032,7 +1036,7 @@ export class Renderer {
           const y = r * TILE_SIZE;
           const tile = map.tiles[r][c];
           if (tile.floorSprite !== FloorSprite.NONE) {
-            const spriteKey = FLOOR_SPRITE_KEYS[tile.floorSprite];
+            const spriteKey = this.graphicsQuality >= GraphicsQuality.MEDIUM ? FLOOR_SPRITE_KEYS[tile.floorSprite] : null;
             const floorImg = spriteKey ? this.sprites.get(spriteKey) : null;
             if (floorImg && floorImg.complete && floorImg.naturalWidth > 0) {
               ctx.drawImage(floorImg, x, y, TILE_SIZE, TILE_SIZE);
@@ -1136,7 +1140,7 @@ export class Renderer {
     const rw = TILE_SIZE * (1 + extrude);
     const rh = TILE_SIZE * (1 + extrude);
 
-    const decorKey = (!tile.indestructible && tile.wallDecor !== WallDecor.NONE) ? WALL_DECOR_KEYS[tile.wallDecor] : null;
+    const decorKey = (this.graphicsQuality >= GraphicsQuality.BEST && !tile.indestructible && tile.wallDecor !== WallDecor.NONE) ? WALL_DECOR_KEYS[tile.wallDecor] : null;
     const rawDecor = decorKey ? this.sprites.get(decorKey) : null;
     const decorSprite = (rawDecor && (!(rawDecor instanceof HTMLImageElement) || (rawDecor.complete && rawDecor.naturalWidth > 0)))
       ? rawDecor
@@ -1238,7 +1242,7 @@ export class Renderer {
    */
   drawTexturedWallFace(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor, row, col, faceSalt, tile) {
     this.drawQuad(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor);
-    if (tile.indestructible) {
+    if (this.graphicsQuality < GraphicsQuality.BEST || tile.indestructible) {
       return;
     }
     const patches = this.getOrCreateWallPatches(tile, row, col, faceSalt);
@@ -1687,7 +1691,9 @@ export class Renderer {
 
     const facingX = -Math.sin(obj.angle || 0);
     const facingY = Math.cos(obj.angle || 0);
-    const sideSprite = isFullBlock ? this.sprites.get(obj.kind + '_side') : null;
+    const sideSprite = (isFullBlock && this.graphicsQuality >= GraphicsQuality.MEDIUM)
+      ? this.sprites.get(obj.kind + '_side')
+      : null;
 
     if (!skipClosedDoorY && y2 < centerY && !(isFullBlock && this.isFullHeightOccluder(tr + 1, tc, obj))) {
       this.drawQuad(ctx, x1, y2, x2, y2, rx2, ry2, rx1, ry2, doorQuadY);

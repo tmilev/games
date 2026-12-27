@@ -778,6 +778,38 @@ html, body {
 
 .help-card {
   width: min(360px, 90vw);
+}
+
+.settings-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.settings-slider-value {
+  color: #38bdf8;
+  font-size: 13px;
+}
+
+.settings-slider {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.settings-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #94a3b8;
+}
   text-align: left;
 }
 

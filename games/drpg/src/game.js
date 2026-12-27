@@ -28,6 +28,7 @@ import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { GameEngine } from './game_engine.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
+import { GraphicsQuality, GRAPHICS_QUALITY_LABELS } from './data/render_constants.js';
 import { User } from '../../authentication/authentication.js';
 import { npcPanel } from './npc_panel.js';
 
@@ -143,6 +144,9 @@ export class DRPGGame {
     this.renderer.camera.y = 0;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+    /** @type {number} */
+    this.graphicsQuality = this.loadGraphicsQuality();
+    this.renderer.graphicsQuality = this.graphicsQuality;
     this.initDebugPanel();
     /** @type {number} */
     this.renderer.lastTime = 0;
@@ -371,14 +375,32 @@ export class DRPGGame {
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
-    const settingShowEnemyPaths = /** @type {?HTMLInputElement} */ (document.getElementById('settingShowEnemyPaths'));
-    if (settingShowEnemyPaths) {
-      settingShowEnemyPaths.checked = this.wantEnemyPaths;
-      settingShowEnemyPaths.onchange = () => {
-        this.wantEnemyPaths = settingShowEnemyPaths.checked;
-        this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
-        localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+    this.graphicsQuality = this.loadGraphicsQuality();
+    this.renderer.graphicsQuality = this.graphicsQuality;
+    const settingGraphicsQuality = /** @type {?HTMLInputElement} */ (document.getElementById('settingGraphicsQuality'));
+    const settingGraphicsQualityLabel = document.getElementById('settingGraphicsQualityLabel');
+    const syncGraphicsUi = (quality) => {
+      if (settingGraphicsQuality) {
+        settingGraphicsQuality.value = String(quality);
+      }
+      if (settingGraphicsQualityLabel) {
+        settingGraphicsQualityLabel.textContent = GRAPHICS_QUALITY_LABELS[quality] || GRAPHICS_QUALITY_LABELS[GraphicsQuality.BEST];
+      }
+    };
+    syncGraphicsUi(this.graphicsQuality);
+    if (settingGraphicsQuality) {
+      const onGraphicsChange = () => {
+        const parsed = parseInt(settingGraphicsQuality.value, 10);
+        const clamped = Number.isNaN(parsed)
+          ? GraphicsQuality.BEST
+          : Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
+        this.graphicsQuality = clamped;
+        this.renderer.graphicsQuality = clamped;
+        localStorage.setItem('drpg_graphics_quality', String(clamped));
+        syncGraphicsUi(clamped);
       };
+      settingGraphicsQuality.oninput = onGraphicsChange;
+      settingGraphicsQuality.onchange = onGraphicsChange;
     }
 
     inventory.onToggle = (isOpen) => {
@@ -1037,6 +1059,9 @@ export class DRPGGame {
     this.multiplayerSessionEnded = false;
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+    /** @type {number} */
+    this.graphicsQuality = this.loadGraphicsQuality();
+    this.renderer.graphicsQuality = this.graphicsQuality;
     this.initDebugPanel();
     messageLog.clear();
     this.renderer.floatingTexts.clear();
@@ -1078,6 +1103,9 @@ export class DRPGGame {
   resetUiForNewRun() {
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+    /** @type {number} */
+    this.graphicsQuality = this.loadGraphicsQuality();
+    this.renderer.graphicsQuality = this.graphicsQuality;
     this.initDebugPanel();
     messageLog.clear();
     this.renderer.floatingTexts.clear();
@@ -1231,6 +1259,22 @@ export class DRPGGame {
     requestAnimationFrame((ts) => {
       this.loop(ts);
     });
+  }
+
+  /**
+   * Loads the GraphicsQuality tier from localStorage (defaults to GraphicsQuality.BEST).
+   * @return {number}
+   */
+  loadGraphicsQuality() {
+    const raw = localStorage.getItem('drpg_graphics_quality');
+    if (raw === null) {
+      return GraphicsQuality.BEST;
+    }
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed)) {
+      return GraphicsQuality.BEST;
+    }
+    return Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
   }
 
   initDebugPanel() {
