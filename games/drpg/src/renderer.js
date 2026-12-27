@@ -75,6 +75,12 @@ export class Renderer {
     this.showEnemyPaths = false;
     /** @type {number} */
     this.graphicsQuality = GraphicsQuality.BEST;
+    /** @type {number} */
+    this.renderScale = 1;
+    /** @type {number} */
+    this.viewWidth = 0;
+    /** @type {number} */
+    this.viewHeight = 0;
     /** @type {!SpriteCache} */
     this.sprites = new SpriteCache();
     /** @type {!Map<string, !Array<{ x: number, y: number }>>} */
@@ -103,6 +109,10 @@ export class Renderer {
     this.lastTime = 0;
     /** @type {number} */
     this.lastRaycastMs = 0;
+    /** @type {number} */
+    this.lastCorpsesMs = 0;
+    /** @type {number} */
+    this.lastObjectsMs = 0;
     this.hoverScreenX = -9999;
     this.hoverScreenY = -9999;
     if (typeof window !== 'undefined') {
@@ -154,20 +164,34 @@ export class Renderer {
     this.resizeTo(window.innerWidth, window.innerHeight);
   }
 
+  /**
+   * Updates `renderScale` and resizes the backing canvas to match.
+   * @param {number} scale
+   */
+  setRenderScale(scale) {
+    this.renderScale = scale;
+    if (this.canvas) {
+      this.resize();
+    }
+  }
+
   resizeTo(width, height) {
-    this.canvas.width = width;
-    this.canvas.height = height;
+    this.viewWidth = width;
+    this.viewHeight = height;
+    const scale = this.renderScale || 1;
+    this.canvas.width = Math.max(1, Math.round(width * scale));
+    this.canvas.height = Math.max(1, Math.round(height * scale));
     // Quarter-resolution light buffer for 16x faster rendering + free bilinear smoothing
     this.lightScale = 0.25;
-    this.lightCanvas.width = Math.max(1, Math.floor(this.canvas.width * this.lightScale));
-    this.lightCanvas.height = Math.max(1, Math.floor(this.canvas.height * this.lightScale));
+    this.lightCanvas.width = Math.max(1, Math.floor(width * this.lightScale));
+    this.lightCanvas.height = Math.max(1, Math.floor(height * this.lightScale));
     this.context.imageSmoothingEnabled = false;
   }
 
   setCamera(x, y) {
     if (this.canvas) {
-      this.camera.x = x - this.canvas.width / 2;
-      this.camera.y = y - this.canvas.height / 2;
+      this.camera.x = x - this.viewWidth / 2;
+      this.camera.y = y - this.viewHeight / 2;
     }
   }
 
@@ -259,20 +283,29 @@ export class Renderer {
   render() {
     this.renderFrameId++;
     this.lastRaycastMs = 0;
+    this.lastCorpsesMs = 0;
+    this.lastObjectsMs = 0;
     const ctx = this.context;
+    const scale = this.renderScale || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#07090e';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
 
-    this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
+    this.renderFloorViewport(this.getFloorState()?.map, ctx, this.camera.x, this.camera.y, this.viewWidth, this.viewHeight, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
 
+    const flatObjStart = performance.now();
     this.renderFlatObjectsInViewport(ctx);
+    this.lastObjectsMs += performance.now() - flatObjStart;
 
     this.renderTownPortals(ctx);
 
+    const corpsesStart = performance.now();
     this.renderCorpsesInViewport();
+    this.lastCorpsesMs = performance.now() - corpsesStart;
 
     this.renderLootInViewport(ctx);
 
@@ -295,8 +328,8 @@ export class Renderer {
 
     this.renderProjectilesInViewport(ctx);
 
-    const centerX = this.camera.x + this.canvas.width / 2;
-    const centerY = this.camera.y + this.canvas.height / 2;
+    const centerX = this.camera.x + this.viewWidth / 2;
+    const centerY = this.camera.y + this.viewHeight / 2;
     const map = /** @type {!DungeonMap} */ (this.getMap());
     this.renderWallSidesViewport(map, ctx);
 
@@ -318,10 +351,11 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
-    this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.canvas.width, this.canvas.height, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
+    this.renderRoofsViewport(map, ctx, this.camera.x, this.camera.y, this.viewWidth, this.viewHeight, (wx, wy, factor) => this.extrudePoint(wx, wy, factor));
     this.renderLoweringWalls(map, ctx, centerX, centerY);
     this.renderExplodingWalls(map, ctx);
 
+    const blockTopsStart = performance.now();
     // Draw full-height block tops in the roof phase as clean wooden or stone roofs
     for (let i = 0; i < map.objects.length; i++) {
       const obj = map.objects[i];
@@ -343,6 +377,7 @@ export class Renderer {
         ctx.strokeRect(ep.x - rw / 2 + 0.5, ep.y - rh / 2 + 0.5, rw - 1, rh - 1);
       }
     }
+    this.lastObjectsMs += performance.now() - blockTopsStart;
 
     const npcs = map && map.npcs ? map.npcs : [];
     const localPlayer = this.state.getPlayer();
@@ -748,8 +783,8 @@ export class Renderer {
    * @return {boolean}
    */
   isInViewport(x, y, margin) {
-    return x >= this.camera.x - margin && x <= this.camera.x + this.canvas.width + margin &&
-      y >= this.camera.y - margin && y <= this.camera.y + this.canvas.height + margin;
+    return x >= this.camera.x - margin && x <= this.camera.x + this.viewWidth + margin &&
+      y >= this.camera.y - margin && y <= this.camera.y + this.viewHeight + margin;
   }
 
   /**
@@ -886,7 +921,7 @@ export class Renderer {
 
     this.context.save();
     this.context.imageSmoothingEnabled = this.graphicsQuality >= GraphicsQuality.MEDIUM;
-    this.context.drawImage(this.lightCanvas, 0, 0, this.canvas.width, this.canvas.height);
+    this.context.drawImage(this.lightCanvas, 0, 0, this.viewWidth, this.viewHeight);
     if (this.graphicsQuality >= GraphicsQuality.BEST) {
       this.renderWarmTorchTints(warmTorches);
       this.renderPortalTints(litPortals);
@@ -997,7 +1032,7 @@ export class Renderer {
     const w = cols * scale;
     const h = rows * scale;
     const x = 16;
-    const y = this.canvas.height - h - 16;
+    const y = this.viewHeight - h - 16;
 
     ctx.save();
     ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
@@ -1197,8 +1232,8 @@ export class Renderer {
     }
     const camX = this.camera.x;
     const camY = this.camera.y;
-    const viewW = this.canvas.width;
-    const viewH = this.canvas.height;
+    const viewW = this.viewWidth;
+    const viewH = this.viewHeight;
     const ux = Math.floor(map.upStairsPosition.x / TILE_SIZE) * TILE_SIZE;
     const uy = Math.floor(map.upStairsPosition.y / TILE_SIZE) * TILE_SIZE;
     if (ux + TILE_SIZE < camX || ux > camX + viewW || uy + TILE_SIZE < camY || uy > camY + viewH) {
@@ -1449,6 +1484,7 @@ export class Renderer {
     if (!obj || obj.kind === 'door' || obj.extrudeFactor <= 0) {
       return;
     }
+    const objStart = performance.now();
     const sinkProgress = obj.kind === 'lever' ? this.getLeverSinkProgress(obj) : 0;
     const factor = WALL_EXTRUDE * obj.extrudeFactor * (1 - sinkProgress);
     const ep = this.extrudePoint(obj.x, obj.y, factor);
@@ -1465,6 +1501,7 @@ export class Renderer {
       const drawSize = obj.kind === 'lever' ? 36 * (1 + factor) : 40;
       this.drawSprite(spriteKey, ep.x, ep.y, drawSize, obj.angle, false, true);
     }
+    this.lastObjectsMs += performance.now() - objStart;
   }
 
   renderWallSidesRow(map, ctx, row, minCol, maxCol, camCol, upRow, upCol, centerX, centerY) {
@@ -1494,8 +1531,8 @@ export class Renderer {
   renderWallSidesViewport(map, ctx) {
     const camX = this.camera.x;
     const camY = this.camera.y;
-    const viewW = this.canvas.width;
-    const viewH = this.canvas.height;
+    const viewW = this.viewWidth;
+    const viewH = this.viewHeight;
     const pad = 2;
     const minCol = Math.max(0, Math.floor(camX / TILE_SIZE) - pad);
     const maxCol = Math.min(map.cols - 1, Math.floor((camX + viewW) / TILE_SIZE) + pad);
@@ -1976,8 +2013,8 @@ export class Renderer {
     if (!poly || poly.length === 0) {
       return;
     }
-    const centerX = this.camera.x + this.canvas.width / 2;
-    const centerY = this.camera.y + this.canvas.height / 2;
+    const centerX = this.camera.x + this.viewWidth / 2;
+    const centerY = this.camera.y + this.viewHeight / 2;
     ctx.beginPath();
     for (let i = 0; i < poly.length; i++) {
       const extrude = poly[i].extrude !== undefined ? poly[i].extrude : WALL_EXTRUDE;
@@ -2121,8 +2158,8 @@ export class Renderer {
   }
 
   extrudePoint(x, y, factor = WALL_EXTRUDE * 0.5) {
-    const centerX = this.camera.x + this.canvas.width / 2;
-    const centerY = this.camera.y + this.canvas.height / 2;
+    const centerX = this.camera.x + this.viewWidth / 2;
+    const centerY = this.camera.y + this.viewHeight / 2;
     return {
       x: centerX + (x - centerX) * (1 + factor),
       y: centerY + (y - centerY) * (1 + factor)

@@ -42,6 +42,8 @@ export class Profiler {
     this.lastUpdateMs = 0;
     this.lastRenderMs = 0;
     this.lastRaycastMs = 0;
+    this.lastCorpsesMs = 0;
+    this.lastObjectsMs = 0;
     this.lastTickMs = 0;
     this.fpsFrames = 0;
     this.fpsLastTime = 0;
@@ -62,7 +64,7 @@ export class Profiler {
     this.afterUpdate = performance.now();
   }
 
-  recordEnd(timestamp, fpsLabel, raycastMs = 0) {
+  recordEnd(timestamp, fpsLabel, raycastMs = 0, corpsesMs = 0, objectsMs = 0) {
     if (!USE_TEST_DUNGEON) {
       return;
     }
@@ -70,6 +72,8 @@ export class Profiler {
     this.lastUpdateMs = this.afterUpdate - this.tickStart;
     this.lastRenderMs = tickEnd - this.afterUpdate;
     this.lastRaycastMs = raycastMs;
+    this.lastCorpsesMs = corpsesMs;
+    this.lastObjectsMs = objectsMs;
     this.lastTickMs = tickEnd - this.tickStart;
     this.fpsFrames += 1;
     if (!this.fpsLastTime) {
@@ -85,7 +89,7 @@ export class Profiler {
     this.fpsLastTime = timestamp;
     if (fpsLabel) {
       fpsLabel.textContent =
-        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
+        `FPS: ${this.fps} | upd: ${this.lastUpdateMs.toFixed(1)}ms | rnd: ${this.lastRenderMs.toFixed(1)}ms | ray: ${this.lastRaycastMs.toFixed(1)}ms | crp: ${this.lastCorpsesMs.toFixed(1)}ms | obj: ${this.lastObjectsMs.toFixed(1)}ms | tick: ${this.lastTickMs.toFixed(1)}ms`;
     }
   }
 }
@@ -147,6 +151,9 @@ export class DRPGGame {
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
     this.renderer.graphicsQuality = this.graphicsQuality;
+    /** @type {boolean} */
+    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     this.initDebugPanel();
     /** @type {number} */
     this.renderer.lastTime = 0;
@@ -401,6 +408,28 @@ export class DRPGGame {
       };
       settingGraphicsQuality.oninput = onGraphicsChange;
       settingGraphicsQuality.onchange = onGraphicsChange;
+    }
+    const settingHalfResolution = /** @type {?HTMLInputElement} */ (document.getElementById('settingHalfResolution'));
+    const settingHalfResolutionLabel = document.getElementById('settingHalfResolutionLabel');
+    const syncResolutionUi = (isHalf) => {
+      if (settingHalfResolution) {
+        settingHalfResolution.value = isHalf ? '0' : '1';
+      }
+      if (settingHalfResolutionLabel) {
+        settingHalfResolutionLabel.textContent = isHalf ? '50%' : '100%';
+      }
+    };
+    syncResolutionUi(this.halfResolution);
+    if (settingHalfResolution) {
+      const onResolutionChange = () => {
+        const isHalf = settingHalfResolution.value === '0';
+        this.halfResolution = isHalf;
+        localStorage.setItem('drpg_half_resolution', String(isHalf));
+        this.renderer.setRenderScale(isHalf ? 0.5 : 1);
+        syncResolutionUi(isHalf);
+      };
+      settingHalfResolution.oninput = onResolutionChange;
+      settingHalfResolution.onchange = onResolutionChange;
     }
 
     inventory.onToggle = (isOpen) => {
@@ -1062,6 +1091,9 @@ export class DRPGGame {
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
     this.renderer.graphicsQuality = this.graphicsQuality;
+    /** @type {boolean} */
+    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     this.initDebugPanel();
     messageLog.clear();
     this.renderer.floatingTexts.clear();
@@ -1106,6 +1138,9 @@ export class DRPGGame {
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
     this.renderer.graphicsQuality = this.graphicsQuality;
+    /** @type {boolean} */
+    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     this.initDebugPanel();
     messageLog.clear();
     this.renderer.floatingTexts.clear();
@@ -1254,7 +1289,13 @@ export class DRPGGame {
       this.profiler.recordAfterUpdate();
       this.render();
     }
-    this.profiler.recordEnd(timestamp, this.fpsLabel, this.renderer ? this.renderer.lastRaycastMs : 0);
+    this.profiler.recordEnd(
+      timestamp,
+      this.fpsLabel,
+      this.renderer ? this.renderer.lastRaycastMs : 0,
+      this.renderer ? this.renderer.lastCorpsesMs : 0,
+      this.renderer ? this.renderer.lastObjectsMs : 0
+    );
 
     requestAnimationFrame((ts) => {
       this.loop(ts);
