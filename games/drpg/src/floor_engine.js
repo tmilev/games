@@ -979,10 +979,7 @@ export class FloorEngine {
         player.moveTarget = { x: action.targetX, y: action.targetY };
       }
     } else if (type === 'attackMelee') {
-      if (action.facingAngle !== null && action.targetX === null && action.targetY === null) {
-        player.moveAngle = action.facingAngle;
-      }
-      this.performCleave(player, action.targetX, action.targetY);
+      this.performCleave(player, action.targetX, action.targetY, action.facingAngle);
     } else if (type === 'castSpell') {
       const angle = action.facingAngle !== null ? action.facingAngle : player.moveAngle;
       const targetX = action.targetX !== null ? action.targetX : player.x + Math.cos(angle) * 100;
@@ -1077,7 +1074,7 @@ export class FloorEngine {
     }
   }
 
-  performCleave(player, targetX = null, targetY = null) {
+  performCleave(player, targetX = null, targetY = null, facingAngle = null) {
     if (!player || player.attackCooldown > 0) {
       return;
     }
@@ -1085,7 +1082,7 @@ export class FloorEngine {
     player.isMoving = false;
     const angle = (targetX !== null && targetY !== null)
       ? Math.atan2(targetY - player.y, targetX - player.x)
-      : player.moveAngle;
+      : (facingAngle !== null ? facingAngle : player.moveAngle);
     player.moveAngle = angle;
     player.facing = Math.cos(angle) >= 0 ? 1 : -1;
     player.slashAngle = angle;

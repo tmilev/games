@@ -19289,10 +19289,7 @@ const modules = {
           player.moveTarget = { x: action.targetX, y: action.targetY };
         }
       } else if (type === 'attackMelee') {
-        if (action.facingAngle !== null && action.targetX === null && action.targetY === null) {
-          player.moveAngle = action.facingAngle;
-        }
-        this.performCleave(player, action.targetX, action.targetY);
+        this.performCleave(player, action.targetX, action.targetY, action.facingAngle);
       } else if (type === 'castSpell') {
         const angle = action.facingAngle !== null ? action.facingAngle : player.moveAngle;
         const targetX = action.targetX !== null ? action.targetX : player.x + Math.cos(angle) * 100;
@@ -19387,7 +19384,7 @@ const modules = {
       }
     }
   
-    performCleave(player, targetX = null, targetY = null) {
+    performCleave(player, targetX = null, targetY = null, facingAngle = null) {
       if (!player || player.attackCooldown > 0) {
         return;
       }
@@ -19395,7 +19392,7 @@ const modules = {
       player.isMoving = false;
       const angle = (targetX !== null && targetY !== null)
         ? Math.atan2(targetY - player.y, targetX - player.x)
-        : player.moveAngle;
+        : (facingAngle !== null ? facingAngle : player.moveAngle);
       player.moveAngle = angle;
       player.facing = Math.cos(angle) >= 0 ? 1 : -1;
       player.slashAngle = angle;
@@ -27859,15 +27856,9 @@ const modules = {
         this.closeNpcDialog();
       } else if (code === 'Space') {
         ke.preventDefault();
-        if (this.mouse.leftDown) {
-          this.lastHeldAttackAt = Date.now();
-          this.queueAction('attackMelee', {
-            targetX: this.mouse.x + this.renderer.camera.x,
-            targetY: this.mouse.y + this.renderer.camera.y
-          });
-        } else {
-          this.queueAction('attackMelee');
-        }
+        this.lastHeldAttackAt = Date.now();
+        const { aimX, aimY } = this.getKeyboardAimVector();
+        this.queueDirectionalMeleeAttack(aimX, aimY);
       } else if (code === 'Digit1' || code === 'KeyQ') {
         this.queueAction('drinkPotion');
       } else if (code === 'Digit2' || code === 'KeyR') {
@@ -28650,23 +28641,60 @@ const modules = {
     }
   
     /**
+     * Returns the current WASD/Arrow aim direction vector.
+     * @return {{ aimX: number, aimY: number }}
+     */
+    getKeyboardAimVector() {
+      let aimX = 0;
+      let aimY = 0;
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) {
+        aimY -= 1;
+      }
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) {
+        aimY += 1;
+      }
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
+        aimX -= 1;
+      }
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+        aimX += 1;
+      }
+      return { aimX, aimY };
+    }
+  
+    /**
+     * Queues a melee attack aimed at the mouse cursor (if held) or keyboard aim vector.
+     * @param {number} aimX
+     * @param {number} aimY
+     */
+    queueDirectionalMeleeAttack(aimX, aimY) {
+      if (this.mouse.leftDown) {
+        this.queueAction('attackMelee', {
+          targetX: this.mouse.x + this.renderer.camera.x,
+          targetY: this.mouse.y + this.renderer.camera.y
+        });
+        return;
+      }
+      if (aimX !== 0 || aimY !== 0) {
+        const p = this.state.getPlayer();
+        if (p) {
+          this.queueAction('attackMelee', {
+            targetX: p.x + aimX * 64,
+            targetY: p.y + aimY * 64
+          });
+          return;
+        }
+      }
+      this.queueAction('attackMelee');
+    }
+  
+    /**
      * Samples continuous movement state when active or changed, queueing a 'move' PlayerAction.
      */
     sampleMovementAction() {
-      let moveX = 0;
-      let moveY = 0;
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) {
-        moveY -= 1;
-      }
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) {
-        moveY += 1;
-      }
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
-        moveX -= 1;
-      }
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) {
-        moveX += 1;
-      }
+      const { aimX, aimY } = this.getKeyboardAimVector();
+      let moveX = aimX;
+      let moveY = aimY;
       this.framesSinceMoveInput++;
       if (this.state.tutorial.active) {
         onTutorialMoveInput(
@@ -28678,8 +28706,6 @@ const modules = {
       }
       const isStandSlashing = Boolean(this.keys['Space']) ||
         Boolean(this.mouse.leftDown && (this.isAttackModifierDown() || this.isHoldingMouseAttackOnEnemy()));
-      const aimX = moveX;
-      const aimY = moveY;
       if (isStandSlashing) {
         moveX = 0;
         moveY = 0;
@@ -28705,24 +28731,7 @@ const modules = {
         const now = Date.now();
         if (now - this.lastHeldAttackAt >= 120) {
           this.lastHeldAttackAt = now;
-          if (this.mouse.leftDown) {
-            this.queueAction('attackMelee', {
-              targetX: this.mouse.x + this.renderer.camera.x,
-              targetY: this.mouse.y + this.renderer.camera.y
-            });
-          } else if (aimX !== 0 || aimY !== 0) {
-            const p = this.state.getPlayer();
-            if (p) {
-              this.queueAction('attackMelee', {
-                targetX: p.x + aimX * 64,
-                targetY: p.y + aimY * 64
-              });
-            } else {
-              this.queueAction('attackMelee');
-            }
-          } else {
-            this.queueAction('attackMelee');
-          }
+          this.queueDirectionalMeleeAttack(aimX, aimY);
         }
       }
     }
