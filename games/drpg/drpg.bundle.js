@@ -22320,10 +22320,92 @@ const modules = {
     }
   
     /**
+     * Draws an oval ground shadow beneath each visible enemy for every nearby light source
+     * (players, wall torches, town portals). Shadows stretch longer and fade dimmer with distance.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {!Array<?>} enemiesInViewPort
+     */
+    renderEnemyShadows(ctx, enemiesInViewPort) {
+      if (enemiesInViewPort.length === 0 || this.getFloor() === 0) {
+        return;
+      }
+      const localPlayer = this.state.getPlayer();
+      const localFloor = localPlayer ? localPlayer.floor : 0;
+      /** @type {!Array<{ x: number, y: number, radius: number }>} */
+      const lights = [];
+  
+      for (const p of this.state.players.values()) {
+        if ((p.floor ?? 0) === localFloor && p.hp > 0 && this.isInViewport(p.x, p.y, 480)) {
+          lights.push({ x: p.x, y: p.y, radius: 440 });
+        }
+      }
+  
+      const map = this.getMap();
+      const torches = map && map.torches ? map.torches : [];
+      for (let i = 0; i < torches.length; i++) {
+        const t = torches[i];
+        if (this.isInViewport(t.x, t.y, 200)) {
+          lights.push({ x: t.x, y: t.y, radius: 160 });
+        }
+      }
+  
+      const portals = this.state.townPortals || [];
+      for (let i = 0; i < portals.length; i++) {
+        const portal = portals[i];
+        if (localFloor === portal['dungeonFloor']) {
+          const px = portal['dungeonX'];
+          const py = portal['dungeonY'];
+          if (this.isInViewport(px, py, 200)) {
+            lights.push({ x: px, y: py, radius: 150 });
+          }
+        }
+      }
+  
+      if (lights.length === 0) {
+        return;
+      }
+  
+      for (let i = 0; i < enemiesInViewPort.length; i++) {
+        const e = enemiesInViewPort[i];
+        const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
+        for (let j = 0; j < lights.length; j++) {
+          const light = lights[j];
+          const dx = e.x - light.x;
+          const dy = e.y - light.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist >= light.radius) {
+            continue;
+          }
+          const t = dist / light.radius;
+          const alpha = 0.42 * (1 - t);
+          if (alpha <= 0.02) {
+            continue;
+          }
+          const ux = dist > 1 ? dx / dist : 0;
+          const uy = dist > 1 ? dy / dist : 1;
+          const angle = dist > 1 ? Math.atan2(dy, dx) : 0;
+          const rx = size * (0.28 + 0.48 * t);
+          const ry = size * (0.24 - 0.06 * t);
+          const offset = size * (0.14 + 0.42 * t);
+          const sx = e.x + ux * offset;
+          const sy = e.y + size * 0.14 + uy * offset;
+  
+          ctx.fillStyle = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, rx, ry, angle, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  
+    /**
      * Draws all enemy sprites in `enemiesInViewPort`.
      * @param {!Array<?>} enemiesInViewPort
      */
     renderEnemiesInViewport(enemiesInViewPort) {
+      if (this.graphicsQuality >= GraphicsQuality.MEDIUM) {
+        this.renderEnemyShadows(/** @type {!CanvasRenderingContext2D} */ (this.context), enemiesInViewPort);
+      }
       for (let i = 0; i < enemiesInViewPort.length; i++) {
         const e = enemiesInViewPort[i];
         const size = ENEMY_TYPES[e.kind]?.isBoss ? 44 : 34;
