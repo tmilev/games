@@ -86,7 +86,7 @@ export const WALL_DECOR_KEYS = [
 /** @const {!Array<{ id: number, minFloor: number, maxFloor: number, corridorAllowed: boolean }>} */
 export const WALL_DECOR_RULES = [
   { id: WallDecor.CRACK, minFloor: 1, maxFloor: 13, corridorAllowed: true },
-  { id: WallDecor.CHAINS, minFloor: 1, maxFloor: 13, corridorAllowed: true },
+  { id: WallDecor.CHAINS, minFloor: 1, maxFloor: 13, corridorAllowed: false },
   { id: WallDecor.BANNER_CRIMSON, minFloor: 1, maxFloor: 3, corridorAllowed: false },
   { id: WallDecor.SHIELD_PLAQUE, minFloor: 1, maxFloor: 6, corridorAllowed: false },
   { id: WallDecor.MOSS_VINES, minFloor: 4, maxFloor: 9, corridorAllowed: true },

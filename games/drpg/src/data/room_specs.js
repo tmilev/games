@@ -39,6 +39,7 @@ export let UnlockStep;
  *   floorSprite: (number|undefined),
  *   skipRandomObjects: (boolean|undefined),
  *   skipRandomEnemies: (boolean|undefined),
+ *   skipWallDecorations: (boolean|undefined),
  *   enemyCount: (number|undefined),
  *   guardianFloor: (number|undefined),
  *   remaining_mob_count_to_unlock: (number|undefined),
@@ -435,7 +436,8 @@ export const WORKSHOP_SMITHY_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -462,7 +464,8 @@ export const PAINTER_ALCOVE_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -488,7 +491,8 @@ export const ALCHEMY_PARLOR_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -514,7 +518,8 @@ export const EMBER_FOUNDRY_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -543,7 +548,8 @@ export const DAUGHTERS_BEDROOM_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -572,7 +578,8 @@ export const CRAFTSMAN_QUARTERS_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -601,7 +608,8 @@ export const APPRENTICE_QUARTERS_SPEC = {
     '+': { tile: '_', torch: true, torchSide: 'north' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -628,7 +636,8 @@ export const MESS_HALL_SPEC = {
     'T': { tile: '_', torch: true, torchSide: 'south' }
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -658,7 +667,8 @@ export const STORAGE_ROOM_SPEC = {
     'P': { tile: '_', object: 'pillar' },
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -688,7 +698,8 @@ export const STORAGE_ROOM_2_SPEC = {
     'P': { tile: '_', object: 'pillar' },
   },
   skipRandomObjects: true,
-  skipRandomEnemies: false
+  skipRandomEnemies: false,
+  skipWallDecorations: true
 };
 
 /** @type {!RoomSpec} */
@@ -717,6 +728,7 @@ export const MOB_DEN_RANSACKED_SPEC = {
   },
   skipRandomObjects: true,
   skipRandomEnemies: false,
+  skipWallDecorations: false,
   enemyCount: 6
 };
 
@@ -744,6 +756,7 @@ export const MOB_WAR_CAMP_SPEC = {
   },
   skipRandomObjects: true,
   skipRandomEnemies: false,
+  skipWallDecorations: false,
   enemyCount: 6
 };
 
@@ -773,6 +786,7 @@ export const MOB_BLIGHTED_LAB_SPEC = {
   },
   skipRandomObjects: true,
   skipRandomEnemies: false,
+  skipWallDecorations: false,
   enemyCount: 6
 };
 
@@ -805,6 +819,7 @@ export const MOB_COMFORT_ROOM_SPEC = {
   },
   skipRandomObjects: true,
   skipRandomEnemies: false,
+  skipWallDecorations: false,
   enemyCount: 6
 };
 

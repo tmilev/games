@@ -128,6 +128,8 @@ export class Tile {
     this.indestructible = false;
     /** @type {!Array<!Object>} */
     this.attachedTorches = [];
+    /** @type {?Array<!Array<!Object>>} */
+    this.wallPatches = null;
   }
 
   isSolid() {
@@ -1688,6 +1690,23 @@ export class DungeonMap {
   }
 
   /**
+   * Returns true if `(row, col)` belongs to a custom room that disallows wall decorations.
+   * @param {number} row
+   * @param {number} col
+   * @return {boolean}
+   */
+  skipsWallDecorationsAt(row, col) {
+    for (let i = 0; i < this.customRoomPlacements.length; i++) {
+      const placement = this.customRoomPlacements[i];
+      const room = placement.room;
+      if (row >= room.y && row < room.y + room.h && col >= room.x && col < room.x + room.w) {
+        return placement.spec.skipWallDecorations !== false;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Attempts to place a single themed decoration on wall tile `(row, col)`.
    * @param {number} row
    * @param {number} col
@@ -1696,7 +1715,7 @@ export class DungeonMap {
    */
   tryPlaceWallDecoration(row, col, roomPool, corridorPool) {
     const tile = this.tiles[row] && this.tiles[row][col];
-    if (!tile || tile.type !== 1 || tile.lowerable || this.isInsideAnyCustomRoom(row, col)) {
+    if (!tile || tile.type !== 1 || tile.indestructible || tile.lowerable || this.skipsWallDecorationsAt(row, col)) {
       return;
     }
     let bordersRoom = false;

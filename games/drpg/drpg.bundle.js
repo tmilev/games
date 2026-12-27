@@ -6863,6 +6863,7 @@ const modules = {
    *   floorSprite: (number|undefined),
    *   skipRandomObjects: (boolean|undefined),
    *   skipRandomEnemies: (boolean|undefined),
+   *   skipWallDecorations: (boolean|undefined),
    *   enemyCount: (number|undefined),
    *   guardianFloor: (number|undefined),
    *   remaining_mob_count_to_unlock: (number|undefined),
@@ -7259,7 +7260,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7286,7 +7288,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7312,7 +7315,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7338,7 +7342,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7367,7 +7372,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7396,7 +7402,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7425,7 +7432,8 @@ const modules = {
       '+': { tile: '_', torch: true, torchSide: 'north' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7452,7 +7460,8 @@ const modules = {
       'T': { tile: '_', torch: true, torchSide: 'south' }
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7482,7 +7491,8 @@ const modules = {
       'P': { tile: '_', object: 'pillar' },
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7512,7 +7522,8 @@ const modules = {
       'P': { tile: '_', object: 'pillar' },
     },
     skipRandomObjects: true,
-    skipRandomEnemies: false
+    skipRandomEnemies: false,
+    skipWallDecorations: true
   };
   
   /** @type {!RoomSpec} */
@@ -7541,6 +7552,7 @@ const modules = {
     },
     skipRandomObjects: true,
     skipRandomEnemies: false,
+    skipWallDecorations: false,
     enemyCount: 6
   };
   
@@ -7568,6 +7580,7 @@ const modules = {
     },
     skipRandomObjects: true,
     skipRandomEnemies: false,
+    skipWallDecorations: false,
     enemyCount: 6
   };
   
@@ -7597,6 +7610,7 @@ const modules = {
     },
     skipRandomObjects: true,
     skipRandomEnemies: false,
+    skipWallDecorations: false,
     enemyCount: 6
   };
   
@@ -7629,6 +7643,7 @@ const modules = {
     },
     skipRandomObjects: true,
     skipRandomEnemies: false,
+    skipWallDecorations: false,
     enemyCount: 6
   };
   
@@ -8431,7 +8446,7 @@ const modules = {
   /** @const {!Array<{ id: number, minFloor: number, maxFloor: number, corridorAllowed: boolean }>} */
   const WALL_DECOR_RULES = [
     { id: WallDecor.CRACK, minFloor: 1, maxFloor: 13, corridorAllowed: true },
-    { id: WallDecor.CHAINS, minFloor: 1, maxFloor: 13, corridorAllowed: true },
+    { id: WallDecor.CHAINS, minFloor: 1, maxFloor: 13, corridorAllowed: false },
     { id: WallDecor.BANNER_CRIMSON, minFloor: 1, maxFloor: 3, corridorAllowed: false },
     { id: WallDecor.SHIELD_PLAQUE, minFloor: 1, maxFloor: 6, corridorAllowed: false },
     { id: WallDecor.MOSS_VINES, minFloor: 4, maxFloor: 9, corridorAllowed: true },
@@ -9530,6 +9545,8 @@ const modules = {
       this.indestructible = false;
       /** @type {!Array<!Object>} */
       this.attachedTorches = [];
+      /** @type {?Array<!Array<!Object>>} */
+      this.wallPatches = null;
     }
   
     isSolid() {
@@ -11090,6 +11107,23 @@ const modules = {
     }
   
     /**
+     * Returns true if `(row, col)` belongs to a custom room that disallows wall decorations.
+     * @param {number} row
+     * @param {number} col
+     * @return {boolean}
+     */
+    skipsWallDecorationsAt(row, col) {
+      for (let i = 0; i < this.customRoomPlacements.length; i++) {
+        const placement = this.customRoomPlacements[i];
+        const room = placement.room;
+        if (row >= room.y && row < room.y + room.h && col >= room.x && col < room.x + room.w) {
+          return placement.spec.skipWallDecorations !== false;
+        }
+      }
+      return false;
+    }
+  
+    /**
      * Attempts to place a single themed decoration on wall tile `(row, col)`.
      * @param {number} row
      * @param {number} col
@@ -11098,7 +11132,7 @@ const modules = {
      */
     tryPlaceWallDecoration(row, col, roomPool, corridorPool) {
       const tile = this.tiles[row] && this.tiles[row][col];
-      if (!tile || tile.type !== 1 || tile.lowerable || this.isInsideAnyCustomRoom(row, col)) {
+      if (!tile || tile.type !== 1 || tile.indestructible || tile.lowerable || this.skipsWallDecorationsAt(row, col)) {
         return;
       }
       let bordersRoom = false;
@@ -21564,6 +21598,27 @@ const modules = {
   /** @const {number} */
   const SIDE_SPRITE_STRIPE_PX = 4;
   
+  /** @const {!Array<string>} */
+  const WALL_STONE_PATCH_SHADES = [
+    'rgba(0, 0, 0, 0.10)',
+    'rgba(0, 0, 0, 0.16)',
+    'rgba(255, 255, 255, 0.035)',
+    'rgba(255, 255, 255, 0.06)'
+  ];
+  
+  /**
+   * Deterministic 0..1 hash from tile coordinates `(row, col)`.
+   * @param {number} row
+   * @param {number} col
+   * @param {number=} salt
+   * @return {number}
+   */
+  function tileHash01(row, col, salt = 0) {
+    let h = (row * 374761393 + col * 668265263 + salt * 1442695041) | 0;
+    h = ((h ^ (h >>> 13)) * 1274126177) | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  
   /**
    * DRPG — Renderer (canvas rendering decoupled from GameState & GameEngine)
    */
@@ -22661,35 +22716,129 @@ const modules = {
       const rw = TILE_SIZE * (1 + extrude);
       const rh = TILE_SIZE * (1 + extrude);
   
-      const decorKey = tile.wallDecor !== WallDecor.NONE ? WALL_DECOR_KEYS[tile.wallDecor] : null;
+      const decorKey = (!tile.indestructible && tile.wallDecor !== WallDecor.NONE) ? WALL_DECOR_KEYS[tile.wallDecor] : null;
       const rawDecor = decorKey ? this.sprites.get(decorKey) : null;
       const decorSprite = (rawDecor && (!(rawDecor instanceof HTMLImageElement) || (rawDecor.complete && rawDecor.naturalWidth > 0)))
         ? rawDecor
         : null;
   
       if (r + 1 < map.rows && this.isWallSideExposed(map.tiles[r + 1][c]) && y + TILE_SIZE < centerY) {
-        this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS);
+        this.drawTexturedWallFace(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS, r, c, 1, tile);
         if (decorSprite) {
           this.drawSideSprite(ctx, decorSprite, x, x + TILE_SIZE, y + TILE_SIZE, rx, rx + rw, ry + rh, 0);
         }
       }
       if (r - 1 >= 0 && this.isWallSideExposed(map.tiles[r - 1][c]) && y > centerY) {
-        this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS);
+        this.drawTexturedWallFace(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS, r, c, 2, tile);
         if (decorSprite) {
           this.drawSideSprite(ctx, decorSprite, x, x + TILE_SIZE, y, rx, rx + rw, ry, 0);
         }
       }
       if (c - 1 >= 0 && this.isWallSideExposed(map.tiles[r][c - 1]) && x > centerX) {
-        this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW);
+        this.drawTexturedWallFace(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW, r, c, 3, tile);
         if (decorSprite) {
           this.drawSideSprite(ctx, decorSprite, y, y + TILE_SIZE, x, ry, ry + rh, rx, Math.PI / 2);
         }
       }
       if (c + 1 < map.cols && this.isWallSideExposed(map.tiles[r][c + 1]) && x + TILE_SIZE < centerX) {
-        this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW);
+        this.drawTexturedWallFace(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW, r, c, 4, tile);
         if (decorSprite) {
           this.drawSideSprite(ctx, decorSprite, y, y + TILE_SIZE, x + TILE_SIZE, ry, ry + rh, rx + rw, -Math.PI / 2);
         }
+      }
+    }
+  
+    /**
+     * Computes and caches 0–2 irregular UV stone patch quads for `(tile, faceSalt)`.
+     * @param {!Tile} tile
+     * @param {number} row
+     * @param {number} col
+     * @param {number} faceSalt
+     * @return {!Array<{ u0L: number, t0L: number, u0R: number, t0R: number, u1R: number, t1R: number, u1L: number, t1L: number, shade: string }>}
+     */
+    getOrCreateWallPatches(tile, row, col, faceSalt) {
+      if (!tile.wallPatches) {
+        tile.wallPatches = [];
+      }
+      if (tile.wallPatches[faceSalt]) {
+        return tile.wallPatches[faceSalt];
+      }
+      const countRoll = tileHash01(row, col, faceSalt * 10);
+      let patchCount = 0;
+      if (countRoll >= 0.875) {
+        patchCount = 2;
+      } else if (countRoll >= 0.75) {
+        patchCount = 1;
+      }
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const patches = [];
+      for (let i = 0; i < patchCount; i++) {
+        const saltBase = faceSalt * 100 + i * 29;
+        const du = 0.16 + tileHash01(row, col, saltBase + 1) * 0.20;
+        const dt = 0.18 + tileHash01(row, col, saltBase + 2) * 0.18;
+        const u0 = tileHash01(row, col, saltBase + 3) * (1 - du);
+        const t0 = tileHash01(row, col, saltBase + 4) * (1 - dt);
+        const u1 = u0 + du;
+        const t1 = t0 + dt;
+        const j = (offset) => (tileHash01(row, col, saltBase + offset) - 0.5) * 0.24;
+        const shadeIdx = Math.floor(tileHash01(row, col, saltBase + 5) * WALL_STONE_PATCH_SHADES.length);
+        const u0L = clamp01(u0 + j(6));
+        const t0L = clamp01(t0 + j(7));
+        const u0R = clamp01(Math.max(u0L + 0.08, u1 + j(8)));
+        const t0R = clamp01(t0 + j(9));
+        const u1R = clamp01(u1 + j(10));
+        const t1R = clamp01(Math.max(t0R + 0.08, t1 + j(11)));
+        const u1L = clamp01(Math.min(u1R - 0.08, u0 + j(12)));
+        const t1L = clamp01(Math.max(t0L + 0.08, t1 + j(13)));
+        patches.push({
+          u0L, t0L, u0R, t0R, u1R, t1R, u1L, t1L,
+          shade: WALL_STONE_PATCH_SHADES[shadeIdx]
+        });
+      }
+      tile.wallPatches[faceSalt] = patches;
+      return patches;
+    }
+  
+    /**
+     * Draws an extruded wall face quad with fixed base color and 0–2 cached irregular stone quads.
+     * @param {!CanvasRenderingContext2D} ctx
+     * @param {number} x1
+     * @param {number} y1
+     * @param {number} x2
+     * @param {number} y2
+     * @param {number} rx2
+     * @param {number} ry2
+     * @param {number} rx1
+     * @param {number} ry1
+     * @param {string} baseColor
+     * @param {number} row
+     * @param {number} col
+     * @param {number} faceSalt
+     * @param {!Tile} tile
+     */
+    drawTexturedWallFace(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor, row, col, faceSalt, tile) {
+      this.drawQuad(ctx, x1, y1, x2, y2, rx2, ry2, rx1, ry1, baseColor);
+      if (tile.indestructible) {
+        return;
+      }
+      const patches = this.getOrCreateWallPatches(tile, row, col, faceSalt);
+      if (patches.length === 0) {
+        return;
+      }
+      const pointAt = (u, t) => {
+        const fx = x1 + (x2 - x1) * u;
+        const fy = y1 + (y2 - y1) * u;
+        const rx = rx1 + (rx2 - rx1) * u;
+        const ry = ry1 + (ry2 - ry1) * u;
+        return { x: fx + (rx - fx) * t, y: fy + (ry - fy) * t };
+      };
+      for (let i = 0; i < patches.length; i++) {
+        const p = patches[i];
+        const p0 = pointAt(p.u0L, p.t0L);
+        const p1 = pointAt(p.u0R, p.t0R);
+        const p2 = pointAt(p.u1R, p.t1R);
+        const p3 = pointAt(p.u1L, p.t1L);
+        this.drawQuad(ctx, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, p.shade);
       }
     }
   
