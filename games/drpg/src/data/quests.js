@@ -38,8 +38,10 @@ export const LORE_ENTRIES = {
     text:
       'Forty kegs of lamp oil, twelve crates of slate, and ' +
       'double-tempered chisels—all billed to the Master Craftsman’s ' +
-      'cellar account. The courier noted nobody answered the bell, ' +
-      'though sparks were pouring through the floorboards.'
+      'cellar account. Nobody answered the workshop door when I knocked, so I ' +
+      'left the crates by the cellar hatch. Sparks were pouring up ' +
+      'through the floorboards, and I am not waiting around to collect ' +
+      'a signature.'
   },
   floor_2_ember_sketch: {
     floor: 2,
@@ -48,9 +50,9 @@ export const LORE_ENTRIES = {
     text:
       'Something answered him beneath the foundation. He calls it Emini—a ' +
       'whisper in the bedrock that finishes his chiseling before he lifts ' +
-      'a hammer. Yet the work comes out crooked. Instead of wardens, the ' +
-      'stone spits out chittering goblins and brittle bones. He swears it ' +
-      'is only a calibration flaw.'
+      'a hammer. Yet when I inspect the work, it comes out crooked. ' +
+      'Instead of wardens, the stone spits out chittering goblins and ' +
+      'brittle bones. He swears it is only a calibration flaw.'
   },
   floor_2_chipped_mold: {
     floor: 2,
@@ -136,11 +138,10 @@ export const LORE_ENTRIES = {
   floor_4_daughter_ribbon: {
     floor: 4,
     title: 'Note Pinned to a Velvet Ribbon',
-    subtitle: 'Discarded near a stairwell',
+    subtitle: 'Discarded near a stairwell, singed at one corner',
     text:
-      '"Father, stop sending apprentices to fetch us. We are not spending ' +
-      'another evening breathing coal dust while you mutter at rocks." ' +
-      'The ink is still sharp; the ribbon is singed at one corner.'
+      'Father, stop sending apprentices to fetch us. We are not spending ' +
+      'another evening breathing coal dust while you mutter at rocks.'
   },
   floor_5_eerie_hum: {
     floor: 5,
