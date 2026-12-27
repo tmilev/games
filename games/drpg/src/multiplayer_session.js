@@ -804,7 +804,11 @@ export class MultiplayerSession {
       this.handleFloorChangeRequest(message);
       return;
     }
-    if (message.type === 'floor_snapshot' && this.client.role === 'guest' && message.playerId === this.state.localPlayerId) {
+    if (
+      message.type === 'floor_snapshot' &&
+      this.client.role === 'guest' &&
+      (message.playerId === this.state.localPlayerId || message.playerId === this.pendingJoinPlayerId)
+    ) {
       this.handleFloorSnapshot(message);
       return;
     }

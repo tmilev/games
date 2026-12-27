@@ -1079,6 +1079,70 @@ function testProjectileDamageFloatingTextSyncsToGuestViaStateDifference() {
   );
 }
 
+function testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  hostState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+  const hostPlayer = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'host');
+  hostPlayer.floor = 1;
+  hostState.players.set('host', hostPlayer);
+  const savedGuest = new Player(5 * TILE_SIZE, 5 * TILE_SIZE, 'player_saved_guest');
+  savedGuest.floor = 1;
+  hostState.disconnectedPlayers.set('player_saved_guest', savedGuest);
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'player_initial_tab_id';
+
+  const { host, guest } = createMockMultiplayerPair();
+  host.role = 'host';
+  host.updateUiState = () => {};
+  host.renderHostPlayersTable = () => {};
+  const guestInbox = [];
+  guest.onMessage = (msg) => {
+    guestInbox.push(msg);
+  };
+  const hostSession = new MultiplayerSession(hostState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  }, host);
+
+  let startMainLoopCount = 0;
+  const guestSession = new MultiplayerSession(guestState, null, {
+    applyLoadedState: (loaded) => {
+      guestState.loadSaveState(loaded, guestState.localPlayerId);
+    },
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {
+      startMainLoopCount += 1;
+    },
+    endSessionToBlankScreen: () => {}
+  }, guest);
+  guest.role = 'guest';
+  guestSession.pendingJoinPlayerId = 'player_saved_guest';
+
+  hostSession.handleJoinRequest({
+    type: 'join_request',
+    playerId: 'player_saved_guest',
+    _connectionId: 1
+  });
+
+  for (const msg of guestInbox) {
+    guestSession.handleMessage(msg);
+  }
+
+  assert(startMainLoopCount === 1, 'guest should start main loop when rejoining via pendingJoinPlayerId');
+  assert(guestState.localPlayerId === 'player_saved_guest', 'guest localPlayerId should update to pendingJoinPlayerId');
+  assert(guestState.players.has('player_saved_guest'), 'guest state.players should contain rejoined player');
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -1097,4 +1161,5 @@ export function runMultiplayerTests() {
   testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
   testLockedQuestDoorSyncsToGuestViaStateDifference();
   testProjectileDamageFloatingTextSyncsToGuestViaStateDifference();
+  testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot();
 }
