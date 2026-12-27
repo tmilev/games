@@ -455,6 +455,29 @@ export class DRPGGame {
 
   initializeMultiplayer() {
     multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
+    multiplayerClient.setWorkerHostTransport({
+      isEnabled: () => this.useEngineWorker && !this.isAutomatedTestMode() && typeof Worker !== 'undefined',
+      connect: (wsUrl, sessionCode) => {
+        this.postToWorker({
+          'type': 'mp_connect',
+          'wsUrl': wsUrl,
+          'sessionCode': sessionCode,
+          'isSignedIn': this.user.isSignedIn()
+        });
+      },
+      send: (payload) => {
+        this.postToWorker({
+          'type': 'mp_send',
+          'payload': payload
+        });
+        return true;
+      },
+      disconnect: () => {
+        if (this.workerBridge) {
+          this.postToWorker({ 'type': 'mp_disconnect' });
+        }
+      }
+    });
     multiplayerClient.setHandlers({
       onOpen: (role) => {
         if (role === 'host') {
@@ -1361,6 +1384,9 @@ export class DRPGGame {
       this.mouse.leftDown = false;
       this.mouse.rightDown = false;
     }
+    if (this.workerBridge && !this.inProcessWorker && multiplayerClient.role !== 'guest') {
+      this.postToWorker({ 'type': 'set_paused', 'paused': this.paused });
+    }
   }
 
   loop(timestamp) {
@@ -1695,6 +1721,9 @@ export class DRPGGame {
    * @param {boolean} enabled
    */
   setUseEngineWorker(enabled) {
+    if (multiplayerClient.role === 'host') {
+      multiplayerClient.disconnect();
+    }
     this.useEngineWorker = enabled;
     localStorage.setItem('drpg_use_engine_worker', String(enabled));
     UrlUtilities.setQueryParameter('worker', enabled ? '1' : '0');
@@ -1730,6 +1759,10 @@ export class DRPGGame {
         worker.onmessage = (event) => {
           this.handleWorkerMessage(/** @type {!Object} */ (event.data));
         };
+        worker.postMessage({ 'type': 'set_auto_tick', 'enabled': true });
+        if (this.paused) {
+          worker.postMessage({ 'type': 'set_paused', 'paused': true });
+        }
         return worker;
       } catch (err) {
         // Fall back to in-process execution if Worker construction fails.
@@ -1807,6 +1840,16 @@ export class DRPGGame {
       multiplayerClient.updateUiState();
     } else if (action === 'renderHostPlayersTable') {
       multiplayerClient.renderHostPlayersTable(message['players'] || []);
+    } else if (action === 'setStatus') {
+      multiplayerClient.setStatus(String(message['text'] || ''), Boolean(message['isError']));
+    } else if (action === 'setPingLatency') {
+      multiplayerClient.setPingLatency(Number(message['rttMs'] || 0));
+    } else if (action === 'onHostOpen') {
+      multiplayerClient.setStatus(`Session "${String(message['sessionCode'] || '')}" is open.`, false);
+      multiplayerClient.updateUiState();
+    } else if (action === 'onHostClosed') {
+      multiplayerClient.resetConnectionState();
+      multiplayerClient.setStatus(`Disconnected${String(message['reason'] || '')}.`, Boolean(message['isError']));
     }
   }
 
@@ -1838,6 +1881,7 @@ export class DRPGGame {
     if (!Array.isArray(events)) {
       return;
     }
+    const pageHidden = typeof document !== 'undefined' && Boolean(document.hidden);
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
       const name = ev['event'];
@@ -1847,17 +1891,25 @@ export class DRPGGame {
       } else if (name === 'clearFloatingTexts') {
         this.renderer.floatingTexts.clear();
       } else if (name === 'addFloatingText') {
-        this.renderer.addFloatingText(args[0], args[1], args[2], args[3], args[4], args[5]);
+        if (!pageHidden) {
+          this.renderer.addFloatingText(args[0], args[1], args[2], args[3], args[4], args[5]);
+        }
       } else if (name === 'addFloatingTextAboveLocalPlayer') {
-        this.addFloatingTextAboveLocalPlayer(args[0], args[1], args[2]);
+        if (!pageHidden) {
+          this.addFloatingTextAboveLocalPlayer(args[0], args[1], args[2]);
+        }
       } else if (name === 'addNovaEffect') {
-        this.addNovaEffect(args[0], args[1], args[2], args[3], args[4], args[5]);
+        if (!pageHidden) {
+          this.addNovaEffect(args[0], args[1], args[2], args[3], args[4], args[5]);
+        }
       } else if (name === 'rebakeTorchesNear') {
         this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
       } else if (name === 'addLogMessage') {
         this.addLogMessage(args[0], args[1]);
       } else if (name === 'heroQuoteToFloatingText') {
-        this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */ (args[0])));
+        if (!pageHidden) {
+          this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */ (args[0])));
+        }
       } else if (name === 'updateHeadsUpDisplay') {
         this.updateHeadsUpDisplay();
       } else if (name === 'renderInventory') {
@@ -1899,8 +1951,21 @@ export class DRPGGame {
     if (this.state.floorStates.size === 0) {
       return;
     }
+    if (!this.workerBridge) {
+      this.workerBridge = this.createWorkerBridge();
+    }
     const localActions = this.drainPendingActions();
     const localId = this.state.localPlayerId;
+    if (!this.inProcessWorker) {
+      if (localActions.length > 0) {
+        this.postToWorker({
+          'type': 'actions',
+          'playerId': localId,
+          'actions': localActions
+        });
+      }
+      return;
+    }
     if (!this.pendingWorkerActions[localId]) {
       this.pendingWorkerActions[localId] = [];
     }

@@ -32,6 +32,18 @@ export class MultiplayerClient {
     this.lastHostPlayers = [];
     /** @type {*} */
     this.elements = {};
+    /** @type {?{ isEnabled: function(): boolean, connect: function(string, string): void, send: function(!Object): boolean, disconnect: function(): void }} */
+    this.workerHostTransport = null;
+    /** @type {boolean} */
+    this.workerHostTransportActive = false;
+  }
+
+  /**
+   * Registers an optional Worker transport so host WebSocket traffic runs off the rendering thread.
+   * @param {?{ isEnabled: function(): boolean, connect: function(string, string): void, send: function(!Object): boolean, disconnect: function(): void }} transport
+   */
+  setWorkerHostTransport(transport) {
+    this.workerHostTransport = transport;
   }
 
   clearStartingLinkState() {
@@ -503,6 +515,13 @@ export class MultiplayerClient {
     this.guestCount = 0;
     this.setStatus(role === 'host' ? 'Opening multiplayer session...' : 'Joining online game...', false);
 
+    if (role === 'host' && this.workerHostTransport && this.workerHostTransport.isEnabled()) {
+      this.workerHostTransportActive = true;
+      this.updateUiState();
+      this.workerHostTransport.connect(wsUrl, code);
+      return;
+    }
+
     const socket = new WebSocket(wsUrl);
     this.socket = socket;
 
@@ -549,6 +568,16 @@ export class MultiplayerClient {
   }
 
   /**
+   * Updates the ping latency indicator text.
+   * @param {number} rttMs
+   */
+  setPingLatency(rttMs) {
+    if (this.elements['pingLatency']) {
+      this.elements['pingLatency'].textContent = `Ping: ${rttMs} ms`;
+    }
+  }
+
+  /**
    * Handles incoming WebSocket text frames.
    * @param {string} rawData
    */
@@ -567,9 +596,7 @@ export class MultiplayerClient {
     }
     if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
       const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
-      if (this.elements['pingLatency']) {
-        this.elements['pingLatency'].textContent = `Ping: ${rttMs} ms`;
-      }
+      this.setPingLatency(rttMs);
       return;
     }
     if (msg['type'] === 'error' && msg['message']) {
@@ -614,6 +641,9 @@ export class MultiplayerClient {
    * @return {boolean}
    */
   send(payload) {
+    if (this.workerHostTransportActive && this.workerHostTransport) {
+      return this.workerHostTransport.send(payload);
+    }
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       return false;
     }
@@ -630,6 +660,10 @@ export class MultiplayerClient {
    * @param {boolean=} silent If true, skips updating status text.
    */
   disconnect(silent = false) {
+    if (this.workerHostTransportActive && this.workerHostTransport) {
+      this.workerHostTransportActive = false;
+      this.workerHostTransport.disconnect();
+    }
     if (this.socket) {
       const oldSocket = this.socket;
       this.socket = null;
@@ -647,6 +681,7 @@ export class MultiplayerClient {
   resetConnectionState() {
     this.stopHeartbeat();
     this.stopJoinRetry();
+    this.workerHostTransportActive = false;
     this.socket = null;
     /** @type {?string} 'host', 'guest', or null in single-player mode. */
     this.role = null;

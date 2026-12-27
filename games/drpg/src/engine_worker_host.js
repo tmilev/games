@@ -70,6 +70,20 @@ export class EngineWorkerHost {
       },
       markMinimapDirty: () => this.emitEvent('markMinimapDirty')
     }, this.workerMultiplayerClient);
+    /** @type {boolean} */
+    this.autoTickEnabled = false;
+    /** @type {boolean} */
+    this.paused = false;
+    /** @type {?number} */
+    this.autoTickTimerId = null;
+    /** @type {number} */
+    this.lastAutoTickAt = 0;
+    /** @type {!Object<string, !Array<!Object>>} */
+    this.pendingActionsByPlayerId = {};
+    /** @type {?WebSocket} */
+    this.hostSocket = null;
+    /** @type {?number} */
+    this.hostHeartbeatTimerId = null;
   }
 
   /**
@@ -80,9 +94,16 @@ export class EngineWorkerHost {
     const host = this;
     return /** @type {!MultiplayerClient} */ (/** @type {*} */ ({
       role: null,
+      sessionCode: '',
+      connectionId: null,
+      connectedGuests: new Map(),
       guestCount: 0,
       send(payload) {
+        if (host.hostSocket) {
+          return host.sendHostSocketPayload(payload);
+        }
         host.postMessage({ 'type': 'mp_send', 'payload': payload });
+        return true;
       },
       updateUiState() {
         host.postMessage({
@@ -100,7 +121,14 @@ export class EngineWorkerHost {
       },
       setLocalPlayerId() {},
       openModal() {},
-      setStatus() {},
+      setStatus(text, isError) {
+        host.postMessage({
+          'type': 'mp_ui',
+          'action': 'setStatus',
+          'text': text,
+          'isError': Boolean(isError)
+        });
+      },
       renderPlayerList() {},
       clearPlayerList() {},
       renderGuestTraffic() {}
@@ -189,6 +217,15 @@ export class EngineWorkerHost {
       this.handleClear();
     } else if (type === 'tick') {
       this.handleTick(message);
+    } else if (type === 'actions') {
+      this.handleQueueActions(message);
+    } else if (type === 'set_auto_tick') {
+      this.setAutoTick(Boolean(message['enabled']));
+    } else if (type === 'set_paused') {
+      this.paused = Boolean(message['paused']);
+      if (!this.paused) {
+        this.lastAutoTickAt = Date.now();
+      }
     } else if (type === 'respawn_local_player') {
       this.handleRespawnLocalPlayer();
     } else if (type === 'add_player') {
@@ -197,6 +234,16 @@ export class EngineWorkerHost {
       this.handleRemovePlayer(message);
     } else if (type === 'floor_change') {
       this.handleFloorChange(message);
+    } else if (type === 'mp_connect') {
+      this.connectHostSocket(
+        String(message['wsUrl'] || ''),
+        String(message['sessionCode'] || ''),
+        Boolean(message['isSignedIn'])
+      );
+    } else if (type === 'mp_disconnect') {
+      this.disconnectHostSocket();
+    } else if (type === 'mp_send') {
+      this.sendHostSocketPayload(/** @type {!Object} */ (message['payload'] || {}));
     } else if (type === 'mp_role') {
       this.workerMultiplayerClient.role = message['role'] || null;
       this.multiplayerSession.isSignedIn = Boolean(message['isSignedIn']);
@@ -213,6 +260,220 @@ export class EngineWorkerHost {
   }
 
   /**
+   * Queues local player actions sent from the main thread between auto-ticks.
+   * @param {!Object} message
+   */
+  handleQueueActions(message) {
+    const playerId = String(message['playerId'] || '');
+    const list = message['actions'];
+    if (!playerId || !Array.isArray(list) || list.length === 0) {
+      return;
+    }
+    if (!this.pendingActionsByPlayerId[playerId]) {
+      this.pendingActionsByPlayerId[playerId] = [];
+    }
+    this.pendingActionsByPlayerId[playerId].push(...list);
+  }
+
+  /**
+   * Enables or disables the Worker's independent simulation `setInterval` loop.
+   * @param {boolean} enabled
+   */
+  setAutoTick(enabled) {
+    this.autoTickEnabled = enabled;
+    if (this.autoTickTimerId !== null) {
+      clearInterval(this.autoTickTimerId);
+      this.autoTickTimerId = null;
+    }
+    if (enabled) {
+      this.lastAutoTickAt = Date.now();
+      this.autoTickTimerId = setInterval(() => {
+        this.runAutoTick();
+      }, 16);
+    }
+  }
+
+  /**
+   * Advances one simulation tick on the Worker's own timer.
+   */
+  runAutoTick() {
+    if (!this.autoTickEnabled || this.paused || this.state.floorStates.size === 0) {
+      this.lastAutoTickAt = Date.now();
+      return;
+    }
+    const now = Date.now();
+    const dt = this.lastAutoTickAt > 0
+      ? Math.min(0.05, Math.max(0.001, (now - this.lastAutoTickAt) / 1000))
+      : 0.016;
+    this.lastAutoTickAt = now;
+    const queuedActions = this.pendingActionsByPlayerId;
+    this.pendingActionsByPlayerId = {};
+    this.handleTick({
+      'dt': dt,
+      'actionsByPlayerId': queuedActions
+    });
+  }
+
+  /**
+   * Opens the host WebSocket directly inside the Worker so network I/O stays off the rendering thread.
+   * @param {string} wsUrl
+   * @param {string} sessionCode
+   * @param {boolean} isSignedIn
+   */
+  connectHostSocket(wsUrl, sessionCode, isSignedIn) {
+    this.disconnectHostSocket();
+    if (!wsUrl) {
+      return;
+    }
+    this.workerMultiplayerClient.role = 'host';
+    this.workerMultiplayerClient.sessionCode = sessionCode;
+    this.workerMultiplayerClient.guestCount = 0;
+    this.multiplayerSession.isSignedIn = isSignedIn;
+
+    const socket = new WebSocket(wsUrl);
+    this.hostSocket = socket;
+
+    socket.addEventListener('open', () => {
+      if (this.hostSocket !== socket) {
+        return;
+      }
+      this.startHostHeartbeat();
+      this.workerMultiplayerClient.setStatus(`Session "${sessionCode}" is open.`, false);
+      this.multiplayerSession.updateHostPlayersTable();
+      this.postMessage({
+        'type': 'mp_ui',
+        'action': 'onHostOpen',
+        'sessionCode': sessionCode
+      });
+    });
+
+    socket.addEventListener('message', (event) => {
+      if (this.hostSocket !== socket) {
+        return;
+      }
+      this.handleHostSocketMessage(String(/** @type {!MessageEvent} */ (event).data || ''));
+    });
+
+    socket.addEventListener('close', (event) => {
+      if (this.hostSocket !== socket) {
+        return;
+      }
+      const closeEvent = /** @type {!CloseEvent} */ (event);
+      const reason = closeEvent.reason ? ` (${closeEvent.reason})` : '';
+      this.resetHostSocketState();
+      this.postMessage({
+        'type': 'mp_ui',
+        'action': 'onHostClosed',
+        'reason': reason,
+        'isError': Boolean(closeEvent.reason)
+      });
+    });
+
+    socket.addEventListener('error', () => {
+      if (this.hostSocket !== socket) {
+        return;
+      }
+      this.workerMultiplayerClient.setStatus('WebSocket connection error.', true);
+    });
+  }
+
+  /**
+   * Parses and dispatches an incoming host WebSocket message inside the Worker.
+   * @param {string} rawData
+   */
+  handleHostSocketMessage(rawData) {
+    let msg = null;
+    try {
+      msg = JSON.parse(rawData);
+    } catch (e) {
+      return;
+    }
+    if (!msg || typeof msg !== 'object') {
+      return;
+    }
+    const parsedMsg = /** @type {!Object} */ (msg);
+    this.multiplayerSession.recordTraffic('recv', rawData.length, parsedMsg);
+    if (msg['type'] === 'pong' && typeof msg['ts'] === 'number') {
+      const rttMs = Math.max(0, Math.round(performance.now() - msg['ts']));
+      this.postMessage({
+        'type': 'mp_ui',
+        'action': 'setPingLatency',
+        'rttMs': rttMs
+      });
+      return;
+    }
+    if (msg['type'] === 'error' && msg['message']) {
+      this.workerMultiplayerClient.setStatus(String(msg['message']), true);
+      return;
+    }
+    if (msg['type'] === 'welcome' && typeof msg['connectionId'] === 'number') {
+      this.workerMultiplayerClient.connectionId = msg['connectionId'];
+    }
+    if (msg['type'] === 'guest_connected' && typeof msg['connectionId'] === 'number') {
+      this.workerMultiplayerClient.connectedGuests.set(msg['connectionId'], {
+        connectionId: msg['connectionId'],
+        email: msg['email'] || ''
+      });
+    }
+    if (msg['type'] === 'guest_disconnected') {
+      if (typeof msg['connectionId'] === 'number') {
+        this.workerMultiplayerClient.connectedGuests.delete(msg['connectionId']);
+      }
+      this.workerMultiplayerClient.guestCount = Math.max(0, this.workerMultiplayerClient.guestCount - 1);
+      this.workerMultiplayerClient.updateUiState();
+    }
+    this.multiplayerSession.handleMessage(msg);
+  }
+
+  /**
+   * Sends a JSON payload over the Worker-owned host WebSocket.
+   * @param {!Object} payload
+   * @return {boolean}
+   */
+  sendHostSocketPayload(payload) {
+    if (!this.hostSocket || this.hostSocket.readyState !== WebSocket.OPEN) {
+      return false;
+    }
+    const encoded = JSON.stringify(payload);
+    this.hostSocket.send(encoded);
+    this.multiplayerSession.recordTraffic('sent', encoded.length, payload);
+    return true;
+  }
+
+  startHostHeartbeat() {
+    this.stopHostHeartbeat();
+    this.hostHeartbeatTimerId = setInterval(() => {
+      this.sendHostSocketPayload({ 'type': 'ping', 'ts': performance.now() });
+    }, 3000);
+  }
+
+  stopHostHeartbeat() {
+    if (this.hostHeartbeatTimerId !== null) {
+      clearInterval(this.hostHeartbeatTimerId);
+      this.hostHeartbeatTimerId = null;
+    }
+  }
+
+  resetHostSocketState() {
+    this.stopHostHeartbeat();
+    this.hostSocket = null;
+    this.workerMultiplayerClient.role = null;
+    this.workerMultiplayerClient.sessionCode = '';
+    this.workerMultiplayerClient.connectionId = null;
+    this.workerMultiplayerClient.connectedGuests.clear();
+    this.workerMultiplayerClient.guestCount = 0;
+  }
+
+  disconnectHostSocket() {
+    if (this.hostSocket) {
+      const oldSocket = this.hostSocket;
+      this.hostSocket = null;
+      oldSocket.close(1000, 'Client disconnected');
+    }
+    this.resetHostSocketState();
+  }
+
+  /**
    * @param {!Object} message
    */
   handleLoadState(message) {
@@ -221,6 +482,8 @@ export class EngineWorkerHost {
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
     this.pendingEvents = [];
+    this.pendingActionsByPlayerId = {};
+    this.lastAutoTickAt = Date.now();
     this.engine.loadSaveState(message['state'], message['localPlayerId']);
     for (const floorNumber of this.state.floorStates.keys()) {
       this.sentFloors.add(floorNumber);
@@ -241,6 +504,8 @@ export class EngineWorkerHost {
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
     this.pendingEvents = [];
+    this.pendingActionsByPlayerId = {};
+    this.lastAutoTickAt = Date.now();
     this.engine.loadSaveState(message['state'], message['localPlayerId']);
     const startingFloorNumber = Number(message['startingFloorNumber'] || 0);
     this.engine.maybeBuildFloorEngine(startingFloorNumber);
@@ -266,6 +531,7 @@ export class EngineWorkerHost {
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
     this.pendingEvents = [];
+    this.pendingActionsByPlayerId = {};
     this.engine.clear();
   }
 
