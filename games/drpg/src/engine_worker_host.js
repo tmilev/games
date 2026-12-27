@@ -8,6 +8,8 @@ import { TILE_SIZE } from './room.js';
 import { Player, Projectile } from './entities.js';
 import { PlayerAction } from './player_action.js';
 import { EngineContext, MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
+import { MultiplayerClient } from './multiplayer.js';
+import { MultiplayerSession } from './multiplayer_session.js';
 
 export class EngineWorkerHost {
   /**
@@ -36,13 +38,73 @@ export class EngineWorkerHost {
     this.differenceUpdater = {
       recordExploredTile: (floorNumber, row, col) => {
         this.recordTileChange(this.pendingExploredTiles, floorNumber, row, col);
+        if (this.multiplayerSession) {
+          this.multiplayerSession.recordExploredTile(floorNumber, row, col);
+        }
       },
       recordBrokenTile: (floorNumber, row, col) => {
         this.recordTileChange(this.pendingBrokenTiles, floorNumber, row, col);
+        if (this.multiplayerSession) {
+          this.multiplayerSession.recordBrokenTile(floorNumber, row, col);
+        }
       }
     };
     /** @type {!GameEngine} */
     this.engine = new GameEngine(this.state, this.createEngineContext());
+    /** @type {!MultiplayerClient} */
+    this.workerMultiplayerClient = this.createWorkerMultiplayerClient();
+    /** @type {!MultiplayerSession} */
+    this.multiplayerSession = new MultiplayerSession(this.state, this.engine, {
+      applyLoadedState: () => {},
+      updateHeadsUpDisplay: () => this.emitEvent('updateHeadsUpDisplay'),
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {},
+      addFloatingText: (floor, x, y, text, color, life) => {
+        this.emitEvent('addFloatingText', floor, x, y, text, color, life);
+      },
+      addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+        this.emitEvent('addNovaEffect', x, y, radius, maxRadius, life, rgb);
+      },
+      addChatMessage: (senderId, text) => {
+        this.emitEvent('addChatMessage', senderId, text);
+      },
+      markMinimapDirty: () => this.emitEvent('markMinimapDirty')
+    }, this.workerMultiplayerClient);
+  }
+
+  /**
+   * Builds a Worker-side `MultiplayerClient` adapter that forwards outbound packets and host UI updates via `postMessage`.
+   * @return {!MultiplayerClient}
+   */
+  createWorkerMultiplayerClient() {
+    const host = this;
+    return /** @type {!MultiplayerClient} */ (/** @type {*} */ ({
+      role: null,
+      guestCount: 0,
+      send(payload) {
+        host.postMessage({ 'type': 'mp_send', 'payload': payload });
+      },
+      updateUiState() {
+        host.postMessage({
+          'type': 'mp_ui',
+          'action': 'updateUiState',
+          'guestCount': this.guestCount
+        });
+      },
+      renderHostPlayersTable(players) {
+        host.postMessage({
+          'type': 'mp_ui',
+          'action': 'renderHostPlayersTable',
+          'players': players
+        });
+      },
+      setLocalPlayerId() {},
+      openModal() {},
+      setStatus() {},
+      renderPlayerList() {},
+      clearPlayerList() {},
+      renderGuestTraffic() {}
+    }));
   }
 
   /**
@@ -107,6 +169,7 @@ export class EngineWorkerHost {
       onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
       onVictory: (player) => this.emitEvent('onVictory', player ? player.id : this.state.localPlayerId),
       onRemotePlayerFloorChange: (player) => {
+        this.multiplayerSession.onRemotePlayerFloorChange(player);
         this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
       }
     };
@@ -134,6 +197,18 @@ export class EngineWorkerHost {
       this.handleRemovePlayer(message);
     } else if (type === 'floor_change') {
       this.handleFloorChange(message);
+    } else if (type === 'mp_role') {
+      this.workerMultiplayerClient.role = message['role'] || null;
+      this.multiplayerSession.isSignedIn = Boolean(message['isSignedIn']);
+      if (this.workerMultiplayerClient.role === 'host') {
+        this.multiplayerSession.updateHostPlayersTable();
+      }
+    } else if (type === 'mp_message') {
+      this.multiplayerSession.handleMessage(message['message']);
+    } else if (type === 'mp_chat') {
+      this.multiplayerSession.sendChatMessage(String(message['text'] || ''));
+    } else if (type === 'mp_record_traffic') {
+      this.multiplayerSession.recordTraffic(message['direction'], Number(message['byteLength'] || 0), message['payload']);
     }
   }
 
@@ -256,7 +331,17 @@ export class EngineWorkerHost {
     for (const [playerId, list] of Object.entries(rawActions)) {
       typedActions[playerId] = list.map((raw) => new PlayerAction(raw));
     }
+    const remoteActions = this.multiplayerSession.drainRemoteActions();
+    for (const entry of Object.entries(remoteActions)) {
+      const playerId = String(entry[0]);
+      const list = /** @type {!Array<!PlayerAction>} */ (entry[1]);
+      if (!typedActions[playerId]) {
+        typedActions[playerId] = [];
+      }
+      typedActions[playerId].push(...list);
+    }
     this.engine.update(dt, typedActions);
+    this.multiplayerSession.broadcastPlayersState();
     this.postTickResult();
   }
 
@@ -357,10 +442,6 @@ export class EngineWorkerHost {
     const loot = FloorState.serializeList(floorState.loot);
     const corpses = floorState.corpses;
     const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
-    const pendingFloatingTexts = floorState.pendingFloatingTexts ? floorState.pendingFloatingTexts.slice() : [];
-    const pendingNovaEffects = floorState.pendingNovaEffects ? floorState.pendingNovaEffects.slice() : [];
-    floorState.pendingFloatingTexts = [];
-    floorState.pendingNovaEffects = [];
     return {
       'enemies': enemies,
       'projectiles': projectiles,
@@ -369,9 +450,7 @@ export class EngineWorkerHost {
       'markedExplodingWalls': markedExplodingWalls,
       'exploredTiles': explored,
       'brokenTiles': broken,
-      'toggleableObjects': toggleableObjects,
-      'pendingFloatingTexts': pendingFloatingTexts,
-      'pendingNovaEffects': pendingNovaEffects
+      'toggleableObjects': toggleableObjects
     };
   }
 }

@@ -253,7 +253,13 @@ export class DRPGGame {
   async initializeAndStartMainLoop() {
     this.notifyLifecycle('onLoadingStart');
     messageLog.initialize();
-    chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
+    chatPanel.initialize((text) => {
+      if (multiplayerClient.role === 'host') {
+        this.postToWorker({ 'type': 'mp_chat', 'text': text });
+      } else {
+        this.multiplayerSession.sendChatMessage(text);
+      }
+    });
     npcPanel.initialize(
       (index) => this.queueAction('buyShopItem', { index }),
       (index) => this.queueAction('sellInventoryItem', { index }),
@@ -450,9 +456,32 @@ export class DRPGGame {
   initializeMultiplayer() {
     multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
     multiplayerClient.setHandlers({
-      onOpen: (role) => this.multiplayerSession.handleOpen(role),
-      onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
-      onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
+      onOpen: (role) => {
+        if (role === 'host') {
+          this.syncHostRoleToWorker('host');
+        } else {
+          this.multiplayerSession.handleOpen(role);
+        }
+      },
+      onMessage: (msg) => {
+        if (multiplayerClient.role === 'host') {
+          this.postToWorker({ 'type': 'mp_message', 'message': msg });
+        } else {
+          this.multiplayerSession.handleMessage(msg);
+        }
+      },
+      onTraffic: (direction, byteLength, payload) => {
+        if (multiplayerClient.role === 'host') {
+          this.postToWorker({
+            'type': 'mp_record_traffic',
+            'direction': direction,
+            'byteLength': byteLength,
+            'payload': payload
+          });
+        } else {
+          this.multiplayerSession.recordTraffic(direction, byteLength, payload);
+        }
+      }
     });
     multiplayerClient.initialize();
   }
@@ -1676,6 +1705,9 @@ export class DRPGGame {
         'state': this.state.serializeSaveStateForNetwork(),
         'localPlayerId': this.state.localPlayerId
       });
+      if (multiplayerClient.role === 'host') {
+        this.syncHostRoleToWorker('host');
+      }
     }
   }
 
@@ -1727,7 +1759,19 @@ export class DRPGGame {
   }
 
   /**
-   * Handles a snapshot, tick result, or event message sent back from the engine worker.
+   * Syncs the active multiplayer host role and sign-in state to the Worker's `MultiplayerSession`.
+   * @param {?string} role
+   */
+  syncHostRoleToWorker(role) {
+    this.postToWorker({
+      'type': 'mp_role',
+      'role': role,
+      'isSignedIn': this.user.isSignedIn()
+    });
+  }
+
+  /**
+   * Handles a snapshot, tick result, or multiplayer event sent back from the engine worker.
    * @param {!Object} message
    */
   handleWorkerMessage(message) {
@@ -1745,7 +1789,24 @@ export class DRPGGame {
         this.applyWorkerTickResult(message);
       }
       this.dispatchWorkerEvents(message['events']);
-      this.multiplayerSession.broadcastPlayersState();
+    } else if (type === 'mp_send') {
+      multiplayerClient.send(message['payload']);
+    } else if (type === 'mp_ui') {
+      this.handleWorkerMultiplayerUi(message);
+    }
+  }
+
+  /**
+   * Applies host multiplayer UI updates emitted by the Worker's `MultiplayerSession`.
+   * @param {!Object} message
+   */
+  handleWorkerMultiplayerUi(message) {
+    const action = message['action'];
+    if (action === 'updateUiState') {
+      multiplayerClient.guestCount = Number(message['guestCount'] || 0);
+      multiplayerClient.updateUiState();
+    } else if (action === 'renderHostPlayersTable') {
+      multiplayerClient.renderHostPlayersTable(message['players'] || []);
     }
   }
 
@@ -1763,37 +1824,10 @@ export class DRPGGame {
     if (message['lootSeed'] !== undefined) {
       this.state.randomGenerator = PseudoRandomGenerator.deserialize(message['lootSeed']);
     }
-    this.applyWorkerStateDifference(message['stateDifference']);
-  }
-
-  /**
-   * Applies a `stateDifference` payload and forwards tile deltas to `multiplayerDifferenceUpdater`.
-   * @param {?Object} stateDifference
-   */
-  applyWorkerStateDifference(stateDifference) {
-    if (!stateDifference) {
-      return;
+    const stateDifference = message['stateDifference'];
+    if (stateDifference) {
+      this.multiplayerSession.handleStateDifference(stateDifference);
     }
-    this.multiplayerSession.handleStateDifference(stateDifference);
-      const floors = stateDifference['floors'] || {};
-      for (const [floorKey, floorData] of Object.entries(floors)) {
-        const floorNumber = Number(floorKey);
-        for (const [row, col] of (floorData['exploredTiles'] || [])) {
-          this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, row, col);
-        }
-        for (const [row, col] of (floorData['brokenTiles'] || [])) {
-          this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, row, col);
-        }
-        if (multiplayerClient.role === 'host' && this.state.floorStates.has(floorNumber)) {
-          const floorState = this.state.getFloorState(floorNumber);
-          if (Array.isArray(floorData['pendingFloatingTexts']) && floorData['pendingFloatingTexts'].length > 0) {
-            floorState.pendingFloatingTexts.push(...floorData['pendingFloatingTexts']);
-          }
-          if (Array.isArray(floorData['pendingNovaEffects']) && floorData['pendingNovaEffects'].length > 0) {
-            floorState.pendingNovaEffects.push(...floorData['pendingNovaEffects']);
-          }
-        }
-      }
   }
 
   /**
@@ -1846,6 +1880,8 @@ export class DRPGGame {
         if (p) {
           this.onVictory(p);
         }
+      } else if (name === 'addChatMessage') {
+        chatPanel.addMessage(args[0], args[1], args[0] === this.state.localPlayerId);
       } else if (name === 'onRemotePlayerFloorChange') {
         const p = this.state.players.get(args[0]);
         if (p) {
@@ -1864,17 +1900,11 @@ export class DRPGGame {
       return;
     }
     const localActions = this.drainPendingActions();
-    const remoteActions = this.multiplayerSession.drainRemoteActions();
-    const combinedActions = Object.assign(
-      { [this.state.localPlayerId]: localActions },
-      remoteActions
-    );
-    for (const [playerId, list] of Object.entries(combinedActions)) {
-      if (!this.pendingWorkerActions[playerId]) {
-        this.pendingWorkerActions[playerId] = [];
-      }
-      this.pendingWorkerActions[playerId].push(...list);
+    const localId = this.state.localPlayerId;
+    if (!this.pendingWorkerActions[localId]) {
+      this.pendingWorkerActions[localId] = [];
     }
+    this.pendingWorkerActions[localId].push(...localActions);
     this.pendingWorkerDt += dt;
     if (this.workerTickInFlight) {
       return;

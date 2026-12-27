@@ -21768,6 +21768,8 @@ const modules = {
   const { Player, Projectile } = require('entities.js');
   const { PlayerAction } = require('player_action.js');
   const { EngineContext, MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
+  const { MultiplayerClient } = require('multiplayer.js');
+  const { MultiplayerSession } = require('multiplayer_session.js');
   
   class EngineWorkerHost {
     /**
@@ -21796,13 +21798,73 @@ const modules = {
       this.differenceUpdater = {
         recordExploredTile: (floorNumber, row, col) => {
           this.recordTileChange(this.pendingExploredTiles, floorNumber, row, col);
+          if (this.multiplayerSession) {
+            this.multiplayerSession.recordExploredTile(floorNumber, row, col);
+          }
         },
         recordBrokenTile: (floorNumber, row, col) => {
           this.recordTileChange(this.pendingBrokenTiles, floorNumber, row, col);
+          if (this.multiplayerSession) {
+            this.multiplayerSession.recordBrokenTile(floorNumber, row, col);
+          }
         }
       };
       /** @type {!GameEngine} */
       this.engine = new GameEngine(this.state, this.createEngineContext());
+      /** @type {!MultiplayerClient} */
+      this.workerMultiplayerClient = this.createWorkerMultiplayerClient();
+      /** @type {!MultiplayerSession} */
+      this.multiplayerSession = new MultiplayerSession(this.state, this.engine, {
+        applyLoadedState: () => {},
+        updateHeadsUpDisplay: () => this.emitEvent('updateHeadsUpDisplay'),
+        startMainLoop: () => {},
+        endSessionToBlankScreen: () => {},
+        addFloatingText: (floor, x, y, text, color, life) => {
+          this.emitEvent('addFloatingText', floor, x, y, text, color, life);
+        },
+        addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+          this.emitEvent('addNovaEffect', x, y, radius, maxRadius, life, rgb);
+        },
+        addChatMessage: (senderId, text) => {
+          this.emitEvent('addChatMessage', senderId, text);
+        },
+        markMinimapDirty: () => this.emitEvent('markMinimapDirty')
+      }, this.workerMultiplayerClient);
+    }
+  
+    /**
+     * Builds a Worker-side `MultiplayerClient` adapter that forwards outbound packets and host UI updates via `postMessage`.
+     * @return {!MultiplayerClient}
+     */
+    createWorkerMultiplayerClient() {
+      const host = this;
+      return /** @type {!MultiplayerClient} */ (/** @type {*} */ ({
+        role: null,
+        guestCount: 0,
+        send(payload) {
+          host.postMessage({ 'type': 'mp_send', 'payload': payload });
+        },
+        updateUiState() {
+          host.postMessage({
+            'type': 'mp_ui',
+            'action': 'updateUiState',
+            'guestCount': this.guestCount
+          });
+        },
+        renderHostPlayersTable(players) {
+          host.postMessage({
+            'type': 'mp_ui',
+            'action': 'renderHostPlayersTable',
+            'players': players
+          });
+        },
+        setLocalPlayerId() {},
+        openModal() {},
+        setStatus() {},
+        renderPlayerList() {},
+        clearPlayerList() {},
+        renderGuestTraffic() {}
+      }));
     }
   
     /**
@@ -21867,6 +21929,7 @@ const modules = {
         onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
         onVictory: (player) => this.emitEvent('onVictory', player ? player.id : this.state.localPlayerId),
         onRemotePlayerFloorChange: (player) => {
+          this.multiplayerSession.onRemotePlayerFloorChange(player);
           this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
         }
       };
@@ -21894,6 +21957,18 @@ const modules = {
         this.handleRemovePlayer(message);
       } else if (type === 'floor_change') {
         this.handleFloorChange(message);
+      } else if (type === 'mp_role') {
+        this.workerMultiplayerClient.role = message['role'] || null;
+        this.multiplayerSession.isSignedIn = Boolean(message['isSignedIn']);
+        if (this.workerMultiplayerClient.role === 'host') {
+          this.multiplayerSession.updateHostPlayersTable();
+        }
+      } else if (type === 'mp_message') {
+        this.multiplayerSession.handleMessage(message['message']);
+      } else if (type === 'mp_chat') {
+        this.multiplayerSession.sendChatMessage(String(message['text'] || ''));
+      } else if (type === 'mp_record_traffic') {
+        this.multiplayerSession.recordTraffic(message['direction'], Number(message['byteLength'] || 0), message['payload']);
       }
     }
   
@@ -22016,7 +22091,17 @@ const modules = {
       for (const [playerId, list] of Object.entries(rawActions)) {
         typedActions[playerId] = list.map((raw) => new PlayerAction(raw));
       }
+      const remoteActions = this.multiplayerSession.drainRemoteActions();
+      for (const entry of Object.entries(remoteActions)) {
+        const playerId = String(entry[0]);
+        const list = /** @type {!Array<!PlayerAction>} */ (entry[1]);
+        if (!typedActions[playerId]) {
+          typedActions[playerId] = [];
+        }
+        typedActions[playerId].push(...list);
+      }
       this.engine.update(dt, typedActions);
+      this.multiplayerSession.broadcastPlayersState();
       this.postTickResult();
     }
   
@@ -22117,10 +22202,6 @@ const modules = {
       const loot = FloorState.serializeList(floorState.loot);
       const corpses = floorState.corpses;
       const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
-      const pendingFloatingTexts = floorState.pendingFloatingTexts ? floorState.pendingFloatingTexts.slice() : [];
-      const pendingNovaEffects = floorState.pendingNovaEffects ? floorState.pendingNovaEffects.slice() : [];
-      floorState.pendingFloatingTexts = [];
-      floorState.pendingNovaEffects = [];
       return {
         'enemies': enemies,
         'projectiles': projectiles,
@@ -22129,9 +22210,7 @@ const modules = {
         'markedExplodingWalls': markedExplodingWalls,
         'exploredTiles': explored,
         'brokenTiles': broken,
-        'toggleableObjects': toggleableObjects,
-        'pendingFloatingTexts': pendingFloatingTexts,
-        'pendingNovaEffects': pendingNovaEffects
+        'toggleableObjects': toggleableObjects
       };
     }
   }
@@ -25347,7 +25426,7 @@ const modules = {
   const { GameState } = require('game_state.js');
   const { GameEngine } = require('game_engine.js');
   const { PlayerAction } = require('player_action.js');
-  const { multiplayerClient } = require('multiplayer.js');
+  const { multiplayerClient, MultiplayerClient } = require('multiplayer.js');
   const { MultiplayerSessionCallbacks } = require('multiplayer_interfaces.js');
   
   const PLAYERS_STATE_BROADCAST_INTERVAL_MS = 20;
@@ -25412,14 +25491,17 @@ const modules = {
      * @param {!GameState} state
      * @param {?GameEngine} engine
      * @param {!MultiplayerSessionCallbacks} callbacks
+     * @param {!MultiplayerClient=} client
      */
-    constructor(state, engine, callbacks) {
+    constructor(state, engine, callbacks, client = multiplayerClient) {
       /** @type {!GameState} */
       this.state = state;
       /** @type {?GameEngine} */
       this.engine = engine;
       /** @type {!MultiplayerSessionCallbacks} */
       this.callbacks = callbacks;
+      /** @type {!MultiplayerClient} */
+      this.client = client;
       /** @type {boolean} */
       this.isSignedIn = false;
       /** @type {?string} */
@@ -25610,10 +25692,10 @@ const modules = {
     }
   
     refreshTrafficUi() {
-      if (multiplayerClient.role === 'host') {
+      if (this.client.role === 'host') {
         this.updateHostPlayersTable();
-      } else if (multiplayerClient.role === 'guest') {
-        multiplayerClient.renderGuestTraffic({
+      } else if (this.client.role === 'guest') {
+        this.client.renderGuestTraffic({
           sentMessages: this.sentMessages,
           sentBytes: this.sentBytes,
           sentMsgsPerSec: this.sentMsgsPerSec,
@@ -25627,7 +25709,7 @@ const modules = {
     }
   
     updateHostPlayersTable() {
-      if (multiplayerClient.role !== 'host') {
+      if (this.client.role !== 'host') {
         return;
       }
       const playerToConn = new Map();
@@ -25672,7 +25754,7 @@ const modules = {
           connected: false
         });
       }
-      multiplayerClient.renderHostPlayersTable(connectedList.concat(disconnectedList));
+      this.client.renderHostPlayersTable(connectedList.concat(disconnectedList));
     }
   
     handleGuestDisconnected(connectionId) {
@@ -25686,8 +25768,8 @@ const modules = {
         if (this.callbacks.onHostPlayerRemoved) {
           this.callbacks.onHostPlayerRemoved(playerId);
         }
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
+        this.client.guestCount = Math.max(0, this.state.players.size - 1);
+        this.client.updateUiState();
       }
       this.updateHostPlayersTable();
     }
@@ -25720,7 +25802,7 @@ const modules = {
           isHost: id === this.state.localPlayerId
         });
       }
-      multiplayerClient.send({ type: 'player_list', players });
+      this.client.send({ type: 'player_list', players });
     }
   
     handlePlayerList(message) {
@@ -25731,20 +25813,20 @@ const modules = {
         : () => {
           const nextId = `player_${Math.random().toString(36).slice(2, 10)}`;
           this.pendingJoinPlayerId = nextId;
-          multiplayerClient.setLocalPlayerId(nextId);
+          this.client.setLocalPlayerId(nextId);
           try {
             sessionStorage.setItem('drpg_tab_player_id', nextId);
           } catch (e) { }
           this.handlePlayerList({ players });
         };
-      multiplayerClient.renderPlayerList(players, currentId, (chosenId) => {
+      this.client.renderPlayerList(players, currentId, (chosenId) => {
         this.pendingJoinPlayerId = chosenId;
-        multiplayerClient.setLocalPlayerId(chosenId);
+        this.client.setLocalPlayerId(chosenId);
         try {
           sessionStorage.setItem('drpg_tab_player_id', chosenId);
         } catch (e) { }
-        multiplayerClient.clearPlayerList();
-        multiplayerClient.send({ type: 'join_request', playerId: chosenId });
+        this.client.clearPlayerList();
+        this.client.send({ type: 'join_request', playerId: chosenId });
       }, onRandomize);
     }
   
@@ -25754,7 +25836,7 @@ const modules = {
         return;
       }
       if (this.state.players.has(guestId)) {
-        multiplayerClient.send({
+        this.client.send({
           type: 'join_rejected',
           playerId: guestId,
           reason: `Player "${guestId}" is already connected.`
@@ -25774,14 +25856,14 @@ const modules = {
         this.state.disconnectedPlayers.delete(guestId);
         rejoining.id = guestId;
         this.state.players.set(guestId, rejoining);
-        multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-        multiplayerClient.updateUiState();
+        this.client.guestCount = Math.max(0, this.state.players.size - 1);
+        this.client.updateUiState();
         this.updateHostPlayersTable();
         if (this.callbacks.onHostPlayerJoined) {
           this.callbacks.onHostPlayerJoined(rejoining);
         }
         const floorState = this.state.serializeSaveStateForNetwork();
-        multiplayerClient.send({
+        this.client.send({
           type: 'floor_snapshot',
           playerId: guestId,
           floor: rejoining.floor ?? 0,
@@ -25800,16 +25882,16 @@ const modules = {
       if (this.callbacks.onHostPlayerJoined) {
         this.callbacks.onHostPlayerJoined(guest);
       }
-      multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
-      multiplayerClient.updateUiState();
+      this.client.guestCount = Math.max(0, this.state.players.size - 1);
+      this.client.updateUiState();
       this.updateHostPlayersTable();
       this.broadcastWorldSnapshot();
     }
   
     handleJoinRejected(message) {
-      multiplayerClient.openModal('join');
-      multiplayerClient.setStatus(message.reason || 'That player is already connected.', true);
-      multiplayerClient.send({ type: 'list_players' });
+      this.client.openModal('join');
+      this.client.setStatus(message.reason || 'That player is already connected.', true);
+      this.client.send({ type: 'list_players' });
     }
   
     handlePlayerActions(message) {
@@ -26008,7 +26090,7 @@ const modules = {
         this.lastSentByConnectionId.get(connectionId).floors.delete(guestPlayer.floor ?? 0);
       }
       const floorState = this.state.serializeSaveStateForNetwork();
-      multiplayerClient.send({
+      this.client.send({
         type: 'floor_snapshot',
         playerId: message.playerId,
         floor: guestPlayer.floor,
@@ -26069,7 +26151,7 @@ const modules = {
       if (role === 'host') {
         this.updateHostPlayersTable();
       } else if (role === 'guest') {
-        multiplayerClient.send({ type: 'list_players' });
+        this.client.send({ type: 'list_players' });
       }
       this.callbacks.updateHeadsUpDisplay();
     }
@@ -26082,47 +26164,47 @@ const modules = {
           message['_connectionId'] = connectionId;
         }
       }
-      if (message.type === 'list_players' && multiplayerClient.role === 'host') {
+      if (message.type === 'list_players' && this.client.role === 'host') {
         this.handleListPlayers();
         return;
       }
-      if (message.type === 'player_list' && multiplayerClient.role === 'guest') {
+      if (message.type === 'player_list' && this.client.role === 'guest') {
         this.handlePlayerList(message);
         return;
       }
-      if (message.type === 'guest_disconnected' && multiplayerClient.role === 'host') {
+      if (message.type === 'guest_disconnected' && this.client.role === 'host') {
         this.handleGuestDisconnected(message.connectionId);
         return;
       }
-      if (message.type === 'join_request' && multiplayerClient.role === 'host') {
+      if (message.type === 'join_request' && this.client.role === 'host') {
         this.handleJoinRequest(message);
         return;
       }
-      if (message.type === 'join_rejected' && multiplayerClient.role === 'guest' && message.playerId === this.state.localPlayerId) {
+      if (message.type === 'join_rejected' && this.client.role === 'guest' && message.playerId === this.state.localPlayerId) {
         this.handleJoinRejected(message);
         return;
       }
-      if (message.type === 'player_actions' && multiplayerClient.role === 'host' && message.id && Array.isArray(message.actions)) {
+      if (message.type === 'player_actions' && this.client.role === 'host' && message.id && Array.isArray(message.actions)) {
         this.handlePlayerActions(message);
         return;
       }
-      if (message.type === 'state_difference' && multiplayerClient.role === 'guest') {
+      if (message.type === 'state_difference' && this.client.role === 'guest') {
         this.handleStateDifference(message);
         return;
       }
-      if (message.type === 'players_state' && multiplayerClient.role === 'guest' && Array.isArray(message.players)) {
+      if (message.type === 'players_state' && this.client.role === 'guest' && Array.isArray(message.players)) {
         this.handlePlayersState(message);
         return;
       }
-      if (message.type === 'floor_change_request' && multiplayerClient.role === 'host') {
+      if (message.type === 'floor_change_request' && this.client.role === 'host') {
         this.handleFloorChangeRequest(message);
         return;
       }
-      if (message.type === 'floor_snapshot' && multiplayerClient.role === 'guest' && message.playerId === this.state.localPlayerId) {
+      if (message.type === 'floor_snapshot' && this.client.role === 'guest' && message.playerId === this.state.localPlayerId) {
         this.handleFloorSnapshot(message);
         return;
       }
-      if (message.type === 'world_snapshot' && multiplayerClient.role === 'guest') {
+      if (message.type === 'world_snapshot' && this.client.role === 'guest') {
         this.handleWorldSnapshot(message);
         return;
       }
@@ -26148,8 +26230,8 @@ const modules = {
       if (this.callbacks.addChatMessage) {
         this.callbacks.addChatMessage(senderId, trimmed);
       }
-      if (multiplayerClient.role === 'host' || multiplayerClient.role === 'guest') {
-        multiplayerClient.send({
+      if (this.client.role === 'host' || this.client.role === 'guest') {
+        this.client.send({
           'type': 'chat_message',
           'senderId': senderId,
           'text': trimmed
@@ -26166,16 +26248,16 @@ const modules = {
       if (!text) {
         return;
       }
-      if (multiplayerClient.role === 'host') {
+      if (this.client.role === 'host') {
         if (this.callbacks.addChatMessage) {
           this.callbacks.addChatMessage(senderId, text);
         }
-        multiplayerClient.send({
+        this.client.send({
           'type': 'chat_message',
           'senderId': senderId,
           'text': text
         });
-      } else if (multiplayerClient.role === 'guest' && senderId !== this.state.localPlayerId) {
+      } else if (this.client.role === 'guest' && senderId !== this.state.localPlayerId) {
         if (this.callbacks.addChatMessage) {
           this.callbacks.addChatMessage(senderId, text);
         }
@@ -26183,7 +26265,7 @@ const modules = {
     }
   
     broadcastWorldSnapshot() {
-      if (multiplayerClient.role !== 'host') {
+      if (this.client.role !== 'host') {
         return;
       }
       const playersList = [];
@@ -26192,7 +26274,7 @@ const modules = {
         const p = /** @type {!Player} */ (entry[1]);
         playersList.push({ id, x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp });
       }
-      multiplayerClient.send({
+      this.client.send({
         type: 'world_snapshot',
         state: this.state.serializeSaveStateForNetwork(),
         players: playersList
@@ -26639,8 +26721,8 @@ const modules = {
     }
   
     broadcastPlayersState() {
-      // In single-player mode, multiplayerClient.role is null, so this is a no-op.
-      if (multiplayerClient.role !== 'host' || this.connectionToPlayer.size === 0) {
+      // In single-player mode, this.client.role is null, so this is a no-op.
+      if (this.client.role !== 'host' || this.connectionToPlayer.size === 0) {
         return;
       }
       const now = Date.now();
@@ -26670,7 +26752,7 @@ const modules = {
         return;
       }
       this.lastPlayersBroadcastAt = now;
-      multiplayerClient.send({ 'type': 'targeted_messages', 'targets': targets });
+      this.client.send({ 'type': 'targeted_messages', 'targets': targets });
       for (const floorState of this.state.floorStates.values()) {
         floorState.pendingFloatingTexts = [];
         floorState.pendingNovaEffects = [];
@@ -26678,10 +26760,10 @@ const modules = {
     }
   
     requestFloorChange(direction) {
-      if (multiplayerClient.role !== 'guest') {
+      if (this.client.role !== 'guest') {
         return false;
       }
-      multiplayerClient.send({
+      this.client.send({
         type: 'floor_change_request',
         playerId: this.state.localPlayerId,
         direction
@@ -26690,7 +26772,7 @@ const modules = {
     }
   
     onRemotePlayerFloorChange(remotePlayer) {
-      if (multiplayerClient.role !== 'host' || !remotePlayer) {
+      if (this.client.role !== 'host' || !remotePlayer) {
         return;
       }
       let targetPlayerId = null;
@@ -26704,7 +26786,7 @@ const modules = {
         return;
       }
       const floorState = this.state.serializeSaveStateForNetwork();
-      multiplayerClient.send({
+      this.client.send({
         type: 'floor_snapshot',
         playerId: targetPlayerId,
         floor: remotePlayer.floor,
@@ -26972,7 +27054,13 @@ const modules = {
     async initializeAndStartMainLoop() {
       this.notifyLifecycle('onLoadingStart');
       messageLog.initialize();
-      chatPanel.initialize((text) => this.multiplayerSession.sendChatMessage(text));
+      chatPanel.initialize((text) => {
+        if (multiplayerClient.role === 'host') {
+          this.postToWorker({ 'type': 'mp_chat', 'text': text });
+        } else {
+          this.multiplayerSession.sendChatMessage(text);
+        }
+      });
       npcPanel.initialize(
         (index) => this.queueAction('buyShopItem', { index }),
         (index) => this.queueAction('sellInventoryItem', { index }),
@@ -27169,9 +27257,32 @@ const modules = {
     initializeMultiplayer() {
       multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
       multiplayerClient.setHandlers({
-        onOpen: (role) => this.multiplayerSession.handleOpen(role),
-        onMessage: (msg) => this.multiplayerSession.handleMessage(msg),
-        onTraffic: (direction, byteLength, payload) => this.multiplayerSession.recordTraffic(direction, byteLength, payload)
+        onOpen: (role) => {
+          if (role === 'host') {
+            this.syncHostRoleToWorker('host');
+          } else {
+            this.multiplayerSession.handleOpen(role);
+          }
+        },
+        onMessage: (msg) => {
+          if (multiplayerClient.role === 'host') {
+            this.postToWorker({ 'type': 'mp_message', 'message': msg });
+          } else {
+            this.multiplayerSession.handleMessage(msg);
+          }
+        },
+        onTraffic: (direction, byteLength, payload) => {
+          if (multiplayerClient.role === 'host') {
+            this.postToWorker({
+              'type': 'mp_record_traffic',
+              'direction': direction,
+              'byteLength': byteLength,
+              'payload': payload
+            });
+          } else {
+            this.multiplayerSession.recordTraffic(direction, byteLength, payload);
+          }
+        }
       });
       multiplayerClient.initialize();
     }
@@ -28395,6 +28506,9 @@ const modules = {
           'state': this.state.serializeSaveStateForNetwork(),
           'localPlayerId': this.state.localPlayerId
         });
+        if (multiplayerClient.role === 'host') {
+          this.syncHostRoleToWorker('host');
+        }
       }
     }
   
@@ -28446,7 +28560,19 @@ const modules = {
     }
   
     /**
-     * Handles a snapshot, tick result, or event message sent back from the engine worker.
+     * Syncs the active multiplayer host role and sign-in state to the Worker's `MultiplayerSession`.
+     * @param {?string} role
+     */
+    syncHostRoleToWorker(role) {
+      this.postToWorker({
+        'type': 'mp_role',
+        'role': role,
+        'isSignedIn': this.user.isSignedIn()
+      });
+    }
+  
+    /**
+     * Handles a snapshot, tick result, or multiplayer event sent back from the engine worker.
      * @param {!Object} message
      */
     handleWorkerMessage(message) {
@@ -28464,7 +28590,24 @@ const modules = {
           this.applyWorkerTickResult(message);
         }
         this.dispatchWorkerEvents(message['events']);
-        this.multiplayerSession.broadcastPlayersState();
+      } else if (type === 'mp_send') {
+        multiplayerClient.send(message['payload']);
+      } else if (type === 'mp_ui') {
+        this.handleWorkerMultiplayerUi(message);
+      }
+    }
+  
+    /**
+     * Applies host multiplayer UI updates emitted by the Worker's `MultiplayerSession`.
+     * @param {!Object} message
+     */
+    handleWorkerMultiplayerUi(message) {
+      const action = message['action'];
+      if (action === 'updateUiState') {
+        multiplayerClient.guestCount = Number(message['guestCount'] || 0);
+        multiplayerClient.updateUiState();
+      } else if (action === 'renderHostPlayersTable') {
+        multiplayerClient.renderHostPlayersTable(message['players'] || []);
       }
     }
   
@@ -28482,37 +28625,10 @@ const modules = {
       if (message['lootSeed'] !== undefined) {
         this.state.randomGenerator = PseudoRandomGenerator.deserialize(message['lootSeed']);
       }
-      this.applyWorkerStateDifference(message['stateDifference']);
-    }
-  
-    /**
-     * Applies a `stateDifference` payload and forwards tile deltas to `multiplayerDifferenceUpdater`.
-     * @param {?Object} stateDifference
-     */
-    applyWorkerStateDifference(stateDifference) {
-      if (!stateDifference) {
-        return;
+      const stateDifference = message['stateDifference'];
+      if (stateDifference) {
+        this.multiplayerSession.handleStateDifference(stateDifference);
       }
-      this.multiplayerSession.handleStateDifference(stateDifference);
-        const floors = stateDifference['floors'] || {};
-        for (const [floorKey, floorData] of Object.entries(floors)) {
-          const floorNumber = Number(floorKey);
-          for (const [row, col] of (floorData['exploredTiles'] || [])) {
-            this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, row, col);
-          }
-          for (const [row, col] of (floorData['brokenTiles'] || [])) {
-            this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, row, col);
-          }
-          if (multiplayerClient.role === 'host' && this.state.floorStates.has(floorNumber)) {
-            const floorState = this.state.getFloorState(floorNumber);
-            if (Array.isArray(floorData['pendingFloatingTexts']) && floorData['pendingFloatingTexts'].length > 0) {
-              floorState.pendingFloatingTexts.push(...floorData['pendingFloatingTexts']);
-            }
-            if (Array.isArray(floorData['pendingNovaEffects']) && floorData['pendingNovaEffects'].length > 0) {
-              floorState.pendingNovaEffects.push(...floorData['pendingNovaEffects']);
-            }
-          }
-        }
     }
   
     /**
@@ -28565,6 +28681,8 @@ const modules = {
           if (p) {
             this.onVictory(p);
           }
+        } else if (name === 'addChatMessage') {
+          chatPanel.addMessage(args[0], args[1], args[0] === this.state.localPlayerId);
         } else if (name === 'onRemotePlayerFloorChange') {
           const p = this.state.players.get(args[0]);
           if (p) {
@@ -28583,17 +28701,11 @@ const modules = {
         return;
       }
       const localActions = this.drainPendingActions();
-      const remoteActions = this.multiplayerSession.drainRemoteActions();
-      const combinedActions = Object.assign(
-        { [this.state.localPlayerId]: localActions },
-        remoteActions
-      );
-      for (const [playerId, list] of Object.entries(combinedActions)) {
-        if (!this.pendingWorkerActions[playerId]) {
-          this.pendingWorkerActions[playerId] = [];
-        }
-        this.pendingWorkerActions[playerId].push(...list);
+      const localId = this.state.localPlayerId;
+      if (!this.pendingWorkerActions[localId]) {
+        this.pendingWorkerActions[localId] = [];
       }
+      this.pendingWorkerActions[localId].push(...localActions);
       this.pendingWorkerDt += dt;
       if (this.workerTickInFlight) {
         return;
