@@ -20830,6 +20830,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { createEnemy, Player, Enemy } = require('entities.js');
   const { GameState } = require('game_state.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { isInFloorRange } = require('equipment.js');
   const { PlayerAction } = require('player_action.js');
   const { EngineContext } = require('multiplayer_interfaces.js');
@@ -20849,15 +20850,30 @@ const modules = {
   const PORTAL_TRIGGER_RADIUS = 10;
   
   /**
-   * Returns a random world-space point inside the interior of `room`.
+   * Returns a random walkable tile-center world-space point inside `room` (avoiding solid tiles,
+   * blocking objects, and stairs), or null if no eligible tile exists.
+   * @param {!DungeonMap} map
    * @param {{ x: number, y: number, w: number, h: number }} room
-   * @return {{ x: number, y: number }}
+   * @param {!PseudoRandomGenerator} randomGenerator
+   * @return {?{ x: number, y: number }}
    */
-  function randomPointInRoom(room) {
-    return {
-      x: (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE,
-      y: (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE
-    };
+  function randomWalkablePointInRoom(map, room, randomGenerator) {
+    const maxRow = Math.max(room.y + 1, room.y + room.h - 2);
+    const maxCol = Math.max(room.x + 1, room.x + room.w - 2);
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const row = randomGenerator.int(room.y + 1, maxRow);
+      const col = randomGenerator.int(room.x + 1, maxCol);
+      const tile = map.tiles[row] && map.tiles[row][col];
+      if (!tile || tile.isSolid()) {
+        continue;
+      }
+      const x = (col + 0.5) * TILE_SIZE;
+      const y = (row + 0.5) * TILE_SIZE;
+      if (!isNearStairs(map, x, y)) {
+        return { x, y };
+      }
+    }
+    return null;
   }
   
   /**
@@ -21155,8 +21171,8 @@ const modules = {
         }
         const count = this.getRoomEnemyCount(placement);
         for (let j = 0; j < count; j++) {
-          const pos = randomPointInRoom(room);
-          if (isNearStairs(map, pos.x, pos.y)) {
+          const pos = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
+          if (!pos) {
             continue;
           }
           const kind = pool[Math.floor(Math.random() * pool.length)];
@@ -21165,8 +21181,8 @@ const modules = {
       }
       if (map.rooms.length > 1 && bossConfig) {
         const lastRoom = map.rooms[map.rooms.length - 1];
-        let pos = randomPointInRoom(lastRoom);
-        if (isNearStairs(map, pos.x, pos.y)) {
+        let pos = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
+        if (!pos) {
           pos = {
             x: (lastRoom.x + 1.5) * TILE_SIZE,
             y: (lastRoom.y + 1.5) * TILE_SIZE

@@ -7,6 +7,7 @@ import { DungeonMap, CustomRoomPlacement, MAP_COLS, MAP_ROWS } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { createEnemy, Player, Enemy } from './entities.js';
 import { GameState } from './game_state.js';
+import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
 import { EngineContext } from './multiplayer_interfaces.js';
@@ -26,15 +27,30 @@ const MAX_FLOOR_NUMBER = 13;
 const PORTAL_TRIGGER_RADIUS = 10;
 
 /**
- * Returns a random world-space point inside the interior of `room`.
+ * Returns a random walkable tile-center world-space point inside `room` (avoiding solid tiles,
+ * blocking objects, and stairs), or null if no eligible tile exists.
+ * @param {!DungeonMap} map
  * @param {{ x: number, y: number, w: number, h: number }} room
- * @return {{ x: number, y: number }}
+ * @param {!PseudoRandomGenerator} randomGenerator
+ * @return {?{ x: number, y: number }}
  */
-function randomPointInRoom(room) {
-  return {
-    x: (room.x + 1 + Math.random() * (room.w - 2)) * TILE_SIZE,
-    y: (room.y + 1 + Math.random() * (room.h - 2)) * TILE_SIZE
-  };
+function randomWalkablePointInRoom(map, room, randomGenerator) {
+  const maxRow = Math.max(room.y + 1, room.y + room.h - 2);
+  const maxCol = Math.max(room.x + 1, room.x + room.w - 2);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const row = randomGenerator.int(room.y + 1, maxRow);
+    const col = randomGenerator.int(room.x + 1, maxCol);
+    const tile = map.tiles[row] && map.tiles[row][col];
+    if (!tile || tile.isSolid()) {
+      continue;
+    }
+    const x = (col + 0.5) * TILE_SIZE;
+    const y = (row + 0.5) * TILE_SIZE;
+    if (!isNearStairs(map, x, y)) {
+      return { x, y };
+    }
+  }
+  return null;
 }
 
 /**
@@ -332,8 +348,8 @@ export class GameEngine {
       }
       const count = this.getRoomEnemyCount(placement);
       for (let j = 0; j < count; j++) {
-        const pos = randomPointInRoom(room);
-        if (isNearStairs(map, pos.x, pos.y)) {
+        const pos = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
+        if (!pos) {
           continue;
         }
         const kind = pool[Math.floor(Math.random() * pool.length)];
@@ -342,8 +358,8 @@ export class GameEngine {
     }
     if (map.rooms.length > 1 && bossConfig) {
       const lastRoom = map.rooms[map.rooms.length - 1];
-      let pos = randomPointInRoom(lastRoom);
-      if (isNearStairs(map, pos.x, pos.y)) {
+      let pos = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
+      if (!pos) {
         pos = {
           x: (lastRoom.x + 1.5) * TILE_SIZE,
           y: (lastRoom.y + 1.5) * TILE_SIZE
@@ -796,7 +812,7 @@ export class GameEngine {
         continue;
       }
       if (portal['dungeonFloor'] === player.floor &&
-          Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
+        Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
         matchedIndex = i;
         if (portal['ownerId'] === player.id) {
           break;
