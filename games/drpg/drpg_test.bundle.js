@@ -26762,8 +26762,8 @@ const modules = {
       this.pendingWorkerDt = 0;
       /** @type {!Object<string, !Array<!PlayerAction>>} */
       this.pendingWorkerActions = {};
-      /** @type {{ postMessage: function(!Object): void, terminate: (function(): void|undefined) }} */
-      this.workerBridge = this.createWorkerBridge();
+      /** @type {?{ postMessage: function(!Object): void, terminate: (function(): void|undefined) }} */
+      this.workerBridge = null;
       /** @type {!Renderer} */
       this.renderer = new Renderer(this.state, this.profiler);
       /** @type {!MultiplayerSession} */
@@ -27821,7 +27821,9 @@ const modules = {
         this.state.disconnectedPlayers.delete(email);
         this.state.localPlayerId = email;
       }
-      if (multiplayerClient.role !== 'guest') {
+      if (multiplayerClient.role === 'guest') {
+        this.terminateWorkerBridge();
+      } else {
         this.workerTickInFlight = false;
         this.pendingWorkerDt = 0;
         this.pendingWorkerActions = {};
@@ -28115,7 +28117,7 @@ const modules = {
       this.lastActionFlushAt = 0;
       this.deathHandledForGuest = false;
       this.state.clear();
-      this.postToWorker({ 'type': 'clear' });
+      this.terminateWorkerBridge();
       this.renderer.floatingTexts.clear();
       if (this.renderer.context && this.renderer.canvas) {
         this.renderer.context.fillStyle = '#07090e';
@@ -28340,6 +28342,20 @@ const modules = {
     }
   
     /**
+     * Terminates the active Worker (if any) and clears pending tick state.
+     */
+    terminateWorkerBridge() {
+      if (this.workerBridge && typeof this.workerBridge.terminate === 'function') {
+        this.workerBridge.terminate();
+      }
+      this.workerBridge = null;
+      this.inProcessWorker = false;
+      this.workerTickInFlight = false;
+      this.pendingWorkerDt = 0;
+      this.pendingWorkerActions = {};
+    }
+  
+    /**
      * Persists `useEngineWorker` to `localStorage` and URL, and hot-swaps the active engine bridge.
      * @param {boolean} enabled
      */
@@ -28347,14 +28363,7 @@ const modules = {
       this.useEngineWorker = enabled;
       localStorage.setItem('drpg_use_engine_worker', String(enabled));
       UrlUtilities.setQueryParameter('worker', enabled ? '1' : '0');
-      if (this.workerBridge && typeof this.workerBridge.terminate === 'function') {
-        this.workerBridge.terminate();
-      }
-      this.inProcessWorker = false;
-      this.workerTickInFlight = false;
-      this.pendingWorkerDt = 0;
-      this.pendingWorkerActions = {};
-      this.workerBridge = this.createWorkerBridge();
+      this.terminateWorkerBridge();
       if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {
         this.postToWorker({
           'type': 'load_state',
@@ -28405,6 +28414,9 @@ const modules = {
      * @param {!Object} message
      */
     postToWorker(message) {
+      if (!this.workerBridge) {
+        this.workerBridge = this.createWorkerBridge();
+      }
       this.workerBridge.postMessage(message);
     }
   
