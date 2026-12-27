@@ -26372,6 +26372,35 @@ const modules = {
       this.callbacks.updateHeadsUpDisplay();
     }
   
+    /**
+     * Resets the guest's diff baseline for `player`'s new floor and sends a `floor_snapshot`
+     * carrying both world save state and live `Player.serializeForNetwork()` motion state.
+     * @param {string} playerId
+     * @param {!Player} player
+     */
+    sendFloorSnapshot(playerId, player) {
+      for (const entry of this.connectionToPlayer.entries()) {
+        const connectionId = /** @type {number} */ (entry[0]);
+        const mappedPlayerId = /** @type {string} */ (entry[1]);
+        if (mappedPlayerId === playerId && this.lastSentByConnectionId.has(connectionId)) {
+          const baseline = this.lastSentByConnectionId.get(connectionId);
+          baseline.floors.delete(player.floor);
+          baseline.players.clear();
+        }
+      }
+      const floorState = this.state.serializeSaveStateForNetwork();
+      const playersNetwork = Array.from(this.state.players.values(), (p) => (/** @type {!Player} */ (p)).serializeForNetwork());
+      this.client.send({
+        type: 'floor_snapshot',
+        playerId,
+        floor: player.floor,
+        x: player.x,
+        y: player.y,
+        state: floorState,
+        playersNetwork
+      });
+    }
+  
     handleFloorChangeRequest(message) {
       const guestPlayer = this.state.players.get(message.playerId);
       if (!guestPlayer) {
@@ -26384,19 +26413,7 @@ const modules = {
       } else {
         this.engine.descendStairs(guestPlayer);
       }
-      const connectionId = message['_connectionId'];
-      if (typeof connectionId === 'number' && this.lastSentByConnectionId.has(connectionId)) {
-        this.lastSentByConnectionId.get(connectionId).floors.delete(guestPlayer.floor ?? 0);
-      }
-      const floorState = this.state.serializeSaveStateForNetwork();
-      this.client.send({
-        type: 'floor_snapshot',
-        playerId: message.playerId,
-        floor: guestPlayer.floor,
-        x: guestPlayer.x,
-        y: guestPlayer.y,
-        state: floorState
-      });
+      this.sendFloorSnapshot(message.playerId, guestPlayer);
     }
   
     handleFloorSnapshot(message) {
@@ -26406,6 +26423,11 @@ const modules = {
       }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
+      }
+      if (Array.isArray(message['playersNetwork'])) {
+        for (const entry of message['playersNetwork']) {
+          this.applyPlayerStateEntry(entry);
+        }
       }
       if (this.state.getPlayer()) {
         this.state.getPlayer().floor = message.floor;
@@ -26636,7 +26658,7 @@ const modules = {
         const delta = this.computeEntityDifference(previous, current);
         if (delta) {
           updated.push(delta);
-          previousMap.set(id, /** @type {T} */ (current));
+          previousMap.set(id, /** @type {T} */(current));
         }
       }
       const removed = [];
@@ -27003,10 +27025,10 @@ const modules = {
      */
     handleStateDifference(message) {
       const hudNeedsUpdate = message['players']
-        ? this.applyPlayersDifference(/** @type {!Object} */ (message['players']))
+        ? this.applyPlayersDifference(/** @type {!Object} */(message['players']))
         : false;
       if (message['floors'] && typeof message['floors'] === 'object') {
-        this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+        this.applyFloorsDifference(/** @type {!Object} */(message['floors']));
       }
       if (Array.isArray(message['townPortals'])) {
         this.state.townPortals = message['townPortals'];
@@ -27074,8 +27096,11 @@ const modules = {
       if (this.client.role !== 'host' || !remotePlayer) {
         return;
       }
+      /** @type {?string} */
       let targetPlayerId = null;
-      for (const [id, p] of this.state.players.entries()) {
+      for (const entry of this.state.players.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
         if (p === remotePlayer) {
           targetPlayerId = id;
           break;
@@ -27084,15 +27109,7 @@ const modules = {
       if (!targetPlayerId) {
         return;
       }
-      const floorState = this.state.serializeSaveStateForNetwork();
-      this.client.send({
-        type: 'floor_snapshot',
-        playerId: targetPlayerId,
-        floor: remotePlayer.floor,
-        x: remotePlayer.x,
-        y: remotePlayer.y,
-        state: floorState
-      });
+      this.sendFloorSnapshot(targetPlayerId, remotePlayer);
     }
   }
   exports.MultiplayerSession = MultiplayerSession;

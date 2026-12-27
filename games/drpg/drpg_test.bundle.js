@@ -7920,8 +7920,10 @@ const modules = {
       text:
         'Forty kegs of lamp oil, twelve crates of slate, and ' +
         'double-tempered chisels—all billed to the Master Craftsman’s ' +
-        'cellar account. The courier noted nobody answered the bell, ' +
-        'though sparks were pouring through the floorboards.'
+        'cellar account. Nobody answered the workshop door when I knocked, so I ' +
+        'left the crates by the cellar hatch. Sparks were pouring up ' +
+        'through the floorboards, and I am not waiting around to collect ' +
+        'a signature.'
     },
     floor_2_ember_sketch: {
       floor: 2,
@@ -7930,9 +7932,9 @@ const modules = {
       text:
         'Something answered him beneath the foundation. He calls it Emini—a ' +
         'whisper in the bedrock that finishes his chiseling before he lifts ' +
-        'a hammer. Yet the work comes out crooked. Instead of wardens, the ' +
-        'stone spits out chittering goblins and brittle bones. He swears it ' +
-        'is only a calibration flaw.'
+        'a hammer. Yet when I inspect the work, it comes out crooked. ' +
+        'Instead of wardens, the stone spits out chittering goblins and ' +
+        'brittle bones. He swears it is only a calibration flaw.'
     },
     floor_2_chipped_mold: {
       floor: 2,
@@ -8018,11 +8020,10 @@ const modules = {
     floor_4_daughter_ribbon: {
       floor: 4,
       title: 'Note Pinned to a Velvet Ribbon',
-      subtitle: 'Discarded near a stairwell',
+      subtitle: 'Discarded near a stairwell, singed at one corner',
       text:
-        '"Father, stop sending apprentices to fetch us. We are not spending ' +
-        'another evening breathing coal dust while you mutter at rocks." ' +
-        'The ink is still sharp; the ribbon is singed at one corner.'
+        'Father, stop sending apprentices to fetch us. We are not spending ' +
+        'another evening breathing coal dust while you mutter at rocks.'
     },
     floor_5_eerie_hum: {
       floor: 5,
@@ -26371,6 +26372,35 @@ const modules = {
       this.callbacks.updateHeadsUpDisplay();
     }
   
+    /**
+     * Resets the guest's diff baseline for `player`'s new floor and sends a `floor_snapshot`
+     * carrying both world save state and live `Player.serializeForNetwork()` motion state.
+     * @param {string} playerId
+     * @param {!Player} player
+     */
+    sendFloorSnapshot(playerId, player) {
+      for (const entry of this.connectionToPlayer.entries()) {
+        const connectionId = /** @type {number} */ (entry[0]);
+        const mappedPlayerId = /** @type {string} */ (entry[1]);
+        if (mappedPlayerId === playerId && this.lastSentByConnectionId.has(connectionId)) {
+          const baseline = this.lastSentByConnectionId.get(connectionId);
+          baseline.floors.delete(player.floor);
+          baseline.players.clear();
+        }
+      }
+      const floorState = this.state.serializeSaveStateForNetwork();
+      const playersNetwork = Array.from(this.state.players.values(), (p) => (/** @type {!Player} */ (p)).serializeForNetwork());
+      this.client.send({
+        type: 'floor_snapshot',
+        playerId,
+        floor: player.floor,
+        x: player.x,
+        y: player.y,
+        state: floorState,
+        playersNetwork
+      });
+    }
+  
     handleFloorChangeRequest(message) {
       const guestPlayer = this.state.players.get(message.playerId);
       if (!guestPlayer) {
@@ -26383,19 +26413,7 @@ const modules = {
       } else {
         this.engine.descendStairs(guestPlayer);
       }
-      const connectionId = message['_connectionId'];
-      if (typeof connectionId === 'number' && this.lastSentByConnectionId.has(connectionId)) {
-        this.lastSentByConnectionId.get(connectionId).floors.delete(guestPlayer.floor ?? 0);
-      }
-      const floorState = this.state.serializeSaveStateForNetwork();
-      this.client.send({
-        type: 'floor_snapshot',
-        playerId: message.playerId,
-        floor: guestPlayer.floor,
-        x: guestPlayer.x,
-        y: guestPlayer.y,
-        state: floorState
-      });
+      this.sendFloorSnapshot(message.playerId, guestPlayer);
     }
   
     handleFloorSnapshot(message) {
@@ -26405,6 +26423,11 @@ const modules = {
       }
       if (message.state) {
         this.callbacks.applyLoadedState(message.state);
+      }
+      if (Array.isArray(message['playersNetwork'])) {
+        for (const entry of message['playersNetwork']) {
+          this.applyPlayerStateEntry(entry);
+        }
       }
       if (this.state.getPlayer()) {
         this.state.getPlayer().floor = message.floor;
@@ -26635,7 +26658,7 @@ const modules = {
         const delta = this.computeEntityDifference(previous, current);
         if (delta) {
           updated.push(delta);
-          previousMap.set(id, /** @type {T} */ (current));
+          previousMap.set(id, /** @type {T} */(current));
         }
       }
       const removed = [];
@@ -27002,10 +27025,10 @@ const modules = {
      */
     handleStateDifference(message) {
       const hudNeedsUpdate = message['players']
-        ? this.applyPlayersDifference(/** @type {!Object} */ (message['players']))
+        ? this.applyPlayersDifference(/** @type {!Object} */(message['players']))
         : false;
       if (message['floors'] && typeof message['floors'] === 'object') {
-        this.applyFloorsDifference(/** @type {!Object} */ (message['floors']));
+        this.applyFloorsDifference(/** @type {!Object} */(message['floors']));
       }
       if (Array.isArray(message['townPortals'])) {
         this.state.townPortals = message['townPortals'];
@@ -27073,8 +27096,11 @@ const modules = {
       if (this.client.role !== 'host' || !remotePlayer) {
         return;
       }
+      /** @type {?string} */
       let targetPlayerId = null;
-      for (const [id, p] of this.state.players.entries()) {
+      for (const entry of this.state.players.entries()) {
+        const id = /** @type {string} */ (entry[0]);
+        const p = /** @type {!Player} */ (entry[1]);
         if (p === remotePlayer) {
           targetPlayerId = id;
           break;
@@ -27083,15 +27109,7 @@ const modules = {
       if (!targetPlayerId) {
         return;
       }
-      const floorState = this.state.serializeSaveStateForNetwork();
-      this.client.send({
-        type: 'floor_snapshot',
-        playerId: targetPlayerId,
-        floor: remotePlayer.floor,
-        x: remotePlayer.x,
-        y: remotePlayer.y,
-        state: floorState
-      });
+      this.sendFloorSnapshot(targetPlayerId, remotePlayer);
     }
   }
   exports.MultiplayerSession = MultiplayerSession;
