@@ -14436,6 +14436,22 @@ const modules = {
         };
       }
   
+      const settingsBtn = document.getElementById('settingsBtn');
+      const settingsOverlay = document.getElementById('settingsOverlay');
+      if (settingsBtn && settingsOverlay) {
+        settingsBtn.onclick = () => {
+          settingsOverlay.classList.toggle('hidden');
+          settingsBtn.blur();
+        };
+      }
+  
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      if (closeSettingsBtn && settingsOverlay) {
+        closeSettingsBtn.onclick = () => {
+          settingsOverlay.classList.add('hidden');
+        };
+      }
+  
       const backHomeLink = document.getElementById('backHomeLink');
       if (backHomeLink) {
         backHomeLink.onclick = () => {
@@ -26056,6 +26072,15 @@ const modules = {
       this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
+      const settingShowEnemyPaths = /** @type {?HTMLInputElement} */ (document.getElementById('settingShowEnemyPaths'));
+      if (settingShowEnemyPaths) {
+        settingShowEnemyPaths.checked = this.wantEnemyPaths;
+        settingShowEnemyPaths.onchange = () => {
+          this.wantEnemyPaths = settingShowEnemyPaths.checked;
+          this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+          localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+        };
+      }
   
       inventory.onToggle = (isOpen) => {
         if (!this.state.players.has(this.state.localPlayerId)) {

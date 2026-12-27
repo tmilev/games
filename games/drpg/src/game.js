@@ -371,6 +371,15 @@ export class DRPGGame {
     this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
+    const settingShowEnemyPaths = /** @type {?HTMLInputElement} */ (document.getElementById('settingShowEnemyPaths'));
+    if (settingShowEnemyPaths) {
+      settingShowEnemyPaths.checked = this.wantEnemyPaths;
+      settingShowEnemyPaths.onchange = () => {
+        this.wantEnemyPaths = settingShowEnemyPaths.checked;
+        this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
+        localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+      };
+    }
 
     inventory.onToggle = (isOpen) => {
       if (!this.state.players.has(this.state.localPlayerId)) {

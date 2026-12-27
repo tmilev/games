@@ -83,6 +83,22 @@ class ControlPanel {
       };
     }
 
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    if (settingsBtn && settingsOverlay) {
+      settingsBtn.onclick = () => {
+        settingsOverlay.classList.toggle('hidden');
+        settingsBtn.blur();
+      };
+    }
+
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    if (closeSettingsBtn && settingsOverlay) {
+      closeSettingsBtn.onclick = () => {
+        settingsOverlay.classList.add('hidden');
+      };
+    }
+
     const backHomeLink = document.getElementById('backHomeLink');
     if (backHomeLink) {
       backHomeLink.onclick = () => {
