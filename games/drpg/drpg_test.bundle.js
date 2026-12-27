@@ -16692,8 +16692,8 @@ const modules = {
       } else if (p['connected']) {
         connectionStatus = 'Connected';
       } else {
-        connectionStatus = 'Disconnected';
-        connectionColor = '#f87171';
+        connectionStatus = '(Offline)';
+        connectionColor = '#94a3b8';
       }
       const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
         ? String(p['connectionId'])
@@ -18444,6 +18444,20 @@ const modules = {
     }
   
     /**
+     * Queues a floating text event for multiplayer `state_difference` sync.
+     * @param {number} x
+     * @param {number} y
+     * @param {string} text
+     * @param {string} color
+     * @param {number} life
+     */
+    recordFloatingText(x, y, text, color, life) {
+      if (this.floorState.pendingFloatingTexts) {
+        this.floorState.pendingFloatingTexts.push({ 'x': x, 'y': y, 'text': text, 'color': color, 'life': life });
+      }
+    }
+  
+    /**
      * @param {number} x
      * @param {number} y
      * @param {string} text
@@ -18462,9 +18476,7 @@ const modules = {
           this.gameContext.addLogMessage(text, color);
         }
       }
-      if (this.floorState.pendingFloatingTexts) {
-        this.floorState.pendingFloatingTexts.push({ 'x': x, 'y': y, 'text': text, 'color': color, 'life': life });
-      }
+      this.recordFloatingText(x, y, text, color, life);
     }
   
     /**
@@ -19034,9 +19046,11 @@ const modules = {
       }
       player.hp = Math.max(0, player.hp - amount);
       player.hitFlash = 0.14;
+      const text = `-${amount}`;
       if (this.gameContext.addFloatingText) {
-        this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, `-${amount}`, '#ef4444', 0.8);
+        this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, text, '#ef4444', 0.8);
       }
+      this.recordFloatingText(player.x, player.y - 18, text, '#ef4444', 0.8);
       this.maybeUpdateHeadsUpDisplay();
     }
   
@@ -37360,7 +37374,8 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
-  const { Player, createEnemy } = require('entities.js');
+  const { Player, Projectile, createEnemy } = require('entities.js');
+  const { FloorEngine } = require('floor_engine.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TILE_SIZE } = require('room.js');
   const { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } = require('multiplayer_interfaces.js');
@@ -38360,6 +38375,74 @@ const modules = {
     assert(guestDoor.isOpen === true && guestDoor.solid === false, 'guest door should open via state_difference');
   }
   
+  function testProjectileDamageFloatingTextSyncsToGuestViaStateDifference() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const hostMap0 = createWalkableMap(10, 10);
+    const hostMap1 = createWalkableMap(10, 10);
+    hostState.floorStates.set(0, new FloorState(hostMap0));
+    const hostFloor1 = new FloorState(hostMap1);
+    hostState.floorStates.set(1, hostFloor1);
+    const hostPlayer = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'host');
+    hostPlayer.floor = 0;
+    hostState.players.set('host', hostPlayer);
+    const guestPlayerOnHost = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'guest1');
+    guestPlayerOnHost.floor = 1;
+    hostState.players.set('guest1', guestPlayerOnHost);
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest1';
+    guestState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+    const guestPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'guest1');
+    guestPlayer.floor = 1;
+    guestState.players.set('guest1', guestPlayer);
+  
+    const hostSession = new MultiplayerSession(hostState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+    hostSession.connectionToPlayer.set(1, 'guest1');
+  
+    const guestFloatingTexts = [];
+    const guestSession = new MultiplayerSession(guestState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: (floor, x, y, text, color, life) => {
+        guestFloatingTexts.push({ floor, x, y, text, color, life });
+      },
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    if (initialDiff) {
+      guestSession.handleStateDifference(initialDiff);
+    }
+  
+    const floorEngine = new FloorEngine(hostFloor1, {
+      state: hostState,
+      multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+    });
+    const enemyProj = new Projectile(guestPlayerOnHost.x, guestPlayerOnHost.y, 0, 0, 12, 'arrow', 'enemy');
+    hostFloor1.projectiles.push(enemyProj);
+    floorEngine.handleEnemyProjectileHit(enemyProj, 0, [guestPlayerOnHost]);
+  
+    const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+    assert(diff !== null, 'host should emit state_difference when projectile hits guest');
+    guestSession.handleStateDifference(diff);
+    assert(
+      guestFloatingTexts.some((ft) => ft.floor === 1 && ft.text === '-12'),
+      'guest should receive projectile damage floating text (-12) via state_difference'
+    );
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -38377,6 +38460,7 @@ const modules = {
     testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
     testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
     testLockedQuestDoorSyncsToGuestViaStateDifference();
+    testProjectileDamageFloatingTextSyncsToGuestViaStateDifference();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

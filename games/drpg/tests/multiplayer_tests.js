@@ -10,7 +10,8 @@ import { ExplodingWall } from '../src/floor_state.js';
 import { PlayerAction } from '../src/player_action.js';
 import { multiplayerClient } from '../src/multiplayer.js';
 import { MultiplayerSession } from '../src/multiplayer_session.js';
-import { Player, createEnemy } from '../src/entities.js';
+import { Player, Projectile, createEnemy } from '../src/entities.js';
+import { FloorEngine } from '../src/floor_engine.js';
 import { DungeonMap, Tile } from '../src/map.js';
 import { TILE_SIZE } from '../src/room.js';
 import { NOOP_MULTIPLAYER_DIFFERENCE_UPDATER } from '../src/multiplayer_interfaces.js';
@@ -1010,6 +1011,74 @@ function testLockedQuestDoorSyncsToGuestViaStateDifference() {
   assert(guestDoor.isOpen === true && guestDoor.solid === false, 'guest door should open via state_difference');
 }
 
+function testProjectileDamageFloatingTextSyncsToGuestViaStateDifference() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const hostMap0 = createWalkableMap(10, 10);
+  const hostMap1 = createWalkableMap(10, 10);
+  hostState.floorStates.set(0, new FloorState(hostMap0));
+  const hostFloor1 = new FloorState(hostMap1);
+  hostState.floorStates.set(1, hostFloor1);
+  const hostPlayer = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'host');
+  hostPlayer.floor = 0;
+  hostState.players.set('host', hostPlayer);
+  const guestPlayerOnHost = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'guest1');
+  guestPlayerOnHost.floor = 1;
+  hostState.players.set('guest1', guestPlayerOnHost);
+
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest1';
+  guestState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+  const guestPlayer = new Player(4 * TILE_SIZE, 4 * TILE_SIZE, 'guest1');
+  guestPlayer.floor = 1;
+  guestState.players.set('guest1', guestPlayer);
+
+  const hostSession = new MultiplayerSession(hostState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+  hostSession.connectionToPlayer.set(1, 'guest1');
+
+  const guestFloatingTexts = [];
+  const guestSession = new MultiplayerSession(guestState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: (floor, x, y, text, color, life) => {
+      guestFloatingTexts.push({ floor, x, y, text, color, life });
+    },
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  if (initialDiff) {
+    guestSession.handleStateDifference(initialDiff);
+  }
+
+  const floorEngine = new FloorEngine(hostFloor1, {
+    state: hostState,
+    multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
+  });
+  const enemyProj = new Projectile(guestPlayerOnHost.x, guestPlayerOnHost.y, 0, 0, 12, 'arrow', 'enemy');
+  hostFloor1.projectiles.push(enemyProj);
+  floorEngine.handleEnemyProjectileHit(enemyProj, 0, [guestPlayerOnHost]);
+
+  const diff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
+  assert(diff !== null, 'host should emit state_difference when projectile hits guest');
+  guestSession.handleStateDifference(diff);
+  assert(
+    guestFloatingTexts.some((ft) => ft.floor === 1 && ft.text === '-12'),
+    'guest should receive projectile damage floating text (-12) via state_difference'
+  );
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -1027,4 +1096,5 @@ export function runMultiplayerTests() {
   testDestroyWallsSyncsExplodingAndBrokenTilesToGuest();
   testFloorEngineDestroyWallsSyncsBrokenTilesToGuest();
   testLockedQuestDoorSyncsToGuestViaStateDifference();
+  testProjectileDamageFloatingTextSyncsToGuestViaStateDifference();
 }

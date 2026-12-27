@@ -133,6 +133,20 @@ export class FloorEngine {
   }
 
   /**
+   * Queues a floating text event for multiplayer `state_difference` sync.
+   * @param {number} x
+   * @param {number} y
+   * @param {string} text
+   * @param {string} color
+   * @param {number} life
+   */
+  recordFloatingText(x, y, text, color, life) {
+    if (this.floorState.pendingFloatingTexts) {
+      this.floorState.pendingFloatingTexts.push({ 'x': x, 'y': y, 'text': text, 'color': color, 'life': life });
+    }
+  }
+
+  /**
    * @param {number} x
    * @param {number} y
    * @param {string} text
@@ -151,9 +165,7 @@ export class FloorEngine {
         this.gameContext.addLogMessage(text, color);
       }
     }
-    if (this.floorState.pendingFloatingTexts) {
-      this.floorState.pendingFloatingTexts.push({ 'x': x, 'y': y, 'text': text, 'color': color, 'life': life });
-    }
+    this.recordFloatingText(x, y, text, color, life);
   }
 
   /**
@@ -723,9 +735,11 @@ export class FloorEngine {
     }
     player.hp = Math.max(0, player.hp - amount);
     player.hitFlash = 0.14;
+    const text = `-${amount}`;
     if (this.gameContext.addFloatingText) {
-      this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, `-${amount}`, '#ef4444', 0.8);
+      this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, text, '#ef4444', 0.8);
     }
+    this.recordFloatingText(player.x, player.y - 18, text, '#ef4444', 0.8);
     this.maybeUpdateHeadsUpDisplay();
   }
 
