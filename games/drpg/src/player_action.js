@@ -18,6 +18,7 @@ export class PlayerAction {
    *   targetY: (?number|undefined),
    *   index: (?number|undefined),
    *   slot: (?string|undefined),
+   *   spell: (?string|undefined),
    *   metadata: (?Object|undefined)
    * }} opts
    */
@@ -36,6 +37,7 @@ export class PlayerAction {
     targetY = null,
     index = null,
     slot = null,
+    spell = null,
     metadata = null
   }) {
     /** @type {string} */
@@ -66,6 +68,8 @@ export class PlayerAction {
     this.index = index;
     /** @type {?string} */
     this.slot = slot;
+    /** @type {?string} */
+    this.spell = spell;
     /** @type {?Object} */
     this.metadata = metadata;
   }

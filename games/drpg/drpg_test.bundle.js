@@ -3303,10 +3303,9 @@ const modules = {
    * forgetting spells that drop below Lv.1 except Town Portal (minimum Lv.1).
    * @param {!Array<string>} knownSpells
    * @param {!Object<string, number>} spellLevels
-   * @param {?string} activeSpell
-   * @return {{ knownSpells: !Array<string>, spellLevels: !Object<string, number>, activeSpell: ?string }}
+   * @return {{ knownSpells: !Array<string>, spellLevels: !Object<string, number> }}
    */
-  function penalizeSpellsOnDeath(knownSpells, spellLevels, activeSpell) {
+  function penalizeSpellsOnDeath(knownSpells, spellLevels) {
     const survivingSpells = [];
     const nextLevels = {};
     for (let i = 0; i < knownSpells.length; i++) {
@@ -3320,13 +3319,9 @@ const modules = {
         nextLevels[spell] = nextLevel;
       }
     }
-    const nextActiveSpell = (activeSpell && !survivingSpells.includes(activeSpell))
-      ? (survivingSpells.length > 0 ? survivingSpells[0] : null)
-      : activeSpell;
     return {
       knownSpells: survivingSpells,
-      spellLevels: nextLevels,
-      activeSpell: nextActiveSpell
+      spellLevels: nextLevels
     };
   }
   exports.SPELL_FIREBALL = SPELL_FIREBALL;
@@ -12614,7 +12609,6 @@ const modules = {
         potions: this.potions,
         manaPotions: this.manaPotions,
         knownSpells: this.spells.knownSpells,
-        activeSpell: this.spells.activeSpell,
         inventory: this.inventoryData.serializeItems(),
         equipped: this.inventoryData.serializeEquipped()
       };
@@ -12659,7 +12653,6 @@ const modules = {
         'kills': this.kills,
         'potions': this.potions,
         'manaPotions': this.manaPotions,
-        'activeSpell': this.spells.activeSpell,
         'knownSpells': this.spells.knownSpells.slice(),
         'spellLevels': Object.assign({}, this.spells.spellLevels),
         'inventory': this.inventoryData.items.slice(),
@@ -12741,9 +12734,6 @@ const modules = {
       if (entry['manaPotions'] !== undefined) {
         this.manaPotions = entry['manaPotions'];
       }
-      if (entry['activeSpell'] !== undefined) {
-        this.spells.activeSpell = entry['activeSpell'];
-      }
       if (Array.isArray(entry['knownSpells'])) {
         this.spells.knownSpells = entry['knownSpells'];
       }
@@ -12770,13 +12760,11 @@ const modules = {
       delete copy['inventory'];
       delete copy['knownSpells'];
       delete copy['spellLevels'];
-      delete copy['activeSpell'];
       delete copy['equipped'];
       Object.assign(p, copy);
       p.inventoryData = InventoryData.deserialize(data['inventory'], data['equipped']);
       p.spells = new PlayerSpells(
         Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
-        data['activeSpell'] !== undefined ? data['activeSpell'] : null,
         data['spellLevels'] || null
       );
       return p;
@@ -13784,7 +13772,7 @@ const modules = {
   'player_spells.js': (exports, require) => {
   /**
    * DRPG — PlayerSpells
-   * Manages a player's known spells, active spell selection, and spell levels.
+   * Manages a player's known spells and spell levels.
    */
   
   const { MAX_SPELL_LEVEL, penalizeSpellsOnDeath } = require('spells.js');
@@ -13792,14 +13780,11 @@ const modules = {
   class PlayerSpells {
     /**
      * @param {!Array<string>=} knownSpells
-     * @param {?string=} activeSpell
      * @param {?Object<string, number>=} spellLevels
      */
-    constructor(knownSpells = [], activeSpell = null, spellLevels = null) {
+    constructor(knownSpells = [], spellLevels = null) {
       /** @type {!Array<string>} */
       this.knownSpells = knownSpells;
-      /** @type {?string} */
-      this.activeSpell = activeSpell;
       /** @type {!Object<string, number>} */
       this.spellLevels = spellLevels ? Object.assign({}, spellLevels) : {};
       for (let i = 0; i < this.knownSpells.length; i++) {
@@ -13812,7 +13797,6 @@ const modules = {
   
     clear() {
       this.knownSpells = [];
-      this.activeSpell = null;
       this.spellLevels = {};
     }
   
@@ -13848,34 +13832,16 @@ const modules = {
       }
       this.knownSpells.push(spell);
       this.spellLevels[spell] = 1;
-      if (!this.activeSpell) {
-        this.activeSpell = spell;
-      }
       return { learned: true, upgraded: false, level: 1, spell };
-    }
-  
-    /**
-     * Cycles `activeSpell` among `knownSpells` when at least 2 spells are known.
-     * @return {?string}
-     */
-    cycleActiveSpell() {
-      if (this.knownSpells.length < 2) {
-        return null;
-      }
-      const idx = this.activeSpell ? this.knownSpells.indexOf(this.activeSpell) : -1;
-      const nextIdx = (idx + 1) % this.knownSpells.length;
-      this.activeSpell = this.knownSpells[nextIdx];
-      return this.activeSpell;
     }
   
     /**
      * Applies the spell death penalty to this spellbook.
      */
     applyDeathPenalty() {
-      const updated = penalizeSpellsOnDeath(this.knownSpells, this.spellLevels, this.activeSpell);
+      const updated = penalizeSpellsOnDeath(this.knownSpells, this.spellLevels);
       this.knownSpells = updated.knownSpells;
       this.spellLevels = updated.spellLevels;
-      this.activeSpell = updated.activeSpell;
     }
   }
   exports.PlayerSpells = PlayerSpells;
@@ -17302,8 +17268,10 @@ const modules = {
   },
   'multiplayer_interfaces.js': (exports, require) => {
   /**
-   * DRPG — Multiplayer Interfaces (Closure typedefs shared across engine, session, and UI)
+   * DRPG — Multiplayer & Engine Interfaces (Closure typedefs shared across engine, session, and UI)
    */
+  const { GameState } = require('game_state.js');
+  const { Player } = require('entities.js');
   
   /**
    * @typedef {{
@@ -17320,6 +17288,32 @@ const modules = {
   };
   
   /**
+   * Explicit boundary between `GameEngine`/`FloorEngine` simulation and host UI/renderer callbacks.
+   * @typedef {{
+   *   state: (!GameState|undefined),
+   *   multiplayerDifferenceUpdater: !MultiplayerDifferenceUpdater,
+   *   markMinimapDirty: (function(): void|undefined),
+   *   clearFloatingTexts: (function(): void|undefined),
+   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   addFloatingTextAboveLocalPlayer: (function(string, string, number): void|undefined),
+   *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
+   *   rebakeTorchesNear: (function(number, number, number=): void|undefined),
+   *   addLogMessage: (function(string, string=): void|undefined),
+   *   heroQuoteToFloatingText: (function(!Object): void|undefined),
+   *   updateHeadsUpDisplay: (function(): void|undefined),
+   *   renderInventory: (function(): void|undefined),
+   *   renderNpcTradeList: (function(): void|undefined),
+   *   setCamera: (function(number, number): void|undefined),
+   *   saveGame: (function(boolean=): void|undefined),
+   *   startNewRun: (function(boolean): void|undefined),
+   *   onHeroDied: (function(!Player): void|undefined),
+   *   onVictory: (function(!Player): void|undefined),
+   *   onRemotePlayerFloorChange: (function(!Player): void|undefined)
+   * }}
+   */
+  let EngineContext;
+  
+  /**
    * @typedef {{
    *   applyLoadedState: function(!Object): void,
    *   updateHeadsUpDisplay: function(): void,
@@ -17334,6 +17328,7 @@ const modules = {
   let MultiplayerSessionCallbacks;
   exports.MultiplayerDifferenceUpdater = MultiplayerDifferenceUpdater;
   exports.NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = NOOP_MULTIPLAYER_DIFFERENCE_UPDATER;
+  exports.EngineContext = EngineContext;
   exports.MultiplayerSessionCallbacks = MultiplayerSessionCallbacks;
   },
   'floor_state.js': (exports, require) => {
@@ -18172,6 +18167,7 @@ const modules = {
      *   targetY: (?number|undefined),
      *   index: (?number|undefined),
      *   slot: (?string|undefined),
+     *   spell: (?string|undefined),
      *   metadata: (?Object|undefined)
      * }} opts
      */
@@ -18190,6 +18186,7 @@ const modules = {
       targetY = null,
       index = null,
       slot = null,
+      spell = null,
       metadata = null
     }) {
       /** @type {string} */
@@ -18220,6 +18217,8 @@ const modules = {
       this.index = index;
       /** @type {?string} */
       this.slot = slot;
+      /** @type {?string} */
+      this.spell = spell;
       /** @type {?Object} */
       this.metadata = metadata;
     }
@@ -18237,7 +18236,6 @@ const modules = {
   const { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } = require('map.js');
   const { RoomSpec, UnlockStep, isFeatureUnlockedByQuest } = require('room_specs.js');
   const { ENEMY_TYPES } = require('enemies.js');
-  const { DRPGGame } = require('game.js');
   const { TileObject } = require('tile_object.js');
   const { LootItem, collectLootItem, rollEnemyLoot, upgradeEquipmentRarity, undoEquipmentUpgrade, NEXT_RARITY } = require('loot_item.js');
   const { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } = require('combat.js');
@@ -18246,7 +18244,7 @@ const modules = {
   const { SHOP_CATALOG, getSellPrice, getUpgradeCost, getUndoUpgradeCost } = require('npcs.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { MAX_INVENTORY_SIZE } = require('inventory_data.js');
-  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
+  const { MultiplayerDifferenceUpdater, EngineContext } = require('multiplayer_interfaces.js');
   const { onTutorialLootCollected, onTutorialItemEquipped, onTutorialSpellLearned, onTutorialSpellCast } = require('tutorial_dungeon.js');
   
   const STUCK_FRAMES_THRESHOLD = 36;
@@ -18262,40 +18260,20 @@ const modules = {
   const PATROL_IDLE_WAIT_RANGE_SECONDS = 4.0;
   const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
   
-  /**
-   * @typedef {!Object} DRPGGame
-   * @property {!Player|null} [player]
-   * @property {function(number, number): void} [setCamera]
-   * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
-   * @property {function(number, number, number, number, number, string=): void} [addNovaEffect]
-   * @property {function(): void} [updateHeadsUpDisplay]
-   * @property {function(): void} [renderInventory]
-   * @property {function(number, number, string, string): void} [addFloatingText]
-   * @property {function(string, string=): void} [addLogMessage]
-   * @property {function(number, number): void} [rebakeTorchesNear]
-   * @property {function(number): boolean} [restoreFloorState]
-   * @property {function(): void} [initMinimap]
-   * @property {function(): void} [bakeTorchLights]
-   * @property {function(): void} [clearEffects]
-   * @property {function(): void} [saveGame]
-   * @property {!Object} [renderer]
-   * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
-   */
-  
   const STAIRCASE_TRIGGER_RADIUS = 41;
   
   class FloorEngine {
     /**
      * @param {!FloorState} floorState
-     * @param {!DRPGGame=} gameContext
+     * @param {!EngineContext=} gameContext
      */
-    constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
+    constructor(floorState, gameContext = /** @type {!EngineContext} */ ({})) {
       if (!gameContext.multiplayerDifferenceUpdater) {
         throw new Error('FloorEngine: gameContext.multiplayerDifferenceUpdater is required');
       }
       /** @type {!FloorState} */
       this.floorState = floorState;
-      /** @type {!DRPGGame} */
+      /** @type {!EngineContext} */
       this.gameContext = gameContext;
       /** @type {!MultiplayerDifferenceUpdater} */
       this.multiplayerDifferenceUpdater = gameContext.multiplayerDifferenceUpdater;
@@ -18340,11 +18318,26 @@ const modules = {
       }
     }
   
+    /**
+     * Returns true if this engine's floor is the local player's active floor,
+     * or if no full GameState floor map is provided (unit tests).
+     * @return {boolean}
+     */
+    isLocalPlayerOnThisFloor() {
+      const state = this.gameContext.state;
+      if (!state || !state.floorStates) {
+        return true;
+      }
+      const localPlayer = state.getPlayer();
+      if (!localPlayer) {
+        return false;
+      }
+      return state.floorStates.get(localPlayer.floor) === this.floorState;
+    }
+  
     maybeAddNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
-      if (this.gameContext.addNovaEffect) {
-        if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
-          this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
-        }
+      if (this.gameContext.addNovaEffect && this.isLocalPlayerOnThisFloor()) {
+        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
       }
       if (this.floorState.pendingNovaEffects) {
         this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life, 'rgb': rgb });
@@ -18375,13 +18368,15 @@ const modules = {
      * @param {number} [life]
      */
     maybeAddFloatingText(x, y, text, color, life = 0.9) {
-      if (this.gameContext.renderer && this.gameContext.state) {
-        const localFloor = this.gameContext.state.getPlayer().floor;
-        if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
-          this.gameContext.renderer.addFloatingText(localFloor, x, y, text, color, life);
-          if (this.gameContext.addLogMessage) {
-            this.gameContext.addLogMessage(text, color);
-          }
+      if (this.isLocalPlayerOnThisFloor()) {
+        if (this.gameContext.addFloatingText) {
+          const state = this.gameContext.state;
+          const localPlayer = state.getPlayer();
+          const floor = localPlayer.floor;
+          this.gameContext.addFloatingText(floor, x, y, text, color, life);
+        }
+        if (this.gameContext.addLogMessage) {
+          this.gameContext.addLogMessage(text, color);
         }
       }
       if (this.floorState.pendingFloatingTexts) {
@@ -18408,12 +18403,6 @@ const modules = {
       const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
       this.updateExplodingWalls(dt, floorNumber);
       this.updateLoweringWalls(dt);
-      if (this.gameContext.renderer) {
-        if (playersInFloor.length > 0) {
-          this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
-        }
-        this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
-      }
       this.updateStaircaseTransitions(playersInFloor);
     }
   
@@ -18434,8 +18423,8 @@ const modules = {
           if (tile) {
             tile.lowering = false;
             tile.lowered = true;
-            if (this.gameContext.renderer && this.gameContext.renderer.rebakeTorchesNear) {
-              this.gameContext.renderer.rebakeTorchesNear(
+            if (this.gameContext.rebakeTorchesNear) {
+              this.gameContext.rebakeTorchesNear(
                 entry.col * TILE_SIZE + TILE_SIZE / 2,
                 entry.row * TILE_SIZE + TILE_SIZE / 2,
                 6
@@ -18962,8 +18951,8 @@ const modules = {
       }
       player.hp = Math.max(0, player.hp - amount);
       player.hitFlash = 0.14;
-      if (this.gameContext.renderer) {
-        this.gameContext.renderer.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
+      if (this.gameContext.addFloatingText) {
+        this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, `-${amount}`, '#ef4444', 0.8);
       }
       this.maybeUpdateHeadsUpDisplay();
     }
@@ -19119,7 +19108,7 @@ const modules = {
             this.floorState.loot.splice(i, 1);
             lootPickedUp = true;
             this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
-            if (this.gameContext.state?.tutorial.active) {
+            if (this.gameContext.state?.tutorial?.active) {
               onTutorialLootCollected(
                 this.gameContext.state.tutorial,
                 item.kind,
@@ -19226,9 +19215,7 @@ const modules = {
         const angle = action.facingAngle !== null ? action.facingAngle : player.moveAngle;
         const targetX = action.targetX !== null ? action.targetX : player.x + Math.cos(angle) * 100;
         const targetY = action.targetY !== null ? action.targetY : player.y + Math.sin(angle) * 100;
-        this.castActiveSpell(player, targetX, targetY);
-      } else if (type === 'cycleSpell') {
-        this.cycleActiveSpell(player);
+        this.castSpell(player, action.spell, targetX, targetY);
       } else if (type === 'drinkPotion') {
         this.drinkPotion(player);
       } else if (type === 'drinkManaPotion') {
@@ -19261,7 +19248,7 @@ const modules = {
         this.undoUpgradeInventoryItem(player, action.slot, action.index);
       } else if (type === 'updatePlayerMetadata' && action.metadata) {
         if (typeof action.metadata['readDialogue'] === 'string' &&
-            !player.readDialogues.includes(action.metadata['readDialogue'])) {
+          !player.readDialogues.includes(action.metadata['readDialogue'])) {
           player.readDialogues.push(action.metadata['readDialogue']);
         }
         if (typeof action.metadata['unlockQuest'] === 'string') {
@@ -19573,7 +19560,7 @@ const modules = {
       const equippedItem = player.inventoryData.equip(index);
       if (equippedItem) {
         this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
-        if (this.gameContext.state?.tutorial.active) {
+        if (this.gameContext.state?.tutorial?.active) {
           onTutorialItemEquipped(
             this.gameContext.state.tutorial,
             equippedItem.slot,
@@ -19603,7 +19590,7 @@ const modules = {
         return false;
       }
       player.inventoryData.removeAt(index);
-      if (this.gameContext.state?.tutorial.active) {
+      if (this.gameContext.state?.tutorial?.active) {
         onTutorialSpellLearned(
           this.gameContext.state.tutorial,
           result.spell,
@@ -19733,19 +19720,6 @@ const modules = {
         }
       }
       return null;
-    }
-  
-    /**
-     * @param {!Player} player
-     */
-    cycleActiveSpell(player) {
-      const activeSpell = player ? player.spells.cycleActiveSpell() : null;
-      if (!activeSpell) {
-        return;
-      }
-      const label = getSpellDisplayName(activeSpell);
-      this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
-      this.maybeUpdateHeadsUpDisplay();
     }
   
     /**
@@ -19899,43 +19873,8 @@ const modules = {
       if (!tile.explored) {
         tile.explored = true;
         this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, tileRow, tileColumn);
-        if (this.gameContext.renderer) {
-          this.gameContext.renderer.minimapDirty = true;
-        }
-      }
-    }
-  
-    /**
-     * @param {number} dt
-     * @param {!Array<{ x: number, y: number, text: string, color: string, life: number }>} floatingTexts
-     */
-    updateFloatingTexts(dt, floatingTexts) {
-      if (!floatingTexts) {
-        return;
-      }
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        floatingTexts[i].y -= 28 * dt;
-        floatingTexts[i].life -= dt;
-        if (floatingTexts[i].life <= 0) {
-          floatingTexts.splice(i, 1);
-        }
-      }
-    }
-  
-    /**
-     * @param {number} dt
-     * @param {!Array<{ x: number, y: number, radius: number, maxRadius: number, life: number }>} novaEffects
-     */
-    updateNovaEffects(dt, novaEffects) {
-      if (!novaEffects) {
-        return;
-      }
-      for (let i = novaEffects.length - 1; i >= 0; i--) {
-        const n = novaEffects[i];
-        n.life -= dt;
-        n.radius = n.maxRadius * (1 - n.life / 0.35);
-        if (n.life <= 0) {
-          novaEffects.splice(i, 1);
+        if (this.gameContext.markMinimapDirty) {
+          this.gameContext.markMinimapDirty();
         }
       }
     }
@@ -20415,21 +20354,21 @@ const modules = {
   
     /**
      * @param {!Player} player
+     * @param {?string} spellId
      * @param {?number=} targetX
      * @param {?number=} targetY
      */
-    castActiveSpell(player, targetX, targetY) {
-      const activeSpell = player.spells.activeSpell;
-      if (!activeSpell) {
+    castSpell(player, spellId, targetX, targetY) {
+      if (!spellId || !player.spells.knownSpells.includes(spellId)) {
         return;
       }
-      if (activeSpell === SPELL_FIREBALL) {
+      if (spellId === SPELL_FIREBALL) {
         this.castFireball(player, targetX, targetY);
-      } else if (activeSpell === SPELL_FROST_NOVA) {
+      } else if (spellId === SPELL_FROST_NOVA) {
         this.castFrostNova(player);
-      } else if (activeSpell === SPELL_TOWN_PORTAL) {
+      } else if (spellId === SPELL_TOWN_PORTAL) {
         this.castTownPortal(player, targetX, targetY);
-      } else if (activeSpell === SPELL_DESTROY_WALLS) {
+      } else if (spellId === SPELL_DESTROY_WALLS) {
         this.castDestroyWalls(player, targetX, targetY);
       }
     }
@@ -20486,7 +20425,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
-      if (this.gameContext.state?.tutorial.active) {
+      if (this.gameContext.state?.tutorial?.active) {
         onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
       }
       const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
@@ -20523,7 +20462,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
-      if (this.gameContext.state?.tutorial.active) {
+      if (this.gameContext.state?.tutorial?.active) {
         onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
       }
       this.maybeAddNovaEffect(player.x, player.y, 10, stats.radius, 0.35);
@@ -20688,7 +20627,7 @@ const modules = {
       player.moveTarget = null;
       player.isMoving = false;
       player.mp -= stats.manaCost;
-      if (this.gameContext.state?.tutorial.active) {
+      if (this.gameContext.state?.tutorial?.active) {
         onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
       }
       const delay = stats.digDelay || 3.0;
@@ -20813,7 +20752,7 @@ const modules = {
   const { GameState } = require('game_state.js');
   const { isInFloorRange } = require('equipment.js');
   const { PlayerAction } = require('player_action.js');
-  const { DRPGGame } = require('game.js');
+  const { EngineContext } = require('multiplayer_interfaces.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { getLevelSpec } = require('levels.js');
   const { isFeatureUnlockedByQuest } = require('room_specs.js');
@@ -20859,12 +20798,12 @@ const modules = {
   class GameEngine {
     /**
      * @param {!GameState} state
-     * @param {!DRPGGame=} context
+     * @param {!EngineContext=} context
      */
-    constructor(state, context = /** @type {!DRPGGame} */ ({})) {
+    constructor(state, context = /** @type {!EngineContext} */ ({})) {
       /** @type {!GameState} */
       this.state = state;
-      /** @type {!DRPGGame} */
+      /** @type {!EngineContext} */
       this.context = context;
       /** @type {!Map<number, !FloorEngine>} */
       this.floorEngines = new Map();
@@ -21358,9 +21297,11 @@ const modules = {
         const townEngine = this.getExistingFloorEngine(0);
         townEngine.maybeSetCamera(player.x, player.y);
         townEngine.maybeUpdateHeadsUpDisplay();
-        if (this.context.renderer) {
-          this.context.renderer.minimapDirty = true;
-          this.context.renderer.floatingTexts.clear();
+        if (this.context.markMinimapDirty) {
+          this.context.markMinimapDirty();
+        }
+        if (this.context.clearFloatingTexts) {
+          this.context.clearFloatingTexts();
         }
         if (this.context.heroQuoteToFloatingText) {
           this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
@@ -21680,13 +21621,6 @@ const modules = {
     }
   
     /**
-     * @param {!Player} player
-     */
-    cycleActiveSpell(player) {
-      this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
-    }
-  
-    /**
      * @param {!Object} state
      * @param {string} localPlayerId
      */
@@ -21699,12 +21633,13 @@ const modules = {
     }
   
     /**
+     * @param {?string} spellId
      * @param {?number=} targetX
      * @param {?number=} targetY
      */
-    castActiveSpell(targetX = null, targetY = null) {
+    castSpell(spellId, targetX = null, targetY = null) {
       const player = this.state.getPlayer();
-      this.getExistingFloorEngine(player.floor).castActiveSpell(player, targetX, targetY);
+      this.getExistingFloorEngine(player.floor).castSpell(player, spellId, targetX, targetY);
     }
   
     /**
@@ -22310,6 +22245,31 @@ const modules = {
       const fs = this.getFloorState();
       return fs ? fs.loot : [];
     }
+  
+    /**
+     * Advances active floating combat texts on `floorNumber` and nova explosion rings by `dt` seconds.
+     * @param {number} dt
+     * @param {number} floorNumber
+     */
+    updateVisualEffects(dt, floorNumber) {
+      const floatingTexts = this.getFloatingTexts(floorNumber);
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 28 * dt;
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) {
+          floatingTexts.splice(i, 1);
+        }
+      }
+      for (let i = this.novaEffects.length - 1; i >= 0; i--) {
+        const nova = this.novaEffects[i];
+        nova.life -= dt;
+        nova.radius = nova.maxRadius * (1 - nova.life / 0.35);
+        if (nova.life <= 0) {
+          this.novaEffects.splice(i, 1);
+        }
+      }
+    }
+  
     getFloor() {
       const p = this.state.getPlayer();
       return p && p.floor !== undefined ? p.floor : 0;
@@ -26325,7 +26285,7 @@ const modules = {
   const { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } = require('quests.js');
   const { ROOM_SPECS } = require('room_specs.js');
   const { TileObject } = require('tile_object.js');
-  const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } = require('spells.js');
+  const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { CONTROL_OPTIONS } = require('control_options.js');
   const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
@@ -26337,7 +26297,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
   const { GameEngine } = require('game_engine.js');
-  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
+  const { MultiplayerDifferenceUpdater, EngineContext } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
   const { GraphicsQuality, GRAPHICS_QUALITY_LABELS } = require('render_constants.js');
@@ -26361,7 +26321,7 @@ const modules = {
       /** @type {!GameState} */
       this.state = new GameState();
       /** @type {!GameEngine} */
-      this.engine = new GameEngine(this.state, this);
+      this.engine = new GameEngine(this.state, this.createEngineContext());
       /** @type {!Renderer} */
       this.renderer = new Renderer(this.state, this.profiler);
       /** @type {!MultiplayerSession} */
@@ -26420,6 +26380,8 @@ const modules = {
       this.multiplayerSessionEnded = false;
       /** @type {?Object} */
       this.activeNpc = null;
+      /** @type {?string} */
+      this.activeSpell = null;
       /** @type {!Array<!PlayerAction>} */
       this.pendingActions = [];
       /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
@@ -26921,7 +26883,7 @@ const modules = {
         document.getElementById('spellBtn').blur();
       };
       document.getElementById('cycleSpellBtn').onclick = () => {
-        this.queueAction('cycleSpell');
+        this.cycleActiveSpell();
         document.getElementById('cycleSpellBtn').blur();
       };
       document.getElementById('potionBtn').onclick = () => {
@@ -26983,7 +26945,7 @@ const modules = {
         this.queueAction('drinkManaPotion');
       } else if (code === 'Tab') {
         ke.preventDefault();
-        this.queueAction('cycleSpell');
+        this.cycleActiveSpell();
       } else if (code === 'KeyI') {
         this.toggleInventory();
       } else if (code === 'KeyC') {
@@ -27053,28 +27015,49 @@ const modules = {
     }
   
     /**
+     * Returns the UI's currently selected spell for `player`, defaulting to their first known spell.
+     * @param {!Player} player
+     * @return {?string}
+     */
+    getActiveSpell(player) {
+      if (player.spells.knownSpells.length === 0) {
+        this.activeSpell = null;
+        return null;
+      }
+      if (!this.activeSpell || !player.spells.knownSpells.includes(this.activeSpell)) {
+        this.activeSpell = player.spells.knownSpells[0];
+      }
+      return this.activeSpell;
+    }
+  
+    /**
      * Queues a spell cast if the player has enough mana, otherwise flashes the mana orb once.
-     * @param {!Object=} params
+     * @param {{ targetX: (number|undefined), targetY: (number|undefined) }=} params Optional world-space cast target coordinates (`targetX`, `targetY`).
      */
     tryCastSpell(params = {}) {
       const player = this.state.getPlayer();
-      if (player && player.spells && player.spells.activeSpell) {
-        const activeSpell = player.spells.activeSpell;
-        if (player.spellCooldowns && player.spellCooldowns[activeSpell] > 0) {
-          return;
-        }
-        const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
-        if (manaCost > getEffectiveStats(player).maxMp) {
-          this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
-          this.flashManaOrbBorder();
-          return;
-        }
-        if (player.mp < manaCost) {
-          this.flashManaOrbBorder();
-          return;
-        }
+      if (!player) {
+        return;
       }
-      this.queueAction('castSpell', params);
+      const activeSpell = this.getActiveSpell(player);
+      if (!activeSpell) {
+        return;
+      }
+      if (player.spellCooldowns[activeSpell] > 0) {
+        return;
+      }
+      const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+      if (manaCost > getEffectiveStats(player).maxMp) {
+        this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
+        this.flashManaOrbBorder();
+        return;
+      }
+      if (player.mp < manaCost) {
+        this.flashManaOrbBorder();
+        return;
+      }
+  
+      this.queueAction('castSpell', Object.assign({ spell: activeSpell }, params));
     }
   
     flashManaOrbBorder() {
@@ -27221,7 +27204,7 @@ const modules = {
     }
   
     closeNearbyDoors() {
-      this.engine.closeNearbyDoors(this.state.getPlayer());
+      this.queueAction('toggleObject');
     }
   
     bindHelpTabs() {
@@ -27480,7 +27463,18 @@ const modules = {
     }
   
     cycleActiveSpell() {
-      this.engine.cycleActiveSpell(this.state.getPlayer());
+      const player = this.state.getPlayer();
+      if (!player || !player.spells || player.spells.knownSpells.length < 2) {
+        return;
+      }
+      const knownSpells = player.spells.knownSpells;
+      const current = this.getActiveSpell(player);
+      const idx = current ? knownSpells.indexOf(current) : -1;
+      const nextSpell = knownSpells[(idx + 1) % knownSpells.length];
+      this.activeSpell = nextSpell;
+      const label = getSpellDisplayName(nextSpell);
+      this.addFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+      this.updateHeadsUpDisplay();
     }
   
     /**
@@ -27501,23 +27495,23 @@ const modules = {
     }
   
     unequipSlot(slot) {
-      this.engine.unequipSlot(this.state.getPlayer(), slot);
+      this.queueAction('unequipSlot', { slot });
     }
   
     dropInventoryItem(index) {
-      this.engine.dropInventoryItem(this.state.getPlayer(), index);
+      this.queueAction('dropInventoryItem', { index });
     }
   
     destroyInventoryItem(index) {
-      this.engine.destroyInventoryItem(this.state.getPlayer(), index);
+      this.queueAction('destroyInventoryItem', { index });
     }
   
     consumeInventoryItem(index) {
-      this.engine.consumeInventoryItem(this.state.getPlayer(), index);
+      this.queueAction('consumeInventoryItem', { index });
     }
   
     drinkPotion() {
-      this.engine.drinkPotion(this.state.getPlayer());
+      this.queueAction('drinkPotion');
     }
   
     /** @param {boolean} paused */
@@ -27822,40 +27816,128 @@ const modules = {
       return false;
     }
   
+    /**
+     * Builds the explicit `EngineContext` boundary passed to `GameEngine` and `FloorEngine`.
+     * @return {!EngineContext}
+     */
+    createEngineContext() {
+      const game = this;
+      return {
+        state: this.state,
+        get multiplayerDifferenceUpdater() {
+          return game.multiplayerDifferenceUpdater;
+        },
+        markMinimapDirty: () => {
+          this.renderer.minimapDirty = true;
+        },
+        clearFloatingTexts: () => {
+          this.renderer.floatingTexts.clear();
+        },
+        addFloatingText: (floor, x, y, text, color, life) => {
+          this.renderer.addFloatingText(floor, x, y, text, color, life);
+        },
+        addFloatingTextAboveLocalPlayer: (text, color, life) => {
+          this.addFloatingTextAboveLocalPlayer(text, color, life);
+        },
+        addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+          this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
+        },
+        rebakeTorchesNear: (wx, wy, radiusTiles) => {
+          this.renderer.rebakeTorchesNear(wx, wy, radiusTiles);
+        },
+        addLogMessage: (text, color) => {
+          this.addLogMessage(text, color);
+        },
+        heroQuoteToFloatingText: (quote) => {
+          this.heroQuoteToFloatingText(/** @type {!HeroQuote} */(quote));
+        },
+        updateHeadsUpDisplay: () => {
+          this.updateHeadsUpDisplay();
+        },
+        renderInventory: () => {
+          this.renderInventory();
+        },
+        renderNpcTradeList: () => {
+          this.renderNpcTradeList();
+        },
+        setCamera: (x, y) => {
+          this.setCamera(x, y);
+        },
+        saveGame: (silent) => {
+          this.saveGame(silent);
+        },
+        startNewRun: (useTestDungeon) => {
+          this.startNewRun(useTestDungeon);
+        },
+        onHeroDied: (player) => {
+          this.onHeroDied(player);
+        },
+        onVictory: (player) => {
+          this.onVictory(player);
+        },
+        onRemotePlayerFloorChange: (player) => {
+          this.onRemotePlayerFloorChange(player);
+        }
+      };
+    }
+  
+    /**
+     * Advances the local simulation and broadcasts state when acting as solo or host.
+     * @param {number} dt
+     */
+    updateHostOrSolo(dt) {
+      const localActions = this.drainPendingActions();
+      const actionsByPlayerId = Object.assign(
+        { [this.state.localPlayerId]: localActions },
+        this.multiplayerSession.drainRemoteActions()
+      );
+      this.engine.update(dt, actionsByPlayerId);
+      this.multiplayerSession.broadcastPlayersState();
+    }
+  
+    /**
+     * Samples guest input, flushes queued actions, and updates local camera/minimap.
+     * @param {!Player} localPlayer
+     */
+    updateGuest(localPlayer) {
+      if (localPlayer.hp <= 0 || localPlayer.isDead) {
+        if (!this.deathHandledForGuest) {
+          this.deathHandledForGuest = true;
+          this.onHeroDied(localPlayer);
+        }
+      } else {
+        this.deathHandledForGuest = false;
+      }
+      this.sampleMovementAction();
+      const now = Date.now();
+      if (this.shouldFlushGuestActions(now)) {
+        const actions = this.coalesceActions(this.pendingActions);
+        this.pendingActions = [];
+        this.lastActionFlushAt = now;
+        multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
+      }
+      this.setCamera(localPlayer.x, localPlayer.y);
+      if (this.state.floorStates.has(localPlayer.floor)) {
+        const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
+        floorEngine.revealMinimap(localPlayer);
+      }
+    }
+  
+    /**
+     * @param {number} dt
+     */
     update(dt) {
       if (multiplayerClient.role !== 'guest') {
-        const localActions = this.drainPendingActions();
-        const actionsByPlayerId = Object.assign(
-          { [this.state.localPlayerId]: localActions },
-          this.multiplayerSession.drainRemoteActions()
-        );
-        this.engine.update(dt, actionsByPlayerId);
-        this.multiplayerSession.broadcastPlayersState();
-      } else if (this.state.getPlayer()) {
+        this.updateHostOrSolo(dt);
+      } else {
         const localPlayer = this.state.getPlayer();
-        if (localPlayer.hp <= 0 || localPlayer.isDead) {
-          if (!this.deathHandledForGuest) {
-            this.deathHandledForGuest = true;
-            this.onHeroDied(localPlayer);
-          }
-        } else {
-          this.deathHandledForGuest = false;
+        if (localPlayer) {
+          this.updateGuest(localPlayer);
         }
-        this.sampleMovementAction();
-        const now = Date.now();
-        if (this.shouldFlushGuestActions(now)) {
-          const actions = this.coalesceActions(this.pendingActions);
-          this.pendingActions = [];
-          this.lastActionFlushAt = now;
-          multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
-        }
-        this.setCamera(localPlayer.x, localPlayer.y);
-        if (this.state.floorStates.has(localPlayer.floor)) {
-          const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
-          floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
-          floorEngine.updateNovaEffects(dt, this.renderer.novaEffects);
-          floorEngine.revealMinimap(localPlayer);
-        }
+      }
+      const localPlayer = this.state.getPlayer();
+      if (localPlayer) {
+        this.renderer.updateVisualEffects(dt, localPlayer.floor);
       }
     }
   
@@ -27954,11 +28036,12 @@ const modules = {
       const cycleBtn = document.getElementById('cycleSpellBtn');
       if (p.spells.knownSpells.length >= 1) {
         spellBtn.classList.remove('hidden');
-        const activeSpell = p.spells.activeSpell;
+        const activeSpell = this.getActiveSpell(p);
         const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
         document.getElementById('spellName').textContent = getSpellHudLabel(activeSpell, spellLvl);
         spellBtn.setAttribute('title', activeSpell ? formatSpellTooltip(activeSpell, spellLvl) : '');
       } else {
+        this.activeSpell = null;
         spellBtn.classList.add('hidden');
       }
       if (p.spells.knownSpells.length >= 2) {
@@ -28179,13 +28262,13 @@ const modules = {
     buyShopItem(entry) {
       const catalogIndex = SHOP_CATALOG.findIndex((item) => item.id === entry['id']);
       if (catalogIndex >= 0) {
-        this.engine.buyShopItem(this.state.getPlayer(), catalogIndex);
+        this.queueAction('buyShopItem', { index: catalogIndex });
       }
     }
   
     /** @param {number} index */
     sellInventoryItem(index) {
-      this.engine.sellInventoryItem(this.state.getPlayer(), index);
+      this.queueAction('sellInventoryItem', { index });
     }
   }
   
@@ -28418,17 +28501,20 @@ const modules = {
     const player = g.state.getPlayer();
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
-    assert(player.spells.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
+    g.update(0.016);
+    assert(g.getActiveSpell(player) === SPELL_FIREBALL, 'Expected fireball active');
     assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
   
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
+    g.update(0.016);
     assert(player.inventoryData.items.length === 0, 'Duplicate spellbook should be consumed to upgrade spell');
     assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
   
     player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
+    g.update(0.016);
     assert(player.inventoryData.items.length === 1, 'Spellbook at MAX_SPELL_LEVEL should stay in inventory');
   }
   
@@ -28439,11 +28525,14 @@ const modules = {
     const player = g.state.getPlayer();
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     g.consumeInventoryItem(0);
+    g.update(0.016);
     player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
     g.consumeInventoryItem(0);
+    g.update(0.016);
     assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
     g.cycleActiveSpell();
-    assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
+    g.update(0.016);
+    assert(g.getActiveSpell(player) === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
   }
   
   function testDoorToggleAndLight() {
@@ -28457,6 +28546,7 @@ const modules = {
     player.x = door.x - 48;
     player.y = door.y;
     g.closeNearbyDoors();
+    g.update(0.016);
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected door to open');
   }
   
@@ -28479,6 +28569,7 @@ const modules = {
     g.keys['KeyD'] = false;
     assert(player.x > startX, `Expected player.x (${player.x}) to increase from ${startX}`);
     g.closeNearbyDoors();
+    g.update(0.016);
     assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
   
     g.resizeTo(1024, 768);
@@ -28751,16 +28842,19 @@ const modules = {
     assert(firstBuyButton && firstBuyButton === overlay.querySelector('#npcTradeList button'), 'Expected re-rendering trade list not to recreate Buy buttons');
   
     game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
+    game.update(0.016);
     assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');
     assert(player.potions === startPotions + 1, 'Expected buying potion to increment potion count');
   
     game.buyShopItem({ id: 'mana_potion', name: 'Mana Potion', slot: 'mana_potion', price: 15 });
+    game.update(0.016);
     assert(player.gold === 70, 'Expected buying mana potion to deduct 15 gold');
     assert(player.manaPotions === startManaPotions + 1, 'Expected buying mana potion to increment mana potion count');
   
     player.inventoryData.add({ id: 'rusty_dagger', name: 'Rusty Dagger', slot: 'weapon', rarity: 'common', stats: { damageBonus: 2 } });
     game.openNpcDialog(sellNpc);
     game.sellInventoryItem(0);
+    game.update(0.016);
     assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
     assert(player.gold > 70, 'Expected selling item to award gold');
   
@@ -28791,9 +28885,11 @@ const modules = {
     const player = game.state.getPlayer();
     player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
     game.consumeInventoryItem(0);
+    game.update(0.016);
     player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
     game.consumeInventoryItem(0);
-    const initialSpell = player.spells.activeSpell;
+    game.update(0.016);
+    const initialSpell = game.getActiveSpell(player);
   
     // Escape should not close inventory.
     game.setInventoryOpen(true);
@@ -28808,12 +28904,12 @@ const modules = {
     const shortcutCode = CONTROL_OPTIONS.npc_modal_close_shortcut;
     game.handleKeyDown(new KeyboardEvent('keydown', { key: shortcutCode, code: shortcutCode }));
     assert(!npcPanel.isOpen(), 'Expected npc_modal_close_shortcut to close NPC modal');
-    assert(player.spells.activeSpell === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
+    assert(game.getActiveSpell(player) === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
   
     // Pressing Tab with NPC modal closed should cycle spell as normal.
     game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab' }));
     game.update(0.016);
-    assert(player.spells.activeSpell !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
+    assert(game.getActiveSpell(player) !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
   }
   
   async function runGameTests() {
@@ -28993,7 +29089,6 @@ const modules = {
         "potions": 2,
         "manaPotions": 2,
         "knownSpells": [],
-        "activeSpell": null,
         "inventory": [],
         "equipped": {
           "weapon": {
@@ -33444,11 +33539,8 @@ const modules = {
     const floatingTexts = [];
     const engine = createTestFloorEngine(state, {
       player,
-      renderer: {
-        getFloatingTexts() {
-          return floatingTexts;
-        },
-        novaEffects: []
+      addFloatingText(floor, x, y, text, color, life) {
+        floatingTexts.push({ floor, x, y, text, color, life });
       },
       updateHeadsUpDisplay() {
         hudUpdated++;
@@ -33698,7 +33790,6 @@ const modules = {
       { name: 'Fireball Tome', spell: SPELL_FIREBALL }
     ];
     player.spells.knownSpells = [];
-    player.spells.activeSpell = null;
     state.players.set('p1', player);
   
     let floatingMessages = [];
@@ -33719,9 +33810,9 @@ const modules = {
     assert(player.inventoryData.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
     assert(player.inventoryData.items.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
   
-    // Consuming spellbook learns spell and sets activeSpell.
+    // Consuming spellbook learns spell.
     assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-    assert(player.spells.knownSpells.includes(SPELL_FIREBALL) && player.spells.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
+    assert(player.spells.knownSpells.includes(SPELL_FIREBALL), 'consumeInventoryItem should learn spell');
   
     // Duplicate spellbook upgrades spell level, then rejects once at MAX_SPELL_LEVEL.
     player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
@@ -33759,19 +33850,21 @@ const modules = {
     map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
     state.map = map;
   
-    const mockRenderer = { minimapDirty: false };
+    let minimapDirty = false;
     const engine = createTestFloorEngine(state, {
       player,
-      renderer: mockRenderer
+      markMinimapDirty() {
+        minimapDirty = true;
+      }
     });
   
     engine.revealMinimap(player);
     assert(state.map.tiles[10][10].explored === true, 'revealMinimap should mark player tile explored');
-    assert(mockRenderer.minimapDirty === true, 'revealMinimap should mark renderer.minimapDirty');
+    assert(minimapDirty === true, 'revealMinimap should call markMinimapDirty');
   
-    mockRenderer.minimapDirty = false;
+    minimapDirty = false;
     engine.revealMinimap(player);
-    assert(mockRenderer.minimapDirty === false, 'revealMinimap should be a no-op on the same tile');
+    assert(minimapDirty === false, 'revealMinimap should be a no-op on the same tile');
   }
   
   function testEngineFindEnemyNear() {
@@ -33788,7 +33881,7 @@ const modules = {
     const state = createFloorTestState();
     const player = new Player(100, 100, 'p1');
     player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-    player.spells.activeSpell = SPELL_FIREBALL;
+    player.mp = 200;
     state.players.set('p1', player);
   
     const engine = createTestFloorEngine(state, {
@@ -33798,10 +33891,8 @@ const modules = {
         randomGenerator: state.randomGenerator
       }
     });
-    engine.cycleActiveSpell(player);
-    assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
-    engine.cycleActiveSpell(player);
-    assert(player.spells.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
+    engine.castSpell(player, SPELL_FROST_NOVA, 120, 100);
+    assert(player.spellCooldowns[SPELL_FROST_NOVA] > 0, 'castSpell should cast the requested spell ID');
   }
   
   function testEngineEntityEffects() {
@@ -34059,7 +34150,6 @@ const modules = {
     player.hp = 50;
     player.potions = 2;
     player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-    player.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('p1', player);
     state.map = createMockMap();
   
@@ -34072,12 +34162,12 @@ const modules = {
     });
     const actions = [
       new PlayerAction({ type: 'drinkPotion', timestamp: 1000 }),
-      new PlayerAction({ type: 'cycleSpell', timestamp: 1001 })
+      new PlayerAction({ type: 'castSpell', spell: SPELL_FROST_NOVA, timestamp: 1001 })
     ];
     engine.updateFloor(0.016, { p1: actions }, [player]);
   
     assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-    assert(player.spells.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.spells.activeSpell}`);
+    assert(player.spellCooldowns[SPELL_FROST_NOVA] > 0, 'Expected queued castSpell with spell ID to cast frostnova even while fireball is active');
   }
   
   function testEnginePersistsMoveActionAcrossTicks() {
@@ -34869,7 +34959,6 @@ const modules = {
     hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
     hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
     hero.spells.knownSpells.push(SPELL_FIREBALL);
-    hero.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('hero', hero);
     state.localPlayerId = 'hero';
   
@@ -34900,7 +34989,7 @@ const modules = {
     assert(hero.gold === 0, 'expected hero gold to reset to 0');
     assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
     assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
-    assert(hero.spells.knownSpells.length === 0 && hero.spells.activeSpell === null, 'expected hero spells to be cleared');
+    assert(hero.spells.knownSpells.length === 0, 'expected hero spells to be cleared');
     assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
     assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
     assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
@@ -35053,7 +35142,6 @@ const modules = {
     host.mp = 80;
     host.maxMp = 80;
     host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
-    host.spells.activeSpell = SPELL_TOWN_PORTAL;
   
     const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
     guest.floor = 1;
@@ -35070,7 +35158,7 @@ const modules = {
   
     const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
     const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
-    engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+    engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', spell: SPELL_TOWN_PORTAL, targetX, targetY })] });
     assert(state.townPortals.length === 1, 'should open 1 town portal');
     assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
     assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
@@ -35157,7 +35245,6 @@ const modules = {
       [SPELL_FROST_NOVA]: 3,
       [SPELL_TOWN_PORTAL]: 2
     };
-    p.spells.activeSpell = SPELL_FROST_NOVA;
   
     p.resetForRespawn(200, 200);
     assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Fireball Lv.5 should drop by 3 to Lv.2');
@@ -35165,8 +35252,6 @@ const modules = {
       'Frost Nova Lv.3 should be forgotten on death');
     assert(p.spells.knownSpells.includes(SPELL_TOWN_PORTAL) && p.spells.getSpellLevel(SPELL_TOWN_PORTAL) === 1,
       'Town Portal Lv.2 should drop to Lv.1 and never be forgotten');
-    assert(p.spells.activeSpell === SPELL_FIREBALL,
-      'activeSpell should fall back to a surviving spell if the active one was forgotten');
   }
   
   function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
@@ -35181,7 +35266,6 @@ const modules = {
     host.maxMp = 60;
     host.mp = 60;
     host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
-    host.spells.activeSpell = SPELL_TOWN_PORTAL;
     state.players.set(host.id, host);
   
     const engine = new GameEngine(state, {
@@ -35193,7 +35277,7 @@ const modules = {
   
     const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
     const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
-    engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+    engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', spell: SPELL_TOWN_PORTAL, targetX, targetY })] });
   
     assert(state.townPortals.length === 0, 'spell costing more than maxMp should not cast');
     assert(host.mp === 60, 'blocked spell should not deduct mana');
@@ -35315,7 +35399,6 @@ const modules = {
     host.mp = 100;
     host.spells.knownSpells.push(SPELL_DESTROY_WALLS);
     host.spells.spellLevels[SPELL_DESTROY_WALLS] = 20; // digTiles = 3
-    host.spells.activeSpell = SPELL_DESTROY_WALLS;
     state.players.set(host.id, host);
   
     const engine = new GameEngine(state, {
@@ -35326,7 +35409,7 @@ const modules = {
     engine.maybeBuildFloorEngine(1);
   
     engine.update(0.05, {
-      host: [new PlayerAction({ type: 'castSpell', targetX: 8 * TILE_SIZE, targetY: 5 * TILE_SIZE + TILE_SIZE / 2 })]
+      host: [new PlayerAction({ type: 'castSpell', spell: SPELL_DESTROY_WALLS, targetX: 8 * TILE_SIZE, targetY: 5 * TILE_SIZE + TILE_SIZE / 2 })]
     });
   
     assert(floor1State.explodingWalls.length === 3, `Lv.20 should mark 3 walls, got ${floor1State.explodingWalls.length}`);
@@ -35431,7 +35514,6 @@ const modules = {
     hero.mp = 200;
     hero.spells.knownSpells = [SPELL_FIREBALL];
     hero.spells.spellLevels[SPELL_FIREBALL] = 1;
-    hero.spells.activeSpell = SPELL_FIREBALL;
     state.players.set('local', hero);
   
     const target = { kind: 'goblin', x: 100, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };
@@ -36480,7 +36562,6 @@ const modules = {
     hostState.localPlayerId = 'host';
     const hostPlayer = new Player(100, 100, 'host');
     hostPlayer.spells.knownSpells.push('frostnova');
-    hostPlayer.spells.activeSpell = 'frostnova';
     const guestPlayerOnHost = new Player(120, 100, 'guest');
     hostState.players.set('host', hostPlayer);
     hostState.players.set('guest', guestPlayerOnHost);

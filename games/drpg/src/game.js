@@ -14,7 +14,7 @@ import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
 import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
-import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip } from './data/spells.js';
+import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { CONTROL_OPTIONS } from './data/control_options.js';
 import { computeMeleeDamage, getEffectiveStats } from './combat.js';
@@ -26,7 +26,7 @@ import { GameState } from './game_state.js';
 import { PlayerAction } from './player_action.js';
 import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { GameEngine } from './game_engine.js';
-import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
+import { MultiplayerDifferenceUpdater, EngineContext } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
 import { GraphicsQuality, GRAPHICS_QUALITY_LABELS } from './data/render_constants.js';
@@ -50,7 +50,7 @@ export class DRPGGame {
     /** @type {!GameState} */
     this.state = new GameState();
     /** @type {!GameEngine} */
-    this.engine = new GameEngine(this.state, this);
+    this.engine = new GameEngine(this.state, this.createEngineContext());
     /** @type {!Renderer} */
     this.renderer = new Renderer(this.state, this.profiler);
     /** @type {!MultiplayerSession} */
@@ -109,6 +109,8 @@ export class DRPGGame {
     this.multiplayerSessionEnded = false;
     /** @type {?Object} */
     this.activeNpc = null;
+    /** @type {?string} */
+    this.activeSpell = null;
     /** @type {!Array<!PlayerAction>} */
     this.pendingActions = [];
     /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
@@ -610,7 +612,7 @@ export class DRPGGame {
       document.getElementById('spellBtn').blur();
     };
     document.getElementById('cycleSpellBtn').onclick = () => {
-      this.queueAction('cycleSpell');
+      this.cycleActiveSpell();
       document.getElementById('cycleSpellBtn').blur();
     };
     document.getElementById('potionBtn').onclick = () => {
@@ -672,7 +674,7 @@ export class DRPGGame {
       this.queueAction('drinkManaPotion');
     } else if (code === 'Tab') {
       ke.preventDefault();
-      this.queueAction('cycleSpell');
+      this.cycleActiveSpell();
     } else if (code === 'KeyI') {
       this.toggleInventory();
     } else if (code === 'KeyC') {
@@ -742,28 +744,49 @@ export class DRPGGame {
   }
 
   /**
+   * Returns the UI's currently selected spell for `player`, defaulting to their first known spell.
+   * @param {!Player} player
+   * @return {?string}
+   */
+  getActiveSpell(player) {
+    if (player.spells.knownSpells.length === 0) {
+      this.activeSpell = null;
+      return null;
+    }
+    if (!this.activeSpell || !player.spells.knownSpells.includes(this.activeSpell)) {
+      this.activeSpell = player.spells.knownSpells[0];
+    }
+    return this.activeSpell;
+  }
+
+  /**
    * Queues a spell cast if the player has enough mana, otherwise flashes the mana orb once.
-   * @param {!Object=} params
+   * @param {{ targetX: (number|undefined), targetY: (number|undefined) }=} params Optional world-space cast target coordinates (`targetX`, `targetY`).
    */
   tryCastSpell(params = {}) {
     const player = this.state.getPlayer();
-    if (player && player.spells && player.spells.activeSpell) {
-      const activeSpell = player.spells.activeSpell;
-      if (player.spellCooldowns && player.spellCooldowns[activeSpell] > 0) {
-        return;
-      }
-      const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
-      if (manaCost > getEffectiveStats(player).maxMp) {
-        this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
-        this.flashManaOrbBorder();
-        return;
-      }
-      if (player.mp < manaCost) {
-        this.flashManaOrbBorder();
-        return;
-      }
+    if (!player) {
+      return;
     }
-    this.queueAction('castSpell', params);
+    const activeSpell = this.getActiveSpell(player);
+    if (!activeSpell) {
+      return;
+    }
+    if (player.spellCooldowns[activeSpell] > 0) {
+      return;
+    }
+    const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+    if (manaCost > getEffectiveStats(player).maxMp) {
+      this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
+      this.flashManaOrbBorder();
+      return;
+    }
+    if (player.mp < manaCost) {
+      this.flashManaOrbBorder();
+      return;
+    }
+
+    this.queueAction('castSpell', Object.assign({ spell: activeSpell }, params));
   }
 
   flashManaOrbBorder() {
@@ -910,7 +933,7 @@ export class DRPGGame {
   }
 
   closeNearbyDoors() {
-    this.engine.closeNearbyDoors(this.state.getPlayer());
+    this.queueAction('toggleObject');
   }
 
   bindHelpTabs() {
@@ -1169,7 +1192,18 @@ export class DRPGGame {
   }
 
   cycleActiveSpell() {
-    this.engine.cycleActiveSpell(this.state.getPlayer());
+    const player = this.state.getPlayer();
+    if (!player || !player.spells || player.spells.knownSpells.length < 2) {
+      return;
+    }
+    const knownSpells = player.spells.knownSpells;
+    const current = this.getActiveSpell(player);
+    const idx = current ? knownSpells.indexOf(current) : -1;
+    const nextSpell = knownSpells[(idx + 1) % knownSpells.length];
+    this.activeSpell = nextSpell;
+    const label = getSpellDisplayName(nextSpell);
+    this.addFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
+    this.updateHeadsUpDisplay();
   }
 
   /**
@@ -1190,23 +1224,23 @@ export class DRPGGame {
   }
 
   unequipSlot(slot) {
-    this.engine.unequipSlot(this.state.getPlayer(), slot);
+    this.queueAction('unequipSlot', { slot });
   }
 
   dropInventoryItem(index) {
-    this.engine.dropInventoryItem(this.state.getPlayer(), index);
+    this.queueAction('dropInventoryItem', { index });
   }
 
   destroyInventoryItem(index) {
-    this.engine.destroyInventoryItem(this.state.getPlayer(), index);
+    this.queueAction('destroyInventoryItem', { index });
   }
 
   consumeInventoryItem(index) {
-    this.engine.consumeInventoryItem(this.state.getPlayer(), index);
+    this.queueAction('consumeInventoryItem', { index });
   }
 
   drinkPotion() {
-    this.engine.drinkPotion(this.state.getPlayer());
+    this.queueAction('drinkPotion');
   }
 
   /** @param {boolean} paused */
@@ -1511,40 +1545,128 @@ export class DRPGGame {
     return false;
   }
 
+  /**
+   * Builds the explicit `EngineContext` boundary passed to `GameEngine` and `FloorEngine`.
+   * @return {!EngineContext}
+   */
+  createEngineContext() {
+    const game = this;
+    return {
+      state: this.state,
+      get multiplayerDifferenceUpdater() {
+        return game.multiplayerDifferenceUpdater;
+      },
+      markMinimapDirty: () => {
+        this.renderer.minimapDirty = true;
+      },
+      clearFloatingTexts: () => {
+        this.renderer.floatingTexts.clear();
+      },
+      addFloatingText: (floor, x, y, text, color, life) => {
+        this.renderer.addFloatingText(floor, x, y, text, color, life);
+      },
+      addFloatingTextAboveLocalPlayer: (text, color, life) => {
+        this.addFloatingTextAboveLocalPlayer(text, color, life);
+      },
+      addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+        this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
+      },
+      rebakeTorchesNear: (wx, wy, radiusTiles) => {
+        this.renderer.rebakeTorchesNear(wx, wy, radiusTiles);
+      },
+      addLogMessage: (text, color) => {
+        this.addLogMessage(text, color);
+      },
+      heroQuoteToFloatingText: (quote) => {
+        this.heroQuoteToFloatingText(/** @type {!HeroQuote} */(quote));
+      },
+      updateHeadsUpDisplay: () => {
+        this.updateHeadsUpDisplay();
+      },
+      renderInventory: () => {
+        this.renderInventory();
+      },
+      renderNpcTradeList: () => {
+        this.renderNpcTradeList();
+      },
+      setCamera: (x, y) => {
+        this.setCamera(x, y);
+      },
+      saveGame: (silent) => {
+        this.saveGame(silent);
+      },
+      startNewRun: (useTestDungeon) => {
+        this.startNewRun(useTestDungeon);
+      },
+      onHeroDied: (player) => {
+        this.onHeroDied(player);
+      },
+      onVictory: (player) => {
+        this.onVictory(player);
+      },
+      onRemotePlayerFloorChange: (player) => {
+        this.onRemotePlayerFloorChange(player);
+      }
+    };
+  }
+
+  /**
+   * Advances the local simulation and broadcasts state when acting as solo or host.
+   * @param {number} dt
+   */
+  updateHostOrSolo(dt) {
+    const localActions = this.drainPendingActions();
+    const actionsByPlayerId = Object.assign(
+      { [this.state.localPlayerId]: localActions },
+      this.multiplayerSession.drainRemoteActions()
+    );
+    this.engine.update(dt, actionsByPlayerId);
+    this.multiplayerSession.broadcastPlayersState();
+  }
+
+  /**
+   * Samples guest input, flushes queued actions, and updates local camera/minimap.
+   * @param {!Player} localPlayer
+   */
+  updateGuest(localPlayer) {
+    if (localPlayer.hp <= 0 || localPlayer.isDead) {
+      if (!this.deathHandledForGuest) {
+        this.deathHandledForGuest = true;
+        this.onHeroDied(localPlayer);
+      }
+    } else {
+      this.deathHandledForGuest = false;
+    }
+    this.sampleMovementAction();
+    const now = Date.now();
+    if (this.shouldFlushGuestActions(now)) {
+      const actions = this.coalesceActions(this.pendingActions);
+      this.pendingActions = [];
+      this.lastActionFlushAt = now;
+      multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
+    }
+    this.setCamera(localPlayer.x, localPlayer.y);
+    if (this.state.floorStates.has(localPlayer.floor)) {
+      const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
+      floorEngine.revealMinimap(localPlayer);
+    }
+  }
+
+  /**
+   * @param {number} dt
+   */
   update(dt) {
     if (multiplayerClient.role !== 'guest') {
-      const localActions = this.drainPendingActions();
-      const actionsByPlayerId = Object.assign(
-        { [this.state.localPlayerId]: localActions },
-        this.multiplayerSession.drainRemoteActions()
-      );
-      this.engine.update(dt, actionsByPlayerId);
-      this.multiplayerSession.broadcastPlayersState();
-    } else if (this.state.getPlayer()) {
+      this.updateHostOrSolo(dt);
+    } else {
       const localPlayer = this.state.getPlayer();
-      if (localPlayer.hp <= 0 || localPlayer.isDead) {
-        if (!this.deathHandledForGuest) {
-          this.deathHandledForGuest = true;
-          this.onHeroDied(localPlayer);
-        }
-      } else {
-        this.deathHandledForGuest = false;
+      if (localPlayer) {
+        this.updateGuest(localPlayer);
       }
-      this.sampleMovementAction();
-      const now = Date.now();
-      if (this.shouldFlushGuestActions(now)) {
-        const actions = this.coalesceActions(this.pendingActions);
-        this.pendingActions = [];
-        this.lastActionFlushAt = now;
-        multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
-      }
-      this.setCamera(localPlayer.x, localPlayer.y);
-      if (this.state.floorStates.has(localPlayer.floor)) {
-        const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
-        floorEngine.updateFloatingTexts(dt, this.renderer.getFloatingTexts(localPlayer.floor));
-        floorEngine.updateNovaEffects(dt, this.renderer.novaEffects);
-        floorEngine.revealMinimap(localPlayer);
-      }
+    }
+    const localPlayer = this.state.getPlayer();
+    if (localPlayer) {
+      this.renderer.updateVisualEffects(dt, localPlayer.floor);
     }
   }
 
@@ -1643,11 +1765,12 @@ export class DRPGGame {
     const cycleBtn = document.getElementById('cycleSpellBtn');
     if (p.spells.knownSpells.length >= 1) {
       spellBtn.classList.remove('hidden');
-      const activeSpell = p.spells.activeSpell;
+      const activeSpell = this.getActiveSpell(p);
       const spellLvl = activeSpell ? p.spells.getSpellLevel(activeSpell) : 1;
       document.getElementById('spellName').textContent = getSpellHudLabel(activeSpell, spellLvl);
       spellBtn.setAttribute('title', activeSpell ? formatSpellTooltip(activeSpell, spellLvl) : '');
     } else {
+      this.activeSpell = null;
       spellBtn.classList.add('hidden');
     }
     if (p.spells.knownSpells.length >= 2) {
@@ -1868,13 +1991,13 @@ export class DRPGGame {
   buyShopItem(entry) {
     const catalogIndex = SHOP_CATALOG.findIndex((item) => item.id === entry['id']);
     if (catalogIndex >= 0) {
-      this.engine.buyShopItem(this.state.getPlayer(), catalogIndex);
+      this.queueAction('buyShopItem', { index: catalogIndex });
     }
   }
 
   /** @param {number} index */
   sellInventoryItem(index) {
-    this.engine.sellInventoryItem(this.state.getPlayer(), index);
+    this.queueAction('sellInventoryItem', { index });
   }
 }
 

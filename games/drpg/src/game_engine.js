@@ -9,7 +9,7 @@ import { createEnemy, Player, Enemy } from './entities.js';
 import { GameState } from './game_state.js';
 import { isInFloorRange } from './equipment.js';
 import { PlayerAction } from './player_action.js';
-import { DRPGGame } from './game.js';
+import { EngineContext } from './multiplayer_interfaces.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { getLevelSpec } from './data/levels.js';
 import { isFeatureUnlockedByQuest } from './data/room_specs.js';
@@ -55,12 +55,12 @@ function isNearStairs(map, x, y) {
 export class GameEngine {
   /**
    * @param {!GameState} state
-   * @param {!DRPGGame=} context
+   * @param {!EngineContext=} context
    */
-  constructor(state, context = /** @type {!DRPGGame} */ ({})) {
+  constructor(state, context = /** @type {!EngineContext} */ ({})) {
     /** @type {!GameState} */
     this.state = state;
-    /** @type {!DRPGGame} */
+    /** @type {!EngineContext} */
     this.context = context;
     /** @type {!Map<number, !FloorEngine>} */
     this.floorEngines = new Map();
@@ -554,9 +554,11 @@ export class GameEngine {
       const townEngine = this.getExistingFloorEngine(0);
       townEngine.maybeSetCamera(player.x, player.y);
       townEngine.maybeUpdateHeadsUpDisplay();
-      if (this.context.renderer) {
-        this.context.renderer.minimapDirty = true;
-        this.context.renderer.floatingTexts.clear();
+      if (this.context.markMinimapDirty) {
+        this.context.markMinimapDirty();
+      }
+      if (this.context.clearFloatingTexts) {
+        this.context.clearFloatingTexts();
       }
       if (this.context.heroQuoteToFloatingText) {
         this.context.heroQuoteToFloatingText(HERO_QUOTES['RESPAWN_IN_TOWN']);
@@ -876,13 +878,6 @@ export class GameEngine {
   }
 
   /**
-   * @param {!Player} player
-   */
-  cycleActiveSpell(player) {
-    this.getExistingFloorEngine(player.floor).cycleActiveSpell(player);
-  }
-
-  /**
    * @param {!Object} state
    * @param {string} localPlayerId
    */
@@ -895,12 +890,13 @@ export class GameEngine {
   }
 
   /**
+   * @param {?string} spellId
    * @param {?number=} targetX
    * @param {?number=} targetY
    */
-  castActiveSpell(targetX = null, targetY = null) {
+  castSpell(spellId, targetX = null, targetY = null) {
     const player = this.state.getPlayer();
-    this.getExistingFloorEngine(player.floor).castActiveSpell(player, targetX, targetY);
+    this.getExistingFloorEngine(player.floor).castSpell(player, spellId, targetX, targetY);
   }
 
   /**

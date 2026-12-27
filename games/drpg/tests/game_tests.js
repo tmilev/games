@@ -28,17 +28,20 @@ function testLearnAndDuplicateSpellbook() {
   const player = g.state.getPlayer();
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
-  assert(player.spells.activeSpell === SPELL_FIREBALL, 'Expected fireball active');
+  g.update(0.016);
+  assert(g.getActiveSpell(player) === SPELL_FIREBALL, 'Expected fireball active');
   assert(!document.getElementById('spellBtn').classList.contains('hidden'), 'spellBtn should be visible');
 
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
+  g.update(0.016);
   assert(player.inventoryData.items.length === 0, 'Duplicate spellbook should be consumed to upgrade spell');
   assert(player.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Duplicate spellbook should upgrade fireball to Lv.2');
 
   player.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
+  g.update(0.016);
   assert(player.inventoryData.items.length === 1, 'Spellbook at MAX_SPELL_LEVEL should stay in inventory');
 }
 
@@ -49,11 +52,14 @@ function testCycleActiveSpell() {
   const player = g.state.getPlayer();
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   g.consumeInventoryItem(0);
+  g.update(0.016);
   player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
   g.consumeInventoryItem(0);
+  g.update(0.016);
   assert(!document.getElementById('cycleSpellBtn').classList.contains('hidden'), 'cycleSpellBtn should be visible');
   g.cycleActiveSpell();
-  assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
+  g.update(0.016);
+  assert(g.getActiveSpell(player) === SPELL_FROST_NOVA, 'Expected frostnova after cycle');
 }
 
 function testDoorToggleAndLight() {
@@ -67,6 +73,7 @@ function testDoorToggleAndLight() {
   player.x = door.x - 48;
   player.y = door.y;
   g.closeNearbyDoors();
+  g.update(0.016);
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected door to open');
 }
 
@@ -89,6 +96,7 @@ async function testWalkCharacter() {
   g.keys['KeyD'] = false;
   assert(player.x > startX, `Expected player.x (${player.x}) to increase from ${startX}`);
   g.closeNearbyDoors();
+  g.update(0.016);
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 
   g.resizeTo(1024, 768);
@@ -361,16 +369,19 @@ function testTownNpcsAndTrading() {
   assert(firstBuyButton && firstBuyButton === overlay.querySelector('#npcTradeList button'), 'Expected re-rendering trade list not to recreate Buy buttons');
 
   game.buyShopItem({ id: 'potion', name: 'Health Potion', slot: 'potion', price: 15 });
+  game.update(0.016);
   assert(player.gold === 85, 'Expected buying potion to deduct 15 gold');
   assert(player.potions === startPotions + 1, 'Expected buying potion to increment potion count');
 
   game.buyShopItem({ id: 'mana_potion', name: 'Mana Potion', slot: 'mana_potion', price: 15 });
+  game.update(0.016);
   assert(player.gold === 70, 'Expected buying mana potion to deduct 15 gold');
   assert(player.manaPotions === startManaPotions + 1, 'Expected buying mana potion to increment mana potion count');
 
   player.inventoryData.add({ id: 'rusty_dagger', name: 'Rusty Dagger', slot: 'weapon', rarity: 'common', stats: { damageBonus: 2 } });
   game.openNpcDialog(sellNpc);
   game.sellInventoryItem(0);
+  game.update(0.016);
   assert(player.inventoryData.items.length === 0, 'Expected selling item to remove it from inventory');
   assert(player.gold > 70, 'Expected selling item to award gold');
 
@@ -401,9 +412,11 @@ function testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen() {
   const player = game.state.getPlayer();
   player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
   game.consumeInventoryItem(0);
+  game.update(0.016);
   player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
   game.consumeInventoryItem(0);
-  const initialSpell = player.spells.activeSpell;
+  game.update(0.016);
+  const initialSpell = game.getActiveSpell(player);
 
   // Escape should not close inventory.
   game.setInventoryOpen(true);
@@ -418,12 +431,12 @@ function testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen() {
   const shortcutCode = CONTROL_OPTIONS.npc_modal_close_shortcut;
   game.handleKeyDown(new KeyboardEvent('keydown', { key: shortcutCode, code: shortcutCode }));
   assert(!npcPanel.isOpen(), 'Expected npc_modal_close_shortcut to close NPC modal');
-  assert(player.spells.activeSpell === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
+  assert(game.getActiveSpell(player) === initialSpell, 'Expected Tab not to cycle spell while closing NPC modal');
 
   // Pressing Tab with NPC modal closed should cycle spell as normal.
   game.handleKeyDown(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab' }));
   game.update(0.016);
-  assert(player.spells.activeSpell !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
+  assert(game.getActiveSpell(player) !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
 }
 
 async function runGameTests() {

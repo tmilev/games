@@ -205,11 +205,8 @@ function testEngineEnemyProjectileDamagesPlayer() {
   const floatingTexts = [];
   const engine = createTestFloorEngine(state, {
     player,
-    renderer: {
-      getFloatingTexts() {
-        return floatingTexts;
-      },
-      novaEffects: []
+    addFloatingText(floor, x, y, text, color, life) {
+      floatingTexts.push({ floor, x, y, text, color, life });
     },
     updateHeadsUpDisplay() {
       hudUpdated++;
@@ -459,7 +456,6 @@ function testEngineConsumeInventoryItem() {
     { name: 'Fireball Tome', spell: SPELL_FIREBALL }
   ];
   player.spells.knownSpells = [];
-  player.spells.activeSpell = null;
   state.players.set('p1', player);
 
   let floatingMessages = [];
@@ -480,9 +476,9 @@ function testEngineConsumeInventoryItem() {
   assert(player.inventoryData.equipped.weapon.name === 'Iron Sword', 'consumeInventoryItem should equip new weapon');
   assert(player.inventoryData.items.some((item) => item.name === 'Rusty Dagger'), 'consumeInventoryItem should return previous weapon to inventory');
 
-  // Consuming spellbook learns spell and sets activeSpell.
+  // Consuming spellbook learns spell.
   assert(engine.consumeInventoryItem(player, 0), 'consumeInventoryItem should learn spellbook');
-  assert(player.spells.knownSpells.includes(SPELL_FIREBALL) && player.spells.activeSpell === SPELL_FIREBALL, 'consumeInventoryItem should learn and activate spell');
+  assert(player.spells.knownSpells.includes(SPELL_FIREBALL), 'consumeInventoryItem should learn spell');
 
   // Duplicate spellbook upgrades spell level, then rejects once at MAX_SPELL_LEVEL.
   player.inventoryData.items.push({ name: 'Fireball Tome', spell: SPELL_FIREBALL });
@@ -520,19 +516,21 @@ function testEngineRevealMinimap() {
   map.tiles = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 0, explored: false })));
   state.map = map;
 
-  const mockRenderer = { minimapDirty: false };
+  let minimapDirty = false;
   const engine = createTestFloorEngine(state, {
     player,
-    renderer: mockRenderer
+    markMinimapDirty() {
+      minimapDirty = true;
+    }
   });
 
   engine.revealMinimap(player);
   assert(state.map.tiles[10][10].explored === true, 'revealMinimap should mark player tile explored');
-  assert(mockRenderer.minimapDirty === true, 'revealMinimap should mark renderer.minimapDirty');
+  assert(minimapDirty === true, 'revealMinimap should call markMinimapDirty');
 
-  mockRenderer.minimapDirty = false;
+  minimapDirty = false;
   engine.revealMinimap(player);
-  assert(mockRenderer.minimapDirty === false, 'revealMinimap should be a no-op on the same tile');
+  assert(minimapDirty === false, 'revealMinimap should be a no-op on the same tile');
 }
 
 function testEngineFindEnemyNear() {
@@ -549,7 +547,7 @@ function testEngineCycleActiveSpell() {
   const state = createFloorTestState();
   const player = new Player(100, 100, 'p1');
   player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-  player.spells.activeSpell = SPELL_FIREBALL;
+  player.mp = 200;
   state.players.set('p1', player);
 
   const engine = createTestFloorEngine(state, {
@@ -559,10 +557,8 @@ function testEngineCycleActiveSpell() {
       randomGenerator: state.randomGenerator
     }
   });
-  engine.cycleActiveSpell(player);
-  assert(player.spells.activeSpell === SPELL_FROST_NOVA, 'cycleActiveSpell should cycle to frostnova');
-  engine.cycleActiveSpell(player);
-  assert(player.spells.activeSpell === SPELL_FIREBALL, 'cycleActiveSpell should wrap back to fireball');
+  engine.castSpell(player, SPELL_FROST_NOVA, 120, 100);
+  assert(player.spellCooldowns[SPELL_FROST_NOVA] > 0, 'castSpell should cast the requested spell ID');
 }
 
 function testEngineEntityEffects() {
@@ -820,7 +816,6 @@ function testEngineProcessesQueuedPlayerActions() {
   player.hp = 50;
   player.potions = 2;
   player.spells.knownSpells = [SPELL_FIREBALL, SPELL_FROST_NOVA];
-  player.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('p1', player);
   state.map = createMockMap();
 
@@ -833,12 +828,12 @@ function testEngineProcessesQueuedPlayerActions() {
   });
   const actions = [
     new PlayerAction({ type: 'drinkPotion', timestamp: 1000 }),
-    new PlayerAction({ type: 'cycleSpell', timestamp: 1001 })
+    new PlayerAction({ type: 'castSpell', spell: SPELL_FROST_NOVA, timestamp: 1001 })
   ];
   engine.updateFloor(0.016, { p1: actions }, [player]);
 
   assert(player.hp === 95 && player.potions === 1, `Expected queued drinkPotion to heal to 95 HP, got ${player.hp}`);
-  assert(player.spells.activeSpell === SPELL_FROST_NOVA, `Expected queued cycleSpell to switch to frostnova, got ${player.spells.activeSpell}`);
+  assert(player.spellCooldowns[SPELL_FROST_NOVA] > 0, 'Expected queued castSpell with spell ID to cast frostnova even while fireball is active');
 }
 
 function testEnginePersistsMoveActionAcrossTicks() {

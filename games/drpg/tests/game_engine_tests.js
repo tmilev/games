@@ -86,7 +86,6 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   hero.inventoryData.items.push({ kind: 'potion', name: 'Potion' });
   hero.inventoryData.equipped.weapon = { slot: 'weapon', name: 'Iron Sword' };
   hero.spells.knownSpells.push(SPELL_FIREBALL);
-  hero.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('hero', hero);
   state.localPlayerId = 'hero';
 
@@ -117,7 +116,7 @@ function testGameEngineRespawnsDeadHeroInTownWithoutWipingMap() {
   assert(hero.gold === 0, 'expected hero gold to reset to 0');
   assert(hero.inventoryData.items.length === 0, 'expected hero inventory to be cleared');
   assert(hero.inventoryData.equipped.weapon && hero.inventoryData.equipped.weapon.id === 'rusty_dagger', 'expected hero to respawn with starter Rusty Dagger');
-  assert(hero.spells.knownSpells.length === 0 && hero.spells.activeSpell === null, 'expected hero spells to be cleared');
+  assert(hero.spells.knownSpells.length === 0, 'expected hero spells to be cleared');
   assert(state.getFloorState(1).map.tiles[3][3].explored === true, 'dungeon explored tiles should be preserved');
   assert(state.getFloorState(1).enemies.length === 1, 'dungeon enemies should be preserved');
   assert(state.getFloorState(1).corpses.length === 1, 'hero corpse should remain on floor 1 after respawn');
@@ -270,7 +269,6 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
   host.mp = 80;
   host.maxMp = 80;
   host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
-  host.spells.activeSpell = SPELL_TOWN_PORTAL;
 
   const guest = new Player(8 * TILE_SIZE, 5 * TILE_SIZE, 'guest');
   guest.floor = 1;
@@ -287,7 +285,7 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
 
   const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
   const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
-  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', spell: SPELL_TOWN_PORTAL, targetX, targetY })] });
   assert(state.townPortals.length === 1, 'should open 1 town portal');
   assert(state.townPortals[0]['ownerId'] === 'host', 'portal should belong to host');
   assert(state.townPortals[0]['dungeonX'] === targetX && state.townPortals[0]['dungeonY'] === targetY,
@@ -374,7 +372,6 @@ function testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal() {
     [SPELL_FROST_NOVA]: 3,
     [SPELL_TOWN_PORTAL]: 2
   };
-  p.spells.activeSpell = SPELL_FROST_NOVA;
 
   p.resetForRespawn(200, 200);
   assert(p.spells.getSpellLevel(SPELL_FIREBALL) === 2, 'Fireball Lv.5 should drop by 3 to Lv.2');
@@ -382,8 +379,6 @@ function testDeathPenaltyDropsSpellLevelsAndKeepsTownPortal() {
     'Frost Nova Lv.3 should be forgotten on death');
   assert(p.spells.knownSpells.includes(SPELL_TOWN_PORTAL) && p.spells.getSpellLevel(SPELL_TOWN_PORTAL) === 1,
     'Town Portal Lv.2 should drop to Lv.1 and never be forgotten');
-  assert(p.spells.activeSpell === SPELL_FIREBALL,
-    'activeSpell should fall back to a surviving spell if the active one was forgotten');
 }
 
 function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
@@ -398,7 +393,6 @@ function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
   host.maxMp = 60;
   host.mp = 60;
   host.spells.knownSpells.push(SPELL_TOWN_PORTAL);
-  host.spells.activeSpell = SPELL_TOWN_PORTAL;
   state.players.set(host.id, host);
 
   const engine = new GameEngine(state, {
@@ -410,7 +404,7 @@ function testSpellBlockedWithQuoteWhenCostExceedsMaxMp() {
 
   const targetX = 6 * TILE_SIZE + TILE_SIZE / 2;
   const targetY = 5 * TILE_SIZE + TILE_SIZE / 2;
-  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', targetX, targetY })] });
+  engine.update(0.05, { host: [new PlayerAction({ type: 'castSpell', spell: SPELL_TOWN_PORTAL, targetX, targetY })] });
 
   assert(state.townPortals.length === 0, 'spell costing more than maxMp should not cast');
   assert(host.mp === 60, 'blocked spell should not deduct mana');
@@ -532,7 +526,6 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
   host.mp = 100;
   host.spells.knownSpells.push(SPELL_DESTROY_WALLS);
   host.spells.spellLevels[SPELL_DESTROY_WALLS] = 20; // digTiles = 3
-  host.spells.activeSpell = SPELL_DESTROY_WALLS;
   state.players.set(host.id, host);
 
   const engine = new GameEngine(state, {
@@ -543,7 +536,7 @@ function testDestroyWallsMarksExplodesAndRecomputesTorches() {
   engine.maybeBuildFloorEngine(1);
 
   engine.update(0.05, {
-    host: [new PlayerAction({ type: 'castSpell', targetX: 8 * TILE_SIZE, targetY: 5 * TILE_SIZE + TILE_SIZE / 2 })]
+    host: [new PlayerAction({ type: 'castSpell', spell: SPELL_DESTROY_WALLS, targetX: 8 * TILE_SIZE, targetY: 5 * TILE_SIZE + TILE_SIZE / 2 })]
   });
 
   assert(floor1State.explodingWalls.length === 3, `Lv.20 should mark 3 walls, got ${floor1State.explodingWalls.length}`);
@@ -648,7 +641,6 @@ function testFireballAoeDamageScalesWithLevel() {
   hero.mp = 200;
   hero.spells.knownSpells = [SPELL_FIREBALL];
   hero.spells.spellLevels[SPELL_FIREBALL] = 1;
-  hero.spells.activeSpell = SPELL_FIREBALL;
   state.players.set('local', hero);
 
   const target = { kind: 'goblin', x: 100, y: 48, hp: 50, maxHp: 50, radius: 12, speed: 0, xpValue: 10, effects: [] };

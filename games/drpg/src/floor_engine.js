@@ -8,7 +8,6 @@ import { FloorState, ExplodingWall } from './floor_state.js';
 import { DungeonMap, MAX_FLOOR_NUMBER, CustomRoomPlacement } from './map.js';
 import { RoomSpec, UnlockStep, isFeatureUnlockedByQuest } from './data/room_specs.js';
 import { ENEMY_TYPES } from './data/enemies.js';
-import { DRPGGame } from './game.js';
 import { TileObject } from './tile_object.js';
 import { LootItem, collectLootItem, rollEnemyLoot, upgradeEquipmentRarity, undoEquipmentUpgrade, NEXT_RARITY } from './loot_item.js';
 import { computeMeleeDamage, computeMitigatedDamage, getEffectiveStats, DamageOptions, PROJECTILE_EFFECTS } from './combat.js';
@@ -17,7 +16,7 @@ import { SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALL
 import { SHOP_CATALOG, getSellPrice, getUpgradeCost, getUndoUpgradeCost } from './data/npcs.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { MAX_INVENTORY_SIZE } from './inventory_data.js';
-import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
+import { MultiplayerDifferenceUpdater, EngineContext } from './multiplayer_interfaces.js';
 import { onTutorialLootCollected, onTutorialItemEquipped, onTutorialSpellLearned, onTutorialSpellCast } from './tutorial_dungeon.js';
 
 const STUCK_FRAMES_THRESHOLD = 36;
@@ -33,40 +32,20 @@ const PATROL_IDLE_WAIT_MIN_SECONDS = 4.0;
 const PATROL_IDLE_WAIT_RANGE_SECONDS = 4.0;
 const CALM_UPDATE_MAX_DISTANCE = 18 * TILE_SIZE;
 
-/**
- * @typedef {!Object} DRPGGame
- * @property {!Player|null} [player]
- * @property {function(number, number): void} [setCamera]
- * @property {function(string, string, number=): void} [addFloatingTextAboveLocalPlayer]
- * @property {function(number, number, number, number, number, string=): void} [addNovaEffect]
- * @property {function(): void} [updateHeadsUpDisplay]
- * @property {function(): void} [renderInventory]
- * @property {function(number, number, string, string): void} [addFloatingText]
- * @property {function(string, string=): void} [addLogMessage]
- * @property {function(number, number): void} [rebakeTorchesNear]
- * @property {function(number): boolean} [restoreFloorState]
- * @property {function(): void} [initMinimap]
- * @property {function(): void} [bakeTorchLights]
- * @property {function(): void} [clearEffects]
- * @property {function(): void} [saveGame]
- * @property {!Object} [renderer]
- * @property {!MultiplayerDifferenceUpdater} multiplayerDifferenceUpdater
- */
-
 export const STAIRCASE_TRIGGER_RADIUS = 41;
 
 export class FloorEngine {
   /**
    * @param {!FloorState} floorState
-   * @param {!DRPGGame=} gameContext
+   * @param {!EngineContext=} gameContext
    */
-  constructor(floorState, gameContext = /** @type {!DRPGGame} */ ({})) {
+  constructor(floorState, gameContext = /** @type {!EngineContext} */ ({})) {
     if (!gameContext.multiplayerDifferenceUpdater) {
       throw new Error('FloorEngine: gameContext.multiplayerDifferenceUpdater is required');
     }
     /** @type {!FloorState} */
     this.floorState = floorState;
-    /** @type {!DRPGGame} */
+    /** @type {!EngineContext} */
     this.gameContext = gameContext;
     /** @type {!MultiplayerDifferenceUpdater} */
     this.multiplayerDifferenceUpdater = gameContext.multiplayerDifferenceUpdater;
@@ -111,11 +90,26 @@ export class FloorEngine {
     }
   }
 
+  /**
+   * Returns true if this engine's floor is the local player's active floor,
+   * or if no full GameState floor map is provided (unit tests).
+   * @return {boolean}
+   */
+  isLocalPlayerOnThisFloor() {
+    const state = this.gameContext.state;
+    if (!state || !state.floorStates) {
+      return true;
+    }
+    const localPlayer = state.getPlayer();
+    if (!localPlayer) {
+      return false;
+    }
+    return state.floorStates.get(localPlayer.floor) === this.floorState;
+  }
+
   maybeAddNovaEffect(x, y, radius, maxRadius, life, rgb = undefined) {
-    if (this.gameContext.addNovaEffect) {
-      if (!this.gameContext.state || this.gameContext.state.floorStates.get(this.gameContext.state.getPlayer().floor) === this.floorState) {
-        this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
-      }
+    if (this.gameContext.addNovaEffect && this.isLocalPlayerOnThisFloor()) {
+      this.gameContext.addNovaEffect(x, y, radius, maxRadius, life, rgb);
     }
     if (this.floorState.pendingNovaEffects) {
       this.floorState.pendingNovaEffects.push({ 'x': x, 'y': y, 'radius': radius, 'maxRadius': maxRadius, 'life': life, 'rgb': rgb });
@@ -146,13 +140,15 @@ export class FloorEngine {
    * @param {number} [life]
    */
   maybeAddFloatingText(x, y, text, color, life = 0.9) {
-    if (this.gameContext.renderer && this.gameContext.state) {
-      const localFloor = this.gameContext.state.getPlayer().floor;
-      if (this.gameContext.state.floorStates.get(localFloor) === this.floorState) {
-        this.gameContext.renderer.addFloatingText(localFloor, x, y, text, color, life);
-        if (this.gameContext.addLogMessage) {
-          this.gameContext.addLogMessage(text, color);
-        }
+    if (this.isLocalPlayerOnThisFloor()) {
+      if (this.gameContext.addFloatingText) {
+        const state = this.gameContext.state;
+        const localPlayer = state.getPlayer();
+        const floor = localPlayer.floor;
+        this.gameContext.addFloatingText(floor, x, y, text, color, life);
+      }
+      if (this.gameContext.addLogMessage) {
+        this.gameContext.addLogMessage(text, color);
       }
     }
     if (this.floorState.pendingFloatingTexts) {
@@ -179,12 +175,6 @@ export class FloorEngine {
     const floorNumber = playersInFloor.length > 0 ? playersInFloor[0].floor : 0;
     this.updateExplodingWalls(dt, floorNumber);
     this.updateLoweringWalls(dt);
-    if (this.gameContext.renderer) {
-      if (playersInFloor.length > 0) {
-        this.updateFloatingTexts(dt, this.gameContext.renderer.getFloatingTexts(playersInFloor[0].floor));
-      }
-      this.updateNovaEffects(dt, this.gameContext.renderer.novaEffects);
-    }
     this.updateStaircaseTransitions(playersInFloor);
   }
 
@@ -205,8 +195,8 @@ export class FloorEngine {
         if (tile) {
           tile.lowering = false;
           tile.lowered = true;
-          if (this.gameContext.renderer && this.gameContext.renderer.rebakeTorchesNear) {
-            this.gameContext.renderer.rebakeTorchesNear(
+          if (this.gameContext.rebakeTorchesNear) {
+            this.gameContext.rebakeTorchesNear(
               entry.col * TILE_SIZE + TILE_SIZE / 2,
               entry.row * TILE_SIZE + TILE_SIZE / 2,
               6
@@ -733,8 +723,8 @@ export class FloorEngine {
     }
     player.hp = Math.max(0, player.hp - amount);
     player.hitFlash = 0.14;
-    if (this.gameContext.renderer) {
-      this.gameContext.renderer.getFloatingTexts(player.floor).push({ x: player.x, y: player.y - 18, text: `-${amount}`, color: '#ef4444', life: 0.8 });
+    if (this.gameContext.addFloatingText) {
+      this.gameContext.addFloatingText(player.floor, player.x, player.y - 18, `-${amount}`, '#ef4444', 0.8);
     }
     this.maybeUpdateHeadsUpDisplay();
   }
@@ -890,7 +880,7 @@ export class FloorEngine {
           this.floorState.loot.splice(i, 1);
           lootPickedUp = true;
           this.maybeAddFloatingTextAbovePlayer(p, result.text, result.color, 1.0);
-          if (this.gameContext.state?.tutorial.active) {
+          if (this.gameContext.state?.tutorial?.active) {
             onTutorialLootCollected(
               this.gameContext.state.tutorial,
               item.kind,
@@ -997,9 +987,7 @@ export class FloorEngine {
       const angle = action.facingAngle !== null ? action.facingAngle : player.moveAngle;
       const targetX = action.targetX !== null ? action.targetX : player.x + Math.cos(angle) * 100;
       const targetY = action.targetY !== null ? action.targetY : player.y + Math.sin(angle) * 100;
-      this.castActiveSpell(player, targetX, targetY);
-    } else if (type === 'cycleSpell') {
-      this.cycleActiveSpell(player);
+      this.castSpell(player, action.spell, targetX, targetY);
     } else if (type === 'drinkPotion') {
       this.drinkPotion(player);
     } else if (type === 'drinkManaPotion') {
@@ -1032,7 +1020,7 @@ export class FloorEngine {
       this.undoUpgradeInventoryItem(player, action.slot, action.index);
     } else if (type === 'updatePlayerMetadata' && action.metadata) {
       if (typeof action.metadata['readDialogue'] === 'string' &&
-          !player.readDialogues.includes(action.metadata['readDialogue'])) {
+        !player.readDialogues.includes(action.metadata['readDialogue'])) {
         player.readDialogues.push(action.metadata['readDialogue']);
       }
       if (typeof action.metadata['unlockQuest'] === 'string') {
@@ -1344,7 +1332,7 @@ export class FloorEngine {
     const equippedItem = player.inventoryData.equip(index);
     if (equippedItem) {
       this.maybeAddFloatingTextAbovePlayer(player, `Equipped ${equippedItem.name}`, '#a78bfa', 1.0);
-      if (this.gameContext.state?.tutorial.active) {
+      if (this.gameContext.state?.tutorial?.active) {
         onTutorialItemEquipped(
           this.gameContext.state.tutorial,
           equippedItem.slot,
@@ -1374,7 +1362,7 @@ export class FloorEngine {
       return false;
     }
     player.inventoryData.removeAt(index);
-    if (this.gameContext.state?.tutorial.active) {
+    if (this.gameContext.state?.tutorial?.active) {
       onTutorialSpellLearned(
         this.gameContext.state.tutorial,
         result.spell,
@@ -1504,19 +1492,6 @@ export class FloorEngine {
       }
     }
     return null;
-  }
-
-  /**
-   * @param {!Player} player
-   */
-  cycleActiveSpell(player) {
-    const activeSpell = player ? player.spells.cycleActiveSpell() : null;
-    if (!activeSpell) {
-      return;
-    }
-    const label = getSpellDisplayName(activeSpell);
-    this.maybeAddFloatingTextAbovePlayer(player, `Active: ${label}`, '#38bdf8', 1.0);
-    this.maybeUpdateHeadsUpDisplay();
   }
 
   /**
@@ -1670,43 +1645,8 @@ export class FloorEngine {
     if (!tile.explored) {
       tile.explored = true;
       this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, tileRow, tileColumn);
-      if (this.gameContext.renderer) {
-        this.gameContext.renderer.minimapDirty = true;
-      }
-    }
-  }
-
-  /**
-   * @param {number} dt
-   * @param {!Array<{ x: number, y: number, text: string, color: string, life: number }>} floatingTexts
-   */
-  updateFloatingTexts(dt, floatingTexts) {
-    if (!floatingTexts) {
-      return;
-    }
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      floatingTexts[i].y -= 28 * dt;
-      floatingTexts[i].life -= dt;
-      if (floatingTexts[i].life <= 0) {
-        floatingTexts.splice(i, 1);
-      }
-    }
-  }
-
-  /**
-   * @param {number} dt
-   * @param {!Array<{ x: number, y: number, radius: number, maxRadius: number, life: number }>} novaEffects
-   */
-  updateNovaEffects(dt, novaEffects) {
-    if (!novaEffects) {
-      return;
-    }
-    for (let i = novaEffects.length - 1; i >= 0; i--) {
-      const n = novaEffects[i];
-      n.life -= dt;
-      n.radius = n.maxRadius * (1 - n.life / 0.35);
-      if (n.life <= 0) {
-        novaEffects.splice(i, 1);
+      if (this.gameContext.markMinimapDirty) {
+        this.gameContext.markMinimapDirty();
       }
     }
   }
@@ -2186,21 +2126,21 @@ export class FloorEngine {
 
   /**
    * @param {!Player} player
+   * @param {?string} spellId
    * @param {?number=} targetX
    * @param {?number=} targetY
    */
-  castActiveSpell(player, targetX, targetY) {
-    const activeSpell = player.spells.activeSpell;
-    if (!activeSpell) {
+  castSpell(player, spellId, targetX, targetY) {
+    if (!spellId || !player.spells.knownSpells.includes(spellId)) {
       return;
     }
-    if (activeSpell === SPELL_FIREBALL) {
+    if (spellId === SPELL_FIREBALL) {
       this.castFireball(player, targetX, targetY);
-    } else if (activeSpell === SPELL_FROST_NOVA) {
+    } else if (spellId === SPELL_FROST_NOVA) {
       this.castFrostNova(player);
-    } else if (activeSpell === SPELL_TOWN_PORTAL) {
+    } else if (spellId === SPELL_TOWN_PORTAL) {
       this.castTownPortal(player, targetX, targetY);
-    } else if (activeSpell === SPELL_DESTROY_WALLS) {
+    } else if (spellId === SPELL_DESTROY_WALLS) {
       this.castDestroyWalls(player, targetX, targetY);
     }
   }
@@ -2257,7 +2197,7 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
-    if (this.gameContext.state?.tutorial.active) {
+    if (this.gameContext.state?.tutorial?.active) {
       onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
     }
     const angle = (targetX !== null && targetX !== undefined && targetY !== null && targetY !== undefined)
@@ -2294,7 +2234,7 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
-    if (this.gameContext.state?.tutorial.active) {
+    if (this.gameContext.state?.tutorial?.active) {
       onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
     }
     this.maybeAddNovaEffect(player.x, player.y, 10, stats.radius, 0.35);
@@ -2459,7 +2399,7 @@ export class FloorEngine {
     player.moveTarget = null;
     player.isMoving = false;
     player.mp -= stats.manaCost;
-    if (this.gameContext.state?.tutorial.active) {
+    if (this.gameContext.state?.tutorial?.active) {
       onTutorialSpellCast(this.gameContext.state.tutorial, SPELL_FIREBALL, (q) => this.gameContext.heroQuoteToFloatingText(q));
     }
     const delay = stats.digDelay || 3.0;

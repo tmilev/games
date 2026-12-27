@@ -256,6 +256,31 @@ export class Renderer {
     const fs = this.getFloorState();
     return fs ? fs.loot : [];
   }
+
+  /**
+   * Advances active floating combat texts on `floorNumber` and nova explosion rings by `dt` seconds.
+   * @param {number} dt
+   * @param {number} floorNumber
+   */
+  updateVisualEffects(dt, floorNumber) {
+    const floatingTexts = this.getFloatingTexts(floorNumber);
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= 28 * dt;
+      floatingTexts[i].life -= dt;
+      if (floatingTexts[i].life <= 0) {
+        floatingTexts.splice(i, 1);
+      }
+    }
+    for (let i = this.novaEffects.length - 1; i >= 0; i--) {
+      const nova = this.novaEffects[i];
+      nova.life -= dt;
+      nova.radius = nova.maxRadius * (1 - nova.life / 0.35);
+      if (nova.life <= 0) {
+        this.novaEffects.splice(i, 1);
+      }
+    }
+  }
+
   getFloor() {
     const p = this.state.getPlayer();
     return p && p.floor !== undefined ? p.floor : 0;

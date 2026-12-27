@@ -1,6 +1,6 @@
 /**
  * DRPG — PlayerSpells
- * Manages a player's known spells, active spell selection, and spell levels.
+ * Manages a player's known spells and spell levels.
  */
 
 import { MAX_SPELL_LEVEL, penalizeSpellsOnDeath } from './data/spells.js';
@@ -8,14 +8,11 @@ import { MAX_SPELL_LEVEL, penalizeSpellsOnDeath } from './data/spells.js';
 export class PlayerSpells {
   /**
    * @param {!Array<string>=} knownSpells
-   * @param {?string=} activeSpell
    * @param {?Object<string, number>=} spellLevels
    */
-  constructor(knownSpells = [], activeSpell = null, spellLevels = null) {
+  constructor(knownSpells = [], spellLevels = null) {
     /** @type {!Array<string>} */
     this.knownSpells = knownSpells;
-    /** @type {?string} */
-    this.activeSpell = activeSpell;
     /** @type {!Object<string, number>} */
     this.spellLevels = spellLevels ? Object.assign({}, spellLevels) : {};
     for (let i = 0; i < this.knownSpells.length; i++) {
@@ -28,7 +25,6 @@ export class PlayerSpells {
 
   clear() {
     this.knownSpells = [];
-    this.activeSpell = null;
     this.spellLevels = {};
   }
 
@@ -64,33 +60,15 @@ export class PlayerSpells {
     }
     this.knownSpells.push(spell);
     this.spellLevels[spell] = 1;
-    if (!this.activeSpell) {
-      this.activeSpell = spell;
-    }
     return { learned: true, upgraded: false, level: 1, spell };
-  }
-
-  /**
-   * Cycles `activeSpell` among `knownSpells` when at least 2 spells are known.
-   * @return {?string}
-   */
-  cycleActiveSpell() {
-    if (this.knownSpells.length < 2) {
-      return null;
-    }
-    const idx = this.activeSpell ? this.knownSpells.indexOf(this.activeSpell) : -1;
-    const nextIdx = (idx + 1) % this.knownSpells.length;
-    this.activeSpell = this.knownSpells[nextIdx];
-    return this.activeSpell;
   }
 
   /**
    * Applies the spell death penalty to this spellbook.
    */
   applyDeathPenalty() {
-    const updated = penalizeSpellsOnDeath(this.knownSpells, this.spellLevels, this.activeSpell);
+    const updated = penalizeSpellsOnDeath(this.knownSpells, this.spellLevels);
     this.knownSpells = updated.knownSpells;
     this.spellLevels = updated.spellLevels;
-    this.activeSpell = updated.activeSpell;
   }
 }

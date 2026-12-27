@@ -373,7 +373,6 @@ export class Player extends Entity {
       potions: this.potions,
       manaPotions: this.manaPotions,
       knownSpells: this.spells.knownSpells,
-      activeSpell: this.spells.activeSpell,
       inventory: this.inventoryData.serializeItems(),
       equipped: this.inventoryData.serializeEquipped()
     };
@@ -418,7 +417,6 @@ export class Player extends Entity {
       'kills': this.kills,
       'potions': this.potions,
       'manaPotions': this.manaPotions,
-      'activeSpell': this.spells.activeSpell,
       'knownSpells': this.spells.knownSpells.slice(),
       'spellLevels': Object.assign({}, this.spells.spellLevels),
       'inventory': this.inventoryData.items.slice(),
@@ -500,9 +498,6 @@ export class Player extends Entity {
     if (entry['manaPotions'] !== undefined) {
       this.manaPotions = entry['manaPotions'];
     }
-    if (entry['activeSpell'] !== undefined) {
-      this.spells.activeSpell = entry['activeSpell'];
-    }
     if (Array.isArray(entry['knownSpells'])) {
       this.spells.knownSpells = entry['knownSpells'];
     }
@@ -529,13 +524,11 @@ export class Player extends Entity {
     delete copy['inventory'];
     delete copy['knownSpells'];
     delete copy['spellLevels'];
-    delete copy['activeSpell'];
     delete copy['equipped'];
     Object.assign(p, copy);
     p.inventoryData = InventoryData.deserialize(data['inventory'], data['equipped']);
     p.spells = new PlayerSpells(
       Array.isArray(data['knownSpells']) ? data['knownSpells'] : [],
-      data['activeSpell'] !== undefined ? data['activeSpell'] : null,
       data['spellLevels'] || null
     );
     return p;

@@ -348,10 +348,9 @@ export function formatSpellTooltip(spell, level = 1) {
  * forgetting spells that drop below Lv.1 except Town Portal (minimum Lv.1).
  * @param {!Array<string>} knownSpells
  * @param {!Object<string, number>} spellLevels
- * @param {?string} activeSpell
- * @return {{ knownSpells: !Array<string>, spellLevels: !Object<string, number>, activeSpell: ?string }}
+ * @return {{ knownSpells: !Array<string>, spellLevels: !Object<string, number> }}
  */
-export function penalizeSpellsOnDeath(knownSpells, spellLevels, activeSpell) {
+export function penalizeSpellsOnDeath(knownSpells, spellLevels) {
   const survivingSpells = [];
   const nextLevels = {};
   for (let i = 0; i < knownSpells.length; i++) {
@@ -365,12 +364,8 @@ export function penalizeSpellsOnDeath(knownSpells, spellLevels, activeSpell) {
       nextLevels[spell] = nextLevel;
     }
   }
-  const nextActiveSpell = (activeSpell && !survivingSpells.includes(activeSpell))
-    ? (survivingSpells.length > 0 ? survivingSpells[0] : null)
-    : activeSpell;
   return {
     knownSpells: survivingSpells,
-    spellLevels: nextLevels,
-    activeSpell: nextActiveSpell
+    spellLevels: nextLevels
   };
 }
