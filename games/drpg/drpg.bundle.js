@@ -10015,13 +10015,12 @@ const modules = {
     ) {
       const worldRow = originRow + localRow;
       const worldCol = originColumn + localColumn;
-      const isBorder = (localRow === 0 || localRow === roomHeight - 1 || localColumn === 0 || localColumn === roomWidth - 1);
       const legendEntry = legend[tileChar] || null;
       const tileKind = legendEntry && legendEntry['tile'] ? legendEntry['tile'] : tileChar;
   
       if (tileKind === '#' || tileKind === 'I' || tileKind === 'G') {
         const tile = new Tile(1, false);
-        tile.indestructible = isBorder || tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
+        tile.indestructible = tileKind === 'I' || tileKind === 'G' || Boolean(legendEntry && legendEntry['indestructible']);
         this.tiles[worldRow][worldCol] = tile;
         if (tileKind === 'G') {
           tile.lowerable = true;
@@ -10116,7 +10115,7 @@ const modules = {
   
     /**
      * Stamps an ASCII-art RoomSpec onto the map at (originColumn, originRow).
-     * All border walls are automatically marked indestructible.
+     * Only `'I'` / `'G'` tiles (or legend entries with `indestructible: true`) are marked indestructible.
      * @param {!RoomSpec} spec
      * @param {number} originColumn
      * @param {number} originRow
@@ -10543,8 +10542,22 @@ const modules = {
     }
   
     /**
+     * Returns true if `(row, col)` is in bounds, destructible, and either already floor or outside any custom room.
+     * @param {number} row
+     * @param {number} col
+     * @return {boolean}
+     */
+    canCarveTile(row, col) {
+      const tile = this.tiles[row] && this.tiles[row][col];
+      if (!tile || tile.indestructible) {
+        return false;
+      }
+      return tile.type === 0 || !this.isInsideAnyCustomRoom(row, col);
+    }
+  
+    /**
      * Returns true if an L-shaped corridor `(x1, y1) -> (x2, y1) -> (x2, y2)` can be carved
-     * without hitting any indestructible tile.
+     * without hitting any indestructible tile or custom room interior/border.
      * @param {number} x1
      * @param {number} y1
      * @param {number} x2
@@ -10556,21 +10569,18 @@ const modules = {
       let cx = x1;
       let cy = y1;
       while (cx !== x2) {
-        const tile = this.tiles[cy] && this.tiles[cy][cx];
-        if (!tile || tile.indestructible) {
+        if (!this.canCarveTile(cy, cx)) {
           return false;
         }
         cx += cx < x2 ? 1 : -1;
       }
       while (cy !== y2) {
-        const tile = this.tiles[cy] && this.tiles[cy][cx];
-        if (!tile || tile.indestructible) {
+        if (!this.canCarveTile(cy, cx)) {
           return false;
         }
         cy += cy < y2 ? 1 : -1;
       }
-      const endTile = this.tiles[cy] && this.tiles[cy][cx];
-      return Boolean(endTile && !endTile.indestructible);
+      return this.canCarveTile(cy, cx);
     }
   
     /**
