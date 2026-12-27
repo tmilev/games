@@ -1,3 +1,5 @@
+import { WALL_DECOR_KEYS } from './data/render_constants.js';
+
 /**
  * Returns the bundled data URI for `filename`.
  * @param {string} filename
@@ -288,6 +290,12 @@ export class SpriteCache {
     this.sprites.dirt_floor = loadBundledImage('dirt_floor.png');
     this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
     this.sprites.dungeon_dirt_floor = loadBundledImage('dungeon_dirt_floor.png');
+    for (let i = 1; i < WALL_DECOR_KEYS.length; i++) {
+      const decorKey = WALL_DECOR_KEYS[i];
+      if (decorKey) {
+        this.sprites[decorKey] = loadBundledImage(decorKey + '.png');
+      }
+    }
 
     // Full-height block front wall sprites (32x32 bundled PNGs)
     const fullHeightSideKinds = [

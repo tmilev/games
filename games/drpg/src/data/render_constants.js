@@ -50,3 +50,67 @@ export const FLOOR_SPRITE_KEYS = [
   'broken_floor',
   'dungeon_dirt_floor'
 ];
+
+/** @enum {number} */
+export const WallDecor = {
+  NONE: 0,
+  CRACK: 1,
+  CHAINS: 2,
+  BANNER_CRIMSON: 3,
+  SHIELD_PLAQUE: 4,
+  MOSS_VINES: 5,
+  SKULL_NICHE: 6,
+  CRYSTAL_VEIN: 7,
+  ARCANE_RUNE: 8,
+  VOID_BANNER: 9,
+  LAVA_FISSURE: 10,
+  DEMON_SKULL: 11
+};
+
+/** @const {!Array<?string>} */
+export const WALL_DECOR_KEYS = [
+  null,
+  'wall_decor_crack',
+  'wall_decor_chains',
+  'wall_decor_banner_crimson',
+  'wall_decor_shield_plaque',
+  'wall_decor_moss_vines',
+  'wall_decor_skull_niche',
+  'wall_decor_crystal_vein',
+  'wall_decor_arcane_rune',
+  'wall_decor_void_banner',
+  'wall_decor_lava_fissure',
+  'wall_decor_demon_skull'
+];
+
+/** @const {!Array<{ id: number, minFloor: number, maxFloor: number, corridorAllowed: boolean }>} */
+export const WALL_DECOR_RULES = [
+  { id: WallDecor.CRACK, minFloor: 1, maxFloor: 13, corridorAllowed: true },
+  { id: WallDecor.CHAINS, minFloor: 1, maxFloor: 13, corridorAllowed: true },
+  { id: WallDecor.BANNER_CRIMSON, minFloor: 1, maxFloor: 3, corridorAllowed: false },
+  { id: WallDecor.SHIELD_PLAQUE, minFloor: 1, maxFloor: 6, corridorAllowed: false },
+  { id: WallDecor.MOSS_VINES, minFloor: 4, maxFloor: 9, corridorAllowed: true },
+  { id: WallDecor.SKULL_NICHE, minFloor: 4, maxFloor: 9, corridorAllowed: false },
+  { id: WallDecor.CRYSTAL_VEIN, minFloor: 7, maxFloor: 12, corridorAllowed: true },
+  { id: WallDecor.ARCANE_RUNE, minFloor: 10, maxFloor: 13, corridorAllowed: true },
+  { id: WallDecor.VOID_BANNER, minFloor: 10, maxFloor: 13, corridorAllowed: false },
+  { id: WallDecor.LAVA_FISSURE, minFloor: 12, maxFloor: 13, corridorAllowed: true },
+  { id: WallDecor.DEMON_SKULL, minFloor: 13, maxFloor: 13, corridorAllowed: false }
+];
+
+/**
+ * Returns eligible `WallDecor` IDs for `floorNumber` and whether the wall borders a corridor.
+ * @param {number} floorNumber
+ * @param {boolean} isCorridor
+ * @return {!Array<number>}
+ */
+export function getWallDecorPoolForFloor(floorNumber, isCorridor) {
+  const pool = [];
+  for (let i = 0; i < WALL_DECOR_RULES.length; i++) {
+    const rule = WALL_DECOR_RULES[i];
+    if (floorNumber >= rule.minFloor && floorNumber <= rule.maxFloor && (!isCorridor || rule.corridorAllowed)) {
+      pool.push(rule.id);
+    }
+  }
+  return pool;
+}

@@ -6,14 +6,14 @@ import { Tile } from './map.js';
 import { TILE_SIZE } from './room.js';
 import { Player } from './entities.js';
 import { FloorState } from './floor_state.js';
-import { FloorSprite } from './data/render_constants.js';
+import { FloorSprite, WallDecor } from './data/render_constants.js';
 import { createTutorialState, TutorialState } from './tutorial_dungeon.js';
 
 export { FloorState };
 
 /**
- * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} a
- * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), indestructible: (boolean|undefined) }} b
+ * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), wd: (number|undefined), indestructible: (boolean|undefined) }} a
+ * @param {{ type: number, explored: boolean, lowered: (boolean|undefined), lowerable: (boolean|undefined), impassable: (boolean|undefined), fs: (number|undefined), wd: (number|undefined), indestructible: (boolean|undefined) }} b
  * @return {boolean}
  */
 function encodedTilesEqual(a, b) {
@@ -23,6 +23,7 @@ function encodedTilesEqual(a, b) {
     a.lowerable === b.lowerable &&
     a.impassable === b.impassable &&
     a.fs === b.fs &&
+    a.wd === b.wd &&
     a.indestructible === b.indestructible;
 }
 
@@ -58,6 +59,9 @@ function encodeTileRow(row) {
       if (typeof current.fs === 'number' && current.fs !== FloorSprite.NONE) {
         runEntry.fs = current.fs;
       }
+      if (typeof current.wd === 'number' && current.wd !== WallDecor.NONE) {
+        runEntry.wd = current.wd;
+      }
       if (current.indestructible) {
         runEntry.indestructible = true;
       }
@@ -83,6 +87,7 @@ function decodeTileRow(row) {
     const lowerable = Boolean(entry['lowerable']);
     const impassable = Boolean(entry['impassable']);
     const floorSprite = typeof entry['fs'] === 'number' ? entry['fs'] : FloorSprite.NONE;
+    const wallDecor = typeof entry['wd'] === 'number' ? entry['wd'] : WallDecor.NONE;
     const indestructible = Boolean(entry['indestructible']);
     for (let k = 0; k < count; k++) {
       const tile = new Tile(entry['type'], Boolean(entry['explored']));
@@ -90,6 +95,7 @@ function decodeTileRow(row) {
       tile.lowerable = lowerable;
       tile.impassable = impassable;
       tile.floorSprite = floorSprite;
+      tile.wallDecor = wallDecor;
       tile.indestructible = indestructible;
       decoded.push(tile);
     }

@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
 import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
@@ -1115,17 +1115,35 @@ export class Renderer {
     const rw = TILE_SIZE * (1 + extrude);
     const rh = TILE_SIZE * (1 + extrude);
 
+    const decorKey = tile.wallDecor !== WallDecor.NONE ? WALL_DECOR_KEYS[tile.wallDecor] : null;
+    const rawDecor = decorKey ? this.sprites.get(decorKey) : null;
+    const decorSprite = (rawDecor && (!(rawDecor instanceof HTMLImageElement) || (rawDecor.complete && rawDecor.naturalWidth > 0)))
+      ? rawDecor
+      : null;
+
     if (r + 1 < map.rows && this.isWallSideExposed(map.tiles[r + 1][c]) && y + TILE_SIZE < centerY) {
       this.drawQuad(ctx, x, y + TILE_SIZE, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx, ry + rh, sideNS);
+      if (decorSprite) {
+        this.drawSideSprite(ctx, decorSprite, x, x + TILE_SIZE, y + TILE_SIZE, rx, rx + rw, ry + rh, 0);
+      }
     }
     if (r - 1 >= 0 && this.isWallSideExposed(map.tiles[r - 1][c]) && y > centerY) {
       this.drawQuad(ctx, x, y, x + TILE_SIZE, y, rx + rw, ry, rx, ry, sideNS);
+      if (decorSprite) {
+        this.drawSideSprite(ctx, decorSprite, x, x + TILE_SIZE, y, rx, rx + rw, ry, 0);
+      }
     }
     if (c - 1 >= 0 && this.isWallSideExposed(map.tiles[r][c - 1]) && x > centerX) {
       this.drawQuad(ctx, x, y, x, y + TILE_SIZE, rx, ry + rh, rx, ry, sideEW);
+      if (decorSprite) {
+        this.drawSideSprite(ctx, decorSprite, y, y + TILE_SIZE, x, ry, ry + rh, rx, Math.PI / 2);
+      }
     }
     if (c + 1 < map.cols && this.isWallSideExposed(map.tiles[r][c + 1]) && x + TILE_SIZE < centerX) {
       this.drawQuad(ctx, x + TILE_SIZE, y, x + TILE_SIZE, y + TILE_SIZE, rx + rw, ry + rh, rx + rw, ry, sideEW);
+      if (decorSprite) {
+        this.drawSideSprite(ctx, decorSprite, y, y + TILE_SIZE, x + TILE_SIZE, ry, ry + rh, rx + rw, -Math.PI / 2);
+      }
     }
   }
 

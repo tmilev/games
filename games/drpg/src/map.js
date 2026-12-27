@@ -12,13 +12,17 @@ import { RoomSpec, getOptionalCustomRoomsForFloor, getMobOvertakenRoomsForFloor 
 import { LevelSpec } from './data/levels.js';
 import { pickLoreIdForFloor } from './data/quests.js';
 import { loadBundledImage } from './sprites.js';
-import { FloorSprite } from './data/render_constants.js';
+import { FloorSprite, WallDecor, getWallDecorPoolForFloor } from './data/render_constants.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
 export const MAX_FLOOR_NUMBER = 13;
 
 /** @const {number} */
 const WALL_OBJECT_SPAWN_CHANCE = 0.06;
+/** @const {number} */
+const ROOM_WALL_DECOR_CHANCE = 0.06;
+/** @const {number} */
+const CORRIDOR_WALL_DECOR_CHANCE = 0.08;
 /** @const {number} */
 const CRAFTING_WALL_OBJECT_CHANCE = 0.50;
 /** @const {number} */
@@ -117,6 +121,7 @@ export class Tile {
     this.occupied = false;
     this.impassable = false;
     this.floorSprite = FloorSprite.NONE;
+    this.wallDecor = WallDecor.NONE;
     this.lowering = false;
     this.lowered = false;
     this.lowerable = false;
@@ -146,6 +151,9 @@ export class Tile {
     }
     if (this.floorSprite !== FloorSprite.NONE) {
       entry.fs = this.floorSprite;
+    }
+    if (this.wallDecor !== WallDecor.NONE) {
+      entry.wd = this.wallDecor;
     }
     if (this.indestructible) {
       entry.indestructible = true;
@@ -1660,6 +1668,66 @@ export class DungeonMap {
     this.placeFloorLoreLectern();
     this.placeCustomRoomLoreLecterns();
     this.placeUnlockLeversForCustomRooms();
+    this.placeWallDecorations();
+  }
+
+  /**
+   * Places themed wall decorations on 6% of room wall tiles and 8% of corridor wall tiles.
+   */
+  placeWallDecorations() {
+    if (this.isTown || this.floorNumber <= 0) {
+      return;
+    }
+    const roomPool = getWallDecorPoolForFloor(this.floorNumber, false);
+    const corridorPool = getWallDecorPoolForFloor(this.floorNumber, true);
+    for (let row = 1; row < this.rows - 1; row++) {
+      for (let col = 1; col < this.cols - 1; col++) {
+        this.tryPlaceWallDecoration(row, col, roomPool, corridorPool);
+      }
+    }
+  }
+
+  /**
+   * Attempts to place a single themed decoration on wall tile `(row, col)`.
+   * @param {number} row
+   * @param {number} col
+   * @param {!Array<number>} roomPool
+   * @param {!Array<number>} corridorPool
+   */
+  tryPlaceWallDecoration(row, col, roomPool, corridorPool) {
+    const tile = this.tiles[row] && this.tiles[row][col];
+    if (!tile || tile.type !== 1 || tile.lowerable || this.isInsideAnyCustomRoom(row, col)) {
+      return;
+    }
+    let bordersRoom = false;
+    let bordersCorridor = false;
+    let hasAdjacentTorch = false;
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (let i = 0; i < dirs.length; i++) {
+      const nr = row + dirs[i][0];
+      const nc = col + dirs[i][1];
+      const nb = this.tiles[nr] && this.tiles[nr][nc];
+      if (nb && nb.type === 0) {
+        if (this.hasTorchAt(nr, nc)) {
+          hasAdjacentTorch = true;
+        }
+        if (nb.floorSprite === FloorSprite.CORRIDOR) {
+          bordersCorridor = true;
+        } else {
+          bordersRoom = true;
+        }
+      }
+    }
+    if (hasAdjacentTorch || (!bordersRoom && !bordersCorridor)) {
+      return;
+    }
+    if (bordersRoom) {
+      if (roomPool.length > 0 && this.pseudoRandomGenerator.chance(ROOM_WALL_DECOR_CHANCE)) {
+        tile.wallDecor = this.pseudoRandomGenerator.pick(roomPool);
+      }
+    } else if (corridorPool.length > 0 && this.pseudoRandomGenerator.chance(CORRIDOR_WALL_DECOR_CHANCE)) {
+      tile.wallDecor = this.pseudoRandomGenerator.pick(corridorPool);
+    }
   }
 
   /**
