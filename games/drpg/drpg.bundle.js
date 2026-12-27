@@ -9598,7 +9598,6 @@ const modules = {
   const { RoomSpec, getOptionalCustomRoomsForFloor, getMobOvertakenRoomsForFloor } = require('room_specs.js');
   const { LevelSpec } = require('levels.js');
   const { pickLoreIdForFloor } = require('quests.js');
-  const { loadBundledImage } = require('sprites.js');
   const { FloorSprite, WallDecor, getWallDecorPoolForFloor } = require('render_constants.js');
   const MAP_COLS = 120;
   const MAP_ROWS = 90;
@@ -9801,7 +9800,6 @@ const modules = {
       this.houses = [];
       /** @type {!Array<!Object>} */
       this.npcs = [];
-      this.houseRoofImage = loadBundledImage('house_roof.png');
       /** @type {?{ x: number, y: number }} */
       this.stairsPosition = null;
       /** @type {{ x: number, y: number }|null} */
@@ -13191,7 +13189,8 @@ const modules = {
       this.y = y;
       this.kind = kind;
       this.amount = amount;
-      this.bobTimer = Math.random() * Math.PI * 2;
+      // Deterministic phase from world position so deserializing loot per tick never resets bobbing.
+      this.bobTimer = Math.abs(Math.sin(x * 12.9898 + y * 78.233)) * Math.PI * 2;
       this.equipment = null;
       this.equipmentItem = null;
     }
@@ -15880,7 +15879,8 @@ const modules = {
   const { Weapon } = require('weapon.js');
   const { Armor, Shield, Amulet } = require('equipment.js');
   
-  const urlParams = new URLSearchParams(window.location.search);
+  const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
+  const urlParams = new URLSearchParams(locationSearch);
   
   const USE_TEST_DUNGEON = urlParams.get('test') === 'auto' || urlParams.get('test') === 'manual';
   
@@ -17322,7 +17322,10 @@ const modules = {
    *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
    *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
    *   addChatMessage: (function(string, string): void|undefined),
-   *   markMinimapDirty: (function(): void|undefined)
+   *   markMinimapDirty: (function(): void|undefined),
+   *   onHostFloorChangeRequest: (function(!Player, string): void|undefined),
+   *   onHostPlayerJoined: (function(!Player): void|undefined),
+   *   onHostPlayerRemoved: (function(string): void|undefined)
    * }}
    */
   let MultiplayerSessionCallbacks;
@@ -18144,6 +18147,8 @@ const modules = {
     }
   }
   exports.FloorState = FloorState;
+  exports.encodeTiles = encodeTiles;
+  exports.decodeTiles = decodeTiles;
   exports.GameState = GameState;
   },
   'player_action.js': (exports, require) => {
@@ -21710,6 +21715,374 @@ const modules = {
   }
   exports.GameEngine = GameEngine;
   },
+  'engine_worker_host.js': (exports, require) => {
+  /**
+   * DRPG — EngineWorkerHost (runs GameEngine + GameState in a Web Worker or in-process test bridge)
+   */
+  const { GameState, encodeTiles } = require('game_state.js');
+  const { GameEngine } = require('game_engine.js');
+  const { FloorState } = require('floor_state.js');
+  const { TILE_SIZE } = require('room.js');
+  const { Player, Projectile } = require('entities.js');
+  const { PlayerAction } = require('player_action.js');
+  const { EngineContext, MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
+  
+  class EngineWorkerHost {
+    /**
+     * @param {function(!Object): void} postMessage
+     * @param {?GameState=} initialState
+     */
+    constructor(postMessage, initialState = null) {
+      /** @type {function(!Object): void} */
+      this.postMessage = postMessage;
+      /** @type {!GameState} */
+      this.state = initialState || new GameState();
+      /** @type {!Set<number>} */
+      this.sentFloors = new Set();
+      /** @type {!Set<string>} */
+      this.lastPlayerIds = new Set();
+      /** @type {!Array<!Object>} */
+      this.pendingEvents = [];
+      /** @type {!Map<number, !Array<!Array<number>>>} */
+      this.pendingExploredTiles = new Map();
+      /** @type {!Map<number, !Array<!Array<number>>>} */
+      this.pendingBrokenTiles = new Map();
+      /** @type {!MultiplayerDifferenceUpdater} */
+      this.differenceUpdater = {
+        recordExploredTile: (floorNumber, row, col) => {
+          this.recordTileChange(this.pendingExploredTiles, floorNumber, row, col);
+        },
+        recordBrokenTile: (floorNumber, row, col) => {
+          this.recordTileChange(this.pendingBrokenTiles, floorNumber, row, col);
+        }
+      };
+      /** @type {!GameEngine} */
+      this.engine = new GameEngine(this.state, this.createEngineContext());
+    }
+  
+    /**
+     * Records a tile coordinate change for the current tick's delta payload.
+     * @param {!Map<number, !Array<!Array<number>>>} targetMap
+     * @param {number} floorNumber
+     * @param {number} row
+     * @param {number} col
+     */
+    recordTileChange(targetMap, floorNumber, row, col) {
+      let list = targetMap.get(floorNumber);
+      if (!list) {
+        list = [];
+        targetMap.set(floorNumber, list);
+      }
+      list.push([row, col]);
+    }
+  
+    /**
+     * Queues a UI/renderer event to be dispatched on the main thread.
+     * @param {string} event
+     * @param {...*} args
+     */
+    emitEvent(event, ...args) {
+      this.pendingEvents.push({ event, args });
+    }
+  
+    /**
+     * Builds the `EngineContext` that forwards UI/renderer callbacks over `emitEvent`.
+     * @return {!EngineContext}
+     */
+    createEngineContext() {
+      return {
+        state: this.state,
+        multiplayerDifferenceUpdater: this.differenceUpdater,
+        markMinimapDirty: () => this.emitEvent('markMinimapDirty'),
+        clearFloatingTexts: () => this.emitEvent('clearFloatingTexts'),
+        addFloatingText: (floor, x, y, text, color, life) => {
+          this.emitEvent('addFloatingText', floor, x, y, text, color, life);
+        },
+        addFloatingTextAboveLocalPlayer: (text, color, life) => {
+          this.emitEvent('addFloatingTextAboveLocalPlayer', text, color, life);
+        },
+        addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
+          this.emitEvent('addNovaEffect', x, y, radius, maxRadius, life, rgb);
+        },
+        rebakeTorchesNear: (wx, wy, radiusTiles) => {
+          this.emitEvent('rebakeTorchesNear', wx, wy, radiusTiles);
+        },
+        addLogMessage: (text, color) => {
+          this.emitEvent('addLogMessage', text, color);
+        },
+        heroQuoteToFloatingText: (quote) => {
+          this.emitEvent('heroQuoteToFloatingText', quote);
+        },
+        updateHeadsUpDisplay: () => this.emitEvent('updateHeadsUpDisplay'),
+        renderInventory: () => this.emitEvent('renderInventory'),
+        renderNpcTradeList: () => this.emitEvent('renderNpcTradeList'),
+        setCamera: (x, y) => this.emitEvent('setCamera', x, y),
+        saveGame: (silent) => this.emitEvent('saveGame', silent),
+        startNewRun: (useTestDungeon) => this.emitEvent('startNewRun', useTestDungeon),
+        onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
+        onVictory: (player) => this.emitEvent('onVictory', player ? player.id : this.state.localPlayerId),
+        onRemotePlayerFloorChange: (player) => {
+          this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
+        }
+      };
+    }
+  
+    /**
+     * Handles a command message sent from the main thread.
+     * @param {!Object} message
+     */
+    handleMessage(message) {
+      const type = message['type'];
+      if (type === 'load_state') {
+        this.handleLoadState(message);
+      } else if (type === 'start_new_run') {
+        this.handleStartNewRun(message);
+      } else if (type === 'clear') {
+        this.handleClear();
+      } else if (type === 'tick') {
+        this.handleTick(message);
+      } else if (type === 'respawn_local_player') {
+        this.handleRespawnLocalPlayer();
+      } else if (type === 'add_player') {
+        this.handleAddPlayer(message);
+      } else if (type === 'remove_player') {
+        this.handleRemovePlayer(message);
+      } else if (type === 'floor_change') {
+        this.handleFloorChange(message);
+      }
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleLoadState(message) {
+      this.sentFloors.clear();
+      this.lastPlayerIds.clear();
+      this.pendingExploredTiles.clear();
+      this.pendingBrokenTiles.clear();
+      this.pendingEvents = [];
+      this.engine.loadSaveState(message['state'], message['localPlayerId']);
+      for (const floorNumber of this.state.floorStates.keys()) {
+        this.sentFloors.add(floorNumber);
+      }
+      for (const playerId of this.state.players.keys()) {
+        this.lastPlayerIds.add(playerId);
+      }
+      this.postWorldSnapshot();
+    }
+  
+    /**
+     * Loads initial new-run state, generates the starting floor, places the local player, and posts a snapshot.
+     * @param {!Object} message
+     */
+    handleStartNewRun(message) {
+      this.sentFloors.clear();
+      this.lastPlayerIds.clear();
+      this.pendingExploredTiles.clear();
+      this.pendingBrokenTiles.clear();
+      this.pendingEvents = [];
+      this.engine.loadSaveState(message['state'], message['localPlayerId']);
+      const startingFloorNumber = Number(message['startingFloorNumber'] || 0);
+      this.engine.maybeBuildFloorEngine(startingFloorNumber);
+      const startFloorState = this.state.getFloorState(startingFloorNumber);
+      const startRoom = startFloorState.map.rooms[0];
+      const localPlayer = this.state.getPlayer();
+      if (localPlayer && startRoom) {
+        localPlayer.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
+        localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      }
+      for (const floorNumber of this.state.floorStates.keys()) {
+        this.sentFloors.add(floorNumber);
+      }
+      for (const playerId of this.state.players.keys()) {
+        this.lastPlayerIds.add(playerId);
+      }
+      this.postWorldSnapshot();
+    }
+  
+    handleClear() {
+      this.sentFloors.clear();
+      this.lastPlayerIds.clear();
+      this.pendingExploredTiles.clear();
+      this.pendingBrokenTiles.clear();
+      this.pendingEvents = [];
+      this.engine.clear();
+    }
+  
+    handleRespawnLocalPlayer() {
+      const localPlayer = this.state.getPlayer();
+      if (!localPlayer) {
+        return;
+      }
+      this.engine.respawnPlayerInTown(localPlayer);
+      this.postWorldSnapshot();
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleAddPlayer(message) {
+      const playerData = message['player'];
+      if (!playerData) {
+        return;
+      }
+      const player = Player.deserialize(playerData);
+      this.state.players.set(player.id, player);
+      this.engine.maybeBuildFloorEngine(player.floor);
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleRemovePlayer(message) {
+      const playerId = message['playerId'];
+      const player = this.state.players.get(playerId);
+      if (!player) {
+        return;
+      }
+      this.state.disconnectedPlayers.set(playerId, player);
+      this.state.players.delete(playerId);
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleFloorChange(message) {
+      const player = this.state.players.get(message['playerId']);
+      if (!player) {
+        return;
+      }
+      if (message['direction'] === 'up') {
+        this.engine.ascendStairs(player);
+      } else if (message['direction'] === 'down') {
+        this.engine.descendStairs(player);
+      }
+      this.postTickResult();
+    }
+  
+    /**
+     * @param {!Object} message
+     */
+    handleTick(message) {
+      const dt = message['dt'];
+      const rawActions = message['actionsByPlayerId'] || {};
+      /** @type {!Object<string, !Array<!PlayerAction>>} */
+      const typedActions = {};
+      for (const [playerId, list] of Object.entries(rawActions)) {
+        typedActions[playerId] = list.map((raw) => new PlayerAction(raw));
+      }
+      this.engine.update(dt, typedActions);
+      this.postTickResult();
+    }
+  
+    postWorldSnapshot() {
+      const events = this.pendingEvents;
+      this.pendingEvents = [];
+      this.postMessage({
+        'type': 'world_snapshot',
+        'state': this.state.serializeSaveStateForNetwork(),
+        'localPlayerId': this.state.localPlayerId,
+        'events': events
+      });
+    }
+  
+    postTickResult() {
+      const activeFloors = new Set();
+      for (const player of this.state.players.values()) {
+        activeFloors.add(player.floor);
+      }
+      for (const floorNumber of this.pendingExploredTiles.keys()) {
+        activeFloors.add(floorNumber);
+      }
+      for (const floorNumber of this.pendingBrokenTiles.keys()) {
+        activeFloors.add(floorNumber);
+      }
+  
+      /** @type {!Object<string, !Object>} */
+      const newFloors = {};
+      /** @type {!Object<string, !Object>} */
+      const floorUpdates = {};
+      const projectiles = this.state.projectiles.map((p) => (/** @type {!Projectile} */ (p)).serializeForNetwork());
+  
+      for (const entry of this.state.floorStates.entries()) {
+        const floorNumber = /** @type {number} */ (entry[0]);
+        const floorState = /** @type {!FloorState} */ (entry[1]);
+        if (!this.sentFloors.has(floorNumber)) {
+          this.sentFloors.add(floorNumber);
+          newFloors[String(floorNumber)] = floorState.serialize(encodeTiles);
+        } else if (activeFloors.has(floorNumber)) {
+          floorUpdates[String(floorNumber)] = this.buildFloorUpdate(floorNumber, floorState, projectiles);
+        }
+      }
+  
+      const updatedPlayers = Array.from(this.state.players.values()).map((p) => p.serializeForNetwork());
+      const removedPlayerIds = [];
+      for (const prevId of this.lastPlayerIds) {
+        if (!this.state.players.has(prevId)) {
+          removedPlayerIds.push(prevId);
+        }
+      }
+      this.lastPlayerIds = new Set(this.state.players.keys());
+  
+      const events = this.pendingEvents;
+      this.pendingEvents = [];
+      this.pendingExploredTiles.clear();
+      this.pendingBrokenTiles.clear();
+  
+      this.postMessage({
+        'type': 'tick_result',
+        'newFloors': newFloors,
+        'lootSeed': this.state.randomGenerator.serialize(),
+        'stateDifference': {
+          'players': {
+            'updated': updatedPlayers,
+            'removed': removedPlayerIds
+          },
+          'floors': floorUpdates,
+          'townPortals': this.state.townPortals,
+          'unlockedQuests': this.state.unlockedQuests
+        },
+        'events': events
+      });
+    }
+  
+    /**
+     * Serializes dynamic entities and tile/object deltas for `floorNumber` in `state_difference` format.
+     * @param {number} floorNumber
+     * @param {!FloorState} floorState
+     * @param {!Array<!Object>} projectiles
+     * @return {!Object}
+     */
+    buildFloorUpdate(floorNumber, floorState, projectiles) {
+      const explored = this.pendingExploredTiles.get(floorNumber) || [];
+      const broken = this.pendingBrokenTiles.get(floorNumber) || [];
+      const toggleableObjects = [];
+      let toggleIndex = 0;
+      for (let i = 0; i < floorState.map.objects.length; i++) {
+        const obj = floorState.map.objects[i];
+        if (obj.kind === 'door' || obj.kind === 'lever') {
+          toggleableObjects.push({
+            'index': toggleIndex,
+            'isOpen': Boolean(obj.isOpen),
+            'locked': Boolean(obj.locked)
+          });
+          toggleIndex++;
+        }
+      }
+      return {
+        'enemies': floorState.enemies.map((e) => e.serializeForNetwork()),
+        'projectiles': projectiles,
+        'loot': FloorState.serializeList(floorState.loot),
+        'corpses': floorState.corpses,
+        'markedExplodingWalls': floorState.explodingWalls.map((w) => w.toCoords()),
+        'exploredTiles': explored,
+        'brokenTiles': broken,
+        'toggleableObjects': toggleableObjects
+      };
+    }
+  }
+  exports.EngineWorkerHost = EngineWorkerHost;
+  },
   'profiler.js': (exports, require) => {
   /**
    * DRPG — Frame & Render Profiler
@@ -22101,6 +22474,8 @@ const modules = {
       this.cachedLightSources = [];
       /** @type {!FloorChunkCache} */
       this.floorChunkCache = new FloorChunkCache();
+      /** @type {?HTMLImageElement} */
+      this.houseRoofImage = loadBundledImage('house_roof.png');
       /** @type {number} */
       this.lastTime = 0;
       this.hoverScreenX = -9999;
@@ -23146,8 +23521,8 @@ const modules = {
           for (let c = 0; c < h.w; c++) {
             const rx = p0.x + c * tileW;
             const ry = p0.y + r * tileH;
-            if (map.houseRoofImage && map.houseRoofImage.complete && map.houseRoofImage.naturalWidth > 0) {
-              ctx.drawImage(map.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
+            if (this.houseRoofImage && this.houseRoofImage.complete && this.houseRoofImage.naturalWidth > 0) {
+              ctx.drawImage(this.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
             } else {
               ctx.fillStyle = ((r + c) % 2 === 0) ? '#94342e' : '#7d2a25';
               ctx.fillRect(rx, ry, tileW + 0.5, tileH + 0.5);
@@ -24975,13 +25350,13 @@ const modules = {
   class MultiplayerSession {
     /**
      * @param {!GameState} state
-     * @param {!GameEngine} engine
+     * @param {?GameEngine} engine
      * @param {!MultiplayerSessionCallbacks} callbacks
      */
     constructor(state, engine, callbacks) {
       /** @type {!GameState} */
       this.state = state;
-      /** @type {!GameEngine} */
+      /** @type {?GameEngine} */
       this.engine = engine;
       /** @type {!MultiplayerSessionCallbacks} */
       this.callbacks = callbacks;
@@ -25248,6 +25623,9 @@ const modules = {
       if (leftPlayer) {
         this.state.players.delete(playerId);
         this.state.disconnectedPlayers.set(playerId, leftPlayer);
+        if (this.callbacks.onHostPlayerRemoved) {
+          this.callbacks.onHostPlayerRemoved(playerId);
+        }
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
       }
@@ -25339,6 +25717,9 @@ const modules = {
         multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
         multiplayerClient.updateUiState();
         this.updateHostPlayersTable();
+        if (this.callbacks.onHostPlayerJoined) {
+          this.callbacks.onHostPlayerJoined(rejoining);
+        }
         const floorState = this.state.serializeSaveStateForNetwork();
         multiplayerClient.send({
           type: 'floor_snapshot',
@@ -25356,6 +25737,9 @@ const modules = {
       const guest = new Player(spawnX, spawnY, guestId);
       guest.floor = (hostPlayer ? hostPlayer.floor : 0);
       this.state.players.set(guestId, guest);
+      if (this.callbacks.onHostPlayerJoined) {
+        this.callbacks.onHostPlayerJoined(guest);
+      }
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
       this.updateHostPlayersTable();
@@ -25552,7 +25936,9 @@ const modules = {
       if (!guestPlayer) {
         return;
       }
-      if (message.direction === 'up') {
+      if (this.callbacks.onHostFloorChangeRequest) {
+        this.callbacks.onHostFloorChangeRequest(guestPlayer, message.direction);
+      } else if (message.direction === 'up') {
         this.engine.ascendStairs(guestPlayer);
       } else {
         this.engine.descendStairs(guestPlayer);
@@ -26054,7 +26440,9 @@ const modules = {
         return;
       }
       const floorState = this.state.getFloorState(floorNumber);
-      if (floorDifference['enemies']) {
+      if (Array.isArray(floorDifference['enemies'])) {
+        this.applyDynamicEnemies(floorState, floorNumber, floorDifference['enemies']);
+      } else if (floorDifference['enemies']) {
         this.applyEnemiesDifference(floorState, floorNumber, floorDifference['enemies']);
       }
       if (Array.isArray(floorDifference['projectiles'])) {
@@ -26293,11 +26681,13 @@ const modules = {
   const { functionToDomElement } = require('javascript_dom_printer.js');
   const { multiplayerClient } = require('multiplayer.js');
   const { MultiplayerSession } = require('multiplayer_session.js');
-  const { GameState } = require('game_state.js');
+  const { GameState, decodeTiles } = require('game_state.js');
+  const { FloorState } = require('floor_state.js');
+  const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
   const { PlayerAction } = require('player_action.js');
   const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
-  const { GameEngine } = require('game_engine.js');
-  const { MultiplayerDifferenceUpdater, EngineContext } = require('multiplayer_interfaces.js');
+  const { EngineWorkerHost } = require('engine_worker_host.js');
+  const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
   const { GraphicsQuality, GRAPHICS_QUALITY_LABELS } = require('render_constants.js');
@@ -26320,12 +26710,20 @@ const modules = {
       this.profiler = new Profiler();
       /** @type {!GameState} */
       this.state = new GameState();
-      /** @type {!GameEngine} */
-      this.engine = new GameEngine(this.state, this.createEngineContext());
+      /** @type {boolean} */
+      this.inProcessWorker = false;
+      /** @type {boolean} */
+      this.workerTickInFlight = false;
+      /** @type {number} */
+      this.pendingWorkerDt = 0;
+      /** @type {!Object<string, !Array<!PlayerAction>>} */
+      this.pendingWorkerActions = {};
+      /** @type {{ postMessage: function(!Object): void }} */
+      this.workerBridge = this.createWorkerBridge();
       /** @type {!Renderer} */
       this.renderer = new Renderer(this.state, this.profiler);
       /** @type {!MultiplayerSession} */
-      this.multiplayerSession = new MultiplayerSession(this.state, this.engine, {
+      this.multiplayerSession = new MultiplayerSession(this.state, null, {
         applyLoadedState: (state) => this.applyLoadedState(state),
         updateHeadsUpDisplay: () => this.updateHeadsUpDisplay(),
         startMainLoop: () => this.startMainLoop(),
@@ -26342,6 +26740,25 @@ const modules = {
         },
         markMinimapDirty: () => {
           this.renderer.minimapDirty = true;
+        },
+        onHostFloorChangeRequest: (guestPlayer, direction) => {
+          this.postToWorker({
+            'type': 'floor_change',
+            'playerId': guestPlayer.id,
+            'direction': direction
+          });
+        },
+        onHostPlayerJoined: (guestPlayer) => {
+          this.postToWorker({
+            'type': 'add_player',
+            'player': guestPlayer.serialize()
+          });
+        },
+        onHostPlayerRemoved: (playerId) => {
+          this.postToWorker({
+            'type': 'remove_player',
+            'playerId': playerId
+          });
         }
       });
       /** @type {!MultiplayerDifferenceUpdater} */
@@ -27339,7 +27756,7 @@ const modules = {
         victoryOverlay.classList.add('hidden');
       }
   
-      this.engine.loadSaveState(state, this.state.localPlayerId);
+      this.state.loadSaveState(state, this.state.localPlayerId);
       if (this.user.isSignedIn() && this.state.localPlayerId !== this.user.email) {
         const email = /** @type {string} */ (this.user.email);
         const previousId = this.state.localPlayerId;
@@ -27351,6 +27768,16 @@ const modules = {
         }
         this.state.disconnectedPlayers.delete(email);
         this.state.localPlayerId = email;
+      }
+      if (multiplayerClient.role !== 'guest') {
+        this.workerTickInFlight = false;
+        this.pendingWorkerDt = 0;
+        this.pendingWorkerActions = {};
+        this.postToWorker({
+          'type': 'load_state',
+          'state': this.state.serializeSaveStateForNetwork(),
+          'localPlayerId': this.state.localPlayerId
+        });
       }
       multiplayerClient.setLocalPlayerId(this.state.localPlayerId);
       this.renderer.floatingTexts.clear();
@@ -27410,7 +27837,10 @@ const modules = {
       this.resetUiForNewRun();
       this.state.clear();
       this.state.tutorial.active = isTutorial;
-      this.engine.clear();
+      this.workerTickInFlight = false;
+      this.pendingWorkerDt = 0;
+      this.pendingWorkerActions = {};
+      this.postToWorker({ 'type': 'clear' });
       const localPlayer = new Player(0, 0, this.state.localPlayerId);
       if (isTutorial) {
         localPlayer.inventoryData.equipped['weapon'] = null;
@@ -27425,11 +27855,16 @@ const modules = {
       localPlayer.maxFloorReached = Math.max(localPlayer.maxFloorReached || 0, startingFloorNumber);
       this.state.players.set(this.state.localPlayerId, localPlayer);
       this.multiplayerSession.updateHostPlayersTable();
-      this.engine.maybeBuildFloorEngine(startingFloorNumber);
-      const startFloorState = this.state.getFloorState(startingFloorNumber);
-      const startRoom = startFloorState.map.rooms[0];
-      localPlayer.x = startRoom.cx * TILE_SIZE + TILE_SIZE / 2;
-      localPlayer.y = startRoom.cy * TILE_SIZE + TILE_SIZE / 2;
+      this.postToWorker({
+        'type': 'start_new_run',
+        'state': this.state.serializeSaveStateForNetwork(),
+        'localPlayerId': this.state.localPlayerId,
+        'startingFloorNumber': startingFloorNumber
+      });
+      const startPlayer = this.state.getPlayer();
+      if (startPlayer) {
+        this.setCamera(startPlayer.x, startPlayer.y);
+      }
       multiplayerClient.clearStartingLinkState();
       this.updateHeadsUpDisplay();
       if (isTutorial) {
@@ -27459,7 +27894,22 @@ const modules = {
   
   
     findEnemyNear(wx, wy, maxDist) {
-      return this.engine.findEnemyNear(wx, wy, maxDist);
+      const player = this.state.getPlayer();
+      if (!player || !this.state.floorStates.has(player.floor)) {
+        return null;
+      }
+      const enemies = this.state.getFloorState(player.floor).enemies;
+      let best = null;
+      let bestDist = maxDist;
+      for (let i = 0; i < enemies.length; i++) {
+        const enemy = enemies[i];
+        const dist = Math.hypot(enemy.x - wx, enemy.y - wy);
+        if (dist <= bestDist) {
+          best = enemy;
+          bestDist = dist;
+        }
+      }
+      return best;
     }
   
     cycleActiveSpell() {
@@ -27613,7 +28063,7 @@ const modules = {
       this.lastActionFlushAt = 0;
       this.deathHandledForGuest = false;
       this.state.clear();
-      this.engine.clear();
+      this.postToWorker({ 'type': 'clear' });
       this.renderer.floatingTexts.clear();
       if (this.renderer.context && this.renderer.canvas) {
         this.renderer.context.fillStyle = '#07090e';
@@ -27817,68 +28267,163 @@ const modules = {
     }
   
     /**
-     * Builds the explicit `EngineContext` boundary passed to `GameEngine` and `FloorEngine`.
-     * @return {!EngineContext}
+     * Returns true when running under `?test=auto` (where synchronous in-process execution is required).
+     * @return {boolean}
      */
-    createEngineContext() {
-      const game = this;
+    isAutomatedTestMode() {
+      const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
+      return new URLSearchParams(locationSearch).get('test') === 'auto';
+    }
+  
+    /**
+     * Creates either a real Web Worker (in live browser play) or a synchronous in-process bridge (in `test=auto`).
+     * @return {{ postMessage: function(!Object): void }}
+     */
+    createWorkerBridge() {
+      if (!this.isAutomatedTestMode() && typeof Worker !== 'undefined') {
+        const worker = new Worker('drpg_worker.bundle.js');
+        worker.onmessage = (event) => {
+          this.handleWorkerMessage(/** @type {!Object} */ (event.data));
+        };
+        return worker;
+      }
+      this.inProcessWorker = true;
+      const host = new EngineWorkerHost((msg) => {
+        this.handleWorkerMessage(msg);
+      }, this.state);
       return {
-        state: this.state,
-        get multiplayerDifferenceUpdater() {
-          return game.multiplayerDifferenceUpdater;
-        },
-        markMinimapDirty: () => {
-          this.renderer.minimapDirty = true;
-        },
-        clearFloatingTexts: () => {
-          this.renderer.floatingTexts.clear();
-        },
-        addFloatingText: (floor, x, y, text, color, life) => {
-          this.renderer.addFloatingText(floor, x, y, text, color, life);
-        },
-        addFloatingTextAboveLocalPlayer: (text, color, life) => {
-          this.addFloatingTextAboveLocalPlayer(text, color, life);
-        },
-        addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
-          this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
-        },
-        rebakeTorchesNear: (wx, wy, radiusTiles) => {
-          this.renderer.rebakeTorchesNear(wx, wy, radiusTiles);
-        },
-        addLogMessage: (text, color) => {
-          this.addLogMessage(text, color);
-        },
-        heroQuoteToFloatingText: (quote) => {
-          this.heroQuoteToFloatingText(/** @type {!HeroQuote} */(quote));
-        },
-        updateHeadsUpDisplay: () => {
-          this.updateHeadsUpDisplay();
-        },
-        renderInventory: () => {
-          this.renderInventory();
-        },
-        renderNpcTradeList: () => {
-          this.renderNpcTradeList();
-        },
-        setCamera: (x, y) => {
-          this.setCamera(x, y);
-        },
-        saveGame: (silent) => {
-          this.saveGame(silent);
-        },
-        startNewRun: (useTestDungeon) => {
-          this.startNewRun(useTestDungeon);
-        },
-        onHeroDied: (player) => {
-          this.onHeroDied(player);
-        },
-        onVictory: (player) => {
-          this.onVictory(player);
-        },
-        onRemotePlayerFloorChange: (player) => {
-          this.onRemotePlayerFloorChange(player);
+        postMessage: (msg) => {
+          host.handleMessage(msg);
         }
       };
+    }
+  
+    /**
+     * Sends a command message to the engine worker.
+     * @param {!Object} message
+     */
+    postToWorker(message) {
+      this.workerBridge.postMessage(message);
+    }
+  
+    /**
+     * Handles a snapshot, tick result, or event message sent back from the engine worker.
+     * @param {!Object} message
+     */
+    handleWorkerMessage(message) {
+      const type = message['type'];
+      if (type === 'world_snapshot') {
+        if (!this.inProcessWorker) {
+          this.state.loadSaveState(message['state'], message['localPlayerId'] || this.state.localPlayerId);
+        }
+        this.dispatchWorkerEvents(message['events']);
+        this.renderer.minimapDirty = true;
+        this.updateHeadsUpDisplay();
+      } else if (type === 'tick_result') {
+        this.workerTickInFlight = false;
+        if (!this.inProcessWorker) {
+          this.applyWorkerTickResult(message);
+        }
+        this.dispatchWorkerEvents(message['events']);
+        this.multiplayerSession.broadcastPlayersState();
+      }
+    }
+  
+    /**
+     * Applies newly created floors and delegates state delta application to `MultiplayerSession.handleStateDifference`.
+     * @param {!Object} message
+     */
+    applyWorkerTickResult(message) {
+      const newFloors = message['newFloors'] || {};
+      for (const [floorKey, floorData] of Object.entries(newFloors)) {
+        const floorNumber = Number(floorKey);
+        this.state.floorStates.set(floorNumber, FloorState.deserialize(floorNumber, floorData, decodeTiles));
+        this.renderer.minimapDirty = true;
+      }
+      if (message['lootSeed'] !== undefined) {
+        this.state.randomGenerator = PseudoRandomGenerator.deserialize(message['lootSeed']);
+      }
+      this.applyWorkerStateDifference(message['stateDifference']);
+    }
+  
+    /**
+     * Applies a `stateDifference` payload and forwards tile deltas to `multiplayerDifferenceUpdater`.
+     * @param {?Object} stateDifference
+     */
+    applyWorkerStateDifference(stateDifference) {
+      if (!stateDifference) {
+        return;
+      }
+      this.multiplayerSession.handleStateDifference(stateDifference);
+      const floors = stateDifference['floors'] || {};
+      for (const [floorKey, floorData] of Object.entries(floors)) {
+        const floorNumber = Number(floorKey);
+        for (const [row, col] of (floorData['exploredTiles'] || [])) {
+          this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, row, col);
+        }
+        for (const [row, col] of (floorData['brokenTiles'] || [])) {
+          this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, row, col);
+        }
+      }
+    }
+  
+    /**
+     * Dispatches UI and renderer callbacks emitted by `EngineWorkerHost` during a tick.
+     * @param {?Array<!Object>} events
+     */
+    dispatchWorkerEvents(events) {
+      if (!Array.isArray(events)) {
+        return;
+      }
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        const name = ev['event'];
+        const args = ev['args'] || [];
+        if (name === 'markMinimapDirty') {
+          this.renderer.minimapDirty = true;
+        } else if (name === 'clearFloatingTexts') {
+          this.renderer.floatingTexts.clear();
+        } else if (name === 'addFloatingText') {
+          this.renderer.addFloatingText(args[0], args[1], args[2], args[3], args[4], args[5]);
+        } else if (name === 'addFloatingTextAboveLocalPlayer') {
+          this.addFloatingTextAboveLocalPlayer(args[0], args[1], args[2]);
+        } else if (name === 'addNovaEffect') {
+          this.addNovaEffect(args[0], args[1], args[2], args[3], args[4], args[5]);
+        } else if (name === 'rebakeTorchesNear') {
+          this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
+        } else if (name === 'addLogMessage') {
+          this.addLogMessage(args[0], args[1]);
+        } else if (name === 'heroQuoteToFloatingText') {
+          this.heroQuoteToFloatingText(/** @type {!HeroQuote} */ (args[0]));
+        } else if (name === 'updateHeadsUpDisplay') {
+          this.updateHeadsUpDisplay();
+        } else if (name === 'renderInventory') {
+          this.renderInventory();
+        } else if (name === 'renderNpcTradeList') {
+          this.renderNpcTradeList();
+        } else if (name === 'setCamera') {
+          this.setCamera(args[0], args[1]);
+        } else if (name === 'saveGame') {
+          this.saveGame(args[0]);
+        } else if (name === 'startNewRun') {
+          this.startNewRun(args[0]);
+        } else if (name === 'onHeroDied') {
+          const p = this.state.players.get(args[0]) || this.state.getPlayer();
+          if (p) {
+            this.onHeroDied(p);
+          }
+        } else if (name === 'onVictory') {
+          const p = this.state.players.get(args[0]) || this.state.getPlayer();
+          if (p) {
+            this.onVictory(p);
+          }
+        } else if (name === 'onRemotePlayerFloorChange') {
+          const p = this.state.players.get(args[0]);
+          if (p) {
+            this.onRemotePlayerFloorChange(p);
+          }
+        }
+      }
     }
   
     /**
@@ -27887,12 +28432,31 @@ const modules = {
      */
     updateHostOrSolo(dt) {
       const localActions = this.drainPendingActions();
-      const actionsByPlayerId = Object.assign(
+      const remoteActions = this.multiplayerSession.drainRemoteActions();
+      const combinedActions = Object.assign(
         { [this.state.localPlayerId]: localActions },
-        this.multiplayerSession.drainRemoteActions()
+        remoteActions
       );
-      this.engine.update(dt, actionsByPlayerId);
-      this.multiplayerSession.broadcastPlayersState();
+      for (const [playerId, list] of Object.entries(combinedActions)) {
+        if (!this.pendingWorkerActions[playerId]) {
+          this.pendingWorkerActions[playerId] = [];
+        }
+        this.pendingWorkerActions[playerId].push(...list);
+      }
+      this.pendingWorkerDt += dt;
+      if (this.workerTickInFlight) {
+        return;
+      }
+      const tickDt = this.pendingWorkerDt;
+      const tickActions = this.pendingWorkerActions;
+      this.pendingWorkerDt = 0;
+      this.pendingWorkerActions = {};
+      this.workerTickInFlight = true;
+      this.postToWorker({
+        'type': 'tick',
+        'dt': tickDt,
+        'actionsByPlayerId': tickActions
+      });
     }
   
     /**
@@ -27917,9 +28481,42 @@ const modules = {
         multiplayerClient.send({ type: 'player_actions', id: this.state.localPlayerId, actions });
       }
       this.setCamera(localPlayer.x, localPlayer.y);
-      if (this.state.floorStates.has(localPlayer.floor)) {
-        const floorEngine = this.engine.maybeBuildFloorEngine(localPlayer.floor);
-        floorEngine.revealMinimap(localPlayer);
+      this.revealGuestMinimap(localPlayer);
+    }
+  
+    /**
+     * Reveals minimap tiles around the local guest player for immediate UI feedback.
+     * @param {!Player} localPlayer
+     */
+    revealGuestMinimap(localPlayer) {
+      if (!this.state.floorStates.has(localPlayer.floor)) {
+        return;
+      }
+      const map = this.state.getFloorState(localPlayer.floor).map;
+      if (!map || !map.tiles || map.tiles.length === 0) {
+        return;
+      }
+      const pc = Math.floor(localPlayer.x / TILE_SIZE);
+      const pr = Math.floor(localPlayer.y / TILE_SIZE);
+      const radius = 8;
+      const r2 = radius * radius;
+      const cols = map.cols || (map.tiles[0] ? map.tiles[0].length : 0);
+      const rows = map.rows || map.tiles.length;
+      const minC = Math.max(0, pc - radius);
+      const maxC = Math.min(cols - 1, pc + radius);
+      const minR = Math.max(0, pr - radius);
+      const maxR = Math.min(rows - 1, pr + radius);
+      let revealed = false;
+      for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+          if ((r - pr) * (r - pr) + (c - pc) * (c - pc) <= r2 && !map.tiles[r][c].explored) {
+            map.tiles[r][c].explored = true;
+            revealed = true;
+          }
+        }
+      }
+      if (revealed) {
+        this.renderer.minimapDirty = true;
       }
     }
   
@@ -28255,7 +28852,8 @@ const modules = {
       if (!p || !this.activeNpc) {
         return;
       }
-      npcPanel.renderTradeList(p.gold, p.inventoryData.items, this.engine.areAllPlayersInTown(), p.inventoryData.equipped);
+      const allPlayersInTown = Array.from(this.state.players.values()).every((player) => player.floor === 0);
+      npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped);
     }
   
     /** @param {!Object} entry */

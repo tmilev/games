@@ -28,7 +28,8 @@ export class LootItem {
     this.y = y;
     this.kind = kind;
     this.amount = amount;
-    this.bobTimer = Math.random() * Math.PI * 2;
+    // Deterministic phase from world position so deserializing loot per tick never resets bobbing.
+    this.bobTimer = Math.abs(Math.sin(x * 12.9898 + y * 78.233)) * Math.PI * 2;
     this.equipment = null;
     this.equipmentItem = null;
   }

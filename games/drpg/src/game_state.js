@@ -107,7 +107,7 @@ function decodeTileRow(row) {
  * @param {!Array<!Array<!Tile>>} tiles
  * @return {!Array}
  */
-function encodeTiles(tiles) {
+export function encodeTiles(tiles) {
   const encodedRows = tiles.map((row) => encodeTileRow(row));
   const result = [];
   let index = 0;
@@ -132,7 +132,7 @@ function encodeTiles(tiles) {
  * @param {!Array} encodedTiles
  * @return {!Array<!Array<!Tile>>}
  */
-function decodeTiles(encodedTiles) {
+export function decodeTiles(encodedTiles) {
   const tiles = [];
   for (let i = 0; i < encodedTiles.length; i++) {
     const entry = encodedTiles[i];

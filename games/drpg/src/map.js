@@ -11,7 +11,6 @@ import { NPC_TYPES } from './data/npcs.js';
 import { RoomSpec, getOptionalCustomRoomsForFloor, getMobOvertakenRoomsForFloor } from './data/room_specs.js';
 import { LevelSpec } from './data/levels.js';
 import { pickLoreIdForFloor } from './data/quests.js';
-import { loadBundledImage } from './sprites.js';
 import { FloorSprite, WallDecor, getWallDecorPoolForFloor } from './data/render_constants.js';
 export const MAP_COLS = 120;
 export const MAP_ROWS = 90;
@@ -214,7 +213,6 @@ export class DungeonMap {
     this.houses = [];
     /** @type {!Array<!Object>} */
     this.npcs = [];
-    this.houseRoofImage = loadBundledImage('house_roof.png');
     /** @type {?{ x: number, y: number }} */
     this.stairsPosition = null;
     /** @type {{ x: number, y: number }|null} */

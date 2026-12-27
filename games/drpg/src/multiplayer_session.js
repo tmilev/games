@@ -71,13 +71,13 @@ class LastSentGuestState {
 export class MultiplayerSession {
   /**
    * @param {!GameState} state
-   * @param {!GameEngine} engine
+   * @param {?GameEngine} engine
    * @param {!MultiplayerSessionCallbacks} callbacks
    */
   constructor(state, engine, callbacks) {
     /** @type {!GameState} */
     this.state = state;
-    /** @type {!GameEngine} */
+    /** @type {?GameEngine} */
     this.engine = engine;
     /** @type {!MultiplayerSessionCallbacks} */
     this.callbacks = callbacks;
@@ -344,6 +344,9 @@ export class MultiplayerSession {
     if (leftPlayer) {
       this.state.players.delete(playerId);
       this.state.disconnectedPlayers.set(playerId, leftPlayer);
+      if (this.callbacks.onHostPlayerRemoved) {
+        this.callbacks.onHostPlayerRemoved(playerId);
+      }
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
     }
@@ -435,6 +438,9 @@ export class MultiplayerSession {
       multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
       multiplayerClient.updateUiState();
       this.updateHostPlayersTable();
+      if (this.callbacks.onHostPlayerJoined) {
+        this.callbacks.onHostPlayerJoined(rejoining);
+      }
       const floorState = this.state.serializeSaveStateForNetwork();
       multiplayerClient.send({
         type: 'floor_snapshot',
@@ -452,6 +458,9 @@ export class MultiplayerSession {
     const guest = new Player(spawnX, spawnY, guestId);
     guest.floor = (hostPlayer ? hostPlayer.floor : 0);
     this.state.players.set(guestId, guest);
+    if (this.callbacks.onHostPlayerJoined) {
+      this.callbacks.onHostPlayerJoined(guest);
+    }
     multiplayerClient.guestCount = Math.max(0, this.state.players.size - 1);
     multiplayerClient.updateUiState();
     this.updateHostPlayersTable();
@@ -648,7 +657,9 @@ export class MultiplayerSession {
     if (!guestPlayer) {
       return;
     }
-    if (message.direction === 'up') {
+    if (this.callbacks.onHostFloorChangeRequest) {
+      this.callbacks.onHostFloorChangeRequest(guestPlayer, message.direction);
+    } else if (message.direction === 'up') {
       this.engine.ascendStairs(guestPlayer);
     } else {
       this.engine.descendStairs(guestPlayer);
@@ -1150,7 +1161,9 @@ export class MultiplayerSession {
       return;
     }
     const floorState = this.state.getFloorState(floorNumber);
-    if (floorDifference['enemies']) {
+    if (Array.isArray(floorDifference['enemies'])) {
+      this.applyDynamicEnemies(floorState, floorNumber, floorDifference['enemies']);
+    } else if (floorDifference['enemies']) {
       this.applyEnemiesDifference(floorState, floorNumber, floorDifference['enemies']);
     }
     if (Array.isArray(floorDifference['projectiles'])) {

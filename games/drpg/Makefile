@@ -83,17 +83,60 @@ SRCS := \
 	src/player_action.js \
 	src/floor_engine.js \
 	src/game_engine.js \
+	src/engine_worker_host.js \
 	src/profiler.js \
 	src/floor_chunk_cache.js \
 	src/renderer.js \
 	src/multiplayer_session.js \
 	src/game.js
 
+WORKER_SRCS := \
+	src/data/weapons.js \
+	src/data/armor.js \
+	src/data/shields.js \
+	src/data/amulets.js \
+	src/data/quest_artifacts.js \
+	src/data/helmets.js \
+	src/data/pants.js \
+	src/data/item_lookup.js \
+	src/data/spells.js \
+	src/data/loot_tables.js \
+	src/data/hero_quotes.js \
+	src/data/hero.js \
+	src/data/npc_dialogues.js \
+	src/data/npcs.js \
+	src/data/enemies.js \
+	src/data/room_specs.js \
+	src/data/levels.js \
+	src/data/quests.js \
+	src/data/control_options.js \
+	src/data/render_constants.js \
+	src/pseudo_random_generator.js \
+	src/tile_object.js \
+	src/room.js \
+	src/map.js \
+	src/weapon.js \
+	src/equipment.js \
+	src/entities.js \
+	src/combat.js \
+	src/loot_item.js \
+	src/player_spells.js \
+	src/inventory_data.js \
+	src/test_dungeon.js \
+	src/tutorial_dungeon.js \
+	src/multiplayer_interfaces.js \
+	src/floor_state.js \
+	src/game_state.js \
+	src/player_action.js \
+	src/floor_engine.js \
+	src/game_engine.js \
+	src/engine_worker_host.js
+
 .PHONY: all clean externally_hosted test utils
 
-all: drpg.bundle.js externally_hosted
+all: drpg.bundle.js drpg_worker.bundle.js externally_hosted
 
-externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/index.html externally_hosted/style.css
+externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally_hosted/drpg_worker.bundle.js externally_hosted/index.html externally_hosted/style.css
 
 test.html: index.html
 	sed 's/drpg\.bundle\.js/drpg_test.bundle.js/' index.html > test.html
@@ -113,6 +156,13 @@ $(BUNDLER):
 
 drpg.bundle.js: $(BUNDLER) $(SRCS) src/game_main.js
 	$(BUNDLER) drpg.bundle.js $(SRCS) src/game_main.js
+
+drpg_worker.bundle.js: $(BUNDLER) $(WORKER_SRCS) src/engine_worker_main.js
+	$(BUNDLER) drpg_worker.bundle.js $(WORKER_SRCS) src/engine_worker_main.js
+
+externally_hosted/drpg_worker.bundle.js: drpg_worker.bundle.js
+	@mkdir -p externally_hosted
+	cp drpg_worker.bundle.js externally_hosted/drpg_worker.bundle.js
 
 externally_hosted/drpg_externally_hosted.bundle.js: $(BUNDLER) $(SRCS) src/game_externally_hosted.js $(wildcard $(PERSONAL_CONFIG))
 	@mkdir -p externally_hosted
@@ -149,4 +199,4 @@ utils:
 	node utils/run_utils.js
 
 clean:
-	rm -rf drpg.bundle.js drpg_test.bundle.js test.html externally_hosted
+	rm -rf drpg.bundle.js drpg_worker.bundle.js drpg_test.bundle.js test.html externally_hosted

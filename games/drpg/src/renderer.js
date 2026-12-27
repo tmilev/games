@@ -112,6 +112,8 @@ export class Renderer {
     this.cachedLightSources = [];
     /** @type {!FloorChunkCache} */
     this.floorChunkCache = new FloorChunkCache();
+    /** @type {?HTMLImageElement} */
+    this.houseRoofImage = loadBundledImage('house_roof.png');
     /** @type {number} */
     this.lastTime = 0;
     this.hoverScreenX = -9999;
@@ -1157,8 +1159,8 @@ export class Renderer {
         for (let c = 0; c < h.w; c++) {
           const rx = p0.x + c * tileW;
           const ry = p0.y + r * tileH;
-          if (map.houseRoofImage && map.houseRoofImage.complete && map.houseRoofImage.naturalWidth > 0) {
-            ctx.drawImage(map.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
+          if (this.houseRoofImage && this.houseRoofImage.complete && this.houseRoofImage.naturalWidth > 0) {
+            ctx.drawImage(this.houseRoofImage, rx, ry, tileW + 0.5, tileH + 0.5);
           } else {
             ctx.fillStyle = ((r + c) % 2 === 0) ? '#94342e' : '#7d2a25';
             ctx.fillRect(rx, ry, tileW + 0.5, tileH + 0.5);

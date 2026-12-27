@@ -53,7 +53,10 @@ export let EngineContext;
  *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
  *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
  *   addChatMessage: (function(string, string): void|undefined),
- *   markMinimapDirty: (function(): void|undefined)
+ *   markMinimapDirty: (function(): void|undefined),
+ *   onHostFloorChangeRequest: (function(!Player, string): void|undefined),
+ *   onHostPlayerJoined: (function(!Player): void|undefined),
+ *   onHostPlayerRemoved: (function(string): void|undefined)
  * }}
  */
 export let MultiplayerSessionCallbacks;

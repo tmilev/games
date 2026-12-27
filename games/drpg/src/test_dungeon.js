@@ -19,7 +19,8 @@ import { AMULETS } from './data/amulets.js';
 import { Weapon } from './weapon.js';
 import { Armor, Shield, Amulet } from './equipment.js';
 
-const urlParams = new URLSearchParams(window.location.search);
+const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
+const urlParams = new URLSearchParams(locationSearch);
 
 export const USE_TEST_DUNGEON = urlParams.get('test') === 'auto' || urlParams.get('test') === 'manual';
 

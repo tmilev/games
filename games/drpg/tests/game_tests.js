@@ -231,8 +231,6 @@ function testGuestUpdateRevealsMinimap() {
       map.tiles[r][c].explored = false;
     }
   }
-  const floorEngine = game.engine.maybeBuildFloorEngine(player.floor);
-  floorEngine.lastMinimapTileByPlayer.clear();
   game.renderer.minimapDirty = false;
 
   const prevRole = multiplayerClient.role;
