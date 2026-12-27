@@ -3,7 +3,7 @@
  * Zero-dependency 2D Canvas engine using ES6 classes.
  */
 
-import { TileObject } from './tile_object.js';
+import { TileObject, isTileObjectOnFloor, filterTileObjectKindsForFloor } from './tile_object.js';
 import { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } from './room.js';
 import { Entity } from './entities.js';
 import { PseudoRandomGenerator } from './pseudo_random_generator.js';
@@ -31,8 +31,6 @@ const WEAPON_RACK_WEIGHT = 0.22;
 const COAL_BIN_WEIGHT = 0.16;
 /** @const {number} */
 const ALCHEMY_TABLE_WEIGHT = 0.12;
-/** @const {number} */
-const ALCHEMY_TABLE_MIN_FLOOR = 4;
 /** @const {!Array<string>} */
 const FULL_HEIGHT_WALL_BLOCKS = [
   'bookshelf', 'bookshelf_empty',
@@ -46,31 +44,16 @@ const FULL_HEIGHT_WALL_BLOCKS = [
 
 /**
  * Candidate wall-edge tile inside a room for placing wall-hugging furniture or racks.
+ * @typedef {{
+ *   tileRow: number,
+ *   tileColumn: number,
+ *   wallDeltaRow: number,
+ *   wallDeltaColumn: number,
+ *   angle: number,
+ *   allowCrafting: boolean
+ * }}
  */
-class RoomWallEdge {
-  /**
-   * @param {number} tileRow
-   * @param {number} tileColumn
-   * @param {number} wallDeltaRow
-   * @param {number} wallDeltaColumn
-   * @param {number} angle
-   * @param {boolean} allowCrafting
-   */
-  constructor(tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting) {
-    /** @type {number} */
-    this.tileRow = tileRow;
-    /** @type {number} */
-    this.tileColumn = tileColumn;
-    /** @type {number} */
-    this.wallDeltaRow = wallDeltaRow;
-    /** @type {number} */
-    this.wallDeltaColumn = wallDeltaColumn;
-    /** @type {number} */
-    this.angle = angle;
-    /** @type {boolean} */
-    this.allowCrafting = allowCrafting;
-  }
-}
+let RoomWallEdge;
 
 
 export class TileSetWithValues {
@@ -174,6 +157,17 @@ export class Tile {
  * }}
  */
 export let CustomRoomPlacement;
+
+/**
+ * @typedef {{
+ *   wallBlocks: !Array<string>,
+ *   wallCrafting: !Array<!Array>,
+ *   centerCrafting: !Array<string>,
+ *   flatRegular: !Array<string>,
+ *   flatBroken: !Array<string>
+ * }}
+ */
+export let ObjectPools;
 
 export class DungeonMap {
   /**
@@ -1664,13 +1658,33 @@ export class DungeonMap {
   }
 
   generateRoomObjects() {
+    const objectPools = this.buildRoomObjectPools();
     for (let i = 1; i < this.rooms.length; i++) {
-      this.generateObjectsForRoom(this.rooms[i]);
+      this.generateObjectsForRoom(this.rooms[i], objectPools);
     }
     this.placeFloorLoreLectern();
     this.placeCustomRoomLoreLecterns();
     this.placeUnlockLeversForCustomRooms();
     this.placeWallDecorations();
+  }
+
+  /**
+   * Precomputes floor-filtered object pools once per map generation.
+   * @return {!ObjectPools}
+   */
+  buildRoomObjectPools() {
+    const floor = this.floorNumber;
+    return {
+      wallBlocks: filterTileObjectKindsForFloor(FULL_HEIGHT_WALL_BLOCKS, floor),
+      wallCrafting: [
+        ['weapon_rack', isTileObjectOnFloor('weapon_rack', floor) ? WEAPON_RACK_WEIGHT : 0],
+        ['coal_bin', isTileObjectOnFloor('coal_bin', floor) ? COAL_BIN_WEIGHT : 0],
+        ['alchemy_table', isTileObjectOnFloor('alchemy_table', floor) ? ALCHEMY_TABLE_WEIGHT : 0]
+      ],
+      centerCrafting: filterTileObjectKindsForFloor(['anvil', 'brazier', 'barrel', 'alchemy_table'], floor),
+      flatRegular: filterTileObjectKindsForFloor(['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain'], floor),
+      flatBroken: filterTileObjectKindsForFloor(['scorch_mark', 'acid_stain'], floor)
+    };
   }
 
   /**
@@ -1752,18 +1766,19 @@ export class DungeonMap {
   /**
    * Populates a single non-starting room with wall objects, centerpiece, floor decal, and doors.
    * @param {!Room} room
+   * @param {!ObjectPools} objectPools
    */
-  generateObjectsForRoom(room) {
+  generateObjectsForRoom(room, objectPools) {
     const placement = this.customRooms.has(room)
       ? this.customRoomPlacements.find((p) => p.room === room)
       : null;
     if (placement && placement.spec.skipRandomObjects !== false) {
       return;
     }
-    this.placeRoomWallObjects(room);
-    this.placeRoomCenterObject(room);
+    this.placeRoomWallObjects(room, objectPools);
+    this.placeRoomCenterObject(room, objectPools);
     this.applyUnfinishedRoomFloor(room);
-    this.placeRoomFloorDecal(room);
+    this.placeRoomFloorDecal(room, objectPools);
     this.placeRoomDoors(room);
   }
 
@@ -1815,12 +1830,12 @@ export class DungeonMap {
   collectRoomWallEdges(room) {
     const candidates = [];
     for (let tileColumn = room.x + 1; tileColumn <= room.x + room.w - 2; tileColumn++) {
-      candidates.push(new RoomWallEdge(room.y, tileColumn, -1, 0, 0, true));
-      candidates.push(new RoomWallEdge(room.y + room.h - 1, tileColumn, 1, 0, Math.PI, false));
+      candidates.push({ tileRow: room.y, tileColumn, wallDeltaRow: -1, wallDeltaColumn: 0, angle: 0, allowCrafting: true });
+      candidates.push({ tileRow: room.y + room.h - 1, tileColumn, wallDeltaRow: 1, wallDeltaColumn: 0, angle: Math.PI, allowCrafting: false });
     }
     for (let tileRow = room.y + 1; tileRow <= room.y + room.h - 2; tileRow++) {
-      candidates.push(new RoomWallEdge(tileRow, room.x, 0, -1, -Math.PI / 2, false));
-      candidates.push(new RoomWallEdge(tileRow, room.x + room.w - 1, 0, 1, Math.PI / 2, false));
+      candidates.push({ tileRow, tileColumn: room.x, wallDeltaRow: 0, wallDeltaColumn: -1, angle: -Math.PI / 2, allowCrafting: false });
+      candidates.push({ tileRow, tileColumn: room.x + room.w - 1, wallDeltaRow: 0, wallDeltaColumn: 1, angle: Math.PI / 2, allowCrafting: false });
     }
     return candidates;
   }
@@ -1828,19 +1843,21 @@ export class DungeonMap {
   /**
    * Places full-height wall blocks and crafting racks along `room`'s walls.
    * @param {!Room} room
+   * @param {!ObjectPools} objectPools
    */
-  placeRoomWallObjects(room) {
+  placeRoomWallObjects(room, objectPools) {
     const candidates = this.collectRoomWallEdges(room);
     for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-      this.tryPlaceRoomWallObject(candidates[candidateIndex]);
+      this.tryPlaceRoomWallObject(candidates[candidateIndex], objectPools);
     }
   }
 
   /**
    * Attempts to place a single wall-hugging object at `edge`.
    * @param {!RoomWallEdge} edge
+   * @param {!ObjectPools} objectPools
    */
-  tryPlaceRoomWallObject(edge) {
+  tryPlaceRoomWallObject(edge, objectPools) {
     const { tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting } = edge;
     if (this.isSolidTile(tileRow, tileColumn) || this.tiles[tileRow][tileColumn].object ||
       !this.isSolidTile(tileRow + wallDeltaRow, tileColumn + wallDeltaColumn) ||
@@ -1850,7 +1867,7 @@ export class DungeonMap {
     if (this.generateRandom() >= WALL_OBJECT_SPAWN_CHANCE) {
       return;
     }
-    const wallKind = this.pickRoomWallObjectKind(allowCrafting);
+    const wallKind = this.pickRoomWallObjectKind(allowCrafting, objectPools);
     this.placeTileObject(new TileObject(
       wallKind,
       tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -1863,28 +1880,22 @@ export class DungeonMap {
   /**
    * Selects a wall-hugging object kind for a room edge.
    * @param {boolean} allowCrafting
+   * @param {!ObjectPools} objectPools
    * @return {string}
    */
-  pickRoomWallObjectKind(allowCrafting) {
+  pickRoomWallObjectKind(allowCrafting, objectPools) {
     if (allowCrafting && this.pseudoRandomGenerator.chance(CRAFTING_WALL_OBJECT_CHANCE)) {
-      let alchemyTableWeight = 0;
-      if (this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
-        alchemyTableWeight = ALCHEMY_TABLE_WEIGHT;
-      }
-      return this.pseudoRandomGenerator.weightedPick([
-        ['weapon_rack', WEAPON_RACK_WEIGHT],
-        ['coal_bin', COAL_BIN_WEIGHT],
-        ['alchemy_table', alchemyTableWeight]
-      ]);
+      return this.pseudoRandomGenerator.weightedPick(objectPools.wallCrafting);
     }
-    return this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
+    return this.pseudoRandomGenerator.pick(objectPools.wallBlocks);
   }
 
   /**
    * Places a table with chairs or a crafting station near the center of `room`.
    * @param {!Room} room
+   * @param {!ObjectPools} objectPools
    */
-  placeRoomCenterObject(room) {
+  placeRoomCenterObject(room, objectPools) {
     if (room.w < 5 || room.h < 5 || this.generateRandom() >= 0.55) {
       return;
     }
@@ -1902,10 +1913,7 @@ export class DungeonMap {
       ));
       this.placeTableChairs(tileRow, tileColumn);
     } else {
-      const craftKinds = this.floorNumber >= 4
-        ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
-        : ['anvil', 'brazier', 'barrel'];
-      const craftKind = this.pseudoRandomGenerator.pick(craftKinds);
+      const craftKind = this.pseudoRandomGenerator.pick(objectPools.centerCrafting);
       this.placeTileObject(new TileObject(
         craftKind,
         tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -1941,8 +1949,9 @@ export class DungeonMap {
   /**
    * Places a flat crafting or painter floor decal inside `room`.
    * @param {!Room} room
+   * @param {!ObjectPools} objectPools
    */
-  placeRoomFloorDecal(room) {
+  placeRoomFloorDecal(room, objectPools) {
     if (room.w < 4 || room.h < 4 || this.generateRandom() >= 0.65) {
       return;
     }
@@ -1951,10 +1960,7 @@ export class DungeonMap {
     const tile = this.tiles[decalRow] && this.tiles[decalRow][decalColumn];
     if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(decalRow, decalColumn)) {
       const isBrokenOrDirt = tile.floorSprite === FloorSprite.BROKEN || tile.floorSprite === FloorSprite.DUNGEON_DIRT;
-      const flatKinds = isBrokenOrDirt ? ['scorch_mark'] : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
-      if (this.floorNumber >= 4) {
-        flatKinds.push('acid_stain');
-      }
+      const flatKinds = isBrokenOrDirt ? objectPools.flatBroken : objectPools.flatRegular;
       const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
       this.placeTileObject(new TileObject(
         flatKind,

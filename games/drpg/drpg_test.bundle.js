@@ -9076,25 +9076,6 @@ const modules = {
    * Static/destructible objects placed on dungeon tiles (tables, chairs, bookshelves).
    */
   
-  /**
-   * Creates a full-height (1.0x extruded) solid, light-blocking TileObject definition.
-   * @param {boolean=} stone
-   * @return {!Object}
-   */
-  function makeFullHeightBlockDef(stone = false) {
-    return {
-      w: 42,
-      h: 22,
-      solid: true,
-      blocksLight: true,
-      destructible: false,
-      hp: 0,
-      extrudeFactor: 1.0,
-      fullHeightBlock: true,
-      stone: stone
-    };
-  }
-  
   const TILE_OBJECT_DEFS = {
     table: {
       w: 36,
@@ -9123,20 +9104,173 @@ const modules = {
       hp: 10,
       extrudeFactor: 0.1
     },
-    bookshelf: makeFullHeightBlockDef(false),
-    bookshelf_empty: makeFullHeightBlockDef(false),
-    wardrobe: makeFullHeightBlockDef(false),
-    wardrobe_empty: makeFullHeightBlockDef(false),
-    cupboard: makeFullHeightBlockDef(false),
-    cupboard_empty: makeFullHeightBlockDef(false),
-    apothecary_cabinet: makeFullHeightBlockDef(false),
-    apothecary_cabinet_empty: makeFullHeightBlockDef(false),
-    tool_cabinet: makeFullHeightBlockDef(false),
-    tool_cabinet_empty: makeFullHeightBlockDef(false),
-    pillar: makeFullHeightBlockDef(true),
-    pillar_dark: makeFullHeightBlockDef(true),
-    furnace: makeFullHeightBlockDef(true),
-    furnace_empty: makeFullHeightBlockDef(true),
+    bookshelf: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 6]
+    },
+    bookshelf_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 13]
+    },
+    wardrobe: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 6]
+    },
+    wardrobe_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 13]
+    },
+    cupboard: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 6]
+    },
+    cupboard_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 13]
+    },
+    apothecary_cabinet: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [2, 6]
+    },
+    apothecary_cabinet_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [2, 11]
+    },
+    tool_cabinet: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 6]
+    },
+    tool_cabinet_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: false,
+      floorRange: [1, 13]
+    },
+    pillar: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: true
+    },
+    pillar_dark: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: true,
+      floorRange: [7, 13]
+    },
+    furnace: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: true,
+      floorRange: [2, 6]
+    },
+    furnace_empty: {
+      w: 42,
+      h: 22,
+      solid: true,
+      blocksLight: true,
+      destructible: false,
+      hp: 0,
+      extrudeFactor: 1.0,
+      fullHeightBlock: true,
+      stone: true,
+      floorRange: [3, 13]
+    },
     door: {
       w: 48,
       h: 12,
@@ -9189,7 +9323,8 @@ const modules = {
       blocksLight: false,
       destructible: true,
       hp: 20,
-      extrudeFactor: 0.16
+      extrudeFactor: 0.16,
+      floorRange: [4, 13]
     },
     barrel: {
       w: 24,
@@ -9252,7 +9387,8 @@ const modules = {
       blocksLight: false,
       destructible: false,
       hp: 0,
-      extrudeFactor: 0
+      extrudeFactor: 0,
+      floorRange: [4, 13]
     }
   };
   
@@ -9274,6 +9410,31 @@ const modules = {
   function isStoneBlockKind(kind) {
     const def = TILE_OBJECT_DEFS[kind];
     return Boolean(def && def.stone);
+  }
+  
+  /**
+   * Returns true if `kind` is eligible to spawn on `floorNumber`.
+   * @param {string} kind
+   * @param {number} floorNumber
+   * @return {boolean}
+   */
+  function isTileObjectOnFloor(kind, floorNumber) {
+    const def = TILE_OBJECT_DEFS[kind];
+    const range = def && def.floorRange;
+    if (!range) {
+      return true;
+    }
+    return floorNumber >= range[0] && floorNumber <= range[1];
+  }
+  
+  /**
+   * Filters `kinds` to those eligible on `floorNumber`.
+   * @param {!Array<string>} kinds
+   * @param {number} floorNumber
+   * @return {!Array<string>}
+   */
+  function filterTileObjectKindsForFloor(kinds, floorNumber) {
+    return kinds.filter((kind) => isTileObjectOnFloor(kind, floorNumber));
   }
   
   class TileObject {
@@ -9314,6 +9475,8 @@ const modules = {
   exports.TILE_OBJECT_DEFS = TILE_OBJECT_DEFS;
   exports.isFullHeightBlockKind = isFullHeightBlockKind;
   exports.isStoneBlockKind = isStoneBlockKind;
+  exports.isTileObjectOnFloor = isTileObjectOnFloor;
+  exports.filterTileObjectKindsForFloor = filterTileObjectKindsForFloor;
   exports.TileObject = TileObject;
   },
   'room.js': (exports, require) => {
@@ -9420,7 +9583,7 @@ const modules = {
    * Zero-dependency 2D Canvas engine using ES6 classes.
    */
   
-  const { TileObject } = require('tile_object.js');
+  const { TileObject, isTileObjectOnFloor, filterTileObjectKindsForFloor } = require('tile_object.js');
   const { Room, TILE_SIZE, ENEMY_AGGRO_RADIUS } = require('room.js');
   const { Entity } = require('entities.js');
   const { PseudoRandomGenerator } = require('pseudo_random_generator.js');
@@ -9448,8 +9611,6 @@ const modules = {
   const COAL_BIN_WEIGHT = 0.16;
   /** @const {number} */
   const ALCHEMY_TABLE_WEIGHT = 0.12;
-  /** @const {number} */
-  const ALCHEMY_TABLE_MIN_FLOOR = 4;
   /** @const {!Array<string>} */
   const FULL_HEIGHT_WALL_BLOCKS = [
     'bookshelf', 'bookshelf_empty',
@@ -9463,31 +9624,16 @@ const modules = {
   
   /**
    * Candidate wall-edge tile inside a room for placing wall-hugging furniture or racks.
+   * @typedef {{
+   *   tileRow: number,
+   *   tileColumn: number,
+   *   wallDeltaRow: number,
+   *   wallDeltaColumn: number,
+   *   angle: number,
+   *   allowCrafting: boolean
+   * }}
    */
-  class RoomWallEdge {
-    /**
-     * @param {number} tileRow
-     * @param {number} tileColumn
-     * @param {number} wallDeltaRow
-     * @param {number} wallDeltaColumn
-     * @param {number} angle
-     * @param {boolean} allowCrafting
-     */
-    constructor(tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting) {
-      /** @type {number} */
-      this.tileRow = tileRow;
-      /** @type {number} */
-      this.tileColumn = tileColumn;
-      /** @type {number} */
-      this.wallDeltaRow = wallDeltaRow;
-      /** @type {number} */
-      this.wallDeltaColumn = wallDeltaColumn;
-      /** @type {number} */
-      this.angle = angle;
-      /** @type {boolean} */
-      this.allowCrafting = allowCrafting;
-    }
-  }
+  let RoomWallEdge;
   
   
   class TileSetWithValues {
@@ -9591,6 +9737,17 @@ const modules = {
    * }}
    */
   let CustomRoomPlacement;
+  
+  /**
+   * @typedef {{
+   *   wallBlocks: !Array<string>,
+   *   wallCrafting: !Array<!Array>,
+   *   centerCrafting: !Array<string>,
+   *   flatRegular: !Array<string>,
+   *   flatBroken: !Array<string>
+   * }}
+   */
+  let ObjectPools;
   
   class DungeonMap {
     /**
@@ -11081,13 +11238,33 @@ const modules = {
     }
   
     generateRoomObjects() {
+      const objectPools = this.buildRoomObjectPools();
       for (let i = 1; i < this.rooms.length; i++) {
-        this.generateObjectsForRoom(this.rooms[i]);
+        this.generateObjectsForRoom(this.rooms[i], objectPools);
       }
       this.placeFloorLoreLectern();
       this.placeCustomRoomLoreLecterns();
       this.placeUnlockLeversForCustomRooms();
       this.placeWallDecorations();
+    }
+  
+    /**
+     * Precomputes floor-filtered object pools once per map generation.
+     * @return {!ObjectPools}
+     */
+    buildRoomObjectPools() {
+      const floor = this.floorNumber;
+      return {
+        wallBlocks: filterTileObjectKindsForFloor(FULL_HEIGHT_WALL_BLOCKS, floor),
+        wallCrafting: [
+          ['weapon_rack', isTileObjectOnFloor('weapon_rack', floor) ? WEAPON_RACK_WEIGHT : 0],
+          ['coal_bin', isTileObjectOnFloor('coal_bin', floor) ? COAL_BIN_WEIGHT : 0],
+          ['alchemy_table', isTileObjectOnFloor('alchemy_table', floor) ? ALCHEMY_TABLE_WEIGHT : 0]
+        ],
+        centerCrafting: filterTileObjectKindsForFloor(['anvil', 'brazier', 'barrel', 'alchemy_table'], floor),
+        flatRegular: filterTileObjectKindsForFloor(['chalk_diagram', 'dropcloth', 'scorch_mark', 'acid_stain'], floor),
+        flatBroken: filterTileObjectKindsForFloor(['scorch_mark', 'acid_stain'], floor)
+      };
     }
   
     /**
@@ -11169,18 +11346,19 @@ const modules = {
     /**
      * Populates a single non-starting room with wall objects, centerpiece, floor decal, and doors.
      * @param {!Room} room
+     * @param {!ObjectPools} objectPools
      */
-    generateObjectsForRoom(room) {
+    generateObjectsForRoom(room, objectPools) {
       const placement = this.customRooms.has(room)
         ? this.customRoomPlacements.find((p) => p.room === room)
         : null;
       if (placement && placement.spec.skipRandomObjects !== false) {
         return;
       }
-      this.placeRoomWallObjects(room);
-      this.placeRoomCenterObject(room);
+      this.placeRoomWallObjects(room, objectPools);
+      this.placeRoomCenterObject(room, objectPools);
       this.applyUnfinishedRoomFloor(room);
-      this.placeRoomFloorDecal(room);
+      this.placeRoomFloorDecal(room, objectPools);
       this.placeRoomDoors(room);
     }
   
@@ -11232,12 +11410,12 @@ const modules = {
     collectRoomWallEdges(room) {
       const candidates = [];
       for (let tileColumn = room.x + 1; tileColumn <= room.x + room.w - 2; tileColumn++) {
-        candidates.push(new RoomWallEdge(room.y, tileColumn, -1, 0, 0, true));
-        candidates.push(new RoomWallEdge(room.y + room.h - 1, tileColumn, 1, 0, Math.PI, false));
+        candidates.push({ tileRow: room.y, tileColumn, wallDeltaRow: -1, wallDeltaColumn: 0, angle: 0, allowCrafting: true });
+        candidates.push({ tileRow: room.y + room.h - 1, tileColumn, wallDeltaRow: 1, wallDeltaColumn: 0, angle: Math.PI, allowCrafting: false });
       }
       for (let tileRow = room.y + 1; tileRow <= room.y + room.h - 2; tileRow++) {
-        candidates.push(new RoomWallEdge(tileRow, room.x, 0, -1, -Math.PI / 2, false));
-        candidates.push(new RoomWallEdge(tileRow, room.x + room.w - 1, 0, 1, Math.PI / 2, false));
+        candidates.push({ tileRow, tileColumn: room.x, wallDeltaRow: 0, wallDeltaColumn: -1, angle: -Math.PI / 2, allowCrafting: false });
+        candidates.push({ tileRow, tileColumn: room.x + room.w - 1, wallDeltaRow: 0, wallDeltaColumn: 1, angle: Math.PI / 2, allowCrafting: false });
       }
       return candidates;
     }
@@ -11245,19 +11423,21 @@ const modules = {
     /**
      * Places full-height wall blocks and crafting racks along `room`'s walls.
      * @param {!Room} room
+     * @param {!ObjectPools} objectPools
      */
-    placeRoomWallObjects(room) {
+    placeRoomWallObjects(room, objectPools) {
       const candidates = this.collectRoomWallEdges(room);
       for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-        this.tryPlaceRoomWallObject(candidates[candidateIndex]);
+        this.tryPlaceRoomWallObject(candidates[candidateIndex], objectPools);
       }
     }
   
     /**
      * Attempts to place a single wall-hugging object at `edge`.
      * @param {!RoomWallEdge} edge
+     * @param {!ObjectPools} objectPools
      */
-    tryPlaceRoomWallObject(edge) {
+    tryPlaceRoomWallObject(edge, objectPools) {
       const { tileRow, tileColumn, wallDeltaRow, wallDeltaColumn, angle, allowCrafting } = edge;
       if (this.isSolidTile(tileRow, tileColumn) || this.tiles[tileRow][tileColumn].object ||
         !this.isSolidTile(tileRow + wallDeltaRow, tileColumn + wallDeltaColumn) ||
@@ -11267,7 +11447,7 @@ const modules = {
       if (this.generateRandom() >= WALL_OBJECT_SPAWN_CHANCE) {
         return;
       }
-      const wallKind = this.pickRoomWallObjectKind(allowCrafting);
+      const wallKind = this.pickRoomWallObjectKind(allowCrafting, objectPools);
       this.placeTileObject(new TileObject(
         wallKind,
         tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -11280,28 +11460,22 @@ const modules = {
     /**
      * Selects a wall-hugging object kind for a room edge.
      * @param {boolean} allowCrafting
+     * @param {!ObjectPools} objectPools
      * @return {string}
      */
-    pickRoomWallObjectKind(allowCrafting) {
+    pickRoomWallObjectKind(allowCrafting, objectPools) {
       if (allowCrafting && this.pseudoRandomGenerator.chance(CRAFTING_WALL_OBJECT_CHANCE)) {
-        let alchemyTableWeight = 0;
-        if (this.floorNumber >= ALCHEMY_TABLE_MIN_FLOOR) {
-          alchemyTableWeight = ALCHEMY_TABLE_WEIGHT;
-        }
-        return this.pseudoRandomGenerator.weightedPick([
-          ['weapon_rack', WEAPON_RACK_WEIGHT],
-          ['coal_bin', COAL_BIN_WEIGHT],
-          ['alchemy_table', alchemyTableWeight]
-        ]);
+        return this.pseudoRandomGenerator.weightedPick(objectPools.wallCrafting);
       }
-      return this.pseudoRandomGenerator.pick(FULL_HEIGHT_WALL_BLOCKS);
+      return this.pseudoRandomGenerator.pick(objectPools.wallBlocks);
     }
   
     /**
      * Places a table with chairs or a crafting station near the center of `room`.
      * @param {!Room} room
+     * @param {!ObjectPools} objectPools
      */
-    placeRoomCenterObject(room) {
+    placeRoomCenterObject(room, objectPools) {
       if (room.w < 5 || room.h < 5 || this.generateRandom() >= 0.55) {
         return;
       }
@@ -11319,10 +11493,7 @@ const modules = {
         ));
         this.placeTableChairs(tileRow, tileColumn);
       } else {
-        const craftKinds = this.floorNumber >= 4
-          ? ['anvil', 'brazier', 'barrel', 'alchemy_table']
-          : ['anvil', 'brazier', 'barrel'];
-        const craftKind = this.pseudoRandomGenerator.pick(craftKinds);
+        const craftKind = this.pseudoRandomGenerator.pick(objectPools.centerCrafting);
         this.placeTileObject(new TileObject(
           craftKind,
           tileColumn * TILE_SIZE + TILE_SIZE / 2,
@@ -11358,8 +11529,9 @@ const modules = {
     /**
      * Places a flat crafting or painter floor decal inside `room`.
      * @param {!Room} room
+     * @param {!ObjectPools} objectPools
      */
-    placeRoomFloorDecal(room) {
+    placeRoomFloorDecal(room, objectPools) {
       if (room.w < 4 || room.h < 4 || this.generateRandom() >= 0.65) {
         return;
       }
@@ -11368,10 +11540,7 @@ const modules = {
       const tile = this.tiles[decalRow] && this.tiles[decalRow][decalColumn];
       if (tile && tile.type === 0 && !tile.object && !this.isStairsOrBelow(decalRow, decalColumn)) {
         const isBrokenOrDirt = tile.floorSprite === FloorSprite.BROKEN || tile.floorSprite === FloorSprite.DUNGEON_DIRT;
-        const flatKinds = isBrokenOrDirt ? ['scorch_mark'] : ['chalk_diagram', 'dropcloth', 'scorch_mark'];
-        if (this.floorNumber >= 4) {
-          flatKinds.push('acid_stain');
-        }
+        const flatKinds = isBrokenOrDirt ? objectPools.flatBroken : objectPools.flatRegular;
         const flatKind = this.pseudoRandomGenerator.pick(flatKinds);
         this.placeTileObject(new TileObject(
           flatKind,
@@ -11854,6 +12023,7 @@ const modules = {
   exports.TileSetWithValues = TileSetWithValues;
   exports.Tile = Tile;
   exports.CustomRoomPlacement = CustomRoomPlacement;
+  exports.ObjectPools = ObjectPools;
   exports.DungeonMap = DungeonMap;
   },
   'weapon.js': (exports, require) => {

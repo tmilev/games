@@ -3,25 +3,6 @@
  * Static/destructible objects placed on dungeon tiles (tables, chairs, bookshelves).
  */
 
-/**
- * Creates a full-height (1.0x extruded) solid, light-blocking TileObject definition.
- * @param {boolean=} stone
- * @return {!Object}
- */
-function makeFullHeightBlockDef(stone = false) {
-  return {
-    w: 42,
-    h: 22,
-    solid: true,
-    blocksLight: true,
-    destructible: false,
-    hp: 0,
-    extrudeFactor: 1.0,
-    fullHeightBlock: true,
-    stone: stone
-  };
-}
-
 export const TILE_OBJECT_DEFS = {
   table: {
     w: 36,
@@ -50,20 +31,173 @@ export const TILE_OBJECT_DEFS = {
     hp: 10,
     extrudeFactor: 0.1
   },
-  bookshelf: makeFullHeightBlockDef(false),
-  bookshelf_empty: makeFullHeightBlockDef(false),
-  wardrobe: makeFullHeightBlockDef(false),
-  wardrobe_empty: makeFullHeightBlockDef(false),
-  cupboard: makeFullHeightBlockDef(false),
-  cupboard_empty: makeFullHeightBlockDef(false),
-  apothecary_cabinet: makeFullHeightBlockDef(false),
-  apothecary_cabinet_empty: makeFullHeightBlockDef(false),
-  tool_cabinet: makeFullHeightBlockDef(false),
-  tool_cabinet_empty: makeFullHeightBlockDef(false),
-  pillar: makeFullHeightBlockDef(true),
-  pillar_dark: makeFullHeightBlockDef(true),
-  furnace: makeFullHeightBlockDef(true),
-  furnace_empty: makeFullHeightBlockDef(true),
+  bookshelf: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 6]
+  },
+  bookshelf_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 13]
+  },
+  wardrobe: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 6]
+  },
+  wardrobe_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 13]
+  },
+  cupboard: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 6]
+  },
+  cupboard_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 13]
+  },
+  apothecary_cabinet: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [2, 6]
+  },
+  apothecary_cabinet_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [2, 11]
+  },
+  tool_cabinet: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 6]
+  },
+  tool_cabinet_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: false,
+    floorRange: [1, 13]
+  },
+  pillar: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: true
+  },
+  pillar_dark: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: true,
+    floorRange: [7, 13]
+  },
+  furnace: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: true,
+    floorRange: [2, 6]
+  },
+  furnace_empty: {
+    w: 42,
+    h: 22,
+    solid: true,
+    blocksLight: true,
+    destructible: false,
+    hp: 0,
+    extrudeFactor: 1.0,
+    fullHeightBlock: true,
+    stone: true,
+    floorRange: [3, 13]
+  },
   door: {
     w: 48,
     h: 12,
@@ -116,7 +250,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: true,
     hp: 20,
-    extrudeFactor: 0.16
+    extrudeFactor: 0.16,
+    floorRange: [4, 13]
   },
   barrel: {
     w: 24,
@@ -179,7 +314,8 @@ export const TILE_OBJECT_DEFS = {
     blocksLight: false,
     destructible: false,
     hp: 0,
-    extrudeFactor: 0
+    extrudeFactor: 0,
+    floorRange: [4, 13]
   }
 };
 
@@ -201,6 +337,31 @@ export function isFullHeightBlockKind(kind) {
 export function isStoneBlockKind(kind) {
   const def = TILE_OBJECT_DEFS[kind];
   return Boolean(def && def.stone);
+}
+
+/**
+ * Returns true if `kind` is eligible to spawn on `floorNumber`.
+ * @param {string} kind
+ * @param {number} floorNumber
+ * @return {boolean}
+ */
+export function isTileObjectOnFloor(kind, floorNumber) {
+  const def = TILE_OBJECT_DEFS[kind];
+  const range = def && def.floorRange;
+  if (!range) {
+    return true;
+  }
+  return floorNumber >= range[0] && floorNumber <= range[1];
+}
+
+/**
+ * Filters `kinds` to those eligible on `floorNumber`.
+ * @param {!Array<string>} kinds
+ * @param {number} floorNumber
+ * @return {!Array<string>}
+ */
+export function filterTileObjectKindsForFloor(kinds, floorNumber) {
+  return kinds.filter((kind) => isTileObjectOnFloor(kind, floorNumber));
 }
 
 export class TileObject {
