@@ -271,8 +271,8 @@ export class MultiplayerClient {
     } else if (p['connected']) {
       connectionStatus = 'Connected';
     } else {
-      connectionStatus = 'Disconnected';
-      connectionColor = '#f87171';
+      connectionStatus = '(Offline)';
+      connectionColor = '#94a3b8';
     }
     const connText = (p['connectionId'] !== null && p['connectionId'] !== undefined)
       ? String(p['connectionId'])

@@ -21171,24 +21171,24 @@ const modules = {
         }
         const count = this.getRoomEnemyCount(placement);
         for (let j = 0; j < count; j++) {
-          const pos = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
-          if (!pos) {
+          const position = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
+          if (!position) {
             continue;
           }
           const kind = pool[Math.floor(Math.random() * pool.length)];
-          enemies.push(createEnemy(pos.x, pos.y, kind, floorNumber));
+          enemies.push(createEnemy(position.x, position.y, kind, floorNumber));
         }
       }
       if (map.rooms.length > 1 && bossConfig) {
         const lastRoom = map.rooms[map.rooms.length - 1];
-        let pos = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
-        if (!pos) {
-          pos = {
+        let position = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
+        if (!position) {
+          position = {
             x: (lastRoom.x + 1.5) * TILE_SIZE,
             y: (lastRoom.y + 1.5) * TILE_SIZE
           };
         }
-        enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
+        enemies.push(createEnemy(position.x, position.y, bossConfig.kind, floorNumber));
       }
       const loot = [];
       this.populateCustomRooms(map, floorNumber, pool, enemies, loot);
@@ -21635,7 +21635,7 @@ const modules = {
           continue;
         }
         if (portal['dungeonFloor'] === player.floor &&
-            Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
+          Math.hypot(player.x - portal['dungeonX'], player.y - portal['dungeonY']) < PORTAL_TRIGGER_RADIUS) {
           matchedIndex = i;
           if (portal['ownerId'] === player.id) {
             break;
@@ -22037,6 +22037,13 @@ const modules = {
         }
       } else if (type === 'respawn_local_player') {
         this.handleRespawnLocalPlayer();
+      } else if (type === 'request_save') {
+        const state = this.state.serializeSaveStateLocally(Boolean(message['inventoryOpen']));
+        this.postMessage({
+          'type': 'save_state_ready',
+          'state': state,
+          'silent': Boolean(message['silent'])
+        });
       } else if (type === 'add_player') {
         this.handleAddPlayer(message);
       } else if (type === 'remove_player') {
@@ -28223,12 +28230,33 @@ const modules = {
       this.lastSaveTime = now;
       const inventoryBody = document.getElementById('inventoryBody');
       const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+      if (!this.inProcessWorker && this.workerBridge) {
+        this.postToWorker({
+          'type': 'request_save',
+          'silent': silent,
+          'inventoryOpen': inventoryOpen
+        });
+        return;
+      }
       const state = this.serializeSaveStateLocally(inventoryOpen);
+      this.writeSaveState(saveKey, state, silent);
+    }
+  
+    /**
+     * Writes `state` to `localStorage` under `saveKey` and shows a save confirmation if not silent.
+     * @param {string} saveKey
+     * @param {!Object} state
+     * @param {boolean} silent
+     */
+    writeSaveState(saveKey, state, silent) {
       try {
         localStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
           const msg = 'Game Saved!';
-          this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+          const player = this.state.getPlayer();
+          if (player) {
+            this.renderer.getFloatingTexts(player.floor).push(new FloatingText(player.x, player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+          }
         }
       } catch (e) {
         console.error('[saveGame]', e);
@@ -28314,7 +28342,7 @@ const modules = {
         this.pendingWorkerActions = {};
         this.postToWorker({
           'type': 'load_state',
-          'state': this.state.serializeSaveStateForNetwork(),
+          'state': this.state.serializeSaveStateLocally(Boolean(state.inventoryOpen)),
           'localPlayerId': this.state.localPlayerId
         });
       }
@@ -28876,7 +28904,7 @@ const modules = {
       if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {
         this.postToWorker({
           'type': 'load_state',
-          'state': this.state.serializeSaveStateForNetwork(),
+          'state': this.state.serializeSaveStateLocally(false),
           'localPlayerId': this.state.localPlayerId
         });
         if (multiplayerClient.role === 'host') {
@@ -28971,6 +28999,11 @@ const modules = {
         multiplayerClient.send(message['payload']);
       } else if (type === 'mp_ui') {
         this.handleWorkerMultiplayerUi(message);
+      } else if (type === 'save_state_ready') {
+        const saveKey = this.getSaveKey();
+        if (saveKey && message['state']) {
+          this.writeSaveState(saveKey, /** @type {!Object} */ (message['state']), Boolean(message['silent']));
+        }
       }
     }
   

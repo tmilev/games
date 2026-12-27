@@ -348,24 +348,24 @@ export class GameEngine {
       }
       const count = this.getRoomEnemyCount(placement);
       for (let j = 0; j < count; j++) {
-        const pos = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
-        if (!pos) {
+        const position = randomWalkablePointInRoom(map, room, this.state.randomGenerator);
+        if (!position) {
           continue;
         }
         const kind = pool[Math.floor(Math.random() * pool.length)];
-        enemies.push(createEnemy(pos.x, pos.y, kind, floorNumber));
+        enemies.push(createEnemy(position.x, position.y, kind, floorNumber));
       }
     }
     if (map.rooms.length > 1 && bossConfig) {
       const lastRoom = map.rooms[map.rooms.length - 1];
-      let pos = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
-      if (!pos) {
-        pos = {
+      let position = randomWalkablePointInRoom(map, lastRoom, this.state.randomGenerator);
+      if (!position) {
+        position = {
           x: (lastRoom.x + 1.5) * TILE_SIZE,
           y: (lastRoom.y + 1.5) * TILE_SIZE
         };
       }
-      enemies.push(createEnemy(pos.x, pos.y, bossConfig.kind, floorNumber));
+      enemies.push(createEnemy(position.x, position.y, bossConfig.kind, floorNumber));
     }
     const loot = [];
     this.populateCustomRooms(map, floorNumber, pool, enemies, loot);

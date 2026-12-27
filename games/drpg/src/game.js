@@ -1090,12 +1090,33 @@ export class DRPGGame {
     this.lastSaveTime = now;
     const inventoryBody = document.getElementById('inventoryBody');
     const inventoryOpen = Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+    if (!this.inProcessWorker && this.workerBridge) {
+      this.postToWorker({
+        'type': 'request_save',
+        'silent': silent,
+        'inventoryOpen': inventoryOpen
+      });
+      return;
+    }
     const state = this.serializeSaveStateLocally(inventoryOpen);
+    this.writeSaveState(saveKey, state, silent);
+  }
+
+  /**
+   * Writes `state` to `localStorage` under `saveKey` and shows a save confirmation if not silent.
+   * @param {string} saveKey
+   * @param {!Object} state
+   * @param {boolean} silent
+   */
+  writeSaveState(saveKey, state, silent) {
     try {
       localStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
         const msg = 'Game Saved!';
-        this.renderer.getFloatingTexts(this.state.getPlayer().floor).push(new FloatingText(this.state.getPlayer().x, this.state.getPlayer().y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        const player = this.state.getPlayer();
+        if (player) {
+          this.renderer.getFloatingTexts(player.floor).push(new FloatingText(player.x, player.y - 28, msg, USE_TEST_DUNGEON ? '#fbbf24' : '#38bdf8'));
+        }
       }
     } catch (e) {
       console.error('[saveGame]', e);
@@ -1181,7 +1202,7 @@ export class DRPGGame {
       this.pendingWorkerActions = {};
       this.postToWorker({
         'type': 'load_state',
-        'state': this.state.serializeSaveStateForNetwork(),
+        'state': this.state.serializeSaveStateLocally(Boolean(state.inventoryOpen)),
         'localPlayerId': this.state.localPlayerId
       });
     }
@@ -1743,7 +1764,7 @@ export class DRPGGame {
     if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {
       this.postToWorker({
         'type': 'load_state',
-        'state': this.state.serializeSaveStateForNetwork(),
+        'state': this.state.serializeSaveStateLocally(false),
         'localPlayerId': this.state.localPlayerId
       });
       if (multiplayerClient.role === 'host') {
@@ -1838,6 +1859,11 @@ export class DRPGGame {
       multiplayerClient.send(message['payload']);
     } else if (type === 'mp_ui') {
       this.handleWorkerMultiplayerUi(message);
+    } else if (type === 'save_state_ready') {
+      const saveKey = this.getSaveKey();
+      if (saveKey && message['state']) {
+        this.writeSaveState(saveKey, /** @type {!Object} */ (message['state']), Boolean(message['silent']));
+      }
     }
   }
 

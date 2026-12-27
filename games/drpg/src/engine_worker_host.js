@@ -228,6 +228,13 @@ export class EngineWorkerHost {
       }
     } else if (type === 'respawn_local_player') {
       this.handleRespawnLocalPlayer();
+    } else if (type === 'request_save') {
+      const state = this.state.serializeSaveStateLocally(Boolean(message['inventoryOpen']));
+      this.postMessage({
+        'type': 'save_state_ready',
+        'state': state,
+        'silent': Boolean(message['silent'])
+      });
     } else if (type === 'add_player') {
       this.handleAddPlayer(message);
     } else if (type === 'remove_player') {
