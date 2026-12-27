@@ -21872,6 +21872,12 @@ const modules = {
       /** @type {number} */
       this.renderFrameId = 0;
       /** @type {number} */
+      this.cachedLightSourcesFrameId = -1;
+      /** @type {number} */
+      this.cachedLightSourcesFloor = -1;
+      /** @type {!Array<{ x: number, y: number, radius: number, owner: ?Player }>} */
+      this.cachedLightSources = [];
+      /** @type {number} */
       this.lastTime = 0;
       /** @type {number} */
       this.lastRaycastMs = 0;
@@ -22338,6 +22344,9 @@ const modules = {
      * @return {!Array<{ x: number, y: number, radius: number, owner: ?Player }>}
      */
     collectViewportLightSources(localFloor) {
+      if (this.cachedLightSourcesFrameId === this.renderFrameId && this.cachedLightSourcesFloor === localFloor) {
+        return this.cachedLightSources;
+      }
       /** @type {!Array<{ x: number, y: number, radius: number, owner: ?Player }>} */
       const lights = [];
       for (const p of this.state.players.values()) {
@@ -22366,6 +22375,9 @@ const modules = {
           }
         }
       }
+      this.cachedLightSourcesFrameId = this.renderFrameId;
+      this.cachedLightSourcesFloor = localFloor;
+      this.cachedLightSources = lights;
       return lights;
     }
   
@@ -22384,10 +22396,11 @@ const modules = {
         }
         const dx = entity.x - light.x;
         const dy = entity.y - light.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist >= light.radius) {
+        const distSq = dx * dx + dy * dy;
+        if (distSq >= light.radius * light.radius) {
           continue;
         }
+        const dist = Math.sqrt(distSq);
         const t = dist / light.radius;
         const alpha = 0.42 * (1 - t);
         if (alpha <= 0.02) {
