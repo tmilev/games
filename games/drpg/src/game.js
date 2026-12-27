@@ -1851,6 +1851,9 @@ export class DRPGGame {
    * @param {number} dt
    */
   updateHostOrSolo(dt) {
+    if (this.state.floorStates.size === 0) {
+      return;
+    }
     const localActions = this.drainPendingActions();
     const remoteActions = this.multiplayerSession.drainRemoteActions();
     const combinedActions = Object.assign(

@@ -22688,6 +22688,9 @@ const modules = {
     getFloorState() {
       const p = this.state.getPlayer();
       const f = p && p.floor !== undefined ? p.floor : 0;
+      if (this.state.floorStates) {
+        return this.state.floorStates.get(f) || null;
+      }
       return this.state.getFloorState ? this.state.getFloorState(f) : this.state;
     }
   
@@ -22699,6 +22702,9 @@ const modules = {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#07090e';
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      if (!this.getMap()) {
+        return;
+      }
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
   
       ctx.save();
@@ -28545,6 +28551,9 @@ const modules = {
      * @param {number} dt
      */
     updateHostOrSolo(dt) {
+      if (this.state.floorStates.size === 0) {
+        return;
+      }
       const localActions = this.drainPendingActions();
       const remoteActions = this.multiplayerSession.drainRemoteActions();
       const combinedActions = Object.assign(
