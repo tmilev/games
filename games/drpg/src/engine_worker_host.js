@@ -287,7 +287,6 @@ export class EngineWorkerHost {
     const newFloors = {};
     /** @type {!Object<string, !Object>} */
     const floorUpdates = {};
-    const projectiles = this.state.projectiles.map((p) => (/** @type {!Projectile} */ (p)).serializeForNetwork());
 
     for (const entry of this.state.floorStates.entries()) {
       const floorNumber = /** @type {number} */ (entry[0]);
@@ -296,7 +295,7 @@ export class EngineWorkerHost {
         this.sentFloors.add(floorNumber);
         newFloors[String(floorNumber)] = floorState.serialize(encodeTiles);
       } else if (activeFloors.has(floorNumber)) {
-        floorUpdates[String(floorNumber)] = this.buildFloorUpdate(floorNumber, floorState, projectiles);
+        floorUpdates[String(floorNumber)] = this.buildFloorUpdate(floorNumber, floorState);
       }
     }
 
@@ -335,10 +334,9 @@ export class EngineWorkerHost {
    * Serializes dynamic entities and tile/object deltas for `floorNumber` in `state_difference` format.
    * @param {number} floorNumber
    * @param {!FloorState} floorState
-   * @param {!Array<!Object>} projectiles
    * @return {!Object}
    */
-  buildFloorUpdate(floorNumber, floorState, projectiles) {
+  buildFloorUpdate(floorNumber, floorState) {
     const explored = this.pendingExploredTiles.get(floorNumber) || [];
     const broken = this.pendingBrokenTiles.get(floorNumber) || [];
     const toggleableObjects = [];
@@ -354,12 +352,17 @@ export class EngineWorkerHost {
         toggleIndex++;
       }
     }
+    const enemies = floorState.enemies.map((e) => e.serializeForNetwork());
+    const projectiles = floorState.projectiles.map((p) => (/** @type {!Projectile} */ (p)).serializeForNetwork());
+    const loot = FloorState.serializeList(floorState.loot);
+    const corpses = floorState.corpses;
+    const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
     return {
-      'enemies': floorState.enemies.map((e) => e.serializeForNetwork()),
+      'enemies': enemies,
       'projectiles': projectiles,
-      'loot': FloorState.serializeList(floorState.loot),
-      'corpses': floorState.corpses,
-      'markedExplodingWalls': floorState.explodingWalls.map((w) => w.toCoords()),
+      'loot': loot,
+      'corpses': corpses,
+      'markedExplodingWalls': markedExplodingWalls,
       'exploredTiles': explored,
       'brokenTiles': broken,
       'toggleableObjects': toggleableObjects

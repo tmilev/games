@@ -22037,7 +22037,6 @@ const modules = {
       const newFloors = {};
       /** @type {!Object<string, !Object>} */
       const floorUpdates = {};
-      const projectiles = this.state.projectiles.map((p) => (/** @type {!Projectile} */ (p)).serializeForNetwork());
   
       for (const entry of this.state.floorStates.entries()) {
         const floorNumber = /** @type {number} */ (entry[0]);
@@ -22046,7 +22045,7 @@ const modules = {
           this.sentFloors.add(floorNumber);
           newFloors[String(floorNumber)] = floorState.serialize(encodeTiles);
         } else if (activeFloors.has(floorNumber)) {
-          floorUpdates[String(floorNumber)] = this.buildFloorUpdate(floorNumber, floorState, projectiles);
+          floorUpdates[String(floorNumber)] = this.buildFloorUpdate(floorNumber, floorState);
         }
       }
   
@@ -22085,10 +22084,9 @@ const modules = {
      * Serializes dynamic entities and tile/object deltas for `floorNumber` in `state_difference` format.
      * @param {number} floorNumber
      * @param {!FloorState} floorState
-     * @param {!Array<!Object>} projectiles
      * @return {!Object}
      */
-    buildFloorUpdate(floorNumber, floorState, projectiles) {
+    buildFloorUpdate(floorNumber, floorState) {
       const explored = this.pendingExploredTiles.get(floorNumber) || [];
       const broken = this.pendingBrokenTiles.get(floorNumber) || [];
       const toggleableObjects = [];
@@ -22104,12 +22102,17 @@ const modules = {
           toggleIndex++;
         }
       }
+      const enemies = floorState.enemies.map((e) => e.serializeForNetwork());
+      const projectiles = floorState.projectiles.map((p) => (/** @type {!Projectile} */ (p)).serializeForNetwork());
+      const loot = FloorState.serializeList(floorState.loot);
+      const corpses = floorState.corpses;
+      const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
       return {
-        'enemies': floorState.enemies.map((e) => e.serializeForNetwork()),
+        'enemies': enemies,
         'projectiles': projectiles,
-        'loot': FloorState.serializeList(floorState.loot),
-        'corpses': floorState.corpses,
-        'markedExplodingWalls': floorState.explodingWalls.map((w) => w.toCoords()),
+        'loot': loot,
+        'corpses': corpses,
+        'markedExplodingWalls': markedExplodingWalls,
         'exploredTiles': explored,
         'brokenTiles': broken,
         'toggleableObjects': toggleableObjects
@@ -28514,7 +28517,7 @@ const modules = {
         } else if (name === 'addLogMessage') {
           this.addLogMessage(args[0], args[1]);
         } else if (name === 'heroQuoteToFloatingText') {
-          this.heroQuoteToFloatingText(/** @type {!HeroQuote} */ (args[0]));
+          this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */ (args[0])));
         } else if (name === 'updateHeadsUpDisplay') {
           this.updateHeadsUpDisplay();
         } else if (name === 'renderInventory') {
@@ -28659,6 +28662,33 @@ const modules = {
       if (localPlayer) {
         this.renderer.updateVisualEffects(dt, localPlayer.floor);
       }
+    }
+  
+    /**
+     * Resolves a `HeroQuote` instance (or structured-cloned plain object from the Worker) to its canonical `HeroQuote`.
+     * @param {!Object} rawQuote
+     * @return {!HeroQuote}
+     */
+    resolveHeroQuote(rawQuote) {
+      if (rawQuote instanceof HeroQuote) {
+        return rawQuote;
+      }
+      const rawFirst = Array.isArray(rawQuote['texts']) ? rawQuote['texts'][0] : null;
+      for (const candidate of Object.values(HERO_QUOTES)) {
+        const candidateFirst = candidate.texts ? candidate.texts[0] : null;
+        if (candidate.text === (rawQuote['text'] || null) && candidateFirst === rawFirst) {
+          return candidate;
+        }
+      }
+      return new HeroQuote({
+        text: rawQuote['text'] || undefined,
+        texts: rawQuote['texts'] || undefined,
+        color: String(rawQuote['color'] || '#ffffff'),
+        offsetX: rawQuote['offsetX'],
+        offsetY: rawQuote['offsetY'],
+        cooldownMs: rawQuote['cooldownMs'],
+        requireMoveToRepeat: Boolean(rawQuote['requireMoveToRepeat'])
+      });
     }
   
     /**

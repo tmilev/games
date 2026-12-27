@@ -92,8 +92,14 @@ html, body {
   cursor: pointer;
 }
 
-.hud-btn:hover {
+.hud-btn:hover:not(:disabled) {
   background: rgba(51, 65, 85, 0.95);
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .hud-btn.primary {

@@ -1814,7 +1814,7 @@ export class DRPGGame {
       } else if (name === 'addLogMessage') {
         this.addLogMessage(args[0], args[1]);
       } else if (name === 'heroQuoteToFloatingText') {
-        this.heroQuoteToFloatingText(/** @type {!HeroQuote} */ (args[0]));
+        this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */ (args[0])));
       } else if (name === 'updateHeadsUpDisplay') {
         this.updateHeadsUpDisplay();
       } else if (name === 'renderInventory') {
@@ -1959,6 +1959,33 @@ export class DRPGGame {
     if (localPlayer) {
       this.renderer.updateVisualEffects(dt, localPlayer.floor);
     }
+  }
+
+  /**
+   * Resolves a `HeroQuote` instance (or structured-cloned plain object from the Worker) to its canonical `HeroQuote`.
+   * @param {!Object} rawQuote
+   * @return {!HeroQuote}
+   */
+  resolveHeroQuote(rawQuote) {
+    if (rawQuote instanceof HeroQuote) {
+      return rawQuote;
+    }
+    const rawFirst = Array.isArray(rawQuote['texts']) ? rawQuote['texts'][0] : null;
+    for (const candidate of Object.values(HERO_QUOTES)) {
+      const candidateFirst = candidate.texts ? candidate.texts[0] : null;
+      if (candidate.text === (rawQuote['text'] || null) && candidateFirst === rawFirst) {
+        return candidate;
+      }
+    }
+    return new HeroQuote({
+      text: rawQuote['text'] || undefined,
+      texts: rawQuote['texts'] || undefined,
+      color: String(rawQuote['color'] || '#ffffff'),
+      offsetX: rawQuote['offsetX'],
+      offsetY: rawQuote['offsetY'],
+      cooldownMs: rawQuote['cooldownMs'],
+      requireMoveToRepeat: Boolean(rawQuote['requireMoveToRepeat'])
+    });
   }
 
   /**
