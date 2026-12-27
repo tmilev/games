@@ -357,6 +357,10 @@ export class EngineWorkerHost {
     const loot = FloorState.serializeList(floorState.loot);
     const corpses = floorState.corpses;
     const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
+    const pendingFloatingTexts = floorState.pendingFloatingTexts ? floorState.pendingFloatingTexts.slice() : [];
+    const pendingNovaEffects = floorState.pendingNovaEffects ? floorState.pendingNovaEffects.slice() : [];
+    floorState.pendingFloatingTexts = [];
+    floorState.pendingNovaEffects = [];
     return {
       'enemies': enemies,
       'projectiles': projectiles,
@@ -365,7 +369,9 @@ export class EngineWorkerHost {
       'markedExplodingWalls': markedExplodingWalls,
       'exploredTiles': explored,
       'brokenTiles': broken,
-      'toggleableObjects': toggleableObjects
+      'toggleableObjects': toggleableObjects,
+      'pendingFloatingTexts': pendingFloatingTexts,
+      'pendingNovaEffects': pendingNovaEffects
     };
   }
 }

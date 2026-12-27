@@ -1775,16 +1775,25 @@ export class DRPGGame {
       return;
     }
     this.multiplayerSession.handleStateDifference(stateDifference);
-    const floors = stateDifference['floors'] || {};
-    for (const [floorKey, floorData] of Object.entries(floors)) {
-      const floorNumber = Number(floorKey);
-      for (const [row, col] of (floorData['exploredTiles'] || [])) {
-        this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, row, col);
+      const floors = stateDifference['floors'] || {};
+      for (const [floorKey, floorData] of Object.entries(floors)) {
+        const floorNumber = Number(floorKey);
+        for (const [row, col] of (floorData['exploredTiles'] || [])) {
+          this.multiplayerDifferenceUpdater.recordExploredTile(floorNumber, row, col);
+        }
+        for (const [row, col] of (floorData['brokenTiles'] || [])) {
+          this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, row, col);
+        }
+        if (multiplayerClient.role === 'host' && this.state.floorStates.has(floorNumber)) {
+          const floorState = this.state.getFloorState(floorNumber);
+          if (Array.isArray(floorData['pendingFloatingTexts']) && floorData['pendingFloatingTexts'].length > 0) {
+            floorState.pendingFloatingTexts.push(...floorData['pendingFloatingTexts']);
+          }
+          if (Array.isArray(floorData['pendingNovaEffects']) && floorData['pendingNovaEffects'].length > 0) {
+            floorState.pendingNovaEffects.push(...floorData['pendingNovaEffects']);
+          }
+        }
       }
-      for (const [row, col] of (floorData['brokenTiles'] || [])) {
-        this.multiplayerDifferenceUpdater.recordBrokenTile(floorNumber, row, col);
-      }
-    }
   }
 
   /**
