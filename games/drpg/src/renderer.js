@@ -736,7 +736,7 @@ export class Renderer {
     const lootInViewport = allLoot.filter((item) => this.isInViewport(item.x, item.y, 32));
     for (let i = 0; i < lootInViewport.length; i++) {
       const item = lootInViewport[i];
-      const bob = Math.sin(item.bobTimer) * 3;
+      const bob = Math.sin(item.bobTimer + (this.lastTime || 0) * 0.003) * 1.5;
       if (item.kind === 'equipment' && item.equipment && item.equipment.icon) {
         const img = this.sprites.getItemIconImage(item.equipment.icon);
         if (img.complete) {
