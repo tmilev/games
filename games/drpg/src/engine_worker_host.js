@@ -17,6 +17,9 @@ export class EngineWorkerHost {
   constructor(postMessage, initialState = null) {
     /** @type {function(!Object): void} */
     this.postMessage = postMessage;
+    // When running in a Web Worker (`initialState === null`), this is a separate authoritative
+    // simulation GameState kept in sync with the main thread's mirror via snapshots and stateDifference.
+    // When running in-process (`initialState` provided), both sides share that single GameState instance.
     /** @type {!GameState} */
     this.state = initialState || new GameState();
     /** @type {!Set<number>} */

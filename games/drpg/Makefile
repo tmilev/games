@@ -54,6 +54,7 @@ SRCS := \
 	src/data/control_options.js \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \
+	src/url_utilities.js \
 	src/sprites.js \
 	src/tile_object.js \
 	src/room.js \
@@ -112,6 +113,7 @@ WORKER_SRCS := \
 	src/data/control_options.js \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \
+	src/url_utilities.js \
 	src/tile_object.js \
 	src/room.js \
 	src/map.js \

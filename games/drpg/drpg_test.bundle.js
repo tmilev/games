@@ -8629,6 +8629,36 @@ const modules = {
   }
   exports.PseudoRandomGenerator = PseudoRandomGenerator;
   },
+  'url_utilities.js': (exports, require) => {
+  /**
+   * DRPG — UrlUtilities (safe URL query parameter helpers for browser and Worker contexts)
+   */
+  class UrlUtilities {
+    /**
+     * Returns the value of URL query parameter `name`, or `null` when unavailable.
+     * @param {string} name
+     * @return {?string}
+     */
+    static getQueryParameter(name) {
+      const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
+      return new URLSearchParams(locationSearch).get(name);
+    }
+  
+    /**
+     * Updates URL query parameter `name` to `value` in place without reloading.
+     * @param {string} name
+     * @param {string} value
+     */
+    static setQueryParameter(name, value) {
+      if (typeof window !== 'undefined' && window.history && window.location) {
+        const url = new URL(window.location.href);
+        url.searchParams.set(name, value);
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }
+  exports.UrlUtilities = UrlUtilities;
+  },
   'sprites.js': (exports, require) => {
   const { WALL_DECOR_KEYS } = require('render_constants.js');
   
@@ -21735,6 +21765,9 @@ const modules = {
     constructor(postMessage, initialState = null) {
       /** @type {function(!Object): void} */
       this.postMessage = postMessage;
+      // When running in a Web Worker (`initialState === null`), this is a separate authoritative
+      // simulation GameState kept in sync with the main thread's mirror via snapshots and stateDifference.
+      // When running in-process (`initialState` provided), both sides share that single GameState instance.
       /** @type {!GameState} */
       this.state = initialState || new GameState();
       /** @type {!Set<number>} */
@@ -26687,6 +26720,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
   const { EngineWorkerHost } = require('engine_worker_host.js');
+  const { UrlUtilities } = require('url_utilities.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
@@ -26708,8 +26742,13 @@ const modules = {
       /** @type {boolean} */
       this.loadingCompleted = false;
       this.profiler = new Profiler();
+      // Main-thread GameState read by Renderer, UI, saveGame, and MultiplayerSession.
+      // In Web Worker mode this is a synced mirror of the Worker's authoritative state;
+      // in in-process mode (worker unchecked or `?test=auto`) it is shared directly with EngineWorkerHost.
       /** @type {!GameState} */
       this.state = new GameState();
+      /** @type {boolean} */
+      this.useEngineWorker = this.loadUseEngineWorkerSetting();
       /** @type {boolean} */
       this.inProcessWorker = false;
       /** @type {boolean} */
@@ -26718,7 +26757,7 @@ const modules = {
       this.pendingWorkerDt = 0;
       /** @type {!Object<string, !Array<!PlayerAction>>} */
       this.pendingWorkerActions = {};
-      /** @type {{ postMessage: function(!Object): void }} */
+      /** @type {{ postMessage: function(!Object): void, terminate: (function(): void|undefined) }} */
       this.workerBridge = this.createWorkerBridge();
       /** @type {!Renderer} */
       this.renderer = new Renderer(this.state, this.profiler);
@@ -27062,6 +27101,14 @@ const modules = {
         };
         settingHalfResolution.oninput = onResolutionChange;
         settingHalfResolution.onchange = onResolutionChange;
+      }
+  
+      const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
+      if (settingUseEngineWorker) {
+        settingUseEngineWorker.checked = this.useEngineWorker;
+        settingUseEngineWorker.onchange = () => {
+          this.setUseEngineWorker(settingUseEngineWorker.checked);
+        };
       }
   
       inventory.onToggle = (isOpen) => {
@@ -27652,7 +27699,7 @@ const modules = {
     }
   
     getSaveKey() {
-      const testMode = new URLSearchParams(window.location.search).get('test');
+      const testMode = UrlUtilities.getQueryParameter('test');
       if (testMode === 'auto') {
         return null;
       }
@@ -28267,20 +28314,65 @@ const modules = {
     }
   
     /**
+     * Loads the `useEngineWorker` preference (URL `?worker=0|1` > `localStorage` > default `true`).
+     * @return {boolean}
+     */
+    loadUseEngineWorkerSetting() {
+      const urlValue = UrlUtilities.getQueryParameter('worker');
+      if (urlValue === '0' || urlValue === 'false') {
+        localStorage.setItem('drpg_use_engine_worker', 'false');
+        return false;
+      }
+      if (urlValue === '1' || urlValue === 'true') {
+        localStorage.setItem('drpg_use_engine_worker', 'true');
+        return true;
+      }
+      const stored = localStorage.getItem('drpg_use_engine_worker');
+      if (stored === 'false') {
+        return false;
+      }
+      return true;
+    }
+  
+    /**
+     * Persists `useEngineWorker` to `localStorage` and URL, and hot-swaps the active engine bridge.
+     * @param {boolean} enabled
+     */
+    setUseEngineWorker(enabled) {
+      this.useEngineWorker = enabled;
+      localStorage.setItem('drpg_use_engine_worker', String(enabled));
+      UrlUtilities.setQueryParameter('worker', enabled ? '1' : '0');
+      if (this.workerBridge && typeof this.workerBridge.terminate === 'function') {
+        this.workerBridge.terminate();
+      }
+      this.inProcessWorker = false;
+      this.workerTickInFlight = false;
+      this.pendingWorkerDt = 0;
+      this.pendingWorkerActions = {};
+      this.workerBridge = this.createWorkerBridge();
+      if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {
+        this.postToWorker({
+          'type': 'load_state',
+          'state': this.state.serializeSaveStateForNetwork(),
+          'localPlayerId': this.state.localPlayerId
+        });
+      }
+    }
+  
+    /**
      * Returns true when running under `?test=auto` (where synchronous in-process execution is required).
      * @return {boolean}
      */
     isAutomatedTestMode() {
-      const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
-      return new URLSearchParams(locationSearch).get('test') === 'auto';
+      return UrlUtilities.getQueryParameter('test') === 'auto';
     }
   
     /**
      * Creates either a real Web Worker (in live browser play) or a synchronous in-process bridge (in `test=auto`).
-     * @return {{ postMessage: function(!Object): void }}
+     * @return {{ postMessage: function(!Object): void, terminate: (function(): void|undefined) }}
      */
     createWorkerBridge() {
-      if (!this.isAutomatedTestMode() && typeof Worker !== 'undefined') {
+      if (this.useEngineWorker && !this.isAutomatedTestMode() && typeof Worker !== 'undefined') {
         const worker = new Worker('drpg_worker.bundle.js');
         worker.onmessage = (event) => {
           this.handleWorkerMessage(/** @type {!Object} */ (event.data));
@@ -28294,7 +28386,8 @@ const modules = {
       return {
         postMessage: (msg) => {
           host.handleMessage(msg);
-        }
+        },
+        terminate: undefined
       };
     }
   

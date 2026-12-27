@@ -7384,6 +7384,36 @@ const modules = {
   }
   exports.PseudoRandomGenerator = PseudoRandomGenerator;
   },
+  'url_utilities.js': (exports, require) => {
+  /**
+   * DRPG — UrlUtilities (safe URL query parameter helpers for browser and Worker contexts)
+   */
+  class UrlUtilities {
+    /**
+     * Returns the value of URL query parameter `name`, or `null` when unavailable.
+     * @param {string} name
+     * @return {?string}
+     */
+    static getQueryParameter(name) {
+      const locationSearch = (typeof globalThis !== 'undefined' && globalThis.location) ? globalThis.location.search : '';
+      return new URLSearchParams(locationSearch).get(name);
+    }
+  
+    /**
+     * Updates URL query parameter `name` to `value` in place without reloading.
+     * @param {string} name
+     * @param {string} value
+     */
+    static setQueryParameter(name, value) {
+      if (typeof window !== 'undefined' && window.history && window.location) {
+        const url = new URL(window.location.href);
+        url.searchParams.set(name, value);
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }
+  exports.UrlUtilities = UrlUtilities;
+  },
   'tile_object.js': (exports, require) => {
   /**
    * DRPG — TileObject definitions
@@ -17204,6 +17234,9 @@ const modules = {
     constructor(postMessage, initialState = null) {
       /** @type {function(!Object): void} */
       this.postMessage = postMessage;
+      // When running in a Web Worker (`initialState === null`), this is a separate authoritative
+      // simulation GameState kept in sync with the main thread's mirror via snapshots and stateDifference.
+      // When running in-process (`initialState` provided), both sides share that single GameState instance.
       /** @type {!GameState} */
       this.state = initialState || new GameState();
       /** @type {!Set<number>} */
