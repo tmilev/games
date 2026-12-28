@@ -27346,7 +27346,7 @@ const modules = {
   const { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } = require('quests.js');
   const { ROOM_SPECS } = require('room_specs.js');
   const { TileObject } = require('tile_object.js');
-  const { getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { CONTROL_OPTIONS } = require('control_options.js');
   const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
@@ -27455,8 +27455,8 @@ const modules = {
       this.multiplayerDifferenceUpdater = this.multiplayerSession;
       /** @type {!Object<string, boolean>} */
       this.keys = {};
-      /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
-      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+      /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean, hasPosition: boolean}} */
+      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
       /** @type {number} */
       this.framesSinceMoveInput = 0;
       /** @type {boolean} */
@@ -27688,7 +27688,7 @@ const modules = {
         this.registerEnemySprites();
       }
       this.keys = {};
-      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+      this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
       this.framesSinceMoveInput = 0;
       this.bindUI();
       if (this.externallyHosted) {
@@ -27938,6 +27938,9 @@ const modules = {
       window.addEventListener('keydown', (e) => this.handleKeyDown(e));
       window.addEventListener('keyup', (e) => this.handleKeyUp(e));
       this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+      this.renderer.canvas.addEventListener('mouseleave', () => {
+        this.mouse.hasPosition = false;
+      });
       this.renderer.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
       window.addEventListener('mouseup', (e) => this.handleMouseUp(e));
       this.renderer.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
@@ -28110,6 +28113,12 @@ const modules = {
       } else if (code === 'Tab') {
         ke.preventDefault();
         this.cycleActiveSpell();
+      } else if (code === 'Comma' || ke.key === ',' || ke.key === '<') {
+        ke.preventDefault();
+        this.tryCastSpecificSpell(SPELL_FROST_NOVA, {});
+      } else if (code === 'Period' || ke.key === '.' || ke.key === '>') {
+        ke.preventDefault();
+        this.tryCastSpecificSpell(SPELL_FIREBALL, this.getSpellCastTargetParams());
       } else if (code === 'KeyI') {
         this.toggleInventory();
       } else if (code === 'KeyC') {
@@ -28157,6 +28166,7 @@ const modules = {
       const rect = this.renderer.canvas.getBoundingClientRect();
       this.mouse.x = clientX - rect.left;
       this.mouse.y = clientY - rect.top;
+      this.mouse.hasPosition = true;
       if (this.mouse.leftDown) {
         this.framesSinceMoveInput = 0;
       }
@@ -28195,6 +28205,20 @@ const modules = {
     }
   
     /**
+     * Returns world-space target coordinates under the mouse cursor if available, or an empty object.
+     * @return {!Object}
+     */
+    getSpellCastTargetParams() {
+      if (this.mouse.hasPosition) {
+        return {
+          targetX: this.mouse.x + this.renderer.camera.x,
+          targetY: this.mouse.y + this.renderer.camera.y
+        };
+      }
+      return {};
+    }
+  
+    /**
      * Queues a spell cast if the player has enough mana, otherwise flashes the mana orb once.
      * @param {{ targetX: (number|undefined), targetY: (number|undefined) }=} params Optional world-space cast target coordinates (`targetX`, `targetY`).
      */
@@ -28207,10 +28231,23 @@ const modules = {
       if (!activeSpell) {
         return;
       }
-      if (player.spellCooldowns[activeSpell] > 0) {
+      this.tryCastSpecificSpell(activeSpell, params);
+    }
+  
+    /**
+     * Queues casting `spellId` if the player knows it and has enough mana, otherwise flashes the mana orb once.
+     * @param {string} spellId
+     * @param {!Object} params
+     */
+    tryCastSpecificSpell(spellId, params) {
+      const player = this.state.getPlayer();
+      if (!player || !spellId || !player.spells.knownSpells.includes(spellId)) {
         return;
       }
-      const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+      if (player.spellCooldowns[spellId] > 0) {
+        return;
+      }
+      const manaCost = getSpellManaCost(spellId, player.spells.getSpellLevel(spellId));
       if (manaCost > getEffectiveStats(player).maxMp) {
         this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
         this.flashManaOrbBorder();
@@ -28221,7 +28258,7 @@ const modules = {
         return;
       }
   
-      this.queueAction('castSpell', Object.assign({ spell: activeSpell }, params));
+      this.queueAction('castSpell', Object.assign({ spell: spellId }, params));
     }
   
     flashManaOrbBorder() {
@@ -30465,6 +30502,60 @@ const modules = {
     assert(game.getActiveSpell(player) !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
   }
   
+  function testCommaAndPeriodCastNovaAndFireball() {
+    game.initialize();
+    game.startNewRun(true);
+    const player = game.state.getPlayer();
+    player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+    game.consumeInventoryItem(0);
+    game.update(0.016);
+    player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
+    game.consumeInventoryItem(0);
+    game.update(0.016);
+  
+    player.mp = player.maxMp;
+    player.moveAngle = Math.PI / 2;
+    game.mouse.hasPosition = false;
+    game.pendingActions = [];
+  
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: ',', code: 'Comma' }));
+    assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FROST_NOVA,
+      'Expected Comma to queue Frost Nova cast');
+  
+    player.spellCooldowns[SPELL_FROST_NOVA] = 0;
+    game.pendingActions = [];
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: '<', code: 'Comma', shiftKey: true }));
+    assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FROST_NOVA,
+      'Expected Shift+Comma (<) to queue Frost Nova cast');
+  
+    player.mp = player.maxMp;
+    game.pendingActions = [];
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: '.', code: 'Period' }));
+    assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FIREBALL,
+      'Expected Period to queue Fireball cast');
+    assert(game.pendingActions[0].targetX === null && game.pendingActions[0].targetY === null && Math.abs(game.pendingActions[0].facingAngle - Math.PI / 2) < 1e-6,
+      'Expected Fireball without mouse direction to use hero facing angle');
+  
+    const floorState = game.state.getFloorState(player.floor);
+    floorState.projectiles = [];
+    game.update(0.016);
+    const facingFireball = floorState.projectiles.find((proj) => proj.projectileType === SPELL_FIREBALL);
+    assert(facingFireball && facingFireball.vy > 0 && Math.abs(facingFireball.vx) < 1e-3,
+      'Expected Fireball projectile to travel in hero facing direction when no mouse direction is available');
+  
+    player.spellCooldowns[SPELL_FIREBALL] = 0;
+    player.mp = player.maxMp;
+    game.mouse.hasPosition = true;
+    game.mouse.x = 400;
+    game.mouse.y = 300;
+    game.pendingActions = [];
+    game.handleKeyDown(new KeyboardEvent('keydown', { key: '>', code: 'Period', shiftKey: true }));
+    assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FIREBALL,
+      'Expected Shift+Period (>) to queue Fireball cast');
+    assert(game.pendingActions[0].targetX === 400 + game.renderer.camera.x && game.pendingActions[0].targetY === 300 + game.renderer.camera.y,
+      'Expected Fireball with mouse direction to target mouse cursor world coordinates');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -30480,6 +30571,7 @@ const modules = {
     testTownNpcsAndTrading();
     testMessageLogCircularBufferMax50Entries();
     testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
+    testCommaAndPeriodCastNovaAndFireball();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }

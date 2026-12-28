@@ -14,7 +14,7 @@ import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
 import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
-import { getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { CONTROL_OPTIONS } from './data/control_options.js';
 import { computeMeleeDamage, getEffectiveStats } from './combat.js';
@@ -123,8 +123,8 @@ export class DRPGGame {
     this.multiplayerDifferenceUpdater = this.multiplayerSession;
     /** @type {!Object<string, boolean>} */
     this.keys = {};
-    /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean}} */
-    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+    /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean, hasPosition: boolean}} */
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
     /** @type {number} */
     this.framesSinceMoveInput = 0;
     /** @type {boolean} */
@@ -356,7 +356,7 @@ export class DRPGGame {
       this.registerEnemySprites();
     }
     this.keys = {};
-    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false };
+    this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
     this.framesSinceMoveInput = 0;
     this.bindUI();
     if (this.externallyHosted) {
@@ -606,6 +606,9 @@ export class DRPGGame {
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
     this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+    this.renderer.canvas.addEventListener('mouseleave', () => {
+      this.mouse.hasPosition = false;
+    });
     this.renderer.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
     window.addEventListener('mouseup', (e) => this.handleMouseUp(e));
     this.renderer.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
@@ -778,6 +781,12 @@ export class DRPGGame {
     } else if (code === 'Tab') {
       ke.preventDefault();
       this.cycleActiveSpell();
+    } else if (code === 'Comma' || ke.key === ',' || ke.key === '<') {
+      ke.preventDefault();
+      this.tryCastSpecificSpell(SPELL_FROST_NOVA, {});
+    } else if (code === 'Period' || ke.key === '.' || ke.key === '>') {
+      ke.preventDefault();
+      this.tryCastSpecificSpell(SPELL_FIREBALL, this.getSpellCastTargetParams());
     } else if (code === 'KeyI') {
       this.toggleInventory();
     } else if (code === 'KeyC') {
@@ -825,6 +834,7 @@ export class DRPGGame {
     const rect = this.renderer.canvas.getBoundingClientRect();
     this.mouse.x = clientX - rect.left;
     this.mouse.y = clientY - rect.top;
+    this.mouse.hasPosition = true;
     if (this.mouse.leftDown) {
       this.framesSinceMoveInput = 0;
     }
@@ -863,6 +873,20 @@ export class DRPGGame {
   }
 
   /**
+   * Returns world-space target coordinates under the mouse cursor if available, or an empty object.
+   * @return {!Object}
+   */
+  getSpellCastTargetParams() {
+    if (this.mouse.hasPosition) {
+      return {
+        targetX: this.mouse.x + this.renderer.camera.x,
+        targetY: this.mouse.y + this.renderer.camera.y
+      };
+    }
+    return {};
+  }
+
+  /**
    * Queues a spell cast if the player has enough mana, otherwise flashes the mana orb once.
    * @param {{ targetX: (number|undefined), targetY: (number|undefined) }=} params Optional world-space cast target coordinates (`targetX`, `targetY`).
    */
@@ -875,10 +899,23 @@ export class DRPGGame {
     if (!activeSpell) {
       return;
     }
-    if (player.spellCooldowns[activeSpell] > 0) {
+    this.tryCastSpecificSpell(activeSpell, params);
+  }
+
+  /**
+   * Queues casting `spellId` if the player knows it and has enough mana, otherwise flashes the mana orb once.
+   * @param {string} spellId
+   * @param {!Object} params
+   */
+  tryCastSpecificSpell(spellId, params) {
+    const player = this.state.getPlayer();
+    if (!player || !spellId || !player.spells.knownSpells.includes(spellId)) {
       return;
     }
-    const manaCost = getSpellManaCost(activeSpell, player.spells.getSpellLevel(activeSpell));
+    if (player.spellCooldowns[spellId] > 0) {
+      return;
+    }
+    const manaCost = getSpellManaCost(spellId, player.spells.getSpellLevel(spellId));
     if (manaCost > getEffectiveStats(player).maxMp) {
       this.heroQuoteToFloatingText(HERO_QUOTES['MAX_MANA_TOO_LOW']);
       this.flashManaOrbBorder();
@@ -889,7 +926,7 @@ export class DRPGGame {
       return;
     }
 
-    this.queueAction('castSpell', Object.assign({ spell: activeSpell }, params));
+    this.queueAction('castSpell', Object.assign({ spell: spellId }, params));
   }
 
   flashManaOrbBorder() {

@@ -437,6 +437,60 @@ function testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen() {
   assert(game.getActiveSpell(player) !== initialSpell, 'Expected Tab to cycle spell when NPC modal is closed');
 }
 
+function testCommaAndPeriodCastNovaAndFireball() {
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+  game.consumeInventoryItem(0);
+  game.update(0.016);
+  player.inventoryData.items.push({ kind: 'spellbook_frostnova', spell: SPELL_FROST_NOVA, name: 'Tome of Frost Nova' });
+  game.consumeInventoryItem(0);
+  game.update(0.016);
+
+  player.mp = player.maxMp;
+  player.moveAngle = Math.PI / 2;
+  game.mouse.hasPosition = false;
+  game.pendingActions = [];
+
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: ',', code: 'Comma' }));
+  assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FROST_NOVA,
+    'Expected Comma to queue Frost Nova cast');
+
+  player.spellCooldowns[SPELL_FROST_NOVA] = 0;
+  game.pendingActions = [];
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: '<', code: 'Comma', shiftKey: true }));
+  assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FROST_NOVA,
+    'Expected Shift+Comma (<) to queue Frost Nova cast');
+
+  player.mp = player.maxMp;
+  game.pendingActions = [];
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: '.', code: 'Period' }));
+  assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FIREBALL,
+    'Expected Period to queue Fireball cast');
+  assert(game.pendingActions[0].targetX === null && game.pendingActions[0].targetY === null && Math.abs(game.pendingActions[0].facingAngle - Math.PI / 2) < 1e-6,
+    'Expected Fireball without mouse direction to use hero facing angle');
+
+  const floorState = game.state.getFloorState(player.floor);
+  floorState.projectiles = [];
+  game.update(0.016);
+  const facingFireball = floorState.projectiles.find((proj) => proj.projectileType === SPELL_FIREBALL);
+  assert(facingFireball && facingFireball.vy > 0 && Math.abs(facingFireball.vx) < 1e-3,
+    'Expected Fireball projectile to travel in hero facing direction when no mouse direction is available');
+
+  player.spellCooldowns[SPELL_FIREBALL] = 0;
+  player.mp = player.maxMp;
+  game.mouse.hasPosition = true;
+  game.mouse.x = 400;
+  game.mouse.y = 300;
+  game.pendingActions = [];
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: '>', code: 'Period', shiftKey: true }));
+  assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === SPELL_FIREBALL,
+    'Expected Shift+Period (>) to queue Fireball cast');
+  assert(game.pendingActions[0].targetX === 400 + game.renderer.camera.x && game.pendingActions[0].targetY === 300 + game.renderer.camera.y,
+    'Expected Fireball with mouse direction to target mouse cursor world coordinates');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -452,6 +506,7 @@ async function runGameTests() {
   testTownNpcsAndTrading();
   testMessageLogCircularBufferMax50Entries();
   testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
+  testCommaAndPeriodCastNovaAndFireball();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }
