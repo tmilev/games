@@ -56,7 +56,9 @@ export let EngineContext;
  *   markMinimapDirty: (function(): void|undefined),
  *   onHostFloorChangeRequest: (function(!Player, string): void|undefined),
  *   onHostPlayerJoined: (function(!Player): void|undefined),
- *   onHostPlayerRemoved: (function(string): void|undefined)
+ *   onHostPlayerRemoved: (function(string): void|undefined),
+ *   onVictory: (function(!Player): void|undefined),
+ *   onVictoryResumed: (function(): void|undefined)
  * }}
  */
 export let MultiplayerSessionCallbacks;

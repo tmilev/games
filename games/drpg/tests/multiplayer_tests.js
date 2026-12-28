@@ -5,6 +5,7 @@ import { assert, createTestMap } from './test_utilities.js';
 import { FloorSprite } from '../src/data/render_constants.js';
 import { createMockMultiplayerPair } from './mock_multiplayer_client.js';
 import { GameEngine } from '../src/game_engine.js';
+import { EngineWorkerHost } from '../src/engine_worker_host.js';
 import { GameState, FloorState } from '../src/game_state.js';
 import { ExplodingWall } from '../src/floor_state.js';
 import { PlayerAction } from '../src/player_action.js';
@@ -1143,6 +1144,109 @@ function testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot()
   assert(guestState.players.has('player_saved_guest'), 'guest state.players should contain rejoined player');
 }
 
+function testVictoryBroadcastsToGuestInMultiplayer() {
+  const hostState = new GameState();
+  hostState.localPlayerId = 'host';
+  const guestState = new GameState();
+  guestState.localPlayerId = 'guest1';
+  const guestPlayer = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'guest1');
+  guestPlayer.level = 28;
+  guestPlayer.kills = 200;
+  guestPlayer.gold = 1400;
+  guestState.players.set('guest1', guestPlayer);
+
+  const { host, guest } = createMockMultiplayerPair();
+  host.role = 'host';
+  guest.role = 'guest';
+  const guestInbox = [];
+  guest.onMessage = (msg) => {
+    guestInbox.push(msg);
+  };
+
+  const hostSession = new MultiplayerSession(hostState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  }, host);
+
+  let guestVictoryPlayer = null;
+  const guestSession = new MultiplayerSession(guestState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {},
+    onVictory: (player) => {
+      guestVictoryPlayer = player;
+    }
+  }, guest);
+
+  hostSession.broadcastVictory('guest1');
+  for (const msg of guestInbox) {
+    guestSession.handleMessage(msg);
+  }
+  assert(guestVictoryPlayer === guestPlayer, 'guest should trigger onVictory with its local player');
+}
+
+function testEngineWorkerHostSyncsLoweredWallsToMainThread() {
+  const hostMessages = [];
+  const workerHost = new EngineWorkerHost((msg) => {
+    hostMessages.push(msg);
+  });
+  const workerState = workerHost.state;
+  workerState.localPlayerId = 'host';
+  const map = createWalkableMap(10, 10);
+  map.tiles[3][3].type = 1;
+  map.tiles[3][3].indestructible = true;
+  map.tiles[3][3].lowerable = true;
+  workerState.floorStates.set(1, new FloorState(map));
+  const player = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'host');
+  player.floor = 1;
+  workerState.players.set('host', player);
+  workerHost.sentFloors.add(1);
+  workerHost.lastPlayerIds.add('host');
+
+  const mirrorState = new GameState();
+  mirrorState.localPlayerId = 'host';
+  const mirrorMap = createWalkableMap(10, 10);
+  mirrorMap.tiles[3][3].type = 1;
+  mirrorMap.tiles[3][3].indestructible = true;
+  mirrorMap.tiles[3][3].lowerable = true;
+  mirrorState.floorStates.set(1, new FloorState(mirrorMap));
+  const mirrorSession = new MultiplayerSession(mirrorState, null, {
+    applyLoadedState: () => {},
+    markMinimapDirty: () => {},
+    updateHeadsUpDisplay: () => {},
+    addFloatingText: () => {},
+    addNovaEffect: () => {},
+    startMainLoop: () => {},
+    endSessionToBlankScreen: () => {}
+  });
+
+  const floorEngine = workerHost.engine.maybeBuildFloorEngine(1);
+  map.lowerWallTile(3, 3);
+  workerHost.handleTick({ dt: 0.016, actionsByPlayerId: {} });
+  const firstTick = hostMessages.pop();
+  assert(firstTick && firstTick.type === 'tick_result', 'worker should emit tick_result');
+  mirrorSession.handleStateDifference(firstTick.stateDifference);
+  assert(mirrorMap.tiles[3][3].lowering === true, 'mirror tile should start lowering');
+
+  floorEngine.loweringWalls.push({ row: 3, col: 3, remaining: 0.01 });
+  workerHost.handleTick({ dt: 0.05, actionsByPlayerId: {} });
+  const secondTick = hostMessages.pop();
+  mirrorSession.handleStateDifference(secondTick.stateDifference);
+  assert(
+    mirrorMap.tiles[3][3].lowered === true && mirrorMap.tiles[3][3].lowering === false,
+    'mirror tile should become lowered=true, lowering=false'
+  );
+}
+
 export function runMultiplayerTests() {
   testMockMultiplayerPairMessageDelivery();
   testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -1162,4 +1266,6 @@ export function runMultiplayerTests() {
   testLockedQuestDoorSyncsToGuestViaStateDifference();
   testProjectileDamageFloatingTextSyncsToGuestViaStateDifference();
   testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot();
+  testVictoryBroadcastsToGuestInMultiplayer();
+  testEngineWorkerHostSyncsLoweredWallsToMainThread();
 }

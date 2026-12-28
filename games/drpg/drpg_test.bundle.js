@@ -7692,7 +7692,7 @@ const modules = {
       '###C#C###',
       '#k+_+_+k#',
       '#_b_s_b_#',
-      'C__ltn__C',
+      'C___l___C',
       '#[_ltn_]#',
       '#k-_u_-k#',
       '###C#C###'
@@ -17477,7 +17477,9 @@ const modules = {
    *   markMinimapDirty: (function(): void|undefined),
    *   onHostFloorChangeRequest: (function(!Player, string): void|undefined),
    *   onHostPlayerJoined: (function(!Player): void|undefined),
-   *   onHostPlayerRemoved: (function(string): void|undefined)
+   *   onHostPlayerRemoved: (function(string): void|undefined),
+   *   onVictory: (function(!Player): void|undefined),
+   *   onVictoryResumed: (function(): void|undefined)
    * }}
    */
   let MultiplayerSessionCallbacks;
@@ -21931,6 +21933,10 @@ const modules = {
       this.pendingExploredTiles = new Map();
       /** @type {!Map<number, !Array<!Array<number>>>} */
       this.pendingBrokenTiles = new Map();
+      /** @type {!Map<number, number>} */
+      this.sentLoweredWallsCountByFloor = new Map();
+      /** @type {!Map<number, !Set<string>>} */
+      this.completedLoweredWallKeysByFloor = new Map();
       /** @type {!MultiplayerDifferenceUpdater} */
       this.differenceUpdater = {
         recordExploredTile: (floorNumber, row, col) => {
@@ -22092,7 +22098,13 @@ const modules = {
         saveGame: (silent) => this.emitEvent('saveGame', silent),
         startNewRun: (useTestDungeon) => this.emitEvent('startNewRun', useTestDungeon),
         onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
-        onVictory: (player) => this.emitEvent('onVictory', player ? player.id : this.state.localPlayerId),
+        onVictory: (player) => {
+          const victorId = player ? player.id : this.state.localPlayerId;
+          if (this.multiplayerSession) {
+            this.multiplayerSession.broadcastVictory(victorId);
+          }
+          this.emitEvent('onVictory', victorId);
+        },
         onRemotePlayerFloorChange: (player) => {
           this.multiplayerSession.onRemotePlayerFloorChange(player);
           this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
@@ -22160,6 +22172,8 @@ const modules = {
         this.multiplayerSession.sendChatMessage(String(message['text'] || ''));
       } else if (type === 'mp_record_traffic') {
         this.multiplayerSession.recordTraffic(message['direction'], Number(message['byteLength'] || 0), message['payload']);
+      } else if (type === 'mp_victory_resumed') {
+        this.multiplayerSession.broadcastVictoryResumed();
       }
     }
   
@@ -22385,6 +22399,8 @@ const modules = {
       this.lastPlayerIds.clear();
       this.pendingExploredTiles.clear();
       this.pendingBrokenTiles.clear();
+      this.sentLoweredWallsCountByFloor.clear();
+      this.completedLoweredWallKeysByFloor.clear();
       this.pendingEvents = [];
       this.pendingActionsByPlayerId = {};
       this.lastAutoTickAt = Date.now();
@@ -22407,6 +22423,8 @@ const modules = {
       this.lastPlayerIds.clear();
       this.pendingExploredTiles.clear();
       this.pendingBrokenTiles.clear();
+      this.sentLoweredWallsCountByFloor.clear();
+      this.completedLoweredWallKeysByFloor.clear();
       this.pendingEvents = [];
       this.pendingActionsByPlayerId = {};
       this.lastAutoTickAt = Date.now();
@@ -22434,6 +22452,8 @@ const modules = {
       this.lastPlayerIds.clear();
       this.pendingExploredTiles.clear();
       this.pendingBrokenTiles.clear();
+      this.sentLoweredWallsCountByFloor.clear();
+      this.completedLoweredWallKeysByFloor.clear();
       this.pendingEvents = [];
       this.pendingActionsByPlayerId = {};
       this.engine.clear();
@@ -22612,7 +22632,7 @@ const modules = {
       const loot = FloorState.serializeList(floorState.loot);
       const corpses = floorState.corpses;
       const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
-      return {
+      const update = {
         'enemies': enemies,
         'projectiles': projectiles,
         'loot': loot,
@@ -22622,6 +22642,47 @@ const modules = {
         'brokenTiles': broken,
         'toggleableObjects': toggleableObjects
       };
+      this.appendLoweredWallUpdates(floorNumber, floorState, update);
+      return update;
+    }
+  
+    /**
+     * Appends newly lowered and newly completed gate wall coordinates for `floorNumber` to `update`.
+     * @param {number} floorNumber
+     * @param {!FloorState} floorState
+     * @param {!Object} update
+     */
+    appendLoweredWallUpdates(floorNumber, floorState, update) {
+      const loweredCoords = floorState.map.loweredWallCoords;
+      const sentLoweredCount = this.sentLoweredWallsCountByFloor.get(floorNumber) || 0;
+      if (loweredCoords.length > sentLoweredCount) {
+        update['loweredWalls'] = loweredCoords.slice(sentLoweredCount);
+        this.sentLoweredWallsCountByFloor.set(floorNumber, loweredCoords.length);
+      }
+      if (loweredCoords.length === 0) {
+        return;
+      }
+      let completedKeys = this.completedLoweredWallKeysByFloor.get(floorNumber);
+      if (!completedKeys) {
+        completedKeys = new Set();
+        this.completedLoweredWallKeysByFloor.set(floorNumber, completedKeys);
+      }
+      const completed = [];
+      for (let i = 0; i < loweredCoords.length; i++) {
+        const pair = loweredCoords[i];
+        const key = `${pair[0]},${pair[1]}`;
+        if (completedKeys.has(key)) {
+          continue;
+        }
+        const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+        if (tile && tile.lowered) {
+          completedKeys.add(key);
+          completed.push(pair);
+        }
+      }
+      if (completed.length > 0) {
+        update['completedLoweredWalls'] = completed;
+      }
     }
   }
   exports.EngineWorkerHost = EngineWorkerHost;
@@ -23968,7 +24029,7 @@ const modules = {
         const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
         const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
         if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
-          ctx.fillStyle = '#f59e0b';
+          ctx.fillStyle = '#ef4444';
           ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
         }
       }
@@ -26648,6 +26709,19 @@ const modules = {
         this.handleChatMessage(message);
         return;
       }
+      if (message.type === 'victory' && this.client.role === 'guest') {
+        const localPlayer = this.state.players.get(this.state.localPlayerId) || this.state.getPlayer();
+        if (this.callbacks.onVictory && localPlayer) {
+          this.callbacks.onVictory(localPlayer);
+        }
+        return;
+      }
+      if (message.type === 'victory_resumed' && this.client.role === 'guest') {
+        if (this.callbacks.onVictoryResumed) {
+          this.callbacks.onVictoryResumed();
+        }
+        return;
+      }
       if (message.type === 'host_left') {
         this.callbacks.endSessionToBlankScreen();
       }
@@ -27207,6 +27281,32 @@ const modules = {
       return true;
     }
   
+    /**
+     * Broadcasts the victory event to all connected guests when hosting.
+     * @param {string} victorPlayerId
+     */
+    broadcastVictory(victorPlayerId) {
+      if (this.client.role !== 'host') {
+        return;
+      }
+      this.client.send({
+        type: 'victory',
+        victorPlayerId
+      });
+    }
+  
+    /**
+     * Broadcasts that the host chose to keep exploring after victory.
+     */
+    broadcastVictoryResumed() {
+      if (this.client.role !== 'host') {
+        return;
+      }
+      this.client.send({
+        type: 'victory_resumed'
+      });
+    }
+  
     onRemotePlayerFloorChange(remotePlayer) {
       if (this.client.role !== 'host' || !remotePlayer) {
         return;
@@ -27310,6 +27410,14 @@ const modules = {
         updateHeadsUpDisplay: () => this.updateHeadsUpDisplay(),
         startMainLoop: () => this.startMainLoop(),
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
+        onVictory: (player) => this.onVictory(player),
+        onVictoryResumed: () => {
+          const victoryOverlay = document.getElementById('victoryOverlay');
+          if (victoryOverlay) {
+            victoryOverlay.classList.add('hidden');
+          }
+          this.setPaused(false);
+        },
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.addFloatingText(floor, x, y, text, color, life);
           messageLog.add(text, color);
@@ -27915,6 +28023,9 @@ const modules = {
         victoryKeepBtn.onclick = () => {
           document.getElementById('victoryOverlay').classList.add('hidden');
           this.setPaused(false);
+          if (multiplayerClient.role === 'host') {
+            this.postToWorker({ 'type': 'mp_victory_resumed' });
+          }
         };
       }
       const victoryNewRunBtn = document.getElementById('victoryNewRunBtn');
@@ -28747,6 +28858,16 @@ const modules = {
       const statsEl = document.getElementById('victoryStats');
       if (statsEl) {
         statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;
+      }
+      const isGuest = multiplayerClient.role === 'guest';
+      const victoryActions = document.getElementById('victoryActions');
+      if (victoryActions) {
+        victoryActions.classList.toggle('hidden', isGuest);
+        victoryActions.style.display = isGuest ? 'none' : '';
+      }
+      const victoryGuestStatus = document.getElementById('victoryGuestStatus');
+      if (victoryGuestStatus) {
+        victoryGuestStatus.classList.toggle('hidden', !isGuest);
       }
       const victoryOverlay = document.getElementById('victoryOverlay');
       if (victoryOverlay) {
@@ -37447,6 +37568,7 @@ const modules = {
   const { FloorSprite } = require('render_constants.js');
   const { createMockMultiplayerPair } = require('mock_multiplayer_client.js');
   const { GameEngine } = require('game_engine.js');
+  const { EngineWorkerHost } = require('engine_worker_host.js');
   const { GameState, FloorState } = require('game_state.js');
   const { ExplodingWall } = require('floor_state.js');
   const { PlayerAction } = require('player_action.js');
@@ -38585,6 +38707,109 @@ const modules = {
     assert(guestState.players.has('player_saved_guest'), 'guest state.players should contain rejoined player');
   }
   
+  function testVictoryBroadcastsToGuestInMultiplayer() {
+    const hostState = new GameState();
+    hostState.localPlayerId = 'host';
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest1';
+    const guestPlayer = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'guest1');
+    guestPlayer.level = 28;
+    guestPlayer.kills = 200;
+    guestPlayer.gold = 1400;
+    guestState.players.set('guest1', guestPlayer);
+  
+    const { host, guest } = createMockMultiplayerPair();
+    host.role = 'host';
+    guest.role = 'guest';
+    const guestInbox = [];
+    guest.onMessage = (msg) => {
+      guestInbox.push(msg);
+    };
+  
+    const hostSession = new MultiplayerSession(hostState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    }, host);
+  
+    let guestVictoryPlayer = null;
+    const guestSession = new MultiplayerSession(guestState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {},
+      onVictory: (player) => {
+        guestVictoryPlayer = player;
+      }
+    }, guest);
+  
+    hostSession.broadcastVictory('guest1');
+    for (const msg of guestInbox) {
+      guestSession.handleMessage(msg);
+    }
+    assert(guestVictoryPlayer === guestPlayer, 'guest should trigger onVictory with its local player');
+  }
+  
+  function testEngineWorkerHostSyncsLoweredWallsToMainThread() {
+    const hostMessages = [];
+    const workerHost = new EngineWorkerHost((msg) => {
+      hostMessages.push(msg);
+    });
+    const workerState = workerHost.state;
+    workerState.localPlayerId = 'host';
+    const map = createWalkableMap(10, 10);
+    map.tiles[3][3].type = 1;
+    map.tiles[3][3].indestructible = true;
+    map.tiles[3][3].lowerable = true;
+    workerState.floorStates.set(1, new FloorState(map));
+    const player = new Player(2 * TILE_SIZE, 2 * TILE_SIZE, 'host');
+    player.floor = 1;
+    workerState.players.set('host', player);
+    workerHost.sentFloors.add(1);
+    workerHost.lastPlayerIds.add('host');
+  
+    const mirrorState = new GameState();
+    mirrorState.localPlayerId = 'host';
+    const mirrorMap = createWalkableMap(10, 10);
+    mirrorMap.tiles[3][3].type = 1;
+    mirrorMap.tiles[3][3].indestructible = true;
+    mirrorMap.tiles[3][3].lowerable = true;
+    mirrorState.floorStates.set(1, new FloorState(mirrorMap));
+    const mirrorSession = new MultiplayerSession(mirrorState, null, {
+      applyLoadedState: () => {},
+      markMinimapDirty: () => {},
+      updateHeadsUpDisplay: () => {},
+      addFloatingText: () => {},
+      addNovaEffect: () => {},
+      startMainLoop: () => {},
+      endSessionToBlankScreen: () => {}
+    });
+  
+    const floorEngine = workerHost.engine.maybeBuildFloorEngine(1);
+    map.lowerWallTile(3, 3);
+    workerHost.handleTick({ dt: 0.016, actionsByPlayerId: {} });
+    const firstTick = hostMessages.pop();
+    assert(firstTick && firstTick.type === 'tick_result', 'worker should emit tick_result');
+    mirrorSession.handleStateDifference(firstTick.stateDifference);
+    assert(mirrorMap.tiles[3][3].lowering === true, 'mirror tile should start lowering');
+  
+    floorEngine.loweringWalls.push({ row: 3, col: 3, remaining: 0.01 });
+    workerHost.handleTick({ dt: 0.05, actionsByPlayerId: {} });
+    const secondTick = hostMessages.pop();
+    mirrorSession.handleStateDifference(secondTick.stateDifference);
+    assert(
+      mirrorMap.tiles[3][3].lowered === true && mirrorMap.tiles[3][3].lowering === false,
+      'mirror tile should become lowered=true, lowering=false'
+    );
+  }
+  
   function runMultiplayerTests() {
     testMockMultiplayerPairMessageDelivery();
     testHostSendsFloorSnapshotOnRemotePlayerFloorChange();
@@ -38604,6 +38829,8 @@ const modules = {
     testLockedQuestDoorSyncsToGuestViaStateDifference();
     testProjectileDamageFloatingTextSyncsToGuestViaStateDifference();
     testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot();
+    testVictoryBroadcastsToGuestInMultiplayer();
+    testEngineWorkerHostSyncsLoweredWallsToMainThread();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

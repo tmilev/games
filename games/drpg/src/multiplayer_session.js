@@ -820,6 +820,19 @@ export class MultiplayerSession {
       this.handleChatMessage(message);
       return;
     }
+    if (message.type === 'victory' && this.client.role === 'guest') {
+      const localPlayer = this.state.players.get(this.state.localPlayerId) || this.state.getPlayer();
+      if (this.callbacks.onVictory && localPlayer) {
+        this.callbacks.onVictory(localPlayer);
+      }
+      return;
+    }
+    if (message.type === 'victory_resumed' && this.client.role === 'guest') {
+      if (this.callbacks.onVictoryResumed) {
+        this.callbacks.onVictoryResumed();
+      }
+      return;
+    }
     if (message.type === 'host_left') {
       this.callbacks.endSessionToBlankScreen();
     }
@@ -1377,6 +1390,32 @@ export class MultiplayerSession {
       direction
     });
     return true;
+  }
+
+  /**
+   * Broadcasts the victory event to all connected guests when hosting.
+   * @param {string} victorPlayerId
+   */
+  broadcastVictory(victorPlayerId) {
+    if (this.client.role !== 'host') {
+      return;
+    }
+    this.client.send({
+      type: 'victory',
+      victorPlayerId
+    });
+  }
+
+  /**
+   * Broadcasts that the host chose to keep exploring after victory.
+   */
+  broadcastVictoryResumed() {
+    if (this.client.role !== 'host') {
+      return;
+    }
+    this.client.send({
+      type: 'victory_resumed'
+    });
   }
 
   onRemotePlayerFloorChange(remotePlayer) {

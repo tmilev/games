@@ -1063,7 +1063,7 @@ export class Renderer {
       const sc = Math.floor(map.stairsPosition.x / TILE_SIZE);
       const sr = Math.floor(map.stairsPosition.y / TILE_SIZE);
       if (sc >= 0 && sc < cols && sr >= 0 && sr < rows && map.tiles[sr][sc]?.explored) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#ef4444';
         ctx.fillRect(x + sc * scale - 1, y + sr * scale - 1, 3, 3);
       }
     }

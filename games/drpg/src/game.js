@@ -78,6 +78,14 @@ export class DRPGGame {
       updateHeadsUpDisplay: () => this.updateHeadsUpDisplay(),
       startMainLoop: () => this.startMainLoop(),
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
+      onVictory: (player) => this.onVictory(player),
+      onVictoryResumed: () => {
+        const victoryOverlay = document.getElementById('victoryOverlay');
+        if (victoryOverlay) {
+          victoryOverlay.classList.add('hidden');
+        }
+        this.setPaused(false);
+      },
       addFloatingText: (floor, x, y, text, color, life) => {
         this.renderer.addFloatingText(floor, x, y, text, color, life);
         messageLog.add(text, color);
@@ -683,6 +691,9 @@ export class DRPGGame {
       victoryKeepBtn.onclick = () => {
         document.getElementById('victoryOverlay').classList.add('hidden');
         this.setPaused(false);
+        if (multiplayerClient.role === 'host') {
+          this.postToWorker({ 'type': 'mp_victory_resumed' });
+        }
       };
     }
     const victoryNewRunBtn = document.getElementById('victoryNewRunBtn');
@@ -1515,6 +1526,16 @@ export class DRPGGame {
     const statsEl = document.getElementById('victoryStats');
     if (statsEl) {
       statsEl.textContent = `Level ${player.level} • Kills: ${player.kills} • Gold: ${player.gold}`;
+    }
+    const isGuest = multiplayerClient.role === 'guest';
+    const victoryActions = document.getElementById('victoryActions');
+    if (victoryActions) {
+      victoryActions.classList.toggle('hidden', isGuest);
+      victoryActions.style.display = isGuest ? 'none' : '';
+    }
+    const victoryGuestStatus = document.getElementById('victoryGuestStatus');
+    if (victoryGuestStatus) {
+      victoryGuestStatus.classList.toggle('hidden', !isGuest);
     }
     const victoryOverlay = document.getElementById('victoryOverlay');
     if (victoryOverlay) {

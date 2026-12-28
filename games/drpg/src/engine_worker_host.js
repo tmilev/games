@@ -34,6 +34,10 @@ export class EngineWorkerHost {
     this.pendingExploredTiles = new Map();
     /** @type {!Map<number, !Array<!Array<number>>>} */
     this.pendingBrokenTiles = new Map();
+    /** @type {!Map<number, number>} */
+    this.sentLoweredWallsCountByFloor = new Map();
+    /** @type {!Map<number, !Set<string>>} */
+    this.completedLoweredWallKeysByFloor = new Map();
     /** @type {!MultiplayerDifferenceUpdater} */
     this.differenceUpdater = {
       recordExploredTile: (floorNumber, row, col) => {
@@ -195,7 +199,13 @@ export class EngineWorkerHost {
       saveGame: (silent) => this.emitEvent('saveGame', silent),
       startNewRun: (useTestDungeon) => this.emitEvent('startNewRun', useTestDungeon),
       onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
-      onVictory: (player) => this.emitEvent('onVictory', player ? player.id : this.state.localPlayerId),
+      onVictory: (player) => {
+        const victorId = player ? player.id : this.state.localPlayerId;
+        if (this.multiplayerSession) {
+          this.multiplayerSession.broadcastVictory(victorId);
+        }
+        this.emitEvent('onVictory', victorId);
+      },
       onRemotePlayerFloorChange: (player) => {
         this.multiplayerSession.onRemotePlayerFloorChange(player);
         this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
@@ -263,6 +273,8 @@ export class EngineWorkerHost {
       this.multiplayerSession.sendChatMessage(String(message['text'] || ''));
     } else if (type === 'mp_record_traffic') {
       this.multiplayerSession.recordTraffic(message['direction'], Number(message['byteLength'] || 0), message['payload']);
+    } else if (type === 'mp_victory_resumed') {
+      this.multiplayerSession.broadcastVictoryResumed();
     }
   }
 
@@ -488,6 +500,8 @@ export class EngineWorkerHost {
     this.lastPlayerIds.clear();
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
+    this.sentLoweredWallsCountByFloor.clear();
+    this.completedLoweredWallKeysByFloor.clear();
     this.pendingEvents = [];
     this.pendingActionsByPlayerId = {};
     this.lastAutoTickAt = Date.now();
@@ -510,6 +524,8 @@ export class EngineWorkerHost {
     this.lastPlayerIds.clear();
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
+    this.sentLoweredWallsCountByFloor.clear();
+    this.completedLoweredWallKeysByFloor.clear();
     this.pendingEvents = [];
     this.pendingActionsByPlayerId = {};
     this.lastAutoTickAt = Date.now();
@@ -537,6 +553,8 @@ export class EngineWorkerHost {
     this.lastPlayerIds.clear();
     this.pendingExploredTiles.clear();
     this.pendingBrokenTiles.clear();
+    this.sentLoweredWallsCountByFloor.clear();
+    this.completedLoweredWallKeysByFloor.clear();
     this.pendingEvents = [];
     this.pendingActionsByPlayerId = {};
     this.engine.clear();
@@ -715,7 +733,7 @@ export class EngineWorkerHost {
     const loot = FloorState.serializeList(floorState.loot);
     const corpses = floorState.corpses;
     const markedExplodingWalls = floorState.explodingWalls.map((w) => w.toCoords());
-    return {
+    const update = {
       'enemies': enemies,
       'projectiles': projectiles,
       'loot': loot,
@@ -725,5 +743,46 @@ export class EngineWorkerHost {
       'brokenTiles': broken,
       'toggleableObjects': toggleableObjects
     };
+    this.appendLoweredWallUpdates(floorNumber, floorState, update);
+    return update;
+  }
+
+  /**
+   * Appends newly lowered and newly completed gate wall coordinates for `floorNumber` to `update`.
+   * @param {number} floorNumber
+   * @param {!FloorState} floorState
+   * @param {!Object} update
+   */
+  appendLoweredWallUpdates(floorNumber, floorState, update) {
+    const loweredCoords = floorState.map.loweredWallCoords;
+    const sentLoweredCount = this.sentLoweredWallsCountByFloor.get(floorNumber) || 0;
+    if (loweredCoords.length > sentLoweredCount) {
+      update['loweredWalls'] = loweredCoords.slice(sentLoweredCount);
+      this.sentLoweredWallsCountByFloor.set(floorNumber, loweredCoords.length);
+    }
+    if (loweredCoords.length === 0) {
+      return;
+    }
+    let completedKeys = this.completedLoweredWallKeysByFloor.get(floorNumber);
+    if (!completedKeys) {
+      completedKeys = new Set();
+      this.completedLoweredWallKeysByFloor.set(floorNumber, completedKeys);
+    }
+    const completed = [];
+    for (let i = 0; i < loweredCoords.length; i++) {
+      const pair = loweredCoords[i];
+      const key = `${pair[0]},${pair[1]}`;
+      if (completedKeys.has(key)) {
+        continue;
+      }
+      const tile = floorState.map.tiles[pair[0]] && floorState.map.tiles[pair[0]][pair[1]];
+      if (tile && tile.lowered) {
+        completedKeys.add(key);
+        completed.push(pair);
+      }
+    }
+    if (completed.length > 0) {
+      update['completedLoweredWalls'] = completed;
+    }
   }
 }
