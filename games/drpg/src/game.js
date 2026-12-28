@@ -16,7 +16,7 @@ import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
 import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
-import { CONTROL_OPTIONS } from './data/control_options.js';
+import { CONTROL_OPTIONS, KEY_BINDING_DEFS, DEFAULT_KEY_BINDINGS, formatKeyCode } from './data/control_options.js';
 import { computeMeleeDamage, getEffectiveStats } from './combat.js';
 import { SWORD_REACH, HERO_MAX_LEVEL } from './data/hero.js';
 import { functionToDomElement } from './javascript_dom_printer.js';
@@ -139,6 +139,10 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {!Object<string, string>} */
+    this.keyBindings = this.loadKeyBindings();
+    /** @type {?string} */
+    this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
     this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
@@ -435,6 +439,14 @@ export class DRPGGame {
       settingUseEngineWorker.onchange = () => {
         this.setUseEngineWorker(settingUseEngineWorker.checked);
       };
+    }
+
+    this.keyBindings = this.loadKeyBindings();
+    this.listeningKeyBindActionId = null;
+    this.renderKeyBindingsSettings();
+    const resetKeyBindingsBtn = document.getElementById('resetKeyBindingsBtn');
+    if (resetKeyBindingsBtn) {
+      resetKeyBindingsBtn.onclick = () => this.resetKeyBindings();
     }
 
     inventory.onToggle = (isOpen) => {
@@ -742,6 +754,18 @@ export class DRPGGame {
   /** @param {!Event} e */
   handleKeyDown(e) {
     const ke = /** @type {!KeyboardEvent} */ (e);
+    if (this.listeningKeyBindActionId) {
+      ke.preventDefault();
+      ke.stopPropagation();
+      const actionId = this.listeningKeyBindActionId;
+      this.listeningKeyBindActionId = null;
+      if (ke.code !== 'Escape') {
+        this.setKeyBinding(actionId, ke.code);
+      } else {
+        this.renderKeyBindingsSettings();
+      }
+      return;
+    }
     if (ke.target && (/** @type {!HTMLElement} */ (ke.target)).tagName === 'INPUT') {
       return;
     }
@@ -762,7 +786,7 @@ export class DRPGGame {
         ke.preventDefault();
       }
     }
-    if (this.isLoreModalOpen() && (code === 'Escape' || code === 'KeyE' || code === CONTROL_OPTIONS.npc_modal_close_shortcut)) {
+    if (this.isLoreModalOpen() && (code === 'Escape' || code === this.keyBindings['interact'] || code === CONTROL_OPTIONS.npc_modal_close_shortcut)) {
       ke.preventDefault();
       this.closeLoreModal();
       return;
@@ -770,29 +794,29 @@ export class DRPGGame {
     if (npcPanel.isOpen() && code === CONTROL_OPTIONS.npc_modal_close_shortcut) {
       ke.preventDefault();
       this.closeNpcDialog();
-    } else if (code === 'Space') {
+    } else if (code === this.keyBindings['attack']) {
       ke.preventDefault();
       this.lastHeldAttackAt = Date.now();
       const { aimX, aimY } = this.getKeyboardAimVector();
       this.queueDirectionalMeleeAttack(aimX, aimY);
-    } else if (code === 'Digit1' || code === 'KeyQ') {
+    } else if (code === 'Digit1' || code === this.keyBindings['drinkPotion']) {
       this.queueAction('drinkPotion');
-    } else if (code === 'Digit2' || code === 'KeyR') {
+    } else if (code === 'Digit2' || code === this.keyBindings['drinkManaPotion']) {
       this.queueAction('drinkManaPotion');
-    } else if (code === 'Tab') {
+    } else if (code === this.keyBindings['cycleSpell']) {
       ke.preventDefault();
       this.cycleActiveSpell();
-    } else if (code === 'Comma' || ke.key === ',' || ke.key === '<') {
+    } else if (code === this.keyBindings['castNova'] || (this.keyBindings['castNova'] === 'Comma' && (ke.key === ',' || ke.key === '<'))) {
       ke.preventDefault();
       this.tryCastSpecificSpell(SPELL_FROST_NOVA, {});
-    } else if (code === 'Period' || ke.key === '.' || ke.key === '>') {
+    } else if (code === this.keyBindings['castFireball'] || (this.keyBindings['castFireball'] === 'Period' && (ke.key === '.' || ke.key === '>'))) {
       ke.preventDefault();
       this.tryCastSpecificSpell(SPELL_FIREBALL, this.getSpellCastTargetParams());
-    } else if (code === 'KeyI') {
+    } else if (code === this.keyBindings['toggleInventory']) {
       this.toggleInventory();
-    } else if (code === 'KeyC') {
+    } else if (code === this.keyBindings['toggleDoor']) {
       this.queueAction('toggleObject');
-    } else if (code === 'KeyE') {
+    } else if (code === this.keyBindings['interact']) {
       const p = this.state.getPlayer();
       const npc = p ? this.findNpcNear(p.x, p.y, 80) : null;
       if (npc) {
@@ -808,7 +832,7 @@ export class DRPGGame {
           }
         }
       }
-    } else if (code === 'Enter' || code === 'NumpadEnter') {
+    } else if (code === this.keyBindings['focusChat'] || code === 'NumpadEnter') {
       ke.preventDefault();
       chatPanel.focusInput();
     }
@@ -817,7 +841,7 @@ export class DRPGGame {
   /** @param {!Event} e */
   handleKeyUp(e) {
     const ke = /** @type {!KeyboardEvent} */ (e);
-    if (ke.code === 'Space') {
+    if (ke.code === this.keyBindings['attack']) {
       ke.preventDefault();
     }
     this.keys[ke.code] = false;
@@ -1011,7 +1035,7 @@ export class DRPGGame {
 
   /** @return {boolean} */
   isAttackModifierDown() {
-    return this.shiftDown || Boolean(this.keys['Space']);
+    return this.shiftDown || Boolean(this.keys[this.keyBindings['attack']]);
   }
 
   /** @param {!Event} e */
@@ -1217,6 +1241,10 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {!Object<string, string>} */
+    this.keyBindings = this.loadKeyBindings();
+    /** @type {?string} */
+    this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
     this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
@@ -1276,6 +1304,10 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {!Object<string, string>} */
+    this.keyBindings = this.loadKeyBindings();
+    /** @type {?string} */
+    this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
     this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
@@ -1473,6 +1505,89 @@ export class DRPGGame {
   }
 
   /**
+   * Loads custom key bindings from localStorage, falling back to DEFAULT_KEY_BINDINGS.
+   * @return {!Object<string, string>}
+   */
+  loadKeyBindings() {
+    const bindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
+    try {
+      const raw = localStorage.getItem('drpg_key_bindings');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (let i = 0; i < KEY_BINDING_DEFS.length; i++) {
+            const id = KEY_BINDING_DEFS[i].id;
+            if (typeof parsed[id] === 'string' && parsed[id].length > 0) {
+              bindings[id] = parsed[id];
+            }
+          }
+        }
+      }
+    } catch (err) {
+      // Ignore malformed localStorage data.
+    }
+    return bindings;
+  }
+
+  /**
+   * Assigns `code` to `actionId`, swapping if another action already uses `code`, and persists.
+   * @param {string} actionId
+   * @param {string} code
+   */
+  setKeyBinding(actionId, code) {
+    if (!actionId || !code || !(actionId in this.keyBindings)) {
+      return;
+    }
+    const previousCode = this.keyBindings[actionId];
+    for (let i = 0; i < KEY_BINDING_DEFS.length; i++) {
+      const otherId = KEY_BINDING_DEFS[i].id;
+      if (otherId !== actionId && this.keyBindings[otherId] === code) {
+        this.keyBindings[otherId] = previousCode;
+      }
+    }
+    this.keyBindings[actionId] = code;
+    localStorage.setItem('drpg_key_bindings', JSON.stringify(this.keyBindings));
+    this.renderKeyBindingsSettings();
+  }
+
+  resetKeyBindings() {
+    this.listeningKeyBindActionId = null;
+    this.keyBindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
+    localStorage.removeItem('drpg_key_bindings');
+    this.renderKeyBindingsSettings();
+  }
+
+  renderKeyBindingsSettings() {
+    const listEl = document.getElementById('settingsKeyBindingsList');
+    if (!listEl) {
+      return;
+    }
+    listEl.textContent = '';
+    for (let i = 0; i < KEY_BINDING_DEFS.length; i++) {
+      const def = KEY_BINDING_DEFS[i];
+      const row = document.createElement('div');
+      row.className = 'settings-keybind-row';
+
+      const labelEl = document.createElement('span');
+      labelEl.textContent = def.label;
+      row.appendChild(labelEl);
+
+      const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      btn.type = 'button';
+      const isListening = this.listeningKeyBindActionId === def.id;
+      btn.className = isListening ? 'hud-btn settings-keybind-btn listening' : 'hud-btn settings-keybind-btn';
+      btn.textContent = isListening ? 'Press a key...' : formatKeyCode(this.keyBindings[def.id]);
+      btn.onclick = () => {
+        this.listeningKeyBindActionId = def.id;
+        this.renderKeyBindingsSettings();
+        btn.blur();
+      };
+      row.appendChild(btn);
+      listEl.appendChild(row);
+    }
+  }
+
+  /**
    * Loads the GraphicsQuality tier from localStorage (defaults to GraphicsQuality.BEST).
    * @return {number}
    */
@@ -1628,16 +1743,16 @@ export class DRPGGame {
   getKeyboardAimVector() {
     let aimX = 0;
     let aimY = 0;
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) {
+    if (this.keys[this.keyBindings['moveUp']] || this.keys['ArrowUp']) {
       aimY -= 1;
     }
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) {
+    if (this.keys[this.keyBindings['moveDown']] || this.keys['ArrowDown']) {
       aimY += 1;
     }
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
+    if (this.keys[this.keyBindings['moveLeft']] || this.keys['ArrowLeft']) {
       aimX -= 1;
     }
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+    if (this.keys[this.keyBindings['moveRight']] || this.keys['ArrowRight']) {
       aimX += 1;
     }
     return { aimX, aimY };
@@ -1677,15 +1792,16 @@ export class DRPGGame {
     let moveX = aimX;
     let moveY = aimY;
     this.framesSinceMoveInput++;
+    const attackHeld = Boolean(this.keys[this.keyBindings['attack']]);
     if (this.state.tutorial.active) {
       onTutorialMoveInput(
         this.state.tutorial,
         this.mouse.leftDown,
-        Boolean(this.keys['Space']),
+        attackHeld,
         (q) => this.heroQuoteToFloatingText(q)
       );
     }
-    const isStandSlashing = Boolean(this.keys['Space']) ||
+    const isStandSlashing = attackHeld ||
       Boolean(this.mouse.leftDown && (this.isAttackModifierDown() || this.isHoldingMouseAttackOnEnemy()));
     if (isStandSlashing) {
       moveX = 0;

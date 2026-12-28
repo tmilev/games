@@ -491,6 +491,42 @@ function testCommaAndPeriodCastNovaAndFireball() {
     'Expected Fireball with mouse direction to target mouse cursor world coordinates');
 }
 
+function testKeyRebindingInSettings() {
+  localStorage.removeItem('drpg_key_bindings');
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: 'fireball', name: 'Tome of Fireball' });
+  game.consumeInventoryItem(0);
+  game.update(0.016);
+  player.mp = player.maxMp;
+
+  const listEl = document.getElementById('settingsKeyBindingsList');
+  assert(listEl && listEl.children.length > 0, 'Expected settingsKeyBindingsList to render keybinding rows');
+
+  // Rebind castFireball from Period to KeyF via UI button + keydown.
+  const fireballRow = Array.from(listEl.children).find((row) => row.textContent.includes('Cast Fireball'));
+  assert(fireballRow, 'Expected Cast Fireball row in settingsKeyBindingsList');
+  const bindBtn = /** @type {!HTMLButtonElement} */ (fireballRow.querySelector('button'));
+  bindBtn.click();
+  assert(game.listeningKeyBindActionId === 'castFireball', 'Expected clicking bind button to listen for castFireball');
+
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF' }));
+  assert(game.listeningKeyBindActionId === null, 'Expected key press to finish listening');
+  assert(game.keyBindings['castFireball'] === 'KeyF', 'Expected castFireball to be rebound to KeyF');
+
+  game.pendingActions = [];
+  game.handleKeyDown(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF' }));
+  assert(game.pendingActions.length === 1 && game.pendingActions[0].type === 'castSpell' && game.pendingActions[0].spell === 'fireball',
+    'Expected rebound key KeyF to cast Fireball');
+
+  const resetBtn = document.getElementById('resetKeyBindingsBtn');
+  assert(resetBtn, 'Expected resetKeyBindingsBtn');
+  resetBtn.click();
+  assert(game.keyBindings['castFireball'] === 'Period', 'Expected Reset Defaults to restore Period for castFireball');
+  localStorage.removeItem('drpg_key_bindings');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -507,6 +543,7 @@ async function runGameTests() {
   testMessageLogCircularBufferMax50Entries();
   testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
   testCommaAndPeriodCastNovaAndFireball();
+  testKeyRebindingInSettings();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }
