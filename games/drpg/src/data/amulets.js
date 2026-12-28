@@ -230,5 +230,14 @@ export const AMULETS = [
     grade: 'masterwork',
     floorRange: [10, 13],
     stats: { damageBonus: 10, defense: 7, maxHp: 120, maxMp: 70, critChance: 0.14, hpRegen: 3, mpRegen: 3 }
+  },
+  {
+    id: 'masterwork_abyssal_heart',
+    name: 'Abyssal Heart',
+    slot: 'amulet',
+    icon: 'amulet_abyssal_heart.png',
+    grade: 'masterwork',
+    floorRange: [12, 13],
+    stats: { damageBonus: 14, defense: 10, maxHp: 170, maxMp: 100, critChance: 0.18, hpRegen: 4, mpRegen: 4 }
   }
 ];

@@ -254,5 +254,14 @@ export const HELMETS = [
     grade: 'masterwork',
     floorRange: [10, 13],
     stats: { damageBonus: 2, defense: 13, maxHp: 95, maxMp: 40, critChance: 0.06, hpRegen: 3 }
+  },
+  {
+    id: 'masterwork_abyssal_crown',
+    name: 'Abyssal Crown',
+    slot: 'helmet',
+    icon: 'helmet_abyssal_crown.png',
+    grade: 'masterwork',
+    floorRange: [12, 13],
+    stats: { damageBonus: 4, defense: 18, maxHp: 135, maxMp: 60, critChance: 0.08, hpRegen: 4, mpRegen: 2 }
   }
 ];

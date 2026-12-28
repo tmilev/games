@@ -116,7 +116,7 @@ function testGradePoolsAndOrthogonalDrops() {
     assert(list.filter((i) => i.grade === 'ordinary').length === 12, 'Expected 12 ordinary items per slot');
     assert(list.filter((i) => i.grade === 'fine').length === 6, 'Expected 6 fine items per slot');
     assert(list.filter((i) => i.grade === 'exquisite').length === 4, 'Expected 4 exquisite items per slot');
-    assert(list.filter((i) => i.grade === 'masterwork').length === 3, 'Expected 3 masterwork items per slot');
+    assert(list.filter((i) => i.grade === 'masterwork').length === 4, 'Expected 4 masterwork items per slot');
     for (let floor = 1; floor <= 13; floor++) {
       for (const grade of ['ordinary', 'fine', 'exquisite', 'masterwork']) {
         assert(

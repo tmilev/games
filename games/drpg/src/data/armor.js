@@ -250,5 +250,14 @@ export const ARMOR = [
     grade: 'masterwork',
     floorRange: [10, 13],
     stats: { damageBonus: 7, defense: 21, maxHp: 150, maxMp: 45, critChance: 0.07, hpRegen: 3 }
+  },
+  {
+    id: 'masterwork_abyssal_plate',
+    name: 'Abyssal Plate',
+    slot: 'armor',
+    icon: 'armor_abyssal_plate.png',
+    grade: 'masterwork',
+    floorRange: [12, 13],
+    stats: { damageBonus: 10, defense: 28, maxHp: 210, maxMp: 65, critChance: 0.09, hpRegen: 4, mpRegen: 2 }
   }
 ];

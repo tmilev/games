@@ -275,5 +275,15 @@ export const WEAPONS = [
     floorRange: [10, 13],
     cleaveTargets: 3,
     stats: { damageBonusMin: 32, damageBonusMax: 50, defense: 4, maxHp: 55, maxMp: 45, critChance: 0.2, mpRegen: 2 }
+  },
+  {
+    id: 'masterwork_abyssal_blade',
+    name: 'Abyssal Blade',
+    slot: 'weapon',
+    icon: 'weapon_abyssal_blade.png',
+    grade: 'masterwork',
+    floorRange: [12, 13],
+    cleaveTargets: 3,
+    stats: { damageBonusMin: 42, damageBonusMax: 65, defense: 6, maxHp: 80, maxMp: 65, critChance: 0.24, hpRegen: 2, mpRegen: 3 }
   }
 ];

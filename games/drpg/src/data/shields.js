@@ -279,5 +279,15 @@ export const SHIELDS = [
     floorRange: [10, 13],
     isLarge: true,
     stats: { damageBonus: 11, defense: 6, maxHp: 75, maxMp: 50, critChance: 0.15, hpRegen: 2, mpRegen: 2 }
+  },
+  {
+    id: 'masterwork_abyssal_aegis',
+    name: 'Abyssal Aegis',
+    slot: 'shield',
+    icon: 'shield_abyssal_aegis.png',
+    grade: 'masterwork',
+    floorRange: [12, 13],
+    isLarge: true,
+    stats: { damageBonus: 15, defense: 9, maxHp: 110, maxMp: 75, critChance: 0.18, hpRegen: 3, mpRegen: 3 }
   }
 ];
