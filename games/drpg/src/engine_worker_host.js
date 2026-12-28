@@ -206,11 +206,46 @@ export class EngineWorkerHost {
         }
         this.emitEvent('onVictory', victorId);
       },
+      onDungeonReset: () => {
+        this.clearDungeonFloorSyncState();
+        this.emitEvent('onDungeonReset');
+        if (this.multiplayerSession) {
+          this.multiplayerSession.broadcastDungeonReset();
+        }
+      },
       onRemotePlayerFloorChange: (player) => {
         this.multiplayerSession.onRemotePlayerFloorChange(player);
         this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
       }
     };
+  }
+
+  clearDungeonFloorSyncState() {
+    for (const floorNumber of Array.from(this.sentFloors)) {
+      if (floorNumber > 0) {
+        this.sentFloors.delete(floorNumber);
+      }
+    }
+    for (const floorNumber of Array.from(this.sentLoweredWallsCountByFloor.keys())) {
+      if (floorNumber > 0) {
+        this.sentLoweredWallsCountByFloor.delete(floorNumber);
+      }
+    }
+    for (const floorNumber of Array.from(this.completedLoweredWallKeysByFloor.keys())) {
+      if (floorNumber > 0) {
+        this.completedLoweredWallKeysByFloor.delete(floorNumber);
+      }
+    }
+    for (const floorNumber of Array.from(this.pendingExploredTiles.keys())) {
+      if (floorNumber > 0) {
+        this.pendingExploredTiles.delete(floorNumber);
+      }
+    }
+    for (const floorNumber of Array.from(this.pendingBrokenTiles.keys())) {
+      if (floorNumber > 0) {
+        this.pendingBrokenTiles.delete(floorNumber);
+      }
+    }
   }
 
   /**

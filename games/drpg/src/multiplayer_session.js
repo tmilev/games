@@ -656,6 +656,38 @@ export class MultiplayerSession {
   }
 
   /**
+   * Clears dungeon floors (`floor > 0`) on guest baselines and notifies guests of a dungeon reset.
+   */
+  broadcastDungeonReset() {
+    if (this.client.role !== 'host') {
+      return;
+    }
+    for (const baseline of this.lastSentByConnectionId.values()) {
+      for (const floorNumber of Array.from(baseline.floors.keys())) {
+        if (floorNumber > 0) {
+          baseline.floors.delete(floorNumber);
+        }
+      }
+      baseline.townPortalsJson = '[]';
+    }
+    this.client.send({
+      type: 'dungeon_reset'
+    });
+  }
+
+  handleDungeonReset() {
+    for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+      if (floorNumber > 0) {
+        this.state.floorStates.delete(floorNumber);
+      }
+    }
+    this.state.townPortals = [];
+    if (this.callbacks.onDungeonReset) {
+      this.callbacks.onDungeonReset();
+    }
+  }
+
+  /**
    * Resets the guest's diff baseline for `player`'s new floor and sends a `floor_snapshot`
    * carrying both world save state and live `Player.serializeForNetwork()` motion state.
    * @param {string} playerId
@@ -831,6 +863,10 @@ export class MultiplayerSession {
       if (this.callbacks.onVictoryResumed) {
         this.callbacks.onVictoryResumed();
       }
+      return;
+    }
+    if (message.type === 'dungeon_reset' && this.client.role === 'guest') {
+      this.handleDungeonReset();
       return;
     }
     if (message.type === 'host_left') {

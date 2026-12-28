@@ -615,8 +615,9 @@ export class NpcPanel {
    * @param {!Array<!Object>} inventoryItems
    * @param {boolean=} allPlayersInTown
    * @param {!Object=} equipped
+   * @param {boolean=} canLeaveTown
    */
-  renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}) {
+  renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}, canLeaveTown = true) {
     const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
     const goldElement = document.getElementById('npcPlayerGold');
     if (!listElement || !this.activeNpc) {
@@ -637,16 +638,32 @@ export class NpcPanel {
         this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
       }
       const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
+      let leaveTownDisabledReason = '';
+      if (!leaveTownUnlocked) {
+        leaveTownDisabledReason = 'Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.';
+      } else if (!canLeaveTown) {
+        leaveTownDisabledReason = 'Only the host can leave town.';
+      } else if (!allPlayersInTown) {
+        leaveTownDisabledReason = 'All players must be in town to reset the dungeon.';
+      } else if (playerGold < RESET_DUNGEON_COST_GOLD) {
+        leaveTownDisabledReason = `Requires ${RESET_DUNGEON_COST_GOLD} gold.`;
+      }
       if (this.leaveTownRow) {
         this.leaveTownRow.style.display = leaveTownUnlocked ? '' : 'none';
+        this.leaveTownRow.title = leaveTownDisabledReason;
       }
       if (this.leaveTownButton) {
-        this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+        this.leaveTownButton.disabled = Boolean(leaveTownDisabledReason);
+        this.leaveTownButton.title = leaveTownDisabledReason;
       }
       if (this.leaveTownDesc) {
-        this.leaveTownDesc.textContent = allPlayersInTown
-          ? 'Resets all dungeon floors so you can clear them again.'
-          : 'All players must be in town to reset the dungeon.';
+        if (!canLeaveTown) {
+          this.leaveTownDesc.textContent = 'Only the host can leave town.';
+        } else if (!allPlayersInTown) {
+          this.leaveTownDesc.textContent = 'All players must be in town to reset the dungeon.';
+        } else {
+          this.leaveTownDesc.textContent = 'Resets all dungeon floors so you can clear them again.';
+        }
       }
       return;
     }

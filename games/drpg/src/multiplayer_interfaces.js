@@ -39,6 +39,7 @@ export const NOOP_MULTIPLAYER_DIFFERENCE_UPDATER = {
  *   startNewRun: (function(boolean): void|undefined),
  *   onHeroDied: (function(!Player): void|undefined),
  *   onVictory: (function(!Player): void|undefined),
+ *   onDungeonReset: (function(): void|undefined),
  *   onRemotePlayerFloorChange: (function(!Player): void|undefined)
  * }}
  */
@@ -58,7 +59,8 @@ export let EngineContext;
  *   onHostPlayerJoined: (function(!Player): void|undefined),
  *   onHostPlayerRemoved: (function(string): void|undefined),
  *   onVictory: (function(!Player): void|undefined),
- *   onVictoryResumed: (function(): void|undefined)
+ *   onVictoryResumed: (function(): void|undefined),
+ *   onDungeonReset: (function(): void|undefined)
  * }}
  */
 export let MultiplayerSessionCallbacks;

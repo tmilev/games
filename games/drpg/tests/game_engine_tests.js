@@ -187,6 +187,13 @@ function testResetDungeonRequiresAllPlayersInTownAndGold() {
   assert(host.gold === startingGold, 'should not deduct gold when a player is not in town');
   assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');
 
+  // Blocked when a guest tries to leave town even if all players are in town and guest has >= RESET_DUNGEON_COST_GOLD.
+  guest.floor = 0;
+  guest.gold = startingGold;
+  engine.handlePlayerAction(guest, new PlayerAction({ type: 'resetDungeon' }));
+  assert(guest.gold === startingGold, 'should not allow guest to leave town or deduct guest gold');
+  assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when guest requests resetDungeon');
+
   // Blocked when host lacks RESET_DUNGEON_COST_GOLD even if all players are in town.
   guest.floor = 0;
   host.gold = RESET_DUNGEON_COST_GOLD - 1;

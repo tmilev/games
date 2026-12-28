@@ -15682,8 +15682,9 @@ const modules = {
      * @param {!Array<!Object>} inventoryItems
      * @param {boolean=} allPlayersInTown
      * @param {!Object=} equipped
+     * @param {boolean=} canLeaveTown
      */
-    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}) {
+    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}, canLeaveTown = true) {
       const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
       const goldElement = document.getElementById('npcPlayerGold');
       if (!listElement || !this.activeNpc) {
@@ -15704,16 +15705,32 @@ const modules = {
           this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
         }
         const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
+        let leaveTownDisabledReason = '';
+        if (!leaveTownUnlocked) {
+          leaveTownDisabledReason = 'Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.';
+        } else if (!canLeaveTown) {
+          leaveTownDisabledReason = 'Only the host can leave town.';
+        } else if (!allPlayersInTown) {
+          leaveTownDisabledReason = 'All players must be in town to reset the dungeon.';
+        } else if (playerGold < RESET_DUNGEON_COST_GOLD) {
+          leaveTownDisabledReason = `Requires ${RESET_DUNGEON_COST_GOLD} gold.`;
+        }
         if (this.leaveTownRow) {
           this.leaveTownRow.style.display = leaveTownUnlocked ? '' : 'none';
+          this.leaveTownRow.title = leaveTownDisabledReason;
         }
         if (this.leaveTownButton) {
-          this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+          this.leaveTownButton.disabled = Boolean(leaveTownDisabledReason);
+          this.leaveTownButton.title = leaveTownDisabledReason;
         }
         if (this.leaveTownDesc) {
-          this.leaveTownDesc.textContent = allPlayersInTown
-            ? 'Resets all dungeon floors so you can clear them again.'
-            : 'All players must be in town to reset the dungeon.';
+          if (!canLeaveTown) {
+            this.leaveTownDesc.textContent = 'Only the host can leave town.';
+          } else if (!allPlayersInTown) {
+            this.leaveTownDesc.textContent = 'All players must be in town to reset the dungeon.';
+          } else {
+            this.leaveTownDesc.textContent = 'Resets all dungeon floors so you can clear them again.';
+          }
         }
         return;
       }
@@ -17460,6 +17477,7 @@ const modules = {
    *   startNewRun: (function(boolean): void|undefined),
    *   onHeroDied: (function(!Player): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
+   *   onDungeonReset: (function(): void|undefined),
    *   onRemotePlayerFloorChange: (function(!Player): void|undefined)
    * }}
    */
@@ -17479,7 +17497,8 @@ const modules = {
    *   onHostPlayerJoined: (function(!Player): void|undefined),
    *   onHostPlayerRemoved: (function(string): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
-   *   onVictoryResumed: (function(): void|undefined)
+   *   onVictoryResumed: (function(): void|undefined),
+   *   onDungeonReset: (function(): void|undefined)
    * }}
    */
   let MultiplayerSessionCallbacks;
@@ -21048,6 +21067,9 @@ const modules = {
      * @return {boolean}
      */
     resetDungeon(player) {
+      if (this.state.localPlayerId && player.id !== this.state.localPlayerId) {
+        return false;
+      }
       if (!isFeatureUnlockedByQuest('leave_town', this.state.unlockedQuests)) {
         if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
           this.context.addLogMessage('Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.', '#f87171');
@@ -21078,6 +21100,9 @@ const modules = {
         }
       }
       this.state.townPortals = [];
+      if (this.context.onDungeonReset) {
+        this.context.onDungeonReset();
+      }
       if (this.context.addLogMessage) {
         this.context.addLogMessage(
           `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
@@ -22105,11 +22130,46 @@ const modules = {
           }
           this.emitEvent('onVictory', victorId);
         },
+        onDungeonReset: () => {
+          this.clearDungeonFloorSyncState();
+          this.emitEvent('onDungeonReset');
+          if (this.multiplayerSession) {
+            this.multiplayerSession.broadcastDungeonReset();
+          }
+        },
         onRemotePlayerFloorChange: (player) => {
           this.multiplayerSession.onRemotePlayerFloorChange(player);
           this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
         }
       };
+    }
+  
+    clearDungeonFloorSyncState() {
+      for (const floorNumber of Array.from(this.sentFloors)) {
+        if (floorNumber > 0) {
+          this.sentFloors.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.sentLoweredWallsCountByFloor.keys())) {
+        if (floorNumber > 0) {
+          this.sentLoweredWallsCountByFloor.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.completedLoweredWallKeysByFloor.keys())) {
+        if (floorNumber > 0) {
+          this.completedLoweredWallKeysByFloor.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.pendingExploredTiles.keys())) {
+        if (floorNumber > 0) {
+          this.pendingExploredTiles.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.pendingBrokenTiles.keys())) {
+        if (floorNumber > 0) {
+          this.pendingBrokenTiles.delete(floorNumber);
+        }
+      }
     }
   
     /**
@@ -26545,6 +26605,38 @@ const modules = {
     }
   
     /**
+     * Clears dungeon floors (`floor > 0`) on guest baselines and notifies guests of a dungeon reset.
+     */
+    broadcastDungeonReset() {
+      if (this.client.role !== 'host') {
+        return;
+      }
+      for (const baseline of this.lastSentByConnectionId.values()) {
+        for (const floorNumber of Array.from(baseline.floors.keys())) {
+          if (floorNumber > 0) {
+            baseline.floors.delete(floorNumber);
+          }
+        }
+        baseline.townPortalsJson = '[]';
+      }
+      this.client.send({
+        type: 'dungeon_reset'
+      });
+    }
+  
+    handleDungeonReset() {
+      for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+        if (floorNumber > 0) {
+          this.state.floorStates.delete(floorNumber);
+        }
+      }
+      this.state.townPortals = [];
+      if (this.callbacks.onDungeonReset) {
+        this.callbacks.onDungeonReset();
+      }
+    }
+  
+    /**
      * Resets the guest's diff baseline for `player`'s new floor and sends a `floor_snapshot`
      * carrying both world save state and live `Player.serializeForNetwork()` motion state.
      * @param {string} playerId
@@ -26720,6 +26812,10 @@ const modules = {
         if (this.callbacks.onVictoryResumed) {
           this.callbacks.onVictoryResumed();
         }
+        return;
+      }
+      if (message.type === 'dungeon_reset' && this.client.role === 'guest') {
+        this.handleDungeonReset();
         return;
       }
       if (message.type === 'host_left') {
@@ -27418,6 +27514,7 @@ const modules = {
           }
           this.setPaused(false);
         },
+        onDungeonReset: () => this.resetMainThreadDungeonFloors(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.addFloatingText(floor, x, y, text, color, life);
           messageLog.add(text, color);
@@ -29360,6 +29457,8 @@ const modules = {
           if (p) {
             this.onVictory(p);
           }
+        } else if (name === 'onDungeonReset') {
+          this.resetMainThreadDungeonFloors();
         } else if (name === 'addChatMessage') {
           chatPanel.addMessage(args[0], args[1], args[0] === this.state.localPlayerId);
         } else if (name === 'onRemotePlayerFloorChange') {
@@ -29829,13 +29928,24 @@ const modules = {
       }
     }
   
+    resetMainThreadDungeonFloors() {
+      for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+        if (floorNumber > 0) {
+          this.state.floorStates.delete(floorNumber);
+        }
+      }
+      this.state.townPortals = [];
+      this.renderer.minimapDirty = true;
+    }
+  
     renderNpcTradeList() {
       const p = this.state.getPlayer();
       if (!p || !this.activeNpc) {
         return;
       }
       const allPlayersInTown = Array.from(this.state.players.values()).every((player) => player.floor === 0);
-      npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped);
+      const canLeaveTown = multiplayerClient.role !== 'guest';
+      npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped, canLeaveTown);
     }
   
     /** @param {!Object} entry */

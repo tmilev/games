@@ -86,6 +86,7 @@ export class DRPGGame {
         }
         this.setPaused(false);
       },
+      onDungeonReset: () => this.resetMainThreadDungeonFloors(),
       addFloatingText: (floor, x, y, text, color, life) => {
         this.renderer.addFloatingText(floor, x, y, text, color, life);
         messageLog.add(text, color);
@@ -2028,6 +2029,8 @@ export class DRPGGame {
         if (p) {
           this.onVictory(p);
         }
+      } else if (name === 'onDungeonReset') {
+        this.resetMainThreadDungeonFloors();
       } else if (name === 'addChatMessage') {
         chatPanel.addMessage(args[0], args[1], args[0] === this.state.localPlayerId);
       } else if (name === 'onRemotePlayerFloorChange') {
@@ -2497,13 +2500,24 @@ export class DRPGGame {
     }
   }
 
+  resetMainThreadDungeonFloors() {
+    for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+      if (floorNumber > 0) {
+        this.state.floorStates.delete(floorNumber);
+      }
+    }
+    this.state.townPortals = [];
+    this.renderer.minimapDirty = true;
+  }
+
   renderNpcTradeList() {
     const p = this.state.getPlayer();
     if (!p || !this.activeNpc) {
       return;
     }
     const allPlayersInTown = Array.from(this.state.players.values()).every((player) => player.floor === 0);
-    npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped);
+    const canLeaveTown = multiplayerClient.role !== 'guest';
+    npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped, canLeaveTown);
   }
 
   /** @param {!Object} entry */

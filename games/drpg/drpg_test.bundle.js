@@ -15682,8 +15682,9 @@ const modules = {
      * @param {!Array<!Object>} inventoryItems
      * @param {boolean=} allPlayersInTown
      * @param {!Object=} equipped
+     * @param {boolean=} canLeaveTown
      */
-    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}) {
+    renderTradeList(playerGold, inventoryItems, allPlayersInTown = true, equipped = {}, canLeaveTown = true) {
       const listElement = /** @type {?HTMLElement} */ (document.getElementById('npcTradeList'));
       const goldElement = document.getElementById('npcPlayerGold');
       if (!listElement || !this.activeNpc) {
@@ -15704,16 +15705,32 @@ const modules = {
           this.healButton.disabled = playerGold < INN_HEAL_COST_GOLD;
         }
         const leaveTownUnlocked = isFeatureUnlockedByQuest('leave_town', this.unlockedQuests);
+        let leaveTownDisabledReason = '';
+        if (!leaveTownUnlocked) {
+          leaveTownDisabledReason = 'Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.';
+        } else if (!canLeaveTown) {
+          leaveTownDisabledReason = 'Only the host can leave town.';
+        } else if (!allPlayersInTown) {
+          leaveTownDisabledReason = 'All players must be in town to reset the dungeon.';
+        } else if (playerGold < RESET_DUNGEON_COST_GOLD) {
+          leaveTownDisabledReason = `Requires ${RESET_DUNGEON_COST_GOLD} gold.`;
+        }
         if (this.leaveTownRow) {
           this.leaveTownRow.style.display = leaveTownUnlocked ? '' : 'none';
+          this.leaveTownRow.title = leaveTownDisabledReason;
         }
         if (this.leaveTownButton) {
-          this.leaveTownButton.disabled = !leaveTownUnlocked || playerGold < RESET_DUNGEON_COST_GOLD || !allPlayersInTown;
+          this.leaveTownButton.disabled = Boolean(leaveTownDisabledReason);
+          this.leaveTownButton.title = leaveTownDisabledReason;
         }
         if (this.leaveTownDesc) {
-          this.leaveTownDesc.textContent = allPlayersInTown
-            ? 'Resets all dungeon floors so you can clear them again.'
-            : 'All players must be in town to reset the dungeon.';
+          if (!canLeaveTown) {
+            this.leaveTownDesc.textContent = 'Only the host can leave town.';
+          } else if (!allPlayersInTown) {
+            this.leaveTownDesc.textContent = 'All players must be in town to reset the dungeon.';
+          } else {
+            this.leaveTownDesc.textContent = 'Resets all dungeon floors so you can clear them again.';
+          }
         }
         return;
       }
@@ -17460,6 +17477,7 @@ const modules = {
    *   startNewRun: (function(boolean): void|undefined),
    *   onHeroDied: (function(!Player): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
+   *   onDungeonReset: (function(): void|undefined),
    *   onRemotePlayerFloorChange: (function(!Player): void|undefined)
    * }}
    */
@@ -17479,7 +17497,8 @@ const modules = {
    *   onHostPlayerJoined: (function(!Player): void|undefined),
    *   onHostPlayerRemoved: (function(string): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
-   *   onVictoryResumed: (function(): void|undefined)
+   *   onVictoryResumed: (function(): void|undefined),
+   *   onDungeonReset: (function(): void|undefined)
    * }}
    */
   let MultiplayerSessionCallbacks;
@@ -21048,6 +21067,9 @@ const modules = {
      * @return {boolean}
      */
     resetDungeon(player) {
+      if (this.state.localPlayerId && player.id !== this.state.localPlayerId) {
+        return false;
+      }
       if (!isFeatureUnlockedByQuest('leave_town', this.state.unlockedQuests)) {
         if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
           this.context.addLogMessage('Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.', '#f87171');
@@ -21078,6 +21100,9 @@ const modules = {
         }
       }
       this.state.townPortals = [];
+      if (this.context.onDungeonReset) {
+        this.context.onDungeonReset();
+      }
       if (this.context.addLogMessage) {
         this.context.addLogMessage(
           `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
@@ -22105,11 +22130,46 @@ const modules = {
           }
           this.emitEvent('onVictory', victorId);
         },
+        onDungeonReset: () => {
+          this.clearDungeonFloorSyncState();
+          this.emitEvent('onDungeonReset');
+          if (this.multiplayerSession) {
+            this.multiplayerSession.broadcastDungeonReset();
+          }
+        },
         onRemotePlayerFloorChange: (player) => {
           this.multiplayerSession.onRemotePlayerFloorChange(player);
           this.emitEvent('onRemotePlayerFloorChange', player ? player.id : null);
         }
       };
+    }
+  
+    clearDungeonFloorSyncState() {
+      for (const floorNumber of Array.from(this.sentFloors)) {
+        if (floorNumber > 0) {
+          this.sentFloors.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.sentLoweredWallsCountByFloor.keys())) {
+        if (floorNumber > 0) {
+          this.sentLoweredWallsCountByFloor.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.completedLoweredWallKeysByFloor.keys())) {
+        if (floorNumber > 0) {
+          this.completedLoweredWallKeysByFloor.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.pendingExploredTiles.keys())) {
+        if (floorNumber > 0) {
+          this.pendingExploredTiles.delete(floorNumber);
+        }
+      }
+      for (const floorNumber of Array.from(this.pendingBrokenTiles.keys())) {
+        if (floorNumber > 0) {
+          this.pendingBrokenTiles.delete(floorNumber);
+        }
+      }
     }
   
     /**
@@ -26545,6 +26605,38 @@ const modules = {
     }
   
     /**
+     * Clears dungeon floors (`floor > 0`) on guest baselines and notifies guests of a dungeon reset.
+     */
+    broadcastDungeonReset() {
+      if (this.client.role !== 'host') {
+        return;
+      }
+      for (const baseline of this.lastSentByConnectionId.values()) {
+        for (const floorNumber of Array.from(baseline.floors.keys())) {
+          if (floorNumber > 0) {
+            baseline.floors.delete(floorNumber);
+          }
+        }
+        baseline.townPortalsJson = '[]';
+      }
+      this.client.send({
+        type: 'dungeon_reset'
+      });
+    }
+  
+    handleDungeonReset() {
+      for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+        if (floorNumber > 0) {
+          this.state.floorStates.delete(floorNumber);
+        }
+      }
+      this.state.townPortals = [];
+      if (this.callbacks.onDungeonReset) {
+        this.callbacks.onDungeonReset();
+      }
+    }
+  
+    /**
      * Resets the guest's diff baseline for `player`'s new floor and sends a `floor_snapshot`
      * carrying both world save state and live `Player.serializeForNetwork()` motion state.
      * @param {string} playerId
@@ -26720,6 +26812,10 @@ const modules = {
         if (this.callbacks.onVictoryResumed) {
           this.callbacks.onVictoryResumed();
         }
+        return;
+      }
+      if (message.type === 'dungeon_reset' && this.client.role === 'guest') {
+        this.handleDungeonReset();
         return;
       }
       if (message.type === 'host_left') {
@@ -27418,6 +27514,7 @@ const modules = {
           }
           this.setPaused(false);
         },
+        onDungeonReset: () => this.resetMainThreadDungeonFloors(),
         addFloatingText: (floor, x, y, text, color, life) => {
           this.renderer.addFloatingText(floor, x, y, text, color, life);
           messageLog.add(text, color);
@@ -29360,6 +29457,8 @@ const modules = {
           if (p) {
             this.onVictory(p);
           }
+        } else if (name === 'onDungeonReset') {
+          this.resetMainThreadDungeonFloors();
         } else if (name === 'addChatMessage') {
           chatPanel.addMessage(args[0], args[1], args[0] === this.state.localPlayerId);
         } else if (name === 'onRemotePlayerFloorChange') {
@@ -29829,13 +29928,24 @@ const modules = {
       }
     }
   
+    resetMainThreadDungeonFloors() {
+      for (const floorNumber of Array.from(this.state.floorStates.keys())) {
+        if (floorNumber > 0) {
+          this.state.floorStates.delete(floorNumber);
+        }
+      }
+      this.state.townPortals = [];
+      this.renderer.minimapDirty = true;
+    }
+  
     renderNpcTradeList() {
       const p = this.state.getPlayer();
       if (!p || !this.activeNpc) {
         return;
       }
       const allPlayersInTown = Array.from(this.state.players.values()).every((player) => player.floor === 0);
-      npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped);
+      const canLeaveTown = multiplayerClient.role !== 'guest';
+      npcPanel.renderTradeList(p.gold, p.inventoryData.items, allPlayersInTown, p.inventoryData.equipped, canLeaveTown);
     }
   
     /** @param {!Object} entry */
@@ -36705,6 +36815,13 @@ const modules = {
     assert(host.gold === startingGold, 'should not deduct gold when a player is not in town');
     assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when a player is not in town');
   
+    // Blocked when a guest tries to leave town even if all players are in town and guest has >= RESET_DUNGEON_COST_GOLD.
+    guest.floor = 0;
+    guest.gold = startingGold;
+    engine.handlePlayerAction(guest, new PlayerAction({ type: 'resetDungeon' }));
+    assert(guest.gold === startingGold, 'should not allow guest to leave town or deduct guest gold');
+    assert(state.floorStates.has(1) && engine.floorEngines.has(1), 'should not wipe dungeon when guest requests resetDungeon');
+  
     // Blocked when host lacks RESET_DUNGEON_COST_GOLD even if all players are in town.
     guest.floor = 0;
     host.gold = RESET_DUNGEON_COST_GOLD - 1;
@@ -37823,10 +37940,10 @@ const modules = {
     const state = new GameState();
     const engine = new GameEngine(state, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     const session = new MultiplayerSession(state, engine, {
-      applyLoadedState() {},
-      updateHeadsUpDisplay() {},
-      startMainLoop() {},
-      endSessionToBlankScreen() {}
+      applyLoadedState() { },
+      updateHeadsUpDisplay() { },
+      startMainLoop() { },
+      endSessionToBlankScreen() { }
     });
   
     session.handlePlayerActions({
@@ -37876,16 +37993,16 @@ const modules = {
   
     let guestHudUpdates = 0;
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState() {},
-      updateHeadsUpDisplay() {},
-      startMainLoop() {},
-      endSessionToBlankScreen() {}
+      applyLoadedState() { },
+      updateHeadsUpDisplay() { },
+      startMainLoop() { },
+      endSessionToBlankScreen() { }
     });
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState() {},
+      applyLoadedState() { },
       updateHeadsUpDisplay() { guestHudUpdates++; },
-      startMainLoop() {},
-      endSessionToBlankScreen() {}
+      startMainLoop() { },
+      endSessionToBlankScreen() { }
     });
   
     hostSession.connectionToPlayer.set(1, 'guest');
@@ -37943,10 +38060,10 @@ const modules = {
       multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER
     });
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostEngine.context.multiplayerDifferenceUpdater = hostSession;
     hostEngine.maybeBuildFloorEngine(1);
@@ -37968,10 +38085,10 @@ const modules = {
   
     let minimapDirtied = 0;
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {},
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
       markMinimapDirty: () => {
         minimapDirtied++;
       }
@@ -38021,10 +38138,10 @@ const modules = {
     });
     hostEngine.maybeBuildFloorEngine(1);
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest');
   
@@ -38040,10 +38157,10 @@ const modules = {
     });
     let guestHudUpdates = 0;
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState: () => {},
+      applyLoadedState: () => { },
       updateHeadsUpDisplay: () => { guestHudUpdates++; },
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     // Establish baseline.
@@ -38081,10 +38198,10 @@ const modules = {
     });
     hostEngine.maybeBuildFloorEngine(0);
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     const guestState = new GameState();
@@ -38097,11 +38214,11 @@ const modules = {
       applyLoadedState: (loaded) => {
         guestEngine.loadSaveState(loaded, guestState.localPlayerId);
       },
-      updateHeadsUpDisplay: () => {},
+      updateHeadsUpDisplay: () => { },
       startMainLoop: () => {
         guestMainLoopStarted++;
       },
-      endSessionToBlankScreen: () => {}
+      endSessionToBlankScreen: () => { }
     });
   
     let sentSnapshot = null;
@@ -38144,10 +38261,10 @@ const modules = {
     const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     hostEngine.maybeBuildFloorEngine(0);
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest');
     hostEngine.context.multiplayerDifferenceUpdater = hostSession;
@@ -38161,10 +38278,10 @@ const modules = {
     guestEngine.maybeBuildFloorEngine(0);
     let hudUpdates = 0;
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState: () => {},
+      applyLoadedState: () => { },
       updateHeadsUpDisplay: () => { hudUpdates++; },
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     // Establish initial baseline.
@@ -38216,10 +38333,10 @@ const modules = {
     const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     const hostFloorEngine = hostEngine.maybeBuildFloorEngine(0);
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest');
     hostEngine.context.multiplayerDifferenceUpdater = hostSession;
@@ -38231,10 +38348,10 @@ const modules = {
     guestEngine.maybeBuildFloorEngine(0);
     const guestNovaEffects = [];
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {},
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
       addNovaEffect: (x, y, radius, maxRadius, life) => {
         guestNovaEffects.push({ x, y, radius, maxRadius, life });
       }
@@ -38263,10 +38380,10 @@ const modules = {
     const hostEngine = new GameEngine(hostState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     const hostMessages = [];
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {},
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
       addChatMessage: (senderId, text) => {
         hostMessages.push({ senderId, text });
       }
@@ -38277,10 +38394,10 @@ const modules = {
     const guestEngine = new GameEngine(guestState, { multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER });
     const guestMessages = [];
     const guestSession = new MultiplayerSession(guestState, guestEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {},
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
       addChatMessage: (senderId, text) => {
         guestMessages.push({ senderId, text });
       }
@@ -38328,9 +38445,9 @@ const modules = {
       applyLoadedState: (loaded) => {
         guestState.loadSaveState(loaded, 'guest');
       },
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     guestSession.handleWorldSnapshot({
@@ -38374,15 +38491,15 @@ const modules = {
   
     const hostEngine = new GameEngine(hostState, {
       multiplayerDifferenceUpdater: NOOP_MULTIPLAYER_DIFFERENCE_UPDATER,
-      onRemotePlayerFloorChange: () => {}
+      onRemotePlayerFloorChange: () => { }
     });
     hostEngine.maybeBuildFloorEngine(0);
     hostEngine.maybeBuildFloorEngine(1);
     const hostSession = new MultiplayerSession(hostState, hostEngine, {
-      applyLoadedState: () => {},
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest');
     hostEngine.context.multiplayerDifferenceUpdater = hostSession;
@@ -38392,9 +38509,9 @@ const modules = {
       applyLoadedState: (loaded) => {
         guestState.loadSaveState(loaded, 'guest');
       },
-      updateHeadsUpDisplay: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      updateHeadsUpDisplay: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     // Establish baseline diff on Floor 1.
@@ -38452,22 +38569,22 @@ const modules = {
     guestState.players.set('guest_1', new Player(guestPlayerOnHost.x, guestPlayerOnHost.y, 'guest_1'));
   
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     const guestSession = new MultiplayerSession(guestState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     // 1. Host marks walls for exploding
@@ -38542,31 +38659,31 @@ const modules = {
     guestState.players.set('guest_1', new Player(guestPlayerOnHost.x, guestPlayerOnHost.y, 'guest_1'));
   
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     const guestSession = new MultiplayerSession(guestState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
-    const hostEngine = new GameEngine(hostState, /** @type {!Object} */ ({
+    const hostEngine = new GameEngine(hostState, /** @type {!Object} */({
       state: hostState,
       multiplayerDifferenceUpdater: hostSession,
-      addFloatingTextAboveLocalPlayer: () => {},
-      addNovaEffect: () => {},
-      updateHeadsUpDisplay: () => {},
-      onRemotePlayerFloorChange: () => {}
+      addFloatingTextAboveLocalPlayer: () => { },
+      addNovaEffect: () => { },
+      updateHeadsUpDisplay: () => { },
+      onRemotePlayerFloorChange: () => { }
     }));
     hostEngine.buildFloorEngine(1);
   
@@ -38624,24 +38741,24 @@ const modules = {
     assert(hostDoor.locked === true && guestDoor.locked === true, 'both doors should start locked');
   
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest1');
   
     const guestSession = new MultiplayerSession(guestState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     // Prime baseline
@@ -38690,27 +38807,27 @@ const modules = {
     guestState.players.set('guest1', guestPlayer);
   
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
     hostSession.connectionToPlayer.set(1, 'guest1');
   
     const guestFloatingTexts = [];
     const guestSession = new MultiplayerSession(guestState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
       addFloatingText: (floor, x, y, text, color, life) => {
         guestFloatingTexts.push({ floor, x, y, text, color, life });
       },
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     const initialDiff = hostSession.buildGuestStateDifference(1, guestPlayerOnHost);
@@ -38751,20 +38868,20 @@ const modules = {
   
     const { host, guest } = createMockMultiplayerPair();
     host.role = 'host';
-    host.updateUiState = () => {};
-    host.renderHostPlayersTable = () => {};
+    host.updateUiState = () => { };
+    host.renderHostPlayersTable = () => { };
     const guestInbox = [];
     guest.onMessage = (msg) => {
       guestInbox.push(msg);
     };
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     }, host);
   
     let startMainLoopCount = 0;
@@ -38772,14 +38889,14 @@ const modules = {
       applyLoadedState: (loaded) => {
         guestState.loadSaveState(loaded, guestState.localPlayerId);
       },
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
       startMainLoop: () => {
         startMainLoopCount += 1;
       },
-      endSessionToBlankScreen: () => {}
+      endSessionToBlankScreen: () => { }
     }, guest);
     guest.role = 'guest';
     guestSession.pendingJoinPlayerId = 'player_saved_guest';
@@ -38819,24 +38936,24 @@ const modules = {
     };
   
     const hostSession = new MultiplayerSession(hostState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     }, host);
   
     let guestVictoryPlayer = null;
     const guestSession = new MultiplayerSession(guestState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {},
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
       onVictory: (player) => {
         guestVictoryPlayer = player;
       }
@@ -38875,13 +38992,13 @@ const modules = {
     mirrorMap.tiles[3][3].lowerable = true;
     mirrorState.floorStates.set(1, new FloorState(mirrorMap));
     const mirrorSession = new MultiplayerSession(mirrorState, null, {
-      applyLoadedState: () => {},
-      markMinimapDirty: () => {},
-      updateHeadsUpDisplay: () => {},
-      addFloatingText: () => {},
-      addNovaEffect: () => {},
-      startMainLoop: () => {},
-      endSessionToBlankScreen: () => {}
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { }
     });
   
     const floorEngine = workerHost.engine.maybeBuildFloorEngine(1);
@@ -38900,6 +39017,89 @@ const modules = {
       mirrorMap.tiles[3][3].lowered === true && mirrorMap.tiles[3][3].lowering === false,
       'mirror tile should become lowered=true, lowering=false'
     );
+  }
+  
+  function testDungeonResetClearsWorkerSyncAndBroadcastsToGuest() {
+    const workerMessages = [];
+    const workerHost = new EngineWorkerHost((msg) => {
+      workerMessages.push(msg);
+    });
+    const workerState = workerHost.state;
+    workerState.localPlayerId = 'host';
+    workerState.unlockQuest('bram_floor_6_reward');
+  
+    const host = new Player(100, 100, 'host');
+    host.floor = 0;
+    host.gold = 1500;
+    const guestOnHost = new Player(120, 100, 'guest1');
+    guestOnHost.floor = 0;
+    guestOnHost.gold = 1500;
+    workerState.players.set(host.id, host);
+    workerState.players.set(guestOnHost.id, guestOnHost);
+  
+    workerState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    workerState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+    workerHost.engine.maybeBuildFloorEngine(0);
+    workerHost.engine.maybeBuildFloorEngine(1);
+    workerHost.sentFloors.add(0);
+    workerHost.sentFloors.add(1);
+    workerHost.sentLoweredWallsCountByFloor.set(1, 2);
+    workerHost.completedLoweredWallKeysByFloor.set(1, new Set(['3,3']));
+  
+    const guestInbox = [];
+    const { host: hostTransport, guest: guestTransport } = createMockMultiplayerPair();
+    hostTransport.role = 'host';
+    guestTransport.role = 'guest';
+    guestTransport.onMessage = (msg) => {
+      guestInbox.push(msg);
+    };
+    workerHost.multiplayerSession.client = hostTransport;
+  
+    const guestState = new GameState();
+    guestState.localPlayerId = 'guest1';
+    guestState.floorStates.set(0, new FloorState(createWalkableMap(10, 10)));
+    guestState.floorStates.set(1, new FloorState(createWalkableMap(10, 10)));
+    let guestDungeonResetCount = 0;
+    const guestSession = new MultiplayerSession(guestState, null, {
+      applyLoadedState: () => { },
+      markMinimapDirty: () => { },
+      updateHeadsUpDisplay: () => { },
+      addFloatingText: () => { },
+      addNovaEffect: () => { },
+      startMainLoop: () => { },
+      endSessionToBlankScreen: () => { },
+      onDungeonReset: () => {
+        guestDungeonResetCount += 1;
+      }
+    }, guestTransport);
+  
+    // Guest cannot reset dungeon.
+    workerHost.engine.handlePlayerAction(guestOnHost, new PlayerAction({ type: 'resetDungeon' }));
+    assert(workerState.floorStates.has(1), 'guest must not be able to reset dungeon floors');
+    assert(guestOnHost.gold === 1500, 'guest gold must not be deducted');
+  
+    // Host resets dungeon -> worker sync state cleared, onDungeonReset event emitted, guest notified.
+    workerHost.handleTick({
+      dt: 0.016,
+      actionsByPlayerId: {
+        host: [new PlayerAction({ type: 'resetDungeon' })]
+      }
+    });
+    const tickMsg = workerMessages.pop();
+    assert(!workerState.floorStates.has(1), 'worker should delete floor 1 on dungeon reset');
+    assert(!workerHost.sentFloors.has(1), 'workerHost should clear sentFloors for floor 1');
+    assert(!workerHost.sentLoweredWallsCountByFloor.has(1), 'workerHost should clear sentLoweredWallsCountByFloor for floor 1');
+    assert(!workerHost.completedLoweredWallKeysByFloor.has(1), 'workerHost should clear completedLoweredWallKeysByFloor for floor 1');
+    assert(
+      tickMsg && Array.isArray(tickMsg.events) && tickMsg.events.some((ev) => ev.event === 'onDungeonReset'),
+      'worker tick should emit onDungeonReset event to main thread'
+    );
+  
+    for (const msg of guestInbox) {
+      guestSession.handleMessage(msg);
+    }
+    assert(!guestState.floorStates.has(1) && guestState.floorStates.has(0), 'guest should clear dungeon floor 1 and keep town floor 0');
+    assert(guestDungeonResetCount === 1, 'guest should invoke onDungeonReset callback');
   }
   
   function runMultiplayerTests() {
@@ -38923,6 +39123,7 @@ const modules = {
     testGuestRejoinDifferentPlayerIdFromPendingJoinProcessesFloorSnapshot();
     testVictoryBroadcastsToGuestInMultiplayer();
     testEngineWorkerHostSyncsLoweredWallsToMainThread();
+    testDungeonResetClearsWorkerSyncAndBroadcastsToGuest();
   }
   exports.runMultiplayerTests = runMultiplayerTests;
   },

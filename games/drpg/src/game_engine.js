@@ -135,6 +135,9 @@ export class GameEngine {
    * @return {boolean}
    */
   resetDungeon(player) {
+    if (this.state.localPlayerId && player.id !== this.state.localPlayerId) {
+      return false;
+    }
     if (!isFeatureUnlockedByQuest('leave_town', this.state.unlockedQuests)) {
       if (player.id === this.state.localPlayerId && this.context.addLogMessage) {
         this.context.addLogMessage('Complete the Floor 6 quest with Chronicler Bram to unlock Leave town.', '#f87171');
@@ -165,6 +168,9 @@ export class GameEngine {
       }
     }
     this.state.townPortals = [];
+    if (this.context.onDungeonReset) {
+      this.context.onDungeonReset();
+    }
     if (this.context.addLogMessage) {
       this.context.addLogMessage(
         `Left town (${RESET_DUNGEON_COST_GOLD}g). All dungeon floors have been reset!`,
