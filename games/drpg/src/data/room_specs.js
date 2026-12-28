@@ -799,7 +799,7 @@ export const MOB_COMFORT_ROOM_SPEC = {
     '###C#C###',
     '#k+_+_+k#',
     '#_b_s_b_#',
-    'C__ltn__C',
+    'C___l___C',
     '#[_ltn_]#',
     '#k-_u_-k#',
     '###C#C###'
