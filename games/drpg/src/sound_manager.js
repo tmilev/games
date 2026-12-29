@@ -35,6 +35,8 @@ export class SoundManager {
     this.nextNoteTime = 0;
     /** @type {number} */
     this.musicStep = 0;
+    /** @type {!Object<string, number>} */
+    this.musicSteps = { 'town': 0, 'dungeon': 0 };
     /** @type {boolean} */
     this.musicPaused = false;
     /** @type {!Array<{label: string, endTime: number, freq: number}>} */
@@ -132,8 +134,9 @@ export class SoundManager {
     if (this.musicMode === normalized) {
       return;
     }
+    this.musicSteps[this.musicMode] = this.musicStep;
     this.musicMode = normalized;
-    this.musicStep = 0;
+    this.musicStep = this.musicSteps[normalized] || 0;
     if (this.context) {
       this.nextNoteTime = this.context.currentTime + 0.15;
     }

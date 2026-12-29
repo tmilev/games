@@ -9057,42 +9057,42 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // [Step 192] Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
-    // [Step 192] Part II Section A — Phrase 1 (D2)
+    // [Step 192] Part II — Choir Entrance Variation (D2 -> Eb2 -> C2 -> A1)
+    // [Step 192] Part II Section A — Phrase 1 (D2, elevated melody)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'chime': 587.33 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // [Step 200] Part II Section A — Phrase 2 (Eb2)
-    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66, 'choir': 311.13, 'drum': 90 },
-    { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58, 'pluck': 220.00, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    // [Step 200] Part II Section A — Phrase 2 (Eb2, Phrygian arch)
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 311.13, 'choir': 311.13, 'drum': 90 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true, 'chime': 932.33 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30 },
-    { 'stepSec': 0.58 },
-    // [Step 208] Part II Section A — Phrase 3 (C2)
-    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66, 'choir': 261.63, 'drum': 90 },
-    { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    // [Step 208] Part II Section A — Phrase 3 (C2, answering climb)
+    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 261.63, 'choir': 261.63, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
     { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // [Step 216] Part II Section A — Phrase 4 (A1)
-    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66, 'choir': 220.00, 'drum': 90 },
+    { 'stepSec': 0.58, 'bellLong': 293.66 },
+    // [Step 216] Part II Section A — Phrase 4 (A1, harmonic-minor turnaround)
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 277.18, 'choir': 220.00, 'drum': 90 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58, 'bellLong': 329.63 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true },
+    { 'stepSec': 0.58, 'bellLong': 349.23, 'wind': true },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
     // [Step 224] Part II Section A2 — Intensified
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 293.66, 'drum': 92 },
@@ -9896,6 +9896,8 @@ const modules = {
       this.nextNoteTime = 0;
       /** @type {number} */
       this.musicStep = 0;
+      /** @type {!Object<string, number>} */
+      this.musicSteps = { 'town': 0, 'dungeon': 0 };
       /** @type {boolean} */
       this.musicPaused = false;
       /** @type {!Array<{label: string, endTime: number, freq: number}>} */
@@ -9993,8 +9995,9 @@ const modules = {
       if (this.musicMode === normalized) {
         return;
       }
+      this.musicSteps[this.musicMode] = this.musicStep;
       this.musicMode = normalized;
-      this.musicStep = 0;
+      this.musicStep = this.musicSteps[normalized] || 0;
       if (this.context) {
         this.nextNoteTime = this.context.currentTime + 0.15;
       }
