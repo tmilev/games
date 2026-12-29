@@ -83,6 +83,7 @@ export class DRPGGame {
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
       onVictory: (player) => this.onVictory(player),
       onVictoryResumed: () => this.onVictoryResumed(),
+      onTownPortalOpened: (playerId) => this.onTownPortalOpened(playerId),
       onDungeonReset: () => this.resetMainThreadDungeonFloors(),
       addFloatingText: this.addReplicatedFloatingText.bind(this),
       addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
@@ -224,6 +225,23 @@ export class DRPGGame {
   }
 
   /**
+   * Plays a sound effect matching a log/floating-text message when applicable.
+   * @param {*} text
+   */
+  playSoundForMessage(text) {
+    const msgText = String(text || '');
+    if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
+      soundManager.playLevelUp();
+    } else if (msgText.indexOf('Learned ') !== -1 || msgText.indexOf(' Lv.') !== -1) {
+      soundManager.playLearnSpell();
+    } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1) {
+      soundManager.playLootPickup();
+    } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
+      soundManager.playGoldPickup();
+    }
+  }
+
+  /**
    * Renders and logs replicated floating text if it is global or targets the local player.
    * @param {number} floor
    * @param {number} x
@@ -237,6 +255,7 @@ export class DRPGGame {
     if (!playerId || playerId === this.state.localPlayerId) {
       this.renderer.addFloatingText(floor, x, y, text, color, life);
       messageLog.add(text, color);
+      this.playSoundForMessage(text);
     }
   }
 
@@ -2278,6 +2297,7 @@ export class DRPGGame {
       } else if (name === 'addFloatingTextAboveLocalPlayer') {
         if (!pageHidden) {
           this.addFloatingTextAboveLocalPlayer(args[0], args[1], args[2]);
+          this.playSoundForMessage(args[0]);
         }
       } else if (name === 'addNovaEffect') {
         if (!pageHidden) {
@@ -2293,14 +2313,7 @@ export class DRPGGame {
         this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
       } else if (name === 'addLogMessage') {
         this.addLogMessage(args[0], args[1]);
-        const msgText = String(args[0] || '');
-        if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
-          soundManager.playLevelUp();
-        } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1 || msgText.indexOf('Learned') !== -1) {
-          soundManager.playLootPickup();
-        } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
-          soundManager.playGoldPickup();
-        }
+        this.playSoundForMessage(args[0]);
       } else if (name === 'heroQuoteToFloatingText') {
         if (!pageHidden) {
           this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */(args[0])));
@@ -2329,6 +2342,8 @@ export class DRPGGame {
           this.onVictory(p);
           soundManager.playVictory();
         }
+      } else if (name === 'onTownPortalOpened') {
+        this.onTownPortalOpened(String(args[0] || ''));
       } else if (name === 'onDungeonReset') {
         this.resetMainThreadDungeonFloors();
       } else if (name === 'addChatMessage') {
@@ -2461,6 +2476,16 @@ export class DRPGGame {
     const localPlayer = this.state.getPlayer();
     if (localPlayer) {
       this.renderer.updateVisualEffects(dt, localPlayer.floor);
+    }
+  }
+
+  /**
+   * Plays the town portal sound effect when the local player opens a portal.
+   * @param {string} playerId
+   */
+  onTownPortalOpened(playerId) {
+    if (playerId === this.state.localPlayerId) {
+      soundManager.playTownPortal();
     }
   }
 

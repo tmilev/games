@@ -9154,6 +9154,26 @@ const modules = {
       this.playNoise(0.16, 2600, 0.06, 'highpass');
     }
   
+    playTownPortal() {
+      if (!this.canPlay('townportal', 250)) {
+        return;
+      }
+      this.playNoise(0.32, 950, 0.08, 'bandpass');
+      this.playTone('sine', 330, 660, 0.28, 0.08, 0);
+      this.playTone('triangle', 495, 990, 0.26, 0.06, 0.06);
+      this.playTone('sine', 660, 1320, 0.24, 0.05, 0.12);
+    }
+  
+    playLearnSpell() {
+      if (!this.canPlay('learnspell', 200)) {
+        return;
+      }
+      this.playNoise(0.14, 1800, 0.05, 'bandpass');
+      this.playTone('sine', 440, 660, 0.14, 0.07, 0);
+      this.playTone('triangle', 660, 880, 0.16, 0.07, 0.06);
+      this.playTone('sine', 880, 1320, 0.22, 0.08, 0.12);
+    }
+  
     playPotion() {
       if (!this.canPlay('potion', 150)) {
         return;
@@ -17999,6 +18019,7 @@ const modules = {
    *   startNewRun: (function(boolean): void|undefined),
    *   onHeroDied: (function(!Player): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
+   *   onTownPortalOpened: (function(string): void|undefined),
    *   onDungeonReset: (function(): void|undefined),
    *   onRemotePlayerFloorChange: (function(!Player): void|undefined)
    * }}
@@ -18020,6 +18041,7 @@ const modules = {
    *   onHostPlayerRemoved: (function(string): void|undefined),
    *   onVictory: (function(!Player): void|undefined),
    *   onVictoryResumed: (function(): void|undefined),
+   *   onTownPortalOpened: (function(string): void|undefined),
    *   onDungeonReset: (function(): void|undefined)
    * }}
    */
@@ -22212,6 +22234,9 @@ const modules = {
         'openTimer': stats.openDuration
       });
       player.stairCooldown = 0.5;
+      if (this.context.onTownPortalOpened) {
+        this.context.onTownPortalOpened(player.id);
+      }
       const floorEngine = this.floorEngines.get(player.floor);
       if (floorEngine) {
         const portalQuote = HERO_QUOTES['TOWN_PORTAL'];
@@ -22652,6 +22677,7 @@ const modules = {
         saveGame: (silent) => this.emitEvent('saveGame', silent),
         startNewRun: (useTestDungeon) => this.emitEvent('startNewRun', useTestDungeon),
         onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
+        onTownPortalOpened: (playerId) => this.emitEvent('onTownPortalOpened', playerId),
         onVictory: (player) => {
           const victorId = player ? player.id : this.state.localPlayerId;
           if (this.multiplayerSession) {
@@ -27847,7 +27873,12 @@ const modules = {
         this.applyFloorsDifference(/** @type {!Object} */(message['floors']));
       }
       if (Array.isArray(message['townPortals'])) {
+        const prevSig = this.getLocalTownPortalSignature(this.state.townPortals);
         this.state.townPortals = message['townPortals'];
+        const nextSig = this.getLocalTownPortalSignature(this.state.townPortals);
+        if (nextSig && nextSig !== prevSig && this.callbacks.onTownPortalOpened) {
+          this.callbacks.onTownPortalOpened(this.state.localPlayerId);
+        }
       }
       if (Array.isArray(message['unlockedQuests'])) {
         this.state.unlockedQuests = message['unlockedQuests'];
@@ -27855,6 +27886,25 @@ const modules = {
       if (hudNeedsUpdate) {
         this.callbacks.updateHeadsUpDisplay();
       }
+    }
+  
+    /**
+     * Returns a signature for the local player's active town portal, or empty string if none.
+     * @param {?Array<!Object>} portals
+     * @return {string}
+     */
+    getLocalTownPortalSignature(portals) {
+      if (!Array.isArray(portals) || portals.length === 0) {
+        return '';
+      }
+      const localId = this.state.localPlayerId;
+      for (let i = 0; i < portals.length; i++) {
+        const portal = portals[i];
+        if (portal && portal['ownerId'] === localId) {
+          return `${portal['dungeonFloor']}:${portal['dungeonX']}:${portal['dungeonY']}`;
+        }
+      }
+      return '';
     }
   
     broadcastPlayersState() {
@@ -28042,6 +28092,7 @@ const modules = {
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         onVictory: (player) => this.onVictory(player),
         onVictoryResumed: () => this.onVictoryResumed(),
+        onTownPortalOpened: (playerId) => this.onTownPortalOpened(playerId),
         onDungeonReset: () => this.resetMainThreadDungeonFloors(),
         addFloatingText: this.addReplicatedFloatingText.bind(this),
         addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
@@ -28183,6 +28234,23 @@ const modules = {
     }
   
     /**
+     * Plays a sound effect matching a log/floating-text message when applicable.
+     * @param {*} text
+     */
+    playSoundForMessage(text) {
+      const msgText = String(text || '');
+      if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
+        soundManager.playLevelUp();
+      } else if (msgText.indexOf('Learned ') !== -1 || msgText.indexOf(' Lv.') !== -1) {
+        soundManager.playLearnSpell();
+      } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1) {
+        soundManager.playLootPickup();
+      } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
+        soundManager.playGoldPickup();
+      }
+    }
+  
+    /**
      * Renders and logs replicated floating text if it is global or targets the local player.
      * @param {number} floor
      * @param {number} x
@@ -28196,6 +28264,7 @@ const modules = {
       if (!playerId || playerId === this.state.localPlayerId) {
         this.renderer.addFloatingText(floor, x, y, text, color, life);
         messageLog.add(text, color);
+        this.playSoundForMessage(text);
       }
     }
   
@@ -30237,6 +30306,7 @@ const modules = {
         } else if (name === 'addFloatingTextAboveLocalPlayer') {
           if (!pageHidden) {
             this.addFloatingTextAboveLocalPlayer(args[0], args[1], args[2]);
+            this.playSoundForMessage(args[0]);
           }
         } else if (name === 'addNovaEffect') {
           if (!pageHidden) {
@@ -30252,14 +30322,7 @@ const modules = {
           this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
         } else if (name === 'addLogMessage') {
           this.addLogMessage(args[0], args[1]);
-          const msgText = String(args[0] || '');
-          if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
-            soundManager.playLevelUp();
-          } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1 || msgText.indexOf('Learned') !== -1) {
-            soundManager.playLootPickup();
-          } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
-            soundManager.playGoldPickup();
-          }
+          this.playSoundForMessage(args[0]);
         } else if (name === 'heroQuoteToFloatingText') {
           if (!pageHidden) {
             this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */(args[0])));
@@ -30288,6 +30351,8 @@ const modules = {
             this.onVictory(p);
             soundManager.playVictory();
           }
+        } else if (name === 'onTownPortalOpened') {
+          this.onTownPortalOpened(String(args[0] || ''));
         } else if (name === 'onDungeonReset') {
           this.resetMainThreadDungeonFloors();
         } else if (name === 'addChatMessage') {
@@ -30420,6 +30485,16 @@ const modules = {
       const localPlayer = this.state.getPlayer();
       if (localPlayer) {
         this.renderer.updateVisualEffects(dt, localPlayer.floor);
+      }
+    }
+  
+    /**
+     * Plays the town portal sound effect when the local player opens a portal.
+     * @param {string} playerId
+     */
+    onTownPortalOpened(playerId) {
+      if (playerId === this.state.localPlayerId) {
+        soundManager.playTownPortal();
       }
     }
   

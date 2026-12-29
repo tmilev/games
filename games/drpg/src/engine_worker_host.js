@@ -199,6 +199,7 @@ export class EngineWorkerHost {
       saveGame: (silent) => this.emitEvent('saveGame', silent),
       startNewRun: (useTestDungeon) => this.emitEvent('startNewRun', useTestDungeon),
       onHeroDied: (player) => this.emitEvent('onHeroDied', player ? player.id : this.state.localPlayerId),
+      onTownPortalOpened: (playerId) => this.emitEvent('onTownPortalOpened', playerId),
       onVictory: (player) => {
         const victorId = player ? player.id : this.state.localPlayerId;
         if (this.multiplayerSession) {

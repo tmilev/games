@@ -251,6 +251,26 @@ export class SoundManager {
     this.playNoise(0.16, 2600, 0.06, 'highpass');
   }
 
+  playTownPortal() {
+    if (!this.canPlay('townportal', 250)) {
+      return;
+    }
+    this.playNoise(0.32, 950, 0.08, 'bandpass');
+    this.playTone('sine', 330, 660, 0.28, 0.08, 0);
+    this.playTone('triangle', 495, 990, 0.26, 0.06, 0.06);
+    this.playTone('sine', 660, 1320, 0.24, 0.05, 0.12);
+  }
+
+  playLearnSpell() {
+    if (!this.canPlay('learnspell', 200)) {
+      return;
+    }
+    this.playNoise(0.14, 1800, 0.05, 'bandpass');
+    this.playTone('sine', 440, 660, 0.14, 0.07, 0);
+    this.playTone('triangle', 660, 880, 0.16, 0.07, 0.06);
+    this.playTone('sine', 880, 1320, 0.22, 0.08, 0.12);
+  }
+
   playPotion() {
     if (!this.canPlay('potion', 150)) {
       return;

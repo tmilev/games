@@ -751,6 +751,9 @@ export class GameEngine {
       'openTimer': stats.openDuration
     });
     player.stairCooldown = 0.5;
+    if (this.context.onTownPortalOpened) {
+      this.context.onTownPortalOpened(player.id);
+    }
     const floorEngine = this.floorEngines.get(player.floor);
     if (floorEngine) {
       const portalQuote = HERO_QUOTES['TOWN_PORTAL'];

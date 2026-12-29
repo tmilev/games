@@ -548,6 +548,8 @@ function testSoundManagerSettingsAndSafeNoOp() {
   assert(new URLSearchParams(window.location.search).get('sound') === '0', 'Expected URL param sound=0');
   sm.playSwordSwing();
   sm.playFireball();
+  sm.playTownPortal();
+  sm.playLearnSpell();
   sm.playLevelUp();
 
   sm.setEnabled(true);

@@ -1368,7 +1368,12 @@ export class MultiplayerSession {
       this.applyFloorsDifference(/** @type {!Object} */(message['floors']));
     }
     if (Array.isArray(message['townPortals'])) {
+      const prevSig = this.getLocalTownPortalSignature(this.state.townPortals);
       this.state.townPortals = message['townPortals'];
+      const nextSig = this.getLocalTownPortalSignature(this.state.townPortals);
+      if (nextSig && nextSig !== prevSig && this.callbacks.onTownPortalOpened) {
+        this.callbacks.onTownPortalOpened(this.state.localPlayerId);
+      }
     }
     if (Array.isArray(message['unlockedQuests'])) {
       this.state.unlockedQuests = message['unlockedQuests'];
@@ -1376,6 +1381,25 @@ export class MultiplayerSession {
     if (hudNeedsUpdate) {
       this.callbacks.updateHeadsUpDisplay();
     }
+  }
+
+  /**
+   * Returns a signature for the local player's active town portal, or empty string if none.
+   * @param {?Array<!Object>} portals
+   * @return {string}
+   */
+  getLocalTownPortalSignature(portals) {
+    if (!Array.isArray(portals) || portals.length === 0) {
+      return '';
+    }
+    const localId = this.state.localPlayerId;
+    for (let i = 0; i < portals.length; i++) {
+      const portal = portals[i];
+      if (portal && portal['ownerId'] === localId) {
+        return `${portal['dungeonFloor']}:${portal['dungeonX']}:${portal['dungeonY']}`;
+      }
+    }
+    return '';
   }
 
   broadcastPlayersState() {
