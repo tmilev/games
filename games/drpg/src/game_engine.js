@@ -779,6 +779,9 @@ export class GameEngine {
     if (player.id === this.state.localPlayerId) {
       targetEngine.maybeSetCamera(player.x, player.y);
       targetEngine.maybeUpdateHeadsUpDisplay();
+      if (targetFloor === 0) {
+        targetEngine.maybeSaveGame();
+      }
     } else if (this.context.onRemotePlayerFloorChange) {
       this.context.onRemotePlayerFloorChange(player);
     }
