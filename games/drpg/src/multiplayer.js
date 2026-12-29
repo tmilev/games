@@ -1,5 +1,6 @@
 
 import { UrlUtilities } from './url_utilities.js';
+import { formatMultiplayerHudLabel } from './data/render_constants.js';
 
 /**
  * Manages the DRPG WebSocket multiplayer connection and modal UI.
@@ -810,14 +811,11 @@ export class MultiplayerClient {
     if (isGuest && this.elements['joinCodeDisplay']) {
       this.elements['joinCodeDisplay'].textContent = this.sessionCode;
     }
-    if (this.elements['hostBtn']) {
-      const labelEl = this.elements['hostBtn'].querySelector('.btn-label');
-      if (labelEl) {
-        labelEl.textContent = isHost ? ` Host (${this.sessionCode})` : ' Host';
-      } else {
-        this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
-      }
-    }
+    this.updateHudButtonLabel(
+      this.elements['hostBtn'],
+      '🌐',
+      formatMultiplayerHudLabel(isHost, 'Host', 'Host', this.sessionCode)
+    );
     if (this.elements['pingLatency'] && !isHost) {
       this.elements['pingLatency'].textContent = 'Ping: --';
     }
@@ -833,8 +831,28 @@ export class MultiplayerClient {
         receivedKbPerSec: 0
       });
     }
-    if (this.elements['hudJoinBtn']) {
-      this.elements['hudJoinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+    this.updateHudButtonLabel(
+      this.elements['hudJoinBtn'],
+      '🔗',
+      formatMultiplayerHudLabel(isGuest, 'Joined', 'Join', this.sessionCode)
+    );
+  }
+
+  /**
+   * Updates a top-bar button's `.btn-label` span when present so icon-only mobile mode stays intact.
+   * @param {?Element} button
+   * @param {string} icon
+   * @param {string} labelText
+   */
+  updateHudButtonLabel(button, icon, labelText) {
+    if (!button) {
+      return;
+    }
+    const labelEl = button.querySelector('.btn-label');
+    if (labelEl) {
+      labelEl.textContent = labelText;
+    } else {
+      button.textContent = `${icon}${labelText}`;
     }
   }
 

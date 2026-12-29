@@ -183,3 +183,15 @@ export function formatPotionHudLabel(screenType, labelPrefix, count) {
   }
   return `🧪 ${labelPrefix}: ${count}`;
 }
+
+/**
+ * Formats the label text for a top-bar multiplayer button (`Host` or `Join`).
+ * @param {boolean} isActive
+ * @param {string} activeVerb
+ * @param {string} inactiveVerb
+ * @param {string} sessionCode
+ * @return {string}
+ */
+export function formatMultiplayerHudLabel(isActive, activeVerb, inactiveVerb, sessionCode) {
+  return isActive ? ` ${activeVerb} (${sessionCode})` : ` ${inactiveVerb}`;
+}

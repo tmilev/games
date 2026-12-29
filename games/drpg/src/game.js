@@ -126,12 +126,15 @@ export class DRPGGame {
     this.keys = {};
     /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean, hasPosition: boolean}} */
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
+    this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
     /** @type {number} */
     this.framesSinceMoveInput = 0;
     /** @type {boolean} */
     this.shiftDown = false;
     /** @type {number} */
     this.lastHeldAttackAt = 0;
+    /** @type {{ time: number, clientX: number, clientY: number }} */
+    this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
     /** @type {{x: number, y: number}} */
     this.renderer.camera.x = 0;
     this.renderer.camera.y = 0;
@@ -364,6 +367,7 @@ export class DRPGGame {
     }
     this.keys = {};
     this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
+    this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
     this.framesSinceMoveInput = 0;
     this.bindUI();
     if (this.externallyHosted) {
@@ -1079,6 +1083,16 @@ export class DRPGGame {
     this.updatePointerPosition(touch.clientX, touch.clientY);
     const worldX = this.mouse.x + this.renderer.camera.x;
     const worldY = this.mouse.y + this.renderer.camera.y;
+    const now = Date.now();
+    const isDoubleTap = te.touches.length === 1 &&
+      (now - this.lastTouchTap.time) <= 300 &&
+      Math.hypot(touch.clientX - this.lastTouchTap.clientX, touch.clientY - this.lastTouchTap.clientY) <= 32;
+    if (isDoubleTap) {
+      this.lastTouchTap.time = 0;
+      this.tryCastSpell({ targetX: worldX, targetY: worldY });
+      return;
+    }
+    this.lastTouchTap = { time: now, clientX: touch.clientX, clientY: touch.clientY };
     this.handleLeftMouseDown(worldX, worldY, this.isAttackModifierDown());
   }
 

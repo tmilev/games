@@ -8682,6 +8682,18 @@ const modules = {
     }
     return `🧪 ${labelPrefix}: ${count}`;
   }
+  
+  /**
+   * Formats the label text for a top-bar multiplayer button (`Host` or `Join`).
+   * @param {boolean} isActive
+   * @param {string} activeVerb
+   * @param {string} inactiveVerb
+   * @param {string} sessionCode
+   * @return {string}
+   */
+  function formatMultiplayerHudLabel(isActive, activeVerb, inactiveVerb, sessionCode) {
+    return isActive ? ` ${activeVerb} (${sessionCode})` : ` ${inactiveVerb}`;
+  }
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
@@ -8698,6 +8710,7 @@ const modules = {
   exports.computeScreenType = computeScreenType;
   exports.getMinimapLayout = getMinimapLayout;
   exports.formatPotionHudLabel = formatPotionHudLabel;
+  exports.formatMultiplayerHudLabel = formatMultiplayerHudLabel;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -16644,6 +16657,7 @@ const modules = {
   'multiplayer.js': (exports, require) => {
   
   const { UrlUtilities } = require('url_utilities.js');
+  const { formatMultiplayerHudLabel } = require('render_constants.js');
   
   /**
    * Manages the DRPG WebSocket multiplayer connection and modal UI.
@@ -17454,14 +17468,11 @@ const modules = {
       if (isGuest && this.elements['joinCodeDisplay']) {
         this.elements['joinCodeDisplay'].textContent = this.sessionCode;
       }
-      if (this.elements['hostBtn']) {
-        const labelEl = this.elements['hostBtn'].querySelector('.btn-label');
-        if (labelEl) {
-          labelEl.textContent = isHost ? ` Host (${this.sessionCode})` : ' Host';
-        } else {
-          this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
-        }
-      }
+      this.updateHudButtonLabel(
+        this.elements['hostBtn'],
+        '🌐',
+        formatMultiplayerHudLabel(isHost, 'Host', 'Host', this.sessionCode)
+      );
       if (this.elements['pingLatency'] && !isHost) {
         this.elements['pingLatency'].textContent = 'Ping: --';
       }
@@ -17477,8 +17488,28 @@ const modules = {
           receivedKbPerSec: 0
         });
       }
-      if (this.elements['hudJoinBtn']) {
-        this.elements['hudJoinBtn'].textContent = isGuest ? `🔗 Joined (${this.sessionCode})` : '🔗 Join';
+      this.updateHudButtonLabel(
+        this.elements['hudJoinBtn'],
+        '🔗',
+        formatMultiplayerHudLabel(isGuest, 'Joined', 'Join', this.sessionCode)
+      );
+    }
+  
+    /**
+     * Updates a top-bar button's `.btn-label` span when present so icon-only mobile mode stays intact.
+     * @param {?Element} button
+     * @param {string} icon
+     * @param {string} labelText
+     */
+    updateHudButtonLabel(button, icon, labelText) {
+      if (!button) {
+        return;
+      }
+      const labelEl = button.querySelector('.btn-label');
+      if (labelEl) {
+        labelEl.textContent = labelText;
+      } else {
+        button.textContent = `${icon}${labelText}`;
       }
     }
   
@@ -27689,12 +27720,15 @@ const modules = {
       this.keys = {};
       /** @type {{x: number, y: number, worldX: number, worldY: number, leftDown: boolean, rightDown: boolean, hasPosition: boolean}} */
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
+      this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
       /** @type {number} */
       this.framesSinceMoveInput = 0;
       /** @type {boolean} */
       this.shiftDown = false;
       /** @type {number} */
       this.lastHeldAttackAt = 0;
+      /** @type {{ time: number, clientX: number, clientY: number }} */
+      this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
       /** @type {{x: number, y: number}} */
       this.renderer.camera.x = 0;
       this.renderer.camera.y = 0;
@@ -27927,6 +27961,7 @@ const modules = {
       }
       this.keys = {};
       this.mouse = { x: 0, y: 0, worldX: 0, worldY: 0, leftDown: false, rightDown: false, hasPosition: false };
+      this.lastTouchTap = { time: 0, clientX: 0, clientY: 0 };
       this.framesSinceMoveInput = 0;
       this.bindUI();
       if (this.externallyHosted) {
@@ -28642,6 +28677,16 @@ const modules = {
       this.updatePointerPosition(touch.clientX, touch.clientY);
       const worldX = this.mouse.x + this.renderer.camera.x;
       const worldY = this.mouse.y + this.renderer.camera.y;
+      const now = Date.now();
+      const isDoubleTap = te.touches.length === 1 &&
+        (now - this.lastTouchTap.time) <= 300 &&
+        Math.hypot(touch.clientX - this.lastTouchTap.clientX, touch.clientY - this.lastTouchTap.clientY) <= 32;
+      if (isDoubleTap) {
+        this.lastTouchTap.time = 0;
+        this.tryCastSpell({ targetX: worldX, targetY: worldY });
+        return;
+      }
+      this.lastTouchTap = { time: now, clientX: touch.clientX, clientY: touch.clientY };
       this.handleLeftMouseDown(worldX, worldY, this.isAttackModifierDown());
     }
   

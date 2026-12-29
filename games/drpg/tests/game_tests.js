@@ -535,6 +535,39 @@ function testComputeScreenType() {
   assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
 }
 
+function testDoubleTapCastsActiveSpell() {
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  player.inventoryData.items.push({ kind: 'spellbook_fireball', spell: SPELL_FIREBALL, name: 'Tome of Fireball' });
+  game.consumeInventoryItem(0);
+  game.update(0.016);
+  player.mp = player.maxMp;
+
+  const rect = game.renderer.canvas.getBoundingClientRect();
+  const clientX = rect.left + 200;
+  const clientY = rect.top + 150;
+  const makeTouchEvent = () => /** @type {!TouchEvent} */ (/** @type {*} */ ({
+    touches: [{ clientX, clientY }],
+    preventDefault: () => {}
+  }));
+
+  game.pendingActions = [];
+  game.handleTouchStart(makeTouchEvent());
+  game.handleTouchEnd(/** @type {!TouchEvent} */ (/** @type {*} */ ({ touches: [] })));
+  assert(!game.pendingActions.some((a) => a.type === 'castSpell'), 'First tap must not cast spell');
+
+  game.pendingActions = [];
+  game.handleTouchStart(makeTouchEvent());
+  const castAction = game.pendingActions.find((a) => a.type === 'castSpell');
+  assert(
+    castAction && castAction.spell === SPELL_FIREBALL &&
+      castAction.targetX === 200 + game.renderer.camera.x &&
+      castAction.targetY === 150 + game.renderer.camera.y,
+    'Double-tap should cast active spell at tapped world coordinates'
+  );
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -553,6 +586,7 @@ async function runGameTests() {
   testCommaAndPeriodCastNovaAndFireball();
   testKeyRebindingInSettings();
   testComputeScreenType();
+  testDoubleTapCastsActiveSpell();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }
