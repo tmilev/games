@@ -151,3 +151,35 @@ export function computeScreenType(width, height) {
   }
   return ScreenType.WIDE_SCREEN;
 }
+
+/**
+ * Returns minimap scale, dimensions, and canvas coordinates for the active ScreenType.
+ * @param {string} screenType
+ * @param {number} cols
+ * @param {number} rows
+ * @param {number} viewHeight
+ * @return {{ scale: number, w: number, h: number, x: number, y: number }}
+ */
+export function getMinimapLayout(screenType, cols, rows, viewHeight) {
+  const isStandingPhone = screenType === ScreenType.STANDING_PHONE;
+  const scale = isStandingPhone ? 0.75 : 1.5;
+  const w = cols * scale;
+  const h = rows * scale;
+  const x = isStandingPhone ? 8 : 16;
+  const y = isStandingPhone ? viewHeight - h - 140 : viewHeight - h - 16;
+  return { scale, w, h, x, y };
+}
+
+/**
+ * Returns the HUD potion button label for the active ScreenType.
+ * @param {string} screenType
+ * @param {string} labelPrefix
+ * @param {number} count
+ * @return {string}
+ */
+export function formatPotionHudLabel(screenType, labelPrefix, count) {
+  if (screenType === ScreenType.STANDING_PHONE) {
+    return `🧪 ${count}`;
+  }
+  return `🧪 ${labelPrefix}: ${count}`;
+}

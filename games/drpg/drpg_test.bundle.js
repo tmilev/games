@@ -8650,6 +8650,38 @@ const modules = {
     }
     return ScreenType.WIDE_SCREEN;
   }
+  
+  /**
+   * Returns minimap scale, dimensions, and canvas coordinates for the active ScreenType.
+   * @param {string} screenType
+   * @param {number} cols
+   * @param {number} rows
+   * @param {number} viewHeight
+   * @return {{ scale: number, w: number, h: number, x: number, y: number }}
+   */
+  function getMinimapLayout(screenType, cols, rows, viewHeight) {
+    const isStandingPhone = screenType === ScreenType.STANDING_PHONE;
+    const scale = isStandingPhone ? 0.75 : 1.5;
+    const w = cols * scale;
+    const h = rows * scale;
+    const x = isStandingPhone ? 8 : 16;
+    const y = isStandingPhone ? viewHeight - h - 140 : viewHeight - h - 16;
+    return { scale, w, h, x, y };
+  }
+  
+  /**
+   * Returns the HUD potion button label for the active ScreenType.
+   * @param {string} screenType
+   * @param {string} labelPrefix
+   * @param {number} count
+   * @return {string}
+   */
+  function formatPotionHudLabel(screenType, labelPrefix, count) {
+    if (screenType === ScreenType.STANDING_PHONE) {
+      return `🧪 ${count}`;
+    }
+    return `🧪 ${labelPrefix}: ${count}`;
+  }
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
@@ -8664,6 +8696,8 @@ const modules = {
   exports.GRAPHICS_QUALITY_LABELS = GRAPHICS_QUALITY_LABELS;
   exports.ScreenType = ScreenType;
   exports.computeScreenType = computeScreenType;
+  exports.getMinimapLayout = getMinimapLayout;
+  exports.formatPotionHudLabel = formatPotionHudLabel;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -23127,7 +23161,7 @@ const modules = {
   exports.FloorChunkCache = FloorChunkCache;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType } = require('render_constants.js');
+  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType, getMinimapLayout } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TileObject, isFullHeightBlockKind, isStoneBlockKind } = require('tile_object.js');
   const { GameState } = require('game_state.js');
@@ -24170,13 +24204,9 @@ const modules = {
     renderMinimap() {
       this.initializeMinimap();
       const ctx = this.context;
-      const scale = this.screenType === ScreenType.STANDING_PHONE ? 0.75 : 1.5;
       const cols = this.getMap().cols;
       const rows = this.getMap().rows;
-      const w = cols * scale;
-      const h = rows * scale;
-      const x = 16;
-      const y = this.viewHeight - h - 16;
+      const { scale, w, h, x, y } = getMinimapLayout(this.screenType, cols, rows, this.viewHeight);
   
       ctx.save();
       ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';
@@ -27565,7 +27595,7 @@ const modules = {
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
-  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType } = require('render_constants.js');
+  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, formatPotionHudLabel } = require('render_constants.js');
   const { User } = require('authentication.js');
   const { npcPanel } = require('npc_panel.js');
   
@@ -28127,6 +28157,7 @@ const modules = {
   
     resizeTo(width, height) {
       this.renderer.resizeTo(width, height);
+      this.applyScreenType(width, height);
     }
   
     registerEnemySprites() {
@@ -29131,6 +29162,15 @@ const modules = {
     updateScreenType() {
       const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+      this.applyScreenType(width, height);
+    }
+  
+    /**
+     * Updates `screenType` on game, renderer, and `#gameRoot` for `(width, height)`.
+     * @param {number} width
+     * @param {number} height
+     */
+    applyScreenType(width, height) {
       const screenType = computeScreenType(width, height);
       this.screenType = screenType;
       this.renderer.screenType = screenType;
@@ -29140,6 +29180,7 @@ const modules = {
       if (root) {
         root.dataset['screenType'] = screenType;
       }
+      this.updateHeadsUpDisplay();
     }
   
     /**
@@ -29939,10 +29980,10 @@ const modules = {
         gold: p.gold,
         kills: p.kills
       });
-      document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
+      document.getElementById('potionCount').textContent = formatPotionHudLabel(this.screenType, 'Potions', p.potions);
       const manaPotionCount = document.getElementById('manaPotionCount');
       if (manaPotionCount) {
-        manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
+        manaPotionCount.textContent = formatPotionHudLabel(this.screenType, 'Mana', p.manaPotions);
       }
       document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
       if (inventory.isOpen()) {

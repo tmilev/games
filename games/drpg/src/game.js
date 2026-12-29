@@ -32,7 +32,7 @@ import { UrlUtilities } from './url_utilities.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
-import { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType } from './data/render_constants.js';
+import { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, formatPotionHudLabel } from './data/render_constants.js';
 import { User } from '../../authentication/authentication.js';
 import { npcPanel } from './npc_panel.js';
 
@@ -594,6 +594,7 @@ export class DRPGGame {
 
   resizeTo(width, height) {
     this.renderer.resizeTo(width, height);
+    this.applyScreenType(width, height);
   }
 
   registerEnemySprites() {
@@ -1598,6 +1599,15 @@ export class DRPGGame {
   updateScreenType() {
     const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    this.applyScreenType(width, height);
+  }
+
+  /**
+   * Updates `screenType` on game, renderer, and `#gameRoot` for `(width, height)`.
+   * @param {number} width
+   * @param {number} height
+   */
+  applyScreenType(width, height) {
     const screenType = computeScreenType(width, height);
     this.screenType = screenType;
     this.renderer.screenType = screenType;
@@ -1607,6 +1617,7 @@ export class DRPGGame {
     if (root) {
       root.dataset['screenType'] = screenType;
     }
+    this.updateHeadsUpDisplay();
   }
 
   /**
@@ -2406,10 +2417,10 @@ export class DRPGGame {
       gold: p.gold,
       kills: p.kills
     });
-    document.getElementById('potionCount').textContent = `🧪 Potions: ${p.potions}`;
+    document.getElementById('potionCount').textContent = formatPotionHudLabel(this.screenType, 'Potions', p.potions);
     const manaPotionCount = document.getElementById('manaPotionCount');
     if (manaPotionCount) {
-      manaPotionCount.textContent = `🧪 Mana: ${p.manaPotions}`;
+      manaPotionCount.textContent = formatPotionHudLabel(this.screenType, 'Mana', p.manaPotions);
     }
     document.getElementById('inventoryCount').textContent = `Inventory (${p.inventoryData.items.length})`;
     if (inventory.isOpen()) {

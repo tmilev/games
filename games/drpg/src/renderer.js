@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType, getMinimapLayout } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
 import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
@@ -1041,13 +1041,9 @@ export class Renderer {
   renderMinimap() {
     this.initializeMinimap();
     const ctx = this.context;
-    const scale = this.screenType === ScreenType.STANDING_PHONE ? 0.75 : 1.5;
     const cols = this.getMap().cols;
     const rows = this.getMap().rows;
-    const w = cols * scale;
-    const h = rows * scale;
-    const x = 16;
-    const y = this.viewHeight - h - 16;
+    const { scale, w, h, x, y } = getMinimapLayout(this.screenType, cols, rows, this.viewHeight);
 
     ctx.save();
     ctx.fillStyle = 'rgba(7, 9, 14, 0.82)';

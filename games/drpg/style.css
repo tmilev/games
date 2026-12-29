@@ -365,6 +365,10 @@ html, body {
   transform: translateY(0);
 }
 
+.skill-short {
+  display: none;
+}
+
 .skill-slot.hidden {
   display: none;
 }
@@ -1467,12 +1471,12 @@ html, body {
 }
 
 .game-root[data-screen-type="standing_phone"] .hero-stats-panel {
-  left: 16px;
-  right: 16px;
+  left: 10px;
+  right: 10px;
   width: auto;
   top: auto;
-  bottom: 112px;
-  max-height: 28vh;
+  bottom: 146px;
+  max-height: 24vh;
   overflow-y: auto;
   padding: 10px 12px;
 }
@@ -1481,4 +1485,95 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 14px;
+}
+
+.game-root[data-screen-type="standing_phone"] .inventory-toggle-btn {
+  left: 8px;
+  bottom: 102px;
+  z-index: 30;
+  width: auto;
+  height: 28px;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.game-root[data-screen-type="standing_phone"] .bottom-hud {
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  transform: none;
+  gap: 6px;
+}
+
+.game-root[data-screen-type="standing_phone"] .orb {
+  width: 50px;
+  height: 50px;
+}
+
+.game-root[data-screen-type="standing_phone"] .orb-text {
+  font-size: 10px;
+}
+
+.game-root[data-screen-type="standing_phone"] .orb-label,
+.game-root[data-screen-type="standing_phone"] .skill-key,
+.game-root[data-screen-type="standing_phone"] .skill-label {
+  display: none;
+}
+
+.game-root[data-screen-type="standing_phone"] .skill-short {
+  display: inline;
+}
+
+.game-root[data-screen-type="standing_phone"] .center-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.game-root[data-screen-type="standing_phone"] .xp-bar-wrap {
+  width: 100%;
+  height: 11px;
+}
+
+.game-root[data-screen-type="standing_phone"] .xp-text {
+  font-size: 9px;
+}
+
+.game-root[data-screen-type="standing_phone"] .skill-bar {
+  gap: 4px;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+.game-root[data-screen-type="standing_phone"] .skill-slot {
+  width: auto;
+  min-width: 34px;
+  height: 28px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.game-root[data-screen-type="standing_phone"] .skill-name {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.game-root[data-screen-type="standing_phone"] #potionCount {
+  color: #ef4444;
+  font-weight: 700;
+}
+
+.game-root[data-screen-type="standing_phone"] #manaPotionCount {
+  color: #3b82f6;
+  font-weight: 700;
+}
+
+.game-root[data-screen-type="standing_phone"] .right-hud-stack {
+  right: 8px;
+  bottom: 102px;
+  width: min(210px, 56vw);
+}
+
+.game-root[data-screen-type="standing_phone"] .chat-messages,
+.game-root[data-screen-type="standing_phone"] .message-log-list {
+  max-height: 64px;
 }
