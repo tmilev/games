@@ -284,28 +284,29 @@ int main(int argc, char** argv) {
   std::thread serverThread([&]() { server.run(); });
 
   ProcessGuard chrome;
-  cdp::ChromeDriver driver;
-  bool chromeUp = !driver.getPages().empty();
-  if (!chromeUp) {
-    std::string profileArgument = "--user-data-dir=" + (repoRoot / ".agents" / "chrome_profile").string();
-    chrome.pid = fork();
-    if (chrome.pid == 0) {
-      execlp("google-chrome", "google-chrome",
-             "--headless=new",
-             "--window-size=1224,968",
-             "--remote-debugging-port=9222",
-             profileArgument.c_str(),
-             "--no-first-run",
-             "--no-default-browser-check",
-             "about:blank",
-             static_cast<char*>(nullptr));
-      _exit(127);
-    }
-    for (int attempt = 0; attempt < 25; ++attempt) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(200));
-      if (!driver.getPages().empty()) {
-        break;
-      }
+  int chromePort = 9223 + (arguments.port % 100);
+  std::string chromePortStr = std::to_string(chromePort);
+  std::string portArg = "--remote-debugging-port=" + chromePortStr;
+  std::string profileArgument = "--user-data-dir=" + (repoRoot / ".agents" / "chrome_profile_headless").string();
+  cdp::ChromeDriver driver("127.0.0.1", chromePort);
+  chrome.pid = fork();
+  if (chrome.pid == 0) {
+    execlp("google-chrome", "google-chrome",
+           "--headless=new",
+           "--force-color-profile=srgb",
+           "--window-size=1224,968",
+           portArg.c_str(),
+           profileArgument.c_str(),
+           "--no-first-run",
+           "--no-default-browser-check",
+           "about:blank",
+           static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  for (int attempt = 0; attempt < 25; ++attempt) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    if (!driver.getPages().empty()) {
+      break;
     }
   }
 
@@ -314,6 +315,7 @@ int main(int argc, char** argv) {
   std::filesystem::current_path(screenshotsDir.string());
   std::vector<const char*> cdArgv = {
       "chromedriver_cli",
+      "--port", chromePortStr.c_str(),
       "--new-tab", arguments.url.c_str(),
       "--close-tab"
   };

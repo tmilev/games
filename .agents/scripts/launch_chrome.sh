@@ -74,6 +74,7 @@ if [ "${BACKGROUND}" -eq 1 ]; then
   "${CHROME_BIN}" \
     --remote-debugging-port="${DEBUG_PORT}" \
     --user-data-dir="${PROFILE_DIR}" \
+    --force-color-profile=srgb \
     --no-first-run \
     --no-default-browser-check \
     "${TARGET_URL}" >/dev/null 2>&1 &
@@ -86,6 +87,7 @@ else
   exec "${CHROME_BIN}" \
     --remote-debugging-port="${DEBUG_PORT}" \
     --user-data-dir="${PROFILE_DIR}" \
+    --force-color-profile=srgb \
     --no-first-run \
     --no-default-browser-check \
     "${TARGET_URL}" >/dev/null 2>&1

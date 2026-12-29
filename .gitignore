@@ -3,6 +3,7 @@
 
 # Isolated Chrome browser profile for testing & devtools
 .agents/chrome_profile/
+.agents/chrome_profile_headless/
 
 # Chromedriver build outputs
 tools/chromedriver/bin/
