@@ -369,3 +369,31 @@ export function penalizeSpellsOnDeath(knownSpells, spellLevels) {
     spellLevels: nextLevels
   };
 }
+
+/**
+ * Counts the total levels across all known spells.
+ * @param {!Array<string>} knownSpells
+ * @param {?Object<string, number>} spellLevels
+ * @return {number}
+ */
+export function countTotalSpellLevels(knownSpells, spellLevels) {
+  let total = 0;
+  for (let i = 0; i < knownSpells.length; i++) {
+    const spell = knownSpells[i];
+    total += (spellLevels && spellLevels[spell]) || 1;
+  }
+  return total;
+}
+
+/**
+ * Computes how many total spell levels are lost by `penalizeSpellsOnDeath`.
+ * @param {!Array<string>} knownSpells
+ * @param {?Object<string, number>} spellLevels
+ * @return {number}
+ */
+export function calculateSpellLevelsLostOnDeath(knownSpells, spellLevels) {
+  const before = countTotalSpellLevels(knownSpells, spellLevels);
+  const penalized = penalizeSpellsOnDeath(knownSpells, spellLevels || {});
+  const after = countTotalSpellLevels(penalized.knownSpells, penalized.spellLevels);
+  return Math.max(0, before - after);
+}

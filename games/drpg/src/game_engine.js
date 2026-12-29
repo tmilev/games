@@ -16,7 +16,7 @@ import { getLevelSpec } from './data/levels.js';
 import { isFeatureUnlockedByQuest } from './data/room_specs.js';
 import { QUEST_ARTIFACTS } from './data/quest_artifacts.js';
 import { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } from './data/npcs.js';
-import { SPELL_TOWN_PORTAL, getSpellStats } from './data/spells.js';
+import { SPELL_TOWN_PORTAL, getSpellStats, countTotalSpellLevels } from './data/spells.js';
 import { HERO_QUOTES } from './data/hero_quotes.js';
 import { buildTestDungeon, USE_TEST_DUNGEON, TEST_START_LVL } from './test_dungeon.js';
 import { buildTutorialDungeon } from './tutorial_dungeon.js';
@@ -570,7 +570,10 @@ export class GameEngine {
     const lostXp = player.xp;
     const lostGold = player.gold;
     const deathFloor = player.floor;
+    const prevSpellLevels = countTotalSpellLevels(player.spells.knownSpells, player.spells.spellLevels);
     player.resetForRespawn(townX, townY);
+    const nextSpellLevels = countTotalSpellLevels(player.spells.knownSpells, player.spells.spellLevels);
+    const lostSpellLevels = Math.max(0, prevSpellLevels - nextSpellLevels);
 
     if (player.id === this.state.localPlayerId) {
       const townEngine = this.getExistingFloorEngine(0);
@@ -593,7 +596,10 @@ export class GameEngine {
         const goldText = lostGold > 0
           ? `All ${lostGold} gold was looted by the mobs and is forever lost.`
           : `All gold was looted by the mobs and is forever lost.`;
-        this.context.addLogMessage(`${xpText} ${itemsText} ${goldText}`, '#f87171');
+        const spellText = lostSpellLevels > 0
+          ? `Lost ${lostSpellLevels} spell level${lostSpellLevels === 1 ? '' : 's'}.`
+          : 'No spell levels were lost.';
+        this.context.addLogMessage(`${xpText} ${itemsText} ${goldText} ${spellText}`, '#f87171');
       }
     } else if (this.context.onRemotePlayerFloorChange) {
       this.context.onRemotePlayerFloorChange(player);

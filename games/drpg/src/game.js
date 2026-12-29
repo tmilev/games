@@ -14,7 +14,7 @@ import { HERO_QUOTES, HeroQuote } from './data/hero_quotes.js';
 import { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } from './data/quests.js';
 import { ROOM_SPECS } from './data/room_specs.js';
 import { TileObject } from './tile_object.js';
-import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } from './data/spells.js';
+import { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName, calculateSpellLevelsLostOnDeath } from './data/spells.js';
 import { SHOP_CATALOG } from './data/npcs.js';
 import { CONTROL_OPTIONS, KEY_BINDING_DEFS, DEFAULT_KEY_BINDINGS, formatKeyCode } from './data/control_options.js';
 import { computeMeleeDamage, getEffectiveStats } from './combat.js';
@@ -1876,7 +1876,14 @@ export class DRPGGame {
    */
   onHeroDied(player) {
     this.keys = {};
-    document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
+    let statsText = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
+    if (!this.state.tutorial.active) {
+      const lostSpellLevels = calculateSpellLevelsLostOnDeath(player.spells.knownSpells, player.spells.spellLevels);
+      statsText += lostSpellLevels > 0
+        ? ` • Lost ${lostSpellLevels} spell level${lostSpellLevels === 1 ? '' : 's'}`
+        : ' • No spell levels lost';
+    }
+    document.getElementById('gameOverStats').textContent = statsText;
     document.getElementById('respawnBtn').textContent = this.state.tutorial.active ? 'Restart Tutorial' : 'Respawn in Town';
     document.getElementById('gameOverOverlay').classList.remove('hidden');
     this.notifyLifecycle('onHeroDeath', {

@@ -3398,6 +3398,34 @@ const modules = {
       spellLevels: nextLevels
     };
   }
+  
+  /**
+   * Counts the total levels across all known spells.
+   * @param {!Array<string>} knownSpells
+   * @param {?Object<string, number>} spellLevels
+   * @return {number}
+   */
+  function countTotalSpellLevels(knownSpells, spellLevels) {
+    let total = 0;
+    for (let i = 0; i < knownSpells.length; i++) {
+      const spell = knownSpells[i];
+      total += (spellLevels && spellLevels[spell]) || 1;
+    }
+    return total;
+  }
+  
+  /**
+   * Computes how many total spell levels are lost by `penalizeSpellsOnDeath`.
+   * @param {!Array<string>} knownSpells
+   * @param {?Object<string, number>} spellLevels
+   * @return {number}
+   */
+  function calculateSpellLevelsLostOnDeath(knownSpells, spellLevels) {
+    const before = countTotalSpellLevels(knownSpells, spellLevels);
+    const penalized = penalizeSpellsOnDeath(knownSpells, spellLevels || {});
+    const after = countTotalSpellLevels(penalized.knownSpells, penalized.spellLevels);
+    return Math.max(0, before - after);
+  }
   exports.SPELL_FIREBALL = SPELL_FIREBALL;
   exports.SPELL_FROST_NOVA = SPELL_FROST_NOVA;
   exports.SPELL_TOWN_PORTAL = SPELL_TOWN_PORTAL;
@@ -3412,6 +3440,8 @@ const modules = {
   exports.getSpellManaCost = getSpellManaCost;
   exports.formatSpellTooltip = formatSpellTooltip;
   exports.penalizeSpellsOnDeath = penalizeSpellsOnDeath;
+  exports.countTotalSpellLevels = countTotalSpellLevels;
+  exports.calculateSpellLevelsLostOnDeath = calculateSpellLevelsLostOnDeath;
   },
   'loot_tables.js': (exports, require) => {
   /**
@@ -23528,7 +23558,7 @@ const modules = {
   const { isFeatureUnlockedByQuest } = require('room_specs.js');
   const { QUEST_ARTIFACTS } = require('quest_artifacts.js');
   const { RESET_DUNGEON_COST_GOLD, INN_HEAL_COST_GOLD } = require('npcs.js');
-  const { SPELL_TOWN_PORTAL, getSpellStats } = require('spells.js');
+  const { SPELL_TOWN_PORTAL, getSpellStats, countTotalSpellLevels } = require('spells.js');
   const { HERO_QUOTES } = require('hero_quotes.js');
   const { buildTestDungeon, USE_TEST_DUNGEON, TEST_START_LVL } = require('test_dungeon.js');
   const { buildTutorialDungeon } = require('tutorial_dungeon.js');
@@ -24082,7 +24112,10 @@ const modules = {
       const lostXp = player.xp;
       const lostGold = player.gold;
       const deathFloor = player.floor;
+      const prevSpellLevels = countTotalSpellLevels(player.spells.knownSpells, player.spells.spellLevels);
       player.resetForRespawn(townX, townY);
+      const nextSpellLevels = countTotalSpellLevels(player.spells.knownSpells, player.spells.spellLevels);
+      const lostSpellLevels = Math.max(0, prevSpellLevels - nextSpellLevels);
   
       if (player.id === this.state.localPlayerId) {
         const townEngine = this.getExistingFloorEngine(0);
@@ -24105,7 +24138,10 @@ const modules = {
           const goldText = lostGold > 0
             ? `All ${lostGold} gold was looted by the mobs and is forever lost.`
             : `All gold was looted by the mobs and is forever lost.`;
-          this.context.addLogMessage(`${xpText} ${itemsText} ${goldText}`, '#f87171');
+          const spellText = lostSpellLevels > 0
+            ? `Lost ${lostSpellLevels} spell level${lostSpellLevels === 1 ? '' : 's'}.`
+            : 'No spell levels were lost.';
+          this.context.addLogMessage(`${xpText} ${itemsText} ${goldText} ${spellText}`, '#f87171');
         }
       } else if (this.context.onRemotePlayerFloorChange) {
         this.context.onRemotePlayerFloorChange(player);
@@ -30055,7 +30091,7 @@ const modules = {
   const { FINAL_QUEST_VICTORY_MESSAGE, getLoreEntry } = require('quests.js');
   const { ROOM_SPECS } = require('room_specs.js');
   const { TileObject } = require('tile_object.js');
-  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName } = require('spells.js');
+  const { SPELL_FIREBALL, SPELL_FROST_NOVA, getSpellHudLabel, getSpellManaCost, formatSpellTooltip, getSpellDisplayName, calculateSpellLevelsLostOnDeath } = require('spells.js');
   const { SHOP_CATALOG } = require('npcs.js');
   const { CONTROL_OPTIONS, KEY_BINDING_DEFS, DEFAULT_KEY_BINDINGS, formatKeyCode } = require('control_options.js');
   const { computeMeleeDamage, getEffectiveStats } = require('combat.js');
@@ -31917,7 +31953,14 @@ const modules = {
      */
     onHeroDied(player) {
       this.keys = {};
-      document.getElementById('gameOverStats').textContent = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
+      let statsText = `Reached Floor ${player.floor ?? 0} • Level ${player.level} • Kills: ${player.kills}`;
+      if (!this.state.tutorial.active) {
+        const lostSpellLevels = calculateSpellLevelsLostOnDeath(player.spells.knownSpells, player.spells.spellLevels);
+        statsText += lostSpellLevels > 0
+          ? ` • Lost ${lostSpellLevels} spell level${lostSpellLevels === 1 ? '' : 's'}`
+          : ' • No spell levels lost';
+      }
+      document.getElementById('gameOverStats').textContent = statsText;
       document.getElementById('respawnBtn').textContent = this.state.tutorial.active ? 'Restart Tutorial' : 'Respawn in Town';
       document.getElementById('gameOverOverlay').classList.remove('hidden');
       this.notifyLifecycle('onHeroDeath', {
