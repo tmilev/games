@@ -1041,7 +1041,7 @@ export class Renderer {
   renderMinimap() {
     this.initializeMinimap();
     const ctx = this.context;
-    const scale = 1.5;
+    const scale = this.screenType === ScreenType.STANDING_PHONE ? 0.75 : 1.5;
     const cols = this.getMap().cols;
     const rows = this.getMap().rows;
     const w = cols * scale;
