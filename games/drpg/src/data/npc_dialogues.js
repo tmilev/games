@@ -62,8 +62,9 @@ export const NPC_DIALOGUES = {
         ]
       },
       'pricing': {
-        text: 'Stats first, then rarity and grade! A Masterwork or Legendary ' +
-          'piece fetches way more than ordinary iron.',
+        text: 'Stats first, then rarity, grade, and the depth it was forged for! ' +
+          'Higher-floor gear and Masterwork or Legendary pieces fetch way more ' +
+          'than shallow-floor iron.',
         choices: [
           { label: 'Should I keep Exquisite items?', next: 'keep' },
           { label: 'Back', next: 'root' }

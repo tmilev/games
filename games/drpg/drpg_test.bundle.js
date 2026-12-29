@@ -4014,8 +4014,9 @@ const modules = {
           ]
         },
         'pricing': {
-          text: 'Stats first, then rarity and grade! A Masterwork or Legendary ' +
-            'piece fetches way more than ordinary iron.',
+          text: 'Stats first, then rarity, grade, and the depth it was forged for! ' +
+            'Higher-floor gear and Masterwork or Legendary pieces fetch way more ' +
+            'than shallow-floor iron.',
           choices: [
             { label: 'Should I keep Exquisite items?', next: 'keep' },
             { label: 'Back', next: 'root' }
@@ -4376,7 +4377,8 @@ const modules = {
       (s['hpRegen'] || 0) * 10 + (s['mpRegen'] || 0) * 8;
     const rarityMultiplier = SELL_RARITY_MULTIPLIER[item['rarity'] || 'common'] || 1;
     const gradeMultiplier = SELL_GRADE_MULTIPLIER[item['grade'] || 'ordinary'] || 1;
-    return Math.max(8, Math.round(score * rarityMultiplier * gradeMultiplier));
+    const itemLevel = (item['floorRange'] && item['floorRange'][0]) ? item['floorRange'][0] : 1;
+    return Math.max(8, Math.round((score * rarityMultiplier * gradeMultiplier) / 4 * itemLevel));
   }
   
   /** @const {number} */
@@ -40196,6 +40198,11 @@ const modules = {
   
     assert(getSellPrice(legendaryWeapon) > getSellPrice(commonCopy),
       'legendary item with affixes should sell for more than common base item');
+  
+    const level1Item = { rarity: 'common', grade: 'ordinary', floorRange: [1, 5], stats: { damageBonus: 10 } };
+    const level8Item = { rarity: 'common', grade: 'ordinary', floorRange: [8, 13], stats: { damageBonus: 10 } };
+    assert(getSellPrice(level1Item) === 13, `Expected level 1 item sell price 13, got ${getSellPrice(level1Item)}`);
+    assert(getSellPrice(level8Item) === 100, `Expected level 8 item sell price 100, got ${getSellPrice(level8Item)}`);
   }
   
   function testGradePoolsAndOrthogonalDrops() {

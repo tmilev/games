@@ -107,6 +107,11 @@ function testRarityAffixesScaleByItemFloorRange() {
 
   assert(getSellPrice(legendaryWeapon) > getSellPrice(commonCopy),
     'legendary item with affixes should sell for more than common base item');
+
+  const level1Item = { rarity: 'common', grade: 'ordinary', floorRange: [1, 5], stats: { damageBonus: 10 } };
+  const level8Item = { rarity: 'common', grade: 'ordinary', floorRange: [8, 13], stats: { damageBonus: 10 } };
+  assert(getSellPrice(level1Item) === 13, `Expected level 1 item sell price 13, got ${getSellPrice(level1Item)}`);
+  assert(getSellPrice(level8Item) === 100, `Expected level 8 item sell price 100, got ${getSellPrice(level8Item)}`);
 }
 
 function testGradePoolsAndOrthogonalDrops() {

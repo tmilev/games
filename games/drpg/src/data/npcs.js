@@ -147,7 +147,8 @@ export function getSellPrice(item) {
     (s['hpRegen'] || 0) * 10 + (s['mpRegen'] || 0) * 8;
   const rarityMultiplier = SELL_RARITY_MULTIPLIER[item['rarity'] || 'common'] || 1;
   const gradeMultiplier = SELL_GRADE_MULTIPLIER[item['grade'] || 'ordinary'] || 1;
-  return Math.max(8, Math.round(score * rarityMultiplier * gradeMultiplier));
+  const itemLevel = (item['floorRange'] && item['floorRange'][0]) ? item['floorRange'][0] : 1;
+  return Math.max(8, Math.round((score * rarityMultiplier * gradeMultiplier) / 4 * itemLevel));
 }
 
 /** @const {number} */
