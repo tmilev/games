@@ -31930,6 +31930,15 @@ const modules = {
     }
   
     /**
+     * Applies an external host mute override and refreshes the HUD mute button.
+     * @param {boolean} isMuted
+     */
+    setMutedByExternalHost(isMuted) {
+      soundManager.setMutedByExternalHost(isMuted);
+      this.syncSoundControls();
+    }
+  
+    /**
      * Updates sound effects state from the Settings checkbox.
      */
     onSoundSettingChange() {
