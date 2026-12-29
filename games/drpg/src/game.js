@@ -30,6 +30,7 @@ import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { EngineWorkerHost } from './engine_worker_host.js';
 import { UrlUtilities } from './url_utilities.js';
 import { soundManager } from './sound_manager.js';
+import { MusicDebugPanel } from './music_debug_panel.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
@@ -147,6 +148,10 @@ export class DRPGGame {
     /** @type {boolean} */
     this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
     this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
+    /** @type {?Element} */
+    this.fpsLabel = null;
+    /** @type {!MusicDebugPanel} */
+    this.musicDebugPanel = new MusicDebugPanel();
     this.initDebugPanel();
     /** @type {number} */
     this.renderer.lastTime = 0;
@@ -170,10 +175,6 @@ export class DRPGGame {
     this.lastActionFlushAt = 0;
     /** @type {boolean} */
     this.deathHandledForGuest = false;
-    /** @type {?Element} */
-    this.fpsLabel = null;
-    /** @type {?Element} */
-    this.musicDebugLabel = null;
     /** @type {?Element} */
     this.playerEffectsElement = null;
     /** @type {!Object<string, !HTMLElement>} */
@@ -1602,12 +1603,7 @@ export class DRPGGame {
       this.render();
     }
     this.profiler.recordEnd(timestamp, this.fpsLabel);
-    if (this.musicDebugLabel) {
-      const musicText = soundManager.getMusicDebugStatus();
-      if (this.musicDebugLabel.textContent !== musicText) {
-        this.musicDebugLabel.textContent = musicText;
-      }
-    }
+    this.musicDebugPanel.update();
 
     requestAnimationFrame((ts) => {
       this.loop(ts);
@@ -1760,13 +1756,6 @@ export class DRPGGame {
     this.fpsLabel.style.fontFamily = 'monospace';
     panel.appendChild(this.fpsLabel);
 
-    this.musicDebugLabel = document.createElement('div');
-    this.musicDebugLabel.textContent = 'Music: --';
-    this.musicDebugLabel.style.marginBottom = '6px';
-    this.musicDebugLabel.style.color = '#a7f3d0';
-    this.musicDebugLabel.style.fontFamily = 'monospace';
-    panel.appendChild(this.musicDebugLabel);
-
     const label = document.createElement('label');
     label.style.display = 'flex';
     label.style.alignItems = 'center';
@@ -1789,6 +1778,8 @@ export class DRPGGame {
     label.appendChild(text);
     panel.appendChild(label);
     document.body.appendChild(panel);
+
+    this.musicDebugPanel.initialize();
   }
 
   endSessionToBlankScreen() {

@@ -33,6 +33,8 @@ export class SoundManager {
     this.nextNoteTime = 0;
     /** @type {number} */
     this.musicStep = 0;
+    /** @type {boolean} */
+    this.musicPaused = false;
     /** @type {!Array<{label: string, endTime: number, freq: number}>} */
     this.activeVoices = [];
   }
@@ -118,6 +120,41 @@ export class SoundManager {
     if (this.context) {
       this.nextNoteTime = this.context.currentTime + 0.15;
     }
+  }
+
+  /**
+   * Pauses or resumes the music sequencer without losing the current step.
+   * @param {boolean} paused
+   */
+  setMusicPaused(paused) {
+    this.musicPaused = Boolean(paused);
+    if (this.musicPaused) {
+      if (this.musicGain && this.context) {
+        const now = this.context.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
+        this.musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.15);
+      }
+      return;
+    }
+    if (this.context) {
+      this.nextNoteTime = this.context.currentTime + 0.05;
+    }
+    this.unlock();
+  }
+
+  /**
+   * Jumps the music sequencer to `stepIndex` immediately (used by the debug panel).
+   * @param {number} stepIndex
+   */
+  seekMusicStep(stepIndex) {
+    const target = Number.isFinite(stepIndex) ? Math.max(0, Math.floor(stepIndex)) : 0;
+    this.musicStep = target;
+    this.activeVoices = [];
+    if (this.context) {
+      this.nextNoteTime = this.context.currentTime + 0.05;
+    }
+    this.unlock();
   }
 
   /**
@@ -458,6 +495,9 @@ export class SoundManager {
       this.stopMusic();
       return;
     }
+    if (this.musicPaused) {
+      return;
+    }
     if (typeof document !== 'undefined' && document.hidden) {
       return;
     }
@@ -567,7 +607,7 @@ export class SoundManager {
   }
 
   /**
-   * Converts a frequency in Hz to a compact note + Hz label (e.g. `D4/294Hz`).
+   * Converts a frequency in Hz to a musical note name (e.g. `D4`, `Bb3`).
    * @param {number} freq
    * @return {string}
    */
@@ -579,7 +619,7 @@ export class SoundManager {
     const midi = Math.round(69 + 12 * Math.log2(freq / 440));
     const name = noteNames[((midi % 12) + 12) % 12];
     const octave = Math.floor(midi / 12) - 1;
-    return `${name}${octave}/${Math.round(freq)}Hz`;
+    return `${name}${octave}`;
   }
 
   /**
@@ -596,6 +636,11 @@ export class SoundManager {
     if (!this.context || this.context.state === 'suspended') {
       return `Music [${this.musicMode}]: waiting for click`;
     }
+    const total = this.musicMode === 'town' ? TOWN_SCORE.length : DUNGEON_SCORE.length;
+    const stepIdx = total > 0 ? (this.musicStep % total) : 0;
+    if (this.musicPaused) {
+      return `Music [${this.musicMode} ${stepIdx}/${total}]: paused`;
+    }
     const now = this.context.currentTime;
     const activeEntries = [];
     for (let i = this.activeVoices.length - 1; i >= 0; i--) {
@@ -610,8 +655,6 @@ export class SoundManager {
       }
     }
     activeEntries.reverse();
-    const total = this.musicMode === 'town' ? TOWN_SCORE.length : DUNGEON_SCORE.length;
-    const stepIdx = total > 0 ? (this.musicStep % total) : 0;
     const activeStr = activeEntries.length > 0 ? activeEntries.join(', ') : 'rest';
     return `Music [${this.musicMode} ${stepIdx}/${total}]: ${activeStr}`;
   }

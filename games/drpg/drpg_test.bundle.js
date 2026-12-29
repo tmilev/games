@@ -9666,6 +9666,8 @@ const modules = {
       this.nextNoteTime = 0;
       /** @type {number} */
       this.musicStep = 0;
+      /** @type {boolean} */
+      this.musicPaused = false;
       /** @type {!Array<{label: string, endTime: number, freq: number}>} */
       this.activeVoices = [];
     }
@@ -9751,6 +9753,41 @@ const modules = {
       if (this.context) {
         this.nextNoteTime = this.context.currentTime + 0.15;
       }
+    }
+  
+    /**
+     * Pauses or resumes the music sequencer without losing the current step.
+     * @param {boolean} paused
+     */
+    setMusicPaused(paused) {
+      this.musicPaused = Boolean(paused);
+      if (this.musicPaused) {
+        if (this.musicGain && this.context) {
+          const now = this.context.currentTime;
+          this.musicGain.gain.cancelScheduledValues(now);
+          this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
+          this.musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.15);
+        }
+        return;
+      }
+      if (this.context) {
+        this.nextNoteTime = this.context.currentTime + 0.05;
+      }
+      this.unlock();
+    }
+  
+    /**
+     * Jumps the music sequencer to `stepIndex` immediately (used by the debug panel).
+     * @param {number} stepIndex
+     */
+    seekMusicStep(stepIndex) {
+      const target = Number.isFinite(stepIndex) ? Math.max(0, Math.floor(stepIndex)) : 0;
+      this.musicStep = target;
+      this.activeVoices = [];
+      if (this.context) {
+        this.nextNoteTime = this.context.currentTime + 0.05;
+      }
+      this.unlock();
     }
   
     /**
@@ -10091,6 +10128,9 @@ const modules = {
         this.stopMusic();
         return;
       }
+      if (this.musicPaused) {
+        return;
+      }
       if (typeof document !== 'undefined' && document.hidden) {
         return;
       }
@@ -10200,7 +10240,7 @@ const modules = {
     }
   
     /**
-     * Converts a frequency in Hz to a compact note + Hz label (e.g. `D4/294Hz`).
+     * Converts a frequency in Hz to a musical note name (e.g. `D4`, `Bb3`).
      * @param {number} freq
      * @return {string}
      */
@@ -10212,7 +10252,7 @@ const modules = {
       const midi = Math.round(69 + 12 * Math.log2(freq / 440));
       const name = noteNames[((midi % 12) + 12) % 12];
       const octave = Math.floor(midi / 12) - 1;
-      return `${name}${octave}/${Math.round(freq)}Hz`;
+      return `${name}${octave}`;
     }
   
     /**
@@ -10229,6 +10269,11 @@ const modules = {
       if (!this.context || this.context.state === 'suspended') {
         return `Music [${this.musicMode}]: waiting for click`;
       }
+      const total = this.musicMode === 'town' ? TOWN_SCORE.length : DUNGEON_SCORE.length;
+      const stepIdx = total > 0 ? (this.musicStep % total) : 0;
+      if (this.musicPaused) {
+        return `Music [${this.musicMode} ${stepIdx}/${total}]: paused`;
+      }
       const now = this.context.currentTime;
       const activeEntries = [];
       for (let i = this.activeVoices.length - 1; i >= 0; i--) {
@@ -10243,8 +10288,6 @@ const modules = {
         }
       }
       activeEntries.reverse();
-      const total = this.musicMode === 'town' ? TOWN_SCORE.length : DUNGEON_SCORE.length;
-      const stepIdx = total > 0 ? (this.musicStep % total) : 0;
       const activeStr = activeEntries.length > 0 ? activeEntries.join(', ') : 'rest';
       return `Music [${this.musicMode} ${stepIdx}/${total}]: ${activeStr}`;
     }
@@ -10574,6 +10617,172 @@ const modules = {
   const soundManager = new SoundManager();
   exports.SoundManager = SoundManager;
   exports.soundManager = soundManager;
+  },
+  'music_debug_panel.js': (exports, require) => {
+  /**
+   * DRPG — MusicDebugPanel
+   * Dedicated fixed-size music telemetry & transport panel shown in `test=manual` mode.
+   */
+  const { soundManager } = require('sound_manager.js');
+  
+  class MusicDebugPanel {
+    constructor() {
+      /** @type {?Element} */
+      this.panelEl = null;
+      /** @type {?Element} */
+      this.musicDebugLabel = null;
+      /** @type {?HTMLInputElement} */
+      this.seekInput = null;
+      /** @type {?HTMLButtonElement} */
+      this.playPauseBtn = null;
+    }
+  
+    /**
+     * Builds and attaches the dedicated music panel above the FPS debug panel.
+     */
+    initialize() {
+      if (this.panelEl) {
+        return;
+      }
+      const panel = document.createElement('div');
+      panel.style.position = 'fixed';
+      panel.style.right = '16px';
+      panel.style.bottom = '96px';
+      panel.style.zIndex = '50';
+      panel.style.background = 'rgba(15, 23, 42, 0.9)';
+      panel.style.border = '1px solid #334155';
+      panel.style.borderRadius = '8px';
+      panel.style.padding = '8px 12px';
+      panel.style.width = '340px';
+      panel.style.height = '112px';
+      panel.style.boxSizing = 'border-box';
+      panel.style.overflow = 'hidden';
+      panel.style.color = '#e2e8f0';
+      panel.style.font = '12px system-ui, sans-serif';
+  
+      this.musicDebugLabel = document.createElement('div');
+      this.musicDebugLabel.textContent = 'Music: --';
+      this.musicDebugLabel.style.marginBottom = '6px';
+      this.musicDebugLabel.style.height = '54px';
+      this.musicDebugLabel.style.overflow = 'hidden';
+      this.musicDebugLabel.style.lineHeight = '1.35';
+      this.musicDebugLabel.style.color = '#a7f3d0';
+      this.musicDebugLabel.style.fontFamily = 'monospace';
+      panel.appendChild(this.musicDebugLabel);
+  
+      panel.appendChild(this.buildControlsRow());
+      document.body.appendChild(panel);
+      this.panelEl = panel;
+    }
+  
+    /**
+     * Builds the `Music step: [input] [Go] [Pause/Play]` control row.
+     * @return {!Element}
+     */
+    buildControlsRow() {
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.alignItems = 'center';
+      row.style.gap = '6px';
+  
+      const label = document.createElement('span');
+      label.textContent = 'Music step:';
+      row.appendChild(label);
+  
+      const input = /** @type {!HTMLInputElement} */ (document.createElement('input'));
+      input.type = 'number';
+      input.min = '0';
+      input.placeholder = '0';
+      input.style.width = '64px';
+      input.style.background = '#1e293b';
+      input.style.color = '#e2e8f0';
+      input.style.border = '1px solid #475569';
+      input.style.borderRadius = '4px';
+      input.style.padding = '2px 4px';
+      input.style.font = '12px monospace';
+      input.addEventListener('keydown', this.handleSeekKeyDown.bind(this));
+      this.seekInput = input;
+      row.appendChild(input);
+  
+      const goBtn = this.createCompactButton('Go');
+      goBtn.addEventListener('click', this.handleSeekClick.bind(this));
+      row.appendChild(goBtn);
+  
+      const playPauseBtn = this.createCompactButton(soundManager.musicPaused ? 'Play' : 'Pause');
+      playPauseBtn.addEventListener('click', this.handlePlayPauseClick.bind(this));
+      this.playPauseBtn = playPauseBtn;
+      row.appendChild(playPauseBtn);
+  
+      return row;
+    }
+  
+    /**
+     * Creates a compact styled button for music controls.
+     * @param {string} labelText
+     * @return {!HTMLButtonElement}
+     */
+    createCompactButton(labelText) {
+      const btn = /** @type {!HTMLButtonElement} */ (document.createElement('button'));
+      btn.type = 'button';
+      btn.textContent = labelText;
+      btn.style.background = '#334155';
+      btn.style.color = '#e2e8f0';
+      btn.style.border = '1px solid #475569';
+      btn.style.borderRadius = '4px';
+      btn.style.padding = '2px 8px';
+      btn.style.cursor = 'pointer';
+      return btn;
+    }
+  
+    /**
+     * Prevents game hotkeys while typing in the seek input and seeks on Enter.
+     * @param {!Event} e
+     */
+    handleSeekKeyDown(e) {
+      e.stopPropagation();
+      const keyEvent = /** @type {!KeyboardEvent} */ (e);
+      if (keyEvent.key === 'Enter') {
+        this.handleSeekClick();
+      }
+    }
+  
+    /**
+     * Seeks the music sequencer to the step typed in `seekInput`.
+     */
+    handleSeekClick() {
+      if (!this.seekInput) {
+        return;
+      }
+      soundManager.seekMusicStep(parseInt(this.seekInput.value, 10) || 0);
+    }
+  
+    /**
+     * Toggles music pause/play state and updates the button label.
+     */
+    handlePlayPauseClick() {
+      soundManager.setMusicPaused(!soundManager.musicPaused);
+      this.update();
+    }
+  
+    /**
+     * Refreshes the live music telemetry row and Pause/Play button label.
+     */
+    update() {
+      if (this.musicDebugLabel) {
+        const musicText = soundManager.getMusicDebugStatus();
+        if (this.musicDebugLabel.textContent !== musicText) {
+          this.musicDebugLabel.textContent = musicText;
+        }
+      }
+      if (this.playPauseBtn) {
+        const btnText = soundManager.musicPaused ? 'Play' : 'Pause';
+        if (this.playPauseBtn.textContent !== btnText) {
+          this.playPauseBtn.textContent = btnText;
+        }
+      }
+    }
+  }
+  exports.MusicDebugPanel = MusicDebugPanel;
   },
   'sprites.js': (exports, require) => {
   const { WALL_DECOR_KEYS } = require('render_constants.js');
@@ -29377,6 +29586,7 @@ const modules = {
   const { EngineWorkerHost } = require('engine_worker_host.js');
   const { UrlUtilities } = require('url_utilities.js');
   const { soundManager } = require('sound_manager.js');
+  const { MusicDebugPanel } = require('music_debug_panel.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
@@ -29494,6 +29704,10 @@ const modules = {
       /** @type {boolean} */
       this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
+      /** @type {?Element} */
+      this.fpsLabel = null;
+      /** @type {!MusicDebugPanel} */
+      this.musicDebugPanel = new MusicDebugPanel();
       this.initDebugPanel();
       /** @type {number} */
       this.renderer.lastTime = 0;
@@ -29517,10 +29731,6 @@ const modules = {
       this.lastActionFlushAt = 0;
       /** @type {boolean} */
       this.deathHandledForGuest = false;
-      /** @type {?Element} */
-      this.fpsLabel = null;
-      /** @type {?Element} */
-      this.musicDebugLabel = null;
       /** @type {?Element} */
       this.playerEffectsElement = null;
       /** @type {!Object<string, !HTMLElement>} */
@@ -30949,12 +31159,7 @@ const modules = {
         this.render();
       }
       this.profiler.recordEnd(timestamp, this.fpsLabel);
-      if (this.musicDebugLabel) {
-        const musicText = soundManager.getMusicDebugStatus();
-        if (this.musicDebugLabel.textContent !== musicText) {
-          this.musicDebugLabel.textContent = musicText;
-        }
-      }
+      this.musicDebugPanel.update();
   
       requestAnimationFrame((ts) => {
         this.loop(ts);
@@ -31107,13 +31312,6 @@ const modules = {
       this.fpsLabel.style.fontFamily = 'monospace';
       panel.appendChild(this.fpsLabel);
   
-      this.musicDebugLabel = document.createElement('div');
-      this.musicDebugLabel.textContent = 'Music: --';
-      this.musicDebugLabel.style.marginBottom = '6px';
-      this.musicDebugLabel.style.color = '#a7f3d0';
-      this.musicDebugLabel.style.fontFamily = 'monospace';
-      panel.appendChild(this.musicDebugLabel);
-  
       const label = document.createElement('label');
       label.style.display = 'flex';
       label.style.alignItems = 'center';
@@ -31136,6 +31334,8 @@ const modules = {
       label.appendChild(text);
       panel.appendChild(label);
       document.body.appendChild(panel);
+  
+      this.musicDebugPanel.initialize();
     }
   
     endSessionToBlankScreen() {

@@ -57,6 +57,7 @@ SRCS := \
 	src/pseudo_random_generator.js \
 	src/url_utilities.js \
 	src/sound_manager.js \
+	src/music_debug_panel.js \
 	src/sprites.js \
 	src/tile_object.js \
 	src/room.js \
