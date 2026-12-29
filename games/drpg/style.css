@@ -1602,6 +1602,12 @@ html, body {
   white-space: nowrap;
 }
 
+.game-root[data-screen-type="landscape_phone"] .tutorial-btn {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  white-space: normal;
+}
+
 .game-root[data-screen-type="landscape_phone"] .top-bar .btn-label {
   display: none;
 }
