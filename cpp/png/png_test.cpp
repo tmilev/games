@@ -1,4 +1,5 @@
 #include "png.h"
+#include "png_diffing.h"
 
 #include <cassert>
 #include <iostream>

@@ -143,7 +143,7 @@ externally_hosted: externally_hosted/drpg_externally_hosted.bundle.js externally
 test.html: index.html
 	sed 's/drpg\.bundle\.js/drpg_test.bundle.js/' index.html > test.html
 
-test: drpg_test.bundle.js test.html
+test: drpg_test.bundle.js drpg.bundle.js test.html
 	$(MAKE) -C ../../tools/test_runner
 	../../tools/test_runner/bin/test_runner \
 		--url "http://127.0.0.1:18779/drpg/test.html?test=auto" \
@@ -152,6 +152,15 @@ test: drpg_test.bundle.js test.html
 		--pass-token "DRPG_TEST_PASS" \
 		--root ".." \
 		--port 18779
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18780/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "360x800" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/standing_phone_360x800.png" \
+		--root ".." \
+		--port 18780
 
 $(BUNDLER):
 	$(MAKE) -C ../../tools/bundler

@@ -27,6 +27,8 @@ export class SpriteCache {
   constructor() {
     this.sprites = {};
     this.iconImages = {};
+    /** @type {number} */
+    this.pendingLoads = 0;
     this.buildAll();
   }
 
@@ -49,9 +51,18 @@ export class SpriteCache {
       this.sprites[spriteKey] = fallback;
       return;
     }
-    this.sprites[spriteKey] = img.complete && img.naturalWidth > 0 ? img : fallback;
+    if (img.complete && img.naturalWidth > 0) {
+      this.sprites[spriteKey] = img;
+      return;
+    }
+    this.sprites[spriteKey] = fallback;
+    this.pendingLoads++;
     img.onload = () => {
       this.sprites[spriteKey] = img;
+      this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+    };
+    img.onerror = () => {
+      this.pendingLoads = Math.max(0, this.pendingLoads - 1);
     };
   }
 
@@ -168,10 +179,19 @@ export class SpriteCache {
     const loadPotionSprite = (key, iconName, fallback) => {
       if (typeof Image !== 'undefined') {
         const img = this.getItemIconImage(iconName);
-        this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
-        img.onload = () => {
+        if (img.complete && img.naturalWidth > 0) {
           this.sprites[key] = img;
-        };
+        } else {
+          this.sprites[key] = fallback;
+          this.pendingLoads++;
+          img.onload = () => {
+            this.sprites[key] = img;
+            this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+          };
+          img.onerror = () => {
+            this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+          };
+        }
       } else {
         this.sprites[key] = fallback;
       }

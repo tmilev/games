@@ -285,6 +285,12 @@ bool CommandLineRunner::openAndConnectNewTab() {
 }
 
 bool CommandLineRunner::runActions() {
+  if (this->args_.viewportWidth > 0 && this->args_.viewportHeight > 0) {
+    std::string params = "{\"width\":" + std::to_string(this->args_.viewportWidth) +
+                         ",\"height\":" + std::to_string(this->args_.viewportHeight) +
+                         ",\"deviceScaleFactor\":1,\"mobile\":false}";
+    this->driver_.sendCommand("Emulation.setDeviceMetricsOverride", params);
+  }
   if (!this->args_.navigateUrl.empty()) {
     executeNavigation(this->driver_, this->args_.navigateUrl);
   }
@@ -472,6 +478,24 @@ CommandLineArguments parseCommandLineArguments(int argc, char* argv[]) {
       args.tabUrlContains = argv[++i];
     } else if (arg == "--console" || arg == "--logs" || arg == "--console-logs") {
       args.showConsole = true;
+    } else if (arg == "--viewport" && i + 1 < argc) {
+      std::string value = argv[++i];
+      size_t xPos = value.find('x');
+      if (xPos == std::string::npos) {
+        xPos = value.find('X');
+      }
+      if (xPos == std::string::npos || xPos == 0 || xPos + 1 >= value.size()) {
+        std::cerr << "[-] Error: Invalid --viewport format (expected WxH): " << value << "\n";
+        args.showHelp = true;
+        return args;
+      }
+      args.viewportWidth = std::atoi(value.substr(0, xPos).c_str());
+      args.viewportHeight = std::atoi(value.substr(xPos + 1).c_str());
+      if (args.viewportWidth <= 0 || args.viewportHeight <= 0) {
+        std::cerr << "[-] Error: Invalid --viewport dimensions: " << value << "\n";
+        args.showHelp = true;
+        return args;
+      }
     } else {
       std::cerr << "[-] Error: Unrecognized argument: " << arg << "\n";
       args.showHelp = true;

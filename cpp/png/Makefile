@@ -9,8 +9,8 @@ all: $(TARGET)
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-$(TARGET): $(BIN_DIR) png.cpp png_test.cpp png.h
-	$(CXX) $(CXXFLAGS) -o $@ png.cpp png_test.cpp
+$(TARGET): $(BIN_DIR) png.cpp png_diffing.cpp png_test.cpp png.h png_diffing.h
+	$(CXX) $(CXXFLAGS) -o $@ png.cpp png_diffing.cpp png_test.cpp
 
 test: $(TARGET)
 	./$(TARGET)

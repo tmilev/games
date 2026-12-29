@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../../cpp -I../../cpp/base64 -I../../cpp/json -I../../cpp/websocket -I../chromedriver -I../../server -MMD -MP
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -O2 -pthread -I../../cpp -I../../cpp/base64 -I../../cpp/json -I../../cpp/png -I../../cpp/websocket -I../chromedriver -I../../server -MMD -MP
 
 BASE64_DIR = ../../cpp/base64
 CHROMEDRIVER_DIR = ../chromedriver
@@ -42,14 +42,20 @@ $(CHROMEDRIVER_OBJS):
 $(SERVER_OBJS):
 	$(MAKE) -C $(SERVER_DIR)
 
-$(TARGET): $(BIN_DIR) $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS) -pthread -lssl -lcrypto
+$(TARGET): $(BIN_DIR) $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/png.o $(BIN_DIR)/png_diffing.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(BIN_DIR)/main.o $(BIN_DIR)/base64.o $(BIN_DIR)/png.o $(BIN_DIR)/png_diffing.o $(BIN_DIR)/process_utilities.o $(CHROMEDRIVER_OBJS) $(SERVER_OBJS) -pthread -lssl -lcrypto
 
 $(BIN_DIR)/main.o: main.cpp | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c main.cpp -o $@
 
 $(BIN_DIR)/base64.o: $(BASE64_DIR)/base64.cpp $(BASE64_DIR)/base64.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c $(BASE64_DIR)/base64.cpp -o $@
+
+$(BIN_DIR)/png.o: ../../cpp/png/png.cpp ../../cpp/png/png.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c ../../cpp/png/png.cpp -o $@
+
+$(BIN_DIR)/png_diffing.o: ../../cpp/png/png_diffing.cpp ../../cpp/png/png_diffing.h ../../cpp/png/png.h | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -c ../../cpp/png/png_diffing.cpp -o $@
 
 $(BIN_DIR)/process_utilities.o: ../../cpp/process_utilities.cpp ../../cpp/process_utilities.h | $(BIN_DIR)
 	$(CXX) $(CXXFLAGS) -c ../../cpp/process_utilities.cpp -o $@

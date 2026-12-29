@@ -29,6 +29,8 @@ struct CommandLineArguments {
   bool showConsole = false;
   bool awaitPromise = false;
   bool showHelp = false;
+  int viewportWidth = 0;
+  int viewportHeight = 0;
 };
 
 CommandLineArguments parseCommandLineArguments(int argc, char* argv[]);

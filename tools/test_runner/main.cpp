@@ -3,6 +3,8 @@
 #include "command_line_runner.h"
 #include "configuration.h"
 #include "http_server.h"
+#include "png.h"
+#include "png_diffing.h"
 #include "process_utilities.h"
 
 #include <chrono>
@@ -27,6 +29,11 @@ struct TestRunnerArguments {
   std::string waitForExpression;
   std::string passToken;
   std::string rootDirectory = "games";
+  std::string viewport;
+  std::string screenshotPath;
+  std::string goldenPath;
+  int channelTolerance = 5;
+  double maxDiffPercent = 1.0;
   int port = 18779;
   bool foreground = false;
   bool autoUpdateGoldens = false;
@@ -56,10 +63,31 @@ TestRunnerArguments parseArguments(int argc, char** argv) {
       arguments.evalExpression = argv[++i];
     } else if (argument == "--wait-for" && i + 1 < argc) {
       arguments.waitForExpression = argv[++i];
+    } else if (argument == "--wait-for-selector" && i + 1 < argc) {
+      std::string selector = argv[++i];
+      std::string escaped;
+      escaped.reserve(selector.size());
+      for (char ch : selector) {
+        if (ch == '\\' || ch == '\'') {
+          escaped.push_back('\\');
+        }
+        escaped.push_back(ch);
+      }
+      arguments.waitForExpression = "document.querySelector('" + escaped + "') !== null";
     } else if (argument == "--pass-token" && i + 1 < argc) {
       arguments.passToken = argv[++i];
     } else if (argument == "--root" && i + 1 < argc) {
       arguments.rootDirectory = argv[++i];
+    } else if (argument == "--viewport" && i + 1 < argc) {
+      arguments.viewport = argv[++i];
+    } else if (argument == "--screenshot" && i + 1 < argc) {
+      arguments.screenshotPath = argv[++i];
+    } else if (argument == "--golden" && i + 1 < argc) {
+      arguments.goldenPath = argv[++i];
+    } else if (argument == "--channel-tolerance" && i + 1 < argc) {
+      arguments.channelTolerance = std::atoi(argv[++i]);
+    } else if (argument == "--max-diff-percent" && i + 1 < argc) {
+      arguments.maxDiffPercent = std::atof(argv[++i]);
     } else if (argument == "--port" && i + 1 < argc) {
       arguments.port = std::atoi(argv[++i]);
     } else if (argument == "--foreground") {
@@ -153,13 +181,81 @@ void writeDiffHtml(const std::filesystem::path& callerDirectory,
   std::cout << "[+] Wrote diff report to " << diffHtmlPath.string() << "\n";
 }
 
+bool verifyFullScreenshot(const TestRunnerArguments& arguments,
+                          const std::filesystem::path& callerDirectory) {
+  std::filesystem::path actualAbs = callerDirectory / arguments.screenshotPath;
+  std::filesystem::path goldenAbs;
+  if (!arguments.goldenPath.empty()) {
+    goldenAbs = callerDirectory / arguments.goldenPath;
+  } else {
+    std::string refRelative = arguments.screenshotPath;
+    size_t actualPos = refRelative.find("/actual/");
+    if (actualPos == std::string::npos) {
+      std::cerr << "[-] Cannot infer golden path from " << arguments.screenshotPath
+                << "; pass --golden <path>\n";
+      return false;
+    }
+    refRelative.replace(actualPos, 8, "/reference/");
+    goldenAbs = callerDirectory / refRelative;
+  }
+
+  if (arguments.autoUpdateGoldens) {
+    std::filesystem::create_directories(goldenAbs.parent_path());
+    std::filesystem::copy_file(actualAbs, goldenAbs, std::filesystem::copy_options::overwrite_existing);
+    std::cout << "[+] Updated golden screenshot: " << goldenAbs.string() << "\n";
+    return true;
+  }
+
+  png::Image actualImg;
+  png::Image goldenImg;
+  std::string err;
+  if (!png::decodeFile(actualAbs.string(), actualImg, &err)) {
+    std::cerr << "[-] Failed to decode actual screenshot: " << err << "\n";
+    return false;
+  }
+  if (!png::decodeFile(goldenAbs.string(), goldenImg, &err)) {
+    std::cerr << "[-] Failed to decode golden screenshot (" << goldenAbs.string() << "): " << err << "\n";
+    writeDiffHtml(callerDirectory, {{arguments.screenshotPath, ""}});
+    return false;
+  }
+
+  uint8_t tolerance = static_cast<uint8_t>(std::max(0, std::min(255, arguments.channelTolerance)));
+  png::DiffResult diff = png::compareImages(actualImg, goldenImg, tolerance);
+  double diffPct = diff.totalPixels > 0
+      ? (100.0 * static_cast<double>(diff.diffPixels) / static_cast<double>(diff.totalPixels))
+      : 0.0;
+  if (diff.sizeMismatch || diffPct > arguments.maxDiffPercent) {
+    if (diff.sizeMismatch) {
+      std::cerr << "[-] Screenshot size mismatch: actual " << diff.widthA << "x" << diff.heightA
+                << " vs golden " << diff.widthB << "x" << diff.heightB << "\n";
+    } else {
+      std::cerr << "[-] Screenshot mismatch: " << diff.diffPixels << "/" << diff.totalPixels
+                << " pixels differed (" << diffPct << "% > " << arguments.maxDiffPercent
+                << "%), maxChannelDiff=" << static_cast<int>(diff.maxChannelDiff) << "\n";
+    }
+    writeDiffHtml(callerDirectory, {{arguments.screenshotPath, ""}});
+    return false;
+  }
+
+  std::cout << "[+] Screenshot matched golden: " << diff.diffPixels << "/" << diff.totalPixels
+            << " pixels differed (" << diffPct << "% <= " << arguments.maxDiffPercent
+            << "%), maxChannelDiff=" << static_cast<int>(diff.maxChannelDiff) << "\n";
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   TestRunnerArguments arguments = parseArguments(argc, argv);
-  if (arguments.showHelp || arguments.url.empty() || arguments.evalExpression.empty() || arguments.passToken.empty()) {
-    std::cout << "Usage: test_runner --url <url> --eval <js> --pass-token <token> "
-                 "[--root <directory>] [--port <port>] [--foreground] [--auto-update-goldens]\n";
+  const bool hasEval = !arguments.evalExpression.empty() && !arguments.passToken.empty();
+  const bool hasScreenshot = !arguments.screenshotPath.empty();
+  if (arguments.showHelp || arguments.url.empty() || (!hasEval && !hasScreenshot)) {
+    std::cout << "Usage: test_runner --url <url> [--eval <js> --pass-token <token>] "
+                 "[--wait-for <js>] [--wait-for-selector <css>] "
+                 "[--root <directory>] [--port <port>] [--viewport <WxH>] "
+                 "[--screenshot <actual.png>] [--golden <ref.png>] "
+                 "[--channel-tolerance <0..255>] [--max-diff-percent <pct>] "
+                 "[--foreground] [--auto-update-goldens]\n";
     return arguments.showHelp ? 0 : 1;
   }
 
@@ -214,7 +310,8 @@ int main(int argc, char** argv) {
   }
 
 
-  std::filesystem::current_path((repoRoot / "tools" / "screenshots").string());
+  std::filesystem::path screenshotsDir = repoRoot / "tools" / "screenshots";
+  std::filesystem::current_path(screenshotsDir.string());
   std::vector<const char*> cdArgv = {
       "chromedriver_cli",
       "--new-tab", arguments.url.c_str(),
@@ -223,24 +320,40 @@ int main(int argc, char** argv) {
   if (arguments.foreground) {
     cdArgv.push_back("--foreground");
   }
-  std::string waitCondition = arguments.waitForExpression.empty()
-      ? "document.readyState === 'complete' && location.href !== 'about:blank'"
-      : "document.readyState === 'complete' && location.href !== 'about:blank' && (" + arguments.waitForExpression + ")";
-  std::string wrappedEval =
-      "(async () => {"
-      "  const deadline = Date.now() + 10000;"
-      "  while (Date.now() < deadline) {"
-      "    if (" + waitCondition + ") {"
-      "      break;"
-      "    }"
-      "    await new Promise((resolve) => setTimeout(resolve, 25));"
-      "  }"
-      "  return await (" + arguments.evalExpression + ");"
-      "})()";
+  if (!arguments.viewport.empty()) {
+    cdArgv.push_back("--viewport");
+    cdArgv.push_back(arguments.viewport.c_str());
+  }
+  std::string screenshotRelStr;
+  if (!arguments.screenshotPath.empty()) {
+    std::filesystem::path actualAbs = callerDirectory / arguments.screenshotPath;
+    std::filesystem::create_directories(actualAbs.parent_path());
+    screenshotRelStr = std::filesystem::relative(actualAbs, screenshotsDir).string();
+    cdArgv.push_back("--screenshot");
+    cdArgv.push_back(screenshotRelStr.c_str());
+  }
+  std::string wrappedEval;
   cdArgv.push_back("--console");
-  cdArgv.push_back("--async");
-  cdArgv.push_back("--eval");
-  cdArgv.push_back(wrappedEval.c_str());
+  if (!arguments.evalExpression.empty() || !arguments.waitForExpression.empty()) {
+    std::string evalBody = arguments.evalExpression.empty() ? "true" : arguments.evalExpression;
+    std::string waitCondition = arguments.waitForExpression.empty()
+        ? "document.readyState === 'complete' && location.href !== 'about:blank'"
+        : "document.readyState === 'complete' && location.href !== 'about:blank' && (" + arguments.waitForExpression + ")";
+    wrappedEval =
+        "(async () => {"
+        "  const deadline = Date.now() + 10000;"
+        "  while (Date.now() < deadline) {"
+        "    if (" + waitCondition + ") {"
+        "      break;"
+        "    }"
+        "    await new Promise((resolve) => setTimeout(resolve, 25));"
+        "  }"
+        "  return await (" + evalBody + ");"
+        "})()";
+    cdArgv.push_back("--async");
+    cdArgv.push_back("--eval");
+    cdArgv.push_back(wrappedEval.c_str());
+  }
   CommandLineArguments runnerArguments = parseCommandLineArguments(
       static_cast<int>(cdArgv.size()), const_cast<char**>(cdArgv.data()));
 
@@ -284,5 +397,11 @@ int main(int argc, char** argv) {
   if (exitCode != 0) {
     return 1;
   }
-  return (output.find(arguments.passToken) != std::string::npos) ? 0 : 1;
+  if (!arguments.passToken.empty() && output.find(arguments.passToken) == std::string::npos) {
+    return 1;
+  }
+  if (!arguments.screenshotPath.empty() && !verifyFullScreenshot(arguments, callerDirectory)) {
+    return 1;
+  }
+  return 0;
 }

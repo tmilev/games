@@ -8909,6 +8909,8 @@ const modules = {
     constructor() {
       this.sprites = {};
       this.iconImages = {};
+      /** @type {number} */
+      this.pendingLoads = 0;
       this.buildAll();
     }
   
@@ -8931,9 +8933,18 @@ const modules = {
         this.sprites[spriteKey] = fallback;
         return;
       }
-      this.sprites[spriteKey] = img.complete && img.naturalWidth > 0 ? img : fallback;
+      if (img.complete && img.naturalWidth > 0) {
+        this.sprites[spriteKey] = img;
+        return;
+      }
+      this.sprites[spriteKey] = fallback;
+      this.pendingLoads++;
       img.onload = () => {
         this.sprites[spriteKey] = img;
+        this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+      };
+      img.onerror = () => {
+        this.pendingLoads = Math.max(0, this.pendingLoads - 1);
       };
     }
   
@@ -9050,10 +9061,19 @@ const modules = {
       const loadPotionSprite = (key, iconName, fallback) => {
         if (typeof Image !== 'undefined') {
           const img = this.getItemIconImage(iconName);
-          this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
-          img.onload = () => {
+          if (img.complete && img.naturalWidth > 0) {
             this.sprites[key] = img;
-          };
+          } else {
+            this.sprites[key] = fallback;
+            this.pendingLoads++;
+            img.onload = () => {
+              this.sprites[key] = img;
+              this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+            };
+            img.onerror = () => {
+              this.pendingLoads = Math.max(0, this.pendingLoads - 1);
+            };
+          }
         } else {
           this.sprites[key] = fallback;
         }
@@ -27646,6 +27666,8 @@ const modules = {
       this.lifecycleHooks = {};
       /** @type {boolean} */
       this.loadingCompleted = false;
+      /** @type {boolean} */
+      this.domReadyMarked = false;
       this.profiler = new Profiler();
       // Main-thread GameState read by Renderer, UI, saveGame, and MultiplayerSession.
       // In Web Worker mode this is a synced mirror of the Worker's authoritative state;
@@ -28130,15 +28152,34 @@ const modules = {
       multiplayerClient.initialize();
     }
   
+    applyInventoryUrlOverride() {
+      const param = UrlUtilities.getQueryParameter('inventory');
+      if (param === '1' || param === 'true') {
+        this.setInventoryOpen(true);
+        this.saveGame(true);
+      } else if (param === '0' || param === 'false') {
+        this.setInventoryOpen(false);
+        this.saveGame(true);
+      }
+    }
+  
     initializeGameState() {
       if (!this.loadGame()) {
         this.startNewRun(USE_TEST_DUNGEON);
         this.maybeShowFirstVisitTutorial();
       }
+      this.applyInventoryUrlOverride();
+    }
+  
+    /** @return {boolean} */
+    shouldSkipFirstVisitTutorial() {
+      return USE_TEST_DUNGEON ||
+        localStorage.getItem('drpg_tutorial_seen') === 'true' ||
+        UrlUtilities.getQueryParameter('skip_tutorial') === '1';
     }
   
     maybeShowFirstVisitTutorial() {
-      if (USE_TEST_DUNGEON || localStorage.getItem('drpg_tutorial_seen') === 'true') {
+      if (this.shouldSkipFirstVisitTutorial()) {
         return;
       }
       const overlay = document.getElementById('tutorialOverlay');
@@ -29606,7 +29647,7 @@ const modules = {
         try {
           const worker = new Worker(BUNDLE_SCRIPT_URL);
           worker.onmessage = (event) => {
-            this.handleWorkerMessage(/** @type {!Object} */ (event.data));
+            this.handleWorkerMessage(/** @type {!Object} */(event.data));
           };
           worker.postMessage({ 'type': 'set_auto_tick', 'enabled': true });
           if (this.paused) {
@@ -29678,7 +29719,7 @@ const modules = {
       } else if (type === 'save_state_ready') {
         const saveKey = this.getSaveKey();
         if (saveKey && message['state']) {
-          this.writeSaveState(saveKey, /** @type {!Object} */ (message['state']), Boolean(message['silent']));
+          this.writeSaveState(saveKey, /** @type {!Object} */(message['state']), Boolean(message['silent']));
         }
       }
     }
@@ -29762,7 +29803,7 @@ const modules = {
           this.addLogMessage(args[0], args[1]);
         } else if (name === 'heroQuoteToFloatingText') {
           if (!pageHidden) {
-            this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */ (args[0])));
+            this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */(args[0])));
           }
         } else if (name === 'updateHeadsUpDisplay') {
           this.updateHeadsUpDisplay();
@@ -30098,8 +30139,32 @@ const modules = {
       this.renderer.renderMinimap();
     }
   
+    /**
+     * Marks `.game-root` with `data-ready="1"` once all sprites are decoded and rendered,
+     * so headless screenshot unit tests (`test_runner --wait-for`) capture a painted frame.
+     */
+    markDomReadyForScreenshotTests() {
+      if (this.domReadyMarked || typeof document === 'undefined') {
+        return;
+      }
+      if (this.renderer.sprites.pendingLoads !== 0) {
+        return;
+      }
+      const player = this.state.players.get(this.state.localPlayerId);
+      const floorState = player ? this.state.floorStates.get(player.floor) : null;
+      if (!floorState || !floorState.map) {
+        return;
+      }
+      const gameRoot = document.querySelector('.game-root');
+      if (gameRoot) {
+        gameRoot.setAttribute('data-ready', '1');
+      }
+      this.domReadyMarked = true;
+    }
+  
     render() {
       this.renderer.render();
+      this.markDomReadyForScreenshotTests();
     }
   
     /**
@@ -30303,9 +30368,9 @@ const modules = {
   function startGame(externallyHosted = false) {
     if (typeof window === 'undefined') {
       const host = new EngineWorkerHost((msg) => self.postMessage(msg));
-      self.addEventListener('message', /** @param {!Event} event */ (event) => {
+      self.addEventListener('message', /** @param {!Event} event */(event) => {
         const messageEvent = /** @type {!MessageEvent} */ (event);
-        host.handleMessage(/** @type {!Object} */ (messageEvent.data));
+        host.handleMessage(/** @type {!Object} */(messageEvent.data));
       });
       return;
     }
