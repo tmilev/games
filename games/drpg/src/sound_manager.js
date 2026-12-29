@@ -11,7 +11,7 @@ export class SoundManager {
     /** @type {?AudioContext} */
     this.context = null;
     /** @type {boolean} */
-    this.enabled = this.loadBooleanSetting('sound', SOUND_STORAGE_KEY, true);
+    this.enabled = this.loadBooleanSetting('sound', SOUND_STORAGE_KEY, false);
     /** @type {boolean} */
     this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
     /** @type {boolean} */
