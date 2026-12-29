@@ -1966,6 +1966,15 @@ export class DRPGGame {
   }
 
   /**
+   * Sets the user master mute state and refreshes the HUD mute button.
+   * @param {boolean} isMuted
+   */
+  setMasterMuted(isMuted) {
+    soundManager.setMasterMuted(isMuted);
+    this.syncSoundControls();
+  }
+
+  /**
    * Updates sound effects state from the Settings checkbox.
    */
   onSoundSettingChange() {
