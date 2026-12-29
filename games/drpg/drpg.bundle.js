@@ -28170,7 +28170,7 @@ const modules = {
       /** @type {?Object} */
       this.activeNpc = null;
       /** @type {?string} */
-      this.activeSpell = null;
+      this.activeSpell = this.loadActiveSpell();
       /** @type {!Array<!PlayerAction>} */
       this.pendingActions = [];
       /** @type {{ moveX: number, moveY: number, isMaintainingDesignatedMoveTarget: boolean }} */
@@ -28951,6 +28951,34 @@ const modules = {
     }
   
     /**
+     * Loads the last selected active spell from `localStorage`.
+     * @return {?string}
+     */
+    loadActiveSpell() {
+      try {
+        const saved = localStorage.getItem('drpg_active_spell');
+        return saved ? saved : null;
+      } catch (e) {
+        return null;
+      }
+    }
+  
+    /**
+     * Updates and persists the selected active spell to `localStorage`.
+     * @param {?string} spellId
+     */
+    setActiveSpell(spellId) {
+      this.activeSpell = spellId;
+      try {
+        if (spellId) {
+          localStorage.setItem('drpg_active_spell', spellId);
+        } else {
+          localStorage.removeItem('drpg_active_spell');
+        }
+      } catch (e) { }
+    }
+  
+    /**
      * Returns the UI's currently selected spell for `player`, defaulting to their first known spell.
      * @param {!Player} player
      * @return {?string}
@@ -29512,7 +29540,7 @@ const modules = {
       const current = this.getActiveSpell(player);
       const idx = current ? knownSpells.indexOf(current) : -1;
       const nextSpell = knownSpells[(idx + 1) % knownSpells.length];
-      this.activeSpell = nextSpell;
+      this.setActiveSpell(nextSpell);
       const label = getSpellDisplayName(nextSpell);
       this.addFloatingTextAboveLocalPlayer(`Active: ${label}`, '#38bdf8', 1.0);
       this.updateHeadsUpDisplay();

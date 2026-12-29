@@ -560,6 +560,27 @@ function testSoundManagerSettingsAndSafeNoOp() {
   window.history.replaceState({}, '', prevUrl);
 }
 
+function testActiveSpellPersistsAcrossReload() {
+  const prevSaved = localStorage.getItem('drpg_active_spell');
+  game.initialize();
+  game.startNewRun(true);
+  const player = game.state.getPlayer();
+  player.spells.knownSpells = [SPELL_FIREBALL, 'frostnova'];
+  game.setActiveSpell(SPELL_FIREBALL);
+  game.cycleActiveSpell();
+  assert(game.activeSpell === 'frostnova', 'Expected cycleActiveSpell to select frostnova');
+  assert(localStorage.getItem('drpg_active_spell') === 'frostnova', 'Expected activeSpell to be saved to localStorage');
+
+  game.activeSpell = game.loadActiveSpell();
+  assert(game.getActiveSpell(player) === 'frostnova', 'Expected frostnova to be restored after reload');
+
+  if (prevSaved !== null) {
+    localStorage.setItem('drpg_active_spell', prevSaved);
+  } else {
+    localStorage.removeItem('drpg_active_spell');
+  }
+}
+
 function testDoubleTapCastsActiveSpell() {
   game.initialize();
   game.startNewRun(true);
@@ -612,6 +633,7 @@ async function runGameTests() {
   testKeyRebindingInSettings();
   testComputeScreenType();
   testSoundManagerSettingsAndSafeNoOp();
+  testActiveSpellPersistsAcrossReload();
   testDoubleTapCastsActiveSpell();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
