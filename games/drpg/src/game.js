@@ -1915,17 +1915,18 @@ export class DRPGGame {
     }
     const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
     if (soundToggleBtn) {
-      soundToggleBtn.textContent = enabled ? '🔊' : '🔇';
-      soundToggleBtn.title = enabled ? 'Mute Sound' : 'Unmute Sound';
-      soundToggleBtn.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      const muted = soundManager.masterMuted;
+      soundToggleBtn.textContent = muted ? '🔇' : '🔊';
+      soundToggleBtn.title = muted ? 'Unmute All' : 'Mute All';
+      soundToggleBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
     }
   }
 
   /**
-   * Toggles sound effects from the top-bar mute/unmute button.
+   * Toggles master mute for both sound effects and music from the top-bar button.
    */
   onSoundToggleClick() {
-    soundManager.setEnabled(!soundManager.enabled);
+    soundManager.setMasterMuted(!soundManager.masterMuted);
     this.syncSoundControls();
   }
 

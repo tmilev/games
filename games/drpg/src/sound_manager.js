@@ -3,7 +3,7 @@
  * Zero-dependency Web Audio API procedural sound effects manager.
  */
 import { UrlUtilities } from './url_utilities.js';
-import { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } from './data/music_scores.js';
+import { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MASTER_MUTE_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } from './data/music_scores.js';
 
 export class SoundManager {
   constructor() {
@@ -13,6 +13,8 @@ export class SoundManager {
     this.enabled = this.loadBooleanSetting('sound', SOUND_STORAGE_KEY, true);
     /** @type {boolean} */
     this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
+    /** @type {boolean} */
+    this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, false);
     /** @type {!Object<string, number>} */
     this.lastPlayedMs = {};
     /** @type {?AudioBuffer} */
@@ -84,8 +86,23 @@ export class SoundManager {
     UrlUtilities.setQueryParameter('sound', this.enabled ? '1' : '0');
     if (this.enabled) {
       this.unlock();
-    } else {
+    }
+  }
+
+  /**
+   * Persists master mute state (silences both sound effects and music) to `localStorage` and URL.
+   * @param {boolean} isMuted
+   */
+  setMasterMuted(isMuted) {
+    this.masterMuted = Boolean(isMuted);
+    try {
+      localStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
+    } catch (e) { }
+    UrlUtilities.setQueryParameter('mute', this.masterMuted ? '1' : '0');
+    if (this.masterMuted) {
       this.stopMusic();
+    } else if (this.musicEnabled) {
+      this.unlock();
     }
   }
 
@@ -99,7 +116,7 @@ export class SoundManager {
       localStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
     } catch (e) { }
     UrlUtilities.setQueryParameter('music', this.musicEnabled ? '1' : '0');
-    if (this.musicEnabled && this.enabled) {
+    if (this.musicEnabled && !this.masterMuted) {
       this.unlock();
     } else {
       this.stopMusic();
@@ -178,7 +195,7 @@ export class SoundManager {
    * @return {?AudioContext}
    */
   ensureContext() {
-    if (!this.enabled || typeof window === 'undefined') {
+    if (this.masterMuted || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
       return null;
     }
     if (!this.context) {
@@ -202,7 +219,7 @@ export class SoundManager {
         ctx.resume();
       } catch (e) { }
     }
-    if (ctx && this.enabled && this.musicEnabled) {
+    if (ctx && !this.masterMuted && this.musicEnabled) {
       this.startMusicLoop();
     }
   }
@@ -214,7 +231,7 @@ export class SoundManager {
    * @return {boolean}
    */
   canPlay(key, cooldownMs) {
-    if (!this.enabled) {
+    if (this.masterMuted || !this.enabled) {
       return false;
     }
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -459,14 +476,18 @@ export class SoundManager {
    * Starts the procedural background music lookahead scheduler.
    */
   startMusicLoop() {
-    if (this.musicTimerId || !this.enabled || !this.musicEnabled || typeof window === 'undefined') {
+    if (this.musicTimerId || this.masterMuted || !this.musicEnabled || typeof window === 'undefined') {
       return;
     }
     const ctx = this.ensureContext();
     if (!ctx) {
       return;
     }
-    this.ensureMusicBus(ctx);
+    const bus = this.ensureMusicBus(ctx);
+    if (bus) {
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(0.22, ctx.currentTime);
+    }
     this.nextNoteTime = ctx.currentTime + 0.1;
     this.musicTimerId = window.setInterval(this.scheduleMusicAhead.bind(this), MUSIC_SCHEDULER_INTERVAL_MS);
   }
@@ -491,7 +512,7 @@ export class SoundManager {
    * Schedules upcoming music notes ahead of `ctx.currentTime` for jitter-free playback.
    */
   scheduleMusicAhead() {
-    if (!this.enabled || !this.musicEnabled) {
+    if (this.masterMuted || !this.musicEnabled) {
       this.stopMusic();
       return;
     }
@@ -632,8 +653,8 @@ export class SoundManager {
    * @return {string}
    */
   getMusicDebugStatus() {
-    if (!this.enabled) {
-      return 'Music: muted (sound off)';
+    if (this.masterMuted) {
+      return 'Music: muted';
     }
     if (!this.musicEnabled) {
       return 'Music: off';

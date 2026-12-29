@@ -8747,6 +8747,9 @@ const modules = {
   /** @const {string} */
   const MUSIC_STORAGE_KEY = 'drpg_music_enabled';
   
+  /** @const {string} */
+  const MASTER_MUTE_STORAGE_KEY = 'drpg_master_muted';
+  
   /** @const {number} */
   const MUSIC_SCHEDULER_INTERVAL_MS = 150;
   
@@ -8833,7 +8836,7 @@ const modules = {
    * Section C  (128-159): D2 -> G1 -> C2 -> A1 high-octave echoes over deep drones.
    * Section D  (160-191): D2 -> Bb1 -> G1 -> A1 somber abyssal return to Section A.
    * Part II    (192-383): Full repeat with `choir`, `drum`, and `chime`.
-   * Part III   (384-575): Second full repeat with `choir`, `drum`, and `chime`.
+   * Part III   (384-575): Contrasting middle movement ("Cathedral & Crypt") with `pluck`, modal shifts, and new melodies.
    * Part IV    (576-767): Full repeat with bells, drones, and subtle `hihat` beat keeping.
    * @const {!Array<!Object>}
    */
@@ -9256,200 +9259,215 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // [Step 384] Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
-    // [Step 384] Part II Section A — Phrase 1 (D2)
-    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66, 'drum': 90 },
+    // [Step 384] Part III — Contrasting Movement ("Cathedral & Crypt"): pluck, modal shifts, new melodies
+    // [Step 384] Part III Section E — Plucked Crypt Interlude (Dm -> Bb -> Gm -> A7sus4)
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'pluck': 146.83, 'pluckGain': 0.10 },
+    { 'stepSec': 0.58, 'pluck': 220.00, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58, 'pluck': 261.63, 'pluckGain': 0.085, 'chime': 587.33 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23, 'chime': 587.33 },
+    { 'stepSec': 0.58, 'pluck': 293.66, 'pluckGain': 0.09 },
+    { 'stepSec': 0.58, 'pluck': 220.00, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58, 'pluck': 277.18, 'pluckGain': 0.08 },
+    // [Step 392] Part III Section E — Phrase 2 (Bb)
+    { 'stepSec': 0.58, 'droneLong': 58.27, 'pluck': 116.54, 'pluckGain': 0.10 },
+    { 'stepSec': 0.58, 'pluck': 174.61, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58, 'pluck': 233.08, 'pluckGain': 0.085 },
     { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'pluck': 293.66, 'pluckGain': 0.09, 'wind': true },
+    { 'stepSec': 0.58, 'pluck': 220.00, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // [Step 392] Part II Section A — Phrase 2 (Eb2)
-    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66, 'choir': 311.13, 'drum': 90 },
+    { 'stepSec': 0.58, 'pluck': 174.61, 'pluckGain': 0.075 },
+    // [Step 400] Part III Section E — Phrase 3 (Gm)
+    { 'stepSec': 0.58, 'droneLong': 49.00, 'pluck': 98.00, 'pluckGain': 0.10 },
+    { 'stepSec': 0.58, 'pluck': 196.00, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58, 'pluck': 233.08, 'pluckGain': 0.085, 'chime': 698.46 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58, 'pluck': 293.66, 'pluckGain': 0.09 },
+    { 'stepSec': 0.58, 'pluck': 233.08, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true, 'chime': 932.33 },
+    { 'stepSec': 0.58, 'pluck': 196.00, 'pluckGain': 0.075 },
+    // [Step 408] Part III Section E — Phrase 4 (A7sus4 -> A)
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'pluck': 110.00, 'pluckGain': 0.10, 'choir': 220.00 },
+    { 'stepSec': 0.58, 'pluck': 164.81, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58, 'pluck': 220.00, 'pluckGain': 0.085 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58, 'pluck': 277.18, 'pluckGain': 0.09 },
     { 'stepSec': 0.58 },
-    // [Step 400] Part II Section A — Phrase 3 (C2)
-    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66, 'choir': 261.63, 'drum': 90 },
+    { 'stepSec': 0.58, 'pluck': 329.63, 'pluckGain': 0.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    // [Step 416] Part III Section F — Rising Catacomb March (Gm -> F -> Eb -> D)
+    { 'stepSec': 0.58, 'droneLong': 98.00, 'bellLong': 392.00, 'drum': 78, 'hihat': 0.035 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58, 'bellLong': 440.00, 'hihat': 0.025 },
     { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 466.16, 'drum': 64, 'hihat': 0.035 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // [Step 408] Part II Section A — Phrase 4 (A1)
-    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66, 'choir': 220.00, 'drum': 90 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30 },
-    { 'stepSec': 0.58 },
-    // [Step 416] Part II Section A2 — Intensified
-    { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 293.66, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13, 'bellLow': 155.56, 'wind': true, 'drum': 78 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59 },
-    { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 311.13, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'bellLow': 233.08, 'wind': true, 'drum': 78 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 261.63, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13, 'bellLow': 155.56, 'wind': true, 'drum': 78 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59 },
-    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 220.00, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'bellLow': 233.08, 'wind': true, 'drum': 78 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
-    { 'stepSec': 0.58 },
-    // [Step 448] Part II Section A3 — Distorted
-    { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 293.66, 'drum': 96 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 76 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13, 'bellLow': 155.56, 'bellDistorted': 311.13, 'wind': true, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59, 'bellDistorted': 277.18 },
-    { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 311.13, 'drum': 96 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00, 'bellDistorted': 440.00, 'drum': 76 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'bellLow': 233.08, 'bellDistorted': 466.16, 'wind': true, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 261.63, 'drum': 96 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 76 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13, 'bellLow': 155.56, 'bellDistorted': 311.13, 'wind': true, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59, 'bellDistorted': 277.18 },
-    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 220.00, 'drum': 96 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00, 'bellDistorted': 440.00, 'drum': 76 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16, 'bellLow': 233.08, 'bellDistorted': 466.16, 'wind': true, 'drum': 92 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
-    { 'stepSec': 0.58 },
-    // [Step 480] Part II Section B — Taper + Descent
-    { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 293.66, 'wind': true },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': 587.33 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 58.27, 'wind': true },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 233.08 },
-    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 293.66 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 246.94 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 220.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 261.63, 'wind': true },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 233.08 },
-    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00, 'choir': 220.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 277.18 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 293.66 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    // [Step 512] Part II Section C — High Echoes
-    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 587.33, 'choir': 293.66 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 523.25, 'chime': 880.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00 },
-    { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 392.00, 'choir': 246.94 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 466.16 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 440.00, 'wind': true, 'chime': 783.99 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 311.13, 'choir': 261.63 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 349.23 },
-    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'chime': 783.99 },
     { 'stepSec': 0.58, 'bellLong': 392.00 },
+    // [Step 424] Part III Section F — Phrase 2 (F)
+    { 'stepSec': 0.58, 'droneLong': 87.31, 'bellLong': 349.23, 'drum': 78, 'hihat': 0.035 },
     { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00, 'hihat': 0.025 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 311.13 },
-    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 277.18, 'choir': 220.00 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 329.63 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 293.66, 'wind': true },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 220.00 },
-    { 'stepSec': 0.58 },
-    // [Step 544] Part II Section D — Abyssal Return
-    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 261.63 },
-    { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 293.66 },
+    { 'stepSec': 0.58, 'bellLong': 440.00, 'drum': 64, 'hihat': 0.035 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
-    { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 349.23, 'choir': 233.08 },
+    // [Step 432] Part III Section F — Phrase 3 (Eb)
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 311.13, 'drum': 78, 'hihat': 0.035 },
     { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23, 'hihat': 0.025 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00, 'wind': true, 'drum': 64, 'hihat': 0.035 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'chime': 622.25 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
+    // [Step 440] Part III Section F — Phrase 4 (D)
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66, 'drum': 82 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 293.66, 'wind': true },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 233.08 },
+    { 'stepSec': 0.58, 'bellLong': 440.00, 'drum': 68 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 293.66, 'choir': 196.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    // [Step 448] Part III Section G — Obsidian Modal Shift (Bb1 -> A1 -> G1 -> F#1/A1)
+    { 'stepSec': 0.58, 'droneHeavy': 58.27, 'bellLow': 116.54, 'bellLong': 233.08, 'choir': 233.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 146.83, 'bellLong': 293.66, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 220.00 },
+    // [Step 456] Part III Section G — Phrase 2 (A1)
+    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLow': 110.00, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 261.63 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 233.08 },
+    { 'stepSec': 0.58, 'bellLow': 138.59, 'bellLong': 277.18 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 196.00 },
+    // [Step 464] Part III Section G — Phrase 3 (G1)
+    { 'stepSec': 0.58, 'droneHeavy': 49.00, 'bellLow': 98.00, 'bellLong': 196.00, 'choir': 196.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 233.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 110.00, 'bellLong': 220.00, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 185.00 },
+    // [Step 472] Part III Section G — Phrase 4 (A1 turnaround)
+    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLow': 110.00, 'bellLong': 220.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 329.63 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    // [Step 480] Part III Section H — Wind & Pluck Harmonics
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'pluck': 293.66, 'pluckGain': 0.08, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'chime': 880.00 },
+    { 'stepSec': 0.58, 'pluck': 349.23, 'pluckGain': 0.075 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'pluck': 329.63, 'pluckGain': 0.07 },
+    { 'stepSec': 0.58 },
+    // [Step 488] Part III Section H — Phrase 2 (Eb2)
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'pluck': 311.13, 'pluckGain': 0.08, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'chime': 622.25 },
+    { 'stepSec': 0.58, 'pluck': 293.66, 'pluckGain': 0.075 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'pluck': 233.08, 'pluckGain': 0.07 },
+    { 'stepSec': 0.58 },
+    // [Step 496] Part III Section H — Phrase 3 (C2)
+    { 'stepSec': 0.58, 'droneLong': 65.41, 'pluck': 261.63, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'chime': 783.99 },
+    { 'stepSec': 0.58, 'pluck': 293.66, 'pluckGain': 0.075 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'wind': true },
+    { 'stepSec': 0.58, 'pluck': 233.08, 'pluckGain': 0.07 },
+    { 'stepSec': 0.58 },
+    // [Step 504] Part III Section H — Phrase 4 (A1)
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'pluck': 220.00, 'pluckGain': 0.08, 'choir': 220.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'pluck': 277.18, 'pluckGain': 0.075 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'pluck': 329.63, 'pluckGain': 0.075, 'chime': 659.25 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    // [Step 512] Part III Section I — Phrygian Climax (D2 -> Eb2 -> F2 -> A1)
+    { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLow': 146.83, 'bellDistorted': 293.66, 'drum': 96, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 311.13, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 72, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58, 'bellDistorted': 277.18 },
+    // [Step 520] Part III Section I — Phrase 2 (Eb2)
+    { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLow': 155.56, 'bellDistorted': 311.13, 'drum': 96, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 349.23, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 196.00, 'bellDistorted': 392.00, 'wind': true, 'drum': 72, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58, 'bellDistorted': 349.23 },
+    // [Step 528] Part III Section I — Phrase 3 (F2)
+    { 'stepSec': 0.58, 'droneHeavy': 87.31, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 96, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 440.00, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 233.08, 'bellDistorted': 466.16, 'drum': 72, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58, 'bellDistorted': 415.30 },
+    // [Step 536] Part III Section I — Phrase 4 (A1)
+    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLow': 110.00, 'bellDistorted': 440.00, 'choir': 220.00, 'drum': 104 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 277.18, 'drum': 68 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    // [Step 544] Part III Section J — Quiet Descent into Part IV (Gm -> Dm -> Bb -> A1)
+    { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 392.00, 'pluck': 196.00, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 293.66, 'pluck': 233.08, 'pluckGain': 0.075 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 233.08 },
+    // [Step 552] Part III Section J — Phrase 2 (Dm)
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'pluck': 146.83, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 261.63 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 220.00, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 196.00 },
+    // [Step 560] Part III Section J — Phrase 3 (Bb)
+    { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 233.08, 'pluck': 116.54, 'pluckGain': 0.08 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 220.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 196.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 174.61 },
+    // [Step 568] Part III Section J — Phrase 4 (A1 breath into Part IV)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00, 'choir': 220.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
@@ -9667,6 +9685,7 @@ const modules = {
   ];
   exports.SOUND_STORAGE_KEY = SOUND_STORAGE_KEY;
   exports.MUSIC_STORAGE_KEY = MUSIC_STORAGE_KEY;
+  exports.MASTER_MUTE_STORAGE_KEY = MASTER_MUTE_STORAGE_KEY;
   exports.MUSIC_SCHEDULER_INTERVAL_MS = MUSIC_SCHEDULER_INTERVAL_MS;
   exports.DEFAULT_MUSIC_STEP_SEC = DEFAULT_MUSIC_STEP_SEC;
   exports.TOWN_SCORE = TOWN_SCORE;
@@ -9845,7 +9864,7 @@ const modules = {
    * Zero-dependency Web Audio API procedural sound effects manager.
    */
   const { UrlUtilities } = require('url_utilities.js');
-  const { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } = require('music_scores.js');
+  const { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MASTER_MUTE_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } = require('music_scores.js');
   
   class SoundManager {
     constructor() {
@@ -9855,6 +9874,8 @@ const modules = {
       this.enabled = this.loadBooleanSetting('sound', SOUND_STORAGE_KEY, true);
       /** @type {boolean} */
       this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
+      /** @type {boolean} */
+      this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, false);
       /** @type {!Object<string, number>} */
       this.lastPlayedMs = {};
       /** @type {?AudioBuffer} */
@@ -9926,8 +9947,23 @@ const modules = {
       UrlUtilities.setQueryParameter('sound', this.enabled ? '1' : '0');
       if (this.enabled) {
         this.unlock();
-      } else {
+      }
+    }
+  
+    /**
+     * Persists master mute state (silences both sound effects and music) to `localStorage` and URL.
+     * @param {boolean} isMuted
+     */
+    setMasterMuted(isMuted) {
+      this.masterMuted = Boolean(isMuted);
+      try {
+        localStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
+      } catch (e) { }
+      UrlUtilities.setQueryParameter('mute', this.masterMuted ? '1' : '0');
+      if (this.masterMuted) {
         this.stopMusic();
+      } else if (this.musicEnabled) {
+        this.unlock();
       }
     }
   
@@ -9941,7 +9977,7 @@ const modules = {
         localStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
       } catch (e) { }
       UrlUtilities.setQueryParameter('music', this.musicEnabled ? '1' : '0');
-      if (this.musicEnabled && this.enabled) {
+      if (this.musicEnabled && !this.masterMuted) {
         this.unlock();
       } else {
         this.stopMusic();
@@ -10020,7 +10056,7 @@ const modules = {
      * @return {?AudioContext}
      */
     ensureContext() {
-      if (!this.enabled || typeof window === 'undefined') {
+      if (this.masterMuted || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
         return null;
       }
       if (!this.context) {
@@ -10044,7 +10080,7 @@ const modules = {
           ctx.resume();
         } catch (e) { }
       }
-      if (ctx && this.enabled && this.musicEnabled) {
+      if (ctx && !this.masterMuted && this.musicEnabled) {
         this.startMusicLoop();
       }
     }
@@ -10056,7 +10092,7 @@ const modules = {
      * @return {boolean}
      */
     canPlay(key, cooldownMs) {
-      if (!this.enabled) {
+      if (this.masterMuted || !this.enabled) {
         return false;
       }
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -10301,14 +10337,18 @@ const modules = {
      * Starts the procedural background music lookahead scheduler.
      */
     startMusicLoop() {
-      if (this.musicTimerId || !this.enabled || !this.musicEnabled || typeof window === 'undefined') {
+      if (this.musicTimerId || this.masterMuted || !this.musicEnabled || typeof window === 'undefined') {
         return;
       }
       const ctx = this.ensureContext();
       if (!ctx) {
         return;
       }
-      this.ensureMusicBus(ctx);
+      const bus = this.ensureMusicBus(ctx);
+      if (bus) {
+        bus.gain.cancelScheduledValues(ctx.currentTime);
+        bus.gain.setValueAtTime(0.22, ctx.currentTime);
+      }
       this.nextNoteTime = ctx.currentTime + 0.1;
       this.musicTimerId = window.setInterval(this.scheduleMusicAhead.bind(this), MUSIC_SCHEDULER_INTERVAL_MS);
     }
@@ -10333,7 +10373,7 @@ const modules = {
      * Schedules upcoming music notes ahead of `ctx.currentTime` for jitter-free playback.
      */
     scheduleMusicAhead() {
-      if (!this.enabled || !this.musicEnabled) {
+      if (this.masterMuted || !this.musicEnabled) {
         this.stopMusic();
         return;
       }
@@ -10474,8 +10514,8 @@ const modules = {
      * @return {string}
      */
     getMusicDebugStatus() {
-      if (!this.enabled) {
-        return 'Music: muted (sound off)';
+      if (this.masterMuted) {
+        return 'Music: muted';
       }
       if (!this.musicEnabled) {
         return 'Music: off';
@@ -31718,17 +31758,18 @@ const modules = {
       }
       const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
       if (soundToggleBtn) {
-        soundToggleBtn.textContent = enabled ? '🔊' : '🔇';
-        soundToggleBtn.title = enabled ? 'Mute Sound' : 'Unmute Sound';
-        soundToggleBtn.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+        const muted = soundManager.masterMuted;
+        soundToggleBtn.textContent = muted ? '🔇' : '🔊';
+        soundToggleBtn.title = muted ? 'Unmute All' : 'Mute All';
+        soundToggleBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
       }
     }
   
     /**
-     * Toggles sound effects from the top-bar mute/unmute button.
+     * Toggles master mute for both sound effects and music from the top-bar button.
      */
     onSoundToggleClick() {
-      soundManager.setEnabled(!soundManager.enabled);
+      soundManager.setMasterMuted(!soundManager.masterMuted);
       this.syncSoundControls();
     }
   
