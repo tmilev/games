@@ -8891,32 +8891,50 @@ const modules = {
     return require(filename).default;
   }
   
-  /**
-   * Loads a bundled PNG into a new `Image` (or returns `null` when `Image` is unavailable).
-   * @param {string} filename
-   * @return {?HTMLImageElement}
-   */
-  function loadBundledImage(filename) {
-    if (typeof Image === 'undefined') {
-      return null;
-    }
-    const img = new Image();
-    img.src = getBundledImageSrc(filename);
-    return img;
-  }
-  
   class SpriteCache {
     constructor() {
       this.sprites = {};
       this.iconImages = {};
-      /** @type {number} */
-      this.pendingLoads = 0;
+      /** @type {!Set<!HTMLImageElement>} */
+      this.pendingImages = new Set();
       this.buildAll();
+    }
+  
+    /**
+     * Returns true while any bundled image is still decoding.
+     * @return {boolean}
+     */
+    hasPendingImageLoads() {
+      return this.pendingImages.size > 0;
+    }
+  
+    /**
+     * Loads a bundled PNG into a new `Image` (or returns `null` when `Image` is unavailable).
+     * @param {string} filename
+     * @return {?HTMLImageElement}
+     */
+    loadBundledImage(filename) {
+      if (typeof Image === 'undefined') {
+        return null;
+      }
+      const img = new Image();
+      this.pendingImages.add(img);
+      const cache = this;
+      function onSettled() {
+        cache.pendingImages.delete(img);
+      }
+      img.addEventListener('load', onSettled, { once: true });
+      img.addEventListener('error', onSettled, { once: true });
+      img.src = getBundledImageSrc(filename);
+      if (img.complete && img.naturalWidth > 0) {
+        this.pendingImages.delete(img);
+      }
+      return img;
     }
   
     getItemIconImage(iconName) {
       if (!this.iconImages[iconName]) {
-        this.iconImages[iconName] = loadBundledImage(iconName);
+        this.iconImages[iconName] = this.loadBundledImage(iconName);
       }
       return this.iconImages[iconName];
     }
@@ -8928,23 +8946,14 @@ const modules = {
      * @param {!HTMLCanvasElement} fallback
      */
     loadSpriteWithFallback(spriteKey, filename, fallback) {
-      const img = loadBundledImage(filename);
+      const img = this.loadBundledImage(filename);
       if (!img) {
         this.sprites[spriteKey] = fallback;
         return;
       }
-      if (img.complete && img.naturalWidth > 0) {
-        this.sprites[spriteKey] = img;
-        return;
-      }
-      this.sprites[spriteKey] = fallback;
-      this.pendingLoads++;
+      this.sprites[spriteKey] = img.complete && img.naturalWidth > 0 ? img : fallback;
       img.onload = () => {
         this.sprites[spriteKey] = img;
-        this.pendingLoads = Math.max(0, this.pendingLoads - 1);
-      };
-      img.onerror = () => {
-        this.pendingLoads = Math.max(0, this.pendingLoads - 1);
       };
     }
   
@@ -9061,19 +9070,10 @@ const modules = {
       const loadPotionSprite = (key, iconName, fallback) => {
         if (typeof Image !== 'undefined') {
           const img = this.getItemIconImage(iconName);
-          if (img.complete && img.naturalWidth > 0) {
+          this.sprites[key] = img.complete && img.naturalWidth > 0 ? img : fallback;
+          img.onload = () => {
             this.sprites[key] = img;
-          } else {
-            this.sprites[key] = fallback;
-            this.pendingLoads++;
-            img.onload = () => {
-              this.sprites[key] = img;
-              this.pendingLoads = Math.max(0, this.pendingLoads - 1);
-            };
-            img.onerror = () => {
-              this.pendingLoads = Math.max(0, this.pendingLoads - 1);
-            };
-          }
+          };
         } else {
           this.sprites[key] = fallback;
         }
@@ -9178,24 +9178,24 @@ const modules = {
       });
   
       // Crafting & workshop objects (32x32 bundled PNGs)
-      this.sprites.anvil = loadBundledImage('anvil.png');
-      this.sprites.brazier = loadBundledImage('brazier.png');
-      this.sprites.alchemy_table = loadBundledImage('alchemy_table.png');
-      this.sprites.barrel = loadBundledImage('barrel.png');
-      this.sprites.coal_bin = loadBundledImage('coal_bin.png');
-      this.sprites.weapon_rack = loadBundledImage('weapon_rack.png');
-      this.sprites.dropcloth = loadBundledImage('dropcloth.png');
-      this.sprites.chalk_diagram = loadBundledImage('chalk_diagram.png');
-      this.sprites.scorch_mark = loadBundledImage('scorch_mark.png');
-      this.sprites.acid_stain = loadBundledImage('acid_stain.png');
-      this.sprites.grass_tile = loadBundledImage('grass_tile.png');
-      this.sprites.dirt_floor = loadBundledImage('dirt_floor.png');
-      this.sprites.corridor_floor = loadBundledImage('corridor_floor.png');
-      this.sprites.dungeon_dirt_floor = loadBundledImage('dungeon_dirt_floor.png');
+      this.sprites.anvil = this.loadBundledImage('anvil.png');
+      this.sprites.brazier = this.loadBundledImage('brazier.png');
+      this.sprites.alchemy_table = this.loadBundledImage('alchemy_table.png');
+      this.sprites.barrel = this.loadBundledImage('barrel.png');
+      this.sprites.coal_bin = this.loadBundledImage('coal_bin.png');
+      this.sprites.weapon_rack = this.loadBundledImage('weapon_rack.png');
+      this.sprites.dropcloth = this.loadBundledImage('dropcloth.png');
+      this.sprites.chalk_diagram = this.loadBundledImage('chalk_diagram.png');
+      this.sprites.scorch_mark = this.loadBundledImage('scorch_mark.png');
+      this.sprites.acid_stain = this.loadBundledImage('acid_stain.png');
+      this.sprites.grass_tile = this.loadBundledImage('grass_tile.png');
+      this.sprites.dirt_floor = this.loadBundledImage('dirt_floor.png');
+      this.sprites.corridor_floor = this.loadBundledImage('corridor_floor.png');
+      this.sprites.dungeon_dirt_floor = this.loadBundledImage('dungeon_dirt_floor.png');
       for (let i = 1; i < WALL_DECOR_KEYS.length; i++) {
         const decorKey = WALL_DECOR_KEYS[i];
         if (decorKey) {
-          this.sprites[decorKey] = loadBundledImage(decorKey + '.png');
+          this.sprites[decorKey] = this.loadBundledImage(decorKey + '.png');
         }
       }
   
@@ -9210,11 +9210,11 @@ const modules = {
       ];
       for (let i = 0; i < fullHeightSideKinds.length; i++) {
         const kind = fullHeightSideKinds[i];
-        this.sprites[kind + '_side'] = loadBundledImage(kind + '_side.png');
+        this.sprites[kind + '_side'] = this.loadBundledImage(kind + '_side.png');
       }
   
       // Stone lore lectern with an open glowing tome (Diablo 1 style)
-      this.sprites.lectern = loadBundledImage('lectern.png');
+      this.sprites.lectern = this.loadBundledImage('lectern.png');
   
       // Dungeon floor levers (rectangular T-shaped plunger cap)
       const makeLeverSprite = () => this.createPixelSprite(32, (ctx) => {
@@ -9332,11 +9332,11 @@ const modules = {
       this.sprites.spellbook_townportal = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#6d28d9', '#c084fc'));
       this.sprites.spellbook_destroywalls = this.createPixelSprite(32, (ctx) => drawSpellbook(ctx, '#92400e', '#f59e0b'));
   
-      this.sprites['emini_crystal'] = loadBundledImage('emini_crystal.png');
-      this.sprites['ember_core'] = loadBundledImage('ember_core.png');
-      this.sprites['venom_vial'] = loadBundledImage('venom_vial.png');
-      this.sprites['sanctum_key'] = loadBundledImage('sanctum_key.png');
-      this.sprites['broken_floor'] = loadBundledImage('broken_floor.png');
+      this.sprites['emini_crystal'] = this.loadBundledImage('emini_crystal.png');
+      this.sprites['ember_core'] = this.loadBundledImage('ember_core.png');
+      this.sprites['venom_vial'] = this.loadBundledImage('venom_vial.png');
+      this.sprites['sanctum_key'] = this.loadBundledImage('sanctum_key.png');
+      this.sprites['broken_floor'] = this.loadBundledImage('broken_floor.png');
     }
   
     get(name) {
@@ -9344,7 +9344,6 @@ const modules = {
     }
   }
   exports.getBundledImageSrc = getBundledImageSrc;
-  exports.loadBundledImage = loadBundledImage;
   exports.SpriteCache = SpriteCache;
   },
   'tile_object.js': (exports, require) => {
@@ -23221,7 +23220,7 @@ const modules = {
   const { ENEMY_TYPES } = require('enemies.js');
   const { findPendingNpcDialogueStep } = require('room_specs.js');
   const { SPELL_FIREBALL } = require('spells.js');
-  const { SpriteCache, loadBundledImage } = require('sprites.js');
+  const { SpriteCache } = require('sprites.js');
   const { Profiler } = require('profiler.js');
   const { FloorChunkCache, FloorChunk, FLOOR_CHUNK_TILES } = require('floor_chunk_cache.js');
   
@@ -23329,7 +23328,7 @@ const modules = {
       /** @type {!FloorChunkCache} */
       this.floorChunkCache = new FloorChunkCache();
       /** @type {?HTMLImageElement} */
-      this.houseRoofImage = loadBundledImage('house_roof.png');
+      this.houseRoofImage = this.sprites.loadBundledImage('house_roof.png');
       /** @type {number} */
       this.lastTime = 0;
       this.hoverScreenX = -9999;
@@ -24612,6 +24611,9 @@ const modules = {
           const entry = this.floorChunkCache.getOrCreate(cr, cc);
           if (entry.dirty) {
             this.bakeFloorChunk(floorColors, cr, cc, stairsRow, stairsCol, entry);
+            if (this.sprites.hasPendingImageLoads()) {
+              entry.dirty = true;
+            }
           }
           ctx.drawImage(entry.canvas, cc * FLOOR_CHUNK_TILES * TILE_SIZE, cr * FLOOR_CHUNK_TILES * TILE_SIZE);
         }
@@ -25976,7 +25978,7 @@ const modules = {
           continue;
         }
         const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-        this.sprites.sprites[spriteKey] = loadBundledImage(src);
+        this.sprites.sprites[spriteKey] = this.sprites.loadBundledImage(src);
       }
     }
   
@@ -30147,7 +30149,10 @@ const modules = {
       if (this.domReadyMarked || typeof document === 'undefined') {
         return;
       }
-      if (this.renderer.sprites.pendingLoads !== 0) {
+      if (this.renderer.sprites.hasPendingImageLoads()) {
+        return;
+      }
+      if (this.renderer.camera.x === 0 && this.renderer.camera.y === 0) {
         return;
       }
       const player = this.state.players.get(this.state.localPlayerId);

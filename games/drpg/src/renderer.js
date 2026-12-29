@@ -7,7 +7,7 @@ import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { findPendingNpcDialogueStep } from './data/room_specs.js';
 import { SPELL_FIREBALL } from './data/spells.js';
-import { SpriteCache, loadBundledImage } from './sprites.js';
+import { SpriteCache } from './sprites.js';
 import { Profiler } from './profiler.js';
 import { FloorChunkCache, FloorChunk, FLOOR_CHUNK_TILES } from './floor_chunk_cache.js';
 
@@ -115,7 +115,7 @@ export class Renderer {
     /** @type {!FloorChunkCache} */
     this.floorChunkCache = new FloorChunkCache();
     /** @type {?HTMLImageElement} */
-    this.houseRoofImage = loadBundledImage('house_roof.png');
+    this.houseRoofImage = this.sprites.loadBundledImage('house_roof.png');
     /** @type {number} */
     this.lastTime = 0;
     this.hoverScreenX = -9999;
@@ -1398,6 +1398,9 @@ export class Renderer {
         const entry = this.floorChunkCache.getOrCreate(cr, cc);
         if (entry.dirty) {
           this.bakeFloorChunk(floorColors, cr, cc, stairsRow, stairsCol, entry);
+          if (this.sprites.hasPendingImageLoads()) {
+            entry.dirty = true;
+          }
         }
         ctx.drawImage(entry.canvas, cc * FLOOR_CHUNK_TILES * TILE_SIZE, cr * FLOOR_CHUNK_TILES * TILE_SIZE);
       }
@@ -2762,7 +2765,7 @@ export class Renderer {
         continue;
       }
       const spriteKey = key === 'idle' ? config.kind : `${config.kind}_${key}`;
-      this.sprites.sprites[spriteKey] = loadBundledImage(src);
+      this.sprites.sprites[spriteKey] = this.sprites.loadBundledImage(src);
     }
   }
 

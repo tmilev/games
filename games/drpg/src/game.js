@@ -2533,7 +2533,10 @@ export class DRPGGame {
     if (this.domReadyMarked || typeof document === 'undefined') {
       return;
     }
-    if (this.renderer.sprites.pendingLoads !== 0) {
+    if (this.renderer.sprites.hasPendingImageLoads()) {
+      return;
+    }
+    if (this.renderer.camera.x === 0 && this.renderer.camera.y === 0) {
       return;
     }
     const player = this.state.players.get(this.state.localPlayerId);

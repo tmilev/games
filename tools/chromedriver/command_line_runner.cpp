@@ -242,7 +242,10 @@ std::string CommandLineRunner::resolveTargetWebSocket(const std::vector<cdp::Tar
 }
 
 bool CommandLineRunner::openAndConnectNewTab() {
-  if (!this->driver_.createTab(this->args_.newTabUrl, this->createdTabId_, this->args_.newTabBackground)) {
+  const bool deferNavigationForViewport =
+      this->args_.viewportWidth > 0 && this->args_.viewportHeight > 0 && this->args_.newTabUrl != "about:blank";
+  const std::string initialUrl = deferNavigationForViewport ? "about:blank" : this->args_.newTabUrl;
+  if (!this->driver_.createTab(initialUrl, this->createdTabId_, this->args_.newTabBackground)) {
     std::cerr << "[-] Failed to create tab for: " << this->args_.newTabUrl << "\n";
     return false;
   }
@@ -270,6 +273,13 @@ bool CommandLineRunner::openAndConnectNewTab() {
   }
   if (this->args_.showConsole) {
     this->driver_.enableConsole();
+  }
+  if (deferNavigationForViewport) {
+    std::string params = "{\"width\":" + std::to_string(this->args_.viewportWidth) +
+                         ",\"height\":" + std::to_string(this->args_.viewportHeight) +
+                         ",\"deviceScaleFactor\":1,\"mobile\":false}";
+    this->driver_.sendCommand("Emulation.setDeviceMetricsOverride", params);
+    this->driver_.navigate(this->args_.newTabUrl);
   }
   std::string readyCheck = (this->args_.newTabUrl == "about:blank")
       ? "document.readyState === 'complete'"
