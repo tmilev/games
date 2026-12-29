@@ -547,6 +547,12 @@ function testGuestBuyAndSellSyncsViaStateDifference() {
   guestSession.handleStateDifference(sellDiff);
   assert(guestState.getPlayer().inventoryData.items.length === 0, 'guest inventory should be empty after sell diff');
   assert(guestState.getPlayer().gold > 70, 'guest gold should increase after sell diff');
+  const townDiff = sellDiff['floors'] && sellDiff['floors']['0'];
+  assert(
+    townDiff && Array.isArray(townDiff['floatingTexts']) &&
+      townDiff['floatingTexts'].some((ft) => ft['playerId'] === 'guest'),
+    'sell floating text should include playerId so guest logs stay scoped to local player'
+  );
 }
 
 function testFrostNovaEffectSyncsToGuestViaStateDifference() {
@@ -1050,8 +1056,8 @@ function testProjectileDamageFloatingTextSyncsToGuestViaStateDifference() {
     applyLoadedState: () => { },
     markMinimapDirty: () => { },
     updateHeadsUpDisplay: () => { },
-    addFloatingText: (floor, x, y, text, color, life) => {
-      guestFloatingTexts.push({ floor, x, y, text, color, life });
+    addFloatingText: (floor, x, y, text, color, life, playerId) => {
+      guestFloatingTexts.push({ floor, x, y, text, color, life, playerId });
     },
     addNovaEffect: () => { },
     startMainLoop: () => { },

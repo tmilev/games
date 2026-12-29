@@ -1262,7 +1262,8 @@ export class MultiplayerSession {
     }
     if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
       for (const ft of floorDifference['floatingTexts']) {
-        this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+        this.callbacks.addFloatingText(
+          floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9, ft['playerId']);
       }
     }
     if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {

@@ -82,18 +82,9 @@ export class DRPGGame {
       startMainLoop: () => this.startMainLoop(),
       endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
       onVictory: (player) => this.onVictory(player),
-      onVictoryResumed: () => {
-        const victoryOverlay = document.getElementById('victoryOverlay');
-        if (victoryOverlay) {
-          victoryOverlay.classList.add('hidden');
-        }
-        this.setPaused(false);
-      },
+      onVictoryResumed: () => this.onVictoryResumed(),
       onDungeonReset: () => this.resetMainThreadDungeonFloors(),
-      addFloatingText: (floor, x, y, text, color, life) => {
-        this.renderer.addFloatingText(floor, x, y, text, color, life);
-        messageLog.add(text, color);
-      },
+      addFloatingText: this.addReplicatedFloatingText.bind(this),
       addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
         this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
       },
@@ -230,6 +221,23 @@ export class DRPGGame {
    */
   addLogMessage(text, color = '#e2e8f0') {
     messageLog.add(text, color);
+  }
+
+  /**
+   * Renders and logs replicated floating text if it is global or targets the local player.
+   * @param {number} floor
+   * @param {number} x
+   * @param {number} y
+   * @param {string} text
+   * @param {string} color
+   * @param {number} life
+   * @param {string=} playerId
+   */
+  addReplicatedFloatingText(floor, x, y, text, color, life, playerId = undefined) {
+    if (!playerId || playerId === this.state.localPlayerId) {
+      this.renderer.addFloatingText(floor, x, y, text, color, life);
+      messageLog.add(text, color);
+    }
   }
 
   /**
@@ -1771,6 +1779,17 @@ export class DRPGGame {
       kills: player.kills,
       gold: player.gold
     });
+  }
+
+  /**
+   * Hides the victory overlay and unpauses when the host resumes play.
+   */
+  onVictoryResumed() {
+    const victoryOverlay = document.getElementById('victoryOverlay');
+    if (victoryOverlay) {
+      victoryOverlay.classList.add('hidden');
+    }
+    this.setPaused(false);
   }
 
   /**

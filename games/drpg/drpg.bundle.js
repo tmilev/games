@@ -17985,7 +17985,7 @@ const modules = {
    *   multiplayerDifferenceUpdater: !MultiplayerDifferenceUpdater,
    *   markMinimapDirty: (function(): void|undefined),
    *   clearFloatingTexts: (function(): void|undefined),
-   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   addFloatingText: (function(number, number, number, string, string, number, string=): void|undefined),
    *   addFloatingTextAboveLocalPlayer: (function(string, string, number): void|undefined),
    *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
    *   rebakeTorchesNear: (function(number, number, number=): void|undefined),
@@ -18011,7 +18011,7 @@ const modules = {
    *   updateHeadsUpDisplay: function(): void,
    *   startMainLoop: function(): void,
    *   endSessionToBlankScreen: function(): void,
-   *   addFloatingText: (function(number, number, number, string, string, number): void|undefined),
+   *   addFloatingText: (function(number, number, number, string, string, number, string=): void|undefined),
    *   addNovaEffect: (function(number, number, number, number, number, string=): void|undefined),
    *   addChatMessage: (function(string, string): void|undefined),
    *   markMinimapDirty: (function(): void|undefined),
@@ -19003,7 +19003,14 @@ const modules = {
         this.maybeAddFloatingTextAboveLocalPlayer(text, color, life);
       }
       if (player && this.floorState.pendingFloatingTexts) {
-        this.floorState.pendingFloatingTexts.push({ 'x': player.x, 'y': player.y - 24, 'text': text, 'color': color, 'life': life });
+        this.floorState.pendingFloatingTexts.push({
+          'x': player.x,
+          'y': player.y - 24,
+          'text': text,
+          'color': color,
+          'life': life,
+          'playerId': player.id
+        });
       }
     }
   
@@ -27734,7 +27741,8 @@ const modules = {
       }
       if (Array.isArray(floorDifference['floatingTexts']) && this.callbacks.addFloatingText) {
         for (const ft of floorDifference['floatingTexts']) {
-          this.callbacks.addFloatingText(floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9);
+          this.callbacks.addFloatingText(
+            floorNumber, ft['x'], ft['y'], ft['text'], ft['color'], ft['life'] || 0.9, ft['playerId']);
         }
       }
       if (Array.isArray(floorDifference['novaEffects']) && this.callbacks.addNovaEffect) {
@@ -28033,18 +28041,9 @@ const modules = {
         startMainLoop: () => this.startMainLoop(),
         endSessionToBlankScreen: () => this.endSessionToBlankScreen(),
         onVictory: (player) => this.onVictory(player),
-        onVictoryResumed: () => {
-          const victoryOverlay = document.getElementById('victoryOverlay');
-          if (victoryOverlay) {
-            victoryOverlay.classList.add('hidden');
-          }
-          this.setPaused(false);
-        },
+        onVictoryResumed: () => this.onVictoryResumed(),
         onDungeonReset: () => this.resetMainThreadDungeonFloors(),
-        addFloatingText: (floor, x, y, text, color, life) => {
-          this.renderer.addFloatingText(floor, x, y, text, color, life);
-          messageLog.add(text, color);
-        },
+        addFloatingText: this.addReplicatedFloatingText.bind(this),
         addNovaEffect: (x, y, radius, maxRadius, life, rgb) => {
           this.addNovaEffect(x, y, radius, maxRadius, life, rgb);
         },
@@ -28181,6 +28180,23 @@ const modules = {
      */
     addLogMessage(text, color = '#e2e8f0') {
       messageLog.add(text, color);
+    }
+  
+    /**
+     * Renders and logs replicated floating text if it is global or targets the local player.
+     * @param {number} floor
+     * @param {number} x
+     * @param {number} y
+     * @param {string} text
+     * @param {string} color
+     * @param {number} life
+     * @param {string=} playerId
+     */
+    addReplicatedFloatingText(floor, x, y, text, color, life, playerId = undefined) {
+      if (!playerId || playerId === this.state.localPlayerId) {
+        this.renderer.addFloatingText(floor, x, y, text, color, life);
+        messageLog.add(text, color);
+      }
     }
   
     /**
@@ -29722,6 +29738,17 @@ const modules = {
         kills: player.kills,
         gold: player.gold
       });
+    }
+  
+    /**
+     * Hides the victory overlay and unpauses when the host resumes play.
+     */
+    onVictoryResumed() {
+      const victoryOverlay = document.getElementById('victoryOverlay');
+      if (victoryOverlay) {
+        victoryOverlay.classList.add('hidden');
+      }
+      this.setPaused(false);
     }
   
     /**

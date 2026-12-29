@@ -75,7 +75,14 @@ export class FloorEngine {
       this.maybeAddFloatingTextAboveLocalPlayer(text, color, life);
     }
     if (player && this.floorState.pendingFloatingTexts) {
-      this.floorState.pendingFloatingTexts.push({ 'x': player.x, 'y': player.y - 24, 'text': text, 'color': color, 'life': life });
+      this.floorState.pendingFloatingTexts.push({
+        'x': player.x,
+        'y': player.y - 24,
+        'text': text,
+        'color': color,
+        'life': life,
+        'playerId': player.id
+      });
     }
   }
 
