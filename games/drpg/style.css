@@ -1745,7 +1745,7 @@ html, body {
 
 .game-root[data-screen-type="small_window_portrait"] .inventory-toggle-btn {
   left: 8px;
-  bottom: 94px;
+  bottom: 82px;
   z-index: 30;
 }
 
@@ -1771,10 +1771,28 @@ html, body {
   width: min(380px, 46vw);
 }
 
+.game-root[data-screen-type="small_window"] .inventory-card,
+.game-root[data-screen-type="small_window_portrait"] .inventory-card {
+  width: 340px;
+}
+
+.game-root[data-screen-type="small_window"] .hero-stats-panel,
+.game-root[data-screen-type="small_window_portrait"] .hero-stats-panel {
+  left: 368px;
+}
+
+.game-root[data-screen-type="small_window"] .skill-slot,
+.game-root[data-screen-type="small_window_portrait"] .skill-slot {
+  width: auto;
+  min-width: 72px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
 .game-root[data-screen-type="small_window"] .right-hud-stack,
 .game-root[data-screen-type="small_window_portrait"] .right-hud-stack {
   right: 12px;
-  bottom: 112px;
+  bottom: 122px;
   width: 250px;
 }
 
