@@ -29,6 +29,7 @@ import { PlayerAction } from './player_action.js';
 import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { EngineWorkerHost } from './engine_worker_host.js';
 import { UrlUtilities } from './url_utilities.js';
+import { soundManager } from './sound_manager.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
@@ -439,6 +440,15 @@ export class DRPGGame {
       };
       settingHalfResolution.oninput = onResolutionChange;
       settingHalfResolution.onchange = onResolutionChange;
+    }
+
+    soundManager.bindUnlockOnUserGesture();
+    const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
+    if (settingSoundEnabled) {
+      settingSoundEnabled.checked = soundManager.enabled;
+      settingSoundEnabled.onchange = () => {
+        soundManager.setEnabled(settingSoundEnabled.checked);
+      };
     }
 
     const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
@@ -1802,6 +1812,23 @@ export class DRPGGame {
     });
     Object.assign(action, payload);
     this.pendingActions.push(action);
+    this.playSoundForAction(type);
+  }
+
+  /**
+   * Plays immediate local audio feedback for queued player actions.
+   * @param {string} type
+   */
+  playSoundForAction(type) {
+    if (type === 'attackMelee') {
+      soundManager.playSwordSwing();
+    } else if (type === 'drinkPotion' || type === 'drinkManaPotion') {
+      soundManager.playPotion();
+    } else if (type === 'toggleObject') {
+      soundManager.playDoor();
+    } else if (type === 'buyShopItem' || type === 'sellInventoryItem' || type === 'upgradeItem') {
+      soundManager.playGoldPickup();
+    }
   }
 
   /**
@@ -2174,6 +2201,15 @@ export class DRPGGame {
       } else if (name === 'addFloatingText') {
         if (!pageHidden) {
           this.renderer.addFloatingText(args[0], args[1], args[2], args[3], args[4], args[5]);
+          const text = String(args[3] || '');
+          const color = String(args[4] || '');
+          if (text.startsWith('-')) {
+            if (color === '#ef4444') {
+              soundManager.playPlayerHurt();
+            } else {
+              soundManager.playHit();
+            }
+          }
         }
       } else if (name === 'addFloatingTextAboveLocalPlayer') {
         if (!pageHidden) {
@@ -2182,11 +2218,25 @@ export class DRPGGame {
       } else if (name === 'addNovaEffect') {
         if (!pageHidden) {
           this.addNovaEffect(args[0], args[1], args[2], args[3], args[4], args[5]);
+          const rgb = String(args[5] || '');
+          if (rgb.indexOf('249') !== -1) {
+            soundManager.playFireball();
+          } else {
+            soundManager.playFrostNova();
+          }
         }
       } else if (name === 'rebakeTorchesNear') {
         this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
       } else if (name === 'addLogMessage') {
         this.addLogMessage(args[0], args[1]);
+        const msgText = String(args[0] || '');
+        if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
+          soundManager.playLevelUp();
+        } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1 || msgText.indexOf('Learned') !== -1) {
+          soundManager.playLootPickup();
+        } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
+          soundManager.playGoldPickup();
+        }
       } else if (name === 'heroQuoteToFloatingText') {
         if (!pageHidden) {
           this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */(args[0])));
@@ -2207,11 +2257,13 @@ export class DRPGGame {
         const p = this.state.players.get(args[0]) || this.state.getPlayer();
         if (p) {
           this.onHeroDied(p);
+          soundManager.playDeath();
         }
       } else if (name === 'onVictory') {
         const p = this.state.players.get(args[0]) || this.state.getPlayer();
         if (p) {
           this.onVictory(p);
+          soundManager.playVictory();
         }
       } else if (name === 'onDungeonReset') {
         this.resetMainThreadDungeonFloors();

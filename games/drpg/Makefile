@@ -55,6 +55,7 @@ SRCS := \
 	src/data/render_constants.js \
 	src/pseudo_random_generator.js \
 	src/url_utilities.js \
+	src/sound_manager.js \
 	src/sprites.js \
 	src/tile_object.js \
 	src/room.js \

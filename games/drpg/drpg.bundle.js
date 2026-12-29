@@ -8898,6 +8898,308 @@ const modules = {
   }
   exports.UrlUtilities = UrlUtilities;
   },
+  'sound_manager.js': (exports, require) => {
+  /**
+   * DRPG — SoundManager
+   * Zero-dependency Web Audio API procedural sound effects manager.
+   */
+  const { UrlUtilities } = require('url_utilities.js');
+  
+  const SOUND_STORAGE_KEY = 'drpg_sound_enabled';
+  
+  class SoundManager {
+    constructor() {
+      /** @type {?AudioContext} */
+      this.context = null;
+      /** @type {boolean} */
+      this.enabled = this.loadSoundSetting();
+      /** @type {!Object<string, number>} */
+      this.lastPlayedMs = {};
+      /** @type {boolean} */
+      this.gestureHookBound = false;
+    }
+  
+    /**
+     * Loads sound enabled state (URL param `?sound=0|1` overrides `localStorage`).
+     * @return {boolean}
+     */
+    loadSoundSetting() {
+      const urlValue = UrlUtilities.getQueryParameter('sound');
+      if (urlValue === '0' || urlValue === 'false') {
+        try {
+          localStorage.setItem(SOUND_STORAGE_KEY, 'false');
+        } catch (e) { }
+        return false;
+      }
+      if (urlValue === '1' || urlValue === 'true') {
+        try {
+          localStorage.setItem(SOUND_STORAGE_KEY, 'true');
+        } catch (e) { }
+        return true;
+      }
+      try {
+        const stored = localStorage.getItem(SOUND_STORAGE_KEY);
+        if (stored === 'false') {
+          return false;
+        }
+        if (stored === 'true') {
+          return true;
+        }
+      } catch (e) { }
+      return true;
+    }
+  
+    /**
+     * Persists sound enabled state to `localStorage` and URL query parameter.
+     * @param {boolean} isEnabled
+     */
+    setEnabled(isEnabled) {
+      this.enabled = Boolean(isEnabled);
+      try {
+        localStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? 'true' : 'false');
+      } catch (e) { }
+      UrlUtilities.setQueryParameter('sound', this.enabled ? '1' : '0');
+      if (this.enabled) {
+        this.unlock();
+      }
+    }
+  
+    /**
+     * Binds one-time user gesture listeners to resume the Web Audio context.
+     */
+    bindUnlockOnUserGesture() {
+      if (this.gestureHookBound || typeof window === 'undefined') {
+        return;
+      }
+      this.gestureHookBound = true;
+      const manager = this;
+      function onFirstGesture() {
+        manager.unlock();
+      }
+      window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+      window.addEventListener('keydown', onFirstGesture, { once: true, passive: true });
+    }
+  
+    /**
+     * Lazily creates and resumes the `AudioContext`.
+     * @return {?AudioContext}
+     */
+    ensureContext() {
+      if (!this.enabled || typeof window === 'undefined') {
+        return null;
+      }
+      if (!this.context) {
+        const AudioCtx = window.AudioContext || window['webkitAudioContext'];
+        if (!AudioCtx) {
+          return null;
+        }
+        try {
+          this.context = new AudioCtx();
+        } catch (e) {
+          return null;
+        }
+      }
+      return this.context;
+    }
+  
+    unlock() {
+      const ctx = this.ensureContext();
+      if (ctx && ctx.state === 'suspended') {
+        try {
+          ctx.resume();
+        } catch (e) { }
+      }
+    }
+  
+    /**
+     * Enforces a per-sound cooldown in milliseconds to avoid audio spam.
+     * @param {string} key
+     * @param {number} cooldownMs
+     * @return {boolean}
+     */
+    canPlay(key, cooldownMs) {
+      if (!this.enabled) {
+        return false;
+      }
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const prev = this.lastPlayedMs[key] || 0;
+      if (now - prev < cooldownMs) {
+        return false;
+      }
+      this.lastPlayedMs[key] = now;
+      return true;
+    }
+  
+    /**
+     * Plays a frequency-swept oscillator tone.
+     * @param {string} type
+     * @param {number} startFreq
+     * @param {number} endFreq
+     * @param {number} durationSec
+     * @param {number} peakGain
+     * @param {number=} startDelaySec
+     */
+    playTone(type, startFreq, endFreq, durationSec, peakGain, startDelaySec = 0) {
+      const ctx = this.ensureContext();
+      if (!ctx || ctx.state === 'suspended') {
+        return;
+      }
+      const t0 = ctx.currentTime + startDelaySec;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, startFreq), t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + durationSec);
+  
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(peakGain, t0 + Math.min(0.015, durationSec * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+  
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + durationSec + 0.02);
+    }
+  
+    /**
+     * Plays a filtered white-noise burst (useful for whooshes and explosions).
+     * @param {number} durationSec
+     * @param {number} filterFreq
+     * @param {number} peakGain
+     * @param {string=} filterType
+     */
+    playNoise(durationSec, filterFreq, peakGain, filterType = 'lowpass') {
+      const ctx = this.ensureContext();
+      if (!ctx || ctx.state === 'suspended') {
+        return;
+      }
+      const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+  
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+  
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+  
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(peakGain, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + durationSec);
+  
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+    }
+  
+    playSwordSwing() {
+      if (!this.canPlay('swing', 160)) {
+        return;
+      }
+      this.playNoise(0.09, 1400, 0.09, 'bandpass');
+      this.playTone('triangle', 320, 120, 0.08, 0.06);
+    }
+  
+    playHit() {
+      if (!this.canPlay('hit', 75)) {
+        return;
+      }
+      this.playTone('triangle', 170, 55, 0.09, 0.14);
+      this.playNoise(0.05, 900, 0.08, 'lowpass');
+    }
+  
+    playPlayerHurt() {
+      if (!this.canPlay('hurt', 140)) {
+        return;
+      }
+      this.playTone('sawtooth', 140, 65, 0.14, 0.11);
+    }
+  
+    playFireball() {
+      if (!this.canPlay('fireball', 120)) {
+        return;
+      }
+      this.playNoise(0.24, 650, 0.16, 'lowpass');
+      this.playTone('sawtooth', 240, 55, 0.22, 0.1);
+    }
+  
+    playFrostNova() {
+      if (!this.canPlay('frostnova', 150)) {
+        return;
+      }
+      this.playTone('sine', 780, 1240, 0.14, 0.08, 0);
+      this.playTone('triangle', 1120, 520, 0.2, 0.07, 0.04);
+      this.playNoise(0.16, 2600, 0.06, 'highpass');
+    }
+  
+    playPotion() {
+      if (!this.canPlay('potion', 150)) {
+        return;
+      }
+      this.playTone('sine', 420, 660, 0.1, 0.09, 0);
+      this.playTone('sine', 560, 880, 0.12, 0.09, 0.06);
+    }
+  
+    playGoldPickup() {
+      if (!this.canPlay('gold', 70)) {
+        return;
+      }
+      this.playTone('sine', 988, 1318, 0.08, 0.08, 0);
+      this.playTone('sine', 1318, 1760, 0.1, 0.07, 0.05);
+    }
+  
+    playLootPickup() {
+      if (!this.canPlay('loot', 90)) {
+        return;
+      }
+      this.playTone('triangle', 523, 784, 0.09, 0.09, 0);
+      this.playTone('triangle', 784, 1046, 0.12, 0.08, 0.06);
+    }
+  
+    playDoor() {
+      if (!this.canPlay('door', 150)) {
+        return;
+      }
+      this.playTone('triangle', 180, 110, 0.12, 0.09);
+    }
+  
+    playLevelUp() {
+      if (!this.canPlay('levelup', 300)) {
+        return;
+      }
+      this.playTone('triangle', 523.25, 523.25, 0.12, 0.1, 0);
+      this.playTone('triangle', 659.25, 659.25, 0.12, 0.1, 0.09);
+      this.playTone('triangle', 783.99, 783.99, 0.12, 0.1, 0.18);
+      this.playTone('triangle', 1046.5, 1046.5, 0.28, 0.12, 0.27);
+    }
+  
+    playDeath() {
+      if (!this.canPlay('death', 500)) {
+        return;
+      }
+      this.playTone('sawtooth', 260, 70, 0.45, 0.12);
+    }
+  
+    playVictory() {
+      if (!this.canPlay('victory', 500)) {
+        return;
+      }
+      this.playTone('triangle', 523.25, 523.25, 0.14, 0.11, 0);
+      this.playTone('triangle', 659.25, 659.25, 0.14, 0.11, 0.11);
+      this.playTone('triangle', 783.99, 783.99, 0.14, 0.11, 0.22);
+      this.playTone('triangle', 1046.5, 1046.5, 0.4, 0.13, 0.34);
+    }
+  }
+  
+  const soundManager = new SoundManager();
+  exports.SoundManager = SoundManager;
+  exports.soundManager = soundManager;
+  },
   'sprites.js': (exports, require) => {
   const { WALL_DECOR_KEYS } = require('render_constants.js');
   
@@ -27661,6 +27963,7 @@ const modules = {
   const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
   const { EngineWorkerHost } = require('engine_worker_host.js');
   const { UrlUtilities } = require('url_utilities.js');
+  const { soundManager } = require('sound_manager.js');
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
@@ -28071,6 +28374,15 @@ const modules = {
         };
         settingHalfResolution.oninput = onResolutionChange;
         settingHalfResolution.onchange = onResolutionChange;
+      }
+  
+      soundManager.bindUnlockOnUserGesture();
+      const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
+      if (settingSoundEnabled) {
+        settingSoundEnabled.checked = soundManager.enabled;
+        settingSoundEnabled.onchange = () => {
+          soundManager.setEnabled(settingSoundEnabled.checked);
+        };
       }
   
       const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
@@ -29434,6 +29746,23 @@ const modules = {
       });
       Object.assign(action, payload);
       this.pendingActions.push(action);
+      this.playSoundForAction(type);
+    }
+  
+    /**
+     * Plays immediate local audio feedback for queued player actions.
+     * @param {string} type
+     */
+    playSoundForAction(type) {
+      if (type === 'attackMelee') {
+        soundManager.playSwordSwing();
+      } else if (type === 'drinkPotion' || type === 'drinkManaPotion') {
+        soundManager.playPotion();
+      } else if (type === 'toggleObject') {
+        soundManager.playDoor();
+      } else if (type === 'buyShopItem' || type === 'sellInventoryItem' || type === 'upgradeItem') {
+        soundManager.playGoldPickup();
+      }
     }
   
     /**
@@ -29806,6 +30135,15 @@ const modules = {
         } else if (name === 'addFloatingText') {
           if (!pageHidden) {
             this.renderer.addFloatingText(args[0], args[1], args[2], args[3], args[4], args[5]);
+            const text = String(args[3] || '');
+            const color = String(args[4] || '');
+            if (text.startsWith('-')) {
+              if (color === '#ef4444') {
+                soundManager.playPlayerHurt();
+              } else {
+                soundManager.playHit();
+              }
+            }
           }
         } else if (name === 'addFloatingTextAboveLocalPlayer') {
           if (!pageHidden) {
@@ -29814,11 +30152,25 @@ const modules = {
         } else if (name === 'addNovaEffect') {
           if (!pageHidden) {
             this.addNovaEffect(args[0], args[1], args[2], args[3], args[4], args[5]);
+            const rgb = String(args[5] || '');
+            if (rgb.indexOf('249') !== -1) {
+              soundManager.playFireball();
+            } else {
+              soundManager.playFrostNova();
+            }
           }
         } else if (name === 'rebakeTorchesNear') {
           this.renderer.rebakeTorchesNear(args[0], args[1], args[2]);
         } else if (name === 'addLogMessage') {
           this.addLogMessage(args[0], args[1]);
+          const msgText = String(args[0] || '');
+          if (msgText.indexOf('Level up') !== -1 || msgText.indexOf('LEVEL UP') !== -1) {
+            soundManager.playLevelUp();
+          } else if (msgText.indexOf('Picked up') !== -1 || msgText.indexOf('Equipped') !== -1 || msgText.indexOf('Learned') !== -1) {
+            soundManager.playLootPickup();
+          } else if (msgText.indexOf('gold') !== -1 && msgText.indexOf('+') !== -1) {
+            soundManager.playGoldPickup();
+          }
         } else if (name === 'heroQuoteToFloatingText') {
           if (!pageHidden) {
             this.heroQuoteToFloatingText(this.resolveHeroQuote(/** @type {!Object} */(args[0])));
@@ -29839,11 +30191,13 @@ const modules = {
           const p = this.state.players.get(args[0]) || this.state.getPlayer();
           if (p) {
             this.onHeroDied(p);
+            soundManager.playDeath();
           }
         } else if (name === 'onVictory') {
           const p = this.state.players.get(args[0]) || this.state.getPlayer();
           if (p) {
             this.onVictory(p);
+            soundManager.playVictory();
           }
         } else if (name === 'onDungeonReset') {
           this.resetMainThreadDungeonFloors();

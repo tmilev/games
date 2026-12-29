@@ -12,6 +12,7 @@ import { inventory } from '../src/inventory.js';
 import { npcPanel } from '../src/npc_panel.js';
 import { CONTROL_OPTIONS } from '../src/data/control_options.js';
 import { ScreenType, computeScreenType } from '../src/data/render_constants.js';
+import { SoundManager } from '../src/sound_manager.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -537,6 +538,26 @@ function testComputeScreenType() {
   assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
 }
 
+function testSoundManagerSettingsAndSafeNoOp() {
+  const prevUrl = window.location.href;
+  const sm = new SoundManager();
+  const prevEnabled = sm.enabled;
+  sm.setEnabled(false);
+  assert(sm.enabled === false, 'Expected SoundManager.setEnabled(false) to disable sound');
+  assert(localStorage.getItem('drpg_sound_enabled') === 'false', 'Expected localStorage to record disabled sound');
+  assert(new URLSearchParams(window.location.search).get('sound') === '0', 'Expected URL param sound=0');
+  sm.playSwordSwing();
+  sm.playFireball();
+  sm.playLevelUp();
+
+  sm.setEnabled(true);
+  assert(sm.enabled === true, 'Expected SoundManager.setEnabled(true) to enable sound');
+  assert(localStorage.getItem('drpg_sound_enabled') === 'true', 'Expected localStorage to record enabled sound');
+  assert(new URLSearchParams(window.location.search).get('sound') === '1', 'Expected URL param sound=1');
+  sm.setEnabled(prevEnabled);
+  window.history.replaceState({}, '', prevUrl);
+}
+
 function testDoubleTapCastsActiveSpell() {
   game.initialize();
   game.startNewRun(true);
@@ -588,6 +609,7 @@ async function runGameTests() {
   testCommaAndPeriodCastNovaAndFireball();
   testKeyRebindingInSettings();
   testComputeScreenType();
+  testSoundManagerSettingsAndSafeNoOp();
   testDoubleTapCastsActiveSpell();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
