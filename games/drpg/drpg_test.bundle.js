@@ -8766,56 +8766,56 @@ const modules = {
    * @const {!Array<!Object>}
    */
   const TOWN_SCORE = [
-    // Bar 1: Dm9
+    // [Step 0] Bar 1: Dm9
     { 'pluck': 146.83, 'pluckGain': 0.16, 'drone': 73.42 },
     { 'pluck': 261.63, 'pluckGain': 0.11 },
     { 'pluck': 329.63, 'pluckGain': 0.11 },
     { 'pluck': 349.23, 'pluckGain': 0.11 },
     { 'pluck': 329.63, 'pluckGain': 0.11 },
     { 'pluck': 440.00, 'pluckGain': 0.11 },
-    // Bar 2: Bbmaj7
+    // [Step 6] Bar 2: Bbmaj7
     { 'pluck': 116.54, 'pluckGain': 0.16, 'drone': 58.27 },
     { 'pluck': 220.00, 'pluckGain': 0.11 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 349.23, 'pluckGain': 0.11, 'bell': 880.00 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 440.00, 'pluckGain': 0.11 },
-    // Bar 3: Gm7
+    // [Step 12] Bar 3: Gm7
     { 'pluck': 98.00, 'pluckGain': 0.16, 'drone': 49.00 },
     { 'pluck': 196.00, 'pluckGain': 0.11 },
     { 'pluck': 233.08, 'pluckGain': 0.11 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 233.08, 'pluckGain': 0.11 },
     { 'pluck': 349.23, 'pluckGain': 0.11 },
-    // Bar 4: A7sus4 -> A
+    // [Step 18] Bar 4: A7sus4 -> A
     { 'pluck': 110.00, 'pluckGain': 0.16, 'drone': 55.00 },
     { 'pluck': 220.00, 'pluckGain': 0.11 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 329.63, 'pluckGain': 0.11, 'bell': 830.60 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 415.30, 'pluckGain': 0.11 },
-    // Bar 5: Dm7
+    // [Step 24] Bar 5: Dm7
     { 'pluck': 146.83, 'pluckGain': 0.16, 'drone': 73.42 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
     { 'pluck': 349.23, 'pluckGain': 0.11 },
     { 'pluck': 440.00, 'pluckGain': 0.11 },
     { 'pluck': 349.23, 'pluckGain': 0.11 },
     { 'pluck': 523.25, 'pluckGain': 0.11 },
-    // Bar 6: C/E
+    // [Step 30] Bar 6: C/E
     { 'pluck': 164.81, 'pluckGain': 0.16, 'drone': 82.41 },
     { 'pluck': 261.63, 'pluckGain': 0.11 },
     { 'pluck': 329.63, 'pluckGain': 0.11 },
     { 'pluck': 392.00, 'pluckGain': 0.11, 'bell': 1046.50 },
     { 'pluck': 329.63, 'pluckGain': 0.11 },
     { 'pluck': 523.25, 'pluckGain': 0.11 },
-    // Bar 7: Fmaj7
+    // [Step 36] Bar 7: Fmaj7
     { 'pluck': 87.31, 'pluckGain': 0.16, 'drone': 43.66 },
     { 'pluck': 220.00, 'pluckGain': 0.11 },
     { 'pluck': 261.63, 'pluckGain': 0.11 },
     { 'pluck': 329.63, 'pluckGain': 0.11 },
     { 'pluck': 261.63, 'pluckGain': 0.11 },
     { 'pluck': 440.00, 'pluckGain': 0.11 },
-    // Bar 8: E/A turnaround
+    // [Step 42] Bar 8: E/A turnaround
     { 'pluck': 110.00, 'pluckGain': 0.16, 'drone': 55.00 },
     { 'pluck': 207.65, 'pluckGain': 0.11 },
     { 'pluck': 293.66, 'pluckGain': 0.11 },
@@ -8825,17 +8825,20 @@ const modules = {
   ];
   
   /**
-   * Original Dungeon theme ("Hollow Vaults"): 192 hard-coded steps (0.58s/step, ~111.36s loop).
+   * Original Dungeon theme ("Hollow Vaults"): 768 hard-coded steps (0.58s/step, ~445.44s loop).
    * Section A  (0-31):    D2 -> Eb2 -> C2 -> A1 lonely opening statement.
    * Section A2 (32-63):   Intensified repeat of Section A with `droneHeavy` and `bellLow`.
    * Section A3 (64-95):   Distorted climax of Section A with `droneHeavy`, `bellLow`, and `bellDistorted`.
    * Section B  (96-127):  F2 -> E2 -> Eb2 -> A1 deeper catacomb descent.
    * Section C  (128-159): D2 -> G1 -> C2 -> A1 high-octave echoes over deep drones.
    * Section D  (160-191): D2 -> Bb1 -> G1 -> A1 somber abyssal return to Section A.
+   * Part II    (192-383): Full repeat with `choir`, `drum`, and `chime`.
+   * Part III   (384-575): Second full repeat with `choir`, `drum`, and `chime`.
+   * Part IV    (576-767): Full repeat with bells, drones, and subtle `hihat` beat keeping.
    * @const {!Array<!Object>}
    */
   const DUNGEON_SCORE = [
-    // Section A — Phrase 1 (D2)
+    // [Step 0] Section A — Phrase 1 (D2)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
@@ -8844,7 +8847,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Section A — Phrase 2 (Eb2)
+    // [Step 8] Section A — Phrase 2 (Eb2)
     { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -8853,7 +8856,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Section A — Phrase 3 (C2)
+    // [Step 16] Section A — Phrase 3 (C2)
     { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
@@ -8862,7 +8865,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Section A — Phrase 4 (A1)
+    // [Step 24] Section A — Phrase 4 (A1)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -8871,7 +8874,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Section A2 — Intensified Phrase 1 (D2 heavy drone + low octave bell)
+    // [Step 32] Section A2 — Intensified Phrase 1 (D2 heavy drone + low octave bell)
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
@@ -8880,7 +8883,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59 },
-    // Section A2 — Intensified Phrase 2 (Eb2 heavy drone + low octave bell)
+    // [Step 40] Section A2 — Intensified Phrase 2 (Eb2 heavy drone + low octave bell)
     { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLong': 293.66, 'bellLow': 146.83 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00 },
@@ -8889,7 +8892,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
     { 'stepSec': 0.58 },
-    // Section A2 — Intensified Phrase 3 (C2 heavy drone + low octave bell)
+    // [Step 48] Section A2 — Intensified Phrase 3 (C2 heavy drone + low octave bell)
     { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLong': 293.66, 'bellLow': 146.83 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
@@ -8898,7 +8901,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59 },
-    // Section A2 — Intensified Phrase 4 (A1 heavy drone + low octave bell)
+    // [Step 56] Section A2 — Intensified Phrase 4 (A1 heavy drone + low octave bell)
     { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLong': 293.66, 'bellLow': 146.83 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00 },
@@ -8907,7 +8910,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
     { 'stepSec': 0.58 },
-    // Section A3 — Distorted Phrase 1 (D2 heavy + distorted bell)
+    // [Step 64] Section A3 — Distorted Phrase 1 (D2 heavy + distorted bell)
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23 },
@@ -8916,7 +8919,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59, 'bellDistorted': 277.18 },
-    // Section A3 — Distorted Phrase 2 (Eb2 heavy + distorted bell)
+    // [Step 72] Section A3 — Distorted Phrase 2 (Eb2 heavy + distorted bell)
     { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00, 'bellDistorted': 440.00 },
@@ -8925,7 +8928,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
     { 'stepSec': 0.58 },
-    // Section A3 — Distorted Phrase 3 (C2 heavy + distorted bell)
+    // [Step 80] Section A3 — Distorted Phrase 3 (C2 heavy + distorted bell)
     { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23 },
@@ -8934,7 +8937,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18, 'bellLow': 138.59, 'bellDistorted': 277.18 },
-    // Section A3 — Distorted Phrase 4 (A1 heavy + distorted bell)
+    // [Step 88] Section A3 — Distorted Phrase 4 (A1 heavy + distorted bell)
     { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00, 'bellLow': 220.00, 'bellDistorted': 440.00 },
@@ -8943,7 +8946,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
     { 'stepSec': 0.58 },
-    // Section B — Phrase 5 (Bb1 sparse wind/drone taper out of A3)
+    // [Step 96] Section B — Phrase 5 (Bb1 sparse wind/drone taper out of A3)
     { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 293.66, 'wind': true },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
@@ -8952,7 +8955,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 233.08 },
-    // Section B — Phrase 6 (E2)
+    // [Step 104] Section B — Phrase 6 (E2)
     { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
@@ -8961,16 +8964,16 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 246.94 },
     { 'stepSec': 0.58 },
-    // Section B — Phrase 7 (Eb2)
+    // [Step 112] Section B — Phrase 7 (Eb2)
     { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 220.00 },
+    { 'stepSec': 0.58, 'bellLong': 207.65 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 261.63, 'wind': true },
+    { 'stepSec': 0.58, 'bellLong': 185.00, 'wind': true },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': 233.08 },
-    // Section B — Phrase 8 (A1 turnaround)
+    { 'stepSec': 0.58, 'bellLong': 207.65 },
+    // [Step 120] Section B — Phrase 8 (A1 turnaround)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
@@ -8979,7 +8982,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // Section C — Phrase 9 (D2 high echoes)
+    // [Step 128] Section C — Phrase 9 (D2 high echoes)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 587.33 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 523.25 },
@@ -8988,7 +8991,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
-    // Section C — Phrase 10 (G1 deep drone)
+    // [Step 136] Section C — Phrase 10 (G1 deep drone)
     { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 392.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 466.16 },
@@ -8997,7 +9000,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
     { 'stepSec': 0.58 },
-    // Section C — Phrase 11 (C2 searching climb)
+    // [Step 144] Section C — Phrase 11 (C2 searching climb)
     { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 311.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
@@ -9006,7 +9009,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
-    // Section C — Phrase 12 (A1 suspended hush)
+    // [Step 152] Section C — Phrase 12 (A1 suspended hush)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 277.18 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 329.63 },
@@ -9015,7 +9018,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
-    // Section D — Phrase 13 (D2 heavy return)
+    // [Step 160] Section D — Phrase 13 (D2 heavy return)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 261.63 },
@@ -9024,7 +9027,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
-    // Section D — Phrase 14 (Bb1 deep drone)
+    // [Step 168] Section D — Phrase 14 (Bb1 deep drone)
     { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 349.23 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
@@ -9033,7 +9036,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 233.08 },
     { 'stepSec': 0.58 },
-    // Section D — Phrase 15 (G1 somber descent)
+    // [Step 176] Section D — Phrase 15 (G1 somber descent)
     { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 261.63 },
@@ -9042,7 +9045,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 196.00 },
-    // Section D — Phrase 16 (A1 quiet breath into loop)
+    // [Step 184] Section D — Phrase 16 (A1 quiet breath into loop)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
@@ -9051,8 +9054,8 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
-    // Part II Section A — Phrase 1 (D2)
+    // [Step 192] Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
+    // [Step 192] Part II Section A — Phrase 1 (D2)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'chime': 587.33 },
@@ -9061,7 +9064,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Part II Section A — Phrase 2 (Eb2)
+    // [Step 200] Part II Section A — Phrase 2 (Eb2)
     { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66, 'choir': 311.13, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -9070,7 +9073,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section A — Phrase 3 (C2)
+    // [Step 208] Part II Section A — Phrase 3 (C2)
     { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66, 'choir': 261.63, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
@@ -9079,7 +9082,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Part II Section A — Phrase 4 (A1)
+    // [Step 216] Part II Section A — Phrase 4 (A1)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66, 'choir': 220.00, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -9088,7 +9091,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section A2 — Intensified
+    // [Step 224] Part II Section A2 — Intensified
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 293.66, 'drum': 92 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
@@ -9121,7 +9124,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
     { 'stepSec': 0.58 },
-    // Part II Section A3 — Distorted
+    // [Step 256] Part II Section A3 — Distorted
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 293.66, 'drum': 96 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 76 },
@@ -9154,7 +9157,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section B — Taper + Descent
+    // [Step 288] Part II Section B — Taper + Descent
     { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 293.66, 'wind': true },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'chime': 587.33 },
@@ -9163,7 +9166,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 233.08 },
-    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63, 'choir': 246.94 },
+    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
     { 'stepSec': 0.58 },
@@ -9171,7 +9174,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 246.94 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08, 'choir': 233.08 },
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
@@ -9187,7 +9190,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // Part II Section C — High Echoes
+    // [Step 320] Part II Section C — High Echoes
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 587.33, 'choir': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 523.25, 'chime': 880.00 },
@@ -9220,7 +9223,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
-    // Part II Section D — Abyssal Return
+    // [Step 352] Part II Section D — Abyssal Return
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 261.63 },
@@ -9253,8 +9256,8 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
-    // Part II Section A — Phrase 1 (D2)
+    // [Step 384] Part II — Full repeat of A -> A2 -> A3 -> B -> C -> D with choir, drum, and crystal chime
+    // [Step 384] Part II Section A — Phrase 1 (D2)
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'chime': 587.33 },
@@ -9263,7 +9266,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Part II Section A — Phrase 2 (Eb2)
+    // [Step 392] Part II Section A — Phrase 2 (Eb2)
     { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66, 'choir': 311.13, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -9272,7 +9275,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section A — Phrase 3 (C2)
+    // [Step 400] Part II Section A — Phrase 3 (C2)
     { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66, 'choir': 261.63, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23 },
@@ -9281,7 +9284,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18 },
-    // Part II Section A — Phrase 4 (A1)
+    // [Step 408] Part II Section A — Phrase 4 (A1)
     { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66, 'choir': 220.00, 'drum': 90 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 440.00 },
@@ -9290,7 +9293,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section A2 — Intensified
+    // [Step 416] Part II Section A2 — Intensified
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'choir': 293.66, 'drum': 92 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61 },
@@ -9323,7 +9326,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65 },
     { 'stepSec': 0.58 },
-    // Part II Section A3 — Distorted
+    // [Step 448] Part II Section A3 — Distorted
     { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLong': 293.66, 'bellLow': 146.83, 'bellDistorted': 293.66, 'choir': 293.66, 'drum': 96 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 349.23, 'bellLow': 174.61, 'bellDistorted': 349.23, 'drum': 76 },
@@ -9356,7 +9359,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 415.30, 'bellLow': 207.65, 'bellDistorted': 415.30 },
     { 'stepSec': 0.58 },
-    // Part II Section B — Taper + Descent
+    // [Step 480] Part II Section B — Taper + Descent
     { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 293.66, 'wind': true },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'chime': 587.33 },
@@ -9365,7 +9368,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 233.08 },
-    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63, 'choir': 246.94 },
+    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 311.13 },
     { 'stepSec': 0.58 },
@@ -9373,7 +9376,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 246.94 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08, 'choir': 233.08 },
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
@@ -9389,7 +9392,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
-    // Part II Section C — High Echoes
+    // [Step 512] Part II Section C — High Echoes
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 587.33, 'choir': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 523.25, 'chime': 880.00 },
@@ -9422,7 +9425,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 220.00 },
     { 'stepSec': 0.58 },
-    // Part II Section D — Abyssal Return
+    // [Step 544] Part II Section D — Abyssal Return
     { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'choir': 293.66 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 261.63 },
@@ -9452,6 +9455,212 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': 277.18, 'chime': 554.37 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    // [Step 576] Part IV — Full repeat of A -> A2 -> A3 -> B -> C -> D with bells and hi-hat beat keeping
+    // [Step 576] Part IV Section A — Phrase 1 (D2)
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    // [Step 584] Part IV Section A — Phrase 2 (Eb2)
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58 },
+    // [Step 592] Part IV Section A — Phrase 3 (C2)
+    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    // [Step 600] Part IV Section A — Phrase 4 (A1)
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 220.00, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.025 },
+    { 'stepSec': 0.58 },
+    // [Step 608] Part IV Section A2 — Intensified (D2 -> Eb2 -> C2 -> A1)
+    { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLow': 146.83, 'bellLong': 293.66, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 155.56, 'bellLong': 311.13, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLow': 146.83, 'bellLong': 293.66, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 440.00, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 233.08, 'bellLong': 466.16, 'wind': true, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 415.30, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLow': 146.83, 'bellLong': 293.66, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 155.56, 'bellLong': 311.13, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLow': 146.83, 'bellLong': 293.66, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 110.00, 'bellLong': 220.00, 'hihat': 0.045 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    // [Step 640] Part IV Section A3 — Distorted Climax
+    { 'stepSec': 0.58, 'droneHeavy': 73.42, 'bellLow': 146.83, 'bellDistorted': 293.66, 'hihat': 0.05 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 349.23, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 155.56, 'bellDistorted': 311.13, 'hihat': 0.05 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'hihat': 0.032 },
+    { 'stepSec': 0.58, 'bellDistorted': 277.18 },
+    { 'stepSec': 0.58, 'droneHeavy': 77.78, 'bellLow': 146.83, 'bellDistorted': 293.66, 'hihat': 0.05 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 440.00, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 233.08, 'bellDistorted': 466.16, 'wind': true, 'hihat': 0.05 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'bellDistorted': 415.30, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneHeavy': 65.41, 'bellLow': 146.83, 'bellDistorted': 293.66, 'hihat': 0.05 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 349.23, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 155.56, 'bellDistorted': 311.13, 'hihat': 0.05 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'hihat': 0.032 },
+    { 'stepSec': 0.58, 'bellDistorted': 277.18 },
+    { 'stepSec': 0.58, 'droneHeavy': 55.00, 'bellLow': 146.83, 'bellDistorted': 293.66, 'hihat': 0.05 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellDistorted': 277.18, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLow': 110.00, 'bellDistorted': 220.00, 'hihat': 0.05 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58 },
+    // [Step 672] Part IV Section B — Taper + Descent
+    // [Step 672] Part IV Section B — Phrase 5 (Bb1 sparse wind/drone taper)
+    { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 293.66, 'wind': true, 'hihat': 0.025 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneLong': 58.27, 'wind': true, 'hihat': 0.025 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 233.08 },
+    // [Step 680] Part IV Section B — Phrase 6 (E2)
+    { 'stepSec': 0.58, 'droneLong': 82.41, 'bellLong': 329.63, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 293.66, 'hihat': 0.028 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 246.94 },
+    { 'stepSec': 0.58 },
+    // [Step 688] Part IV Section B — Phrase 7 (Eb2, tweaked minor descent)
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 233.08, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 207.65 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 185.00, 'wind': true, 'hihat': 0.028 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 207.65, 'hihat': 0.025 },
+    // [Step 696] Part IV Section B — Phrase 8 (A1 turnaround)
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 293.66, 'hihat': 0.028 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    // [Step 704] Part IV Section C — High Echoes
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 587.33, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 523.25 },
+    { 'stepSec': 0.58, 'hihat': 0.028 },
+    { 'stepSec': 0.58, 'bellLong': 466.16 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.032 },
+    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 392.00, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 466.16 },
+    { 'stepSec': 0.58, 'hihat': 0.028 },
+    { 'stepSec': 0.58, 'bellLong': 440.00, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 349.23, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 392.00 },
+    { 'stepSec': 0.58, 'hihat': 0.028 },
+    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.032 },
+    { 'stepSec': 0.58, 'bellLong': 523.25 },
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 440.00, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.028 },
+    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.032 },
+    { 'stepSec': 0.58 },
+    // [Step 736] Part IV Section D — Abyssal Return
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 261.63 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 293.66, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58, 'droneLong': 58.27, 'bellLong': 349.23, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 293.66, 'wind': true, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 233.08, 'hihat': 0.024 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneLong': 49.00, 'bellLong': 293.66, 'hihat': 0.04 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 261.63 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 233.08, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'bellLong': 196.00 },
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 220.00, 'hihat': 0.03 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18, 'hihat': 0.02 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 }
@@ -10211,12 +10420,17 @@ const modules = {
         this.trackActiveVoice('bellDistorted', when + 2.8, event['bellDistorted']);
       }
       if (event['choir']) {
-        this.playChoirPad(ctx, event['choir'], 3.8, 0.055, when);
-        this.trackActiveVoice('choir', when + 3.8, event['choir']);
+        this.playChoirPad(ctx, event['choir'], 5.6, 0.095, when);
+        this.trackActiveVoice('choir', when + 5.6, event['choir']);
       }
       if (event['drum']) {
         this.playWarDrum(ctx, event['drum'], 0.18, when);
         this.trackActiveVoice('drum', when + 0.38, event['drum']);
+      }
+      if (event['hihat']) {
+        const gain = typeof event['hihat'] === 'number' ? event['hihat'] : 0.045;
+        this.playHiHat(ctx, 0.16, gain * 24.0, when);
+        this.trackActiveVoice('hihat', when + 0.17, 0);
       }
       if (event['chime']) {
         this.playCrystalChime(ctx, event['chime'], 2.2, 0.028, when);
@@ -10522,13 +10736,14 @@ const modules = {
         return;
       }
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(650, when);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1050, when);
       filter.Q.setValueAtTime(1.8, when);
   
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(peakGain, when + 0.8);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 1.1);
+      gain.gain.setValueAtTime(peakGain, when + 2.6);
       gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
   
       filter.connect(gain);
@@ -10537,10 +10752,10 @@ const modules = {
         gain.connect(this.musicEcho);
       }
   
-      const detunes = [0.996, 1.0, 1.004];
+      const detunes = [0.995, 1.0, 1.005];
       for (let i = 0; i < detunes.length; i++) {
         const osc = ctx.createOscillator();
-        osc.type = 'triangle';
+        osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq * detunes[i], when);
         osc.connect(filter);
         osc.start(when);
@@ -10574,6 +10789,38 @@ const modules = {
       gain.connect(bus);
       osc.start(when);
       osc.stop(when + 0.38);
+    }
+  
+    /**
+     * Synthesizes a subtle closed hi-hat ("foot-pedal chick") routed to the music bus.
+     * @param {!AudioContext} ctx
+     * @param {number} durationSec
+     * @param {number} peakGain
+     * @param {number} when
+     */
+    playHiHat(ctx, durationSec, peakGain, when) {
+      const bus = this.ensureMusicBus(ctx);
+      if (!bus) {
+        return;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = this.getNoiseBuffer(ctx);
+      source.loop = true;
+  
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.setValueAtTime(2800, when);
+  
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+  
+      source.connect(highpass);
+      highpass.connect(gain);
+      gain.connect(bus);
+      source.start(when);
+      source.stop(when + durationSec + 0.02);
     }
   
     /**

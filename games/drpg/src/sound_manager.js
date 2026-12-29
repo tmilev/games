@@ -578,12 +578,17 @@ export class SoundManager {
       this.trackActiveVoice('bellDistorted', when + 2.8, event['bellDistorted']);
     }
     if (event['choir']) {
-      this.playChoirPad(ctx, event['choir'], 3.8, 0.055, when);
-      this.trackActiveVoice('choir', when + 3.8, event['choir']);
+      this.playChoirPad(ctx, event['choir'], 5.6, 0.095, when);
+      this.trackActiveVoice('choir', when + 5.6, event['choir']);
     }
     if (event['drum']) {
       this.playWarDrum(ctx, event['drum'], 0.18, when);
       this.trackActiveVoice('drum', when + 0.38, event['drum']);
+    }
+    if (event['hihat']) {
+      const gain = typeof event['hihat'] === 'number' ? event['hihat'] : 0.045;
+      this.playHiHat(ctx, 0.16, gain * 24.0, when);
+      this.trackActiveVoice('hihat', when + 0.17, 0);
     }
     if (event['chime']) {
       this.playCrystalChime(ctx, event['chime'], 2.2, 0.028, when);
@@ -889,13 +894,14 @@ export class SoundManager {
       return;
     }
     const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(650, when);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1050, when);
     filter.Q.setValueAtTime(1.8, when);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.linearRampToValueAtTime(peakGain, when + 0.8);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 1.1);
+    gain.gain.setValueAtTime(peakGain, when + 2.6);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
 
     filter.connect(gain);
@@ -904,10 +910,10 @@ export class SoundManager {
       gain.connect(this.musicEcho);
     }
 
-    const detunes = [0.996, 1.0, 1.004];
+    const detunes = [0.995, 1.0, 1.005];
     for (let i = 0; i < detunes.length; i++) {
       const osc = ctx.createOscillator();
-      osc.type = 'triangle';
+      osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq * detunes[i], when);
       osc.connect(filter);
       osc.start(when);
@@ -941,6 +947,38 @@ export class SoundManager {
     gain.connect(bus);
     osc.start(when);
     osc.stop(when + 0.38);
+  }
+
+  /**
+   * Synthesizes a subtle closed hi-hat ("foot-pedal chick") routed to the music bus.
+   * @param {!AudioContext} ctx
+   * @param {number} durationSec
+   * @param {number} peakGain
+   * @param {number} when
+   */
+  playHiHat(ctx, durationSec, peakGain, when) {
+    const bus = this.ensureMusicBus(ctx);
+    if (!bus) {
+      return;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = this.getNoiseBuffer(ctx);
+    source.loop = true;
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(2800, when);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+
+    source.connect(highpass);
+    highpass.connect(gain);
+    gain.connect(bus);
+    source.start(when);
+    source.stop(when + durationSec + 0.02);
   }
 
   /**
