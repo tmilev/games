@@ -542,6 +542,7 @@ function testSoundManagerSettingsAndSafeNoOp() {
   const prevUrl = window.location.href;
   const sm = new SoundManager();
   const prevEnabled = sm.enabled;
+  const prevMusicEnabled = sm.musicEnabled;
   sm.setEnabled(false);
   assert(sm.enabled === false, 'Expected SoundManager.setEnabled(false) to disable sound');
   assert(localStorage.getItem('drpg_sound_enabled') === 'false', 'Expected localStorage to record disabled sound');
@@ -552,11 +553,24 @@ function testSoundManagerSettingsAndSafeNoOp() {
   sm.playLearnSpell();
   sm.playLevelUp();
 
+  sm.setMusicEnabled(false);
+  assert(sm.musicEnabled === false, 'Expected SoundManager.setMusicEnabled(false) to disable music');
+  assert(localStorage.getItem('drpg_music_enabled') === 'false', 'Expected localStorage to record disabled music');
+  assert(new URLSearchParams(window.location.search).get('music') === '0', 'Expected URL param music=0');
+  sm.setMusicMode('dungeon');
+  sm.setMusicMode('town');
+
   sm.setEnabled(true);
+  sm.setMusicEnabled(true);
   assert(sm.enabled === true, 'Expected SoundManager.setEnabled(true) to enable sound');
+  assert(sm.musicEnabled === true, 'Expected SoundManager.setMusicEnabled(true) to enable music');
   assert(localStorage.getItem('drpg_sound_enabled') === 'true', 'Expected localStorage to record enabled sound');
+  assert(localStorage.getItem('drpg_music_enabled') === 'true', 'Expected localStorage to record enabled music');
   assert(new URLSearchParams(window.location.search).get('sound') === '1', 'Expected URL param sound=1');
+  assert(new URLSearchParams(window.location.search).get('music') === '1', 'Expected URL param music=1');
+  sm.setMusicEnabled(prevMusicEnabled);
   sm.setEnabled(prevEnabled);
+  sm.stopMusic();
   window.history.replaceState({}, '', prevUrl);
 }
 

@@ -1888,16 +1888,24 @@ export class DRPGGame {
     if (settingSoundEnabled) {
       settingSoundEnabled.onchange = this.onSoundSettingChange.bind(this);
     }
+    const settingMusicEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingMusicEnabled'));
+    if (settingMusicEnabled) {
+      settingMusicEnabled.onchange = this.onMusicSettingChange.bind(this);
+    }
   }
 
   /**
-   * Synchronizes the HUD mute button and Settings checkbox with soundManager.
+   * Synchronizes the HUD mute button and Settings checkboxes with soundManager.
    */
   syncSoundControls() {
     const enabled = soundManager.enabled;
     const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
     if (settingSoundEnabled) {
       settingSoundEnabled.checked = enabled;
+    }
+    const settingMusicEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingMusicEnabled'));
+    if (settingMusicEnabled) {
+      settingMusicEnabled.checked = soundManager.musicEnabled;
     }
     const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
     if (soundToggleBtn) {
@@ -1922,6 +1930,17 @@ export class DRPGGame {
     const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
     if (settingSoundEnabled) {
       soundManager.setEnabled(settingSoundEnabled.checked);
+    }
+    this.syncSoundControls();
+  }
+
+  /**
+   * Updates background music state from the Settings checkbox.
+   */
+  onMusicSettingChange() {
+    const settingMusicEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingMusicEnabled'));
+    if (settingMusicEnabled) {
+      soundManager.setMusicEnabled(settingMusicEnabled.checked);
     }
     this.syncSoundControls();
   }
@@ -2504,6 +2523,7 @@ export class DRPGGame {
     const localPlayer = this.state.getPlayer();
     if (localPlayer) {
       this.renderer.updateVisualEffects(dt, localPlayer.floor);
+      soundManager.setMusicMode(localPlayer.floor === 0 ? 'town' : 'dungeon');
     }
   }
 
