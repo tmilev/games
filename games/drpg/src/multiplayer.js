@@ -811,7 +811,12 @@ export class MultiplayerClient {
       this.elements['joinCodeDisplay'].textContent = this.sessionCode;
     }
     if (this.elements['hostBtn']) {
-      this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+      const labelEl = this.elements['hostBtn'].querySelector('.btn-label');
+      if (labelEl) {
+        labelEl.textContent = isHost ? ` Host (${this.sessionCode})` : ' Host';
+      } else {
+        this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+      }
     }
     if (this.elements['pingLatency'] && !isHost) {
       this.elements['pingLatency'].textContent = 'Ping: --';

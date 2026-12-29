@@ -1350,3 +1350,76 @@ html, body {
   white-space: normal;
   line-height: 1.35;
 }
+
+@media (max-width: 768px), (max-height: 600px) {
+  .overlay-card {
+    padding: 16px 20px;
+  }
+
+  .bottom-hud {
+    bottom: 8px;
+    gap: 10px;
+  }
+
+  .orb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .right-hud-stack {
+    right: 8px;
+    bottom: 8px;
+    width: min(240px, 42vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .bottom-hud {
+    left: 10px;
+    transform: none;
+  }
+}
+
+.game-root[data-screen-type="standing_phone"] .top-bar {
+  top: 8px;
+  left: 6px;
+  right: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.game-root[data-screen-type="standing_phone"] .stats-group {
+  gap: 4px;
+}
+
+.game-root[data-screen-type="standing_phone"] .system-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: nowrap;
+  pointer-events: auto;
+}
+
+.game-root[data-screen-type="standing_phone"] .stat-badge {
+  font-size: 0.72rem;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.game-root[data-screen-type="standing_phone"] .top-bar .hud-btn,
+.game-root[data-screen-type="standing_phone"] .top-bar .back-link {
+  font-size: 0.78rem;
+  padding: 4px 5px;
+  white-space: nowrap;
+}
+
+.game-root[data-screen-type="standing_phone"] .top-bar .btn-label {
+  display: none;
+}
+
+.game-root[data-screen-type="standing_phone"] .title-group,
+.game-root[data-screen-type="standing_phone"] #levelBadge,
+.game-root[data-screen-type="standing_phone"] #killsBadge,
+.game-root[data-screen-type="standing_phone"] #backHomeLink {
+  display: none;
+}

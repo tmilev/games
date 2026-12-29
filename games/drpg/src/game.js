@@ -32,7 +32,7 @@ import { UrlUtilities } from './url_utilities.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
-import { GraphicsQuality, GRAPHICS_QUALITY_LABELS } from './data/render_constants.js';
+import { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType } from './data/render_constants.js';
 import { User } from '../../authentication/authentication.js';
 import { npcPanel } from './npc_panel.js';
 
@@ -139,6 +139,8 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {string} */
+    this.screenType = ScreenType.WIDE_SCREEN;
     /** @type {!Object<string, string>} */
     this.keyBindings = this.loadKeyBindings();
     /** @type {?string} */
@@ -616,6 +618,8 @@ export class DRPGGame {
       'poison': document.getElementById('effectPoison')
     };
     this.bindHelpTabs();
+    this.updateScreenType();
+    window.addEventListener('resize', () => this.updateScreenType());
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
     this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
@@ -1241,6 +1245,8 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {string} */
+    this.screenType = ScreenType.WIDE_SCREEN;
     /** @type {!Object<string, string>} */
     this.keyBindings = this.loadKeyBindings();
     /** @type {?string} */
@@ -1304,6 +1310,8 @@ export class DRPGGame {
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
+    /** @type {string} */
+    this.screenType = ScreenType.WIDE_SCREEN;
     /** @type {!Object<string, string>} */
     this.keyBindings = this.loadKeyBindings();
     /** @type {?string} */
@@ -1584,6 +1592,20 @@ export class DRPGGame {
       };
       row.appendChild(btn);
       listEl.appendChild(row);
+    }
+  }
+
+  updateScreenType() {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const screenType = computeScreenType(width, height);
+    this.screenType = screenType;
+    this.renderer.screenType = screenType;
+    const root = typeof document !== 'undefined'
+      ? /** @type {?HTMLElement} */ (document.getElementById('gameRoot'))
+      : null;
+    if (root) {
+      root.dataset['screenType'] = screenType;
     }
   }
 

@@ -8623,6 +8623,33 @@ const modules = {
   
   /** @const {!Array<string>} */
   const GRAPHICS_QUALITY_LABELS = ['Lowest', 'Medium', 'Best'];
+  
+  /** @enum {string} */
+  const ScreenType = {
+    STANDING_PHONE: 'standing_phone',
+    LANDSCAPE_PHONE: 'landscape_phone',
+    SMALL_WINDOW: 'small_window',
+    WIDE_SCREEN: 'wide_screen'
+  };
+  
+  /**
+   * Classifies the viewport dimensions into a ScreenType layout tier.
+   * @param {number} width
+   * @param {number} height
+   * @return {string}
+   */
+  function computeScreenType(width, height) {
+    if (width <= 520 && height > width) {
+      return ScreenType.STANDING_PHONE;
+    }
+    if (height <= 500 && width > height) {
+      return ScreenType.LANDSCAPE_PHONE;
+    }
+    if (width < 1100 || height < 720) {
+      return ScreenType.SMALL_WINDOW;
+    }
+    return ScreenType.WIDE_SCREEN;
+  }
   exports.WALL_EXTRUDE = WALL_EXTRUDE;
   exports.MAP_COLORS = MAP_COLORS;
   exports.FLOORS_PER_PHASE = FLOORS_PER_PHASE;
@@ -8635,6 +8662,8 @@ const modules = {
   exports.getWallDecorPoolForFloor = getWallDecorPoolForFloor;
   exports.GraphicsQuality = GraphicsQuality;
   exports.GRAPHICS_QUALITY_LABELS = GRAPHICS_QUALITY_LABELS;
+  exports.ScreenType = ScreenType;
+  exports.computeScreenType = computeScreenType;
   },
   'pseudo_random_generator.js': (exports, require) => {
   /**
@@ -17392,7 +17421,12 @@ const modules = {
         this.elements['joinCodeDisplay'].textContent = this.sessionCode;
       }
       if (this.elements['hostBtn']) {
-        this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+        const labelEl = this.elements['hostBtn'].querySelector('.btn-label');
+        if (labelEl) {
+          labelEl.textContent = isHost ? ` Host (${this.sessionCode})` : ' Host';
+        } else {
+          this.elements['hostBtn'].textContent = isHost ? `🌐 Host (${this.sessionCode})` : '🌐 Host';
+        }
       }
       if (this.elements['pingLatency'] && !isHost) {
         this.elements['pingLatency'].textContent = 'Ping: --';
@@ -23093,7 +23127,7 @@ const modules = {
   exports.FloorChunkCache = FloorChunkCache;
   },
   'renderer.js': (exports, require) => {
-  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality } = require('render_constants.js');
+  const { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType } = require('render_constants.js');
   const { DungeonMap, Tile } = require('map.js');
   const { TileObject, isFullHeightBlockKind, isStoneBlockKind } = require('tile_object.js');
   const { GameState } = require('game_state.js');
@@ -23175,6 +23209,8 @@ const modules = {
       this.showEnemyPaths = false;
       /** @type {number} */
       this.graphicsQuality = GraphicsQuality.BEST;
+      /** @type {string} */
+      this.screenType = ScreenType.WIDE_SCREEN;
       /** @type {number} */
       this.renderScale = 1;
       /** @type {number} */
@@ -27529,7 +27565,7 @@ const modules = {
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
-  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS } = require('render_constants.js');
+  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType } = require('render_constants.js');
   const { User } = require('authentication.js');
   const { npcPanel } = require('npc_panel.js');
   
@@ -27636,6 +27672,8 @@ const modules = {
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
+      /** @type {string} */
+      this.screenType = ScreenType.WIDE_SCREEN;
       /** @type {!Object<string, string>} */
       this.keyBindings = this.loadKeyBindings();
       /** @type {?string} */
@@ -28113,6 +28151,8 @@ const modules = {
         'poison': document.getElementById('effectPoison')
       };
       this.bindHelpTabs();
+      this.updateScreenType();
+      window.addEventListener('resize', () => this.updateScreenType());
       window.addEventListener('keydown', (e) => this.handleKeyDown(e));
       window.addEventListener('keyup', (e) => this.handleKeyUp(e));
       this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
@@ -28738,6 +28778,8 @@ const modules = {
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
+      /** @type {string} */
+      this.screenType = ScreenType.WIDE_SCREEN;
       /** @type {!Object<string, string>} */
       this.keyBindings = this.loadKeyBindings();
       /** @type {?string} */
@@ -28801,6 +28843,8 @@ const modules = {
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
+      /** @type {string} */
+      this.screenType = ScreenType.WIDE_SCREEN;
       /** @type {!Object<string, string>} */
       this.keyBindings = this.loadKeyBindings();
       /** @type {?string} */
@@ -29081,6 +29125,20 @@ const modules = {
         };
         row.appendChild(btn);
         listEl.appendChild(row);
+      }
+    }
+  
+    updateScreenType() {
+      const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+      const screenType = computeScreenType(width, height);
+      this.screenType = screenType;
+      this.renderer.screenType = screenType;
+      const root = typeof document !== 'undefined'
+        ? /** @type {?HTMLElement} */ (document.getElementById('gameRoot'))
+        : null;
+      if (root) {
+        root.dataset['screenType'] = screenType;
       }
     }
   
@@ -30371,6 +30429,7 @@ const modules = {
   const { inventory } = require('inventory.js');
   const { npcPanel } = require('npc_panel.js');
   const { CONTROL_OPTIONS } = require('control_options.js');
+  const { ScreenType, computeScreenType } = require('render_constants.js');
   const { assert } = require('test_utilities.js');
   
   function testStartingWithNoSpells() {
@@ -30887,6 +30946,13 @@ const modules = {
     localStorage.removeItem('drpg_key_bindings');
   }
   
+  function testComputeScreenType() {
+    assert(computeScreenType(390, 844) === ScreenType.STANDING_PHONE, 'Expected portrait phone to be STANDING_PHONE');
+    assert(computeScreenType(844, 390) === ScreenType.LANDSCAPE_PHONE, 'Expected landscape phone to be LANDSCAPE_PHONE');
+    assert(computeScreenType(1024, 680) === ScreenType.SMALL_WINDOW, 'Expected 1024x680 to be SMALL_WINDOW');
+    assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
+  }
+  
   async function runGameTests() {
     testStartNewRunStartsInTown();
     testStartingWithNoSpells();
@@ -30904,6 +30970,7 @@ const modules = {
     testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
     testCommaAndPeriodCastNovaAndFireball();
     testKeyRebindingInSettings();
+    testComputeScreenType();
     await testResolveLocalPlayerIdentityWhenSignedIn();
     await testWalkCharacter();
   }

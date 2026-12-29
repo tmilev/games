@@ -11,6 +11,7 @@ import { MessageLog, MAX_LOG_ENTRIES } from '../src/message_log.js';
 import { inventory } from '../src/inventory.js';
 import { npcPanel } from '../src/npc_panel.js';
 import { CONTROL_OPTIONS } from '../src/data/control_options.js';
+import { ScreenType, computeScreenType } from '../src/data/render_constants.js';
 import { assert } from './test_utilities.js';
 
 function testStartingWithNoSpells() {
@@ -527,6 +528,13 @@ function testKeyRebindingInSettings() {
   localStorage.removeItem('drpg_key_bindings');
 }
 
+function testComputeScreenType() {
+  assert(computeScreenType(390, 844) === ScreenType.STANDING_PHONE, 'Expected portrait phone to be STANDING_PHONE');
+  assert(computeScreenType(844, 390) === ScreenType.LANDSCAPE_PHONE, 'Expected landscape phone to be LANDSCAPE_PHONE');
+  assert(computeScreenType(1024, 680) === ScreenType.SMALL_WINDOW, 'Expected 1024x680 to be SMALL_WINDOW');
+  assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
+}
+
 async function runGameTests() {
   testStartNewRunStartsInTown();
   testStartingWithNoSpells();
@@ -544,6 +552,7 @@ async function runGameTests() {
   testNpcModalCloseShortcutAndEscapeLeavesInventoryOpen();
   testCommaAndPeriodCastNovaAndFireball();
   testKeyRebindingInSettings();
+  testComputeScreenType();
   await testResolveLocalPlayerIdentityWhenSignedIn();
   await testWalkCharacter();
 }

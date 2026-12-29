@@ -1,4 +1,4 @@
-import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality } from './data/render_constants.js';
+import { WALL_EXTRUDE, MAP_COLORS, FLOORS_PER_PHASE, PHASE_FLOOR_COLORS, FloorSprite, FLOOR_SPRITE_KEYS, WallDecor, WALL_DECOR_KEYS, GraphicsQuality, ScreenType } from './data/render_constants.js';
 import { DungeonMap, Tile } from './map.js';
 import { TileObject, isFullHeightBlockKind, isStoneBlockKind } from './tile_object.js';
 import { GameState } from './game_state.js';
@@ -80,6 +80,8 @@ export class Renderer {
     this.showEnemyPaths = false;
     /** @type {number} */
     this.graphicsQuality = GraphicsQuality.BEST;
+    /** @type {string} */
+    this.screenType = ScreenType.WIDE_SCREEN;
     /** @type {number} */
     this.renderScale = 1;
     /** @type {number} */

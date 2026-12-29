@@ -124,3 +124,30 @@ export const GraphicsQuality = {
 
 /** @const {!Array<string>} */
 export const GRAPHICS_QUALITY_LABELS = ['Lowest', 'Medium', 'Best'];
+
+/** @enum {string} */
+export const ScreenType = {
+  STANDING_PHONE: 'standing_phone',
+  LANDSCAPE_PHONE: 'landscape_phone',
+  SMALL_WINDOW: 'small_window',
+  WIDE_SCREEN: 'wide_screen'
+};
+
+/**
+ * Classifies the viewport dimensions into a ScreenType layout tier.
+ * @param {number} width
+ * @param {number} height
+ * @return {string}
+ */
+export function computeScreenType(width, height) {
+  if (width <= 520 && height > width) {
+    return ScreenType.STANDING_PHONE;
+  }
+  if (height <= 500 && width > height) {
+    return ScreenType.LANDSCAPE_PHONE;
+  }
+  if (width < 1100 || height < 720) {
+    return ScreenType.SMALL_WINDOW;
+  }
+  return ScreenType.WIDE_SCREEN;
+}
