@@ -284,7 +284,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 20;
+  z-index: 50;
 }
 
 .overlay.hidden {
@@ -1508,10 +1508,12 @@ html, body {
 .game-root[data-screen-type="standing_phone"] .orb {
   width: 50px;
   height: 50px;
+  border-width: 2px;
 }
 
 .game-root[data-screen-type="standing_phone"] .orb-text {
-  font-size: 10px;
+  font-size: 8px;
+  letter-spacing: -0.3px;
 }
 
 .game-root[data-screen-type="standing_phone"] .orb-label,
@@ -1573,7 +1575,7 @@ html, body {
   width: min(210px, 56vw);
 }
 
-.game-root[data-screen-type="standing_phone"] .chat-messages,
-.game-root[data-screen-type="standing_phone"] .message-log-list {
+.game-root[data-screen-type="standing_phone"] .chat-panel:not(.collapsed) .chat-messages,
+.game-root[data-screen-type="standing_phone"] .message-log-panel:not(.collapsed) .message-log-list {
   max-height: 64px;
 }
