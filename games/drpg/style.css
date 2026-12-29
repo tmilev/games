@@ -297,6 +297,9 @@ html, body {
   border-radius: 12px;
   padding: 28px 36px;
   max-width: min(520px, 90vw);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   text-align: center;
   display: flex;
   flex-direction: column;
