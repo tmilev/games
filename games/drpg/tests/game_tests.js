@@ -100,7 +100,7 @@ async function testWalkCharacter() {
   g.update(0.016);
   assert(door.isOpen && !door.solid && !door.blocksLight, 'Expected player to walk to door and open it');
 
-  g.resizeTo(1024, 768);
+  g.resizeTo(1200, 800);
   g.setCamera(player.x, player.y);
   g.lastTime = 0;
   g.renderer.showEnemyPaths = false;
@@ -532,6 +532,7 @@ function testComputeScreenType() {
   assert(computeScreenType(390, 844) === ScreenType.STANDING_PHONE, 'Expected portrait phone to be STANDING_PHONE');
   assert(computeScreenType(844, 390) === ScreenType.LANDSCAPE_PHONE, 'Expected landscape phone to be LANDSCAPE_PHONE');
   assert(computeScreenType(1024, 680) === ScreenType.SMALL_WINDOW, 'Expected 1024x680 to be SMALL_WINDOW');
+  assert(computeScreenType(768, 1024) === ScreenType.SMALL_WINDOW_PORTRAIT, 'Expected 768x1024 to be SMALL_WINDOW_PORTRAIT');
   assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
 }
 

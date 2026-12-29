@@ -1712,44 +1712,8 @@ const GOLDEN_DUNGEON_STATE = {
         },
         {
           "id": 4,
-          "x": 3192,
-          "y": 2136,
-          "kind": "goblin",
-          "hp": 35,
-          "maxHp": 35,
-          "damage": 6,
-          "speed": 130,
-          "xpValue": 2,
-          "behavior": {
-            "type": "patrolling",
-            "canOpenDoors": true,
-            "spawnX": 3192,
-            "spawnY": 2136,
-            "patrolRadius": 120
-          }
-        },
-        {
-          "id": 5,
-          "x": 3240,
-          "y": 2136,
-          "kind": "archer",
-          "hp": 32,
-          "maxHp": 32,
-          "damage": 7,
-          "speed": 95,
-          "xpValue": 2,
-          "behavior": {
-            "type": "patrolling",
-            "canOpenDoors": true,
-            "spawnX": 3240,
-            "spawnY": 2136,
-            "patrolRadius": 120
-          }
-        },
-        {
-          "id": 6,
           "x": 1800,
-          "y": 2472,
+          "y": 3096,
           "kind": "rat",
           "hp": 24,
           "maxHp": 24,
@@ -1760,14 +1724,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 7,
+          "id": 5,
           "x": 1896,
-          "y": 2472,
+          "y": 3096,
           "kind": "bat",
           "hp": 28,
           "maxHp": 28,
@@ -1778,14 +1742,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 8,
+          "id": 6,
           "x": 1992,
-          "y": 2472,
+          "y": 3096,
           "kind": "goblin",
           "hp": 35,
           "maxHp": 35,
@@ -1796,14 +1760,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1992,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 9,
+          "id": 7,
           "x": 2088,
-          "y": 2472,
+          "y": 3096,
           "kind": "wolf",
           "hp": 68,
           "maxHp": 68,
@@ -1814,14 +1778,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 10,
+          "id": 8,
           "x": 2184,
-          "y": 2472,
+          "y": 3096,
           "kind": "bandit",
           "hp": 58,
           "maxHp": 58,
@@ -1832,14 +1796,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2184,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 11,
+          "id": 9,
           "x": 2280,
-          "y": 2472,
+          "y": 3096,
           "kind": "archer",
           "hp": 32,
           "maxHp": 32,
@@ -1850,14 +1814,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2280,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 12,
+          "id": 10,
           "x": 2376,
-          "y": 2472,
+          "y": 3096,
           "kind": "skeleton",
           "hp": 48,
           "maxHp": 48,
@@ -1868,14 +1832,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 13,
+          "id": 11,
           "x": 2472,
-          "y": 2472,
+          "y": 3096,
           "kind": "imp",
           "hp": 38,
           "maxHp": 38,
@@ -1886,14 +1850,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2472,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 14,
+          "id": 12,
           "x": 2568,
-          "y": 2472,
+          "y": 3096,
           "kind": "poison_slime",
           "hp": 45,
           "maxHp": 45,
@@ -1904,14 +1868,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 15,
+          "id": 13,
           "x": 2664,
-          "y": 2472,
+          "y": 3096,
           "kind": "charging_beast",
           "hp": 80,
           "maxHp": 80,
@@ -1922,14 +1886,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2664,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 16,
+          "id": 14,
           "x": 2760,
-          "y": 2472,
+          "y": 3096,
           "kind": "dungeon_warlord",
           "hp": 130,
           "maxHp": 130,
@@ -1940,14 +1904,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 17,
+          "id": 15,
           "x": 2856,
-          "y": 2472,
+          "y": 3096,
           "kind": "dungeon_warlord_2",
           "hp": 280,
           "maxHp": 280,
@@ -1958,14 +1922,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 18,
+          "id": 16,
           "x": 2952,
-          "y": 2472,
+          "y": 3096,
           "kind": "dungeon_warlord_3",
           "hp": 430,
           "maxHp": 430,
@@ -1976,14 +1940,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 19,
+          "id": 17,
           "x": 3048,
-          "y": 2472,
+          "y": 3096,
           "kind": "azure_rat",
           "hp": 64,
           "maxHp": 64,
@@ -1994,14 +1958,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 20,
+          "id": 18,
           "x": 3144,
-          "y": 2472,
+          "y": 3096,
           "kind": "azure_bat",
           "hp": 77,
           "maxHp": 77,
@@ -2012,14 +1976,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 21,
+          "id": 19,
           "x": 3240,
-          "y": 2472,
+          "y": 3096,
           "kind": "azure_goblin",
           "hp": 94,
           "maxHp": 94,
@@ -2030,14 +1994,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3240,
-            "spawnY": 2472,
+            "spawnY": 3096,
             "patrolRadius": 120
           }
         },
         {
-          "id": 22,
+          "id": 20,
           "x": 1800,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_wolf",
           "hp": 185,
           "maxHp": 185,
@@ -2048,14 +2012,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 23,
+          "id": 21,
           "x": 1896,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_bandit",
           "hp": 158,
           "maxHp": 158,
@@ -2066,14 +2030,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1896,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 24,
+          "id": 22,
           "x": 1992,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_archer",
           "hp": 87,
           "maxHp": 87,
@@ -2084,14 +2048,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1992,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 25,
+          "id": 23,
           "x": 2088,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_skeleton",
           "hp": 131,
           "maxHp": 131,
@@ -2102,14 +2066,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 26,
+          "id": 24,
           "x": 2184,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_imp",
           "hp": 103,
           "maxHp": 103,
@@ -2120,14 +2084,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2184,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 27,
+          "id": 25,
           "x": 2280,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_poison_slime",
           "hp": 123,
           "maxHp": 123,
@@ -2138,14 +2102,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 28,
+          "id": 26,
           "x": 2376,
-          "y": 2568,
+          "y": 3192,
           "kind": "azure_charging_beast",
           "hp": 218,
           "maxHp": 218,
@@ -2156,14 +2120,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 29,
+          "id": 27,
           "x": 2472,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_rat",
           "hp": 94,
           "maxHp": 94,
@@ -2174,14 +2138,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 30,
+          "id": 28,
           "x": 2568,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_bat",
           "hp": 110,
           "maxHp": 110,
@@ -2192,14 +2156,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 31,
+          "id": 29,
           "x": 2664,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_goblin",
           "hp": 137,
           "maxHp": 137,
@@ -2210,14 +2174,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2664,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 32,
+          "id": 30,
           "x": 2760,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_wolf",
           "hp": 268,
           "maxHp": 268,
@@ -2228,14 +2192,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 33,
+          "id": 31,
           "x": 2856,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_bandit",
           "hp": 230,
           "maxHp": 230,
@@ -2246,14 +2210,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2856,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 34,
+          "id": 32,
           "x": 2952,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_archer",
           "hp": 126,
           "maxHp": 126,
@@ -2264,14 +2228,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2952,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 35,
+          "id": 33,
           "x": 3048,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_skeleton",
           "hp": 189,
           "maxHp": 189,
@@ -2282,14 +2246,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 36,
+          "id": 34,
           "x": 3144,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_imp",
           "hp": 148,
           "maxHp": 148,
@@ -2300,14 +2264,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3144,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 37,
+          "id": 35,
           "x": 3240,
-          "y": 2568,
+          "y": 3192,
           "kind": "crimson_poison_slime",
           "hp": 178,
           "maxHp": 178,
@@ -2318,14 +2282,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3240,
-            "spawnY": 2568,
+            "spawnY": 3192,
             "patrolRadius": 120
           }
         },
         {
-          "id": 38,
+          "id": 36,
           "x": 1800,
-          "y": 2664,
+          "y": 3288,
           "kind": "crimson_charging_beast",
           "hp": 315,
           "maxHp": 315,
@@ -2336,14 +2300,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 39,
+          "id": 37,
           "x": 1896,
-          "y": 2664,
+          "y": 3288,
           "kind": "orc",
           "hp": 312,
           "maxHp": 312,
@@ -2354,14 +2318,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1896,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 40,
+          "id": 38,
           "x": 1992,
-          "y": 2664,
+          "y": 3288,
           "kind": "lizardman",
           "hp": 272,
           "maxHp": 272,
@@ -2372,14 +2336,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1992,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 41,
+          "id": 39,
           "x": 2088,
-          "y": 2664,
+          "y": 3288,
           "kind": "ghost",
           "hp": 208,
           "maxHp": 208,
@@ -2390,14 +2354,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 42,
+          "id": 40,
           "x": 2184,
-          "y": 2664,
+          "y": 3288,
           "kind": "wraith",
           "hp": 288,
           "maxHp": 288,
@@ -2408,14 +2372,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 43,
+          "id": 41,
           "x": 2280,
-          "y": 2664,
+          "y": 3288,
           "kind": "cultist",
           "hp": 200,
           "maxHp": 200,
@@ -2426,14 +2390,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2280,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 44,
+          "id": 42,
           "x": 2376,
-          "y": 2664,
+          "y": 3288,
           "kind": "witch",
           "hp": 220,
           "maxHp": 220,
@@ -2444,14 +2408,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2376,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 45,
+          "id": 43,
           "x": 2472,
-          "y": 2664,
+          "y": 3288,
           "kind": "mimic",
           "hp": 280,
           "maxHp": 280,
@@ -2462,14 +2426,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 46,
+          "id": 44,
           "x": 2568,
-          "y": 2664,
+          "y": 3288,
           "kind": "tentacle",
           "hp": 260,
           "maxHp": 260,
@@ -2480,14 +2444,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 47,
+          "id": 45,
           "x": 2664,
-          "y": 2664,
+          "y": 3288,
           "kind": "knight",
           "hp": 380,
           "maxHp": 380,
@@ -2498,14 +2462,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2664,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 48,
+          "id": 46,
           "x": 2760,
-          "y": 2664,
+          "y": 3288,
           "kind": "golem",
           "hp": 480,
           "maxHp": 480,
@@ -2516,14 +2480,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 49,
+          "id": 47,
           "x": 2856,
-          "y": 2664,
+          "y": 3288,
           "kind": "crypt_overlord",
           "hp": 580,
           "maxHp": 580,
@@ -2534,14 +2498,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 50,
+          "id": 48,
           "x": 2952,
-          "y": 2664,
+          "y": 3288,
           "kind": "crypt_overlord_2",
           "hp": 735,
           "maxHp": 735,
@@ -2552,14 +2516,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 51,
+          "id": 49,
           "x": 3048,
-          "y": 2664,
+          "y": 3288,
           "kind": "obsidian_kiln_warden",
           "hp": 890,
           "maxHp": 890,
@@ -2570,14 +2534,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 52,
+          "id": 50,
           "x": 3144,
-          "y": 2664,
+          "y": 3288,
           "kind": "azure_orc",
           "hp": 483,
           "maxHp": 483,
@@ -2588,14 +2552,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3144,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 53,
+          "id": 51,
           "x": 3240,
-          "y": 2664,
+          "y": 3288,
           "kind": "azure_lizardman",
           "hp": 423,
           "maxHp": 423,
@@ -2606,14 +2570,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3240,
-            "spawnY": 2664,
+            "spawnY": 3288,
             "patrolRadius": 120
           }
         },
         {
-          "id": 54,
+          "id": 52,
           "x": 1800,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_ghost",
           "hp": 322,
           "maxHp": 322,
@@ -2624,14 +2588,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 55,
+          "id": 53,
           "x": 1896,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_wraith",
           "hp": 446,
           "maxHp": 446,
@@ -2642,14 +2606,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 56,
+          "id": 54,
           "x": 1992,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_cultist",
           "hp": 313,
           "maxHp": 313,
@@ -2660,14 +2624,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1992,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 57,
+          "id": 55,
           "x": 2088,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_witch",
           "hp": 340,
           "maxHp": 340,
@@ -2678,14 +2642,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2088,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 58,
+          "id": 56,
           "x": 2184,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_mimic",
           "hp": 432,
           "maxHp": 432,
@@ -2696,14 +2660,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 59,
+          "id": 57,
           "x": 2280,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_tentacle",
           "hp": 405,
           "maxHp": 405,
@@ -2714,14 +2678,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 60,
+          "id": 58,
           "x": 2376,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_knight",
           "hp": 589,
           "maxHp": 589,
@@ -2732,14 +2696,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2376,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 61,
+          "id": 59,
           "x": 2472,
-          "y": 2760,
+          "y": 3384,
           "kind": "azure_golem",
           "hp": 745,
           "maxHp": 745,
@@ -2750,14 +2714,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 62,
+          "id": 60,
           "x": 2568,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_orc",
           "hp": 462,
           "maxHp": 462,
@@ -2768,14 +2732,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2568,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 63,
+          "id": 61,
           "x": 2664,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_lizardman",
           "hp": 405,
           "maxHp": 405,
@@ -2786,14 +2750,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2664,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 64,
+          "id": 62,
           "x": 2760,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_ghost",
           "hp": 309,
           "maxHp": 309,
@@ -2804,14 +2768,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 65,
+          "id": 63,
           "x": 2856,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_wraith",
           "hp": 428,
           "maxHp": 428,
@@ -2822,14 +2786,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 66,
+          "id": 64,
           "x": 2952,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_cultist",
           "hp": 299,
           "maxHp": 299,
@@ -2840,14 +2804,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2952,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 67,
+          "id": 65,
           "x": 3048,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_witch",
           "hp": 326,
           "maxHp": 326,
@@ -2858,14 +2822,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3048,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 68,
+          "id": 66,
           "x": 3144,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_mimic",
           "hp": 415,
           "maxHp": 415,
@@ -2876,14 +2840,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 69,
+          "id": 67,
           "x": 3240,
-          "y": 2760,
+          "y": 3384,
           "kind": "crimson_tentacle",
           "hp": 388,
           "maxHp": 388,
@@ -2894,14 +2858,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3240,
-            "spawnY": 2760,
+            "spawnY": 3384,
             "patrolRadius": 120
           }
         },
         {
-          "id": 70,
+          "id": 68,
           "x": 1800,
-          "y": 2856,
+          "y": 3480,
           "kind": "crimson_knight",
           "hp": 564,
           "maxHp": 564,
@@ -2912,14 +2876,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 1800,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 71,
+          "id": 69,
           "x": 1896,
-          "y": 2856,
+          "y": 3480,
           "kind": "crimson_golem",
           "hp": 714,
           "maxHp": 714,
@@ -2930,14 +2894,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 72,
+          "id": 70,
           "x": 1992,
-          "y": 2856,
+          "y": 3480,
           "kind": "hollow_monarch",
           "hp": 1050,
           "maxHp": 1050,
@@ -2948,14 +2912,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1992,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 73,
+          "id": 71,
           "x": 2088,
-          "y": 2856,
+          "y": 3480,
           "kind": "hollow_monarch_2",
           "hp": 1315,
           "maxHp": 1315,
@@ -2966,14 +2930,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 74,
+          "id": 72,
           "x": 2184,
-          "y": 2856,
+          "y": 3480,
           "kind": "hollow_monarch_3",
           "hp": 1580,
           "maxHp": 1580,
@@ -2984,14 +2948,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 75,
+          "id": 73,
           "x": 2280,
-          "y": 2856,
+          "y": 3480,
           "kind": "wendigo",
           "hp": 299,
           "maxHp": 299,
@@ -3002,14 +2966,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2280,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 76,
+          "id": 74,
           "x": 2376,
-          "y": 2856,
+          "y": 3480,
           "kind": "canopy_watcher",
           "hp": 247,
           "maxHp": 247,
@@ -3020,14 +2984,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 77,
+          "id": 75,
           "x": 2472,
-          "y": 2856,
+          "y": 3480,
           "kind": "land_angler",
           "hp": 377,
           "maxHp": 377,
@@ -3038,14 +3002,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 78,
+          "id": 76,
           "x": 2568,
-          "y": 2856,
+          "y": 3480,
           "kind": "husk_oak",
           "hp": 442,
           "maxHp": 442,
@@ -3056,14 +3020,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 79,
+          "id": 77,
           "x": 2664,
-          "y": 2856,
+          "y": 3480,
           "kind": "spore_fiend",
           "hp": 286,
           "maxHp": 286,
@@ -3074,14 +3038,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2664,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 80,
+          "id": 78,
           "x": 2760,
-          "y": 2856,
+          "y": 3480,
           "kind": "briar_stalker",
           "hp": 273,
           "maxHp": 273,
@@ -3092,14 +3056,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 81,
+          "id": 79,
           "x": 2856,
-          "y": 2856,
+          "y": 3480,
           "kind": "gloom_moth",
           "hp": 234,
           "maxHp": 234,
@@ -3110,14 +3074,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 82,
+          "id": 80,
           "x": 2952,
-          "y": 2856,
+          "y": 3480,
           "kind": "mire_toad",
           "hp": 351,
           "maxHp": 351,
@@ -3128,14 +3092,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 83,
+          "id": 81,
           "x": 3048,
-          "y": 2856,
+          "y": 3480,
           "kind": "hollow_stag",
           "hp": 338,
           "maxHp": 338,
@@ -3146,14 +3110,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 84,
+          "id": 82,
           "x": 3144,
-          "y": 2856,
+          "y": 3480,
           "kind": "root_crawler",
           "hp": 299,
           "maxHp": 299,
@@ -3164,14 +3128,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 85,
+          "id": 83,
           "x": 3240,
-          "y": 2856,
+          "y": 3480,
           "kind": "azure_wendigo",
           "hp": 837,
           "maxHp": 837,
@@ -3182,14 +3146,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3240,
-            "spawnY": 2856,
+            "spawnY": 3480,
             "patrolRadius": 120
           }
         },
         {
-          "id": 86,
+          "id": 84,
           "x": 1800,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_canopy_watcher",
           "hp": 691,
           "maxHp": 691,
@@ -3200,14 +3164,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 87,
+          "id": 85,
           "x": 1896,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_land_angler",
           "hp": 1058,
           "maxHp": 1058,
@@ -3218,14 +3182,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 88,
+          "id": 86,
           "x": 1992,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_husk_oak",
           "hp": 1242,
           "maxHp": 1242,
@@ -3236,14 +3200,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1992,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 89,
+          "id": 87,
           "x": 2088,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_spore_fiend",
           "hp": 799,
           "maxHp": 799,
@@ -3254,14 +3218,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2088,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 90,
+          "id": 88,
           "x": 2184,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_briar_stalker",
           "hp": 767,
           "maxHp": 767,
@@ -3272,14 +3236,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 91,
+          "id": 89,
           "x": 2280,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_gloom_moth",
           "hp": 659,
           "maxHp": 659,
@@ -3290,14 +3254,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 92,
+          "id": 90,
           "x": 2376,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_mire_toad",
           "hp": 983,
           "maxHp": 983,
@@ -3308,14 +3272,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 93,
+          "id": 91,
           "x": 2472,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_hollow_stag",
           "hp": 950,
           "maxHp": 950,
@@ -3326,14 +3290,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 94,
+          "id": 92,
           "x": 2568,
-          "y": 2952,
+          "y": 3576,
           "kind": "azure_root_crawler",
           "hp": 837,
           "maxHp": 837,
@@ -3344,14 +3308,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 95,
+          "id": 93,
           "x": 2664,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_wendigo",
           "hp": 704,
           "maxHp": 704,
@@ -3362,14 +3326,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 2664,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 96,
+          "id": 94,
           "x": 2760,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_canopy_watcher",
           "hp": 581,
           "maxHp": 581,
@@ -3380,14 +3344,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 97,
+          "id": 95,
           "x": 2856,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_land_angler",
           "hp": 889,
           "maxHp": 889,
@@ -3398,14 +3362,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 98,
+          "id": 96,
           "x": 2952,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_husk_oak",
           "hp": 1043,
           "maxHp": 1043,
@@ -3416,14 +3380,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 99,
+          "id": 97,
           "x": 3048,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_spore_fiend",
           "hp": 672,
           "maxHp": 672,
@@ -3434,14 +3398,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "patrolling",
             "canOpenDoors": true,
             "spawnX": 3048,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 100,
+          "id": 98,
           "x": 3144,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_briar_stalker",
           "hp": 644,
           "maxHp": 644,
@@ -3452,14 +3416,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 101,
+          "id": 99,
           "x": 3240,
-          "y": 2952,
+          "y": 3576,
           "kind": "crimson_gloom_moth",
           "hp": 553,
           "maxHp": 553,
@@ -3470,14 +3434,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3240,
-            "spawnY": 2952,
+            "spawnY": 3576,
             "patrolRadius": 120
           }
         },
         {
-          "id": 102,
+          "id": 100,
           "x": 1800,
-          "y": 3048,
+          "y": 3672,
           "kind": "crimson_mire_toad",
           "hp": 826,
           "maxHp": 826,
@@ -3488,14 +3452,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 103,
+          "id": 101,
           "x": 1896,
-          "y": 3048,
+          "y": 3672,
           "kind": "crimson_hollow_stag",
           "hp": 798,
           "maxHp": 798,
@@ -3506,14 +3470,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 104,
+          "id": 102,
           "x": 1992,
-          "y": 3048,
+          "y": 3672,
           "kind": "crimson_root_crawler",
           "hp": 704,
           "maxHp": 704,
@@ -3524,14 +3488,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1992,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 105,
+          "id": 103,
           "x": 2088,
-          "y": 3048,
+          "y": 3672,
           "kind": "void_seraph",
           "hp": 1850,
           "maxHp": 1850,
@@ -3542,14 +3506,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 106,
+          "id": 104,
           "x": 2184,
-          "y": 3048,
+          "y": 3672,
           "kind": "void_seraph_2",
           "hp": 2330,
           "maxHp": 2330,
@@ -3560,14 +3524,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 107,
+          "id": 105,
           "x": 2280,
-          "y": 3048,
+          "y": 3672,
           "kind": "void_seraph_3",
           "hp": 2815,
           "maxHp": 2815,
@@ -3578,14 +3542,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 108,
+          "id": 106,
           "x": 2376,
-          "y": 3048,
+          "y": 3672,
           "kind": "astral_seraph",
           "hp": 546,
           "maxHp": 546,
@@ -3596,14 +3560,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 109,
+          "id": 107,
           "x": 2472,
-          "y": 3048,
+          "y": 3672,
           "kind": "nebula_jelly",
           "hp": 490,
           "maxHp": 490,
@@ -3614,14 +3578,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 110,
+          "id": 108,
           "x": 2568,
-          "y": 3048,
+          "y": 3672,
           "kind": "eclipse_hound",
           "hp": 532,
           "maxHp": 532,
@@ -3632,14 +3596,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 111,
+          "id": 109,
           "x": 2664,
-          "y": 3048,
+          "y": 3672,
           "kind": "void_moth",
           "hp": 462,
           "maxHp": 462,
@@ -3650,14 +3614,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2664,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 112,
+          "id": 110,
           "x": 2760,
-          "y": 3048,
+          "y": 3672,
           "kind": "star_weaver",
           "hp": 518,
           "maxHp": 518,
@@ -3668,14 +3632,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 113,
+          "id": 111,
           "x": 2856,
-          "y": 3048,
+          "y": 3672,
           "kind": "crater_mimic",
           "hp": 644,
           "maxHp": 644,
@@ -3686,14 +3650,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 114,
+          "id": 112,
           "x": 2952,
-          "y": 3048,
+          "y": 3672,
           "kind": "comet_larva",
           "hp": 504,
           "maxHp": 504,
@@ -3704,14 +3668,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 115,
+          "id": 113,
           "x": 3048,
-          "y": 3048,
+          "y": 3672,
           "kind": "choir_pillar",
           "hp": 700,
           "maxHp": 700,
@@ -3722,14 +3686,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 116,
+          "id": 114,
           "x": 3144,
-          "y": 3048,
+          "y": 3672,
           "kind": "gravity_angel",
           "hp": 476,
           "maxHp": 476,
@@ -3740,14 +3704,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 117,
+          "id": 115,
           "x": 3240,
-          "y": 3048,
+          "y": 3672,
           "kind": "orbit_watcher",
           "hp": 518,
           "maxHp": 518,
@@ -3758,14 +3722,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3240,
-            "spawnY": 3048,
+            "spawnY": 3672,
             "patrolRadius": 120
           }
         },
         {
-          "id": 118,
+          "id": 116,
           "x": 1800,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_astral_seraph",
           "hp": 1157,
           "maxHp": 1157,
@@ -3776,14 +3740,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 119,
+          "id": 117,
           "x": 1896,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_nebula_jelly",
           "hp": 1038,
           "maxHp": 1038,
@@ -3794,14 +3758,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 120,
+          "id": 118,
           "x": 1992,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_eclipse_hound",
           "hp": 1126,
           "maxHp": 1126,
@@ -3812,14 +3776,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1992,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 121,
+          "id": 119,
           "x": 2088,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_void_moth",
           "hp": 981,
           "maxHp": 981,
@@ -3830,14 +3794,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 122,
+          "id": 120,
           "x": 2184,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_star_weaver",
           "hp": 1100,
           "maxHp": 1100,
@@ -3848,14 +3812,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 123,
+          "id": 121,
           "x": 2280,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_crater_mimic",
           "hp": 1364,
           "maxHp": 1364,
@@ -3866,14 +3830,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 124,
+          "id": 122,
           "x": 2376,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_comet_larva",
           "hp": 1069,
           "maxHp": 1069,
@@ -3884,14 +3848,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 125,
+          "id": 123,
           "x": 2472,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_choir_pillar",
           "hp": 1487,
           "maxHp": 1487,
@@ -3902,14 +3866,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 126,
+          "id": 124,
           "x": 2568,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_gravity_angel",
           "hp": 1012,
           "maxHp": 1012,
@@ -3920,14 +3884,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 127,
+          "id": 125,
           "x": 2664,
-          "y": 3144,
+          "y": 3768,
           "kind": "azure_orbit_watcher",
           "hp": 1100,
           "maxHp": 1100,
@@ -3938,14 +3902,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2664,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 128,
+          "id": 126,
           "x": 2760,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_astral_seraph",
           "hp": 1500,
           "maxHp": 1500,
@@ -3956,14 +3920,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2760,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 129,
+          "id": 127,
           "x": 2856,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_nebula_jelly",
           "hp": 1346,
           "maxHp": 1346,
@@ -3974,14 +3938,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2856,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 130,
+          "id": 128,
           "x": 2952,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_eclipse_hound",
           "hp": 1461,
           "maxHp": 1461,
@@ -3992,14 +3956,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2952,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 131,
+          "id": 129,
           "x": 3048,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_void_moth",
           "hp": 1272,
           "maxHp": 1272,
@@ -4010,14 +3974,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3048,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 132,
+          "id": 130,
           "x": 3144,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_star_weaver",
           "hp": 1426,
           "maxHp": 1426,
@@ -4028,14 +3992,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3144,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 133,
+          "id": 131,
           "x": 3240,
-          "y": 3144,
+          "y": 3768,
           "kind": "crimson_crater_mimic",
           "hp": 1769,
           "maxHp": 1769,
@@ -4046,14 +4010,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 3240,
-            "spawnY": 3144,
+            "spawnY": 3768,
             "patrolRadius": 120
           }
         },
         {
-          "id": 134,
+          "id": 132,
           "x": 1800,
-          "y": 3240,
+          "y": 3864,
           "kind": "crimson_comet_larva",
           "hp": 1386,
           "maxHp": 1386,
@@ -4064,14 +4028,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1800,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 135,
+          "id": 133,
           "x": 1896,
-          "y": 3240,
+          "y": 3864,
           "kind": "crimson_choir_pillar",
           "hp": 1927,
           "maxHp": 1927,
@@ -4082,14 +4046,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1896,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 136,
+          "id": 134,
           "x": 1992,
-          "y": 3240,
+          "y": 3864,
           "kind": "crimson_gravity_angel",
           "hp": 1311,
           "maxHp": 1311,
@@ -4100,14 +4064,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 1992,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 137,
+          "id": 135,
           "x": 2088,
-          "y": 3240,
+          "y": 3864,
           "kind": "crimson_orbit_watcher",
           "hp": 1426,
           "maxHp": 1426,
@@ -4118,14 +4082,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2088,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 138,
+          "id": 136,
           "x": 2184,
-          "y": 3240,
+          "y": 3864,
           "kind": "abyssal_overlord",
           "hp": 3300,
           "maxHp": 3300,
@@ -4136,14 +4100,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2184,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 139,
+          "id": 137,
           "x": 2280,
-          "y": 3240,
+          "y": 3864,
           "kind": "demonic_master_craftsman",
           "hp": 3500,
           "maxHp": 3500,
@@ -4154,14 +4118,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2280,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 140,
+          "id": 138,
           "x": 2376,
-          "y": 3240,
+          "y": 3864,
           "kind": "demonic_burning_daughter",
           "hp": 2200,
           "maxHp": 2200,
@@ -4172,14 +4136,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2376,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 141,
+          "id": 139,
           "x": 2472,
-          "y": 3240,
+          "y": 3864,
           "kind": "demonic_poisonous_daughter",
           "hp": 2200,
           "maxHp": 2200,
@@ -4190,14 +4154,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2472,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 142,
+          "id": 140,
           "x": 2568,
-          "y": 3240,
+          "y": 3864,
           "kind": "grand_kiln_warden",
           "hp": 1150,
           "maxHp": 1150,
@@ -4208,14 +4172,14 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2568,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         },
         {
-          "id": 143,
+          "id": 141,
           "x": 2664,
-          "y": 3240,
+          "y": 3864,
           "kind": "corrupt_apprentice",
           "hp": 2815,
           "maxHp": 2815,
@@ -4226,7 +4190,7 @@ const GOLDEN_DUNGEON_STATE = {
             "type": "still",
             "canOpenDoors": false,
             "spawnX": 2664,
-            "spawnY": 3240,
+            "spawnY": 3864,
             "patrolRadius": 120
           }
         }

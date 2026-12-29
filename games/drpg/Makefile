@@ -161,6 +161,51 @@ test: drpg_test.bundle.js drpg.bundle.js test.html
 		--screenshot "tests/data/actual/standing_phone_360x800.png" \
 		--root ".." \
 		--port 18780
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18781/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "800x360" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/landscape_phone_800x360.png" \
+		--root ".." \
+		--port 18781
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18782/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "1280x800" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/wide_screen_1280x800.png" \
+		--root ".." \
+		--port 18782
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18783/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "1920x1080" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/wide_screen_1920x1080.png" \
+		--root ".." \
+		--port 18783
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18784/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "768x1024" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/small_window_768x1024.png" \
+		--root ".." \
+		--port 18784
+	../../tools/test_runner/bin/test_runner \
+		--url "http://127.0.0.1:18785/drpg/index.html?skip_tutorial=1&inventory=1" \
+		--wait-for-selector ".game-root[data-ready='1']" \
+		--foreground \
+		--viewport "1024x768" \
+		--max-diff-percent 5.0 \
+		--screenshot "tests/data/actual/small_window_1024x768.png" \
+		--root ".." \
+		--port 18785
 
 $(BUNDLER):
 	$(MAKE) -C ../../tools/bundler

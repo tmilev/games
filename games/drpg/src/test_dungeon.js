@@ -191,15 +191,12 @@ export function buildTestDungeon() {
     drop.equipment = eq;
     loot.push(drop);
   }
-  enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
-  enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
-
-  // One of each mob type in r3 (below the main character)
+  // One of each mob type in r3 (below the main character, out of initial 1200x800 view)
   const allKinds = Object.keys(ENEMY_TYPES);
   const mobCols = Math.max(1, Math.floor((r3.w - 2) / 2));
   for (let i = 0; i < allKinds.length; i++) {
     const col = r3.x + 1 + (i % mobCols) * 2;
-    const row = r3.y + 1 + Math.floor(i / mobCols) * 2;
+    const row = r3.y + 14 + Math.floor(i / mobCols) * 2;
     enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
   }
 

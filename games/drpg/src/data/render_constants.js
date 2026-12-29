@@ -129,6 +129,7 @@ export const GRAPHICS_QUALITY_LABELS = ['Lowest', 'Medium', 'Best'];
 export const ScreenType = {
   STANDING_PHONE: 'standing_phone',
   LANDSCAPE_PHONE: 'landscape_phone',
+  SMALL_WINDOW_PORTRAIT: 'small_window_portrait',
   SMALL_WINDOW: 'small_window',
   WIDE_SCREEN: 'wide_screen'
 };
@@ -146,6 +147,9 @@ export function computeScreenType(width, height) {
   if (height <= 500 && width > height) {
     return ScreenType.LANDSCAPE_PHONE;
   }
+  if ((width < 1100 || height < 720) && height > width) {
+    return ScreenType.SMALL_WINDOW_PORTRAIT;
+  }
   if (width < 1100 || height < 720) {
     return ScreenType.SMALL_WINDOW;
   }
@@ -162,11 +166,26 @@ export function computeScreenType(width, height) {
  */
 export function getMinimapLayout(screenType, cols, rows, viewHeight) {
   const isStandingPhone = screenType === ScreenType.STANDING_PHONE;
-  const scale = isStandingPhone ? 0.75 : 1.5;
+  const isLandscapePhone = screenType === ScreenType.LANDSCAPE_PHONE;
+  const isSmallWindowPortrait = screenType === ScreenType.SMALL_WINDOW_PORTRAIT;
+  const isCompactPhone = isStandingPhone || isLandscapePhone;
+  let scale = 1.5;
+  if (isCompactPhone) {
+    scale = 0.75;
+  } else if (isSmallWindowPortrait) {
+    scale = 1.0;
+  }
   const w = cols * scale;
   const h = rows * scale;
-  const x = isStandingPhone ? 8 : 16;
-  const y = isStandingPhone ? viewHeight - h - 140 : viewHeight - h - 16;
+  const x = (isCompactPhone || isSmallWindowPortrait) ? 8 : 16;
+  let y = viewHeight - h - 16;
+  if (isStandingPhone) {
+    y = viewHeight - h - 140;
+  } else if (isLandscapePhone) {
+    y = viewHeight - h - 112;
+  } else if (isSmallWindowPortrait) {
+    y = viewHeight - h - 134;
+  }
   return { scale, w, h, x, y };
 }
 

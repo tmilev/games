@@ -8628,6 +8628,7 @@ const modules = {
   const ScreenType = {
     STANDING_PHONE: 'standing_phone',
     LANDSCAPE_PHONE: 'landscape_phone',
+    SMALL_WINDOW_PORTRAIT: 'small_window_portrait',
     SMALL_WINDOW: 'small_window',
     WIDE_SCREEN: 'wide_screen'
   };
@@ -8645,6 +8646,9 @@ const modules = {
     if (height <= 500 && width > height) {
       return ScreenType.LANDSCAPE_PHONE;
     }
+    if ((width < 1100 || height < 720) && height > width) {
+      return ScreenType.SMALL_WINDOW_PORTRAIT;
+    }
     if (width < 1100 || height < 720) {
       return ScreenType.SMALL_WINDOW;
     }
@@ -8661,11 +8665,26 @@ const modules = {
    */
   function getMinimapLayout(screenType, cols, rows, viewHeight) {
     const isStandingPhone = screenType === ScreenType.STANDING_PHONE;
-    const scale = isStandingPhone ? 0.75 : 1.5;
+    const isLandscapePhone = screenType === ScreenType.LANDSCAPE_PHONE;
+    const isSmallWindowPortrait = screenType === ScreenType.SMALL_WINDOW_PORTRAIT;
+    const isCompactPhone = isStandingPhone || isLandscapePhone;
+    let scale = 1.5;
+    if (isCompactPhone) {
+      scale = 0.75;
+    } else if (isSmallWindowPortrait) {
+      scale = 1.0;
+    }
     const w = cols * scale;
     const h = rows * scale;
-    const x = isStandingPhone ? 8 : 16;
-    const y = isStandingPhone ? viewHeight - h - 140 : viewHeight - h - 16;
+    const x = (isCompactPhone || isSmallWindowPortrait) ? 8 : 16;
+    let y = viewHeight - h - 16;
+    if (isStandingPhone) {
+      y = viewHeight - h - 140;
+    } else if (isLandscapePhone) {
+      y = viewHeight - h - 112;
+    } else if (isSmallWindowPortrait) {
+      y = viewHeight - h - 134;
+    }
     return { scale, w, h, x, y };
   }
   
@@ -16347,15 +16366,12 @@ const modules = {
       drop.equipment = eq;
       loot.push(drop);
     }
-    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'goblin', 1));
-    enemies.push(createEnemy(r2.cx * TILE_SIZE + TILE_SIZE / 2 + 48, r2.cy * TILE_SIZE + TILE_SIZE / 2, 'archer', 1));
-  
-    // One of each mob type in r3 (below the main character)
+    // One of each mob type in r3 (below the main character, out of initial 1200x800 view)
     const allKinds = Object.keys(ENEMY_TYPES);
     const mobCols = Math.max(1, Math.floor((r3.w - 2) / 2));
     for (let i = 0; i < allKinds.length; i++) {
       const col = r3.x + 1 + (i % mobCols) * 2;
-      const row = r3.y + 1 + Math.floor(i / mobCols) * 2;
+      const row = r3.y + 14 + Math.floor(i / mobCols) * 2;
       enemies.push(createEnemy(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, allKinds[i], 1));
     }
   

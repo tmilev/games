@@ -19,13 +19,13 @@ void testDecodeRepoPngs() {
   png::Image walkRef;
   ok = png::decodeFile("../../games/drpg/tests/data/reference/final_frame_test_walk_character.png", walkRef, &err);
   assert(ok && err.empty());
-  assert(walkRef.width == 1024 && walkRef.height == 768);
+  assert(walkRef.width == 1200 && walkRef.height == 800);
   assert(walkRef.rgba.size() == static_cast<size_t>(walkRef.width) * walkRef.height * 4);
 
   // Verify self-comparison produces zero diff.
   png::DiffResult same = png::compareImages(walkRef, walkRef, 0);
   assert(!same.sizeMismatch);
-  assert(same.totalPixels == 1024ULL * 768ULL);
+  assert(same.totalPixels == 1200ULL * 800ULL);
   assert(same.diffPixels == 0);
   assert(same.maxChannelDiff == 0);
 }
