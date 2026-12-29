@@ -28376,14 +28376,7 @@ const modules = {
         settingHalfResolution.onchange = onResolutionChange;
       }
   
-      soundManager.bindUnlockOnUserGesture();
-      const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
-      if (settingSoundEnabled) {
-        settingSoundEnabled.checked = soundManager.enabled;
-        settingSoundEnabled.onchange = () => {
-          soundManager.setEnabled(settingSoundEnabled.checked);
-        };
-      }
+      this.bindSoundControls();
   
       const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
       if (settingUseEngineWorker) {
@@ -29747,6 +29740,58 @@ const modules = {
       Object.assign(action, payload);
       this.pendingActions.push(action);
       this.playSoundForAction(type);
+    }
+  
+    /**
+     * Binds audio unlock, the HUD mute button, and the Settings sound checkbox.
+     */
+    bindSoundControls() {
+      soundManager.bindUnlockOnUserGesture();
+      this.syncSoundControls();
+      const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
+      if (soundToggleBtn) {
+        soundToggleBtn.onclick = this.onSoundToggleClick.bind(this);
+      }
+      const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
+      if (settingSoundEnabled) {
+        settingSoundEnabled.onchange = this.onSoundSettingChange.bind(this);
+      }
+    }
+  
+    /**
+     * Synchronizes the HUD mute button and Settings checkbox with soundManager.
+     */
+    syncSoundControls() {
+      const enabled = soundManager.enabled;
+      const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
+      if (settingSoundEnabled) {
+        settingSoundEnabled.checked = enabled;
+      }
+      const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
+      if (soundToggleBtn) {
+        soundToggleBtn.textContent = enabled ? '🔊' : '🔇';
+        soundToggleBtn.title = enabled ? 'Mute Sound' : 'Unmute Sound';
+        soundToggleBtn.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+      }
+    }
+  
+    /**
+     * Toggles sound effects from the top-bar mute/unmute button.
+     */
+    onSoundToggleClick() {
+      soundManager.setEnabled(!soundManager.enabled);
+      this.syncSoundControls();
+    }
+  
+    /**
+     * Updates sound effects state from the Settings checkbox.
+     */
+    onSoundSettingChange() {
+      const settingSoundEnabled = /** @type {?HTMLInputElement} */ (document.getElementById('settingSoundEnabled'));
+      if (settingSoundEnabled) {
+        soundManager.setEnabled(settingSoundEnabled.checked);
+      }
+      this.syncSoundControls();
     }
   
     /**
