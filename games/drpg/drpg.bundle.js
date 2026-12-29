@@ -4053,7 +4053,7 @@ const modules = {
           choices: [
             { label: 'What is in the dungeon?', next: 'dungeon' },
             { label: 'Pippa mentioned your stew...', next: 'stew' },
-            { label: 'Why does resetting cost 10,000g?', next: 'reset_lore' }
+            { label: 'Why does resetting cost 1,000g?', next: 'reset_lore' }
           ]
         },
         'dungeon': {
