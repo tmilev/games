@@ -7989,6 +7989,18 @@ const modules = {
         'laughed it off, but I saw his hands tighten around the tongs. ' +
         'Tonight he went down to the old cellar alone.'
     },
+    floor_1_daughters_defiance: {
+      floor: 1,
+      title: 'Craftsman’s Journal, Page I',
+      subtitle: 'Blotted with angry ink',
+      text:
+        'Told the girls this morning that painting flowers on tavern shutters ' +
+        'will not keep a roof over their heads, and ordered them to report ' +
+        'to the anvil after noon. Both looked me dead in the eye and said ' +
+        'they would sooner throw my hammers down the well than spend their ' +
+        'days breathing coal smoke. They marched straight out the gate ' +
+        'without so much as a backward glance.'
+    },
     floor_1_workshop_receipt: {
       floor: 1,
       title: 'Forge Supply Receipt',
@@ -8057,6 +8069,18 @@ const modules = {
         'is, neither girl carried a lantern or a candle, yet they went ' +
         'down ready to paint as though there were light enough to see by.'
     },
+    floor_3_mock_fighting: {
+      floor: 3,
+      title: 'Apprentice Ledger, Entry V',
+      subtitle: 'Creased and smudged with courtyard mud',
+      text:
+        'The Master asked his daughters to test the new spring-latches, ' +
+        'bellows rigs, and tempered bucklers he stayed up all night ' +
+        'finishing. Ten minutes later I looked out the workshop window and ' +
+        'saw the two of them chasing each other across the yard, ' +
+        'mock-fighting with practice staves and tossing sparks from the ' +
+        'tinderbox while the machines sat untouched on the bench.'
+    },
     floor_3_daughter_diary: {
       floor: 3,
       title: 'Paint-Stained Diary Page',
@@ -8082,6 +8106,18 @@ const modules = {
         'stone when the blade slips? My early cipher ledgers are still ' +
         'upstairs with Bram; I cannot remember how I used to close the ' +
         'ward before the humming started.'
+    },
+    floor_4_emini_overcomplicates: {
+      floor: 4,
+      title: 'Craftsman’s Journal, Page VIII',
+      subtitle: 'Heavy strokes, nib snapped at the margin',
+      text:
+        'Emini insists on winding three counter-weighted gears and a ' +
+        'nested rune-lock into a simple cellar hinge. I told the spirit ' +
+        'plainly: only an inferior craftsman buries a straightforward joint ' +
+        'under convoluted tricks, hoping a tangle of difficulty will make ' +
+        'him look clever. Give me an honest mortise and a clean weld any ' +
+        'day.'
     },
     floor_4_torn_letter: {
       floor: 4,
