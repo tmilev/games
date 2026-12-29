@@ -14,7 +14,7 @@ export class SoundManager {
     /** @type {boolean} */
     this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
     /** @type {boolean} */
-    this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, false);
+    this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, true);
     /** @type {!Object<string, number>} */
     this.lastPlayedMs = {};
     /** @type {?AudioBuffer} */

@@ -9923,7 +9923,7 @@ const modules = {
       /** @type {boolean} */
       this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
       /** @type {boolean} */
-      this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, false);
+      this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, true);
       /** @type {!Object<string, number>} */
       this.lastPlayedMs = {};
       /** @type {?AudioBuffer} */
@@ -30571,6 +30571,7 @@ const modules = {
         'poison': document.getElementById('effectPoison')
       };
       this.bindHelpTabs();
+      this.bindSettingsTabs();
       this.updateScreenType();
       window.addEventListener('resize', () => this.updateScreenType());
       window.addEventListener('keydown', (e) => this.handleKeyDown(e));
@@ -31119,6 +31120,30 @@ const modules = {
           helpControlsTabBtn.classList.remove('active');
           helpTabFormula.classList.remove('hidden');
           helpTabControls.classList.add('hidden');
+        });
+      }
+    }
+  
+    /**
+     * Wires tab switching inside the Settings modal between Sound & Graphics and Key Bindings.
+     */
+    bindSettingsTabs() {
+      const soundGraphicsBtn = document.getElementById('settingsSoundGraphicsTabBtn');
+      const keyBindingsBtn = document.getElementById('settingsKeyBindingsTabBtn');
+      const soundGraphicsTab = document.getElementById('settingsTabSoundGraphics');
+      const keyBindingsTab = document.getElementById('settingsTabKeyBindings');
+      if (soundGraphicsBtn && keyBindingsBtn && soundGraphicsTab && keyBindingsTab) {
+        soundGraphicsBtn.addEventListener('click', () => {
+          soundGraphicsBtn.classList.add('active');
+          keyBindingsBtn.classList.remove('active');
+          soundGraphicsTab.classList.remove('hidden');
+          keyBindingsTab.classList.add('hidden');
+        });
+        keyBindingsBtn.addEventListener('click', () => {
+          keyBindingsBtn.classList.add('active');
+          soundGraphicsBtn.classList.remove('active');
+          keyBindingsTab.classList.remove('hidden');
+          soundGraphicsTab.classList.add('hidden');
         });
       }
     }

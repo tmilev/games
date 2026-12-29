@@ -839,7 +839,7 @@ html, body {
 }
 
 .settings-keybindings-list {
-  max-height: 210px;
+  max-height: min(360px, 60vh);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

@@ -146,60 +146,69 @@
     <div id="settingsOverlay" class="overlay hidden">
       <div class="overlay-card help-card">
         <div class="inventory-header">
-          <h3 style="margin:0;">Settings</h3>
+          <div class="help-tabs">
+            <button id="settingsSoundGraphicsTabBtn" class="hud-btn active" type="button">Sound &amp; Graphics</button>
+            <button id="settingsKeyBindingsTabBtn" class="hud-btn" type="button">Key Bindings</button>
+          </div>
           <button id="closeSettingsBtn" class="hud-btn" type="button" title="Close">✕</button>
         </div>
-        <ul class="help-list">
-          <li class="settings-slider-row">
-            <div class="settings-slider-header">
-              <label for="settingGraphicsQuality">Game Graphics</label>
-              <span id="settingGraphicsQualityLabel" class="settings-slider-value">Best</span>
-            </div>
-            <input id="settingGraphicsQuality" class="settings-slider" type="range" min="0" max="2" step="1" value="2">
-            <div class="settings-slider-ticks">
-              <span>Lowest</span>
-              <span>Medium</span>
-              <span>Best</span>
-            </div>
-          </li>
-          <li class="settings-slider-row">
-            <div class="settings-slider-header">
-              <label for="settingHalfResolution">Render Resolution</label>
-              <span id="settingHalfResolutionLabel" class="settings-slider-value">100%</span>
-            </div>
-            <input id="settingHalfResolution" class="settings-slider" type="range" min="0" max="1" step="1" value="1">
-            <div class="settings-slider-ticks">
-              <span>50%</span>
-              <span>100%</span>
-            </div>
-          </li>
-          <li class="settings-slider-row">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input id="settingSoundEnabled" type="checkbox" checked>
-              <span>Sound Effects</span>
-            </label>
-          </li>
-          <li class="settings-slider-row">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input id="settingMusicEnabled" type="checkbox" checked>
-              <span>Music</span>
-            </label>
-          </li>
-          <li class="settings-slider-row">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input id="settingUseEngineWorker" type="checkbox" checked>
-              <span>Run Engine in Background Worker</span>
-            </label>
-            <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Unchecking this runs the game simulation on the main thread and may cause the game to run slower.</div>
-          </li>
-          <li class="settings-slider-row">
-            <div class="settings-slider-header">
-              <span>Key Bindings</span>
-              <button id="resetKeyBindingsBtn" class="hud-btn" type="button">Reset Defaults</button>
-            </div>
-            <div id="settingsKeyBindingsList" class="settings-keybindings-list"></div>
-          </li>
-        </ul>
+        <div id="settingsTabSoundGraphics">
+          <ul class="help-list">
+            <li class="settings-slider-row">
+              <div class="settings-slider-header">
+                <label for="settingGraphicsQuality">Game Graphics</label>
+                <span id="settingGraphicsQualityLabel" class="settings-slider-value">Best</span>
+              </div>
+              <input id="settingGraphicsQuality" class="settings-slider" type="range" min="0" max="2" step="1" value="2">
+              <div class="settings-slider-ticks">
+                <span>Lowest</span>
+                <span>Medium</span>
+                <span>Best</span>
+              </div>
+            </li>
+            <li class="settings-slider-row">
+              <div class="settings-slider-header">
+                <label for="settingHalfResolution">Render Resolution</label>
+                <span id="settingHalfResolutionLabel" class="settings-slider-value">100%</span>
+              </div>
+              <input id="settingHalfResolution" class="settings-slider" type="range" min="0" max="1" step="1" value="1">
+              <div class="settings-slider-ticks">
+                <span>50%</span>
+                <span>100%</span>
+              </div>
+            </li>
+            <li class="settings-slider-row">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input id="settingSoundEnabled" type="checkbox" checked>
+                <span>Sound Effects</span>
+              </label>
+            </li>
+            <li class="settings-slider-row">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input id="settingMusicEnabled" type="checkbox" checked>
+                <span>Music</span>
+              </label>
+            </li>
+            <li class="settings-slider-row">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input id="settingUseEngineWorker" type="checkbox" checked>
+                <span>Run Engine in Background Worker</span>
+              </label>
+              <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Unchecking this runs the game simulation on the main thread and may cause the game to run slower.</div>
+            </li>
+          </ul>
+        </div>
+        <div id="settingsTabKeyBindings" class="hidden">
+          <ul class="help-list">
+            <li class="settings-slider-row">
+              <div class="settings-slider-header">
+                <span>Key Bindings</span>
+                <button id="resetKeyBindingsBtn" class="hud-btn" type="button">Reset Defaults</button>
+              </div>
+              <div id="settingsKeyBindingsList" class="settings-keybindings-list"></div>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
