@@ -173,6 +173,8 @@ export class DRPGGame {
     /** @type {?Element} */
     this.fpsLabel = null;
     /** @type {?Element} */
+    this.musicDebugLabel = null;
+    /** @type {?Element} */
     this.playerEffectsElement = null;
     /** @type {!Object<string, !HTMLElement>} */
     this.effectElements = {};
@@ -1600,6 +1602,12 @@ export class DRPGGame {
       this.render();
     }
     this.profiler.recordEnd(timestamp, this.fpsLabel);
+    if (this.musicDebugLabel) {
+      const musicText = soundManager.getMusicDebugStatus();
+      if (this.musicDebugLabel.textContent !== musicText) {
+        this.musicDebugLabel.textContent = musicText;
+      }
+    }
 
     requestAnimationFrame((ts) => {
       this.loop(ts);
@@ -1751,6 +1759,13 @@ export class DRPGGame {
     this.fpsLabel.style.color = '#38bdf8';
     this.fpsLabel.style.fontFamily = 'monospace';
     panel.appendChild(this.fpsLabel);
+
+    this.musicDebugLabel = document.createElement('div');
+    this.musicDebugLabel.textContent = 'Music: --';
+    this.musicDebugLabel.style.marginBottom = '6px';
+    this.musicDebugLabel.style.color = '#a7f3d0';
+    this.musicDebugLabel.style.fontFamily = 'monospace';
+    panel.appendChild(this.musicDebugLabel);
 
     const label = document.createElement('label');
     label.style.display = 'flex';

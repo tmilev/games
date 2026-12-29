@@ -25,12 +25,16 @@ export class SoundManager {
     this.musicGain = null;
     /** @type {?DelayNode} */
     this.musicEcho = null;
+    /** @type {?Float32Array} */
+    this.distortionCurve = null;
     /** @type {number} */
     this.musicTimerId = 0;
     /** @type {number} */
     this.nextNoteTime = 0;
     /** @type {number} */
     this.musicStep = 0;
+    /** @type {!Array<{label: string, endTime: number, freq: number}>} */
+    this.activeVoices = [];
   }
 
   /**
@@ -491,7 +495,10 @@ export class SoundManager {
   /**
    * Plays a single score-step event uniformly regardless of which theme produced it.
    * Supported keys: `stepSec` (step duration, default 0.38s), `pluck` (Hz), `pluckGain`,
-   * `drone` (2.3s), `droneLong` (4.6s), `bell` (1.8s), `bellLong` (2.4s), and `wind` (2.6s).
+   * `drone` (2.3s), `droneLong` (4.6s), `droneHeavy` (4.6s louder/warmer rumble),
+   * `bell` (1.8s), `bellLong` (2.4s), `bellLow` (2.8s deep cathedral bell),
+   * `bellDistorted` (2.8s gritty overdriven bell), `choir` (3.8s ghostly choir/strings),
+   * `drum` (deep distant thud), `chime` (2.2s glassy shimmer), and `wind` (2.6s).
    * @param {!AudioContext} ctx
    * @param {!Object} event
    * @param {number} when Exact AudioContext clock time (seconds) to trigger Web Audio nodes.
@@ -500,23 +507,113 @@ export class SoundManager {
   playEvent(ctx, event, when) {
     if (event['pluck']) {
       this.playPluckedNote(ctx, event['pluck'], 1.5, event['pluckGain'] || 0.11, when);
+      this.trackActiveVoice('pluck', when + 1.5, event['pluck']);
     }
     if (event['drone']) {
       this.playDronePad(ctx, event['drone'], 2.3, 0.09, when);
+      this.trackActiveVoice('drone', when + 2.3, event['drone']);
     }
     if (event['droneLong']) {
       this.playDronePad(ctx, event['droneLong'], 4.6, 0.14, when);
+      this.trackActiveVoice('droneLong', when + 4.6, event['droneLong']);
+    }
+    if (event['droneHeavy']) {
+      this.playDronePad(ctx, event['droneHeavy'], 4.6, 0.21, when, 340);
+      this.trackActiveVoice('droneHeavy', when + 4.6, event['droneHeavy']);
     }
     if (event['bell']) {
       this.playBellNote(ctx, event['bell'], 1.8, 0.045, when);
+      this.trackActiveVoice('bell', when + 1.8, event['bell']);
     }
     if (event['bellLong']) {
       this.playBellNote(ctx, event['bellLong'], 2.4, 0.06, when);
+      this.trackActiveVoice('bellLong', when + 2.4, event['bellLong']);
+    }
+    if (event['bellLow']) {
+      this.playBellNote(ctx, event['bellLow'], 2.8, 0.075, when);
+      this.trackActiveVoice('bellLow', when + 2.8, event['bellLow']);
+    }
+    if (event['bellDistorted']) {
+      this.playDistortedBell(ctx, event['bellDistorted'], 2.8, 0.07, when);
+      this.trackActiveVoice('bellDistorted', when + 2.8, event['bellDistorted']);
+    }
+    if (event['choir']) {
+      this.playChoirPad(ctx, event['choir'], 3.8, 0.055, when);
+      this.trackActiveVoice('choir', when + 3.8, event['choir']);
+    }
+    if (event['drum']) {
+      this.playWarDrum(ctx, event['drum'], 0.18, when);
+      this.trackActiveVoice('drum', when + 0.38, event['drum']);
+    }
+    if (event['chime']) {
+      this.playCrystalChime(ctx, event['chime'], 2.2, 0.028, when);
+      this.trackActiveVoice('chime', when + 2.2, event['chime']);
     }
     if (event['wind']) {
       this.playCavernWind(ctx, 2.6, 0.035, when);
+      this.trackActiveVoice('wind', when + 2.6, 0);
     }
     return event['stepSec'] || DEFAULT_MUSIC_STEP_SEC;
+  }
+
+  /**
+   * Records a scheduled voice's label, end time, and pitch (Hz) for the debug panel.
+   * @param {string} label
+   * @param {number} endTime
+   * @param {number} freq
+   */
+  trackActiveVoice(label, endTime, freq) {
+    this.activeVoices.push({ label, endTime, freq });
+  }
+
+  /**
+   * Converts a frequency in Hz to a compact note + Hz label (e.g. `D4/294Hz`).
+   * @param {number} freq
+   * @return {string}
+   */
+  formatPitch(freq) {
+    if (!freq || freq <= 0) {
+      return '';
+    }
+    const noteNames = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+    const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+    const name = noteNames[((midi % 12) + 12) % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    return `${name}${octave}/${Math.round(freq)}Hz`;
+  }
+
+  /**
+   * Returns a human-readable summary of the music state and currently ringing instruments.
+   * @return {string}
+   */
+  getMusicDebugStatus() {
+    if (!this.enabled) {
+      return 'Music: muted (sound off)';
+    }
+    if (!this.musicEnabled) {
+      return 'Music: off';
+    }
+    if (!this.context || this.context.state === 'suspended') {
+      return `Music [${this.musicMode}]: waiting for click`;
+    }
+    const now = this.context.currentTime;
+    const activeEntries = [];
+    for (let i = this.activeVoices.length - 1; i >= 0; i--) {
+      const voice = this.activeVoices[i];
+      const remaining = voice.endTime - now;
+      if (remaining <= 0) {
+        this.activeVoices.splice(i, 1);
+      } else {
+        const pitch = this.formatPitch(voice.freq);
+        const pitchPart = pitch ? ` ${pitch}` : '';
+        activeEntries.push(`${voice.label}${pitchPart} (${remaining.toFixed(1)}s)`);
+      }
+    }
+    activeEntries.reverse();
+    const total = this.musicMode === 'town' ? TOWN_SCORE.length : DUNGEON_SCORE.length;
+    const stepIdx = total > 0 ? (this.musicStep % total) : 0;
+    const activeStr = activeEntries.length > 0 ? activeEntries.join(', ') : 'rest';
+    return `Music [${this.musicMode} ${stepIdx}/${total}]: ${activeStr}`;
   }
 
   /**
@@ -602,14 +699,83 @@ export class SoundManager {
   }
 
   /**
-   * Synthesizes a slow-breathing dark drone pad routed to the music bus.
+   * Returns a cached soft-clipping overdrive curve for `WaveShaperNode`.
+   * @return {!Float32Array}
+   */
+  getDistortionCurve() {
+    if (this.distortionCurve) {
+      return this.distortionCurve;
+    }
+    const samples = 256;
+    const curve = new Float32Array(samples);
+    const k = 18;
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / samples - 1;
+      curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+    }
+    this.distortionCurve = curve;
+    return curve;
+  }
+
+  /**
+   * Synthesizes a gritty, overdriven dark bell for intensified sections.
    * @param {!AudioContext} ctx
    * @param {number} freq
    * @param {number} durationSec
    * @param {number} peakGain
    * @param {number} when
    */
-  playDronePad(ctx, freq, durationSec, peakGain, when) {
+  playDistortedBell(ctx, freq, durationSec, peakGain, when) {
+    const bus = this.ensureMusicBus(ctx);
+    if (!bus) {
+      return;
+    }
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const shaper = ctx.createWaveShaper();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 0.501, when);
+
+    shaper.curve = this.getDistortionCurve();
+    shaper.oversample = '2x';
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(950, when);
+
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+
+    osc1.connect(shaper);
+    osc2.connect(shaper);
+    shaper.connect(filter);
+    filter.connect(gain);
+    gain.connect(bus);
+    if (this.musicEcho) {
+      gain.connect(this.musicEcho);
+    }
+
+    osc1.start(when);
+    osc2.start(when);
+    osc1.stop(when + durationSec + 0.05);
+    osc2.stop(when + durationSec + 0.05);
+  }
+
+  /**
+   * Synthesizes a slow-breathing dark drone pad routed to the music bus.
+   * @param {!AudioContext} ctx
+   * @param {number} freq
+   * @param {number} durationSec
+   * @param {number} peakGain
+   * @param {number} when
+   * @param {number=} cutoffHz
+   */
+  playDronePad(ctx, freq, durationSec, peakGain, when, cutoffHz = 220) {
     const bus = this.ensureMusicBus(ctx);
     if (!bus) {
       return;
@@ -621,7 +787,7 @@ export class SoundManager {
     osc.frequency.setValueAtTime(freq, when);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(220, when);
+    filter.frequency.setValueAtTime(cutoffHz, when);
 
     gain.gain.setValueAtTime(0.0001, when);
     gain.gain.linearRampToValueAtTime(peakGain, when + durationSec * 0.35);
@@ -664,6 +830,111 @@ export class SoundManager {
     filter.connect(gain);
     gain.connect(bus);
     source.start(when, 0, durationSec);
+  }
+
+  /**
+   * Synthesizes a haunting ghostly choir / bowed-string pad routed to the music bus.
+   * @param {!AudioContext} ctx
+   * @param {number} freq
+   * @param {number} durationSec
+   * @param {number} peakGain
+   * @param {number} when
+   */
+  playChoirPad(ctx, freq, durationSec, peakGain, when) {
+    const bus = this.ensureMusicBus(ctx);
+    if (!bus) {
+      return;
+    }
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(650, when);
+    filter.Q.setValueAtTime(1.8, when);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+
+    filter.connect(gain);
+    gain.connect(bus);
+    if (this.musicEcho) {
+      gain.connect(this.musicEcho);
+    }
+
+    const detunes = [0.996, 1.0, 1.004];
+    for (let i = 0; i < detunes.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * detunes[i], when);
+      osc.connect(filter);
+      osc.start(when);
+      osc.stop(when + durationSec + 0.05);
+    }
+  }
+
+  /**
+   * Synthesizes a deep, distant catacomb drum thud routed to the music bus.
+   * @param {!AudioContext} ctx
+   * @param {number} startFreq
+   * @param {number} peakGain
+   * @param {number} when
+   */
+  playWarDrum(ctx, startFreq, peakGain, when) {
+    const bus = this.ensureMusicBus(ctx);
+    if (!bus) {
+      return;
+    }
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startFreq, when);
+    osc.frequency.exponentialRampToValueAtTime(34, when + 0.24);
+
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.34);
+
+    osc.connect(gain);
+    gain.connect(bus);
+    osc.start(when);
+    osc.stop(when + 0.38);
+  }
+
+  /**
+   * Synthesizes a delicate, glassy high harmonic shimmer routed to the music bus.
+   * @param {!AudioContext} ctx
+   * @param {number} freq
+   * @param {number} durationSec
+   * @param {number} peakGain
+   * @param {number} when
+   */
+  playCrystalChime(ctx, freq, durationSec, peakGain, when) {
+    const bus = this.ensureMusicBus(ctx);
+    if (!bus) {
+      return;
+    }
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2.756, when);
+
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(peakGain, when + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(bus);
+    if (this.musicEcho) {
+      gain.connect(this.musicEcho);
+    }
+    osc1.start(when);
+    osc2.start(when);
+    osc1.stop(when + durationSec + 0.05);
+    osc2.stop(when + durationSec + 0.05);
   }
 }
 
