@@ -8640,10 +8640,10 @@ const modules = {
    * @return {string}
    */
   function computeScreenType(width, height) {
-    if (width <= 520 && height > width) {
+    if (width <= 760) {
       return ScreenType.STANDING_PHONE;
     }
-    if (height <= 500 && width > height) {
+    if (height <= 720 && width > height) {
       return ScreenType.LANDSCAPE_PHONE;
     }
     if ((width < 1100 || height < 720) && height > width) {

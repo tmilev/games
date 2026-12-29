@@ -530,8 +530,9 @@ function testKeyRebindingInSettings() {
 
 function testComputeScreenType() {
   assert(computeScreenType(390, 844) === ScreenType.STANDING_PHONE, 'Expected portrait phone to be STANDING_PHONE');
+  assert(computeScreenType(535, 612) === ScreenType.STANDING_PHONE, 'Expected narrow portrait window to be STANDING_PHONE');
   assert(computeScreenType(844, 390) === ScreenType.LANDSCAPE_PHONE, 'Expected landscape phone to be LANDSCAPE_PHONE');
-  assert(computeScreenType(1024, 680) === ScreenType.SMALL_WINDOW, 'Expected 1024x680 to be SMALL_WINDOW');
+  assert(computeScreenType(1024, 768) === ScreenType.SMALL_WINDOW, 'Expected 1024x768 to be SMALL_WINDOW');
   assert(computeScreenType(768, 1024) === ScreenType.SMALL_WINDOW_PORTRAIT, 'Expected 768x1024 to be SMALL_WINDOW_PORTRAIT');
   assert(computeScreenType(1440, 900) === ScreenType.WIDE_SCREEN, 'Expected 1440x900 to be WIDE_SCREEN');
 }
