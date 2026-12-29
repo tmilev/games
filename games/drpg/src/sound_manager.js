@@ -14,6 +14,8 @@ export class SoundManager {
     this.enabled = this.loadSoundSetting();
     /** @type {!Object<string, number>} */
     this.lastPlayedMs = {};
+    /** @type {?AudioBuffer} */
+    this.noiseBuffer = null;
     /** @type {boolean} */
     this.gestureHookBound = false;
   }
@@ -161,6 +163,25 @@ export class SoundManager {
   }
 
   /**
+   * Returns a cached 1-second white-noise buffer for the active AudioContext.
+   * @param {!AudioContext} ctx
+   * @return {!AudioBuffer}
+   */
+  getNoiseBuffer(ctx) {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  /**
    * Plays a filtered white-noise burst (useful for whooshes and explosions).
    * @param {number} durationSec
    * @param {number} filterFreq
@@ -172,15 +193,9 @@ export class SoundManager {
     if (!ctx || ctx.state === 'suspended') {
       return;
     }
-    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
-    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < sampleCount; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
     const source = ctx.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = this.getNoiseBuffer(ctx);
+    source.loop = true;
 
     const filter = ctx.createBiquadFilter();
     filter.type = filterType;
@@ -193,7 +208,7 @@ export class SoundManager {
     source.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
-    source.start();
+    source.start(ctx.currentTime, 0, durationSec);
   }
 
   playSwordSwing() {
