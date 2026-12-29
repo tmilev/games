@@ -8909,25 +8909,111 @@ const modules = {
   
   const SOUND_STORAGE_KEY = 'drpg_sound_enabled';
   const MUSIC_STORAGE_KEY = 'drpg_music_enabled';
+  const MUSIC_SCHEDULER_INTERVAL_MS = 150;
   
-  // Original dark-fantasy Town theme ("Ashen Hearth"): 8-bar arpeggio in D Dorian / A minor.
-  const TOWN_CHORDS = [
-    [146.83, 220.00, 261.63, 329.63, 349.23, 440.00], // Dm9
-    [116.54, 174.61, 220.00, 293.66, 349.23, 440.00], // Bbmaj7
-    [98.00, 146.83, 196.00, 233.08, 293.66, 349.23],  // Gm7
-    [110.00, 164.81, 220.00, 293.66, 329.63, 415.30], // A7sus4 -> A
-    [146.83, 220.00, 293.66, 349.23, 440.00, 523.25], // Dm7
-    [164.81, 196.00, 261.63, 329.63, 392.00, 523.25], // C/E
-    [87.31, 174.61, 220.00, 261.63, 329.63, 440.00],  // Fmaj7
-    [110.00, 164.81, 207.65, 293.66, 329.63, 440.00]  // E/A turnaround
+  // Original dark-fantasy Town theme ("Ashen Hearth"): 48 hard-coded steps (8 bars x 6 beats, 0.38s/step).
+  // Generated from D Dorian / A minor progression:
+  //   TOWN_CHORDS = [Dm9, Bbmaj7, Gm7, A7sus4->A, Dm7, C/E, Fmaj7, E/A]
+  //   TOWN_ARP_PATTERN = [0, 2, 3, 4, 3, 5]
+  //   beat 0: drone = chord[0] / 2, pluckGain = 0.16 (else 0.11)
+  //   beat 3 on odd bars (1, 3, 5, 7): bell = chord[5] * 2
+  const TOWN_SCORE = [
+    // Bar 1: Dm9
+    { 'pluck': 146.83, 'pluckGain': 0.16, 'drone': 73.42 },
+    { 'pluck': 261.63, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11 },
+    { 'pluck': 349.23, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11 },
+    { 'pluck': 440.00, 'pluckGain': 0.11 },
+    // Bar 2: Bbmaj7
+    { 'pluck': 116.54, 'pluckGain': 0.16, 'drone': 58.27 },
+    { 'pluck': 220.00, 'pluckGain': 0.11 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 349.23, 'pluckGain': 0.11, 'bell': 880.00 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 440.00, 'pluckGain': 0.11 },
+    // Bar 3: Gm7
+    { 'pluck': 98.00, 'pluckGain': 0.16, 'drone': 49.00 },
+    { 'pluck': 196.00, 'pluckGain': 0.11 },
+    { 'pluck': 233.08, 'pluckGain': 0.11 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 233.08, 'pluckGain': 0.11 },
+    { 'pluck': 349.23, 'pluckGain': 0.11 },
+    // Bar 4: A7sus4 -> A
+    { 'pluck': 110.00, 'pluckGain': 0.16, 'drone': 55.00 },
+    { 'pluck': 220.00, 'pluckGain': 0.11 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11, 'bell': 830.60 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 415.30, 'pluckGain': 0.11 },
+    // Bar 5: Dm7
+    { 'pluck': 146.83, 'pluckGain': 0.16, 'drone': 73.42 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 349.23, 'pluckGain': 0.11 },
+    { 'pluck': 440.00, 'pluckGain': 0.11 },
+    { 'pluck': 349.23, 'pluckGain': 0.11 },
+    { 'pluck': 523.25, 'pluckGain': 0.11 },
+    // Bar 6: C/E
+    { 'pluck': 164.81, 'pluckGain': 0.16, 'drone': 82.41 },
+    { 'pluck': 261.63, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11 },
+    { 'pluck': 392.00, 'pluckGain': 0.11, 'bell': 1046.50 },
+    { 'pluck': 329.63, 'pluckGain': 0.11 },
+    { 'pluck': 523.25, 'pluckGain': 0.11 },
+    // Bar 7: Fmaj7
+    { 'pluck': 87.31, 'pluckGain': 0.16, 'drone': 43.66 },
+    { 'pluck': 220.00, 'pluckGain': 0.11 },
+    { 'pluck': 261.63, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11 },
+    { 'pluck': 261.63, 'pluckGain': 0.11 },
+    { 'pluck': 440.00, 'pluckGain': 0.11 },
+    // Bar 8: E/A turnaround
+    { 'pluck': 110.00, 'pluckGain': 0.16, 'drone': 55.00 },
+    { 'pluck': 207.65, 'pluckGain': 0.11 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 329.63, 'pluckGain': 0.11, 'bell': 880.00 },
+    { 'pluck': 293.66, 'pluckGain': 0.11 },
+    { 'pluck': 440.00, 'pluckGain': 0.11 }
   ];
-  const TOWN_ARP_PATTERN = [0, 2, 3, 4, 3, 5];
   
-  // Original Dungeon theme ("Hollow Vaults"): sparse Phrygian/harmonic minor motifs over deep drones.
-  const DUNGEON_DRONES = [73.42, 77.78, 65.41, 55.00]; // D2, Eb2, C2, A1
-  const DUNGEON_BELLS = [
-    293.66, 0, 349.23, 0, 311.13, 0, 0, 277.18,
-    293.66, 0, 440.00, 0, 466.16, 0, 415.30, 0
+  // Original Dungeon theme ("Hollow Vaults"): 32 hard-coded steps (0.58s/step).
+  // Generated from:
+  //   DUNGEON_DRONES = [73.42 (D2), 77.78 (Eb2), 65.41 (C2), 55.00 (A1)] every 8 steps
+  //   DUNGEON_BELLS = [293.66, 0, 349.23, 0, 311.13, 0, 0, 277.18, 293.66, 0, 440.00, 0, 466.16, 0, 415.30, 0]
+  //   cavern wind swells at steps 12 and 28
+  const DUNGEON_SCORE = [
+    { 'stepSec': 0.58, 'droneLong': 73.42, 'bellLong': 293.66 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58, 'droneLong': 77.78, 'bellLong': 293.66 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'droneLong': 65.41, 'bellLong': 293.66 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 349.23 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 311.13 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 277.18 },
+    { 'stepSec': 0.58, 'droneLong': 55.00, 'bellLong': 293.66 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 440.00 },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 466.16, 'wind': true },
+    { 'stepSec': 0.58 },
+    { 'stepSec': 0.58, 'bellLong': 415.30 },
+    { 'stepSec': 0.58 }
   ];
   
   class SoundManager {
@@ -9352,11 +9438,7 @@ const modules = {
       }
       this.ensureMusicBus(ctx);
       this.nextNoteTime = ctx.currentTime + 0.1;
-      const manager = this;
-      function tickMusic() {
-        manager.scheduleMusicAhead();
-      }
-      this.musicTimerId = window.setInterval(tickMusic, 150);
+      this.musicTimerId = window.setInterval(this.scheduleMusicAhead.bind(this), MUSIC_SCHEDULER_INTERVAL_MS);
     }
   
     /**
@@ -9399,47 +9481,53 @@ const modules = {
       }
       const lookahead = ctx.currentTime + 0.35;
       while (this.nextNoteTime < lookahead) {
-        this.scheduleCurrentMusicStep(ctx, this.nextNoteTime);
-        const stepSec = this.musicMode === 'town' ? 0.38 : 0.58;
-        this.nextNoteTime += stepSec;
+        this.nextNoteTime += this.scheduleCurrentMusicStep(ctx, this.nextNoteTime);
         this.musicStep++;
       }
     }
   
     /**
-     * Schedules one step of either the Town or Dungeon composition at `when`.
+     * Selects the next step from `TOWN_SCORE` or `DUNGEON_SCORE`, schedules it
+     * at `when` (an `AudioContext.currentTime` timestamp in seconds), and returns its duration.
      * @param {!AudioContext} ctx
-     * @param {number} when
+     * @param {number} when Exact AudioContext clock time (seconds) to start the step.
+     * @return {number} Step duration in seconds.
      */
     scheduleCurrentMusicStep(ctx, when) {
-      if (this.musicMode === 'town') {
-        const bar = Math.floor(this.musicStep / 6) % TOWN_CHORDS.length;
-        const beat = this.musicStep % 6;
-        const chord = TOWN_CHORDS[bar];
-        const noteIdx = TOWN_ARP_PATTERN[beat];
-        const freq = chord[noteIdx];
-        this.playPluckedNote(ctx, freq, 1.5, beat === 0 ? 0.16 : 0.11, when);
-        if (beat === 0) {
-          this.playDronePad(ctx, chord[0] / 2, 2.3, 0.09, when);
-        }
-        if (beat === 3 && (bar % 2 === 1)) {
-          this.playBellNote(ctx, chord[5] * 2, 1.8, 0.045, when);
-        }
-        return;
-      }
+      const score = this.musicMode === 'town' ? TOWN_SCORE : DUNGEON_SCORE;
+      const event = score[this.musicStep % score.length];
+      return this.playEvent(ctx, event, when);
+    }
   
-      const step = this.musicStep % 32;
-      if (step % 8 === 0) {
-        const droneIdx = Math.floor(step / 8) % DUNGEON_DRONES.length;
-        this.playDronePad(ctx, DUNGEON_DRONES[droneIdx], 4.6, 0.14, when);
+    /**
+     * Plays a single score-step event uniformly regardless of which theme produced it.
+     * Supported keys: `stepSec` (step duration, default 0.38s), `pluck` (Hz), `pluckGain`,
+     * `drone` (2.3s), `droneLong` (4.6s), `bell` (1.8s), `bellLong` (2.4s), and `wind` (2.6s).
+     * @param {!AudioContext} ctx
+     * @param {!Object} event
+     * @param {number} when Exact AudioContext clock time (seconds) to trigger Web Audio nodes.
+     * @return {number} Step duration in seconds.
+     */
+    playEvent(ctx, event, when) {
+      if (event['pluck']) {
+        this.playPluckedNote(ctx, event['pluck'], 1.5, event['pluckGain'] || 0.11, when);
       }
-      const bellFreq = DUNGEON_BELLS[step % DUNGEON_BELLS.length];
-      if (bellFreq > 0) {
-        this.playBellNote(ctx, bellFreq, 2.4, 0.06, when);
+      if (event['drone']) {
+        this.playDronePad(ctx, event['drone'], 2.3, 0.09, when);
       }
-      if (step === 12 || step === 28) {
+      if (event['droneLong']) {
+        this.playDronePad(ctx, event['droneLong'], 4.6, 0.14, when);
+      }
+      if (event['bell']) {
+        this.playBellNote(ctx, event['bell'], 1.8, 0.045, when);
+      }
+      if (event['bellLong']) {
+        this.playBellNote(ctx, event['bellLong'], 2.4, 0.06, when);
+      }
+      if (event['wind']) {
         this.playCavernWind(ctx, 2.6, 0.035, when);
       }
+      return event['stepSec'] || 0.38;
     }
   
     /**
