@@ -28,6 +28,7 @@ import { PseudoRandomGenerator } from './pseudo_random_generator.js';
 import { PlayerAction } from './player_action.js';
 import { LEVER_TRIGGER_RANGE } from './floor_engine.js';
 import { EngineWorkerHost } from './engine_worker_host.js';
+import { gameStorage } from './local_storage.js';
 import { UrlUtilities } from './url_utilities.js';
 import { soundManager } from './sound_manager.js';
 import { MusicDebugPanel } from './music_debug_panel.js';
@@ -134,7 +135,7 @@ export class DRPGGame {
     /** @type {{x: number, y: number}} */
     this.renderer.camera.x = 0;
     this.renderer.camera.y = 0;
-    this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+    this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
@@ -146,7 +147,7 @@ export class DRPGGame {
     this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
-    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
     this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     /** @type {?Element} */
     this.fpsLabel = null;
@@ -419,7 +420,7 @@ export class DRPGGame {
       return;
     }
     this.runUiInitialized = true;
-    this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+    this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
     this.initDebugPanel();
     this.graphicsQuality = this.loadGraphicsQuality();
@@ -443,7 +444,7 @@ export class DRPGGame {
           : Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
         this.graphicsQuality = clamped;
         this.renderer.graphicsQuality = clamped;
-        localStorage.setItem('drpg_graphics_quality', String(clamped));
+        gameStorage.setItem('drpg_graphics_quality', String(clamped));
         syncGraphicsUi(clamped);
       };
       settingGraphicsQuality.oninput = onGraphicsChange;
@@ -464,7 +465,7 @@ export class DRPGGame {
       const onResolutionChange = () => {
         const isHalf = settingHalfResolution.value === '0';
         this.halfResolution = isHalf;
-        localStorage.setItem('drpg_half_resolution', String(isHalf));
+        gameStorage.setItem('drpg_half_resolution', String(isHalf));
         this.renderer.setRenderScale(isHalf ? 0.5 : 1);
         syncResolutionUi(isHalf);
       };
@@ -593,7 +594,7 @@ export class DRPGGame {
   /** @return {boolean} */
   shouldSkipFirstVisitTutorial() {
     return USE_TEST_DUNGEON ||
-      localStorage.getItem('drpg_tutorial_seen') === 'true' ||
+      gameStorage.getItem('drpg_tutorial_seen') === 'true' ||
       UrlUtilities.getQueryParameter('skip_tutorial') === '1';
   }
 
@@ -609,7 +610,7 @@ export class DRPGGame {
     }
     const markSeenAndClose = () => {
       try {
-        localStorage.setItem('drpg_tutorial_seen', 'true');
+        gameStorage.setItem('drpg_tutorial_seen', 'true');
       } catch (e) { }
       overlay.classList.add('hidden');
       this.notifyLifecycle('onTutorialClosed');
@@ -951,7 +952,7 @@ export class DRPGGame {
    */
   loadActiveSpell() {
     try {
-      const saved = localStorage.getItem('drpg_active_spell');
+      const saved = gameStorage.getItem('drpg_active_spell');
       return saved ? saved : null;
     } catch (e) {
       return null;
@@ -966,9 +967,9 @@ export class DRPGGame {
     this.activeSpell = spellId;
     try {
       if (spellId) {
-        localStorage.setItem('drpg_active_spell', spellId);
+        gameStorage.setItem('drpg_active_spell', spellId);
       } else {
-        localStorage.removeItem('drpg_active_spell');
+        gameStorage.removeItem('drpg_active_spell');
       }
     } catch (e) { }
   }
@@ -1309,7 +1310,7 @@ export class DRPGGame {
    */
   writeSaveState(saveKey, state, silent) {
     try {
-      localStorage.setItem(saveKey, JSON.stringify(state));
+      gameStorage.setItem(saveKey, JSON.stringify(state));
       if (!silent) {
         const msg = 'Game Saved!';
         const player = this.state.getPlayer();
@@ -1352,7 +1353,7 @@ export class DRPGGame {
   }
 
   loadGameOrThrow(saveKey) {
-    const raw = localStorage.getItem(saveKey);
+    const raw = gameStorage.getItem(saveKey);
     if (!raw) {
       return false;
     }
@@ -1363,7 +1364,7 @@ export class DRPGGame {
 
   applyLoadedState(state) {
     this.multiplayerSessionEnded = false;
-    this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+    this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
@@ -1375,7 +1376,7 @@ export class DRPGGame {
     this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
-    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
     this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     this.initDebugPanel();
     messageLog.clear();
@@ -1428,7 +1429,7 @@ export class DRPGGame {
   }
 
   resetUiForNewRun() {
-    this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+    this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
     this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
     /** @type {number} */
     this.graphicsQuality = this.loadGraphicsQuality();
@@ -1440,7 +1441,7 @@ export class DRPGGame {
     this.listeningKeyBindActionId = null;
     this.renderer.graphicsQuality = this.graphicsQuality;
     /** @type {boolean} */
-    this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+    this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
     this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
     this.initDebugPanel();
     messageLog.clear();
@@ -1642,7 +1643,7 @@ export class DRPGGame {
   loadKeyBindings() {
     const bindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
     try {
-      const raw = localStorage.getItem('drpg_key_bindings');
+      const raw = gameStorage.getItem('drpg_key_bindings');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
@@ -1677,14 +1678,14 @@ export class DRPGGame {
       }
     }
     this.keyBindings[actionId] = code;
-    localStorage.setItem('drpg_key_bindings', JSON.stringify(this.keyBindings));
+    gameStorage.setItem('drpg_key_bindings', JSON.stringify(this.keyBindings));
     this.renderKeyBindingsSettings();
   }
 
   resetKeyBindings() {
     this.listeningKeyBindActionId = null;
     this.keyBindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
-    localStorage.removeItem('drpg_key_bindings');
+    gameStorage.removeItem('drpg_key_bindings');
     this.renderKeyBindingsSettings();
   }
 
@@ -1747,7 +1748,7 @@ export class DRPGGame {
    * @return {number}
    */
   loadGraphicsQuality() {
-    const raw = localStorage.getItem('drpg_graphics_quality');
+    const raw = gameStorage.getItem('drpg_graphics_quality');
     if (raw === null) {
       return GraphicsQuality.BEST;
     }
@@ -1793,7 +1794,7 @@ export class DRPGGame {
     checkbox.addEventListener('change', () => {
       this.wantEnemyPaths = checkbox.checked;
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
-      localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+      gameStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
     });
 
     const text = document.createElement('span');
@@ -1940,7 +1941,7 @@ export class DRPGGame {
     }
     const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
     if (soundToggleBtn) {
-      const muted = soundManager.masterMuted;
+      const muted = soundManager.isMuted();
       soundToggleBtn.textContent = muted ? '🔇' : '🔊';
       soundToggleBtn.title = muted ? 'Unmute All' : 'Mute All';
       soundToggleBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
@@ -2153,14 +2154,14 @@ export class DRPGGame {
   loadUseEngineWorkerSetting() {
     const urlValue = UrlUtilities.getQueryParameter('worker');
     if (urlValue === '0' || urlValue === 'false') {
-      localStorage.setItem('drpg_use_engine_worker', 'false');
+      gameStorage.setItem('drpg_use_engine_worker', 'false');
       return false;
     }
     if (urlValue === '1' || urlValue === 'true') {
-      localStorage.setItem('drpg_use_engine_worker', 'true');
+      gameStorage.setItem('drpg_use_engine_worker', 'true');
       return true;
     }
-    const stored = localStorage.getItem('drpg_use_engine_worker');
+    const stored = gameStorage.getItem('drpg_use_engine_worker');
     if (stored === 'false') {
       return false;
     }
@@ -2190,7 +2191,7 @@ export class DRPGGame {
       multiplayerClient.disconnect();
     }
     this.useEngineWorker = enabled;
-    localStorage.setItem('drpg_use_engine_worker', String(enabled));
+    gameStorage.setItem('drpg_use_engine_worker', String(enabled));
     UrlUtilities.setQueryParameter('worker', enabled ? '1' : '0');
     this.terminateWorkerBridge();
     if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {

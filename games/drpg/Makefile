@@ -56,6 +56,7 @@ SRCS := \
 	src/data/music_scores.js \
 	src/pseudo_random_generator.js \
 	src/url_utilities.js \
+	src/local_storage.js \
 	src/sound_manager.js \
 	src/music_debug_panel.js \
 	src/sprites.js \

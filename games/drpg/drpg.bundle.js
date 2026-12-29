@@ -9906,12 +9906,79 @@ const modules = {
   }
   exports.UrlUtilities = UrlUtilities;
   },
+  'local_storage.js': (exports, require) => {
+  /**
+   * DRPG — GameStorage
+   * Safe wrapper around `window.localStorage` with `try/catch` protection and an
+   * in-memory fallback for restricted iframe contexts (e.g. third-party iframes / Safari).
+   */
+  
+  class GameStorage {
+    constructor() {
+      /** @type {!Object<string, string>} */
+      this.memoryFallback = {};
+    }
+  
+    /**
+     * Reads a string value from `localStorage`, falling back to in-memory storage.
+     * @param {string} key
+     * @return {?string}
+     */
+    getItem(key) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          const value = window.localStorage.getItem(key);
+          if (value !== null) {
+            return value;
+          }
+        }
+      } catch (e) { }
+      return Object.prototype.hasOwnProperty.call(this.memoryFallback, key)
+        ? this.memoryFallback[key]
+        : null;
+    }
+  
+    /**
+     * Writes a string value to `localStorage` and mirrors it in memory.
+     * @param {string} key
+     * @param {string} value
+     */
+    setItem(key, value) {
+      const str = String(value);
+      this.memoryFallback[key] = str;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(key, str);
+        }
+      } catch (e) { }
+    }
+  
+    /**
+     * Removes a key from `localStorage` and the in-memory fallback.
+     * @param {string} key
+     */
+    removeItem(key) {
+      delete this.memoryFallback[key];
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.removeItem(key);
+        }
+      } catch (e) { }
+    }
+  }
+  
+  /** @const {!GameStorage} */
+  const gameStorage = new GameStorage();
+  exports.GameStorage = GameStorage;
+  exports.gameStorage = gameStorage;
+  },
   'sound_manager.js': (exports, require) => {
   /**
    * DRPG — SoundManager
    * Zero-dependency Web Audio API procedural sound effects manager.
    */
   const { UrlUtilities } = require('url_utilities.js');
+  const { gameStorage } = require('local_storage.js');
   const { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MASTER_MUTE_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } = require('music_scores.js');
   
   class SoundManager {
@@ -9924,6 +9991,8 @@ const modules = {
       this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
       /** @type {boolean} */
       this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, true);
+      /** @type {boolean} */
+      this.mutedByExternalHost = false;
       /** @type {!Object<string, number>} */
       this.lastPlayedMs = {};
       /** @type {?AudioBuffer} */
@@ -9962,26 +10031,20 @@ const modules = {
     loadBooleanSetting(urlParam, storageKey, defaultValue) {
       const urlValue = UrlUtilities.getQueryParameter(urlParam);
       if (urlValue === '0' || urlValue === 'false') {
-        try {
-          localStorage.setItem(storageKey, 'false');
-        } catch (e) { }
+        gameStorage.setItem(storageKey, 'false');
         return false;
       }
       if (urlValue === '1' || urlValue === 'true') {
-        try {
-          localStorage.setItem(storageKey, 'true');
-        } catch (e) { }
+        gameStorage.setItem(storageKey, 'true');
         return true;
       }
-      try {
-        const stored = localStorage.getItem(storageKey);
-        if (stored === 'false') {
-          return false;
-        }
-        if (stored === 'true') {
-          return true;
-        }
-      } catch (e) { }
+      const stored = gameStorage.getItem(storageKey);
+      if (stored === 'false') {
+        return false;
+      }
+      if (stored === 'true') {
+        return true;
+      }
       return defaultValue;
     }
   
@@ -9991,11 +10054,31 @@ const modules = {
      */
     setEnabled(isEnabled) {
       this.enabled = Boolean(isEnabled);
-      try {
-        localStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? 'true' : 'false');
-      } catch (e) { }
+      gameStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? 'true' : 'false');
       UrlUtilities.setQueryParameter('sound', this.enabled ? '1' : '0');
       if (this.enabled) {
+        this.unlock();
+      }
+    }
+  
+    /**
+     * Returns true if audio is muted by either the user toggle or an external host.
+     * @return {boolean}
+     */
+    isMuted() {
+      return this.masterMuted || this.mutedByExternalHost;
+    }
+  
+    /**
+     * Applies an external host mute override (e.g. an embedding iframe host),
+     * taking priority over the in-game mute toggle without overwriting it.
+     * @param {boolean} isMuted
+     */
+    setMutedByExternalHost(isMuted) {
+      this.mutedByExternalHost = Boolean(isMuted);
+      if (this.mutedByExternalHost) {
+        this.stopMusic();
+      } else if (!this.masterMuted && this.musicEnabled) {
         this.unlock();
       }
     }
@@ -10006,11 +10089,9 @@ const modules = {
      */
     setMasterMuted(isMuted) {
       this.masterMuted = Boolean(isMuted);
-      try {
-        localStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
-      } catch (e) { }
+      gameStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
       UrlUtilities.setQueryParameter('mute', this.masterMuted ? '1' : '0');
-      if (this.masterMuted) {
+      if (this.isMuted()) {
         this.stopMusic();
       } else if (this.musicEnabled) {
         this.unlock();
@@ -10023,11 +10104,9 @@ const modules = {
      */
     setMusicEnabled(isEnabled) {
       this.musicEnabled = Boolean(isEnabled);
-      try {
-        localStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
-      } catch (e) { }
+      gameStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
       UrlUtilities.setQueryParameter('music', this.musicEnabled ? '1' : '0');
-      if (this.musicEnabled && !this.masterMuted) {
+      if (this.musicEnabled && !this.isMuted()) {
         this.unlock();
       } else {
         this.stopMusic();
@@ -10107,7 +10186,7 @@ const modules = {
      * @return {?AudioContext}
      */
     ensureContext() {
-      if (this.masterMuted || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
+      if (this.isMuted() || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
         return null;
       }
       if (!this.context) {
@@ -10131,7 +10210,7 @@ const modules = {
           ctx.resume();
         } catch (e) { }
       }
-      if (ctx && !this.masterMuted && this.musicEnabled) {
+      if (ctx && !this.isMuted() && this.musicEnabled) {
         this.startMusicLoop();
       }
     }
@@ -10143,7 +10222,7 @@ const modules = {
      * @return {boolean}
      */
     canPlay(key, cooldownMs) {
-      if (this.masterMuted || !this.enabled) {
+      if (this.isMuted() || !this.enabled) {
         return false;
       }
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -10388,7 +10467,7 @@ const modules = {
      * Starts the procedural background music lookahead scheduler.
      */
     startMusicLoop() {
-      if (this.musicTimerId || this.masterMuted || !this.musicEnabled || typeof window === 'undefined') {
+      if (this.musicTimerId || this.isMuted() || !this.musicEnabled || typeof window === 'undefined') {
         return;
       }
       const ctx = this.ensureContext();
@@ -10424,7 +10503,7 @@ const modules = {
      * Schedules upcoming music notes ahead of `ctx.currentTime` for jitter-free playback.
      */
     scheduleMusicAhead() {
-      if (this.masterMuted || !this.musicEnabled) {
+      if (this.isMuted() || !this.musicEnabled) {
         this.stopMusic();
         return;
       }
@@ -10565,7 +10644,7 @@ const modules = {
      * @return {string}
      */
     getMusicDebugStatus() {
-      if (this.masterMuted) {
+      if (this.isMuted()) {
         return 'Music: muted';
       }
       if (!this.musicEnabled) {
@@ -29922,6 +30001,7 @@ const modules = {
   const { PlayerAction } = require('player_action.js');
   const { LEVER_TRIGGER_RANGE } = require('floor_engine.js');
   const { EngineWorkerHost } = require('engine_worker_host.js');
+  const { gameStorage } = require('local_storage.js');
   const { UrlUtilities } = require('url_utilities.js');
   const { soundManager } = require('sound_manager.js');
   const { MusicDebugPanel } = require('music_debug_panel.js');
@@ -30028,7 +30108,7 @@ const modules = {
       /** @type {{x: number, y: number}} */
       this.renderer.camera.x = 0;
       this.renderer.camera.y = 0;
-      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
@@ -30040,7 +30120,7 @@ const modules = {
       this.listeningKeyBindActionId = null;
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
-      this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+      this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       /** @type {?Element} */
       this.fpsLabel = null;
@@ -30313,7 +30393,7 @@ const modules = {
         return;
       }
       this.runUiInitialized = true;
-      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.initializeRun(USE_TEST_DUNGEON && this.wantEnemyPaths);
       this.initDebugPanel();
       this.graphicsQuality = this.loadGraphicsQuality();
@@ -30337,7 +30417,7 @@ const modules = {
             : Math.max(GraphicsQuality.LOWEST, Math.min(GraphicsQuality.BEST, parsed));
           this.graphicsQuality = clamped;
           this.renderer.graphicsQuality = clamped;
-          localStorage.setItem('drpg_graphics_quality', String(clamped));
+          gameStorage.setItem('drpg_graphics_quality', String(clamped));
           syncGraphicsUi(clamped);
         };
         settingGraphicsQuality.oninput = onGraphicsChange;
@@ -30358,7 +30438,7 @@ const modules = {
         const onResolutionChange = () => {
           const isHalf = settingHalfResolution.value === '0';
           this.halfResolution = isHalf;
-          localStorage.setItem('drpg_half_resolution', String(isHalf));
+          gameStorage.setItem('drpg_half_resolution', String(isHalf));
           this.renderer.setRenderScale(isHalf ? 0.5 : 1);
           syncResolutionUi(isHalf);
         };
@@ -30487,7 +30567,7 @@ const modules = {
     /** @return {boolean} */
     shouldSkipFirstVisitTutorial() {
       return USE_TEST_DUNGEON ||
-        localStorage.getItem('drpg_tutorial_seen') === 'true' ||
+        gameStorage.getItem('drpg_tutorial_seen') === 'true' ||
         UrlUtilities.getQueryParameter('skip_tutorial') === '1';
     }
   
@@ -30503,7 +30583,7 @@ const modules = {
       }
       const markSeenAndClose = () => {
         try {
-          localStorage.setItem('drpg_tutorial_seen', 'true');
+          gameStorage.setItem('drpg_tutorial_seen', 'true');
         } catch (e) { }
         overlay.classList.add('hidden');
         this.notifyLifecycle('onTutorialClosed');
@@ -30845,7 +30925,7 @@ const modules = {
      */
     loadActiveSpell() {
       try {
-        const saved = localStorage.getItem('drpg_active_spell');
+        const saved = gameStorage.getItem('drpg_active_spell');
         return saved ? saved : null;
       } catch (e) {
         return null;
@@ -30860,9 +30940,9 @@ const modules = {
       this.activeSpell = spellId;
       try {
         if (spellId) {
-          localStorage.setItem('drpg_active_spell', spellId);
+          gameStorage.setItem('drpg_active_spell', spellId);
         } else {
-          localStorage.removeItem('drpg_active_spell');
+          gameStorage.removeItem('drpg_active_spell');
         }
       } catch (e) { }
     }
@@ -31203,7 +31283,7 @@ const modules = {
      */
     writeSaveState(saveKey, state, silent) {
       try {
-        localStorage.setItem(saveKey, JSON.stringify(state));
+        gameStorage.setItem(saveKey, JSON.stringify(state));
         if (!silent) {
           const msg = 'Game Saved!';
           const player = this.state.getPlayer();
@@ -31246,7 +31326,7 @@ const modules = {
     }
   
     loadGameOrThrow(saveKey) {
-      const raw = localStorage.getItem(saveKey);
+      const raw = gameStorage.getItem(saveKey);
       if (!raw) {
         return false;
       }
@@ -31257,7 +31337,7 @@ const modules = {
   
     applyLoadedState(state) {
       this.multiplayerSessionEnded = false;
-      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
@@ -31269,7 +31349,7 @@ const modules = {
       this.listeningKeyBindActionId = null;
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
-      this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+      this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       this.initDebugPanel();
       messageLog.clear();
@@ -31322,7 +31402,7 @@ const modules = {
     }
   
     resetUiForNewRun() {
-      this.wantEnemyPaths = localStorage.getItem('drpg_show_enemy_paths') === 'true';
+      this.wantEnemyPaths = gameStorage.getItem('drpg_show_enemy_paths') === 'true';
       this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
       /** @type {number} */
       this.graphicsQuality = this.loadGraphicsQuality();
@@ -31334,7 +31414,7 @@ const modules = {
       this.listeningKeyBindActionId = null;
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
-      this.halfResolution = localStorage.getItem('drpg_half_resolution') === 'true';
+      this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       this.initDebugPanel();
       messageLog.clear();
@@ -31536,7 +31616,7 @@ const modules = {
     loadKeyBindings() {
       const bindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
       try {
-        const raw = localStorage.getItem('drpg_key_bindings');
+        const raw = gameStorage.getItem('drpg_key_bindings');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
@@ -31571,14 +31651,14 @@ const modules = {
         }
       }
       this.keyBindings[actionId] = code;
-      localStorage.setItem('drpg_key_bindings', JSON.stringify(this.keyBindings));
+      gameStorage.setItem('drpg_key_bindings', JSON.stringify(this.keyBindings));
       this.renderKeyBindingsSettings();
     }
   
     resetKeyBindings() {
       this.listeningKeyBindActionId = null;
       this.keyBindings = Object.assign({}, DEFAULT_KEY_BINDINGS);
-      localStorage.removeItem('drpg_key_bindings');
+      gameStorage.removeItem('drpg_key_bindings');
       this.renderKeyBindingsSettings();
     }
   
@@ -31641,7 +31721,7 @@ const modules = {
      * @return {number}
      */
     loadGraphicsQuality() {
-      const raw = localStorage.getItem('drpg_graphics_quality');
+      const raw = gameStorage.getItem('drpg_graphics_quality');
       if (raw === null) {
         return GraphicsQuality.BEST;
       }
@@ -31687,7 +31767,7 @@ const modules = {
       checkbox.addEventListener('change', () => {
         this.wantEnemyPaths = checkbox.checked;
         this.renderer.showEnemyPaths = USE_TEST_DUNGEON && this.wantEnemyPaths;
-        localStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
+        gameStorage.setItem('drpg_show_enemy_paths', String(this.wantEnemyPaths));
       });
   
       const text = document.createElement('span');
@@ -31834,7 +31914,7 @@ const modules = {
       }
       const soundToggleBtn = /** @type {?HTMLButtonElement} */ (document.getElementById('soundToggleBtn'));
       if (soundToggleBtn) {
-        const muted = soundManager.masterMuted;
+        const muted = soundManager.isMuted();
         soundToggleBtn.textContent = muted ? '🔇' : '🔊';
         soundToggleBtn.title = muted ? 'Unmute All' : 'Mute All';
         soundToggleBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
@@ -32047,14 +32127,14 @@ const modules = {
     loadUseEngineWorkerSetting() {
       const urlValue = UrlUtilities.getQueryParameter('worker');
       if (urlValue === '0' || urlValue === 'false') {
-        localStorage.setItem('drpg_use_engine_worker', 'false');
+        gameStorage.setItem('drpg_use_engine_worker', 'false');
         return false;
       }
       if (urlValue === '1' || urlValue === 'true') {
-        localStorage.setItem('drpg_use_engine_worker', 'true');
+        gameStorage.setItem('drpg_use_engine_worker', 'true');
         return true;
       }
-      const stored = localStorage.getItem('drpg_use_engine_worker');
+      const stored = gameStorage.getItem('drpg_use_engine_worker');
       if (stored === 'false') {
         return false;
       }
@@ -32084,7 +32164,7 @@ const modules = {
         multiplayerClient.disconnect();
       }
       this.useEngineWorker = enabled;
-      localStorage.setItem('drpg_use_engine_worker', String(enabled));
+      gameStorage.setItem('drpg_use_engine_worker', String(enabled));
       UrlUtilities.setQueryParameter('worker', enabled ? '1' : '0');
       this.terminateWorkerBridge();
       if (multiplayerClient.role !== 'guest' && this.state.floorStates.size > 0) {

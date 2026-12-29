@@ -3,6 +3,7 @@
  * Zero-dependency Web Audio API procedural sound effects manager.
  */
 import { UrlUtilities } from './url_utilities.js';
+import { gameStorage } from './local_storage.js';
 import { SOUND_STORAGE_KEY, MUSIC_STORAGE_KEY, MASTER_MUTE_STORAGE_KEY, MUSIC_SCHEDULER_INTERVAL_MS, DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } from './data/music_scores.js';
 
 export class SoundManager {
@@ -15,6 +16,8 @@ export class SoundManager {
     this.musicEnabled = this.loadBooleanSetting('music', MUSIC_STORAGE_KEY, true);
     /** @type {boolean} */
     this.masterMuted = this.loadBooleanSetting('mute', MASTER_MUTE_STORAGE_KEY, true);
+    /** @type {boolean} */
+    this.mutedByExternalHost = false;
     /** @type {!Object<string, number>} */
     this.lastPlayedMs = {};
     /** @type {?AudioBuffer} */
@@ -53,26 +56,20 @@ export class SoundManager {
   loadBooleanSetting(urlParam, storageKey, defaultValue) {
     const urlValue = UrlUtilities.getQueryParameter(urlParam);
     if (urlValue === '0' || urlValue === 'false') {
-      try {
-        localStorage.setItem(storageKey, 'false');
-      } catch (e) { }
+      gameStorage.setItem(storageKey, 'false');
       return false;
     }
     if (urlValue === '1' || urlValue === 'true') {
-      try {
-        localStorage.setItem(storageKey, 'true');
-      } catch (e) { }
+      gameStorage.setItem(storageKey, 'true');
       return true;
     }
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored === 'false') {
-        return false;
-      }
-      if (stored === 'true') {
-        return true;
-      }
-    } catch (e) { }
+    const stored = gameStorage.getItem(storageKey);
+    if (stored === 'false') {
+      return false;
+    }
+    if (stored === 'true') {
+      return true;
+    }
     return defaultValue;
   }
 
@@ -82,11 +79,31 @@ export class SoundManager {
    */
   setEnabled(isEnabled) {
     this.enabled = Boolean(isEnabled);
-    try {
-      localStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? 'true' : 'false');
-    } catch (e) { }
+    gameStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? 'true' : 'false');
     UrlUtilities.setQueryParameter('sound', this.enabled ? '1' : '0');
     if (this.enabled) {
+      this.unlock();
+    }
+  }
+
+  /**
+   * Returns true if audio is muted by either the user toggle or an external host.
+   * @return {boolean}
+   */
+  isMuted() {
+    return this.masterMuted || this.mutedByExternalHost;
+  }
+
+  /**
+   * Applies an external host mute override (e.g. an embedding iframe host),
+   * taking priority over the in-game mute toggle without overwriting it.
+   * @param {boolean} isMuted
+   */
+  setMutedByExternalHost(isMuted) {
+    this.mutedByExternalHost = Boolean(isMuted);
+    if (this.mutedByExternalHost) {
+      this.stopMusic();
+    } else if (!this.masterMuted && this.musicEnabled) {
       this.unlock();
     }
   }
@@ -97,11 +114,9 @@ export class SoundManager {
    */
   setMasterMuted(isMuted) {
     this.masterMuted = Boolean(isMuted);
-    try {
-      localStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
-    } catch (e) { }
+    gameStorage.setItem(MASTER_MUTE_STORAGE_KEY, this.masterMuted ? 'true' : 'false');
     UrlUtilities.setQueryParameter('mute', this.masterMuted ? '1' : '0');
-    if (this.masterMuted) {
+    if (this.isMuted()) {
       this.stopMusic();
     } else if (this.musicEnabled) {
       this.unlock();
@@ -114,11 +129,9 @@ export class SoundManager {
    */
   setMusicEnabled(isEnabled) {
     this.musicEnabled = Boolean(isEnabled);
-    try {
-      localStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
-    } catch (e) { }
+    gameStorage.setItem(MUSIC_STORAGE_KEY, this.musicEnabled ? 'true' : 'false');
     UrlUtilities.setQueryParameter('music', this.musicEnabled ? '1' : '0');
-    if (this.musicEnabled && !this.masterMuted) {
+    if (this.musicEnabled && !this.isMuted()) {
       this.unlock();
     } else {
       this.stopMusic();
@@ -198,7 +211,7 @@ export class SoundManager {
    * @return {?AudioContext}
    */
   ensureContext() {
-    if (this.masterMuted || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
+    if (this.isMuted() || (!this.enabled && !this.musicEnabled) || typeof window === 'undefined') {
       return null;
     }
     if (!this.context) {
@@ -222,7 +235,7 @@ export class SoundManager {
         ctx.resume();
       } catch (e) { }
     }
-    if (ctx && !this.masterMuted && this.musicEnabled) {
+    if (ctx && !this.isMuted() && this.musicEnabled) {
       this.startMusicLoop();
     }
   }
@@ -234,7 +247,7 @@ export class SoundManager {
    * @return {boolean}
    */
   canPlay(key, cooldownMs) {
-    if (this.masterMuted || !this.enabled) {
+    if (this.isMuted() || !this.enabled) {
       return false;
     }
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -479,7 +492,7 @@ export class SoundManager {
    * Starts the procedural background music lookahead scheduler.
    */
   startMusicLoop() {
-    if (this.musicTimerId || this.masterMuted || !this.musicEnabled || typeof window === 'undefined') {
+    if (this.musicTimerId || this.isMuted() || !this.musicEnabled || typeof window === 'undefined') {
       return;
     }
     const ctx = this.ensureContext();
@@ -515,7 +528,7 @@ export class SoundManager {
    * Schedules upcoming music notes ahead of `ctx.currentTime` for jitter-free playback.
    */
   scheduleMusicAhead() {
-    if (this.masterMuted || !this.musicEnabled) {
+    if (this.isMuted() || !this.musicEnabled) {
       this.stopMusic();
       return;
     }
@@ -656,7 +669,7 @@ export class SoundManager {
    * @return {string}
    */
   getMusicDebugStatus() {
-    if (this.masterMuted) {
+    if (this.isMuted()) {
       return 'Music: muted';
     }
     if (!this.musicEnabled) {
