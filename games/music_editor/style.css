@@ -500,3 +500,65 @@ body {
   justify-content: flex-end;
   gap: 8px;
 }
+
+.inspector-dur-input {
+  width: 48px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.seq-cell {
+  position: relative;
+}
+
+.note-tail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  opacity: 0.38;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.note-dot {
+  position: relative;
+  z-index: 2;
+}
+
+.inst-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inst-row .inst-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.inst-vol-slider {
+  width: 64px;
+  flex-shrink: 0;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.inspector-vol-input {
+  width: 44px;
+  background: #0f172a;
+  color: #fde047;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+  margin-right: 4px;
+}

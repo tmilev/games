@@ -48,19 +48,19 @@ function buildPitchRows() {
 const PITCH_ROWS = buildPitchRows();
 
 const INSTRUMENTS = [
-  { key: 'pluck', label: 'Lute Pluck', color: '#f59e0b', kind: 'pitch' },
-  { key: 'bellLong', label: 'Long Bell', color: '#38bdf8', kind: 'pitch' },
-  { key: 'bell', label: 'Bell', color: '#60a5fa', kind: 'pitch' },
-  { key: 'bellLow', label: 'Cathedral Bell', color: '#818cf8', kind: 'pitch' },
-  { key: 'bellDistorted', label: 'Distorted Bell', color: '#f43f5e', kind: 'pitch' },
-  { key: 'choir', label: 'Ghostly Choir', color: '#c084fc', kind: 'pitch' },
-  { key: 'droneLong', label: 'Long Drone', color: '#10b981', kind: 'pitch' },
-  { key: 'drone', label: 'Drone', color: '#34d399', kind: 'pitch' },
-  { key: 'droneHeavy', label: 'Heavy Drone', color: '#059669', kind: 'pitch' },
-  { key: 'chime', label: 'Crystal Chime', color: '#22d3ee', kind: 'pitch' },
+  { key: 'pluck', label: 'Lute Pluck', color: '#f59e0b', kind: 'pitch', defaultDur: 1.5 },
+  { key: 'bellLong', label: 'Long Bell', color: '#38bdf8', kind: 'pitch', defaultDur: 2.4 },
+  { key: 'bell', label: 'Bell', color: '#60a5fa', kind: 'pitch', defaultDur: 1.8 },
+  { key: 'bellLow', label: 'Cathedral Bell', color: '#818cf8', kind: 'pitch', defaultDur: 2.8 },
+  { key: 'bellDistorted', label: 'Distorted Bell', color: '#f43f5e', kind: 'pitch', defaultDur: 2.8 },
+  { key: 'choir', label: 'Ghostly Choir', color: '#c084fc', kind: 'pitch', defaultDur: 5.6 },
+  { key: 'droneLong', label: 'Long Drone', color: '#10b981', kind: 'pitch', defaultDur: 4.6 },
+  { key: 'drone', label: 'Drone', color: '#34d399', kind: 'pitch', defaultDur: 2.3 },
+  { key: 'droneHeavy', label: 'Heavy Drone', color: '#059669', kind: 'pitch', defaultDur: 4.6 },
+  { key: 'chime', label: 'Crystal Chime', color: '#22d3ee', kind: 'pitch', defaultDur: 2.2 },
   { key: 'drum', label: 'War Drum', color: '#fb923c', kind: 'fx', defaultVal: 55.00 },
   { key: 'hihat', label: 'Hi-Hat', color: '#fde047', kind: 'fx', defaultVal: 0.045 },
-  { key: 'wind', label: 'Cavern Wind', color: '#94a3b8', kind: 'fx', defaultVal: true }
+  { key: 'wind', label: 'Cavern Wind', color: '#94a3b8', kind: 'fx', defaultVal: true, defaultDur: 2.6 }
 ];
 
 const INSTRUMENT_BY_KEY = new Map();
@@ -117,6 +117,14 @@ class MusicScoreEditor {
     this.activeInstrument = 'pluck';
     /** @type {number} */
     this.selectedStepIndex = 0;
+    /** @type {?number} */
+    this.selectionStart = null;
+    /** @type {?number} */
+    this.selectionEnd = null;
+    /** @type {!Array<!Object>} */
+    this.copiedSteps = [];
+    /** @type {!Object<string, number>} */
+    this.instrumentVolumes = {};
     /** @type {string} */
     this.scaleFilter = 'all';
 
@@ -160,6 +168,8 @@ class MusicScoreEditor {
     this.redoBtn = document.getElementById('redoBtn');
     this.duplicateBarBtn = document.getElementById('duplicateBarBtn');
     this.clearAllBtn = document.getElementById('clearAllBtn');
+    this.shiftLeftBtn = document.getElementById('shiftLeftBtn');
+    this.shiftRightBtn = document.getElementById('shiftRightBtn');
     this.scaleFilterSelect = /** @type {!HTMLSelectElement} */ (document.getElementById('scaleFilterSelect'));
     this.stepInspectorEl = document.getElementById('stepInspector');
     this.sequencerGridEl = document.getElementById('sequencerGrid');
@@ -184,6 +194,12 @@ class MusicScoreEditor {
     });
     this.stopBtn.addEventListener('click', () => {
       this.stopPlayback();
+    });
+    this.stepSecInput.addEventListener('input', () => {
+      const val = parseFloat(this.stepSecInput.value);
+      if (Number.isFinite(val) && val >= 0.1 && val <= 2.0) {
+        this.stepSec = Math.round(val * 100) / 100;
+      }
     });
     this.stepSecInput.addEventListener('change', () => {
       const val = parseFloat(this.stepSecInput.value);
@@ -264,6 +280,12 @@ class MusicScoreEditor {
       this.renderStepInspector();
       this.showToast('Cleared all notes.');
     });
+    if (this.shiftLeftBtn) {
+      this.shiftLeftBtn.addEventListener('click', () => this.shiftSteps(-1));
+    }
+    if (this.shiftRightBtn) {
+      this.shiftRightBtn.addEventListener('click', () => this.shiftSteps(1));
+    }
     this.scaleFilterSelect.addEventListener('change', () => {
       this.scaleFilter = this.scaleFilterSelect.value;
       this.renderGrid();
@@ -286,9 +308,21 @@ class MusicScoreEditor {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
         this.undo();
-      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z')) {
         e.preventDefault();
         this.redo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        this.copySelectedSteps();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        this.pasteSteps();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        this.shiftSteps(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        this.shiftSteps(1);
       }
     });
   }
@@ -297,6 +331,9 @@ class MusicScoreEditor {
     this.instrumentListEl.replaceChildren();
     for (let i = 0; i < INSTRUMENTS.length; i++) {
       const inst = INSTRUMENTS[i];
+      const row = document.createElement('div');
+      row.className = 'inst-row';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'inst-btn';
@@ -316,17 +353,30 @@ class MusicScoreEditor {
       label.textContent = inst.label;
       left.appendChild(label);
 
-      const tag = document.createElement('span');
-      tag.className = 'inst-tag mono';
-      tag.textContent = inst.kind === 'fx' ? 'FX' : inst.key;
-
       btn.appendChild(left);
-      btn.appendChild(tag);
       btn.addEventListener('click', () => {
         this.activeInstrument = inst.key;
         this.renderInstrumentList();
       });
-      this.instrumentListEl.appendChild(btn);
+
+      const volSlider = /** @type {!HTMLInputElement} */ (document.createElement('input'));
+      volSlider.type = 'range';
+      volSlider.className = 'inst-vol-slider';
+      volSlider.min = '0.1';
+      volSlider.max = '2.0';
+      volSlider.step = '0.1';
+      const curVol = typeof this.instrumentVolumes[inst.key] === 'number' ? this.instrumentVolumes[inst.key] : 1.0;
+      volSlider.value = String(curVol);
+      volSlider.title = `${inst.label} volume: ${Math.round(curVol * 100)}%`;
+      volSlider.addEventListener('input', () => {
+        const v = parseFloat(volSlider.value);
+        this.instrumentVolumes[inst.key] = v;
+        volSlider.title = `${inst.label} volume: ${Math.round(v * 100)}%`;
+      });
+
+      row.appendChild(btn);
+      row.appendChild(volSlider);
+      this.instrumentListEl.appendChild(row);
     }
   }
 
@@ -505,7 +555,7 @@ class MusicScoreEditor {
       if (s % BAR_SIZE === 0) {
         cell.classList.add('bar-start');
       }
-      if (s === this.selectedStepIndex) {
+      if (this.isStepSelected(s)) {
         cell.classList.add('is-selected-step');
       }
       if (this.isPlaying && s === this.playStepIndex) {
@@ -513,10 +563,19 @@ class MusicScoreEditor {
       }
       cell.dataset.step = String(s);
       cell.textContent = String(s);
-      cell.title = `Jump to step ${s}`;
-      cell.addEventListener('click', () => {
-        this.selectedStepIndex = s;
-        this.playStepIndex = s;
+      cell.title = `Click to jump to step ${s} (Shift+Click to select range)`;
+      cell.addEventListener('click', (e) => {
+        if (e.shiftKey) {
+          const anchor = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
+          this.selectionStart = Math.min(anchor, s);
+          this.selectionEnd = Math.max(anchor, s);
+          this.selectedStepIndex = s;
+        } else {
+          this.selectionStart = s;
+          this.selectionEnd = s;
+          this.selectedStepIndex = s;
+          this.playStepIndex = s;
+        }
         this.updatePlayheadUi();
         this.renderStepInspector();
         this.highlightActiveColumns();
@@ -565,7 +624,7 @@ class MusicScoreEditor {
         if (s % BAR_SIZE === 0) {
           cell.classList.add('bar-start');
         }
-        if (s === this.selectedStepIndex) {
+        if (this.isStepSelected(s)) {
           cell.classList.add('is-selected-step');
         }
         if (this.isPlaying && s === this.playStepIndex) {
@@ -578,10 +637,21 @@ class MusicScoreEditor {
           for (let k = 0; k < activeInsts.length; k++) {
             const inst = INSTRUMENT_BY_KEY.get(activeInsts[k]);
             if (inst) {
+              const durKey = `${inst.key}Dur`;
+              const stepObj = this.steps[s] || {};
+              const dur = typeof stepObj[durKey] === 'number' ? stepObj[durKey] : (inst.defaultDur || this.stepSec);
+              const spanSteps = Math.max(1, dur / Math.max(0.05, this.stepSec));
+              if (spanSteps > 1.05) {
+                const tail = document.createElement('span');
+                tail.className = 'note-tail';
+                tail.style.background = inst.color;
+                tail.style.width = `calc(${Math.min(spanSteps, this.steps.length - s) * 100}% - 6px)`;
+                cell.appendChild(tail);
+              }
               const dot = document.createElement('span');
               dot.className = 'note-dot';
               dot.style.background = inst.color;
-              dot.title = `${inst.label}: ${pitchRow.name}`;
+              dot.title = `${inst.label}: ${pitchRow.name} (${dur}s)`;
               cell.appendChild(dot);
             }
           }
@@ -629,7 +699,7 @@ class MusicScoreEditor {
         if (s % BAR_SIZE === 0) {
           cell.classList.add('bar-start');
         }
-        if (s === this.selectedStepIndex) {
+        if (this.isStepSelected(s)) {
           cell.classList.add('is-selected-step');
         }
         if (this.isPlaying && s === this.playStepIndex) {
@@ -670,13 +740,16 @@ class MusicScoreEditor {
           continue;
         }
         const val = step[inst.key];
-        if (typeof val === 'number' && val > 0) {
-          const row = findClosestPitchRow(val);
+        const freqs = Array.isArray(val) ? val : (typeof val === 'number' && val > 0 ? [val] : []);
+        for (let fIdx = 0; fIdx < freqs.length; fIdx++) {
+          const row = findClosestPitchRow(freqs[fIdx]);
           if (row) {
             if (!map.has(row.name)) {
               map.set(row.name, []);
             }
-            map.get(row.name).push(inst.key);
+            if (!map.get(row.name).includes(inst.key)) {
+              map.get(row.name).push(inst.key);
+            }
           }
         }
       }
@@ -699,15 +772,30 @@ class MusicScoreEditor {
     this.selectedStepIndex = stepIdx;
     const step = this.steps[stepIdx];
     const existingVal = step[inst.key];
-    const existingRow = typeof existingVal === 'number' ? findClosestPitchRow(existingVal) : null;
+    const freqs = Array.isArray(existingVal)
+      ? existingVal.slice()
+      : (typeof existingVal === 'number' && existingVal > 0 ? [existingVal] : []);
 
-    if (existingRow && existingRow.name === pitchRow.name) {
-      delete step[inst.key];
-      if (inst.key === 'pluck') {
-        delete step['pluckGain'];
+    const matchIdx = freqs.findIndex((f) => {
+      const r = findClosestPitchRow(f);
+      return r && r.name === pitchRow.name;
+    });
+
+    if (matchIdx >= 0) {
+      freqs.splice(matchIdx, 1);
+      if (freqs.length === 0) {
+        delete step[inst.key];
+        delete step[`${inst.key}Dur`];
+        delete step[`${inst.key}Vol`];
+        if (inst.key === 'pluck') {
+          delete step['pluckGain'];
+        }
+      } else {
+        step[inst.key] = freqs.length === 1 ? freqs[0] : freqs;
       }
     } else {
-      step[inst.key] = pitchRow.freq;
+      freqs.push(pitchRow.freq);
+      step[inst.key] = freqs.length === 1 ? freqs[0] : freqs;
       if (inst.key === 'pluck' && !step['pluckGain']) {
         step['pluckGain'] = 0.12;
       }
@@ -747,13 +835,13 @@ class MusicScoreEditor {
     this.previewEvent(evt);
   }
 
-  previewEvent(evt) {
+  async previewEvent(evt) {
     const ctx = this.soundManager.ensureContext();
     if (!ctx) {
       return;
     }
     if (ctx.state === 'suspended') {
-      ctx.resume();
+      await ctx.resume();
     }
     this.soundManager.ensureMusicBus(ctx);
     this.soundManager.playEvent(ctx, evt, ctx.currentTime + 0.01);
@@ -781,9 +869,13 @@ class MusicScoreEditor {
       row.className = 'inspector-item';
 
       const text = document.createElement('span');
-      if (inst.kind === 'pitch' && typeof val === 'number') {
-        const pitch = findClosestPitchRow(val);
-        text.textContent = `${inst.label}: ${pitch ? pitch.name : `${val} Hz`}`;
+      if (inst.kind === 'pitch') {
+        const freqs = Array.isArray(val) ? val : (typeof val === 'number' ? [val] : []);
+        const names = freqs.map((f) => {
+          const pitch = findClosestPitchRow(f);
+          return pitch ? pitch.name : `${f} Hz`;
+        });
+        text.textContent = `${inst.label}: ${names.join(', ')}`;
       } else {
         text.textContent = inst.label;
       }
@@ -797,6 +889,8 @@ class MusicScoreEditor {
       rmBtn.addEventListener('click', () => {
         this.pushHistory();
         delete step[inst.key];
+        delete step[`${inst.key}Dur`];
+        delete step[`${inst.key}Vol`];
         if (inst.key === 'pluck') {
           delete step['pluckGain'];
         }
@@ -806,6 +900,62 @@ class MusicScoreEditor {
       });
 
       row.appendChild(text);
+      if (inst.defaultDur) {
+        const durKey = `${inst.key}Dur`;
+        const durInput = /** @type {!HTMLInputElement} */ (document.createElement('input'));
+        durInput.type = 'number';
+        durInput.className = 'inspector-dur-input';
+        durInput.min = '0.1';
+        durInput.max = '10.0';
+        durInput.step = '0.1';
+        durInput.title = 'Note length (seconds)';
+        durInput.value = String(typeof step[durKey] === 'number' ? step[durKey] : inst.defaultDur);
+        durInput.addEventListener('input', () => {
+          const parsedDur = parseFloat(durInput.value);
+          if (Number.isFinite(parsedDur) && parsedDur >= 0.1 && parsedDur <= 10.0) {
+            step[durKey] = Math.round(parsedDur * 10) / 10;
+            this.renderGrid();
+          }
+        });
+        durInput.addEventListener('change', () => {
+          const parsedDur = parseFloat(durInput.value);
+          if (Number.isFinite(parsedDur) && parsedDur >= 0.1 && parsedDur <= 10.0) {
+            this.pushHistory();
+            step[durKey] = Math.round(parsedDur * 10) / 10;
+            this.saveAutosave();
+            this.renderGrid();
+          } else {
+            durInput.value = String(typeof step[durKey] === 'number' ? step[durKey] : inst.defaultDur);
+          }
+        });
+        row.appendChild(durInput);
+      }
+      const volKey = `${inst.key}Vol`;
+      const volInput = /** @type {!HTMLInputElement} */ (document.createElement('input'));
+      volInput.type = 'number';
+      volInput.className = 'inspector-vol-input';
+      volInput.min = '0.1';
+      volInput.max = '2.0';
+      volInput.step = '0.1';
+      volInput.title = 'Note volume multiplier (1.0 = normal)';
+      volInput.value = String(typeof step[volKey] === 'number' ? step[volKey] : 1.0);
+      volInput.addEventListener('input', () => {
+        const parsedVol = parseFloat(volInput.value);
+        if (Number.isFinite(parsedVol) && parsedVol >= 0.1 && parsedVol <= 2.0) {
+          step[volKey] = Math.round(parsedVol * 10) / 10;
+        }
+      });
+      volInput.addEventListener('change', () => {
+        const parsedVol = parseFloat(volInput.value);
+        if (Number.isFinite(parsedVol) && parsedVol >= 0.1 && parsedVol <= 2.0) {
+          this.pushHistory();
+          step[volKey] = Math.round(parsedVol * 10) / 10;
+          this.saveAutosave();
+        } else {
+          volInput.value = String(typeof step[volKey] === 'number' ? step[volKey] : 1.0);
+        }
+      });
+      row.appendChild(volInput);
       row.appendChild(rmBtn);
       this.stepInspectorEl.appendChild(row);
     }
@@ -816,6 +966,73 @@ class MusicScoreEditor {
       emptyMsg.textContent = 'Rest (no instruments on this step).';
       this.stepInspectorEl.appendChild(emptyMsg);
     }
+  }
+
+  copySelectedSteps() {
+    const selStart = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
+    const selEnd = this.selectionEnd !== null ? this.selectionEnd : this.selectedStepIndex;
+    this.copiedSteps = JSON.parse(JSON.stringify(this.steps.slice(selStart, selEnd + 1)));
+    this.showToast(`Copied ${this.copiedSteps.length} step(s).`);
+  }
+
+  pasteSteps() {
+    if (!this.copiedSteps || this.copiedSteps.length === 0) {
+      return;
+    }
+    this.pushHistory();
+    const start = Math.max(0, this.selectedStepIndex);
+    while (this.steps.length < start + this.copiedSteps.length) {
+      this.steps.push({});
+    }
+    for (let i = 0; i < this.copiedSteps.length; i++) {
+      this.steps[start + i] = JSON.parse(JSON.stringify(this.copiedSteps[i]));
+    }
+    this.selectionStart = start;
+    this.selectionEnd = start + this.copiedSteps.length - 1;
+    this.saveAutosave();
+    this.updatePlayheadUi();
+    this.renderGrid();
+    this.renderStepInspector();
+    this.showToast(`Pasted ${this.copiedSteps.length} step(s).`);
+  }
+
+  isStepSelected(s) {
+    if (this.selectionStart !== null && this.selectionEnd !== null) {
+      return s >= this.selectionStart && s <= this.selectionEnd;
+    }
+    return s === this.selectedStepIndex;
+  }
+
+  shiftSteps(delta) {
+    if (this.steps.length <= 1) {
+      return;
+    }
+    const selStart = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
+    const selEnd = this.selectionEnd !== null ? this.selectionEnd : this.selectedStepIndex;
+    if (selStart + delta < 0 || selEnd + delta >= this.steps.length) {
+      return;
+    }
+    this.pushHistory();
+    const block = this.steps.slice(selStart, selEnd + 1);
+    if (delta < 0) {
+      const displaced = this.steps[selStart - 1];
+      for (let i = 0; i < block.length; i++) {
+        this.steps[selStart - 1 + i] = block[i];
+      }
+      this.steps[selEnd] = displaced;
+    } else {
+      const displaced = this.steps[selEnd + 1];
+      for (let i = 0; i < block.length; i++) {
+        this.steps[selStart + 1 + i] = block[i];
+      }
+      this.steps[selStart] = displaced;
+    }
+    this.selectionStart = selStart + delta;
+    this.selectionEnd = selEnd + delta;
+    this.selectedStepIndex = this.selectedStepIndex + delta;
+    this.saveAutosave();
+    this.renderGrid();
+    this.renderStepInspector();
   }
 
   duplicatePreviousBar() {
@@ -901,7 +1118,15 @@ class MusicScoreEditor {
         }
       }
       const step = this.steps[this.playStepIndex];
-      const evt = Object.assign({ 'stepSec': this.stepSec }, step);
+      const evt = Object.assign({}, step, { 'stepSec': this.stepSec });
+      for (let k = 0; k < INSTRUMENTS.length; k++) {
+        const key = INSTRUMENTS[k].key;
+        const v = this.instrumentVolumes[key];
+        if (typeof v === 'number' && v !== 1.0) {
+          const noteVol = typeof evt[`${key}Vol`] === 'number' ? evt[`${key}Vol`] : 1.0;
+          evt[`${key}Vol`] = Math.round(noteVol * v * 100) / 100;
+        }
+      }
       const dur = this.soundManager.playEvent(ctx, evt, this.nextNoteTime);
       this.nextNoteTime += dur;
       this.updatePlayheadUi();
@@ -930,9 +1155,13 @@ class MusicScoreEditor {
     for (let i = 0; i < prevSelected.length; i++) {
       prevSelected[i].classList.remove('is-selected-step');
     }
-    const selectedCells = this.sequencerGridEl.querySelectorAll(`[data-step="${this.selectedStepIndex}"]`);
-    for (let i = 0; i < selectedCells.length; i++) {
-      selectedCells[i].classList.add('is-selected-step');
+    const selStart = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
+    const selEnd = this.selectionEnd !== null ? this.selectionEnd : this.selectedStepIndex;
+    for (let s = selStart; s <= selEnd; s++) {
+      const selectedCells = this.sequencerGridEl.querySelectorAll(`[data-step="${s}"]`);
+      for (let i = 0; i < selectedCells.length; i++) {
+        selectedCells[i].classList.add('is-selected-step');
+      }
     }
   }
 
@@ -940,20 +1169,35 @@ class MusicScoreEditor {
     const lines = ['export const CUSTOM_SCORE = ['];
     for (let i = 0; i < this.steps.length; i++) {
       const step = this.steps[i];
-      const parts = [`'stepSec': ${step['stepSec'] || this.stepSec}`];
+      const parts = [`'stepSec': ${this.stepSec}`];
       for (let k = 0; k < INSTRUMENTS.length; k++) {
         const inst = INSTRUMENTS[k];
         const val = step[inst.key];
         if (val === undefined || val === null) {
           continue;
         }
-        if (inst.kind === 'pitch' && typeof val === 'number') {
+        if (inst.kind === 'pitch' && Array.isArray(val)) {
+          parts.push(`'${inst.key}': [${val.map((f) => formatFreqForJs(f)).join(', ')}]`);
+          if (inst.key === 'pluck' && typeof step['pluckGain'] === 'number') {
+            parts.push(`'pluckGain': ${step['pluckGain']}`);
+          }
+        } else if (inst.kind === 'pitch' && typeof val === 'number') {
           parts.push(`'${inst.key}': ${formatFreqForJs(val)}`);
           if (inst.key === 'pluck' && typeof step['pluckGain'] === 'number') {
             parts.push(`'pluckGain': ${step['pluckGain']}`);
           }
         } else {
           parts.push(`'${inst.key}': ${val}`);
+        }
+        const durKey = `${inst.key}Dur`;
+        if (typeof step[durKey] === 'number') {
+          parts.push(`'${durKey}': ${step[durKey]}`);
+        }
+        const vol = typeof step[`${inst.key}Vol`] === 'number'
+          ? step[`${inst.key}Vol`]
+          : this.instrumentVolumes[inst.key];
+        if (typeof vol === 'number' && vol !== 1.0) {
+          parts.push(`'${inst.key}Vol': ${vol}`);
         }
       }
       const comma = i < this.steps.length - 1 ? ',' : '';

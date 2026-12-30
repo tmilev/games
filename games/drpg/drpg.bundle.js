@@ -10663,58 +10663,92 @@ const modules = {
      * @return {number} Step duration in seconds.
      */
     playEvent(ctx, event, when) {
-      if (event['pluck']) {
-        this.playPluckedNote(ctx, event['pluck'], 1.5, event['pluckGain'] || 0.11, when);
-        this.trackActiveVoice('pluck', when + 1.5, event['pluck']);
+      const durFor = (key, fallback) => (typeof event[key] === 'number' && event[key] > 0) ? event[key] : fallback;
+      const volFor = (key) => (typeof event[key] === 'number' && event[key] >= 0) ? event[key] : 1.0;
+      const freqsOf = (v) => Array.isArray(v) ? v : (v ? [v] : []);
+      const pluckFreqs = freqsOf(event['pluck']);
+      for (let i = 0; i < pluckFreqs.length; i++) {
+        const f = pluckFreqs[i];
+        const d = durFor('pluckDur', 1.5);
+        this.playPluckedNote(ctx, f, d, (event['pluckGain'] || 0.11) * volFor('pluckVol'), when);
+        this.trackActiveVoice('pluck', when + d, f);
       }
-      if (event['drone']) {
-        this.playDronePad(ctx, event['drone'], 2.3, 0.09, when);
-        this.trackActiveVoice('drone', when + 2.3, event['drone']);
+      const droneFreqs = freqsOf(event['drone']);
+      for (let i = 0; i < droneFreqs.length; i++) {
+        const f = droneFreqs[i];
+        const d = durFor('droneDur', 2.3);
+        this.playDronePad(ctx, f, d, 0.09 * volFor('droneVol'), when);
+        this.trackActiveVoice('drone', when + d, f);
       }
-      if (event['droneLong']) {
-        this.playDronePad(ctx, event['droneLong'], 4.6, 0.14, when);
-        this.trackActiveVoice('droneLong', when + 4.6, event['droneLong']);
+      const droneLongFreqs = freqsOf(event['droneLong']);
+      for (let i = 0; i < droneLongFreqs.length; i++) {
+        const f = droneLongFreqs[i];
+        const d = durFor('droneLongDur', 4.6);
+        this.playDronePad(ctx, f, d, 0.14 * volFor('droneLongVol'), when);
+        this.trackActiveVoice('droneLong', when + d, f);
       }
-      if (event['droneHeavy']) {
-        this.playDronePad(ctx, event['droneHeavy'], 4.6, 0.21, when, 340);
-        this.trackActiveVoice('droneHeavy', when + 4.6, event['droneHeavy']);
+      const droneHeavyFreqs = freqsOf(event['droneHeavy']);
+      for (let i = 0; i < droneHeavyFreqs.length; i++) {
+        const f = droneHeavyFreqs[i];
+        const d = durFor('droneHeavyDur', 4.6);
+        this.playDronePad(ctx, f, d, 0.21 * volFor('droneHeavyVol'), when, 340);
+        this.trackActiveVoice('droneHeavy', when + d, f);
       }
-      if (event['bell']) {
-        this.playBellNote(ctx, event['bell'], 1.8, 0.045, when);
-        this.trackActiveVoice('bell', when + 1.8, event['bell']);
+      const bellFreqs = freqsOf(event['bell']);
+      for (let i = 0; i < bellFreqs.length; i++) {
+        const f = bellFreqs[i];
+        const d = durFor('bellDur', 1.8);
+        this.playBellNote(ctx, f, d, 0.065 * volFor('bellVol'), when);
+        this.trackActiveVoice('bell', when + d, f);
       }
-      if (event['bellLong']) {
-        this.playBellNote(ctx, event['bellLong'], 2.4, 0.06, when);
-        this.trackActiveVoice('bellLong', when + 2.4, event['bellLong']);
+      const bellLongFreqs = freqsOf(event['bellLong']);
+      for (let i = 0; i < bellLongFreqs.length; i++) {
+        const f = bellLongFreqs[i];
+        const d = durFor('bellLongDur', 2.4);
+        this.playBellNote(ctx, f, d, 0.08 * volFor('bellLongVol'), when);
+        this.trackActiveVoice('bellLong', when + d, f);
       }
-      if (event['bellLow']) {
-        this.playBellNote(ctx, event['bellLow'], 2.8, 0.075, when);
-        this.trackActiveVoice('bellLow', when + 2.8, event['bellLow']);
+      const bellLowFreqs = freqsOf(event['bellLow']);
+      for (let i = 0; i < bellLowFreqs.length; i++) {
+        const f = bellLowFreqs[i];
+        const d = durFor('bellLowDur', 2.8);
+        this.playBellNote(ctx, f, d, 0.075 * volFor('bellLowVol'), when);
+        this.trackActiveVoice('bellLow', when + d, f);
       }
-      if (event['bellDistorted']) {
-        this.playDistortedBell(ctx, event['bellDistorted'], 2.8, 0.07, when);
-        this.trackActiveVoice('bellDistorted', when + 2.8, event['bellDistorted']);
+      const bellDistFreqs = freqsOf(event['bellDistorted']);
+      for (let i = 0; i < bellDistFreqs.length; i++) {
+        const f = bellDistFreqs[i];
+        const d = durFor('bellDistortedDur', 2.8);
+        this.playDistortedBell(ctx, f, d, 0.07 * volFor('bellDistortedVol'), when);
+        this.trackActiveVoice('bellDistorted', when + d, f);
       }
-      if (event['choir']) {
-        this.playChoirPad(ctx, event['choir'], 5.6, 0.095, when);
-        this.trackActiveVoice('choir', when + 5.6, event['choir']);
+      const choirFreqs = freqsOf(event['choir']);
+      for (let i = 0; i < choirFreqs.length; i++) {
+        const f = choirFreqs[i];
+        const d = durFor('choirDur', 5.6);
+        this.playChoirPad(ctx, f, d, 0.095 * volFor('choirVol'), when);
+        this.trackActiveVoice('choir', when + d, f);
       }
       if (event['drum']) {
-        this.playWarDrum(ctx, event['drum'], 0.18, when);
+        this.playWarDrum(ctx, event['drum'], 0.65 * volFor('drumVol'), when);
         this.trackActiveVoice('drum', when + 0.38, event['drum']);
       }
       if (event['hihat']) {
         const gain = typeof event['hihat'] === 'number' ? event['hihat'] : 0.045;
-        this.playHiHat(ctx, 0.16, gain * 24.0, when);
+        this.playHiHat(ctx, 0.16, gain * 24.0 * volFor('hihatVol'), when);
         this.trackActiveVoice('hihat', when + 0.17, 0);
       }
-      if (event['chime']) {
-        this.playCrystalChime(ctx, event['chime'], 2.2, 0.028, when);
-        this.trackActiveVoice('chime', when + 2.2, event['chime']);
+      const chimeFreqs = freqsOf(event['chime']);
+      for (let i = 0; i < chimeFreqs.length; i++) {
+        const f = chimeFreqs[i];
+        const d = durFor('chimeDur', 2.2);
+        this.playCrystalChime(ctx, f, d, 0.22 * volFor('chimeVol'), when);
+        this.trackActiveVoice('chime', when + d, f);
       }
       if (event['wind']) {
-        this.playCavernWind(ctx, 2.6, 0.035, when);
-        this.trackActiveVoice('wind', when + 2.6, 0);
+        const d = durFor('windDur', 2.6);
+        this.playCavernWind(ctx, d, 0.035 * volFor('windVol'), when);
+        this.trackActiveVoice('wind', when + d, 0);
       }
       return event['stepSec'] || DEFAULT_MUSIC_STEP_SEC;
     }
@@ -11052,19 +11086,42 @@ const modules = {
         return;
       }
       const osc = ctx.createOscillator();
+      const punchOsc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(startFreq, when);
-      osc.frequency.exponentialRampToValueAtTime(34, when + 0.24);
+      osc.frequency.setValueAtTime(Math.max(85, startFreq * 1.5), when);
+      osc.frequency.exponentialRampToValueAtTime(42, when + 0.26);
+      punchOsc.type = 'triangle';
+      punchOsc.frequency.setValueAtTime(Math.max(160, startFreq * 3.0), when);
+      punchOsc.frequency.exponentialRampToValueAtTime(65, when + 0.16);
   
       gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(peakGain, when + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.34);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.36);
+  
+      // Drumhead slap transient so it is audible on laptop speakers
+      const slap = ctx.createBufferSource();
+      slap.buffer = this.getNoiseBuffer(ctx);
+      const slapFilter = ctx.createBiquadFilter();
+      slapFilter.type = 'bandpass';
+      slapFilter.frequency.setValueAtTime(220, when);
+      slapFilter.Q.setValueAtTime(1.5, when);
+      const slapGain = ctx.createGain();
+      slapGain.gain.setValueAtTime(peakGain * 0.45, when);
+      slapGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+      slap.connect(slapFilter);
+      slapFilter.connect(slapGain);
+      slapGain.connect(bus);
+      slap.start(when);
+      slap.stop(when + 0.06);
   
       osc.connect(gain);
+      punchOsc.connect(gain);
       gain.connect(bus);
       osc.start(when);
+      punchOsc.start(when);
       osc.stop(when + 0.38);
+      punchOsc.stop(when + 0.38);
     }
   
     /**
@@ -11115,13 +11172,14 @@ const modules = {
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc1.type = 'sine';
+      osc1.type = 'triangle';
       osc1.frequency.setValueAtTime(freq, when);
       osc2.type = 'sine';
       osc2.frequency.setValueAtTime(freq * 2.756, when);
   
       gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(peakGain, when + 0.01);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 0.012);
+      gain.gain.exponentialRampToValueAtTime(peakGain * 0.25, when + Math.min(0.4, durationSec * 0.3));
       gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
   
       osc1.connect(gain);
