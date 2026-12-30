@@ -6,6 +6,7 @@ import { Player, AggravationState } from './entities.js';
 import { TILE_SIZE } from './room.js';
 import { ENEMY_TYPES } from './data/enemies.js';
 import { findPendingNpcDialogueStep } from './data/room_specs.js';
+import { isQuestLoreId } from './data/quests.js';
 import { SPELL_FIREBALL } from './data/spells.js';
 import { SpriteCache } from './sprites.js';
 import { Profiler } from './profiler.js';
@@ -1078,6 +1079,9 @@ export class Renderer {
 
     // Lectern and lever indicators (if explored)
     const mapObjects = map.objects || [];
+    const now = this.lastTime || Date.now();
+    const questPulse = 0.5 + 0.5 * Math.sin(now * 0.0012);
+    const questLecternColor = `rgb(${Math.round(253 + (239 - 253) * questPulse)}, ${Math.round(224 + (68 - 224) * questPulse)}, ${Math.round(71 + (68 - 71) * questPulse)})`;
     for (let i = 0; i < mapObjects.length; i++) {
       const obj = mapObjects[i];
       if (obj.kind !== 'lectern' && obj.kind !== 'lever') {
@@ -1086,9 +1090,11 @@ export class Renderer {
       const oc = Math.floor(obj.x / TILE_SIZE);
       const or = Math.floor(obj.y / TILE_SIZE);
       if (oc >= 0 && oc < cols && or >= 0 && or < rows && map.tiles[or][oc]?.explored) {
-        ctx.fillStyle = obj.kind === 'lectern'
-          ? '#fde047'
-          : (obj.isOpen ? '#64748b' : '#2dd4bf');
+        if (obj.kind === 'lectern') {
+          ctx.fillStyle = isQuestLoreId(obj.loreId) ? questLecternColor : '#fde047';
+        } else {
+          ctx.fillStyle = obj.isOpen ? '#64748b' : '#2dd4bf';
+        }
         ctx.fillRect(x + oc * scale - 1, y + or * scale - 1, 3, 3);
       }
     }

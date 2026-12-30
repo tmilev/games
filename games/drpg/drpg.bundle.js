@@ -8490,11 +8490,22 @@ const modules = {
     }
     return LORE_ENTRIES[loreId] || null;
   }
+  
+  /**
+   * Returns true if `loreId` is a mandatory quest lore entry (`floor <= 0`).
+   * @param {?string} loreId
+   * @return {boolean}
+   */
+  function isQuestLoreId(loreId) {
+    const entry = getLoreEntry(loreId);
+    return Boolean(entry && typeof entry['floor'] === 'number' && entry['floor'] <= 0);
+  }
   exports.FINAL_QUEST_VICTORY_MESSAGE = FINAL_QUEST_VICTORY_MESSAGE;
   exports.LORE_ENTRIES = LORE_ENTRIES;
   exports.FLOOR_LORE_IDS = FLOOR_LORE_IDS;
   exports.pickLoreIdForFloor = pickLoreIdForFloor;
   exports.getLoreEntry = getLoreEntry;
+  exports.isQuestLoreId = isQuestLoreId;
   },
   'control_options.js': (exports, require) => {
   /**
@@ -25655,6 +25666,7 @@ const modules = {
   const { TILE_SIZE } = require('room.js');
   const { ENEMY_TYPES } = require('enemies.js');
   const { findPendingNpcDialogueStep } = require('room_specs.js');
+  const { isQuestLoreId } = require('quests.js');
   const { SPELL_FIREBALL } = require('spells.js');
   const { SpriteCache } = require('sprites.js');
   const { Profiler } = require('profiler.js');
@@ -26727,6 +26739,9 @@ const modules = {
   
       // Lectern and lever indicators (if explored)
       const mapObjects = map.objects || [];
+      const now = this.lastTime || Date.now();
+      const questPulse = 0.5 + 0.5 * Math.sin(now * 0.0012);
+      const questLecternColor = `rgb(${Math.round(253 + (239 - 253) * questPulse)}, ${Math.round(224 + (68 - 224) * questPulse)}, ${Math.round(71 + (68 - 71) * questPulse)})`;
       for (let i = 0; i < mapObjects.length; i++) {
         const obj = mapObjects[i];
         if (obj.kind !== 'lectern' && obj.kind !== 'lever') {
@@ -26735,9 +26750,11 @@ const modules = {
         const oc = Math.floor(obj.x / TILE_SIZE);
         const or = Math.floor(obj.y / TILE_SIZE);
         if (oc >= 0 && oc < cols && or >= 0 && or < rows && map.tiles[or][oc]?.explored) {
-          ctx.fillStyle = obj.kind === 'lectern'
-            ? '#fde047'
-            : (obj.isOpen ? '#64748b' : '#2dd4bf');
+          if (obj.kind === 'lectern') {
+            ctx.fillStyle = isQuestLoreId(obj.loreId) ? questLecternColor : '#fde047';
+          } else {
+            ctx.fillStyle = obj.isOpen ? '#64748b' : '#2dd4bf';
+          }
           ctx.fillRect(x + oc * scale - 1, y + or * scale - 1, 3, 3);
         }
       }

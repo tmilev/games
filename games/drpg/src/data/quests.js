@@ -502,3 +502,13 @@ export function getLoreEntry(loreId) {
   }
   return LORE_ENTRIES[loreId] || null;
 }
+
+/**
+ * Returns true if `loreId` is a mandatory quest lore entry (`floor <= 0`).
+ * @param {?string} loreId
+ * @return {boolean}
+ */
+export function isQuestLoreId(loreId) {
+  const entry = getLoreEntry(loreId);
+  return Boolean(entry && typeof entry['floor'] === 'number' && entry['floor'] <= 0);
+}
