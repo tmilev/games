@@ -164,7 +164,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.09 },
   { 'stepSec': 0.58, 'pluck': G3, 'pluckGain': 0.08 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   // [Step 16] Movement I — Lanterns in the Nave (F)
   { 'stepSec': 0.58, 'droneLong': F2, 'pluck': F3, 'pluckGain': 0.13 },
   { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.09 },
@@ -182,7 +182,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': D4, 'pluckGain': 0.09 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.08 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   // [Step 32] Movement I — Lanterns in the Nave (Am)
   { 'stepSec': 0.58, 'droneLong': A2, 'pluck': A3, 'pluckGain': 0.13 },
   { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.09 },
@@ -200,7 +200,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': D4, 'pluckGain': 0.09 },
   { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.08 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   // [Step 48] Movement I — Lanterns in the Nave (Bb)
   { 'stepSec': 0.58, 'droneLong': BB1, 'pluck': BB2, 'pluckGain': 0.13 },
   { 'stepSec': 0.58, 'pluck': F3, 'pluckGain': 0.09 },
@@ -218,7 +218,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.09 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.08 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   // [Step 64] Movement I (reprise) — (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A2, 'pluckGain': 0.13, 'hihat': 0.03, 'bellLong': A4 },
   { 'stepSec': 0.58, 'pluck': E3, 'pluckGain': 0.08 },
@@ -289,7 +289,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': GS3, 'pluckGain': 0.08 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.025 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.085, 'chime': E5 },
+  { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.085, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 128] Movement II — The Iron Stair (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'bellLow': A3, 'bellLong': A3 },
@@ -307,7 +307,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'bellLong': C4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'bellLong': A3, 'chime': E5 },
+  { 'stepSec': 0.58, 'bellLong': A3, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 144] Movement II — The Iron Stair (Dm)
   { 'stepSec': 0.58, 'droneLong': D2, 'bellLow': D3, 'bellLong': D4 },
@@ -325,7 +325,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'bellLong': GS4 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'bellLong': E4 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58, 'bellLong': B3 },
   // [Step 160] Movement II — The Iron Stair (C)
   { 'stepSec': 0.58, 'droneLong': C2, 'bellLow': C3, 'bellLong': C4 },
@@ -343,7 +343,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'bellLong': B4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58, 'bellLong': A4 },
   // [Step 176] Movement II — The Iron Stair (Bb)
   { 'stepSec': 0.58, 'droneLong': BB1, 'bellLow': BB2, 'bellLong': F4 },
@@ -361,7 +361,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'bellLong': GS4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': GS5 },
+  { 'stepSec': 0.58, 'chime': GS5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 192] Movement II (ascent) — (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'bellLow': A3, 'drum': 80, 'bellLong': A4 },
@@ -469,7 +469,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'bellLong': B3 },
   { 'stepSec': 0.58, 'drum': 66 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'bellLong': G3, 'chime': E5 },
+  { 'stepSec': 0.58, 'bellLong': G3, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 288] Movement III — Vault of Voices (Dm)
   { 'stepSec': 0.58, 'droneLong': D2, 'choir': D3, 'drum': 84, 'bellLong': A4 },
@@ -505,7 +505,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'drum': 66, 'bellLong': GS4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 320] Movement III — Vault of Voices (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'choir': C4, 'drum': 84, 'bellLong': A4 },
@@ -541,7 +541,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'drum': 66, 'bellLong': B4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': GS5 },
+  { 'stepSec': 0.58, 'chime': GS5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58, 'bellLong': E4 },
   // [Step 352] Movement III — Vault of Voices (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'choir': A3, 'drum': 84, 'bellLong': A4 },
@@ -577,7 +577,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'drum': 66, 'bellLong': B3 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 384] Movement IV — Sunken Reliquary (Em)
   { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E3, 'pluckGain': 0.11, 'hihat': 0.04, 'bellLong': E4 },
@@ -649,7 +649,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': FS4, 'pluckGain': 0.08 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.04, 'bellLong': EB4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5 },
+  { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 448] Movement IV — Sunken Reliquary (Em)
   { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E3, 'pluckGain': 0.11, 'hihat': 0.04, 'choir': E3, 'bellLong': E4 },
@@ -721,7 +721,7 @@ export const DUNGEON_SCORE = [
   { 'stepSec': 0.58, 'pluck': FS4, 'pluckGain': 0.08 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.04, 'bellLong': EB4 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5 },
+  { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   // [Step 512] Movement V — The Forge Beneath (A1)
   { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'hihat': 0.045, 'choir': A3, 'bellLong': A4 },
@@ -870,7 +870,7 @@ export const DUNGEON_SCORE = [
   // [Step 640] Movement VI — Embers & Silence (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58, 'wind': true },
   { 'stepSec': 0.58 },
@@ -879,7 +879,7 @@ export const DUNGEON_SCORE = [
   // [Step 648] Movement VI — Embers & Silence (F)
   { 'stepSec': 0.58, 'droneLong': F1, 'pluck': F4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': F5 },
+  { 'stepSec': 0.58, 'chime': F5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
@@ -888,7 +888,7 @@ export const DUNGEON_SCORE = [
   // [Step 656] Movement VI — Embers & Silence (Dm)
   { 'stepSec': 0.58, 'droneLong': D2, 'pluck': D4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': D5 },
+  { 'stepSec': 0.58, 'chime': D5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075 },
   { 'stepSec': 0.58, 'wind': true },
   { 'stepSec': 0.58 },
@@ -897,7 +897,7 @@ export const DUNGEON_SCORE = [
   // [Step 664] Movement VI — Embers & Silence (E)
   { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
@@ -906,7 +906,7 @@ export const DUNGEON_SCORE = [
   // [Step 672] Movement VI — Embers & Silence (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'pluck': E4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.075, 'wind': true },
   { 'stepSec': 0.58 },
@@ -924,7 +924,7 @@ export const DUNGEON_SCORE = [
   // [Step 688] Movement VI — Embers & Silence (F)
   { 'stepSec': 0.58, 'droneLong': F1, 'pluck': C4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': F5 },
+  { 'stepSec': 0.58, 'chime': F5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075, 'wind': true },
   { 'stepSec': 0.58 },
@@ -933,7 +933,7 @@ export const DUNGEON_SCORE = [
   // [Step 696] Movement VI — Embers & Silence (Am)
   { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A3, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58 },
@@ -951,7 +951,7 @@ export const DUNGEON_SCORE = [
   // [Step 712] Movement VI — Embers & Silence (F)
   { 'stepSec': 0.58, 'droneLong': F1, 'pluck': C4, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': A5 },
+  { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
@@ -969,7 +969,7 @@ export const DUNGEON_SCORE = [
   // [Step 728] Movement VI — Embers & Silence (E)
   { 'stepSec': 0.58, 'droneLong': E1, 'pluck': GS3, 'pluckGain': 0.075 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58 },
@@ -996,7 +996,7 @@ export const DUNGEON_SCORE = [
   // [Step 752] Movement VI — Embers & Silence (E)
   { 'stepSec': 0.58, 'droneLong': E1, 'bellLong': E3 },
   { 'stepSec': 0.58 },
-  { 'stepSec': 0.58, 'chime': E5 },
+  { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
   { 'stepSec': 0.58 },
   { 'stepSec': 0.58, 'wind': true },
   { 'stepSec': 0.58 },
