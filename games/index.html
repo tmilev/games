@@ -149,7 +149,7 @@
         <div class="card-action">Open Editor <span>&rarr;</span></div>
       </a>
 
-      <a href="music_editor/index.html" class="game-card">
+      <a id="musicEditorCard" href="music_editor/index.html" class="game-card" style="display: none;">
         <div class="card-icon">&#127925;</div>
         <div class="card-title">Music Score Editor</div>
         <div class="card-desc">Visual piano-roll composer for DRPG themes.</div>
@@ -164,6 +164,18 @@
       <span>Last updated: 2026-12-13 15:34</span>
     </footer>
   </div>
+  <script>
+    (function () {
+      const host = window.location.hostname;
+      const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+      if (isLocal) {
+        const card = document.getElementById('musicEditorCard');
+        if (card) {
+          card.style.display = '';
+        }
+      }
+    })();
+  </script>
   <script type="module" src="authentication/authentication_user_interface.js"></script>
 </body>
 
