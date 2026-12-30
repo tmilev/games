@@ -965,7 +965,9 @@ html, body {
 }
 
 #helpTabControls.hidden,
-.help-formula.hidden {
+.help-formula.hidden,
+#settingsTabSoundGraphics.hidden,
+#settingsTabKeyBindings.hidden {
   display: none;
 }
 

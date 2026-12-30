@@ -8989,7 +8989,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.09 },
     { 'stepSec': 0.58, 'pluck': G3, 'pluckGain': 0.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     // [Step 16] Movement I — Lanterns in the Nave (F)
     { 'stepSec': 0.58, 'droneLong': F2, 'pluck': F3, 'pluckGain': 0.13 },
     { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.09 },
@@ -9007,7 +9007,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': D4, 'pluckGain': 0.09 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     // [Step 32] Movement I — Lanterns in the Nave (Am)
     { 'stepSec': 0.58, 'droneLong': A2, 'pluck': A3, 'pluckGain': 0.13 },
     { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.09 },
@@ -9025,7 +9025,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': D4, 'pluckGain': 0.09 },
     { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     // [Step 48] Movement I — Lanterns in the Nave (Bb)
     { 'stepSec': 0.58, 'droneLong': BB1, 'pluck': BB2, 'pluckGain': 0.13 },
     { 'stepSec': 0.58, 'pluck': F3, 'pluckGain': 0.09 },
@@ -9043,7 +9043,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.09 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.08 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     // [Step 64] Movement I (reprise) — (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A2, 'pluckGain': 0.13, 'hihat': 0.03, 'bellLong': A4 },
     { 'stepSec': 0.58, 'pluck': E3, 'pluckGain': 0.08 },
@@ -9114,7 +9114,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': GS3, 'pluckGain': 0.08 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.025 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.085, 'chime': E5 },
+    { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.085, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 128] Movement II — The Iron Stair (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'bellLow': A3, 'bellLong': A3 },
@@ -9132,7 +9132,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': C4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': A3, 'chime': E5 },
+    { 'stepSec': 0.58, 'bellLong': A3, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 144] Movement II — The Iron Stair (Dm)
     { 'stepSec': 0.58, 'droneLong': D2, 'bellLow': D3, 'bellLong': D4 },
@@ -9150,7 +9150,7 @@ const modules = {
     { 'stepSec': 0.58, 'bellLong': GS4 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': E4 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58, 'bellLong': B3 },
     // [Step 160] Movement II — The Iron Stair (C)
     { 'stepSec': 0.58, 'droneLong': C2, 'bellLow': C3, 'bellLong': C4 },
@@ -9168,7 +9168,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': B4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58, 'bellLong': A4 },
     // [Step 176] Movement II — The Iron Stair (Bb)
     { 'stepSec': 0.58, 'droneLong': BB1, 'bellLow': BB2, 'bellLong': F4 },
@@ -9186,7 +9186,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'bellLong': GS4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': GS5 },
+    { 'stepSec': 0.58, 'chime': GS5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 192] Movement II (ascent) — (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'bellLow': A3, 'drum': 80, 'bellLong': A4 },
@@ -9294,7 +9294,7 @@ const modules = {
     { 'stepSec': 0.58, 'bellLong': B3 },
     { 'stepSec': 0.58, 'drum': 66 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'bellLong': G3, 'chime': E5 },
+    { 'stepSec': 0.58, 'bellLong': G3, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 288] Movement III — Vault of Voices (Dm)
     { 'stepSec': 0.58, 'droneLong': D2, 'choir': D3, 'drum': 84, 'bellLong': A4 },
@@ -9330,7 +9330,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'drum': 66, 'bellLong': GS4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 320] Movement III — Vault of Voices (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'choir': C4, 'drum': 84, 'bellLong': A4 },
@@ -9366,7 +9366,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'drum': 66, 'bellLong': B4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': GS5 },
+    { 'stepSec': 0.58, 'chime': GS5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58, 'bellLong': E4 },
     // [Step 352] Movement III — Vault of Voices (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'choir': A3, 'drum': 84, 'bellLong': A4 },
@@ -9402,7 +9402,7 @@ const modules = {
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'drum': 66, 'bellLong': B3 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 384] Movement IV — Sunken Reliquary (Em)
     { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E3, 'pluckGain': 0.11, 'hihat': 0.04, 'bellLong': E4 },
@@ -9474,7 +9474,7 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': FS4, 'pluckGain': 0.08 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.04, 'bellLong': EB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5 },
+    { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 448] Movement IV — Sunken Reliquary (Em)
     { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E3, 'pluckGain': 0.11, 'hihat': 0.04, 'choir': E3, 'bellLong': E4 },
@@ -9546,156 +9546,156 @@ const modules = {
     { 'stepSec': 0.58, 'pluck': FS4, 'pluckGain': 0.08 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.09, 'hihat': 0.04, 'bellLong': EB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5 },
+    { 'stepSec': 0.58, 'pluck': FS3, 'pluckGain': 0.08, 'hihat': 0.032, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     // [Step 512] Movement V — The Forge Beneath (A1)
-    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'hihat': 0.045, 'choir': A3, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': A3, 'bellLong': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': GS4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': GS4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': E4 },
     { 'stepSec': 0.58 },
     // [Step 520] Movement V — The Forge Beneath (Bb1)
-    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'hihat': 0.045, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': D5 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': D5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': C5, 'wind': true },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': C5, 'wind': true },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': BB4 },
     { 'stepSec': 0.58 },
     // [Step 528] Movement V — The Forge Beneath (G1)
-    { 'stepSec': 0.58, 'droneHeavy': G1, 'bellLow': G3, 'drum': 96, 'hihat': 0.045, 'choir': G3, 'bellLong': G4 },
+    { 'stepSec': 0.58, 'droneHeavy': G1, 'bellLow': G3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': G3, 'bellLong': G4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': A4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': G4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': G4 },
     { 'stepSec': 0.58 },
     // [Step 536] Movement V — The Forge Beneath (F1)
-    { 'stepSec': 0.58, 'droneHeavy': F1, 'bellLow': F3, 'drum': 96, 'hihat': 0.045, 'bellLong': F4 },
+    { 'stepSec': 0.58, 'droneHeavy': F1, 'bellLow': F3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': F4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': G4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': G4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': E4 },
     { 'stepSec': 0.58 },
     // [Step 544] Movement V — The Forge Beneath (A1)
-    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'hihat': 0.045, 'choir': A3, 'bellLong': E4 },
+    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': A3, 'bellLong': E4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': BB4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': A4 },
     { 'stepSec': 0.58 },
     // [Step 552] Movement V — The Forge Beneath (Bb1)
-    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'hihat': 0.045, 'bellLong': F4 },
+    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': F4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': A4, 'wind': true },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': G4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': A4, 'wind': true },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': G4 },
     { 'stepSec': 0.58 },
     // [Step 560] Movement V — The Forge Beneath (Dm)
-    { 'stepSec': 0.58, 'droneHeavy': D2, 'bellLow': D3, 'drum': 96, 'hihat': 0.045, 'choir': D4, 'bellLong': D5 },
+    { 'stepSec': 0.58, 'droneHeavy': D2, 'bellLow': D3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': D4, 'bellLong': D5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': C5 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': C5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': BB4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': A4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': BB4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': A4 },
     { 'stepSec': 0.58 },
     // [Step 568] Movement V — The Forge Beneath (E1)
-    { 'stepSec': 0.58, 'droneHeavy': E1, 'bellLow': E3, 'drum': 96, 'hihat': 0.045, 'bellLong': GS4 },
+    { 'stepSec': 0.58, 'droneHeavy': E1, 'bellLow': E3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': GS4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellLong': E4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellLong': E4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellLong': F4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellLong': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellLong': F4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellLong': E4 },
     { 'stepSec': 0.58 },
     // [Step 576] Movement V — The Forge Beneath (A1)
-    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'hihat': 0.045, 'choir': A3, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': A3, 'bellDistorted': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': GS4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': GS4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': E4 },
     { 'stepSec': 0.58 },
     // [Step 584] Movement V — The Forge Beneath (Bb1)
-    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'hihat': 0.045, 'choir': BB3, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': BB3, 'bellDistorted': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': D5 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': D5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': C5, 'wind': true },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': C5, 'wind': true },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': BB4 },
     { 'stepSec': 0.58 },
     // [Step 592] Movement V — The Forge Beneath (G1)
-    { 'stepSec': 0.58, 'droneHeavy': G1, 'bellLow': G3, 'drum': 96, 'hihat': 0.045, 'choir': G3, 'bellDistorted': G4 },
+    { 'stepSec': 0.58, 'droneHeavy': G1, 'bellLow': G3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': G3, 'bellDistorted': G4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': A4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': G4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': G4 },
     { 'stepSec': 0.58 },
     // [Step 600] Movement V — The Forge Beneath (F1)
-    { 'stepSec': 0.58, 'droneHeavy': F1, 'bellLow': F3, 'drum': 96, 'hihat': 0.045, 'choir': F3, 'bellDistorted': F4 },
+    { 'stepSec': 0.58, 'droneHeavy': F1, 'bellLow': F3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': F3, 'bellDistorted': F4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': G4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': G4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': E4 },
     { 'stepSec': 0.58 },
     // [Step 608] Movement V — The Forge Beneath (A1)
-    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'hihat': 0.045, 'choir': A3, 'bellDistorted': E4 },
+    { 'stepSec': 0.58, 'droneHeavy': A1, 'bellLow': A3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': A3, 'bellDistorted': E4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': A4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': BB4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': A4 },
     { 'stepSec': 0.58 },
     // [Step 616] Movement V — The Forge Beneath (Bb1)
-    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'hihat': 0.045, 'choir': BB3, 'bellDistorted': F4 },
+    { 'stepSec': 0.58, 'droneHeavy': BB1, 'bellLow': BB3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': BB3, 'bellDistorted': F4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': BB4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': A4, 'wind': true },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': G4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': A4, 'wind': true },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': G4 },
     { 'stepSec': 0.58 },
     // [Step 624] Movement V — The Forge Beneath (Dm)
-    { 'stepSec': 0.58, 'droneHeavy': D2, 'bellLow': D3, 'drum': 96, 'hihat': 0.045, 'choir': D4, 'bellDistorted': D5 },
+    { 'stepSec': 0.58, 'droneHeavy': D2, 'bellLow': D3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': D4, 'bellDistorted': D5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': C5 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': C5 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': BB4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': A4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': BB4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': A4 },
     { 'stepSec': 0.58 },
     // [Step 632] Movement V — The Forge Beneath (E1)
-    { 'stepSec': 0.58, 'droneHeavy': E1, 'bellLow': E3, 'drum': 96, 'hihat': 0.045, 'choir': E3, 'bellDistorted': GS4 },
+    { 'stepSec': 0.58, 'droneHeavy': E1, 'bellLow': E3, 'drum': 96, 'drumVol': 0.7, 'hihat': 0.045, 'choir': E3, 'bellDistorted': GS4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 74, 'hihat': 0.03, 'bellDistorted': E4 },
+    { 'stepSec': 0.58, 'drum': 74, 'drumVol': 0.7, 'hihat': 0.03, 'bellDistorted': E4 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'drum': 104, 'hihat': 0.045, 'bellDistorted': F4 },
-    { 'stepSec': 0.58, 'drum': 68, 'hihat': 0.024 },
-    { 'stepSec': 0.58, 'drum': 86, 'hihat': 0.035, 'bellDistorted': E4 },
+    { 'stepSec': 0.58, 'drum': 104, 'drumVol': 0.7, 'hihat': 0.045, 'bellDistorted': F4 },
+    { 'stepSec': 0.58, 'drum': 68, 'drumVol': 0.7, 'hihat': 0.024 },
+    { 'stepSec': 0.58, 'drum': 86, 'drumVol': 0.7, 'hihat': 0.035, 'bellDistorted': E4 },
     { 'stepSec': 0.58 },
     // [Step 640] Movement VI — Embers & Silence (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58, 'pluck': E4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58, 'wind': true },
     { 'stepSec': 0.58 },
@@ -9704,7 +9704,7 @@ const modules = {
     // [Step 648] Movement VI — Embers & Silence (F)
     { 'stepSec': 0.58, 'droneLong': F1, 'pluck': F4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': F5 },
+    { 'stepSec': 0.58, 'chime': F5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
@@ -9713,7 +9713,7 @@ const modules = {
     // [Step 656] Movement VI — Embers & Silence (Dm)
     { 'stepSec': 0.58, 'droneLong': D2, 'pluck': D4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': D5 },
+    { 'stepSec': 0.58, 'chime': D5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075 },
     { 'stepSec': 0.58, 'wind': true },
     { 'stepSec': 0.58 },
@@ -9722,7 +9722,7 @@ const modules = {
     // [Step 664] Movement VI — Embers & Silence (E)
     { 'stepSec': 0.58, 'droneLong': E1, 'pluck': E4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'pluck': B3, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
@@ -9731,7 +9731,7 @@ const modules = {
     // [Step 672] Movement VI — Embers & Silence (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'pluck': E4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'pluck': C4, 'pluckGain': 0.075, 'wind': true },
     { 'stepSec': 0.58 },
@@ -9749,7 +9749,7 @@ const modules = {
     // [Step 688] Movement VI — Embers & Silence (F)
     { 'stepSec': 0.58, 'droneLong': F1, 'pluck': C4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': F5 },
+    { 'stepSec': 0.58, 'chime': F5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075, 'wind': true },
     { 'stepSec': 0.58 },
@@ -9758,7 +9758,7 @@ const modules = {
     // [Step 696] Movement VI — Embers & Silence (Am)
     { 'stepSec': 0.58, 'droneLong': A1, 'pluck': A3, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
@@ -9776,7 +9776,7 @@ const modules = {
     // [Step 712] Movement VI — Embers & Silence (F)
     { 'stepSec': 0.58, 'droneLong': F1, 'pluck': C4, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': A5 },
+    { 'stepSec': 0.58, 'chime': A5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'pluck': A3, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
@@ -9794,7 +9794,7 @@ const modules = {
     // [Step 728] Movement VI — Embers & Silence (E)
     { 'stepSec': 0.58, 'droneLong': E1, 'pluck': GS3, 'pluckGain': 0.075 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58 },
@@ -9821,7 +9821,7 @@ const modules = {
     // [Step 752] Movement VI — Embers & Silence (E)
     { 'stepSec': 0.58, 'droneLong': E1, 'bellLong': E3 },
     { 'stepSec': 0.58 },
-    { 'stepSec': 0.58, 'chime': E5 },
+    { 'stepSec': 0.58, 'chime': E5, 'chimeVol': 0.13 },
     { 'stepSec': 0.58 },
     { 'stepSec': 0.58, 'wind': true },
     { 'stepSec': 0.58 },
@@ -10663,58 +10663,92 @@ const modules = {
      * @return {number} Step duration in seconds.
      */
     playEvent(ctx, event, when) {
-      if (event['pluck']) {
-        this.playPluckedNote(ctx, event['pluck'], 1.5, event['pluckGain'] || 0.11, when);
-        this.trackActiveVoice('pluck', when + 1.5, event['pluck']);
+      const durFor = (key, fallback) => (typeof event[key] === 'number' && event[key] > 0) ? event[key] : fallback;
+      const volFor = (key) => (typeof event[key] === 'number' && event[key] >= 0) ? event[key] : 1.0;
+      const freqsOf = (v) => Array.isArray(v) ? v : (v ? [v] : []);
+      const pluckFreqs = freqsOf(event['pluck']);
+      for (let i = 0; i < pluckFreqs.length; i++) {
+        const f = pluckFreqs[i];
+        const d = durFor('pluckDur', 1.5);
+        this.playPluckedNote(ctx, f, d, (event['pluckGain'] || 0.11) * volFor('pluckVol'), when);
+        this.trackActiveVoice('pluck', when + d, f);
       }
-      if (event['drone']) {
-        this.playDronePad(ctx, event['drone'], 2.3, 0.09, when);
-        this.trackActiveVoice('drone', when + 2.3, event['drone']);
+      const droneFreqs = freqsOf(event['drone']);
+      for (let i = 0; i < droneFreqs.length; i++) {
+        const f = droneFreqs[i];
+        const d = durFor('droneDur', 2.3);
+        this.playDronePad(ctx, f, d, 0.09 * volFor('droneVol'), when);
+        this.trackActiveVoice('drone', when + d, f);
       }
-      if (event['droneLong']) {
-        this.playDronePad(ctx, event['droneLong'], 4.6, 0.14, when);
-        this.trackActiveVoice('droneLong', when + 4.6, event['droneLong']);
+      const droneLongFreqs = freqsOf(event['droneLong']);
+      for (let i = 0; i < droneLongFreqs.length; i++) {
+        const f = droneLongFreqs[i];
+        const d = durFor('droneLongDur', 4.6);
+        this.playDronePad(ctx, f, d, 0.14 * volFor('droneLongVol'), when);
+        this.trackActiveVoice('droneLong', when + d, f);
       }
-      if (event['droneHeavy']) {
-        this.playDronePad(ctx, event['droneHeavy'], 4.6, 0.21, when, 340);
-        this.trackActiveVoice('droneHeavy', when + 4.6, event['droneHeavy']);
+      const droneHeavyFreqs = freqsOf(event['droneHeavy']);
+      for (let i = 0; i < droneHeavyFreqs.length; i++) {
+        const f = droneHeavyFreqs[i];
+        const d = durFor('droneHeavyDur', 4.6);
+        this.playDronePad(ctx, f, d, 0.21 * volFor('droneHeavyVol'), when, 340);
+        this.trackActiveVoice('droneHeavy', when + d, f);
       }
-      if (event['bell']) {
-        this.playBellNote(ctx, event['bell'], 1.8, 0.045, when);
-        this.trackActiveVoice('bell', when + 1.8, event['bell']);
+      const bellFreqs = freqsOf(event['bell']);
+      for (let i = 0; i < bellFreqs.length; i++) {
+        const f = bellFreqs[i];
+        const d = durFor('bellDur', 1.8);
+        this.playBellNote(ctx, f, d, 0.065 * volFor('bellVol'), when);
+        this.trackActiveVoice('bell', when + d, f);
       }
-      if (event['bellLong']) {
-        this.playBellNote(ctx, event['bellLong'], 2.4, 0.06, when);
-        this.trackActiveVoice('bellLong', when + 2.4, event['bellLong']);
+      const bellLongFreqs = freqsOf(event['bellLong']);
+      for (let i = 0; i < bellLongFreqs.length; i++) {
+        const f = bellLongFreqs[i];
+        const d = durFor('bellLongDur', 2.4);
+        this.playBellNote(ctx, f, d, 0.08 * volFor('bellLongVol'), when);
+        this.trackActiveVoice('bellLong', when + d, f);
       }
-      if (event['bellLow']) {
-        this.playBellNote(ctx, event['bellLow'], 2.8, 0.075, when);
-        this.trackActiveVoice('bellLow', when + 2.8, event['bellLow']);
+      const bellLowFreqs = freqsOf(event['bellLow']);
+      for (let i = 0; i < bellLowFreqs.length; i++) {
+        const f = bellLowFreqs[i];
+        const d = durFor('bellLowDur', 2.8);
+        this.playBellNote(ctx, f, d, 0.075 * volFor('bellLowVol'), when);
+        this.trackActiveVoice('bellLow', when + d, f);
       }
-      if (event['bellDistorted']) {
-        this.playDistortedBell(ctx, event['bellDistorted'], 2.8, 0.07, when);
-        this.trackActiveVoice('bellDistorted', when + 2.8, event['bellDistorted']);
+      const bellDistFreqs = freqsOf(event['bellDistorted']);
+      for (let i = 0; i < bellDistFreqs.length; i++) {
+        const f = bellDistFreqs[i];
+        const d = durFor('bellDistortedDur', 2.8);
+        this.playDistortedBell(ctx, f, d, 0.07 * volFor('bellDistortedVol'), when);
+        this.trackActiveVoice('bellDistorted', when + d, f);
       }
-      if (event['choir']) {
-        this.playChoirPad(ctx, event['choir'], 5.6, 0.095, when);
-        this.trackActiveVoice('choir', when + 5.6, event['choir']);
+      const choirFreqs = freqsOf(event['choir']);
+      for (let i = 0; i < choirFreqs.length; i++) {
+        const f = choirFreqs[i];
+        const d = durFor('choirDur', 5.6);
+        this.playChoirPad(ctx, f, d, 0.095 * volFor('choirVol'), when);
+        this.trackActiveVoice('choir', when + d, f);
       }
       if (event['drum']) {
-        this.playWarDrum(ctx, event['drum'], 0.18, when);
+        this.playWarDrum(ctx, event['drum'], 0.65 * volFor('drumVol'), when);
         this.trackActiveVoice('drum', when + 0.38, event['drum']);
       }
       if (event['hihat']) {
         const gain = typeof event['hihat'] === 'number' ? event['hihat'] : 0.045;
-        this.playHiHat(ctx, 0.16, gain * 24.0, when);
+        this.playHiHat(ctx, 0.16, gain * 24.0 * volFor('hihatVol'), when);
         this.trackActiveVoice('hihat', when + 0.17, 0);
       }
-      if (event['chime']) {
-        this.playCrystalChime(ctx, event['chime'], 2.2, 0.028, when);
-        this.trackActiveVoice('chime', when + 2.2, event['chime']);
+      const chimeFreqs = freqsOf(event['chime']);
+      for (let i = 0; i < chimeFreqs.length; i++) {
+        const f = chimeFreqs[i];
+        const d = durFor('chimeDur', 2.2);
+        this.playCrystalChime(ctx, f, d, 0.22 * volFor('chimeVol'), when);
+        this.trackActiveVoice('chime', when + d, f);
       }
       if (event['wind']) {
-        this.playCavernWind(ctx, 2.6, 0.035, when);
-        this.trackActiveVoice('wind', when + 2.6, 0);
+        const d = durFor('windDur', 2.6);
+        this.playCavernWind(ctx, d, 0.035 * volFor('windVol'), when);
+        this.trackActiveVoice('wind', when + d, 0);
       }
       return event['stepSec'] || DEFAULT_MUSIC_STEP_SEC;
     }
@@ -11052,19 +11086,42 @@ const modules = {
         return;
       }
       const osc = ctx.createOscillator();
+      const punchOsc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(startFreq, when);
-      osc.frequency.exponentialRampToValueAtTime(34, when + 0.24);
+      osc.frequency.setValueAtTime(Math.max(85, startFreq * 1.5), when);
+      osc.frequency.exponentialRampToValueAtTime(42, when + 0.26);
+      punchOsc.type = 'triangle';
+      punchOsc.frequency.setValueAtTime(Math.max(160, startFreq * 3.0), when);
+      punchOsc.frequency.exponentialRampToValueAtTime(65, when + 0.16);
   
       gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(peakGain, when + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.34);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.36);
+  
+      // Drumhead slap transient so it is audible on laptop speakers
+      const slap = ctx.createBufferSource();
+      slap.buffer = this.getNoiseBuffer(ctx);
+      const slapFilter = ctx.createBiquadFilter();
+      slapFilter.type = 'bandpass';
+      slapFilter.frequency.setValueAtTime(220, when);
+      slapFilter.Q.setValueAtTime(1.5, when);
+      const slapGain = ctx.createGain();
+      slapGain.gain.setValueAtTime(peakGain * 0.45, when);
+      slapGain.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+      slap.connect(slapFilter);
+      slapFilter.connect(slapGain);
+      slapGain.connect(bus);
+      slap.start(when);
+      slap.stop(when + 0.06);
   
       osc.connect(gain);
+      punchOsc.connect(gain);
       gain.connect(bus);
       osc.start(when);
+      punchOsc.start(when);
       osc.stop(when + 0.38);
+      punchOsc.stop(when + 0.38);
     }
   
     /**
@@ -11115,13 +11172,14 @@ const modules = {
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc1.type = 'sine';
+      osc1.type = 'triangle';
       osc1.frequency.setValueAtTime(freq, when);
       osc2.type = 'sine';
       osc2.frequency.setValueAtTime(freq * 2.756, when);
   
       gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.linearRampToValueAtTime(peakGain, when + 0.01);
+      gain.gain.linearRampToValueAtTime(peakGain, when + 0.012);
+      gain.gain.exponentialRampToValueAtTime(peakGain * 0.25, when + Math.min(0.4, durationSec * 0.3));
       gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
   
       osc1.connect(gain);
