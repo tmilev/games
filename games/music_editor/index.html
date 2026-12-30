@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DRPG Music Score Editor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <a href="../index.html" class="back-link" title="Back to Games Portal">&larr; Portal</a>
+      <div class="brand">DRPG Music Score Editor</div>
+    </div>
+    <div class="transport-controls">
+      <button id="playBtn" class="btn primary" type="button">Play</button>
+      <button id="stopBtn" class="btn" type="button">Stop</button>
+      <label class="toggle-chip" title="Loop playback">
+        <input type="checkbox" id="loopCheckbox" checked> Loop
+      </label>
+      <label class="step-speed-label" title="Seconds per step">
+        Step (s):
+        <input type="number" id="stepSecInput" class="num-input" min="0.10" max="2.00" step="0.02" value="0.45">
+      </label>
+      <span id="playheadStatus" class="mono status-badge">Step 0 / 32</span>
+    </div>
+    <div class="file-controls">
+      <select id="presetSelect" class="select" aria-label="Load preset score">
+        <option value="">Load Preset...</option>
+        <option value="empty16">New Empty (16 steps)</option>
+        <option value="empty32">New Empty (32 steps)</option>
+        <option value="town">Town Theme (Ashen Hearth)</option>
+        <option value="dungeon">Dungeon Theme (Ashen Catacombs)</option>
+      </select>
+      <button id="copyJsBtn" class="btn" type="button" title="Copy JS score array to clipboard">Copy JS</button>
+      <button id="downloadJsBtn" class="btn" type="button" title="Download JS score file">Download JS</button>
+      <button id="importBtn" class="btn" type="button" title="Paste JSON or JS score">Import</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="section-title">Instruments</div>
+      <div id="instrumentList" class="instrument-list"></div>
+
+      <div class="section-title">Steps &amp; Bars</div>
+      <div class="action-grid">
+        <button id="addStepsBtn" class="btn" type="button">+8 Steps</button>
+        <button id="trimStepsBtn" class="btn" type="button">-8 Steps</button>
+        <button id="undoBtn" class="btn" type="button" title="Ctrl+Z">Undo</button>
+        <button id="redoBtn" class="btn" type="button" title="Ctrl+Y">Redo</button>
+        <button id="duplicateBarBtn" class="btn" type="button" title="Copy previous 8 steps to current bar">Dup Bar</button>
+        <button id="clearAllBtn" class="btn danger" type="button">Clear All</button>
+      </div>
+
+      <div class="section-title">Note Filter</div>
+      <div class="filter-group">
+        <select id="scaleFilterSelect" class="select full-width" aria-label="Scale filter">
+          <option value="all">All Notes (Chromatic)</option>
+          <option value="am">A Minor / C Major</option>
+          <option value="dm">D Minor / D Dorian</option>
+          <option value="em">E Minor</option>
+        </select>
+      </div>
+
+      <div class="section-title">Step Inspector</div>
+      <div id="stepInspector" class="step-inspector">
+        <div class="muted">Click any cell to place or remove a note. Click a step number to jump there.</div>
+      </div>
+
+      <div class="section-title">Cloud Saved Scores</div>
+      <div class="cloud-save-row">
+        <input type="text" id="scoreNameInput" class="num-input full-width" maxlength="128" value="my_dungeon_theme" aria-label="Score name" placeholder="Score name...">
+        <button id="saveCloudBtn" class="btn primary" type="button">Save</button>
+      </div>
+      <div id="cloudScoresList" class="cloud-scores-list">
+        <div class="muted">Loading saved scores...</div>
+      </div>
+    </aside>
+
+    <section class="editor-area">
+      <div id="toastBanner" class="toast hidden" role="status"></div>
+      <div class="grid-scroll" id="gridScroll">
+        <div id="sequencerGrid" class="sequencer-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="importModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <h2 id="importModalTitle">Import Score</h2>
+      <p class="muted">Paste a JSON array of step objects (or export from this editor).</p>
+      <textarea id="importTextarea" class="import-textarea" rows="10" placeholder='[{"stepSec": 0.45, "pluck": 220}]'></textarea>
+      <div class="modal-actions">
+        <button id="importCancelBtn" class="btn" type="button">Cancel</button>
+        <button id="importConfirmBtn" class="btn primary" type="button">Load Score</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

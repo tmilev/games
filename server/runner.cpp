@@ -1,6 +1,7 @@
 #include "runner.h"
 
 #include "../games/asset_editor/artworks_api.h"
+#include "../games/music_editor/music_scores_api.h"
 #include "http_server.h"
 #include "session_manager.h"
 
@@ -32,6 +33,7 @@ int runServeProcess(
 ) {
   HttpServer server(configuration);
   server.registerApiHandler("/api/artworks", std::make_unique<ArtworksApiHandler>());
+  server.registerApiHandler("/api/music_scores", std::make_unique<MusicScoresApiHandler>());
   // Thread budget:
   // httpThreadPoolSize + maxMultiplayerSessions * (1 + maxGuestsPerSession) * 2.
   // (each WebSocket peer uses 2 threads: reader + writer). 
