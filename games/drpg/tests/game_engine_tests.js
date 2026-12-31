@@ -336,11 +336,11 @@ function testTownPortalOpensForOwnerAndAllowsFreeRideForOthers() {
 }
 
 function testSpellLevelTableAndUpgrades() {
-  assert(MAX_SPELL_LEVEL === 50, 'MAX_SPELL_LEVEL should be 50');
+  assert(MAX_SPELL_LEVEL === 200, 'MAX_SPELL_LEVEL should be 200');
   for (const spell of [SPELL_FIREBALL, SPELL_FROST_NOVA, SPELL_TOWN_PORTAL, SPELL_DESTROY_WALLS]) {
     assert(
-      Array.isArray(SPELL_LEVEL_STATS[spell]) && SPELL_LEVEL_STATS[spell].length === 50,
-      `Expected 50 level entries for ${spell}`
+      Array.isArray(SPELL_LEVEL_STATS[spell]) && SPELL_LEVEL_STATS[spell].length === 200,
+      `Expected 200 level entries for ${spell}`
     );
   }
   const p = new Player(100, 100, 'mage');
@@ -364,6 +364,27 @@ function testSpellLevelTableAndUpgrades() {
   const lv50Portal = getSpellStats(SPELL_TOWN_PORTAL, 50);
   assert(lv50Portal.openDuration < lv1Portal.openDuration && lv50Portal.manaCost < lv1Portal.manaCost,
     'Lv.50 Town Portal should open faster for less mana than Lv.1');
+
+  p.spells.spellLevels[SPELL_FIREBALL] = 50;
+  const pastFifty = p.spells.learnSpell(SPELL_FIREBALL);
+  assert(!pastFifty.learned && pastFifty.upgraded && pastFifty.level === 51,
+    'Spellbook at Lv.50 should upgrade spell by +1 to Lv.51');
+
+  const lv200Fireball = getSpellStats(SPELL_FIREBALL, 200);
+  assert(lv200Fireball.damage === 160 && lv200Fireball.manaCost === 3 && lv200Fireball.radius === 160 && lv200Fireball.cooldown === 0.15,
+    'Lv.200 Fireball should match exact target stats');
+  const lv199Nova = getSpellStats(SPELL_FROST_NOVA, 199);
+  const lv200Nova = getSpellStats(SPELL_FROST_NOVA, 200);
+  assert(lv200Nova.damage > lv199Nova.damage && lv200Nova.radius > lv199Nova.radius && lv200Nova.chillDuration > lv199Nova.chillDuration,
+    'Lv.200 Frost Nova should be strictly better than Lv.199');
+  assert(lv200Nova.damage === 140 && lv200Nova.manaCost === 6 && lv200Nova.radius === 240 && lv200Nova.chillDuration === 10 && lv200Nova.cooldown === 0.25,
+    'Lv.200 Frost Nova should match exact target stats');
+  const lv200Dig = getSpellStats(SPELL_DESTROY_WALLS, 200);
+  assert(lv200Dig.manaCost === 10 && lv200Dig.digDelay === 0.4,
+    'Lv.200 Dig should match exact target stats');
+  const lv200Portal = getSpellStats(SPELL_TOWN_PORTAL, 200);
+  assert(lv200Portal.manaCost === 10 && lv200Portal.openDuration === 1.5,
+    'Lv.200 Town Portal should match exact target stats');
 
   p.spells.spellLevels[SPELL_FIREBALL] = MAX_SPELL_LEVEL;
   const capped = p.spells.learnSpell(SPELL_FIREBALL);
