@@ -1416,6 +1416,28 @@ html, body {
   }
 }
 
+.touch-tooltip-popover {
+  position: fixed;
+  z-index: 200;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-tooltip-popover.hidden {
+  display: none;
+}
+
 .game-root[data-screen-type="standing_phone"] .top-bar {
   top: 8px;
   left: 6px;

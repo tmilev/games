@@ -74,6 +74,7 @@ SRCS := \
 	src/control_panel.js \
 	src/stats_panel.js \
 	src/hero_stats_panel.js \
+	src/touch_tooltip.js \
 	src/message_log.js \
 	src/chat_panel.js \
 	src/npc_panel.js \

@@ -4,6 +4,7 @@ import { inventory } from './inventory.js';
 import { controlPanel } from './control_panel.js';
 import { statsPanel } from './stats_panel.js';
 import { heroStatsPanel } from './hero_stats_panel.js';
+import { touchTooltip } from './touch_tooltip.js';
 import { messageLog } from './message_log.js';
 import { chatPanel } from './chat_panel.js';
 import { USE_TEST_DUNGEON, TEST_START_LVL, createOpTestSword } from './test_dungeon.js';
@@ -705,6 +706,7 @@ export class DRPGGame {
     };
     this.bindHelpTabs();
     this.bindSettingsTabs();
+    touchTooltip.initialize();
     this.updateScreenType();
     window.addEventListener('resize', this.resize.bind(this));
     window.addEventListener('orientationchange', this.onOrientationChange.bind(this));
