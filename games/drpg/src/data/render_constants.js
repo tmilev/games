@@ -157,6 +157,16 @@ export function computeScreenType(width, height) {
 }
 
 /**
+ * Classifies the current `window` viewport dimensions into a `ScreenType` layout tier.
+ * @return {string}
+ */
+export function computeWindowScreenType() {
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+  return computeScreenType(width, height);
+}
+
+/**
  * Returns minimap scale, dimensions, and canvas coordinates for the active ScreenType.
  * @param {string} screenType
  * @param {number} cols

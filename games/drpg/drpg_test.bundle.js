@@ -9347,6 +9347,16 @@ const modules = {
   }
   
   /**
+   * Classifies the current `window` viewport dimensions into a `ScreenType` layout tier.
+   * @return {string}
+   */
+  function computeWindowScreenType() {
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const height = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return computeScreenType(width, height);
+  }
+  
+  /**
    * Returns minimap scale, dimensions, and canvas coordinates for the active ScreenType.
    * @param {string} screenType
    * @param {number} cols
@@ -9418,6 +9428,7 @@ const modules = {
   exports.GRAPHICS_QUALITY_LABELS = GRAPHICS_QUALITY_LABELS;
   exports.ScreenType = ScreenType;
   exports.computeScreenType = computeScreenType;
+  exports.computeWindowScreenType = computeWindowScreenType;
   exports.getMinimapLayout = getMinimapLayout;
   exports.formatPotionHudLabel = formatPotionHudLabel;
   exports.formatMultiplayerHudLabel = formatMultiplayerHudLabel;
@@ -13041,6 +13052,11 @@ const modules = {
       this.type = type; // 0 = floor, 1 = wall
       this.explored = explored;
       this.object = null;
+      /**
+       * Runtime-only list of entities (players and enemies) whose 3x3 tile neighborhood overlaps this tile.
+       * Rebuilt each simulation tick by `DungeonMap.updateEntityCollectionTileAdjacencies`.
+       * @type {!Array<!Entity>}
+       */
       this.adjacentEntities = [];
       this.occupied = false;
       this.impassable = false;
@@ -30787,7 +30803,7 @@ const modules = {
   const { MultiplayerDifferenceUpdater } = require('multiplayer_interfaces.js');
   const { Renderer } = require('renderer.js');
   const { Profiler } = require('profiler.js');
-  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, formatPotionHudLabel } = require('render_constants.js');
+  const { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, computeWindowScreenType, formatPotionHudLabel } = require('render_constants.js');
   const { User } = require('authentication.js');
   const { npcPanel } = require('npc_panel.js');
   
@@ -32895,7 +32911,7 @@ const modules = {
     }
   
     /**
-     * Loads the auto-attack setting (URL query param overrides `localStorage`).
+     * Loads the auto-attack setting (URL query param overrides `localStorage`; defaults to true on mobile/portrait tablet).
      * @return {boolean}
      */
     loadAutoAttackSetting() {
@@ -32908,7 +32924,17 @@ const modules = {
         gameStorage.setItem('drpg_auto_attack', 'false');
         return false;
       }
-      return gameStorage.getItem('drpg_auto_attack') === 'true';
+      const stored = gameStorage.getItem('drpg_auto_attack');
+      if (stored === 'true') {
+        return true;
+      }
+      if (stored === 'false') {
+        return false;
+      }
+      const screenType = computeWindowScreenType();
+      return screenType === ScreenType.STANDING_PHONE ||
+        screenType === ScreenType.LANDSCAPE_PHONE ||
+        screenType === ScreenType.SMALL_WINDOW_PORTRAIT;
     }
   
     /**

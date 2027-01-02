@@ -35,7 +35,7 @@ import { MusicDebugPanel } from './music_debug_panel.js';
 import { MultiplayerDifferenceUpdater } from './multiplayer_interfaces.js';
 import { Renderer } from './renderer.js';
 import { Profiler } from './profiler.js';
-import { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, formatPotionHudLabel } from './data/render_constants.js';
+import { GraphicsQuality, GRAPHICS_QUALITY_LABELS, ScreenType, computeScreenType, computeWindowScreenType, formatPotionHudLabel } from './data/render_constants.js';
 import { User } from '../../authentication/authentication.js';
 import { npcPanel } from './npc_panel.js';
 
@@ -2143,7 +2143,8 @@ export class DRPGGame {
   }
 
   /**
-   * Loads the auto-attack setting (URL query param overrides `localStorage`).
+   * Loads the auto-attack setting (URL query param overrides `localStorage`; 
+   * defaults to true on mobile/portrait tablet).
    * @return {boolean}
    */
   loadAutoAttackSetting() {
@@ -2156,7 +2157,17 @@ export class DRPGGame {
       gameStorage.setItem('drpg_auto_attack', 'false');
       return false;
     }
-    return gameStorage.getItem('drpg_auto_attack') === 'true';
+    const stored = gameStorage.getItem('drpg_auto_attack');
+    if (stored === 'true') {
+      return true;
+    }
+    if (stored === 'false') {
+      return false;
+    }
+    const screenType = computeWindowScreenType();
+    return screenType === ScreenType.STANDING_PHONE ||
+      screenType === ScreenType.LANDSCAPE_PHONE ||
+      screenType === ScreenType.SMALL_WINDOW_PORTRAIT;
   }
 
   /**
