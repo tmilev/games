@@ -2,6 +2,9 @@ import { SoundManager } from '../drpg/src/sound_manager.js';
 import { DEFAULT_MUSIC_STEP_SEC, TOWN_SCORE, DUNGEON_SCORE } from '../drpg/src/data/music_scores.js';
 
 const STORAGE_KEY = 'drpg_music_editor_autosave';
+const SETTINGS_STORAGE_KEY = 'drpg_music_editor_settings';
+const DEFAULT_CELL_HEIGHT = 24;
+const DEFAULT_CELL_WIDTH = 30;
 const MAX_HISTORY = 60;
 const BAR_SIZE = 4;
 
@@ -144,7 +147,18 @@ class MusicScoreEditor {
     /** @type {number} */
     this.toastTimerId = 0;
 
+    /** @type {!Map<string, !HTMLElement>} */
+    this.pitchCellMap = new Map();
+    /** @type {!Map<string, !HTMLElement>} */
+    this.fxCellMap = new Map();
+    /** @type {!Map<string, !Object>} */
+    this.pitchRowByName = new Map();
+    for (let i = 0; i < PITCH_ROWS.length; i++) {
+      this.pitchRowByName.set(PITCH_ROWS[i].name, PITCH_ROWS[i]);
+    }
+
     this.cacheDom();
+    this.loadSettings();
     this.bindEvents();
     this.renderInstrumentList();
     this.loadInitialScore();
@@ -179,6 +193,14 @@ class MusicScoreEditor {
     this.importTextareaEl = /** @type {!HTMLTextAreaElement} */ (document.getElementById('importTextarea'));
     this.importCancelBtn = document.getElementById('importCancelBtn');
     this.importConfirmBtn = document.getElementById('importConfirmBtn');
+    this.settingsBtn = document.getElementById('settingsBtn');
+    this.settingsModalEl = document.getElementById('settingsModal');
+    this.cellHeightInput = /** @type {!HTMLInputElement} */ (document.getElementById('cellHeightInput'));
+    this.cellHeightValueEl = document.getElementById('cellHeightValue');
+    this.cellWidthInput = /** @type {!HTMLInputElement} */ (document.getElementById('cellWidthInput'));
+    this.cellWidthValueEl = document.getElementById('cellWidthValue');
+    this.settingsResetBtn = document.getElementById('settingsResetBtn');
+    this.settingsCloseBtn = document.getElementById('settingsCloseBtn');
     this.scoreNameInput = /** @type {!HTMLInputElement} */ (document.getElementById('scoreNameInput'));
     this.saveCloudBtn = document.getElementById('saveCloudBtn');
     this.cloudScoresListEl = document.getElementById('cloudScoresList');
@@ -194,6 +216,9 @@ class MusicScoreEditor {
     });
     this.stopBtn.addEventListener('click', () => {
       this.stopPlayback();
+    });
+    this.sequencerGridEl.addEventListener('click', (e) => {
+      this.handleGridClick(e);
     });
     this.stepSecInput.addEventListener('input', () => {
       const val = parseFloat(this.stepSecInput.value);
@@ -235,6 +260,35 @@ class MusicScoreEditor {
     });
     this.importConfirmBtn.addEventListener('click', () => {
       this.handleImportConfirm();
+    });
+    this.settingsBtn.addEventListener('click', () => {
+      this.settingsModalEl.classList.remove('hidden');
+    });
+    this.settingsCloseBtn.addEventListener('click', () => {
+      this.settingsModalEl.classList.add('hidden');
+    });
+    this.settingsModalEl.addEventListener('click', (e) => {
+      if (e.target === this.settingsModalEl) {
+        this.settingsModalEl.classList.add('hidden');
+      }
+    });
+    this.cellHeightInput.addEventListener('input', () => {
+      const val = parseInt(this.cellHeightInput.value, 10);
+      if (Number.isFinite(val)) {
+        this.applyCellSize(val, this.cellWidth);
+        this.saveSettings();
+      }
+    });
+    this.cellWidthInput.addEventListener('input', () => {
+      const val = parseInt(this.cellWidthInput.value, 10);
+      if (Number.isFinite(val)) {
+        this.applyCellSize(this.cellHeight, val);
+        this.saveSettings();
+      }
+    });
+    this.settingsResetBtn.addEventListener('click', () => {
+      this.applyCellSize(DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH);
+      this.saveSettings();
     });
     this.addStepsBtn.addEventListener('click', () => {
       this.pushHistory();
@@ -538,6 +592,8 @@ class MusicScoreEditor {
 
   renderGrid() {
     this.sequencerGridEl.replaceChildren();
+    this.pitchCellMap.clear();
+    this.fxCellMap.clear();
     const stepCount = this.steps.length;
 
     // Header row
@@ -562,24 +618,9 @@ class MusicScoreEditor {
         cell.classList.add('is-playhead');
       }
       cell.dataset.step = String(s);
+      cell.dataset.header = '1';
       cell.textContent = String(s);
       cell.title = `Click to jump to step ${s} (Shift+Click to select range)`;
-      cell.addEventListener('click', (e) => {
-        if (e.shiftKey) {
-          const anchor = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
-          this.selectionStart = Math.min(anchor, s);
-          this.selectionEnd = Math.max(anchor, s);
-          this.selectedStepIndex = s;
-        } else {
-          this.selectionStart = s;
-          this.selectionEnd = s;
-          this.selectedStepIndex = s;
-          this.playStepIndex = s;
-        }
-        this.updatePlayheadUi();
-        this.renderStepInspector();
-        this.highlightActiveColumns();
-      });
       headerRow.appendChild(cell);
     }
     this.sequencerGridEl.appendChild(headerRow);
@@ -613,9 +654,7 @@ class MusicScoreEditor {
       labelEl.appendChild(nameSpan);
       labelEl.appendChild(hzSpan);
       labelEl.title = `Preview ${pitchRow.name} (${pitchRow.freq} Hz)`;
-      labelEl.addEventListener('click', () => {
-        this.previewPitch(pitchRow.freq);
-      });
+      labelEl.dataset.previewFreq = String(pitchRow.freq);
       rowEl.appendChild(labelEl);
 
       for (let s = 0; s < stepCount; s++) {
@@ -631,35 +670,13 @@ class MusicScoreEditor {
           cell.classList.add('is-playhead');
         }
         cell.dataset.step = String(s);
+        cell.dataset.pitch = pitchRow.name;
+        this.pitchCellMap.set(`${s}:${pitchRow.name}`, cell);
 
         const activeInsts = stepPitchMaps[s].get(pitchRow.name);
         if (activeInsts && activeInsts.length > 0) {
-          for (let k = 0; k < activeInsts.length; k++) {
-            const inst = INSTRUMENT_BY_KEY.get(activeInsts[k]);
-            if (inst) {
-              const durKey = `${inst.key}Dur`;
-              const stepObj = this.steps[s] || {};
-              const dur = typeof stepObj[durKey] === 'number' ? stepObj[durKey] : (inst.defaultDur || this.stepSec);
-              const spanSteps = Math.max(1, dur / Math.max(0.05, this.stepSec));
-              if (spanSteps > 1.05) {
-                const tail = document.createElement('span');
-                tail.className = 'note-tail';
-                tail.style.background = inst.color;
-                tail.style.width = `calc(${Math.min(spanSteps, this.steps.length - s) * 100}% - 6px)`;
-                cell.appendChild(tail);
-              }
-              const dot = document.createElement('span');
-              dot.className = 'note-dot';
-              dot.style.background = inst.color;
-              dot.title = `${inst.label}: ${pitchRow.name} (${dur}s)`;
-              cell.appendChild(dot);
-            }
-          }
+          this.renderPitchCellContent(cell, s, pitchRow, activeInsts);
         }
-
-        cell.addEventListener('click', () => {
-          this.togglePitchCell(s, pitchRow);
-        });
         rowEl.appendChild(cell);
       }
 
@@ -684,13 +701,7 @@ class MusicScoreEditor {
       labelEl.className = 'row-label';
       labelEl.textContent = inst.label;
       labelEl.style.color = inst.color;
-      labelEl.addEventListener('click', () => {
-        this.activeInstrument = inst.key;
-        this.renderInstrumentList();
-        const evt = {};
-        evt[inst.key] = inst.defaultVal;
-        this.previewEvent(evt);
-      });
+      labelEl.dataset.previewFx = inst.key;
       rowEl.appendChild(labelEl);
 
       for (let s = 0; s < stepCount; s++) {
@@ -706,22 +717,144 @@ class MusicScoreEditor {
           cell.classList.add('is-playhead');
         }
         cell.dataset.step = String(s);
+        cell.dataset.fx = inst.key;
+        this.fxCellMap.set(`${s}:${inst.key}`, cell);
 
-        if (this.steps[s][inst.key]) {
-          const dot = document.createElement('span');
-          dot.className = 'note-dot';
-          dot.style.background = inst.color;
-          dot.title = inst.label;
-          cell.appendChild(dot);
-        }
-
-        cell.addEventListener('click', () => {
-          this.toggleFxCell(s, inst);
-        });
+        this.renderFxCellContent(cell, s, inst);
         rowEl.appendChild(cell);
       }
 
       this.sequencerGridEl.appendChild(rowEl);
+    }
+  }
+
+  renderPitchCellContent(cell, stepIdx, pitchRow, activeInsts) {
+    cell.replaceChildren();
+    if (!activeInsts || activeInsts.length === 0) {
+      return;
+    }
+    for (let k = 0; k < activeInsts.length; k++) {
+      const inst = INSTRUMENT_BY_KEY.get(activeInsts[k]);
+      if (inst) {
+        const durKey = `${inst.key}Dur`;
+        const stepObj = this.steps[stepIdx] || {};
+        const dur = typeof stepObj[durKey] === 'number' ? stepObj[durKey] : (inst.defaultDur || this.stepSec);
+        const spanSteps = Math.max(1, dur / Math.max(0.05, this.stepSec));
+        if (spanSteps > 1.05) {
+          const tail = document.createElement('span');
+          tail.className = 'note-tail';
+          tail.style.background = inst.color;
+          tail.style.width = `calc(${Math.min(spanSteps, this.steps.length - stepIdx) * 100}% - 6px)`;
+          cell.appendChild(tail);
+        }
+        const dot = document.createElement('span');
+        dot.className = 'note-dot';
+        dot.style.background = inst.color;
+        dot.title = `${inst.label}: ${pitchRow.name} (${dur}s)`;
+        cell.appendChild(dot);
+      }
+    }
+  }
+
+  renderFxCellContent(cell, stepIdx, inst) {
+    cell.replaceChildren();
+    if (this.steps[stepIdx] && this.steps[stepIdx][inst.key]) {
+      const dot = document.createElement('span');
+      dot.className = 'note-dot';
+      dot.style.background = inst.color;
+      dot.title = inst.label;
+      cell.appendChild(dot);
+    }
+  }
+
+  updatePitchCellDom(stepIdx, pitchRow) {
+    const cell = this.pitchCellMap.get(`${stepIdx}:${pitchRow.name}`);
+    if (!cell) {
+      return;
+    }
+    const step = this.steps[stepIdx] || {};
+    const activeInsts = [];
+    for (let i = 0; i < INSTRUMENTS.length; i++) {
+      const inst = INSTRUMENTS[i];
+      if (inst.kind !== 'pitch') {
+        continue;
+      }
+      const val = step[inst.key];
+      const freqs = Array.isArray(val) ? val : (typeof val === 'number' && val > 0 ? [val] : []);
+      for (let fIdx = 0; fIdx < freqs.length; fIdx++) {
+        const row = findClosestPitchRow(freqs[fIdx]);
+        if (row && row.name === pitchRow.name) {
+          activeInsts.push(inst.key);
+          break;
+        }
+      }
+    }
+    this.renderPitchCellContent(cell, stepIdx, pitchRow, activeInsts);
+  }
+
+  updateFxCellDom(stepIdx, inst) {
+    const cell = this.fxCellMap.get(`${stepIdx}:${inst.key}`);
+    if (!cell) {
+      return;
+    }
+    this.renderFxCellContent(cell, stepIdx, inst);
+  }
+
+  handleGridClick(e) {
+    const target = /** @type {?HTMLElement} */ (e.target);
+    if (!target) {
+      return;
+    }
+    const labelEl = /** @type {?HTMLElement} */ (target.closest('.row-label'));
+    if (labelEl) {
+      if (labelEl.dataset.previewFreq) {
+        this.previewPitch(parseFloat(labelEl.dataset.previewFreq));
+      } else if (labelEl.dataset.previewFx) {
+        const inst = INSTRUMENT_BY_KEY.get(labelEl.dataset.previewFx);
+        if (inst) {
+          this.activeInstrument = inst.key;
+          this.renderInstrumentList();
+          const evt = {};
+          evt[inst.key] = inst.defaultVal;
+          this.previewEvent(evt);
+        }
+      }
+      return;
+    }
+    const cell = /** @type {?HTMLElement} */ (target.closest('.seq-cell'));
+    if (!cell || cell.dataset.step === undefined) {
+      return;
+    }
+    const s = parseInt(cell.dataset.step, 10);
+    if (cell.dataset.header === '1') {
+      if (e.shiftKey) {
+        const anchor = this.selectionStart !== null ? this.selectionStart : this.selectedStepIndex;
+        this.selectionStart = Math.min(anchor, s);
+        this.selectionEnd = Math.max(anchor, s);
+        this.selectedStepIndex = s;
+      } else {
+        this.selectionStart = s;
+        this.selectionEnd = s;
+        this.selectedStepIndex = s;
+        this.playStepIndex = s;
+      }
+      this.updatePlayheadUi();
+      this.renderStepInspector();
+      this.highlightActiveColumns();
+      return;
+    }
+    if (cell.dataset.pitch) {
+      const pitchRow = this.pitchRowByName.get(cell.dataset.pitch);
+      if (pitchRow) {
+        this.togglePitchCell(s, pitchRow);
+      }
+      return;
+    }
+    if (cell.dataset.fx) {
+      const inst = INSTRUMENT_BY_KEY.get(cell.dataset.fx);
+      if (inst) {
+        this.toggleFxCell(s, inst);
+      }
     }
   }
 
@@ -803,7 +936,8 @@ class MusicScoreEditor {
     }
 
     this.saveAutosave();
-    this.renderGrid();
+    this.updatePitchCellDom(stepIdx, pitchRow);
+    this.highlightActiveColumns();
     this.renderStepInspector();
   }
 
@@ -820,7 +954,8 @@ class MusicScoreEditor {
       this.previewEvent(evt);
     }
     this.saveAutosave();
-    this.renderGrid();
+    this.updateFxCellDom(stepIdx, inst);
+    this.highlightActiveColumns();
     this.renderStepInspector();
   }
 
@@ -1280,6 +1415,59 @@ class MusicScoreEditor {
     });
     text = text.replace(/,\s*([}\]])/g, '$1');
     return JSON.parse(text);
+  }
+
+  loadSettings() {
+    let height = DEFAULT_CELL_HEIGHT;
+    let width = DEFAULT_CELL_WIDTH;
+    try {
+      const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}') || {};
+      if (typeof stored.cellHeight === 'number') {
+        height = stored.cellHeight;
+      }
+      if (typeof stored.cellWidth === 'number') {
+        width = stored.cellWidth;
+      }
+    } catch (e) {
+      // Ignore corrupt settings
+    }
+    const params = new URLSearchParams(window.location.search);
+    const urlHeight = parseInt(params.get('cellHeight') || '', 10);
+    if (Number.isFinite(urlHeight)) {
+      height = urlHeight;
+    }
+    const urlWidth = parseInt(params.get('cellWidth') || '', 10);
+    if (Number.isFinite(urlWidth)) {
+      width = urlWidth;
+    }
+    this.applyCellSize(height, width);
+    this.saveSettings();
+  }
+
+  applyCellSize(height, width) {
+    this.cellHeight = Math.max(8, Math.min(44, Math.round(height)));
+    this.cellWidth = Math.max(10, Math.min(48, Math.round(width)));
+    this.sequencerGridEl.style.setProperty('--cell-height', `${this.cellHeight}px`);
+    this.sequencerGridEl.style.setProperty('--cell-width', `${this.cellWidth}px`);
+    this.cellHeightInput.value = String(this.cellHeight);
+    this.cellHeightValueEl.textContent = `${this.cellHeight}px`;
+    this.cellWidthInput.value = String(this.cellWidth);
+    this.cellWidthValueEl.textContent = `${this.cellWidth}px`;
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+        cellHeight: this.cellHeight,
+        cellWidth: this.cellWidth
+      }));
+      const url = new URL(window.location.href);
+      url.searchParams.set('cellHeight', String(this.cellHeight));
+      url.searchParams.set('cellWidth', String(this.cellWidth));
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {
+      // Ignore storage errors
+    }
   }
 
   showToast(message) {

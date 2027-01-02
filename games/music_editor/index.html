@@ -35,6 +35,7 @@
       <button id="copyJsBtn" class="btn" type="button" title="Copy JS score array to clipboard">Copy JS</button>
       <button id="downloadJsBtn" class="btn" type="button" title="Download JS score file">Download JS</button>
       <button id="importBtn" class="btn" type="button" title="Paste JSON or JS score">Import</button>
+      <button id="settingsBtn" class="btn" type="button" title="Editor settings">Settings</button>
     </div>
   </header>
 
@@ -96,6 +97,30 @@
       <div class="modal-actions">
         <button id="importCancelBtn" class="btn" type="button">Cancel</button>
         <button id="importConfirmBtn" class="btn primary" type="button">Load Score</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card settings-modal-card">
+      <h2 id="settingsModalTitle">Settings</h2>
+      <div class="settings-row">
+        <label for="cellHeightInput" class="settings-label">
+          <span>Cell Height</span>
+          <span id="cellHeightValue" class="mono">24px</span>
+        </label>
+        <input id="cellHeightInput" type="range" min="8" max="44" step="1" value="24">
+      </div>
+      <div class="settings-row">
+        <label for="cellWidthInput" class="settings-label">
+          <span>Cell Width</span>
+          <span id="cellWidthValue" class="mono">30px</span>
+        </label>
+        <input id="cellWidthInput" type="range" min="10" max="48" step="1" value="30">
+      </div>
+      <div class="modal-actions">
+        <button id="settingsResetBtn" class="btn" type="button">Reset Defaults</button>
+        <button id="settingsCloseBtn" class="btn primary" type="button">Done</button>
       </div>
     </div>
   </div>
