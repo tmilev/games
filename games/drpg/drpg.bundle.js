@@ -31931,6 +31931,9 @@ const modules = {
   
     /** @param {!Event} e */
     handleMouseDown(e) {
+      if (this.dismissInventoryOnSmallScreen()) {
+        return;
+      }
       const me = /** @type {!MouseEvent} */ (e);
       this.shiftDown = Boolean(me.shiftKey);
       this.updatePointerPosition(me.clientX, me.clientY);
@@ -31961,6 +31964,9 @@ const modules = {
         return;
       }
       te.preventDefault();
+      if (this.dismissInventoryOnSmallScreen()) {
+        return;
+      }
       const touch = te.touches[0];
       this.updatePointerPosition(touch.clientX, touch.clientY);
       const worldX = this.mouse.x + this.renderer.camera.x;
@@ -31985,6 +31991,9 @@ const modules = {
         return;
       }
       te.preventDefault();
+      if (this.dismissInventoryOnSmallScreen()) {
+        return;
+      }
       const touch = te.touches[0];
       this.updatePointerPosition(touch.clientX, touch.clientY);
     }
@@ -32371,6 +32380,21 @@ const modules = {
     /**
      * @param {boolean} isOpen
      */
+    /** @return {boolean} */
+    isInventoryOpen() {
+      const inventoryBody = document.getElementById('inventoryBody');
+      return Boolean(inventoryBody && !inventoryBody.classList.contains('hidden'));
+    }
+  
+    /** @return {boolean} */
+    dismissInventoryOnSmallScreen() {
+      if (this.screenType === ScreenType.WIDE_SCREEN || !this.isInventoryOpen()) {
+        return false;
+      }
+      this.setInventoryOpen(false);
+      return true;
+    }
+  
     setInventoryOpen(isOpen) {
       inventory.setOpen(isOpen);
     }
