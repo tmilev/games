@@ -30921,6 +30921,8 @@ const modules = {
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       /** @type {?Element} */
       this.fpsLabel = null;
+      /** @type {?number} */
+      this.orientationResizeTimer = null;
       /** @type {!MusicDebugPanel} */
       this.musicDebugPanel = new MusicDebugPanel();
       this.initDebugPanel();
@@ -31428,8 +31430,15 @@ const modules = {
     }
   
     onOrientationChange() {
+      if (this.orientationResizeTimer !== null) {
+        clearTimeout(this.orientationResizeTimer);
+      }
+      this.orientationResizeTimer = setTimeout(this.runOrientationResize.bind(this), 150);
+    }
+  
+    runOrientationResize() {
+      this.orientationResizeTimer = null;
       this.resize();
-      setTimeout(this.resize.bind(this), 150);
     }
   
     resize() {
