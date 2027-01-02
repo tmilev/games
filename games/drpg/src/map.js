@@ -99,6 +99,11 @@ export class Tile {
     this.type = type; // 0 = floor, 1 = wall
     this.explored = explored;
     this.object = null;
+    /**
+     * Runtime-only list of entities (players and enemies) whose 3x3 tile neighborhood overlaps this tile.
+     * Rebuilt each simulation tick by `DungeonMap.updateEntityCollectionTileAdjacencies`.
+     * @type {!Array<!Entity>}
+     */
     this.adjacentEntities = [];
     this.occupied = false;
     this.impassable = false;

@@ -13041,6 +13041,11 @@ const modules = {
       this.type = type; // 0 = floor, 1 = wall
       this.explored = explored;
       this.object = null;
+      /**
+       * Runtime-only list of entities (players and enemies) whose 3x3 tile neighborhood overlaps this tile.
+       * Rebuilt each simulation tick by `DungeonMap.updateEntityCollectionTileAdjacencies`.
+       * @type {!Array<!Entity>}
+       */
       this.adjacentEntities = [];
       this.occupied = false;
       this.impassable = false;
@@ -30900,6 +30905,8 @@ const modules = {
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
       this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
+      /** @type {boolean} */
+      this.autoAttack = this.loadAutoAttackSetting();
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       /** @type {?Element} */
       this.fpsLabel = null;
@@ -31226,6 +31233,12 @@ const modules = {
       }
   
       this.bindSoundControls();
+  
+      const settingAutoAttack = /** @type {?HTMLInputElement} */ (document.getElementById('settingAutoAttack'));
+      if (settingAutoAttack) {
+        settingAutoAttack.checked = this.autoAttack;
+        settingAutoAttack.onchange = this.onAutoAttackSettingChange.bind(this);
+      }
   
       const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
       if (settingUseEngineWorker) {
@@ -32129,6 +32142,8 @@ const modules = {
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
       this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
+      /** @type {boolean} */
+      this.autoAttack = this.loadAutoAttackSetting();
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       this.initDebugPanel();
       messageLog.clear();
@@ -32194,6 +32209,8 @@ const modules = {
       this.renderer.graphicsQuality = this.graphicsQuality;
       /** @type {boolean} */
       this.halfResolution = gameStorage.getItem('drpg_half_resolution') === 'true';
+      /** @type {boolean} */
+      this.autoAttack = this.loadAutoAttackSetting();
       this.renderer.renderScale = this.halfResolution ? 0.5 : 1;
       this.initDebugPanel();
       messageLog.clear();
@@ -32745,6 +32762,18 @@ const modules = {
     }
   
     /**
+     * Updates auto-attack state from the Settings checkbox and persists it.
+     */
+    onAutoAttackSettingChange() {
+      const settingAutoAttack = /** @type {?HTMLInputElement} */ (document.getElementById('settingAutoAttack'));
+      if (settingAutoAttack) {
+        this.autoAttack = settingAutoAttack.checked;
+        gameStorage.setItem('drpg_auto_attack', String(this.autoAttack));
+        UrlUtilities.setQueryParameter('autoAttack', this.autoAttack ? '1' : '0');
+      }
+    }
+  
+    /**
      * Updates background music state from the Settings checkbox.
      */
     onMusicSettingChange() {
@@ -32865,6 +32894,58 @@ const modules = {
           this.lastHeldAttackAt = now;
           this.queueDirectionalMeleeAttack(aimX, aimY);
         }
+      } else if (this.autoAttack) {
+        this.maybeQueueAutoAttack();
+      }
+    }
+  
+    /**
+     * Loads the auto-attack setting (URL query param overrides `localStorage`).
+     * @return {boolean}
+     */
+    loadAutoAttackSetting() {
+      const urlValue = UrlUtilities.getQueryParameter('autoAttack');
+      if (urlValue === '1' || urlValue === 'true') {
+        gameStorage.setItem('drpg_auto_attack', 'true');
+        return true;
+      }
+      if (urlValue === '0' || urlValue === 'false') {
+        gameStorage.setItem('drpg_auto_attack', 'false');
+        return false;
+      }
+      return gameStorage.getItem('drpg_auto_attack') === 'true';
+    }
+  
+    /**
+     * Automatically queues a melee swing at the nearest enemy within `SWORD_REACH` when `autoAttack` is enabled.
+     */
+    maybeQueueAutoAttack() {
+      const p = this.state.getPlayer();
+      if (p.isDead || p.attackCooldown > 0) {
+        return;
+      }
+      const now = Date.now();
+      if (now - this.lastHeldAttackAt < 120) {
+        return;
+      }
+      const floorState = this.state.getFloorState(p.floor);
+      let nearestEnemy = null;
+      let nearestDist = SWORD_REACH;
+      const map = floorState.map;
+      for (let i = 0; i < floorState.enemies.length; i++) {
+        const enemy = floorState.enemies[i];
+        const dist = Math.hypot(enemy.x - p.x, enemy.y - p.y);
+        if (dist <= nearestDist && map.hasClearLine(p.x, p.y, enemy.x, enemy.y)) {
+          nearestDist = dist;
+          nearestEnemy = enemy;
+        }
+      }
+      if (nearestEnemy) {
+        this.lastHeldAttackAt = now;
+        this.queueAction('attackMelee', {
+          targetX: nearestEnemy.x,
+          targetY: nearestEnemy.y
+        });
       }
     }
   
