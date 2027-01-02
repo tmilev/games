@@ -141,11 +141,11 @@ export const ScreenType = {
  * @return {string}
  */
 export function computeScreenType(width, height) {
-  if (width <= 760) {
-    return ScreenType.STANDING_PHONE;
-  }
   if (height <= 720 && width > height) {
     return ScreenType.LANDSCAPE_PHONE;
+  }
+  if (width <= 760) {
+    return ScreenType.STANDING_PHONE;
   }
   if ((width < 1100 || height < 720) && height > width) {
     return ScreenType.SMALL_WINDOW_PORTRAIT;

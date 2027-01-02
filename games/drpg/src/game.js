@@ -659,6 +659,11 @@ export class DRPGGame {
     });
   }
 
+  onOrientationChange() {
+    this.resize();
+    setTimeout(this.resize.bind(this), 150);
+  }
+
   resize() {
     this.resizeTo(window.innerWidth, window.innerHeight);
   }
@@ -692,7 +697,11 @@ export class DRPGGame {
     this.bindHelpTabs();
     this.bindSettingsTabs();
     this.updateScreenType();
-    window.addEventListener('resize', () => this.updateScreenType());
+    window.addEventListener('resize', this.resize.bind(this));
+    window.addEventListener('orientationchange', this.onOrientationChange.bind(this));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', this.resize.bind(this));
+    }
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
     this.renderer.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
