@@ -31247,9 +31247,13 @@ const modules = {
   
       const settingAutoAttack = /** @type {?HTMLInputElement} */ (document.getElementById('settingAutoAttack'));
       if (settingAutoAttack) {
-        settingAutoAttack.checked = this.autoAttack;
         settingAutoAttack.onchange = this.onAutoAttackSettingChange.bind(this);
       }
+      const hudAutoAttackCheckbox = /** @type {?HTMLInputElement} */ (document.getElementById('hudAutoAttackCheckbox'));
+      if (hudAutoAttackCheckbox) {
+        hudAutoAttackCheckbox.onchange = this.onHudAutoAttackChange.bind(this);
+      }
+      this.syncAutoAttackUi();
   
       const settingUseEngineWorker = /** @type {?HTMLInputElement} */ (document.getElementById('settingUseEngineWorker'));
       if (settingUseEngineWorker) {
@@ -32778,9 +32782,43 @@ const modules = {
     onAutoAttackSettingChange() {
       const settingAutoAttack = /** @type {?HTMLInputElement} */ (document.getElementById('settingAutoAttack'));
       if (settingAutoAttack) {
-        this.autoAttack = settingAutoAttack.checked;
-        gameStorage.setItem('drpg_auto_attack', String(this.autoAttack));
-        UrlUtilities.setQueryParameter('autoAttack', this.autoAttack ? '1' : '0');
+        this.setAutoAttack(settingAutoAttack.checked);
+      }
+    }
+  
+    /**
+     * Updates auto-attack state from the HUD checkbox and persists it.
+     */
+    onHudAutoAttackChange() {
+      const hudAutoAttackCheckbox = /** @type {?HTMLInputElement} */ (document.getElementById('hudAutoAttackCheckbox'));
+      if (hudAutoAttackCheckbox) {
+        this.setAutoAttack(hudAutoAttackCheckbox.checked);
+        hudAutoAttackCheckbox.blur();
+      }
+    }
+  
+    /**
+     * Sets auto-attack state, persists it, and updates Settings + HUD checkbox.
+     * @param {boolean} enabled
+     */
+    setAutoAttack(enabled) {
+      this.autoAttack = Boolean(enabled);
+      gameStorage.setItem('drpg_auto_attack', String(this.autoAttack));
+      UrlUtilities.setQueryParameter('autoAttack', this.autoAttack ? '1' : '0');
+      this.syncAutoAttackUi();
+    }
+  
+    /**
+     * Synchronizes the Settings checkbox and HUD auto-attack checkbox.
+     */
+    syncAutoAttackUi() {
+      const settingAutoAttack = /** @type {?HTMLInputElement} */ (document.getElementById('settingAutoAttack'));
+      if (settingAutoAttack) {
+        settingAutoAttack.checked = this.autoAttack;
+      }
+      const hudAutoAttackCheckbox = /** @type {?HTMLInputElement} */ (document.getElementById('hudAutoAttackCheckbox'));
+      if (hudAutoAttackCheckbox) {
+        hudAutoAttackCheckbox.checked = this.autoAttack;
       }
     }
   
